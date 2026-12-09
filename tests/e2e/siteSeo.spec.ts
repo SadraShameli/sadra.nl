@@ -14,14 +14,14 @@ test('homepage identifies Sadra Shameli consistently for search and sharing', as
     page,
 }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle('Sadra Shameli | Daytrader & Developer');
+    await expect(page).toHaveTitle('Sadra Shameli | Daytrader & Engineer');
     await expect(page.locator('h1')).toContainText('Sadra Shameli');
     const description = await page
         .locator('meta[name="description"]')
         .getAttribute('content');
     expect(description?.length).toBeGreaterThan(100);
     expect(description).toContain('Sadra Shameli');
-    expect(description).toMatch(/daytrader and developer/);
+    expect(description).toMatch(/daytrader and software engineer/);
     expect(description).not.toMatch(/wordpress|front.?end|full.?stack/i);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
         'content',
@@ -61,7 +61,7 @@ test('portfolio has its own description and matching social metadata', async ({
         .getAttribute('content');
     expect(description?.length).toBeGreaterThan(100);
     expect(description).toContain('Sadra Shameli');
-    expect(description).toMatch(/daytrader and developer/);
+    expect(description).toMatch(/daytrader and software engineer/);
     expect(description).not.toMatch(/wordpress|front.?end|full.?stack/i);
     await expect(
         page.locator('meta[name="twitter:description"]'),
