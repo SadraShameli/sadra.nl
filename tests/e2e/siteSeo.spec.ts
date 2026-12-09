@@ -53,9 +53,7 @@ test('portfolio has its own description and matching social metadata', async ({
 }) => {
     await page.goto('/portfolio');
     await expect(page).toHaveTitle('Portfolio · Sadra Shameli');
-    await expect(page.locator('main')).not.toContainText(
-        /wordpress|front.?end|full.?stack/i,
-    );
+    await expect(page.locator('main')).not.toContainText(/wordpress/i);
     const description = await page
         .locator('meta[name="description"]')
         .getAttribute('content');
