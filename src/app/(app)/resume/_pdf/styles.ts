@@ -33,9 +33,6 @@ export const styles = StyleSheet.create({
         flexShrink: 0,
         fontWeight: 600,
     },
-    entry: {
-        marginBottom: 3,
-    },
     entryClients: {
         fontSize: 8.5,
         marginTop: 4,
@@ -73,7 +70,7 @@ export const styles = StyleSheet.create({
         width: '100%',
     },
     header: {
-        marginBottom: 12,
+        marginBottom: 4,
     },
     headerContent: {
         flex: 1,
@@ -131,6 +128,7 @@ export const styles = StyleSheet.create({
         fontSize: PAGE_FONT_SIZE,
         paddingHorizontal: 36,
         paddingVertical: 32,
+        rowGap: 8,
     },
     profileImage: {
         borderRadius: 42,
@@ -169,9 +167,6 @@ export const styles = StyleSheet.create({
     richTextTightParagraph: {
         lineHeight: BODY_LINE_HEIGHT,
         textAlign: 'left',
-    },
-    section: {
-        marginBottom: 5,
     },
     sectionLabel: {
         color: MUTED,
