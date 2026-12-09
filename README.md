@@ -29,24 +29,24 @@ bun run dev
 
 ### Environment variables
 
-| Purpose | Variables |
-| --- | --- |
-| Required application settings | `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SERVER_URL`, `LETTERMINT_PROJECT_TOKEN`, `RESEND_API_KEY` |
-| Optional sign-in providers | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` |
-| Email sender and logging | `EMAIL_FROM`, `LOG_LEVEL`, `NODE_ENV` |
-| Sentry | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN` |
-| Vercel settings listed in the example | `VERCEL_OIDC_TOKEN`, `VERCEL_BLOB_CALLBACK_URL`, `BLOB_READ_WRITE_TOKEN` |
+| Purpose                               | Variables                                                                                             |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Required application settings         | `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SERVER_URL`, `LETTERMINT_PROJECT_TOKEN`, `RESEND_API_KEY` |
+| Optional sign-in providers            | `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET`                        |
+| Email sender and logging              | `EMAIL_FROM`, `LOG_LEVEL`, `NODE_ENV`                                                                 |
+| Sentry                                | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`           |
+| Vercel settings listed in the example | `VERCEL_OIDC_TOKEN`, `VERCEL_BLOB_CALLBACK_URL`, `BLOB_READ_WRITE_TOKEN`                              |
 
 ### Scripts and tests
 
-| Command | Purpose |
-| --- | --- |
-| `bun run build` / `bun run start` | Build and serve the production application. |
-| `bun run db:generate` / `bun run db:migrate` | Generate and apply Drizzle migrations. |
-| `bun run db:seed` | Run the seed command. |
-| `bun run check` | Run type checking, ESLint, Stylelint, the formatting check and Knip. |
-| `bun run test` | Run the Vitest suites in [tests/unit](tests/unit). |
-| `bun run test:e2e` | Run the Playwright suites in [tests/e2e](tests/e2e), including the homepage and endpoint smoke tests. |
+| Command                                      | Purpose                                                                                               |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `bun run build` / `bun run start`            | Build and serve the production application.                                                           |
+| `bun run db:generate` / `bun run db:migrate` | Generate and apply Drizzle migrations.                                                                |
+| `bun run db:seed`                            | Run the seed command.                                                                                 |
+| `bun run check`                              | Run type checking, ESLint, Stylelint, the formatting check and Knip.                                  |
+| `bun run test`                               | Run the Vitest suites in [tests/unit](tests/unit).                                                    |
+| `bun run test:e2e`                           | Run the Playwright suites in [tests/e2e](tests/e2e), including the homepage and endpoint smoke tests. |
 
 Install the Playwright browser with `bunx playwright install chromium` before the first browser test run. The default [Playwright configuration](playwright.config.ts) can start the local development server.
 
