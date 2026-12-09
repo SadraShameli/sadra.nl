@@ -13,6 +13,15 @@ import {
 } from '~/lib/schemas/resume';
 import { plainRichTextDocument } from '~/lib/schemas/richText';
 
+import { pdfLayout, renderCvPdf, textPastRightMargin } from './pdfLayout';
+
+vi.mock('~/environment', () => ({ environment: { NODE_ENV: 'test' } }));
+
+const LONG_SKILL_LIST = Array.from(
+    { length: 30 },
+    (_, index) => `Framework ${String(index + 1)}`,
+);
+
 const pdfNodeSchema = z.object({
     get children() {
         return z.array(pdfNodeSchema).optional();
@@ -156,5 +165,33 @@ describe('ResumeDocument', () => {
         );
         consoleError.mockRestore();
         expect(keyWarnings).toEqual([]);
+    });
+
+    it('wraps a long entry skill list inside the page margin', async () => {
+        const layout = await pdfLayout(
+            await renderCvPdf(
+                {
+                    headline: '',
+                    sections: [
+                        {
+                            entries: [
+                                {
+                                    ...EMPTY_CV_ENTRY,
+                                    skills: LONG_SKILL_LIST,
+                                    title: 'Acme',
+                                },
+                            ],
+                            id: 'work',
+                            kind: CvSectionKind.Entries,
+                            title: 'Work',
+                        },
+                    ],
+                    summary: plainRichTextDocument(''),
+                },
+                ResumeLocale.Dutch,
+            ),
+        );
+
+        expect(textPastRightMargin(layout)).toEqual([]);
     });
 });

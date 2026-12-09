@@ -201,7 +201,11 @@ export const styles = StyleSheet.create({
         rowGap: 4,
     },
     skillsLabel: {
+        flexShrink: 0,
         marginRight: 4,
+    },
+    skillsList: {
+        flex: 1,
     },
     skillsRow: {
         flexDirection: 'row',

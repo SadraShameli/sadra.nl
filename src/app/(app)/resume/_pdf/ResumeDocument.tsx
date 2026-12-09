@@ -288,7 +288,9 @@ function Entry({ entry, format }: { entry: CvEntry; format: ResumeFormat }) {
                     <Text style={styles.skillsLabel}>
                         {format.skillsLabel()}
                     </Text>
-                    <Text>{format.list(entry.skills)}</Text>
+                    <Text style={styles.skillsList}>
+                        {format.list(entry.skills)}
+                    </Text>
                 </View>
             )}
         </View>
