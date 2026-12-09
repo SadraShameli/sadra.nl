@@ -9,9 +9,15 @@ const PAGE_HORIZONTAL_PADDING = 36;
 const EDGE_TOLERANCE = 0.01;
 
 export interface PdfLayout {
+    readonly pageBottoms: readonly PdfTextRun[];
     readonly pageCount: number;
     readonly pageWidth: number;
     readonly rightEdges: readonly number[];
+}
+
+interface PdfTextRun {
+    readonly text: string;
+    readonly y: number;
 }
 
 export async function pdfLayout(buffer: Buffer): Promise<PdfLayout> {
@@ -26,14 +32,24 @@ export async function pdfLayout(buffer: Buffer): Promise<PdfLayout> {
     );
     const firstPage = pages[0];
     if (firstPage === undefined) throw new Error('The PDF has no pages');
+    const pageTexts = contents.map(({ items }) =>
+        items
+            .filter((item) => 'transform' in item)
+            .filter((item) => item.str.trim() !== ''),
+    );
     return {
+        pageBottoms: pageTexts.map((texts) =>
+            texts
+                .map((item) => ({
+                    text: item.str,
+                    y: Number(item.transform[5]),
+                }))
+                .reduce((lowest, run) => (run.y < lowest.y ? run : lowest)),
+        ),
         pageCount: proxy.numPages,
         pageWidth: firstPage.getViewport({ scale: 1 }).width,
-        rightEdges: contents.flatMap(({ items }) =>
-            items
-                .filter((item) => 'transform' in item)
-                .filter((item) => item.str.trim() !== '')
-                .map((item) => Number(item.transform[4]) + item.width),
+        rightEdges: pageTexts.flatMap((texts) =>
+            texts.map((item) => Number(item.transform[4]) + item.width),
         ),
     };
 }

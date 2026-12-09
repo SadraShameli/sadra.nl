@@ -236,7 +236,7 @@ function CvSectionContent({
 
 function Entry({ entry, format }: { entry: CvEntry; format: ResumeFormat }) {
     return (
-        <View style={styles.entry}>
+        <View>
             <Text
                 minPresenceAhead={ENTRY_HEAD_MIN_AHEAD}
                 style={styles.entryTitle}
@@ -442,12 +442,7 @@ function Section({
     wrap?: boolean;
 }) {
     return (
-        <View
-            style={
-                title ? [styles.section, styles.sectionStart] : styles.section
-            }
-            wrap={wrap}
-        >
+        <View style={title ? styles.sectionStart : undefined} wrap={wrap}>
             {title && (
                 <Text
                     minPresenceAhead={SECTION_LABEL_MIN_AHEAD}

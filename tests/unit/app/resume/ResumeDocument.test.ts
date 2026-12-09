@@ -22,6 +22,61 @@ const LONG_SKILL_LIST = Array.from(
     (_, index) => `Framework ${String(index + 1)}`,
 );
 
+const TWO_LINE_BULLET =
+    'Built and shipped a feature for a client with enough words in this sentence to wrap the bullet onto a second line of the page.';
+const FILLER_LINES = 30;
+const FILLER_SWEEP = Array.from(
+    { length: 11 },
+    (_, twoLine) => [FILLER_LINES - 2 * twoLine, twoLine] as const,
+);
+const MAX_FIRST_PAGE_TEXT_BOTTOM = 90;
+
+function fillerHighlights(
+    oneLine: number,
+    twoLine: number,
+): { text: string }[] {
+    return [
+        ...Array.from({ length: oneLine }, (_, index) => ({
+            text: `Shipped feature ${String(index + 1)}`,
+        })),
+        ...Array.from({ length: twoLine }, () => ({ text: TWO_LINE_BULLET })),
+    ];
+}
+
+function pagedEntriesCv(oneLine: number, twoLine: number): CvDocument {
+    return {
+        headline: '',
+        sections: [
+            {
+                entries: [
+                    {
+                        ...EMPTY_CV_ENTRY,
+                        highlights: fillerHighlights(oneLine, twoLine),
+                        title: 'Filler',
+                    },
+                ],
+                id: 'work',
+                kind: CvSectionKind.Entries,
+                title: 'Work',
+            },
+            {
+                entries: [
+                    {
+                        ...EMPTY_CV_ENTRY,
+                        highlights: fillerHighlights(6, 0),
+                        skills: ['Python'],
+                        title: 'Moved',
+                    },
+                ],
+                id: 'projects',
+                kind: CvSectionKind.Entries,
+                title: 'Projects',
+            },
+        ],
+        summary: plainRichTextDocument(''),
+    };
+}
+
 const pdfNodeSchema = z.object({
     get children() {
         return z.array(pdfNodeSchema).optional();
@@ -194,4 +249,21 @@ describe('ResumeDocument', () => {
 
         expect(textPastRightMargin(layout)).toEqual([]);
     });
+
+    it.each(FILLER_SWEEP)(
+        'fills the first page before breaking after %i short and %i long bullets',
+        async (oneLine, twoLine) => {
+            const layout = await pdfLayout(
+                await renderCvPdf(
+                    pagedEntriesCv(oneLine, twoLine),
+                    ResumeLocale.English,
+                ),
+            );
+
+            const firstPageEnd =
+                layout.pageCount > 1 ? layout.pageBottoms[0]?.y : undefined;
+
+            expect(firstPageEnd ?? 0).toBeLessThan(MAX_FIRST_PAGE_TEXT_BOTTOM);
+        },
+    );
 });
