@@ -11,57 +11,34 @@ import {
     Text,
     View,
 } from '@react-pdf/renderer';
-import { type ReactNode } from 'react';
+import { type ComponentType } from 'react';
 
-import { displayUrl } from '~/lib/displayUrl';
-import { type ResumeFormat, ResumePdfKind } from '~/lib/resume';
-import {
-    type CvDocument,
-    type CvEntry,
-    type CvLanguage,
-    type CvSection,
-    CvSectionKind,
-} from '~/lib/schemas/resume';
-import { isRichTextBlank, type RichTextDocument } from '~/lib/schemas/richText';
+import { type PortfolioSectionView } from '~/lib/site/content';
+import { type ResumeLanguage } from '~/lib/site/resume';
 
-import { RichTextPdf, type RichTextPdfLayout } from './RichTextPdf';
 import { styles } from './styles';
 
-const ENTRY_SUMMARY_LAYOUT: RichTextPdfLayout = {
-    list: styles.richTextCompactList,
-    listParagraph: styles.richTextTightParagraph,
-    paragraph: styles.richTextTightParagraph,
-};
-
-const HEADER_SUMMARY_LAYOUT: RichTextPdfLayout = {
-    list: styles.richTextCompactList,
-    listParagraph: styles.summaryParagraph,
-    paragraph: styles.summaryParagraph,
-};
-
-const ENTRY_HEAD_MIN_AHEAD = 24;
-const SECTION_LABEL_MIN_AHEAD = 36;
-
 export interface ResumeDocumentProperties {
-    readonly contact: ResumeContact;
-    readonly content: ResumePdfContent;
-    readonly format: ResumeFormat;
-    readonly profilePicture: ResumeProfilePicture;
+    basics: ResumeBasics;
+    cover?: string;
+    education: PortfolioSectionView[];
+    experience: PortfolioSectionView[];
+    hobbies: string[];
+    languages: ResumeLanguage[];
+    links: { title: string; url: string }[];
+    profilePicture: ResumeProfilePicture;
+    projects: PortfolioSectionView[];
+    research: PortfolioSectionView[];
+    showCover: boolean;
 }
 
-export type ResumePdfContent =
-    | {
-          readonly body: RichTextDocument;
-          readonly kind: ResumePdfKind.CoverLetter;
-      }
-    | { readonly cv: CvDocument; readonly kind: ResumePdfKind.Cv };
-
-interface ResumeContact {
-    readonly email: string;
-    readonly links: readonly { title: string; url: string }[];
-    readonly location: string;
-    readonly name: string;
-    readonly phone: string;
+interface ResumeBasics {
+    birth: string;
+    email: string;
+    location: string;
+    phone: string;
+    summary: string;
+    title: string;
 }
 
 interface ResumeProfilePicture {
@@ -70,28 +47,30 @@ interface ResumeProfilePicture {
 }
 
 export function ResumeDocument({
-    contact,
-    content,
-    format,
+    basics,
+    cover,
+    education,
+    experience,
+    hobbies,
+    languages,
+    links,
     profilePicture,
+    projects,
+    research,
+    showCover,
 }: ResumeDocumentProperties) {
-    const documentLabel = format.documentLabel(content.kind);
+    const isRenderCover = showCover && Boolean(cover?.length);
+    const documentLabel = isRenderCover ? 'Cover letter' : 'Resume';
 
     return (
         <Document
-            author={contact.name}
-            language={format.locale}
+            author={basics.title}
             subject={documentLabel}
-            title={format.documentTitle(contact.name, content.kind)}
+            title={`${basics.title} - ${documentLabel}`}
         >
             <Page size="A4" style={styles.page} wrap>
                 <View fixed style={styles.gradientBg}>
-                    <Svg
-                        height="100%"
-                        preserveAspectRatio="none"
-                        viewBox="0 0 100 100"
-                        width="100%"
-                    >
+                    <Svg height="900" viewBox="0 0 700 900" width="700">
                         <Defs>
                             <LinearGradient
                                 id="bg"
@@ -119,29 +98,104 @@ export function ResumeDocument({
                         </Defs>
                         <Rect
                             fill="url(#bg)"
-                            height="100"
-                            width="100"
+                            height="900"
+                            width="700"
                             x="0"
                             y="0"
                         />
                     </Svg>
                 </View>
-                {content.kind === ResumePdfKind.Cv ? (
-                    <CvBody
-                        contact={contact}
-                        cv={content.cv}
-                        format={format}
-                        profilePicture={profilePicture}
-                    />
+                <Header
+                    basics={basics}
+                    hideSummary={isRenderCover}
+                    profilePicture={profilePicture}
+                />
+
+                {isRenderCover ? (
+                    <Section title="Cover Letter">
+                        <HtmlText style={styles.entrySummary} value={cover} />
+                    </Section>
                 ) : (
                     <>
-                        <Header
-                            contact={contact}
-                            profilePicture={profilePicture}
-                        />
-                        <Section title={format.coverLetterTitle()}>
-                            <RichTextPdf document={content.body} />
-                        </Section>
+                        {links.length > 0 && (
+                            <Section title="Links">
+                                <View style={styles.twoColGrid}>
+                                    {links.map((link) => (
+                                        <View
+                                            key={link.url}
+                                            style={styles.twoColItem}
+                                        >
+                                            <Link
+                                                href={link.url}
+                                                style={styles.linkText}
+                                            >
+                                                {link.url}
+                                            </Link>
+                                        </View>
+                                    ))}
+                                </View>
+                            </Section>
+                        )}
+
+                        {experience.length > 0 && (
+                            <EntrySections
+                                entries={experience}
+                                title="Experience"
+                            />
+                        )}
+
+                        {research.length > 0 && (
+                            <EntrySections
+                                component={ResearchEntry}
+                                entries={research}
+                                title="Research"
+                            />
+                        )}
+
+                        {projects.length > 0 && (
+                            <EntrySections
+                                entries={projects}
+                                title="Projects"
+                            />
+                        )}
+
+                        {education.length > 0 && (
+                            <EntrySections
+                                component={EducationEntry}
+                                entries={education}
+                                title="Education"
+                            />
+                        )}
+
+                        {languages.length > 0 && (
+                            <Section title="Languages">
+                                <View style={styles.languagesRow}>
+                                    {languages.map((language) => (
+                                        <LanguageBlock
+                                            key={language.title}
+                                            language={language}
+                                        />
+                                    ))}
+                                </View>
+                            </Section>
+                        )}
+
+                        {hobbies.length > 0 && (
+                            <Section title="Hobbies">
+                                <View style={styles.twoColGrid}>
+                                    {hobbies.map((hobby) => (
+                                        <View
+                                            key={hobby}
+                                            style={styles.twoColItem}
+                                        >
+                                            <Text style={styles.hobby}>
+                                                {hobby}
+                                            </Text>
+                                        </View>
+                                    ))}
+                                </View>
+                            </Section>
+                        )}
                     </>
                 )}
             </Page>
@@ -149,284 +203,188 @@ export function ResumeDocument({
     );
 }
 
-function CvBody({
-    contact,
-    cv,
-    format,
-    profilePicture,
-}: {
-    contact: ResumeContact;
-    cv: CvDocument;
-    format: ResumeFormat;
-    profilePicture: ResumeProfilePicture;
-}) {
+function EducationEntry({ entry }: { entry: PortfolioSectionView }) {
     return (
-        <>
-            <Header
-                contact={contact}
-                headline={cv.headline}
-                profilePicture={profilePicture}
-                summary={cv.summary}
-            />
-            {cv.sections.map((section) => (
-                <CvSectionContent
-                    format={format}
-                    key={section.id}
-                    section={section}
-                />
-            ))}
-        </>
+        <View style={styles.entry}>
+            <Text style={styles.entryTitle}>{entry.title}</Text>
+            <EntryMeta entry={entry} />
+        </View>
     );
 }
 
-function CvSectionContent({
-    format,
-    section,
-}: {
-    format: ResumeFormat;
-    section: CvSection;
-}) {
-    switch (section.kind) {
-        case CvSectionKind.Entries: {
-            return (
-                <EntrySections
-                    entries={section.entries}
-                    format={format}
-                    title={section.title}
-                />
-            );
-        }
-        case CvSectionKind.Languages: {
-            return section.languages.length > 0 ? (
-                <Section title={section.title}>
-                    <View style={styles.languageList}>
-                        {section.languages.map((language, index) => (
-                            <LanguageBlock
-                                format={format}
-                                key={`${language.code}-${String(index)}`}
-                                language={language}
-                            />
-                        ))}
-                    </View>
-                </Section>
-            ) : null;
-        }
-        case CvSectionKind.Skills: {
-            return section.groups.length > 0 ? (
-                <Section title={section.title}>
-                    <View style={styles.skillList}>
-                        {section.groups.map(({ items, label }, index) => (
-                            <View
-                                key={`${label}-${String(index)}`}
-                                style={styles.skillLine}
-                                wrap={false}
-                            >
-                                <Text style={styles.skillLabel}>{label}</Text>
-                                <Text style={styles.skillDescription}>
-                                    {format.list(items)}
-                                </Text>
-                            </View>
-                        ))}
-                    </View>
-                </Section>
-            ) : null;
-        }
-    }
-}
-
-function Entry({ entry, format }: { entry: CvEntry; format: ResumeFormat }) {
+function Entry({ entry }: { entry: PortfolioSectionView }) {
     return (
-        <View style={styles.entry}>
-            <Text
-                minPresenceAhead={ENTRY_HEAD_MIN_AHEAD}
-                style={styles.entryTitle}
-            >
-                {entry.title}
-            </Text>
-            <EntryMeta entry={entry} format={format} />
-            {!isRichTextBlank(entry.summary) && (
-                <RichTextPdf
-                    document={entry.summary}
-                    layout={ENTRY_SUMMARY_LAYOUT}
-                    style={styles.entrySummary}
-                />
+        <View style={styles.entry} wrap={false}>
+            <Text style={styles.entryTitle}>{entry.title}</Text>
+            <EntryMeta entry={entry} />
+            {entry.summary && (
+                <View style={{ marginTop: 4 }}>
+                    <HtmlText
+                        style={styles.entrySummary}
+                        value={entry.summary}
+                    />
+                </View>
             )}
-            {entry.highlights.length > 0 && (
+            {entry.highlights && entry.highlights.length > 0 && (
                 <View style={styles.highlightsList}>
                     {entry.highlights.map((highlight, index) => (
-                        <View
-                            key={index}
-                            style={styles.highlightItem}
-                            wrap={false}
-                        >
+                        <View key={index} style={styles.highlightItem}>
                             <Text style={styles.bullet}>•</Text>
-                            <Text style={styles.highlightText}>
-                                {highlight.text}
-                            </Text>
+                            <Text>{highlight}</Text>
                         </View>
                     ))}
                 </View>
             )}
-            {entry.clients.length > 0 && (
-                <Text style={styles.entryClients}>
-                    <Text style={styles.skill}>{format.clientsLabel()}</Text>{' '}
-                    {format.linkList(
-                        entry.clients.map((client, index) => (
-                            <Link
-                                href={client.url}
-                                key={`${client.url}-${String(index)}`}
-                                style={styles.linkText}
-                            >
-                                {client.title}
-                            </Link>
-                        )),
-                    )}
-                </Text>
-            )}
-            {entry.skills.length > 0 && (
-                <View style={styles.skillsRow} wrap={false}>
-                    <Text style={styles.skillsLabel}>
-                        {format.skillsLabel()}
-                    </Text>
-                    <Text>{format.list(entry.skills)}</Text>
+            {entry.skills && entry.skills.length > 0 && (
+                <View style={styles.skillsRow}>
+                    <Text style={styles.skillsLabel}>Skills:</Text>
+                    <Text>{entry.skills.join(', ')}</Text>
                 </View>
             )}
         </View>
     );
 }
 
-function EntryMeta({
-    entry,
-    format,
-}: {
-    entry: CvEntry;
-    format: ResumeFormat;
-}) {
-    const hasRole = entry.role !== '';
-    const hasUrl = entry.url !== '';
-    const hasPeriod = entry.period !== null;
-    const hasLocation = entry.location !== '';
+function EntryMeta({ entry }: { entry: PortfolioSectionView }) {
     return (
-        <View style={styles.entryMeta} wrap={false}>
-            <Text style={styles.entryRole}>
-                {entry.role}
-                {hasRole && hasUrl && ' · '}
-                {hasUrl && (
-                    <Link href={entry.url} style={styles.linkText}>
-                        {entry.url}
-                    </Link>
-                )}
-            </Text>
-            <Text style={styles.entryPeriod}>
-                {entry.period !== null && format.period(entry.period)}
-                {hasPeriod && hasLocation && ' · '}
-                {hasLocation && (
-                    <LocationLink
-                        title={entry.location}
-                        url={entry.locationUrl}
-                    />
-                )}
-            </Text>
-        </View>
+        <>
+            <View style={styles.entryMeta}>
+                <Text>{entry.role ?? ''}</Text>
+                <Text>{entry.date}</Text>
+            </View>
+            {(entry.url ?? entry.location) && (
+                <View style={styles.entryUrlRow}>
+                    {entry.url ? (
+                        <Link href={entry.url} style={styles.linkText}>
+                            {entry.url}
+                        </Link>
+                    ) : (
+                        <Text />
+                    )}
+                    {entry.location && (
+                        <LocationLink location={entry.location} />
+                    )}
+                </View>
+            )}
+        </>
     );
 }
 
 function EntrySections({
+    component: EntryComponent = Entry,
     entries,
-    format,
     title,
 }: {
-    entries: readonly CvEntry[];
-    format: ResumeFormat;
+    component?: ComponentType<{ entry: PortfolioSectionView }>;
+    entries: readonly PortfolioSectionView[];
     title: string;
 }) {
     return entries.map((entry, index) => (
         <Section
-            key={`${entry.title}-${String(index)}`}
-            title={index === 0 ? title : undefined}
+            key={`${entry.title}-${entry.date}`}
+            title={index === 0 ? title : ''}
+            wrap={false}
         >
-            <Entry entry={entry} format={format} />
+            <EntryComponent entry={entry} />
         </Section>
     ));
 }
 
 function Header({
-    contact,
-    headline = '',
+    basics,
+    hideSummary,
     profilePicture,
-    summary,
 }: {
-    contact: ResumeContact;
-    headline?: string;
+    basics: ResumeBasics;
+    hideSummary: boolean;
     profilePicture: ResumeProfilePicture;
-    summary?: RichTextDocument;
 }) {
     return (
-        <View style={styles.header} wrap={false}>
-            <View style={styles.headerMain}>
-                <View style={styles.headerContent}>
-                    <Text style={styles.name}>{contact.name}</Text>
-                    {headline !== '' && (
-                        <Text style={styles.headline}>{headline}</Text>
-                    )}
-                    <View style={styles.contactRow}>
-                        <Text>{contact.location}</Text>
-                        <Text>{contact.phone}</Text>
-                        <Link
-                            href={`mailto:${contact.email}`}
-                            style={styles.linkText}
-                        >
-                            {contact.email}
-                        </Link>
-                        {contact.links.map((link) => (
-                            <Link
-                                href={link.url}
-                                key={link.url}
-                                style={styles.linkText}
-                            >
-                                {displayUrl(link.url)}
-                            </Link>
-                        ))}
-                    </View>
-                    {summary !== undefined && !isRichTextBlank(summary) && (
-                        <RichTextPdf
-                            document={summary}
-                            layout={HEADER_SUMMARY_LAYOUT}
-                            style={styles.summary}
-                        />
-                    )}
-                </View>
+        <View style={styles.header}>
+            <View style={styles.headerLabel}>
                 <Image src={profilePicture} style={styles.profileImage} />
+            </View>
+            <View style={styles.headerContent}>
+                <View style={styles.meta}>
+                    <Text>{basics.location}</Text>
+                    <Text>
+                        {basics.phone} - {basics.email}
+                    </Text>
+                </View>
+                <Text style={styles.name}>{basics.title}</Text>
+                {!hideSummary && (
+                    <Text style={styles.summary}>{basics.summary}</Text>
+                )}
             </View>
         </View>
     );
 }
 
-function LanguageBlock({
-    format,
-    language,
+function HtmlText({
+    style,
+    value,
 }: {
-    format: ResumeFormat;
-    language: CvLanguage;
+    style: (typeof styles)[keyof typeof styles];
+    value: null | string | undefined;
 }) {
+    if (!value) return null;
+    const parts = value.split(/(<strong>[\S\s]*?<\/strong>)/);
     return (
-        <Text>
-            <Text style={styles.skill}>
-                {format.languageName(language.code)}
-            </Text>
-            {' · '}
-            {format.languageLevel(language.level)}
+        <Text style={style}>
+            {parts.map((part, index) => {
+                const match = /^<strong>([\S\s]*?)<\/strong>$/.exec(part);
+                return match ? (
+                    <Text key={index} style={{ fontWeight: 700 }}>
+                        {match[1]}
+                    </Text>
+                ) : (
+                    part.replaceAll(/<[^>]*>/g, '') || null
+                );
+            })}
         </Text>
     );
 }
 
-function LocationLink({ title, url }: { title: string; url: string }) {
-    return url === '' ? (
-        <Text>{title}</Text>
-    ) : (
-        <Link href={url} style={styles.linkText}>
-            {title}
+function LanguageBlock({ language }: { language: ResumeLanguage }) {
+    return (
+        <View style={styles.languageBlock}>
+            <Text style={styles.languageTitle}>{language.title}</Text>
+            <Text style={styles.languageFluency}>{language.fluency}</Text>
+        </View>
+    );
+}
+
+function LocationLink({
+    location,
+}: {
+    location: { title: string; url?: null | string };
+}) {
+    return location.url ? (
+        <Link href={location.url} style={styles.linkText}>
+            {location.title}
         </Link>
+    ) : (
+        <Text>{location.title}</Text>
+    );
+}
+
+function ResearchEntry({ entry }: { entry: PortfolioSectionView }) {
+    return (
+        <View style={styles.entry}>
+            <Text style={styles.entryTitle}>{entry.title}</Text>
+            <Text style={styles.entryMeta}>
+                {entry.date}
+                {entry.location ? `, ${entry.location.title}` : ''}
+            </Text>
+            {entry.summary && (
+                <View style={{ marginTop: 4 }}>
+                    <HtmlText
+                        style={styles.entrySummary}
+                        value={entry.summary}
+                    />
+                </View>
+            )}
+        </View>
     );
 }
 
@@ -435,26 +393,16 @@ function Section({
     title,
     wrap = true,
 }: {
-    children: ReactNode;
-    title?: string;
+    children: React.ReactNode;
+    title: string;
     wrap?: boolean;
 }) {
     return (
-        <View
-            style={
-                title ? [styles.section, styles.sectionStart] : styles.section
-            }
-            wrap={wrap}
-        >
-            {title && (
-                <Text
-                    minPresenceAhead={SECTION_LABEL_MIN_AHEAD}
-                    style={styles.sectionLabel}
-                >
-                    {title}
-                </Text>
-            )}
-            {children}
+        <View style={styles.section} wrap={wrap}>
+            <View style={styles.sectionLabelCol}>
+                <Text style={styles.sectionLabel}>{title}</Text>
+            </View>
+            <View style={styles.sectionContent}>{children}</View>
         </View>
     );
 }

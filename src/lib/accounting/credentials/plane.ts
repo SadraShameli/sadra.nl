@@ -4,18 +4,27 @@ import {
     CredentialKind,
     CredentialRegistry,
     CredentialRole,
+    MetaFieldType,
 } from '~/lib/accounting/credentials/registry';
 
-const metaSchema = z.object({});
+const metaSchema = z
+    .object({
+        counterpartName: z.string().min(1).max(64),
+    })
+    .strict();
 
 CredentialRegistry.instance.register({
-    description:
-        'Books Plane.com payouts for any firm that pays through Plane. The export has no firm column, so you pick the paying firm each time you upload a CSV.',
     id: CredentialKind.Plane,
     label: 'Plane.com (CSV)',
-    metaFields: [],
+    metaFields: [
+        {
+            key: 'counterpartName',
+            label: 'Payer',
+            required: true,
+            type: MetaFieldType.Select,
+        },
+    ],
     metaSchema,
-    requiresPayer: true,
     requiresSecret: false,
     role: CredentialRole.Transactions,
     transactionSourceId: 'plane-csv',

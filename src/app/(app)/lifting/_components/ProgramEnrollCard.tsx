@@ -102,7 +102,7 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
                         This program doesn&apos;t require 1RM inputs.
                     </InfoNote>
                 ) : (
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-2 gap-3">
                         {liftSlugs.map((k) => (
                             <Controller
                                 control={enrollForm.control}

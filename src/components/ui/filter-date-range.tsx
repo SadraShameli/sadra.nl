@@ -8,7 +8,6 @@ import { cn } from '~/lib/utilities';
 
 export type FilterDateRangeProperties = {
     align?: 'center' | 'end' | 'start';
-    calendarStart?: Date;
     label: string;
     maxDate?: Date;
     minDate?: Date;
@@ -19,7 +18,6 @@ export type FilterDateRangeProperties = {
 
 export function FilterDateRange({
     align,
-    calendarStart,
     label,
     maxDate,
     minDate,
@@ -31,7 +29,6 @@ export function FilterDateRange({
         <DateRangePicker
             align={align}
             aria-label={label}
-            calendarStart={calendarStart}
             className={cn(FILTER_CONTROL_CLASS, 'w-auto')}
             maxDate={maxDate}
             minDate={minDate}

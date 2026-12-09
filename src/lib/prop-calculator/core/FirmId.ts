@@ -9,7 +9,6 @@ export enum FirmId {
     TopStep = 'topstep',
     Tpt = 'tpt',
     Tradeify = 'tradeify',
-    Vest = 'vest',
 }
 
 const FIRM_IDS = new Map<string, FirmId>(

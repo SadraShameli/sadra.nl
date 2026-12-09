@@ -33,9 +33,6 @@ const handler = (request: NextRequest) =>
                   }
                 : undefined,
         req: request,
-        responseMeta: () => ({
-            headers: new Headers({ 'Cache-Control': 'private, no-store' }),
-        }),
         router: appRouter,
     });
 

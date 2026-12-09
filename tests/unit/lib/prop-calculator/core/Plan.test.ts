@@ -607,8 +607,8 @@ describe('Plan.isBust: hard vs soft daily loss limit', () => {
 
     it(
         'every plan of every registered firm keeps the Lockout default except ' +
-            'FTMO Pro and the Vest plans with a daily loss limit, which is the ' +
-            "guard that the new field changed nobody else's modeled behaviour",
+            'FTMO Pro, which is the guard that the new field changed nobody ' +
+            "else's modeled behaviour",
         () => {
             const terminating = ALL_FIRMS.flatMap((firm) =>
                 firm.plans
@@ -623,15 +623,7 @@ describe('Plan.isBust: hard vs soft daily loss limit', () => {
                     )
                     .map((plan) => serializePlanId(plan.id)),
             );
-            expect(terminating).toStrictEqual([
-                'ftmo-futures-50000-pro',
-                'vest-50000-dd6-dll3-t10-95',
-                'vest-50000-dd8-dll3-t5-95',
-                'vest-50000-dd8-dll3-t10-80',
-                'vest-50000-dd8-dll3-t10-95',
-                'vest-50000-dd8-dll3-t15-95',
-                'vest-50000-dd8-dll3-t20-95',
-            ]);
+            expect(terminating).toStrictEqual(['ftmo-futures-50000-pro']);
         },
     );
 });

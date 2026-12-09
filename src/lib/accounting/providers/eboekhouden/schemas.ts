@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-import { isoDateSchema } from '~/lib/accounting/core/date';
 import { ExternalId, LedgerId } from '~/lib/accounting/core/ids';
 import {
     type InExVat,
@@ -8,22 +7,13 @@ import {
     type VatCode,
 } from '~/lib/accounting/providers/eboekhouden/enums';
 
-const isoDate = z
-    .string()
-    .transform((v) => v.slice(0, 10))
-    .pipe(isoDateSchema);
+const isoDate = z.string().transform((v) => v.slice(0, 10));
 
 const numeric = z.coerce.number();
 
-const vendorIdSchema = z.union([
-    z.int().positive(),
-    z.string().regex(/^[1-9]\d*$/u),
-]);
-const ledgerId = vendorIdSchema.transform((value) => LedgerId(String(value)));
+const ledgerId = z.coerce.string().transform((value) => LedgerId(value));
 
-const externalId = vendorIdSchema.transform((value) =>
-    ExternalId(String(value)),
-);
+const externalId = z.coerce.string().transform((value) => ExternalId(value));
 
 export const sessionSchema = z.object({
     expiresIn: z.coerce.number(),
@@ -46,15 +36,6 @@ export const ledgerBalanceSchema = z.object({
 });
 export type LedgerBalanceResponse = z.infer<typeof ledgerBalanceSchema>;
 
-export const ledgerMovementResponseSchema = z.object({
-    balance: z.number(),
-    code: z.string().min(1),
-    type: z.string(),
-});
-export type LedgerMovementResponse = z.infer<
-    typeof ledgerMovementResponseSchema
->;
-
 export const mutationRowSchema = z.object({
     amount: numeric.default(0),
     description: z.string().nullish(),
@@ -63,7 +44,7 @@ export const mutationRowSchema = z.object({
 });
 
 export const mutationSchema = z.object({
-    amount: z.number().nullish(),
+    amount: numeric.nullish(),
     date: isoDate,
     description: z.string().nullish(),
     id: externalId,
@@ -134,22 +115,9 @@ export function omitNullish<T extends object>(payload: T): Partial<T> {
 }
 
 export function unwrapItems<T>(body: unknown, item: z.ZodType<T>): T[] {
-    const items = z.array(item);
-    return z
-        .union([
-            items,
-            z
-                .object({ count: z.int().nonnegative().optional(), items })
-                .refine(
-                    ({ count, items }) =>
-                        count === undefined || count === items.length,
-                    {
-                        message:
-                            'The provider response count does not match its items.',
-                    },
-                )
-                .transform((page) => page.items),
-            z.strictObject({ count: z.literal(0) }).transform(() => []),
-        ])
-        .parse(body);
+    if (body && typeof body === 'object' && !Array.isArray(body)) {
+        const items = (body as { items?: unknown }).items;
+        return Array.isArray(items) ? items.map((row) => item.parse(row)) : [];
+    }
+    return Array.isArray(body) ? body.map((row) => item.parse(row)) : [];
 }

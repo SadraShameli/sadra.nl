@@ -15,12 +15,11 @@ const CENTERING_DIVISOR = 2;
 function useViewportAnchor(
     rootReference: React.RefObject<HTMLElement | null>,
     anchorReference: React.RefObject<HTMLDivElement | null>,
-    hasViewport: boolean,
 ): void {
     React.useLayoutEffect(() => {
         const root = rootReference.current;
         const anchor = anchorReference.current;
-        if (!hasViewport || root === null || anchor === null) return;
+        if (root === null || anchor === null) return;
         const place = () => {
             const trigger = root.querySelector(OPEN_TRIGGER_SELECTOR);
             const content = anchor.querySelector(OPEN_CONTENT_SELECTOR);
@@ -54,18 +53,16 @@ function useViewportAnchor(
             contentObserver.disconnect();
             rootObserver.disconnect();
         };
-    }, [anchorReference, hasViewport, rootReference]);
+    }, [anchorReference, rootReference]);
 }
 
 const NavigationMenu = React.forwardRef<
     React.ComponentRef<typeof NavigationMenuPrimitive.Root>,
-    React.ComponentPropsWithoutRef<typeof NavigationMenuPrimitive.Root> & {
-        readonly viewport?: boolean;
-    }
->(({ children, className, viewport = true, ...properties }, reference) => {
+    React.ComponentPropsWithoutRef<typeof NavigationMenuPrimitive.Root>
+>(({ children, className, ...properties }, reference) => {
     const rootReference = React.useRef<HTMLElement | null>(null);
     const anchorReference = React.useRef<HTMLDivElement | null>(null);
-    useViewportAnchor(rootReference, anchorReference, viewport);
+    useViewportAnchor(rootReference, anchorReference);
     return (
         <NavigationMenuPrimitive.Root
             className={cn('group/menu relative', className)}
@@ -77,14 +74,12 @@ const NavigationMenu = React.forwardRef<
             {...properties}
         >
             {children}
-            {viewport && (
-                <div
-                    className="absolute top-full left-0 z-10 hidden pt-3 ease-out group-data-[switching=true]/menu:transition-[left] group-data-[switching=true]/menu:duration-200 motion-reduce:transition-none md:block"
-                    ref={anchorReference}
-                >
-                    <NavigationMenuPrimitive.Viewport className="relative h-(--radix-navigation-menu-viewport-height) w-(--radix-navigation-menu-viewport-width) overflow-hidden rounded-4xl border glass transition-none duration-100 ease-out group-data-[switching=true]/menu:transition-[width,height] group-data-[switching=true]/menu:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:animate-in data-[state=open]:fade-in motion-reduce:animate-none motion-reduce:transition-none" />
-                </div>
-            )}
+            <div
+                className="absolute top-full left-0 z-10 hidden pt-3 ease-out group-data-[switching=true]/menu:transition-[left] group-data-[switching=true]/menu:duration-200 motion-reduce:transition-none md:block"
+                ref={anchorReference}
+            >
+                <NavigationMenuPrimitive.Viewport className="relative h-(--radix-navigation-menu-viewport-height) w-(--radix-navigation-menu-viewport-width) overflow-hidden rounded-4xl border glass transition-none duration-100 ease-out group-data-[switching=true]/menu:transition-[width,height] group-data-[switching=true]/menu:duration-200 data-[state=closed]:animate-out data-[state=closed]:fade-out data-[state=open]:animate-in data-[state=open]:fade-in motion-reduce:animate-none motion-reduce:transition-none" />
+            </div>
         </NavigationMenuPrimitive.Root>
     );
 });

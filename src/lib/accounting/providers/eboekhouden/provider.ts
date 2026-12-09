@@ -1,6 +1,5 @@
 import 'server-only';
 
-import type { ExternalId } from '~/lib/accounting/core/ids';
 import type { TaxCodeCatalog } from '~/lib/accounting/core/tax-code';
 import type { Booking } from '~/lib/accounting/core/types';
 import type { DateBounds } from '~/lib/accounting/providers/date-filter';
@@ -16,23 +15,12 @@ import type {
     PostBookingResult,
     ProviderLedger,
     ProviderMutation,
-    ProviderMutationHistory,
 } from '~/lib/accounting/providers/provider';
 
-import {
-    type LedgerMovement,
-    LedgerMovementCategory,
-} from '~/lib/accounting/core/LedgerMovement';
-import { MutationKind } from '~/lib/accounting/core/MutationKind';
 import { DateFilter } from '~/lib/accounting/providers/date-filter';
 import { bookingToMutationPayload } from '~/lib/accounting/providers/eboekhouden/booking';
 import { EBoekhoudenClient } from '~/lib/accounting/providers/eboekhouden/client';
-import {
-    eboekhoudenTaxCodes,
-    LedgerCategory,
-    MUTATION_TYPE_LABEL,
-    mutationTypeSchema,
-} from '~/lib/accounting/providers/eboekhouden/enums';
+import { eboekhoudenTaxCodes } from '~/lib/accounting/providers/eboekhouden/enums';
 import {
     AdministrationsResource,
     CostCentersResource,
@@ -42,24 +30,12 @@ import {
     SessionsResource,
 } from '~/lib/accounting/providers/eboekhouden/resources';
 import {
-    MutationHistoryCoverage,
     newestMutationFirst,
     ProviderRegistry,
     ProviderSessionBase,
 } from '~/lib/accounting/providers/provider';
 
 const MUTATION_PAGE_SIZE = 2000;
-const DETAIL_BATCH_SIZE = 6;
-const MOVEMENT_CATEGORIES: Partial<Record<string, LedgerMovementCategory>> = {
-    [LedgerCategory.Af]: LedgerMovementCategory.Vat,
-    [LedgerCategory.Af6]: LedgerMovementCategory.Vat,
-    [LedgerCategory.Af19]: LedgerMovementCategory.Vat,
-    [LedgerCategory.AfOverig]: LedgerMovementCategory.Vat,
-    [LedgerCategory.Btwrc]: LedgerMovementCategory.Vat,
-    [LedgerCategory.Fin]: LedgerMovementCategory.Cash,
-    [LedgerCategory.Voor]: LedgerMovementCategory.Vat,
-    [LedgerCategory.Vw]: LedgerMovementCategory.ProfitLoss,
-};
 
 export const adaptLedger = (ledger: LedgerResponse): ProviderLedger => ({
     category: ledger.category,
@@ -69,16 +45,12 @@ export const adaptLedger = (ledger: LedgerResponse): ProviderLedger => ({
     group: ledger.group ?? null,
 });
 
-const mutationHeader = (m: MutationResponse) => ({
+export const adaptMutation = (m: MutationResponse): ProviderMutation => ({
     amount: m.amount ?? null,
     date: m.date,
+    description: m.description ?? null,
     externalId: m.id,
     ledgerId: m.ledgerId,
-});
-
-export const adaptMutation = (m: MutationResponse): ProviderMutation => ({
-    ...mutationHeader(m),
-    description: m.description ?? null,
     paymentReference: m.paymentReference ?? null,
     rows: m.rows.map((r) => ({
         amount: r.amount,
@@ -94,14 +66,6 @@ interface SharedSession {
     readonly session: Promise<EBoekhoudenSession>;
 }
 
-class DuplicateMutationPageError extends Error {
-    constructor() {
-        super(
-            'eBoekhouden returned duplicate mutations across the requested pages.',
-        );
-    }
-}
-
 class EBoekhoudenSession extends ProviderSessionBase {
     readonly administrations: AdministrationsResource;
     readonly costCenters: CostCentersResource;
@@ -110,7 +74,7 @@ class EBoekhoudenSession extends ProviderSessionBase {
     readonly relations: RelationsResource;
     readonly sessions: SessionsResource;
 
-    constructor(private readonly client: EBoekhoudenClient) {
+    constructor(client: EBoekhoudenClient) {
         super();
         this.sessions = new SessionsResource(client);
         this.administrations = new AdministrationsResource(client);
@@ -124,19 +88,15 @@ class EBoekhoudenSession extends ProviderSessionBase {
         bounds: DateBounds,
     ): Promise<MutationResponse[]> {
         const date = DateFilter.between(bounds);
-        const seen = new Set<ExternalId>();
-        return this.paginate(async (offset) => {
-            const page = await this.mutations.list({
-                date,
-                limit: MUTATION_PAGE_SIZE,
-                offset,
-            });
-            for (const { id } of page) {
-                if (seen.has(id)) throw new DuplicateMutationPageError();
-                seen.add(id);
-            }
-            return page;
-        }, MUTATION_PAGE_SIZE);
+        return this.paginate(
+            (offset) =>
+                this.mutations.list({
+                    date,
+                    limit: MUTATION_PAGE_SIZE,
+                    offset,
+                }),
+            MUTATION_PAGE_SIZE,
+        );
     }
 
     private async newestMutations(
@@ -149,25 +109,6 @@ class EBoekhoudenSession extends ProviderSessionBase {
         return found
             .map((mutation) => adaptMutation(mutation))
             .toSorted(newestMutationFirst);
-    }
-
-    private async withRows(
-        page: readonly ProviderMutation[],
-    ): Promise<ProviderMutation[]> {
-        const detailed: ProviderMutation[] = [];
-        for (let start = 0; start < page.length; start += DETAIL_BATCH_SIZE) {
-            const batch = page.slice(start, start + DETAIL_BATCH_SIZE);
-            detailed.push(
-                ...(await Promise.all(
-                    batch.map(async (mutation) =>
-                        adaptMutation(
-                            await this.mutations.get(mutation.externalId),
-                        ),
-                    ),
-                )),
-            );
-        }
-        return detailed;
     }
 
     async close(): Promise<void> {
@@ -184,34 +125,6 @@ class EBoekhoudenSession extends ProviderSessionBase {
     async latestMutationDate(): Promise<null | string> {
         const [latest] = await this.newestMutations({}, 1);
         return latest?.date ?? null;
-    }
-
-    async listAllMutations(): Promise<ProviderMutationHistory> {
-        const mutations = await this.mutationsWithin({});
-        return {
-            coverage: MutationHistoryCoverage.AllMutations,
-            mutations: mutations.map((mutation) => {
-                const type = mutationTypeSchema.safeParse(mutation.type);
-                return {
-                    ...mutationHeader(mutation),
-                    kind: type.success
-                        ? MUTATION_TYPE_LABEL[type.data]
-                        : MutationKind.Other,
-                };
-            }),
-        };
-    }
-
-    async listLedgerMovements(
-        range: Required<MutationDateRange>,
-        signal?: AbortSignal,
-    ): Promise<LedgerMovement[]> {
-        const movements = await this.ledgers.listMovements(range, signal);
-        return movements.map(({ balance, code, type }) => ({
-            balance,
-            category: MOVEMENT_CATEGORIES[type] ?? LedgerMovementCategory.Other,
-            code,
-        }));
     }
 
     async listLedgers(
@@ -236,8 +149,7 @@ class EBoekhoudenSession extends ProviderSessionBase {
             DateFilter.boundsOf(options),
             offset + options.limit,
         );
-        const page = newest.slice(offset, offset + options.limit);
-        return options.includeRows === true ? this.withRows(page) : page;
+        return newest.slice(offset, offset + options.limit);
     }
 
     async postBooking(booking: Booking): Promise<PostBookingResult> {
@@ -273,17 +185,6 @@ class EBoekhoudenSessionLease extends ProviderSessionBase {
 
     latestMutationDate(): Promise<null | string> {
         return this.session.latestMutationDate();
-    }
-
-    listAllMutations(): Promise<ProviderMutationHistory> {
-        return this.session.listAllMutations();
-    }
-
-    listLedgerMovements(
-        range: Required<MutationDateRange>,
-        signal?: AbortSignal,
-    ): Promise<LedgerMovement[]> {
-        return this.session.listLedgerMovements(range, signal);
     }
 
     listLedgers(options?: { category?: string }): Promise<ProviderLedger[]> {

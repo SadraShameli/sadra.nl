@@ -43,9 +43,10 @@ vi.mock('~/trpc/server', () => {
     };
 });
 
-vi.mock('~/app/(app)/_components/RouteSubnav', () => ({
-    RouteSubnavLayout: ({ children }: { children: ReactNode }) => children,
-}));
+vi.mock(
+    '~/app/(app)/prop-calculator/accounts/_components/AccountsSubnav',
+    () => ({ AccountsSubnav: () => null }),
+);
 
 vi.mock(
     '~/app/(app)/prop-calculator/accounts/_components/overview/OverviewView',

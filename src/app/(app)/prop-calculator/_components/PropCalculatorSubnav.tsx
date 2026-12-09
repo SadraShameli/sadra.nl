@@ -1,40 +1,16 @@
 'use client';
 
-import type { ReactNode } from 'react';
-
-import {
-    type RouteSubnavItem,
-    RouteSubnavLayout,
-} from '~/app/(app)/_components/RouteSubnav';
+import { RouteSubnav } from '~/app/(app)/_components/RouteSubnav';
 
 import { useToolNavItems } from './useToolNavItems';
 
-export function PropCalculatorSubnav({
-    children,
-}: {
-    readonly children: ReactNode;
-}) {
+export function PropCalculatorSubnav() {
+    const items = useToolNavItems();
     return (
-        <ToolGroupNavigation items={useToolNavItems()}>
-            {children}
-        </ToolGroupNavigation>
-    );
-}
-
-export function ToolGroupNavigation({
-    children,
-    items,
-}: {
-    readonly children: ReactNode;
-    readonly items: readonly RouteSubnavItem[];
-}) {
-    return (
-        <RouteSubnavLayout
+        <RouteSubnav
             ariaLabel="Prop calculator tools"
             className="app-prop-calculator__subnav"
             items={items}
-        >
-            {children}
-        </RouteSubnavLayout>
+        />
     );
 }

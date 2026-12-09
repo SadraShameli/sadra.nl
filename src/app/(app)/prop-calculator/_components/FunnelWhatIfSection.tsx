@@ -148,7 +148,7 @@ export default function FunnelWhatIfSection() {
         <div className="flex flex-col gap-3">
             <Separator />
             <FieldSet className="gap-3">
-                <FieldLegend variant="label">
+                <FieldLegend className="mb-0" variant="label">
                     What-if funnel (attempts, pass rate, payout rate, payout,
                     fee)
                 </FieldLegend>

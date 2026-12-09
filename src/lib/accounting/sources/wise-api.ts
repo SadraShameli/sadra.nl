@@ -5,15 +5,10 @@ import type { ApiSourceContext } from '~/lib/accounting/sources/source';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
-import {
-    ApiSourceBase,
-    SourceAuthority,
-    SourceRegistry,
-} from '~/lib/accounting/sources/source';
+import { ApiSourceBase, SourceRegistry } from '~/lib/accounting/sources/source';
 import { WiseClient } from '~/lib/accounting/wise/client';
 
 class WiseApiSource extends ApiSourceBase {
-    readonly authority = SourceAuthority.Bank;
     readonly credentialKind = 'wise';
     readonly id = 'wise-api';
     readonly label = 'Wise API';

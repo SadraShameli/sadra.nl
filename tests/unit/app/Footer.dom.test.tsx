@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, use } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -7,6 +7,20 @@ import { homepageContent, siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
 import { resolveServerTree } from './resolveServerTree';
+
+interface NavigationState {
+    pathname: null | string;
+}
+
+const navigation = vi.hoisted((): NavigationState => ({
+    pathname: '/',
+}));
+
+const UNKNOWN_PATHNAME = Promise.withResolvers<string>().promise;
+
+vi.mock('next/navigation', () => ({
+    usePathname: (): string => navigation.pathname ?? use(UNKNOWN_PATHNAME),
+}));
 
 vi.mock('next/cache', async (importOriginal) => {
     const stubs = await import('./nextRequestStubs');
@@ -22,7 +36,8 @@ describe('Footer', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    async function render() {
+    async function render(pathname: null | string) {
+        navigation.pathname = pathname;
         const tree = await resolveServerTree(<Footer />);
         act(() => {
             root.render(tree);
@@ -45,6 +60,40 @@ describe('Footer', () => {
         ];
     }
 
+    function expectCompact() {
+        const element = footer();
+        expect(element.textContent).toContain(COPYRIGHT);
+        expect(
+            linksIn('Fine print').map((link) => [
+                link.textContent,
+                link.getAttribute('href'),
+            ]),
+        ).toEqual([
+            ['Privacy', routes.legal.privacy],
+            ['Terms', routes.legal.terms],
+            ['Contact', routes.contact],
+        ]);
+        expect(
+            linksIn('Elsewhere').map((link) => [
+                link.getAttribute('aria-label'),
+                link.getAttribute('href'),
+                link.querySelector('svg') === null,
+            ]),
+        ).toEqual(
+            siteContent.socialLinks.map((profile) => [
+                profile.title,
+                profile.url,
+                false,
+            ]),
+        );
+        expect(element.textContent).not.toContain(closing.contactLabel);
+        expect(element.textContent).not.toContain('NYSE');
+        for (const word of closing.marquee) {
+            expect(element.textContent).not.toContain(word);
+        }
+        expect(element.querySelector('nav[aria-label="Index"]')).toBeNull();
+    }
+
     beforeEach(() => {
         vi.useFakeTimers({ now: FROZEN_NOW, toFake: ['Date'] });
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -62,26 +111,53 @@ describe('Footer', () => {
         vi.useRealTimers();
     });
 
-    it('ends every page with the full closing footer', async () => {
-        await render();
+    it.each([routes.home, routes.portfolio, routes.resume.index])(
+        'ends %s with the full closing footer',
+        async (pathname) => {
+            await render(pathname);
 
-        const element = footer();
-        const contact = [
-            ...element.querySelectorAll<HTMLAnchorElement>('a'),
-        ].find((link) => link.textContent === closing.contactLabel);
-        expect(contact?.getAttribute('href')).toBe(routes.contact);
-        for (const label of ['Index', 'Tools', 'Elsewhere', 'Fine print']) {
-            expect(linksIn(label).length).toBeGreaterThan(0);
-        }
-        expect(element.textContent).toContain(COPYRIGHT);
-        expect(element.textContent).toContain(closing.madeBy);
-        for (const word of closing.marquee) {
-            expect(element.textContent).toContain(word);
-        }
+            const element = footer();
+            const contact = [
+                ...element.querySelectorAll<HTMLAnchorElement>('a'),
+            ].find((link) => link.textContent === closing.contactLabel);
+            expect(contact?.getAttribute('href')).toBe(routes.contact);
+            for (const label of ['Index', 'Tools', 'Elsewhere', 'Fine print']) {
+                expect(linksIn(label).length).toBeGreaterThan(0);
+            }
+            expect(element.textContent).toContain(COPYRIGHT);
+            expect(element.textContent).toContain(closing.madeBy);
+            for (const word of closing.marquee) {
+                expect(element.textContent).toContain(word);
+            }
+        },
+    );
+
+    it.each([
+        routes.contact,
+        routes.legal.privacy,
+        routes.auth.login,
+        routes.profile,
+        routes.accounting.index,
+        routes.lifting.index,
+        routes.propCalculator.index,
+        routes.tradeChecklist.index,
+    ])(
+        'ends %s with one quiet row of copyright, fine print and social icons',
+        async (pathname) => {
+            await render(pathname);
+
+            expectCompact();
+        },
+    );
+
+    it('shows the compact footer while the pathname is still unknown', async () => {
+        await render(null);
+
+        expectCompact();
     });
 
     it('lays Index and The desk across the phone width and Elsewhere beside Fine print', async () => {
-        await render();
+        await render(routes.home);
 
         const element = footer();
         const column = (label: string) => {

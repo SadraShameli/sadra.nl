@@ -18,25 +18,18 @@ export interface FilterMultiSelectOption<T extends string> {
 }
 
 export function FilterMultiSelect<T extends string>({
-    className,
-    disabled,
-    id,
     label,
     onChange,
     options,
     placeholder,
     selected,
 }: {
-    readonly className?: string;
-    readonly disabled?: boolean;
-    readonly id?: string;
     readonly label: string;
     readonly onChange: (selected: T[]) => void;
     readonly options: readonly FilterMultiSelectOption<T>[];
     readonly placeholder: string;
     readonly selected: readonly string[];
 }) {
-    const summary = summaryOf(label, placeholder, options, selected);
     const toggle = (value: T, isChecked: boolean) =>
         onChange(
             options
@@ -52,23 +45,16 @@ export function FilterMultiSelect<T extends string>({
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button
-                    aria-description={summary}
                     aria-label={label}
                     className={cn(
                         FILTER_CONTROL_CLASS,
                         'w-auto shrink-0 gap-1.5 px-4 font-normal',
-                        className,
                     )}
-                    disabled={disabled}
-                    id={id}
                     type="button"
                     variant="outline"
                 >
-                    <span className="min-w-0 truncate">{summary}</span>
-                    <ChevronDown
-                        aria-hidden
-                        className="size-4 shrink-0 text-muted-foreground"
-                    />
+                    {summaryOf(label, placeholder, options, selected)}
+                    <ChevronDown aria-hidden className="size-3.5 opacity-50" />
                 </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start">

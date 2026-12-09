@@ -22,7 +22,7 @@ CredentialRegistry.instance.register({
         {
             defaultValue: false,
             description:
-                'Also import incoming transfers (payouts). When a payout CSV, such as Plane or Rise, covers the same money (same amount and currency within 3 days), the Wise row is skipped and the log says so.',
+                'Also import incoming transfers (payouts). Leave off where a payout CSV, such as Plane or Rise, already covers the same money, or it is booked twice.',
             key: 'includeIncoming',
             label: 'Import incoming transfers',
             type: MetaFieldType.Boolean,

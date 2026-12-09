@@ -17,36 +17,23 @@ export function AccountingPageFrame({
     actions,
     children,
     className,
-    compact = false,
     section,
 }: {
     readonly actions?: ReactNode;
     readonly children: ReactNode;
     readonly className: string;
-    readonly compact?: boolean;
     readonly section: AccountingSection;
 }) {
     const page = accountingSectionPage(section);
     const isSectionPage = page.backLink === undefined;
     return (
         <PageTransition>
-            <main
-                className={cn(
-                    className,
-                    'container pb-24',
-                    compact ? 'pt-6 lg:pt-10' : 'pt-spacing',
-                )}
-            >
+            <main className={cn(className, 'container pt-spacing pb-24')}>
                 <PageHeader
                     actions={actions}
                     backLink={page.backLink}
-                    className={compact ? 'mb-4' : undefined}
-                    eyebrow={
-                        isSectionPage && !compact
-                            ? ACCOUNTING_EYEBROW
-                            : undefined
-                    }
-                    lead={compact ? undefined : page.lead}
+                    eyebrow={isSectionPage ? ACCOUNTING_EYEBROW : undefined}
+                    lead={page.lead}
                     tabs={
                         isSectionPage ? (
                             <SectionPageTabs

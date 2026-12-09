@@ -16,9 +16,8 @@ import {
     requiredCurrencies,
     requiredDateRange,
 } from '~/lib/accounting/core/aggregator';
-import { CrossSourceDeduplicator } from '~/lib/accounting/core/CrossSourceDeduplicator';
 import { IsoDate } from '~/lib/accounting/core/date';
-import { type ExternalId, type RunId, UserId } from '~/lib/accounting/core/ids';
+import { type RunId, UserId } from '~/lib/accounting/core/ids';
 import { CurrencyConverter, Eur } from '~/lib/accounting/core/money';
 import { RetryPolicy } from '~/lib/accounting/core/retry-policy';
 import {
@@ -27,7 +26,6 @@ import {
     type RawTransaction,
 } from '~/lib/accounting/core/types';
 import { CredentialRegistry } from '~/lib/accounting/credentials/index';
-import { ExistingMutationGuard } from '~/lib/accounting/providers/ExistingMutationGuard';
 import {
     ProviderRegistry,
     type ProviderSession,
@@ -71,22 +69,10 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         all.push(...txns);
     }
 
-    const { dropped, kept } = new CrossSourceDeduplicator((id) =>
-        SourceRegistry.instance.authorityOf(id),
-    ).dedupe(all);
-    for (const { dropped: tx, keptBy } of dropped) {
-        yield {
-            kind: 'log',
-            level: 'warn',
-            message: `Skipped ${tx.sourceId} payout of ${tx.sourceAmount} ${tx.sourceCurrency} on ${tx.date} (${tx.merchant}): the same payout is already imported from ${keptBy.sourceId} on ${keptBy.date}.`,
-        };
-    }
-    all.splice(0, all.length, ...kept);
-
     yield {
         durationMs: Date.now() - sourcesStart,
         kind: 'stage',
-        message: `Total transactions: ${all.length}${dropped.length > 0 ? ` (${dropped.length} duplicate payout(s) skipped)` : ''}`,
+        message: `Total transactions: ${all.length}`,
         stage: 'sources',
         status: 'finished',
     };
@@ -286,44 +272,8 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         return;
     }
     try {
-        let guard: ExistingMutationGuard;
-        try {
-            guard = await ExistingMutationGuard.load(
-                session,
-                bookingsToPost,
-                postedExternalIds(claimed),
-            );
-        } catch (error) {
-            const message =
-                error instanceof Error ? error.message : String(error);
-            const text = `Could not check ${descriptor.label} for existing payouts, so nothing was posted: ${message}`;
-            await accountingRunRepo.setStatus(
-                input.runId,
-                userId,
-                'planned',
-                text,
-            );
-            yield { kind: 'log', level: 'error', message: text };
-            yield { kind: 'done' };
-            return;
-        }
         const outcomes = await Promise.all(
             bookingsToPost.map(async (booking) => {
-                const duplicate = guard.findDuplicate(booking);
-                if (duplicate !== undefined) {
-                    const message = `Possible duplicate: ${descriptor.label} already has mutation ${duplicate.externalId} on ${duplicate.date} for the same amount and ledger. Not posted.`;
-                    await accountingRunRepo.recordOutcome(
-                        input.runId,
-                        userId,
-                        booking.txnId,
-                        { error: message, status: 'failed' },
-                    );
-                    return {
-                        error: message,
-                        kind: 'failed' as const,
-                        txnId: booking.txnId,
-                    };
-                }
                 try {
                     const result = await RetryPolicy.default.execute(() =>
                         session.postBooking(booking),
@@ -484,9 +434,7 @@ function parseFromFileInput(fileInput: FileInput): {
     }
     const label = descriptor?.label ?? fileInput.credential.kind;
     try {
-        const txns = source.parse(fileInput.content, {
-            payer: fileInput.payer,
-        });
+        const txns = source.parse(fileInput.content, fileInput.credential.meta);
         events.push({
             kind: 'log',
             level: 'info',
@@ -517,14 +465,6 @@ async function persistRun(
         userId: input.userId,
     });
     return { kind: 'run', runId };
-}
-
-function postedExternalIds(run: AccountingRun): Set<string> {
-    return new Set(
-        Object.values(run.outcomes)
-            .map((outcome) => outcome.externalId)
-            .filter((id): id is ExternalId => id !== undefined),
-    );
 }
 
 function toRunSummary(result: ConversionResult): RunSummary {

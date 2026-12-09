@@ -49,7 +49,7 @@ interface RowActionConfirm {
 }
 
 interface RowDownloadAction extends RowActionBase {
-    readonly fileName?: string;
+    readonly fileName: string;
     readonly href: string;
     readonly kind: RowActionKind.Download;
 }
@@ -89,7 +89,7 @@ export function deleteRowAction({
 
 export function downloadRowAction(
     action: RowActionBase & {
-        readonly fileName?: string;
+        readonly fileName: string;
         readonly href: string;
     },
 ): RowAction {
@@ -117,21 +117,6 @@ export function linkRowAction<T extends string>({
         ...action,
         kind: RowActionKind.Link,
         link: (content) => <Link href={href}>{content}</Link>,
-    };
-}
-
-export function newTabRowAction({
-    href,
-    ...action
-}: RowActionBase & { readonly href: string }): RowAction {
-    return {
-        ...action,
-        kind: RowActionKind.Link,
-        link: (content) => (
-            <a href={href} rel="noopener noreferrer" target="_blank">
-                {content}
-            </a>
-        ),
     };
 }
 
@@ -247,7 +232,7 @@ function RowActionItem({
         case RowActionKind.Download: {
             return (
                 <DropdownMenuItem asChild disabled={action.isDisabled}>
-                    <a download={action.fileName ?? ''} href={action.href}>
+                    <a download={action.fileName} href={action.href}>
                         {content}
                     </a>
                 </DropdownMenuItem>

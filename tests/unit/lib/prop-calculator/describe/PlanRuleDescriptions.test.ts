@@ -439,55 +439,6 @@ const PINNED_RULE_LINES: Readonly<Record<string, readonly string[]>> = {
         'payout split 90% | first $0 | since last payout above $0, waived on the first payout | min request $250 | day gate 5 qualifying days | winning day of $150 or more',
         'payout cap 50% of total profit, max $2,500 per request',
     ],
-    'vest/dd6-dll3-t10-95': [
-        'target $5,000 | drawdown $3,000 static, no lock | min days 0',
-        'eval DLL $1,500 (hard) | funded DLL $1,500 (hard) | consistency eval none | funded none',
-        'contracts not recorded | funded unpublished',
-        'fees eval $530 | activation $0 | monthly $0 | reset $530',
-        'payout split 95% | first $0 | min request $0 | day gate 0 qualifying days | any day counts',
-    ],
-    'vest/dd8-dll3-t5-95': [
-        'target $2,500 | drawdown $4,000 static, no lock | min days 0',
-        'eval DLL $1,500 (hard) | funded DLL $1,500 (hard) | consistency eval none | funded none',
-        'contracts not recorded | funded unpublished',
-        'fees eval $1,140 | activation $0 | monthly $0 | reset $1,140',
-        'payout split 95% | first $0 | min request $0 | day gate 0 qualifying days | any day counts',
-    ],
-    'vest/dd8-dll3-t10-80': [
-        'target $5,000 | drawdown $4,000 static, no lock | min days 0',
-        'eval DLL $1,500 (hard) | funded DLL $1,500 (hard) | consistency eval none | funded none',
-        'contracts not recorded | funded unpublished',
-        'fees eval $560 | activation $0 | monthly $0 | reset $560',
-        'payout split 80% | first $0 | min request $0 | day gate 0 qualifying days | any day counts',
-    ],
-    'vest/dd8-dll3-t10-95': [
-        'target $5,000 | drawdown $4,000 static, no lock | min days 0',
-        'eval DLL $1,500 (hard) | funded DLL $1,500 (hard) | consistency eval none | funded none',
-        'contracts not recorded | funded unpublished',
-        'fees eval $710 | activation $0 | monthly $0 | reset $710',
-        'payout split 95% | first $0 | min request $0 | day gate 0 qualifying days | any day counts',
-    ],
-    'vest/dd8-dll3-t15-95': [
-        'target $7,500 | drawdown $4,000 static, no lock | min days 0',
-        'eval DLL $1,500 (hard) | funded DLL $1,500 (hard) | consistency eval none | funded none',
-        'contracts not recorded | funded unpublished',
-        'fees eval $570 | activation $0 | monthly $0 | reset $570',
-        'payout split 95% | first $0 | min request $0 | day gate 0 qualifying days | any day counts',
-    ],
-    'vest/dd8-dll3-t20-95': [
-        'target $10,000 | drawdown $4,000 static, no lock | min days 0',
-        'eval DLL $1,500 (hard) | funded DLL $1,500 (hard) | consistency eval none | funded none',
-        'contracts not recorded | funded unpublished',
-        'fees eval $440 | activation $0 | monthly $0 | reset $440',
-        'payout split 95% | first $0 | min request $0 | day gate 0 qualifying days | any day counts',
-    ],
-    'vest/dd8-no-dll-t10-95': [
-        'target $5,000 | drawdown $4,000 static, no lock | min days 0',
-        'eval DLL none | funded DLL none | consistency eval none | funded none',
-        'contracts not recorded | funded unpublished',
-        'fees eval $1,570 | activation $0 | monthly $0 | reset $1,570',
-        'payout split 95% | first $0 | min request $0 | day gate 0 qualifying days | any day counts',
-    ],
 };
 
 const PINNED_ON_BREACH_LINES: Readonly<Record<string, string>> = {
@@ -537,13 +488,6 @@ const PINNED_ON_BREACH_LINES: Readonly<Record<string, string>> = {
     'tradeify/lightning': `on breach: eval n/a | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
     'tradeify/select-daily': `on breach: eval reset $109 | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
     'tradeify/select-flex': `on breach: eval reset $109 | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
-    'vest/dd6-dll3-t10-95': `on breach: eval rebuy $530 | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
-    'vest/dd8-dll3-t5-95': `on breach: eval rebuy $1,140 | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
-    'vest/dd8-dll3-t10-80': `on breach: eval rebuy $560 | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
-    'vest/dd8-dll3-t10-95': `on breach: eval rebuy $710 | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
-    'vest/dd8-dll3-t15-95': `on breach: eval rebuy $570 | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
-    'vest/dd8-dll3-t20-95': `on breach: eval rebuy $440 | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
-    'vest/dd8-no-dll-t10-95': `on breach: eval rebuy $1,570 | funded ${NO_FUNDED_RESET} | ${NO_LIFETIME_LIMIT}`,
 };
 
 function byText(a: string, b: string): number {

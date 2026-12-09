@@ -1,6 +1,4 @@
 import type { ExternalId, LedgerId } from '~/lib/accounting/core/ids';
-import type { LedgerMovement } from '~/lib/accounting/core/LedgerMovement';
-import type { MutationKind } from '~/lib/accounting/core/MutationKind';
 import type { TaxCodeCatalog } from '~/lib/accounting/core/tax-code';
 import type { Booking } from '~/lib/accounting/core/types';
 
@@ -10,27 +8,13 @@ import {
     DateFilter,
 } from '~/lib/accounting/providers/date-filter';
 
-export enum MutationHistoryCoverage {
-    AllMutations = 'all-mutations',
-    Invoices = 'invoices',
-}
-
 export interface AccountingProvider {
     readonly id: string;
     readonly label: string;
     openSession(options: OpenSessionOptions): Promise<ProviderSession>;
 }
 
-export interface HistoryMutation extends Pick<
-    ProviderMutation,
-    'amount' | 'date' | 'externalId'
-> {
-    readonly kind: MutationKind;
-    readonly ledgerId: LedgerId | null;
-}
-
 export interface ListMutationsOptions extends MutationDateRange {
-    includeRows?: boolean;
     limit: number;
     offset?: number;
 }
@@ -68,11 +52,6 @@ export interface ProviderMutation {
     type: string;
 }
 
-export interface ProviderMutationHistory {
-    readonly coverage: MutationHistoryCoverage;
-    readonly mutations: readonly HistoryMutation[];
-}
-
 export interface ProviderMutationRow {
     amount: number;
     description: null | string;
@@ -84,11 +63,6 @@ export interface ProviderSession {
     close(): Promise<void>;
     countMutations(range: MutationDateRange): Promise<null | number>;
     latestMutationDate(): Promise<null | string>;
-    listAllMutations(): Promise<ProviderMutationHistory>;
-    listLedgerMovements?(
-        range: Required<MutationDateRange>,
-        signal?: AbortSignal,
-    ): Promise<LedgerMovement[]>;
     listLedgers(options?: { category?: string }): Promise<ProviderLedger[]>;
     listMutations(options: ListMutationsOptions): Promise<ProviderMutation[]>;
     postBooking(booking: Booking): Promise<PostBookingResult>;
@@ -126,7 +100,6 @@ export abstract class ProviderSessionBase implements ProviderSession {
     abstract close(): Promise<void>;
     abstract countMutations(range: MutationDateRange): Promise<null | number>;
     abstract latestMutationDate(): Promise<null | string>;
-    abstract listAllMutations(): Promise<ProviderMutationHistory>;
     abstract listLedgers(options?: {
         category?: string;
     }): Promise<ProviderLedger[]>;

@@ -16,12 +16,11 @@ export default function PropCalculatorToolsLayout({
         <Suspense fallback={<ToolsPageSkeleton />}>
             <CalculatorProvider>
                 <RecentToolRecorder />
-                <PropCalculatorSubnav>
-                    <main className="app-prop-calculator container pt-spacing pb-24">
-                        <LinkParameterNotice />
-                        {children}
-                    </main>
-                </PropCalculatorSubnav>
+                <PropCalculatorSubnav />
+                <main className="app-prop-calculator container pt-spacing pb-24">
+                    <LinkParameterNotice />
+                    {children}
+                </main>
             </CalculatorProvider>
         </Suspense>
     );

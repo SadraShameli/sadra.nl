@@ -1,4 +1,4 @@
-import { act, type ReactNode } from 'react';
+import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,7 +17,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('~/app/(app)/prop-calculator/_components/PropCalculatorSubnav', () => ({
-    PropCalculatorSubnav: ({ children }: { children: ReactNode }) => children,
+    PropCalculatorSubnav: () => null,
 }));
 
 vi.mock('~/lib/auth/client', () => ({

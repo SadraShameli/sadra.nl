@@ -87,15 +87,6 @@ const FIRM_DATA_PROVENANCE: Readonly<Record<FirmId, FirmDataProvenanceEntry>> =
             source: '.claude/prop-firms/tradeify/README.md',
             verifiedOn: '2026-09-26',
         },
-        [FirmId.Vest]: {
-            openItems: [
-                'The prop terms page needs a browser and its docs link returns Page Not Found, so the reported terms (accounts simulated, payouts as program compensation, one program account against the docs limit of 10) rest on third-party quotes (.claude/prop-firms/vest/README.md)',
-                'The price catalog lists max_leverage 5.0000 on every plan while the Cross Margin and Leverage page gives NQ-PERP 50x on funded accounts; the model sets no position limit (.claude/prop-firms/vest/README.md)',
-                'Whether evaluation accounts are charged the same trading fees as live accounts is not stated (.claude/prop-firms/vest/README.md)',
-            ],
-            source: '.claude/prop-firms/vest/README.md',
-            verifiedOn: '2026-11-23',
-        },
     };
 
 export function firmDataProvenance(firmId: FirmId): FirmDataProvenanceEntry {

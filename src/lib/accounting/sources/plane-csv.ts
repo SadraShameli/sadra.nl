@@ -1,23 +1,15 @@
 import 'server-only';
 
 import type { RawTransaction } from '~/lib/accounting/core/types';
-import type {
-    FileSource,
-    FileSourceContext,
-} from '~/lib/accounting/sources/source';
+import type { FileSource } from '~/lib/accounting/sources/source';
 
 import { PlaneCsvParser } from '~/lib/accounting/providers/plane/csv-parser';
-import {
-    SourceAuthority,
-    SourceRegistry,
-} from '~/lib/accounting/sources/source';
+import { SourceRegistry } from '~/lib/accounting/sources/source';
 
 class PlaneCsvSource implements FileSource {
     private readonly parser = new PlaneCsvParser();
 
     readonly acceptExtension = '.csv';
-
-    readonly authority = SourceAuthority.PayoutPlatform;
 
     readonly credentialKind = 'plane';
 
@@ -25,8 +17,8 @@ class PlaneCsvSource implements FileSource {
     readonly kind = 'file' as const;
     readonly label = 'Plane.com payouts (CSV)';
 
-    parse(content: string, context: FileSourceContext): RawTransaction[] {
-        return this.parser.parse(content, context.payer);
+    parse(content: string, meta: Record<string, unknown>): RawTransaction[] {
+        return this.parser.parse(content, meta);
     }
 }
 

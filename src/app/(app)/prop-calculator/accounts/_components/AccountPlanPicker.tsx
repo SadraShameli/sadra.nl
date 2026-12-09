@@ -234,7 +234,9 @@ export function AccountPlanPicker({
             </Field>
             {!isLedgerOnly && (
                 <FieldSet className="gap-2 md:col-span-2">
-                    <FieldLegend variant="label">Plan options</FieldLegend>
+                    <FieldLegend className="mb-1" variant="label">
+                        Plan options
+                    </FieldLegend>
                     {optInOptions.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
                             This plan offers no opt-in options.

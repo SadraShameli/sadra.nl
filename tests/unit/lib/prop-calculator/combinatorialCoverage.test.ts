@@ -17,7 +17,7 @@ import {
     simulate,
 } from '~/lib/prop-calculator/simulator';
 
-const ROW_CHUNK_SIZE = 64;
+const ROW_CHUNK_COUNT = 16;
 const COVERAGE_ARITY = 3;
 const MEANINGFUL_FUNDED_FRACTION = 0.2;
 const PAYOUT_REQUEST_TINY = 50;
@@ -387,11 +387,11 @@ describe(`combinatorial coverage: every ${COVERAGE_ARITY}-wise interaction of en
         expect(rows.length).toBeLessThan(fullCrossProduct);
     });
 
-    const rowChunkCount = Math.ceil(rows.length / ROW_CHUNK_SIZE);
+    const rowChunkSize = Math.ceil(rows.length / ROW_CHUNK_COUNT);
 
-    for (let chunk = 0; chunk < rowChunkCount; chunk += 1) {
-        const firstRow = chunk * ROW_CHUNK_SIZE;
-        const lastRow = Math.min(rows.length, firstRow + ROW_CHUNK_SIZE) - 1;
+    for (let chunk = 0; chunk < ROW_CHUNK_COUNT; chunk += 1) {
+        const firstRow = chunk * rowChunkSize;
+        const lastRow = Math.min(rows.length, firstRow + rowChunkSize) - 1;
 
         it(`every one of the ${rows.length} generated combinations produces structurally valid SimOutputs, a row whose funded flat risk is below one contract at its stop is refused with the simInputsSizingIssue text and then run at one contract (T33), rows ${firstRow} to ${lastRow}`, () => {
             const failures: string[] = [];

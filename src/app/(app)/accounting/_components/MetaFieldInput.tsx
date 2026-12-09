@@ -9,6 +9,7 @@ import { SwitchCard } from '~/components/ToggleCard';
 import { Input } from '~/components/ui/input';
 import { MetaFieldType } from '~/lib/accounting/credentials/index';
 
+import { CounterpartNameSelect } from './CounterpartNameSelect';
 import { SelectFieldInput } from './SelectFieldInput';
 
 interface Properties {
@@ -31,6 +32,16 @@ export function MetaFieldInput({
     value,
 }: Properties) {
     const fieldId = useId();
+
+    if (credentialKind === 'plane' && field.key === 'counterpartName') {
+        return (
+            <CounterpartNameSelect
+                label={field.label}
+                onChange={onChange}
+                value={value}
+            />
+        );
+    }
 
     if (field.type === MetaFieldType.Select) {
         return (

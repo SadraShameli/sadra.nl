@@ -79,6 +79,7 @@ export default function Navbar(properties: NavbarProperties) {
             <Suspense fallback={<NavbarView {...properties} pathname={null} />}>
                 <NavbarAtPath {...properties} />
             </Suspense>
+            <div className="app-shell__subnav-slot" id="navbar-subnav-slot" />
         </header>
     );
 }

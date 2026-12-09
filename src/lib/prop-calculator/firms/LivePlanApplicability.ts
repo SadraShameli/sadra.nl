@@ -13,7 +13,6 @@ import {
     type PlanId,
     TopStepVariant,
     TradeifyVariant,
-    VestVariant,
 } from '~/lib/prop-calculator/core';
 
 import type { LivePlanBuilder, LiveTransitionPlanBuilder } from './index';
@@ -333,20 +332,6 @@ const TRADEIFY: VariantTable<TradeifyVariant> = {
     [TradeifyVariant.SelectFlex]: TRADEIFY_ELITE_LIVE,
 };
 
-const VEST_NO_LIVE_PROGRAM = notModeled(
-    LiveNotModeledReason.FirmRunsNoLiveProgram,
-);
-
-const VEST: VariantTable<VestVariant> = {
-    [VestVariant.Dd6Dll3Target10Split95]: VEST_NO_LIVE_PROGRAM,
-    [VestVariant.Dd8Dll3Target5Split95]: VEST_NO_LIVE_PROGRAM,
-    [VestVariant.Dd8Dll3Target10Split80]: VEST_NO_LIVE_PROGRAM,
-    [VestVariant.Dd8Dll3Target10Split95]: VEST_NO_LIVE_PROGRAM,
-    [VestVariant.Dd8Dll3Target15Split95]: VEST_NO_LIVE_PROGRAM,
-    [VestVariant.Dd8Dll3Target20Split95]: VEST_NO_LIVE_PROGRAM,
-    [VestVariant.Dd8NoDllTarget10Split95]: VEST_NO_LIVE_PROGRAM,
-};
-
 export function isLiveModelApproximation(
     applicability: LivePlanApplicability,
 ): boolean {
@@ -397,9 +382,6 @@ export function livePlanApplicability(id: PlanId): LivePlanApplicability {
         }
         case FirmId.Tradeify: {
             return TRADEIFY[id.variant];
-        }
-        case FirmId.Vest: {
-            return VEST[id.variant];
         }
     }
 }

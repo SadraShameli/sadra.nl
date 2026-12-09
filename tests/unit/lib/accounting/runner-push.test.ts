@@ -4,7 +4,6 @@ import type {
     AccountingProvider,
     OpenSessionOptions,
     PostBookingResult,
-    ProviderMutation,
     ProviderSession,
 } from '~/lib/accounting/providers/provider';
 import type { ImportEvent } from '~/lib/accounting/runner';
@@ -20,10 +19,7 @@ import {
     RunId,
     UserId,
 } from '~/lib/accounting/core/ids';
-import {
-    MutationHistoryCoverage,
-    ProviderRegistry,
-} from '~/lib/accounting/providers/provider';
+import { ProviderRegistry } from '~/lib/accounting/providers/provider';
 
 const store = vi.hoisted(() => {
     const runs = new Map<string, AccountingRun>();
@@ -97,10 +93,7 @@ class RecordingProvider implements AccountingProvider {
     openSessions = 0;
     readonly posted: string[] = [];
 
-    constructor(
-        private readonly isSessionRejected: boolean,
-        private readonly lookup: Error | ProviderMutation[] = [],
-    ) {}
+    constructor(private readonly isSessionRejected: boolean) {}
 
     async openSession(_options: OpenSessionOptions): Promise<ProviderSession> {
         this.openSessions += 1;
@@ -118,19 +111,13 @@ class RecordingProvider implements AccountingProvider {
                 await Promise.resolve();
                 return null;
             },
-            listAllMutations: () =>
-                Promise.resolve({
-                    coverage: MutationHistoryCoverage.Invoices,
-                    mutations: [],
-                }),
             listLedgers: async () => {
                 await Promise.resolve();
                 return [];
             },
             listMutations: async () => {
                 await Promise.resolve();
-                if (this.lookup instanceof Error) throw this.lookup;
-                return this.lookup;
+                return [];
             },
             postBooking: async (booking): Promise<PostBookingResult> => {
                 await new Promise((resolve) => setTimeout(resolve, 5));
@@ -148,7 +135,7 @@ async function drain(
     return Array.fromAsync(events);
 }
 
-function plannedRun(direction: 'IN' | 'OUT' = 'OUT'): AccountingRun {
+function plannedRun(): AccountingRun {
     const ledger = { id: LedgerId('1'), label: 'Ledger' };
     return {
         accountingCredentialId: TARGET,
@@ -159,7 +146,7 @@ function plannedRun(direction: 'IN' | 'OUT' = 'OUT'): AccountingRun {
             counterpartLedger: ledger,
             counterpartName: 'Shop',
             date: isoDateSchema.parse('2026-01-02'),
-            direction,
+            direction: 'OUT' as const,
             notes: [],
             sourceCurrency: currencyCodeSchema.parse('EUR'),
             taxCode: 'NONE',
@@ -242,56 +229,5 @@ describe('runPush', () => {
             expect.objectContaining({ kind: 'log', level: 'error' }),
         );
         expect(store.runs.get(RUN)?.status).toBe('planned');
-    });
-
-    it('does not post a payout the backend already holds, and says why', async () => {
-        const provider = new RecordingProvider(false, [
-            {
-                amount: 10,
-                date: '2026-01-03',
-                description: null,
-                externalId: ExternalId('77'),
-                ledgerId: LedgerId('9'),
-                paymentReference: 'other-source',
-                rows: [
-                    {
-                        amount: 10,
-                        description: null,
-                        ledgerId: LedgerId('1'),
-                        vatCode: null,
-                    },
-                ],
-                type: '5',
-            },
-        ]);
-        useProvider(provider);
-        store.runs.set(RUN, plannedRun('IN'));
-
-        const events = await drain(push(TARGET));
-
-        expect(provider.posted).toEqual([]);
-        expect(events).toContainEqual(
-            expect.objectContaining({
-                error: expect.stringContaining('Possible duplicate') as string,
-                kind: 'failed',
-            }),
-        );
-        expect(store.runs.get(RUN)?.status).toBe('failed');
-    });
-
-    it('posts nothing and keeps the run plannable when the duplicate lookup fails', async () => {
-        const provider = new RecordingProvider(
-            false,
-            new Error('lookup unavailable'),
-        );
-        useProvider(provider);
-        store.runs.set(RUN, plannedRun('IN'));
-
-        await drain(push(TARGET));
-
-        const run = store.runs.get(RUN);
-        expect(provider.posted).toEqual([]);
-        expect(run?.status).toBe('planned');
-        expect(run?.errorMessage).toContain('lookup unavailable');
     });
 });

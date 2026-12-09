@@ -50,7 +50,9 @@ const REAL_EXPORT_SAMPLE = [
 describe('PlaneCsvParser', () => {
     it('parses paid rows into IN transactions using the payer name from meta', () => {
         const parser = new PlaneCsvParser();
-        const txns = parser.parse(REAL_EXPORT_SAMPLE, 'Apex Trader Funding');
+        const txns = parser.parse(REAL_EXPORT_SAMPLE, {
+            counterpartName: 'Apex Trader Funding',
+        });
 
         expect(txns).toHaveLength(2);
         expect(txns[0]).toMatchObject({
@@ -66,14 +68,18 @@ describe('PlaneCsvParser', () => {
 
     it('excludes rows that are not Paid', () => {
         const parser = new PlaneCsvParser();
-        const txns = parser.parse(REAL_EXPORT_SAMPLE, 'Apex Trader Funding');
+        const txns = parser.parse(REAL_EXPORT_SAMPLE, {
+            counterpartName: 'Apex Trader Funding',
+        });
 
         expect(txns.some((t) => t.date === '2026-07-07')).toBe(false);
     });
 
     it('uses the payment currency, not the bank account label, even when they differ', () => {
         const parser = new PlaneCsvParser();
-        const txns = parser.parse(REAL_EXPORT_SAMPLE, 'Apex Trader Funding');
+        const txns = parser.parse(REAL_EXPORT_SAMPLE, {
+            counterpartName: 'Apex Trader Funding',
+        });
 
         const eurLabeledRow = txns.find((t) => t.date === '2026-03-18');
         expect(eurLabeledRow?.sourceCurrency).toBe('USD');
@@ -81,7 +87,9 @@ describe('PlaneCsvParser', () => {
 
     it('routes a row to the currency named in its bank account column', () => {
         const parser = new PlaneCsvParser();
-        const txns = parser.parse(REAL_EXPORT_SAMPLE, 'Apex Trader Funding');
+        const txns = parser.parse(REAL_EXPORT_SAMPLE, {
+            counterpartName: 'Apex Trader Funding',
+        });
 
         expect(txns.find((t) => t.date === '2026-03-18')?.bankCurrency).toBe(
             'EUR',
@@ -93,43 +101,32 @@ describe('PlaneCsvParser', () => {
 
     it('synthesizes a stable txnId from date, bank account, currency, and amount', () => {
         const parser = new PlaneCsvParser();
-        const txns = parser.parse(REAL_EXPORT_SAMPLE, 'Apex Trader Funding');
+        const txns = parser.parse(REAL_EXPORT_SAMPLE, {
+            counterpartName: 'Apex Trader Funding',
+        });
 
         const ids = new Set(txns.map((t) => t.txnId));
         expect(ids.size).toBe(txns.length);
     });
 
-    it('books the same export under whichever firm is picked for the upload', () => {
+    it('falls back to a generic merchant name when counterpartName is missing', () => {
         const parser = new PlaneCsvParser();
+        const txns = parser.parse(REAL_EXPORT_SAMPLE, {});
 
-        expect(parser.parse(REAL_EXPORT_SAMPLE, 'Tradeify')[0]?.merchant).toBe(
-            'Tradeify',
-        );
-        expect(
-            parser.parse(REAL_EXPORT_SAMPLE, 'My Funded Futures')[0]?.merchant,
-        ).toBe('My Funded Futures');
-    });
-
-    it('fails loudly when no payer is picked instead of booking an unknown merchant', () => {
-        const parser = new PlaneCsvParser();
-
-        expect(() => parser.parse(REAL_EXPORT_SAMPLE, undefined)).toThrow(
-            /no payer/,
-        );
-        expect(() => parser.parse(REAL_EXPORT_SAMPLE, '  ')).toThrow(
-            /no payer/,
-        );
+        expect(txns[0]?.merchant).toBe('Plane.com payout');
     });
 
     it('returns an empty array for an empty file', () => {
         const parser = new PlaneCsvParser();
-        expect(parser.parse('', 'X')).toEqual([]);
+        expect(parser.parse('', { counterpartName: 'X' })).toEqual([]);
     });
 
     it('throws when an expected column is missing', () => {
         const parser = new PlaneCsvParser();
         expect(() =>
-            parser.parse('Payment date,Status\n2026-01-01,Paid', 'X'),
+            parser.parse('Payment date,Status\n2026-01-01,Paid', {
+                counterpartName: 'X',
+            }),
         ).toThrow(/missing expected column/);
     });
 });

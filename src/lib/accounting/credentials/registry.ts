@@ -27,7 +27,6 @@ export interface CredentialDescriptor {
     readonly label: string;
     readonly metaFields: readonly CredentialMetaField[];
     readonly metaSchema: z.ZodType<Record<string, unknown>>;
-    readonly requiresPayer?: boolean;
     readonly requiresSecret?: boolean;
     readonly role: CredentialRole;
     readonly secret?: {

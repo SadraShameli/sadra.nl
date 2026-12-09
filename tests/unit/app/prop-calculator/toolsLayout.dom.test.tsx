@@ -45,7 +45,7 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 vi.mock('~/app/(app)/prop-calculator/_components/PropCalculatorSubnav', () => ({
-    PropCalculatorSubnav: ({ children }: { children: ReactNode }) => children,
+    PropCalculatorSubnav: () => null,
 }));
 
 vi.mock('~/app/(app)/prop-calculator/_components/LinkParameterNotice', () => ({

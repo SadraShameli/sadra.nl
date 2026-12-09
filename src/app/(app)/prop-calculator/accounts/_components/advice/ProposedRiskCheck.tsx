@@ -81,7 +81,7 @@ export function ProposedRiskCheck({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-3 md:grid-cols-3">
                 {(Object.keys(FIELD_LABELS) as (keyof RiskCheckInputs)[]).map(
                     (field) => (
                         <Field key={field}>

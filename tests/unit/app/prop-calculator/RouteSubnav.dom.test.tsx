@@ -27,22 +27,24 @@ vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
 describe('PropCalculatorSubnav', () => {
     let container: HTMLDivElement;
     let root: Root;
+    let slot: HTMLDivElement;
 
     function render(pathname: string) {
         navigation.pathname = pathname;
         act(() => {
-            root.render(<PropCalculatorSubnav children={null} />);
+            root.render(<PropCalculatorSubnav />);
         });
     }
 
     function links(): HTMLAnchorElement[] {
-        return [
-            ...container.querySelectorAll<HTMLAnchorElement>(':scope nav a'),
-        ];
+        return [...slot.querySelectorAll<HTMLAnchorElement>(':scope nav a')];
     }
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        slot = document.createElement('div');
+        slot.id = 'navbar-subnav-slot';
+        document.body.append(slot);
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -53,12 +55,13 @@ describe('PropCalculatorSubnav', () => {
             root.unmount();
         });
         container.remove();
+        slot.remove();
         vi.unstubAllGlobals();
     });
 
-    it('renders a nav labelled Prop calculator tools with one link per tool group opening its first tool', () => {
+    it('renders a nav labelled Prop calculator tools in the navbar slot, with one link per tool group opening its first tool', () => {
         render(LINKED_TOOL_CATALOG[0]?.route ?? '/');
-        const navs = container.querySelectorAll('nav');
+        const navs = slot.querySelectorAll('nav');
         expect(navs).toHaveLength(1);
         expect(navs[0]?.getAttribute('aria-label')).toBe(
             'Prop calculator tools',

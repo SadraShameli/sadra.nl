@@ -1,35 +1,40 @@
 import { renderToStream } from '@react-pdf/renderer';
-import { and, eq } from 'drizzle-orm';
 import { notFound } from 'next/navigation';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { Readable } from 'node:stream';
 
-import { type ResumePdfContent } from '~/app/(app)/resume/_pdf/ResumeDocument';
-import { resumePdfDocument } from '~/app/(app)/resume/_pdf/resumePdfDocument';
+import { registerFonts } from '~/app/(app)/resume/_pdf/fonts';
+import { ResumeDocument } from '~/app/(app)/resume/_pdf/ResumeDocument';
 import { isRoot } from '~/lib/auth/roles';
 import { getServerSession } from '~/lib/auth/server';
+import { resumeNameSchema, resumeSearchSchema } from '~/lib/schemas/resume';
+import { portfolioContent, siteContent } from '~/lib/site/content';
 import {
-    contentDisposition,
-    ContentDispositionType,
-} from '~/lib/contentDisposition';
-import { ResumeFormat, ResumePdfKind } from '~/lib/resume';
-import {
-    coverLetterBodySchema,
-    cvDocumentSchema,
-    type ResumeLocale,
-    resumeNameSchema,
-    resumeSearchSchema,
-} from '~/lib/schemas/resume';
-import { siteContent } from '~/lib/site/content';
-import { db, resumeCoverLetter, resumeCv } from '~/server/db';
+    coverLetters,
+    defaultResumeVariantKey,
+    resumeContent,
+    resumeVariants,
+} from '~/lib/site/resume';
 
-const PDF_EXTENSION = '.pdf';
-
-type ResumePdf = {
-    content: ResumePdfContent;
-    locale: ResumeLocale;
-    title: string;
+const cvShow: Record<
+    | 'education'
+    | 'hobbies'
+    | 'languages'
+    | 'projectLocations'
+    | 'projectSummaries',
+    boolean
+> = {
+    education: true,
+    hobbies: false,
+    languages: true,
+    projectLocations: false,
+    projectSummaries: false,
 };
+
+const RESUME_AVATAR_PATH = path.join(
+    process.cwd(),
+    'src/assets/images/sadra-portrait.jpg',
+);
 
 export async function GET(
     request: Request,
@@ -37,104 +42,65 @@ export async function GET(
 ) {
     const parsed = resumeNameSchema.safeParse(await params);
     if (!parsed.success) notFound();
+    const { name } = parsed.data;
 
     const requestUrl = new URL(request.url);
-    const search = resumeSearchSchema.safeParse({
-        cv: requestUrl.searchParams.get('cv') ?? undefined,
+    const { cover, download, variant } = resumeSearchSchema.parse({
+        cover: requestUrl.searchParams.get('cover') ?? undefined,
         download: requestUrl.searchParams.get('download') ?? undefined,
-        letter: requestUrl.searchParams.get('letter') ?? undefined,
+        variant: requestUrl.searchParams.get('variant') ?? undefined,
     });
-    if (!search.success) notFound();
-    const { cv, download, letter } = search.data;
 
     const session = await getServerSession();
     if (!session?.user.id || !isRoot(session.user.role)) notFound();
 
-    let pdf: ResumePdf | undefined;
-    if (cv !== undefined) pdf = await findCv(cv, session.user.id);
-    else if (letter !== undefined)
-        pdf = await findCoverLetter(letter, session.user.id);
-    if (pdf === undefined) notFound();
+    const selectedVariant = resumeVariants[variant ?? defaultResumeVariantKey];
+    const selectedCover = cover
+        ? coverLetters.find((letter) => letter.key === cover)
+        : undefined;
+    const isShowCover = Boolean(selectedCover);
 
-    const format = new ResumeFormat(pdf.locale);
-    const filename = path.format({
-        ext: PDF_EXTENSION,
-        name: format.fileTitle(
-            siteContent.metaTitle,
-            pdf.content.kind,
-            pdf.title,
-        ),
-    });
+    registerFonts();
+    const capitalizedName = name.charAt(0).toUpperCase() + name.slice(1);
+    const filename = `${isShowCover ? 'Cover' : 'Resume'} - ${capitalizedName}.pdf`;
+
+    const cvProjects = selectedVariant.projects.map((project) => ({
+        ...project,
+        location: cvShow.projectLocations ? project.location : undefined,
+        summary: cvShow.projectSummaries ? project.summary : undefined,
+    }));
 
     const stream = await renderToStream(
-        await resumePdfDocument(pdf.content, format),
+        <ResumeDocument
+            basics={{
+                birth: resumeContent.birth,
+                email: siteContent.email,
+                location: resumeContent.location,
+                phone: resumeContent.phone,
+                summary: selectedVariant.summary,
+                title: siteContent.metaTitle,
+            }}
+            cover={selectedCover?.body}
+            education={cvShow.education ? portfolioContent.education : []}
+            experience={selectedVariant.experience}
+            hobbies={cvShow.hobbies ? resumeContent.hobbies : []}
+            languages={cvShow.languages ? resumeContent.languages : []}
+            links={resumeContent.links}
+            profilePicture={{
+                data: await readFile(RESUME_AVATAR_PATH),
+                format: 'jpg',
+            }}
+            projects={cvProjects}
+            research={[]}
+            showCover={isShowCover}
+        />,
     );
 
-    return new Response(Readable.toWeb(stream), {
+    return new Response(stream as unknown as ReadableStream, {
         headers: {
             'cache-control': 'private, no-store',
-            'content-disposition': contentDisposition(
-                download
-                    ? ContentDispositionType.Attachment
-                    : ContentDispositionType.Inline,
-                filename,
-            ),
+            'content-disposition': `${download ? 'attachment' : 'inline'}; filename="${filename}"`,
             'content-type': 'application/pdf',
         },
     });
-}
-
-async function findCoverLetter(
-    id: string,
-    userId: string,
-): Promise<ResumePdf | undefined> {
-    const [row] = await db
-        .select({
-            body: resumeCoverLetter.body,
-            locale: resumeCoverLetter.locale,
-            title: resumeCoverLetter.title,
-        })
-        .from(resumeCoverLetter)
-        .where(
-            and(
-                eq(resumeCoverLetter.id, id),
-                eq(resumeCoverLetter.userId, userId),
-            ),
-        )
-        .limit(1);
-    return (
-        row && {
-            content: {
-                body: coverLetterBodySchema.parse(row.body),
-                kind: ResumePdfKind.CoverLetter,
-            },
-            locale: row.locale,
-            title: row.title,
-        }
-    );
-}
-
-async function findCv(
-    id: string,
-    userId: string,
-): Promise<ResumePdf | undefined> {
-    const [row] = await db
-        .select({
-            document: resumeCv.document,
-            locale: resumeCv.locale,
-            title: resumeCv.title,
-        })
-        .from(resumeCv)
-        .where(and(eq(resumeCv.id, id), eq(resumeCv.userId, userId)))
-        .limit(1);
-    return (
-        row && {
-            content: {
-                cv: cvDocumentSchema.parse(row.document),
-                kind: ResumePdfKind.Cv,
-            },
-            locale: row.locale,
-            title: row.title,
-        }
-    );
 }

@@ -13,10 +13,13 @@ import {
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
+import { FooterSwitch } from './FooterSwitch';
+import { FooterVariant } from './footerVariant';
 import { EmphasisTitle } from './home/EmphasisTitle';
 import { Marquee } from './home/Marquee';
 import { NumberedEyebrow } from './home/NumberedEyebrow';
 import { Watch } from './home/Watch';
+import { SocialLinkButtons } from './SocialLinkButtons';
 
 const FINE_PRINT = [
     { href: routes.legal.privacy, label: 'Privacy' },
@@ -42,6 +45,70 @@ interface FooterYearProperties {
 
 export default async function Footer() {
     const year = await currentYear();
+
+    return (
+        <FooterSwitch
+            variants={{
+                [FooterVariant.Compact]: <CompactFooter year={year} />,
+                [FooterVariant.Full]: <FullFooter year={year} />,
+            }}
+        />
+    );
+}
+
+function CompactFooter({ year }: FooterYearProperties) {
+    return (
+        <footer className="app-shell__footer">
+            <div className="mx-auto max-w-site px-6">
+                <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-2 border-t border-line-faint py-4 type-micro text-ink-muted">
+                    <Copyright year={year} />
+                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                        <nav
+                            aria-label={FooterNavLabel.FinePrint}
+                            className="flex flex-wrap items-center gap-x-6"
+                        >
+                            {FINE_PRINT.map((link) => (
+                                <Link
+                                    className="inline-flex h-11 items-center focus-camel transition-colors hover:text-camel motion-reduce:transition-none"
+                                    href={link.href}
+                                    key={link.href}
+                                >
+                                    {link.label}
+                                </Link>
+                            ))}
+                        </nav>
+                        <nav
+                            aria-label={FooterNavLabel.Elsewhere}
+                            className="flex gap-1"
+                        >
+                            <SocialLinkButtons />
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </footer>
+    );
+}
+
+function Copyright({ year }: FooterYearProperties) {
+    return (
+        <span>
+            © {year} {siteContent.manifest.name}
+        </span>
+    );
+}
+
+async function currentYear(): Promise<number> {
+    'use cache';
+    cacheLife('days');
+    return new Date().getFullYear();
+}
+
+function FooterHeading({ children }: { readonly children: string }) {
+    return <span className="mb-2 type-micro text-ink-muted">{children}</span>;
+}
+
+function FullFooter({ year }: FooterYearProperties) {
     const { socialLinks } = siteContent;
     const {
         body,
@@ -205,22 +272,4 @@ export default async function Footer() {
             <Marquee words={marquee} />
         </footer>
     );
-}
-
-function Copyright({ year }: FooterYearProperties) {
-    return (
-        <span>
-            © {year} {siteContent.manifest.name}
-        </span>
-    );
-}
-
-async function currentYear(): Promise<number> {
-    'use cache';
-    cacheLife('days');
-    return new Date().getFullYear();
-}
-
-function FooterHeading({ children }: { readonly children: string }) {
-    return <span className="mb-2 type-micro text-ink-muted">{children}</span>;
 }

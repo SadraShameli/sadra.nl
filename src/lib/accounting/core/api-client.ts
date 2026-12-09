@@ -9,7 +9,6 @@ export interface ApiRequestOptions {
     json?: unknown;
     params?: Record<string, string | undefined>;
     requiresAuth?: boolean;
-    signal?: AbortSignal;
 }
 
 export abstract class AccountingApiClientBase {
@@ -25,7 +24,7 @@ export abstract class AccountingApiClientBase {
     async request(
         method: string,
         path: string,
-        { json, params, requiresAuth = true, signal }: ApiRequestOptions = {},
+        { json, params, requiresAuth = true }: ApiRequestOptions = {},
     ): Promise<unknown> {
         const normalisedPath = path.startsWith('/') ? path : `/${path}`;
         const url = new URL(this.baseUrl + normalisedPath);
@@ -48,13 +47,9 @@ export abstract class AccountingApiClientBase {
         try {
             const response = await fetch(url, {
                 body: json === undefined ? undefined : JSON.stringify(json),
-                cache: 'no-store',
                 headers,
                 method,
-                signal:
-                    signal === undefined
-                        ? controller.signal
-                        : AbortSignal.any([controller.signal, signal]),
+                signal: controller.signal,
             });
             let body: unknown = null;
             const text = await response.text();

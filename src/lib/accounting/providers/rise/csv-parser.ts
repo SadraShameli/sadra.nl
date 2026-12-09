@@ -1,9 +1,9 @@
+import Papa from 'papaparse';
+
 import type { RawTransaction } from '~/lib/accounting/core/types';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
-import { CsvTable } from '~/lib/accounting/providers/csv-table';
-import { RiseHistoryCsvParser } from '~/lib/accounting/providers/rise/history-csv-parser';
 
 const COLUMNS = {
     amount: 'Amount',
@@ -19,16 +19,28 @@ const INCOMING_PATTERN =
 const DATE_PATTERN = /^(?<year>\d{4})\/(?<month>\d{2})\/(?<day>\d{2})\b/;
 
 export class RiseCsvParser {
-    private readonly history = new RiseHistoryCsvParser();
-
     parse(content: string): RawTransaction[] {
-        if (RiseHistoryCsvParser.isHistoryHeader(content)) {
-            return this.history.parse(content);
+        const withoutBom = content.replaceAll(
+            String.fromCodePoint(0xfe_ff),
+            '',
+        );
+        const parsed = Papa.parse<Record<string, string>>(withoutBom, {
+            header: true,
+            skipEmptyLines: true,
+        });
+
+        const fields = parsed.meta.fields ?? [];
+        if (fields.length === 0) return [];
+        for (const column of Object.values(COLUMNS)) {
+            if (!fields.includes(column)) {
+                throw new Error(
+                    `Rise CSV is missing expected column "${column}"`,
+                );
+            }
         }
-        const rows = CsvTable.parse(content, 'Rise', Object.values(COLUMNS));
 
         const txns: RawTransaction[] = [];
-        for (const row of rows) {
+        for (const row of parsed.data) {
             const description = row[COLUMNS.description]?.trim() ?? '';
             const incoming = INCOMING_PATTERN.exec(description);
             const payer = incoming?.groups?.payer;

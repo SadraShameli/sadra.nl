@@ -16,15 +16,7 @@ enum FakeDateOperator {
 export interface FakeMutation {
     readonly date: string;
     readonly id: number;
-    readonly rows?: readonly FakeMutationRow[];
 }
-
-interface FakeMutationRow {
-    readonly amount: number;
-    readonly ledgerId: number;
-}
-
-const MUTATION_DETAIL_PATH = /\/mutation\/(?<id>\d+)$/;
 
 export class FakeEBoekhoudenApi {
     static serve(mutations: readonly FakeMutation[]): FakeEBoekhoudenApi {
@@ -35,24 +27,9 @@ export class FakeEBoekhoudenApi {
         return api;
     }
 
-    readonly detailRequests: number[] = [];
-
     readonly mutationRequests: URL[] = [];
 
     constructor(private readonly mutations: readonly FakeMutation[]) {}
-
-    private detail(id: number): Response {
-        const mutation = this.mutations.find((m) => m.id === id);
-        return mutation === undefined
-            ? new Response(null, { status: 404 })
-            : Response.json({
-                  date: mutation.date,
-                  id: mutation.id,
-                  ledgerId: 1,
-                  rows: mutation.rows ?? [],
-                  type: 'Payment',
-              });
-    }
 
     private page(url: URL): { count: number; items: object[] } {
         const matching = this.mutations.filter((mutation) =>
@@ -82,14 +59,6 @@ export class FakeEBoekhoudenApi {
         if (url.pathname.endsWith('/mutation')) {
             this.mutationRequests.push(url);
             return Response.json(this.page(url));
-        }
-        if (url.pathname.endsWith('/ledger')) {
-            return Response.json({ count: 0 });
-        }
-        const detailId = MUTATION_DETAIL_PATH.exec(url.pathname)?.groups?.id;
-        if (detailId !== undefined) {
-            this.detailRequests.push(Number(detailId));
-            return this.detail(Number(detailId));
         }
         throw new Error(`Unexpected request to ${url.pathname}`);
     }

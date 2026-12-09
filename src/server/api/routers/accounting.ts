@@ -3,7 +3,6 @@ import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import 'server-only';
 import { z } from 'zod';
 
-import { isAbortError } from '~/lib/abort';
 import {
     CredentialId,
     LedgerId,
@@ -41,18 +40,8 @@ import {
     type ApiSource,
     SourceRegistry,
 } from '~/lib/accounting/sources/source';
-import {
-    accountingChartPeriods,
-    accountingDateRangeSchema,
-    AccountingGrouping,
-    accountingGroupingOptions,
-    ledgerMovementReportSchema,
-    mutationHistorySchema,
-    readLedgerMovementReport,
-    summarizeMutationHistory,
-} from '~/lib/accounting/visualization';
 import { openSecret, sealSecret } from '~/lib/crypto/secrets';
-import { captureError, logger } from '~/lib/observability/logger';
+import { captureError } from '~/lib/observability/logger';
 import {
     bankAccountUpsertSchema,
     credentialCreateSchema,
@@ -73,10 +62,7 @@ import {
     db,
 } from '~/server/db';
 
-enum VisualizationRead {
-    History = 'mutation history',
-    LedgerMovements = 'ledger movements',
-}
+const noop = (): void => undefined;
 
 interface LoadedCredential {
     kind: string;
@@ -240,32 +226,8 @@ async function withAccountingSession<T>(
         try {
             await session.close();
         } catch {
-            logger.warn('Could not close accounting provider session');
+            noop();
         }
-    }
-}
-
-async function withVisualizationSession<T>(
-    id: string,
-    userId: string,
-    operation: VisualizationRead,
-    run: (session: ProviderSession) => Promise<T>,
-): Promise<T> {
-    try {
-        const credential = await loadCredentialOrThrow(id, userId);
-        return await withAccountingSession(credential, run);
-    } catch (error) {
-        if (error instanceof TRPCError) throw error;
-        if (isAbortError(error)) {
-            throw new TRPCError({ code: 'CLIENT_CLOSED_REQUEST' });
-        }
-        logger.warn('Could not read accounting visualization data', {
-            operation,
-        });
-        throw new TRPCError({
-            code: 'BAD_GATEWAY',
-            message: `Could not load ${operation} from the accounting provider.`,
-        });
     }
 }
 
@@ -306,18 +268,6 @@ const mutationsListInputSchema = mutationsRangeInputSchema.extend({
     limit: z.number().int().min(1).max(2000).default(20),
     offset: z.number().int().min(0).default(0),
 });
-
-const ledgerMovementReportInputSchema = credentialIdInputSchema
-    .extend({
-        grouping: z.enum(AccountingGrouping).optional(),
-        range: accountingDateRangeSchema,
-    })
-    .refine(
-        ({ grouping, range }) =>
-            grouping === undefined ||
-            accountingGroupingOptions(range).includes(grouping),
-        { message: 'Choose a larger grouping for this date range.' },
-    );
 
 const runsListInputSchema = z.object({
     accountingCredentialId: z.uuid().optional(),
@@ -1089,55 +1039,5 @@ export const accountingRouter = createTRPCRouter({
                     match: ruleSet.classify(tx),
                 }));
             }),
-    }),
-
-    visualizations: createTRPCRouter({
-        history: rootProcedure
-            .input(credentialIdInputSchema)
-            .output(mutationHistorySchema)
-            .query(({ ctx, input }) =>
-                withVisualizationSession(
-                    input.credentialId,
-                    ctx.userId,
-                    VisualizationRead.History,
-                    async (session) => {
-                        const mutations = await session.listAllMutations();
-                        const ledgers = await session.listLedgers();
-                        return summarizeMutationHistory(
-                            mutations,
-                            ledgers,
-                            session.listLedgerMovements !== undefined,
-                        );
-                    },
-                ),
-            ),
-        ledgerMovements: rootProcedure
-            .input(ledgerMovementReportInputSchema)
-            .output(ledgerMovementReportSchema)
-            .query(({ ctx, input, signal }) =>
-                withVisualizationSession(
-                    input.credentialId,
-                    ctx.userId,
-                    VisualizationRead.LedgerMovements,
-                    (session) => {
-                        const read = session.listLedgerMovements?.bind(session);
-                        if (read === undefined) {
-                            throw new TRPCError({
-                                code: 'NOT_IMPLEMENTED',
-                                message:
-                                    'This accounting provider does not expose ledger movements.',
-                            });
-                        }
-                        const periods =
-                            input.grouping === undefined
-                                ? [{ ...input.range, label: 'Selected period' }]
-                                : accountingChartPeriods(
-                                      input.range,
-                                      input.grouping,
-                                  );
-                        return readLedgerMovementReport(periods, read, signal);
-                    },
-                ),
-            ),
     }),
 });

@@ -219,8 +219,8 @@ function AddMeasurementCard({
 
     return (
         <ToolPanel title="Add measurement">
-            <form className="flex flex-col gap-4" onSubmit={onSubmit}>
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+            <form className="flex flex-col gap-3" onSubmit={onSubmit}>
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
                     <Controller
                         control={form.control}
                         name="kind"

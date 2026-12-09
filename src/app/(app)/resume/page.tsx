@@ -4,11 +4,14 @@ import { CapsulePage } from '~/components/CapsulePage';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireRootUser } from '~/lib/auth/guards';
-import { RESUME_NAME } from '~/lib/schemas/resume';
-import { HydrateClient, prefetch, trpc } from '~/trpc/server';
+import { siteContent } from '~/lib/site/content';
+import {
+    coverLetters,
+    defaultResumeVariantKey,
+    resumeVariants,
+} from '~/lib/site/resume';
 
-import { CoverLetters } from './_components/CoverLetters';
-import { CvList } from './_components/CvList';
+import ResumeCard from './_components/ResumeCard';
 
 const RESUME_PAGE_TITLE = 'Resume';
 
@@ -18,28 +21,46 @@ export const metadata: Metadata = {
     title: RESUME_PAGE_TITLE,
 };
 
+const resumes = [
+    {
+        name: 'sadra',
+        role: siteContent.manifest.description,
+    },
+];
+
 export default async function ResumePage() {
     await requireRootUser();
-    await Promise.all([
-        prefetch(trpc.resume.cvs.list.queryOptions()),
-        prefetch(trpc.resume.coverLetters.list.queryOptions()),
-    ]);
+
+    const variantOptions = Object.values(resumeVariants).map((variant) => ({
+        key: variant.key,
+        label: variant.label,
+    }));
+    const coverOptions = coverLetters.map((letter) => ({
+        key: letter.key,
+        label: letter.label,
+    }));
 
     return (
-        <HydrateClient>
-            <PageTransition>
-                <CapsulePage>
-                    <PageHeader
-                        lead="Formatted as a PDF, view inline or download."
-                        title={RESUME_PAGE_TITLE}
-                    />
+        <PageTransition>
+            <CapsulePage>
+                <PageHeader
+                    eyebrow={siteContent.manifest.name}
+                    lead="Formatted as a PDF, view inline or download."
+                    title={RESUME_PAGE_TITLE}
+                />
 
-                    <div className="flex flex-col gap-4">
-                        <CvList resumeName={RESUME_NAME} />
-                        <CoverLetters resumeName={RESUME_NAME} />
-                    </div>
-                </CapsulePage>
-            </PageTransition>
-        </HydrateClient>
+                <div className="flex flex-col gap-4">
+                    {resumes.map((resume) => (
+                        <ResumeCard
+                            coverOptions={coverOptions}
+                            defaultVariantKey={defaultResumeVariantKey}
+                            key={resume.name}
+                            resume={resume}
+                            variantOptions={variantOptions}
+                        />
+                    ))}
+                </div>
+            </CapsulePage>
+        </PageTransition>
     );
 }

@@ -1,8 +1,8 @@
 import { type Instant } from 'next';
 
-import { RouteSubnavLayout } from '~/app/(app)/_components/RouteSubnav';
+import { cn } from '~/lib/utilities';
 
-import { TRADE_CHECKLIST_NAV } from './_components/tradeChecklistNav';
+import { TradeChecklistSubnav } from './_components/TradeChecklistSubnav';
 
 export const instant: Instant = true;
 
@@ -10,12 +10,9 @@ export default function TradeChecklistLayout({
     children,
 }: LayoutProps<'/trade-checklist'>) {
     return (
-        <RouteSubnavLayout
-            className="app-trade-checklist__subnav"
-            containerClassName="app-trade-checklist"
-            items={TRADE_CHECKLIST_NAV}
-        >
+        <div className={cn('app-trade-checklist')}>
+            <TradeChecklistSubnav />
             {children}
-        </RouteSubnavLayout>
+        </div>
     );
 }

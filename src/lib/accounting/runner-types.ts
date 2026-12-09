@@ -35,12 +35,12 @@ export interface DecryptedCredential {
 export interface FileCredential {
     id: string;
     kind: string;
+    meta: Record<string, unknown>;
 }
 
 export interface FileInput {
     content: string;
     credential: FileCredential;
-    payer?: string;
 }
 
 export type ImportEvent =

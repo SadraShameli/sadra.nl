@@ -24,7 +24,6 @@ import { TakeProfitTrader } from './tpt/TakeProfitTrader';
 import { buildTptLivePlan } from './tpt/TptLive';
 import { Tradeify } from './tradeify/Tradeify';
 import { buildTradeifyLivePlan } from './tradeify/TradeifyLive';
-import { VestMarkets } from './vest/VestMarkets';
 
 export const ALL_FIRMS: readonly TradingFirm[] = [
     new ApexTraderFunding(),
@@ -37,7 +36,6 @@ export const ALL_FIRMS: readonly TradingFirm[] = [
     new AlphaFutures(),
     new E8Futures(),
     new FtmoFutures(),
-    new VestMarkets(),
 ];
 
 export type LivePlanBuilder = (cushionPercent: LiveCushionPercent) => LivePlan;
@@ -142,4 +140,3 @@ export {
     buildTradeifyLivePlan,
     TRADEIFY_LIVE_DEFAULT_CUSHION_PERCENT,
 } from './tradeify/TradeifyLive';
-export { VestMarkets } from './vest/VestMarkets';

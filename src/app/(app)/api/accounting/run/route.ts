@@ -6,7 +6,6 @@ import type { BankAccount } from '~/lib/accounting/core/types';
 import type {
     DecryptedCredential,
     FileCredential,
-    FileInput,
 } from '~/lib/accounting/runner-types';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
@@ -80,7 +79,7 @@ export async function POST(request: NextRequest) {
         }
     }
 
-    const fileInputs: FileInput[] = [];
+    const fileInputs: { content: string; credential: FileCredential }[] = [];
     for (const file of input.files) {
         try {
             const credential = await loadFileCredential(
@@ -90,11 +89,7 @@ export async function POST(request: NextRequest) {
             if (!credential) continue;
             const descriptor = CredentialRegistry.instance.get(credential.kind);
             if (descriptor?.role === CredentialRole.Transactions) {
-                fileInputs.push({
-                    content: file.content,
-                    credential,
-                    payer: file.payer,
-                });
+                fileInputs.push({ content: file.content, credential });
             }
         } catch (error) {
             captureError(error, {
@@ -157,6 +152,7 @@ async function loadFileCredential(
         .select({
             id: accountingCredential.id,
             kind: accountingCredential.kind,
+            meta: accountingCredential.meta,
         })
         .from(accountingCredential)
         .where(
@@ -166,7 +162,7 @@ async function loadFileCredential(
             ),
         )
         .limit(1);
-    return row ? { id: row.id, kind: row.kind } : null;
+    return row ? { id: row.id, kind: row.kind, meta: row.meta } : null;
 }
 
 async function loadRoutingConfig(

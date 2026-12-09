@@ -1,4 +1,4 @@
-import { add, dinero, type Dinero, subtract, toDecimal } from 'dinero.js';
+import { add, dinero, type Dinero, toDecimal } from 'dinero.js';
 import { EUR } from 'dinero.js/currencies';
 
 import type { CurrencyCode, RawTransaction } from '~/lib/accounting/core/types';
@@ -59,7 +59,6 @@ export const Eur = {
     formatWhole: (amount: number): string => EUR_WHOLE_FORMAT.format(amount),
     fromNumber: (n: number): Eur =>
         dinero({ amount: Math.round(n * 10 ** EUR.exponent), currency: EUR }),
-    subtract: (a: Eur, b: Eur): Eur => subtract(a, b),
     toNumber: (value: Eur): number => Number(toDecimal(value)),
     zero: (): Eur => dinero({ amount: 0, currency: EUR }),
 };

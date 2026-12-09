@@ -10,7 +10,7 @@ const metaSchema = z.object({}).strict();
 
 CredentialRegistry.instance.register({
     description:
-        'Books payouts when they are paid into your Rise balance. A matching incoming Wise transfer (same amount and currency within 3 days) is skipped when you import both, and the log lists each one skipped.',
+        'Books payouts when they are paid into your Rise balance. Do not also import the same money as incoming Wise transfers, or it is booked twice.',
     id: CredentialKind.Rise,
     label: 'Rise (CSV)',
     metaFields: [],

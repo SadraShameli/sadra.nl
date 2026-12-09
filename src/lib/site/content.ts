@@ -459,7 +459,7 @@ export const homepageContent: HomepageData = {
 export const experienceNobears: PortfolioSectionView = {
     date: 'Jun 2024 - Present',
     highlights: [
-        'Build and maintain 15+ production websites and platforms for Dutch agency clients, working across PHP/Twig backends and TypeScript/React frontends',
+        'Build and maintain 15+ production websites and platforms for Dutch agency clients',
         'Created reusable components and development tools that save roughly 1-2 days on each new project',
     ],
     imageUrl: NobearsImage.src,
@@ -467,7 +467,7 @@ export const experienceNobears: PortfolioSectionView = {
         title: 'Rotterdam, The Netherlands',
         url: 'https://www.google.com/maps?um=1&ie=UTF-8&fb=1&gl=nl&sa=X&geocode=Kc3CLHCYNMRHMSJcUppE2IGX&daddr=Goudsesingel+164,+3011+KD+Rotterdam',
     },
-    role: 'Solutions Developer',
+    role: 'Developer',
     skills: [
         'PHP',
         'Twig',
@@ -479,12 +479,12 @@ export const experienceNobears: PortfolioSectionView = {
         'Docker',
     ],
     summary:
-        'Develop and maintain production applications for clients including Bram Ladage, KNGF Geleidehonden, Topbrands, Van der Lelie and Platform ACCT.',
-    title: 'NOBEARS Rotterdam',
+        'Develop and maintain production applications for clients including Bram Ladage, Geleidehond, Topbrands, Van der Lelie and PlatformACCT.',
+    title: 'Nobears',
     url: 'https://www.nobears.com',
 };
 
-export const experienceBSP = {
+export const experienceBSP: PortfolioSectionView = {
     date: 'Dec 2021 - Jun 2023 · 1 yr 6 mo',
     highlights: [
         'Designed 3D-printed IoT devices and built an ASP.NET platform to collect, process and display their telemetry',
@@ -501,15 +501,15 @@ export const experienceBSP = {
         'Developed connected devices and the software used to process and visualise their sensor data.',
     title: 'Blue Star Planning',
     url: 'https://bluestarplanning.com',
-} satisfies PortfolioSectionView;
+};
 
 export const projectTradingBot = {
     date: 'Sep 2025 - Present',
     highlights: [
-        'Built a Python trading platform on NautilusTrader that runs the same strategy and risk logic in backtests and live trading, with replay tools to compare decisions and fills.',
-        'Implemented broker adapters for MetaTrader 5 and cTrader, with position sizing, exposure limits, and order recovery that checks broker state before retrying an uncertain submission.',
-        'Evaluated strategies across chronological backtest windows and used Monte Carlo drawdown simulations and Optuna parameter search.',
-        'Built automated live-versus-backtest parity tests and regression tests for order recovery, fill handling and risk limits.',
+        'Built a modular Python framework for live and paper trading, with separate data, broker and risk-management components',
+        'Operate many independent strategies across assets and timeframes, built around small edges that compound over time and backtested to avoid overfitting',
+        'Validate strategies with walk-forward testing and Monte Carlo analysis, using Bayesian optimisation and PyTorch for position scoring',
+        'Use multiprocessing and caching to support concurrent data processing and execution',
     ],
     imageAlt:
         'TradingBot illustration connecting market data, a strategy engine and risk-controlled execution',
@@ -520,8 +520,7 @@ export const projectTradingBot = {
     role: 'Modular quantitative trading framework',
     skills: [
         'Python',
-        'NautilusTrader',
-        'Optuna',
+        'PyTorch',
         'NumPy',
         'Pandas',
         'Pydantic',
@@ -535,13 +534,17 @@ export const projectTradingBot = {
 
 export const experienceTrading: PortfolioSectionView = {
     date: 'Mar 2023 - Present',
+    highlights: [
+        'Trade NQ futures, with multiple payouts from futures prop firms',
+        'Operate many independent strategies across assets and timeframes, combining small compounding edges with backtesting and validation against overfitting',
+    ],
     imageAlt: projectTradingBot.imageAlt,
     imageUrl: projectTradingBot.imageUrl,
     location: { title: 'Rijswijk, The Netherlands' },
     role: 'Futures daytrader',
     skills: ['NQ futures', 'Risk management', 'Strategy research', 'Python'],
     summary:
-        'Trade NQ futures with my own capital and through futures prop firms. I passed prop-firm evaluations, earned multiple payouts on funded accounts and progressed to live accounts through consistent performance.',
+        'Independent futures daytrader with experience in prop-firm evaluations, funded trading and trading my own capital.',
     title: 'Independent trading',
 };
 
@@ -584,7 +587,7 @@ export const projectMinoMarkt = {
         title: 'Alkmaar, The Netherlands',
         url: 'https://www.google.com/maps/search/?api=1&query=Mino%20Markt%20%26%20Grill%20Alkmaar',
     },
-    role: 'Independent WooCommerce storefront',
+    role: 'Persian markt & grill',
     skills: [
         'PHP',
         'WooCommerce',
@@ -596,7 +599,7 @@ export const projectMinoMarkt = {
         'Docker',
     ],
     summary:
-        'I built this WooCommerce storefront for my brother’s business, <strong>Mino Markt & Grill</strong> in Alkmaar. It supports online ordering, scheduled pickup, loyalty and refunds.',
+        'Custom storefront for <strong>Mino Markt & Grill</strong> in Alkmaar, covering loyalty, subscriptions, refunds and order pickup.',
     title: 'Mino Markt',
     url: 'https://minomarkt.nl',
 } satisfies PortfolioSectionView;
@@ -634,18 +637,18 @@ export const projectProjectAI: PortfolioSectionView = {
     url: 'https://github.com/SadraShameli/ProjectAI',
 };
 
-export const educationGrotius: PortfolioSectionView = {
-    date: 'Sep 2020 - Aug 2023',
-    imageUrl: DiplomaImage.src,
-    location: {
-        title: 'Delft, The Netherlands',
+const portfolioEducation: PortfolioSectionView[] = [
+    {
+        date: 'Sep 2020 - Aug 2023',
+        imageUrl: DiplomaImage.src,
+        location: {
+            title: 'Delft, The Netherlands',
+        },
+        role: 'VWO - Nature and Technology',
+        title: 'Grotius College',
+        url: 'https://www.grotiuscollege.nl',
     },
-    role: 'VWO - Nature and Technology',
-    title: 'Grotius College',
-    url: 'https://www.grotiuscollege.nl',
-};
-
-const portfolioEducation: PortfolioSectionView[] = [educationGrotius];
+];
 
 const portfolioExperience: PortfolioSectionView[] = [
     experienceTrading,

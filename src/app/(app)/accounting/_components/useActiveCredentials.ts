@@ -10,9 +10,7 @@ import { useTRPC } from '~/trpc/react';
 
 export interface ActiveCredentials {
     accounting: ActiveCredential | undefined;
-    isError: boolean;
     isLoading: boolean;
-    retry: () => void;
     source: ActiveCredential | undefined;
     sources: ActiveCredential[];
 }
@@ -35,23 +33,15 @@ export function useActiveCredentials(): ActiveCredentials {
         all.filter(
             (c) => CredentialRegistry.instance.get(c.kind)?.role === role,
         );
-    const sources = listByRole(CredentialRole.Transactions);
-    return {
-        accounting: resolveActive(listByRole(CredentialRole.Accounting)),
-        isError: credentialsQ.isError,
-        isLoading: credentialsQ.isPending,
-        retry: () => {
-            void credentialsQ.refetch();
-        },
-        source: resolveActive(sources),
-        sources,
+    const resolve = (role: CredentialRole): ActiveCredential | undefined => {
+        const ofRole = listByRole(role);
+        return ofRole.find((c) => c.isActive) ?? ofRole[0];
     };
-}
 
-function resolveActive(
-    connections: ActiveCredential[],
-): ActiveCredential | undefined {
-    return (
-        connections.find((connection) => connection.isActive) ?? connections[0]
-    );
+    return {
+        accounting: resolve(CredentialRole.Accounting),
+        isLoading: credentialsQ.isPending,
+        source: resolve(CredentialRole.Transactions),
+        sources: listByRole(CredentialRole.Transactions),
+    };
 }

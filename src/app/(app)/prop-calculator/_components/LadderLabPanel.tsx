@@ -437,7 +437,7 @@ export default function LadderLabPanel({
 
                 <CalculatorObjectiveChip />
 
-                <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
+                <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
                     <NumberField
                         label="Min rung"
                         onChange={(value) => setGrid({ lo: value })}
@@ -512,7 +512,7 @@ export default function LadderLabPanel({
                     </Field>
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className="grid gap-3 md:grid-cols-2">
                     <Field>
                         <FieldLabel htmlFor="ladder-day-stop-rule">
                             Day stop rule

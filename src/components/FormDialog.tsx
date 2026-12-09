@@ -17,7 +17,6 @@ export function FormDialog<
     TTransformedValues,
 >({
     children,
-    className,
     description,
     form,
     onCancel,
@@ -29,7 +28,6 @@ export function FormDialog<
     title,
 }: {
     children: ReactNode;
-    className?: string;
     description?: string;
     form: UseFormReturn<TFieldValues, unknown, TTransformedValues>;
     onCancel: () => void;
@@ -41,7 +39,7 @@ export function FormDialog<
     title: string;
 }) {
     return (
-        <DialogContent className={className}>
+        <DialogContent>
             <form
                 className="flex flex-col gap-5"
                 noValidate

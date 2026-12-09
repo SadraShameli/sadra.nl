@@ -712,7 +712,7 @@ export default function TradingInputs({
                 </Field>
             )}
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
                 <Field>
                     <FieldLabel htmlFor="trades-per-day">
                         Trades per day
@@ -766,7 +766,7 @@ export default function TradingInputs({
                 </Field>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
                 <Field>
                     <FieldLabel htmlFor="max-attempts">
                         Max reset attempts
@@ -880,7 +880,7 @@ export default function TradingInputs({
                     ))}
                 </ToggleGroup>
             </Field>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-3 md:grid-cols-2">
                 <Field>
                     <FieldLabel htmlFor="position-sizing-instrument">
                         {CALCULATOR_FIELD_LABELS.instrument}
