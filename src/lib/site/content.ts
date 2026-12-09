@@ -25,7 +25,7 @@ import { SITE_NAME } from './siteName';
 import { getPublicSiteOrigin, type PublicSiteOrigin } from './url';
 
 export enum HeroMode {
-    Developer = 'developer',
+    Engineer = 'engineer',
     Trader = 'trader',
 }
 
@@ -224,11 +224,11 @@ const SITE_OWNER_NAME = 'Sadra Shameli';
 export const siteContent: SiteData = {
     email: 'sadra.shameli1@gmail.com',
     manifest: {
-        description: 'Daytrader, developer',
+        description: 'Daytrader, engineer',
         name: SITE_OWNER_NAME,
         shortName: 'Sadra',
     },
-    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and developer in the Netherlands. Explore his trading tools, prop firm calculators and personal projects.`,
+    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and software engineer in the Netherlands. Explore his trading tools, prop firm calculators and personal projects.`,
     metaTitle: SITE_OWNER_NAME,
     profiles: [
         {
@@ -384,7 +384,7 @@ export const homepageContent: HomepageData = {
         eyebrow: 'After the bell',
         heading: { before: 'Let’s', emphasis: 'talk.', stacked: true },
         madeBy: 'Designed and built by me in the Netherlands',
-        marquee: ['Daytrader', 'Developer'],
+        marquee: ['Daytrader', 'Engineer'],
     },
     hero: {
         garage: {
@@ -393,9 +393,9 @@ export const homepageContent: HomepageData = {
             tag: 'No. 01',
         },
         modes: {
-            [HeroMode.Developer]: {
+            [HeroMode.Engineer]: {
                 punctuation: '.',
-                word: 'developer',
+                word: 'engineer',
             },
             [HeroMode.Trader]: {
                 punctuation: ',',
@@ -414,7 +414,7 @@ export const homepageContent: HomepageData = {
         body: 'Ever been curious about the temperature, humidity and loudness at different spots measured by Sensor Hub in real time?',
         heading: { before: 'Live', emphasis: 'readings' },
     },
-    metaTitle: `${SITE_OWNER_NAME} | Daytrader & Developer`,
+    metaTitle: `${SITE_OWNER_NAME} | Daytrader & Engineer`,
     portfolio: {
         body: 'From trading systems and connected hardware to a self-driving robot and an online storefront. A few things I’ve built along the way.',
         heading: { before: 'Selected', emphasis: 'work.' },
@@ -712,8 +712,8 @@ export const portfolioContent: PortfolioData = {
     experience: portfolioExperience,
     heroHeading: { before: 'Selected', emphasis: 'work' },
     heroHeadline:
-        'Futures daytrader and developer, focused on the markets and building tools for trading, strategy analysis and risk management.',
-    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and developer. Explore his trading frameworks, prop firm calculators and tools for analysis and risk management.`,
+        'Futures daytrader and software engineer, focused on the markets and building tools for trading, strategy analysis and risk management.',
+    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and software engineer. Explore his trading frameworks, prop firm calculators and tools for analysis and risk management.`,
     metaTitle: 'Portfolio',
     projects: portfolioProjects,
     sections: [
