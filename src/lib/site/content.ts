@@ -459,8 +459,11 @@ export const homepageContent: HomepageData = {
 export const experienceNobears: PortfolioSectionView = {
     date: 'Jun 2024 - Present',
     highlights: [
-        'Build and maintain 15+ production websites and platforms for Dutch agency clients, working across PHP/Twig backends and TypeScript/React frontends',
-        'Created reusable components and development tools that save roughly 1-2 days on each new project',
+        'Serve as a client’s lead developer, translating business requirements into technical solutions and working on-site one day per week.',
+        'Develop and maintain 15+ client websites and platforms from planning to production, achieving 93% billability.',
+        'Designed and built an integrated development platform combining ticket management, AI-assisted coding, pull request reviews and software delivery in a single workflow.',
+        'Built AI-powered applications for communications, customer assistance and marketing, integrating LLM APIs with backend services and web interfaces.',
+        'Developed specialized AI agents to automate service desk tasks, software upgrades, accessibility improvements (WCAG) and SEO.',
     ],
     imageUrl: NobearsImage.src,
     location: {
@@ -469,34 +472,44 @@ export const experienceNobears: PortfolioSectionView = {
     },
     role: 'Solutions Developer',
     skills: [
-        'PHP',
-        'Twig',
         'TypeScript',
         'React',
-        'SCSS',
+        'Next.js',
+        'Python',
+        'PHP',
+        'Twig',
+        'FastAPI',
         'MySQL',
-        'Redis',
+        'PostgreSQL',
         'Docker',
     ],
     summary:
-        'Develop and maintain production applications for clients including Bram Ladage, KNGF Geleidehonden, Topbrands, Van der Lelie and Platform ACCT.',
-    title: 'NOBEARS Rotterdam',
+        'Develop and maintain production applications and AI solutions for clients including Cotap, Tony’s Chocolonely, TNO, Bram Ladage, Geleidehonden, Topbrands, Van der Lelie and Platform ACCT.',
+    title: 'NOBEARS',
     url: 'https://www.nobears.com',
 };
 
 export const experienceBSP = {
-    date: 'Dec 2021 - Jun 2023 · 1 yr 6 mo',
+    date: 'Dec 2021 - Jun 2023',
     highlights: [
-        'Designed 3D-printed IoT devices and built an ASP.NET platform to collect, process and display their telemetry',
-        "Set up the team's Azure DevOps pipeline for continuous integration and deployment",
+        'Designed sensor devices and developed a full-stack application to collect, process and visualize sensor data, integrating hardware and software into a complete monitoring system.',
+        "Implemented a CI/CD pipeline in Azure DevOps, automating the team's build and deployment processes.",
     ],
     imageUrl: BSPImage.src,
     location: {
         title: 'Rotterdam, The Netherlands',
         url: 'https://goo.gl/maps/v9asMxGqgKwcvwQw5',
     },
-    role: 'Developer',
-    skills: ['React', 'TypeScript', 'Next.js', 'ASP.NET', 'SQL', 'C++'],
+    role: 'Full-Stack Developer',
+    skills: [
+        'React',
+        'TypeScript',
+        'Next.js',
+        'ASP.NET',
+        'SQL',
+        'C++',
+        'Azure DevOps',
+    ],
     summary:
         'Developed connected devices and the software used to process and visualise their sensor data.',
     title: 'Blue Star Planning',
@@ -506,10 +519,10 @@ export const experienceBSP = {
 export const projectTradingBot = {
     date: 'Sep 2025 - Present',
     highlights: [
-        'Built a Python trading platform on NautilusTrader that runs the same strategy and risk logic in backtests and live trading, with replay tools to compare decisions and fills.',
-        'Implemented broker adapters for MetaTrader 5 and cTrader, with position sizing, exposure limits, and order recovery that checks broker state before retrying an uncertain submission.',
-        'Evaluated strategies across chronological backtest windows and used Monte Carlo drawdown simulations and Optuna parameter search.',
-        'Built automated live-versus-backtest parity tests and regression tests for order recovery, fill handling and risk limits.',
+        'Developed and currently operate a modular Python trading platform that executes live trades with real capital and supports historical backtesting.',
+        'Implemented broker integrations, automated risk controls and resilient order recovery.',
+        'Built automated regression tests and replay tools to validate system behavior and execution reliability.',
+        'Developed research workflows for statistical analysis, strategy optimization and AI-assisted development.',
     ],
     imageAlt:
         'TradingBot illustration connecting market data, a strategy engine and risk-controlled execution',
@@ -517,15 +530,18 @@ export const projectTradingBot = {
     location: {
         title: 'Rijswijk, The Netherlands',
     },
-    role: 'Modular quantitative trading framework',
+    role: 'Automated trading platform',
     skills: [
         'Python',
         'NautilusTrader',
-        'Optuna',
         'NumPy',
-        'Pandas',
+        'pandas',
+        'SciPy',
+        'Optuna',
+        'SQLAlchemy',
         'Pydantic',
         'Redis',
+        'pytest',
         'Docker',
     ],
     summary:
@@ -548,19 +564,18 @@ export const experienceTrading: PortfolioSectionView = {
 export const projectSadraNl: PortfolioSectionView = {
     date: 'Mar 2024 - Present',
     highlights: [
-        'Built futures prop-firm tools for Monte Carlo simulation, position sizing and payout planning',
-        'Integrated a trading journal, pre-trade checklists and account tools behind a shared typed API and permissions model',
-        'Maintain automated checks with Vitest and Playwright across application behaviour and trading-rule logic',
+        'Designed and developed a full-stack application with authentication, role-based access control, database management and secure third-party API integrations.',
+        'Implemented automated testing and production error monitoring.',
     ],
     location: { title: 'Rijswijk, The Netherlands' },
-    role: 'Personal site & trading toolkit',
+    role: 'Full-stack web application',
     skills: [
         'TypeScript',
+        'Node.js',
         'Next.js',
         'tRPC',
-        'Drizzle',
-        'Tailwind CSS',
-        'Better Auth',
+        'PostgreSQL',
+        'Playwright',
         'Sentry',
     ],
     summary:
@@ -572,10 +587,8 @@ export const projectSadraNl: PortfolioSectionView = {
 export const projectMinoMarkt = {
     date: 'Nov 2024 - Present',
     highlights: [
-        'Custom WooCommerce storefront covering online ordering and in-store pickup',
-        'Loyalty program, subscriptions, wishlist, and refund workflows',
-        'Strict OOP PHP backend with full type safety and enum usage, with twig based components and blocks.',
-        'Customer application in Bootstrap and TypeScript with Google Maps store locator and live store availability',
+        'Developed a WooCommerce e-commerce platform supporting online orders for more than 100 products.',
+        'Implemented a loyalty program, subscriptions, refund functionality and a store locator with live store availability.',
     ],
     imageAlt:
         'Minimal Mino Markt & Grill wordmark artwork in warm copper and cream',
@@ -584,17 +597,8 @@ export const projectMinoMarkt = {
         title: 'Alkmaar, The Netherlands',
         url: 'https://www.google.com/maps/search/?api=1&query=Mino%20Markt%20%26%20Grill%20Alkmaar',
     },
-    role: 'Independent WooCommerce storefront',
-    skills: [
-        'PHP',
-        'WooCommerce',
-        'Twig',
-        'TypeScript',
-        'Bootstrap',
-        'SCSS',
-        'MySQL',
-        'Docker',
-    ],
+    role: 'E-commerce platform',
+    skills: ['WooCommerce', 'PHP', 'Twig', 'TypeScript', 'MySQL'],
     summary:
         'I built this WooCommerce storefront for my brother’s business, <strong>Mino Markt & Grill</strong> in Alkmaar. It supports online ordering, scheduled pickup, loyalty and refunds.',
     title: 'Mino Markt',
@@ -604,14 +608,14 @@ export const projectMinoMarkt = {
 export const projectSensorHub: PortfolioSectionView = {
     date: 'Feb 2024 - Present',
     highlights: [
-        'Deployed three ESP32 telemetry devices across the Netherlands, streaming environmental readings to a shared platform',
-        'Built concurrent C++ firmware with boot times below 100 ms in release builds and persistent failure diagnostics',
+        'Designed, built and deployed three ESP32-based sensor devices with custom C++ firmware across the Netherlands, streaming temperature, humidity and noise measurements in real time.',
+        'Developed the backend API, database and web interface for collecting, storing and visualizing sensor data.',
     ],
     imageUrl: SensorHubImage.src,
     location: { title: 'Rotterdam, The Netherlands' },
-    role: 'IoT telemetry devices',
-    skills: ['C++', 'ESP32', 'IoT', '3D Printing'],
-    summary: `Self-designed IoT telemetry devices, 3 currently deployed across the Netherlands, continuously streaming temperature, humidity, air pressure and loudness data back to ${SITE_NAME}.`,
+    role: 'IoT environmental monitoring system',
+    skills: ['C++', 'ESP32', 'REST APIs', 'PostgreSQL'],
+    summary: `Self-designed IoT telemetry devices, 3 currently deployed across the Netherlands, continuously streaming temperature, humidity and noise data back to ${SITE_NAME}.`,
     title: 'Sensor Hub',
     url: 'https://github.com/SadraShameli/SensorHub',
 };
@@ -640,7 +644,7 @@ export const educationGrotius: PortfolioSectionView = {
     location: {
         title: 'Delft, The Netherlands',
     },
-    role: 'VWO - Nature and Technology',
+    role: 'VWO - Science & Technology (Natuur & Techniek)',
     title: 'Grotius College',
     url: 'https://www.grotiuscollege.nl',
 };
