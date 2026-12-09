@@ -1,0 +1,126 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { type ReactNode, Suspense, useRef } from 'react';
+
+import {
+    activeSubnavHref,
+    subnavHref,
+    subnavItemKey,
+    type SubnavLink,
+    subnavLinkAttributes,
+} from '~/app/(app)/_components/routeSubnavLinks';
+import {
+    NavigationMenu,
+    NavigationMenuItem,
+    NavigationMenuLink,
+    NavigationMenuList,
+} from '~/components/ui/navigation-menu';
+import {
+    scrollStripFadeClass,
+    useScrollStrip,
+} from '~/components/useScrollStrip';
+import { cn } from '~/lib/utilities';
+
+const ACTIVE_ITEM_SELECTOR = '[aria-current="page"]';
+
+export interface RouteSubnavItem extends SubnavLink {
+    label: string;
+}
+
+interface RouteSubnavProperties {
+    ariaLabel?: string;
+    className?: string;
+    items: readonly RouteSubnavItem[];
+    query?: string;
+}
+
+export function RouteSubnavLayout({
+    children,
+    containerClassName,
+    ...properties
+}: RouteSubnavProperties & {
+    readonly children: ReactNode;
+    readonly containerClassName?: string;
+}) {
+    return (
+        <div
+            className={cn('[--app-subnav-height:4rem]', containerClassName)}
+            data-slot="route-subnav-layout"
+        >
+            <div
+                className="sticky top-(--app-header-height) z-40 flex h-(--app-subnav-height) justify-center px-4 pb-3 print:hidden"
+                data-slot="route-subnav"
+            >
+                <Suspense
+                    fallback={
+                        <RouteSubnavBar {...properties} pathname={null} />
+                    }
+                >
+                    <RouteSubnavAtPath {...properties} />
+                </Suspense>
+            </div>
+            {children}
+        </div>
+    );
+}
+
+function RouteSubnavAtPath(properties: RouteSubnavProperties) {
+    return <RouteSubnavBar {...properties} pathname={usePathname()} />;
+}
+
+function RouteSubnavBar({
+    ariaLabel = 'Section',
+    className,
+    items,
+    pathname,
+    query = '',
+}: RouteSubnavProperties & { readonly pathname: null | string }) {
+    const listReference = useRef<HTMLUListElement>(null);
+    const activeHref =
+        pathname === null ? undefined : activeSubnavHref(pathname, items);
+    const edges = useScrollStrip(listReference, {
+        activeKey: activeHref,
+        activeSelector: ACTIVE_ITEM_SELECTOR,
+    });
+
+    return (
+        <NavigationMenu
+            aria-label={ariaLabel}
+            className={cn(
+                'max-w-capsule min-w-0 rounded-full border glass p-1.5',
+                className,
+            )}
+            viewport={false}
+        >
+            <NavigationMenuList
+                className={cn(
+                    'relative scrollbar-none overflow-x-auto',
+                    scrollStripFadeClass(edges),
+                )}
+                ref={listReference}
+            >
+                {items.map((item) => (
+                    <NavigationMenuItem
+                        className="shrink-0"
+                        key={subnavItemKey(item)}
+                    >
+                        <NavigationMenuLink
+                            {...subnavLinkAttributes(item, activeHref)}
+                            asChild
+                            className="aria-[current=page]:selected-option"
+                        >
+                            <Link
+                                href={subnavHref(item, query)}
+                                prefetch={item.prefetch}
+                            >
+                                {item.label}
+                            </Link>
+                        </NavigationMenuLink>
+                    </NavigationMenuItem>
+                ))}
+            </NavigationMenuList>
+        </NavigationMenu>
+    );
+}

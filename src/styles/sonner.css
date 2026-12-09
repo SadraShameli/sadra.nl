@@ -1,0 +1,52 @@
+:root [data-sonner-toaster][data-sonner-theme] {
+    --border-radius: var(--radius);
+    --normal-bg: var(--popover);
+    --normal-bg-hover: var(--accent);
+    --normal-border: var(--border);
+    --normal-border-hover: var(--ring);
+    --normal-text: var(--popover-foreground);
+    --error-bg: var(--popover);
+    --error-border: var(--border);
+    --error-text: var(--popover-foreground);
+    --info-bg: var(--popover);
+    --info-border: var(--border);
+    --info-text: var(--popover-foreground);
+    --success-bg: var(--popover);
+    --success-border: var(--border);
+    --success-text: var(--popover-foreground);
+    --warning-bg: var(--popover);
+    --warning-border: var(--border);
+    --warning-text: var(--popover-foreground);
+
+    font-family: var(--font-sans);
+    letter-spacing: var(--tracking-normal);
+}
+
+:root [data-sonner-toaster] [data-sonner-toast][data-styled='true'] {
+    box-shadow: var(--shadow-lg);
+    font-size: 0.875rem;
+}
+
+:root
+    [data-sonner-toaster]
+    [data-sonner-toast][data-styled='true']
+    [data-description] {
+    color: var(--muted-foreground);
+}
+
+:root
+    [data-sonner-toaster]
+    [data-sonner-toast][data-styled='true']
+    [data-button] {
+    background: var(--primary);
+    border-radius: max(0px, calc(var(--radius) - 4px));
+    color: var(--primary-foreground);
+}
+
+:root
+    [data-sonner-toaster]
+    [data-sonner-toast][data-styled='true']
+    [data-cancel] {
+    background: var(--muted);
+    color: var(--muted-foreground);
+}

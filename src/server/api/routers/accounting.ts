@@ -1,0 +1,1143 @@
+import { TRPCError } from '@trpc/server';
+import { and, asc, eq, inArray, ne } from 'drizzle-orm';
+import 'server-only';
+import { z } from 'zod';
+
+import { isAbortError } from '~/lib/abort';
+import {
+    CredentialId,
+    LedgerId,
+    RunId,
+    UserId,
+} from '~/lib/accounting/core/ids';
+import { isValidRulePattern } from '~/lib/accounting/core/rules/matcher';
+import { Rule } from '~/lib/accounting/core/rules/rule';
+import { RuleSet } from '~/lib/accounting/core/rules/rule-set';
+import { BOOKING_DIRECTIONS } from '~/lib/accounting/core/types';
+import '~/lib/accounting/credentials/server';
+import {
+    CredentialRegistry,
+    CredentialRole,
+    MetaFieldType,
+} from '~/lib/accounting/credentials/index';
+import '~/lib/accounting/providers/index';
+import {
+    getCredentialTest,
+    getFieldOptionsLoader,
+} from '~/lib/accounting/credentials/server';
+import {
+    ProviderRegistry,
+    type ProviderSession,
+} from '~/lib/accounting/providers/provider';
+import { loadRuleSet } from '~/lib/accounting/rules/load';
+import { accountingRunRepo } from '~/lib/accounting/runs/repo';
+import '~/lib/accounting/sources/index';
+import {
+    RUN_SORT_KEYS,
+    RUN_STATUSES,
+    SORT_DIRECTIONS,
+} from '~/lib/accounting/runs/types';
+import {
+    type ApiSource,
+    SourceRegistry,
+} from '~/lib/accounting/sources/source';
+import {
+    accountingChartPeriods,
+    accountingDateRangeSchema,
+    AccountingGrouping,
+    accountingGroupingOptions,
+    ledgerMovementReportSchema,
+    mutationHistorySchema,
+    readLedgerMovementReport,
+    summarizeMutationHistory,
+} from '~/lib/accounting/visualization';
+import { openSecret, sealSecret } from '~/lib/crypto/secrets';
+import { captureError, logger } from '~/lib/observability/logger';
+import {
+    bankAccountUpsertSchema,
+    credentialCreateSchema,
+    credentialIdSchema,
+    credentialUpdateSchema,
+    INVALID_RULE_PATTERN,
+    ledgerReferenceSchema,
+    ruleBacktestSchema,
+    ruleCreateSchema,
+    ruleReorderSchema,
+    ruleUpdateSchema,
+} from '~/lib/schemas/accounting';
+import { createTRPCRouter, rootProcedure } from '~/server/api/trpc';
+import {
+    accountingBankAccount,
+    accountingCredential,
+    accountingRule,
+    db,
+} from '~/server/db';
+
+enum VisualizationRead {
+    History = 'mutation history',
+    LedgerMovements = 'ledger movements',
+}
+
+interface LoadedCredential {
+    kind: string;
+    label: string;
+    meta: Record<string, unknown>;
+    secret: null | string;
+}
+
+async function loadCredentialOrThrow(
+    id: string,
+    userId: string,
+): Promise<LoadedCredential> {
+    const [row] = await db
+        .select()
+        .from(accountingCredential)
+        .where(
+            and(
+                eq(accountingCredential.id, id),
+                eq(accountingCredential.userId, userId),
+            ),
+        )
+        .limit(1);
+    if (!row) {
+        throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'Credential not found',
+        });
+    }
+    const secret =
+        row.ciphertext === null ? null : await openSecret(row.ciphertext);
+    return {
+        kind: row.kind,
+        label: row.label,
+        meta: row.meta,
+        secret,
+    };
+}
+
+async function loadFieldOptions(input: {
+    fieldKey: string;
+    kind: string;
+    meta: Record<string, unknown>;
+    secret: string;
+}): Promise<{
+    options: { description?: string; label: string; value: string }[];
+}> {
+    const descriptor = CredentialRegistry.instance.get(input.kind);
+    if (!descriptor) {
+        throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `Unknown credential kind "${input.kind}"`,
+        });
+    }
+    const field = descriptor.metaFields.find((f) => f.key === input.fieldKey);
+    if (field?.type !== MetaFieldType.Select) {
+        throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `Field "${input.fieldKey}" is not a select on ${descriptor.label}`,
+        });
+    }
+    const loader = getFieldOptionsLoader(input.kind, input.fieldKey);
+    if (!loader) {
+        throw new TRPCError({
+            code: 'NOT_IMPLEMENTED',
+            message: `No options loader registered for ${descriptor.label}.${field.key}`,
+        });
+    }
+    try {
+        const options = await loader({
+            meta: input.meta,
+            secret: input.secret,
+        });
+        return { options };
+    } catch (error) {
+        captureError(error, {
+            fields: { fieldKey: input.fieldKey, kind: input.kind },
+            tag: 'accounting.fieldOptions.load',
+        });
+        throw new TRPCError({
+            cause: error,
+            code: 'BAD_REQUEST',
+            message:
+                error instanceof Error
+                    ? error.message
+                    : 'Could not load options',
+        });
+    }
+}
+
+function requireAccountingSession(cred: LoadedCredential) {
+    const descriptor = CredentialRegistry.instance.get(cred.kind);
+    if (!descriptor) {
+        throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `Unknown credential kind "${cred.kind}"`,
+        });
+    }
+    if (
+        descriptor.role !== CredentialRole.Accounting ||
+        !descriptor.accountingProviderId
+    ) {
+        throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `Credential "${descriptor.label}" cannot reach an accounting backend`,
+        });
+    }
+    const provider = ProviderRegistry.instance().get(
+        descriptor.accountingProviderId,
+    );
+    if (!provider) {
+        throw new TRPCError({
+            code: 'INTERNAL_SERVER_ERROR',
+            message: `Accounting provider "${descriptor.accountingProviderId}" not registered`,
+        });
+    }
+    return { descriptor, provider };
+}
+
+function requireSecret(cred: LoadedCredential): string {
+    if (cred.secret === null) {
+        throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `Credential kind "${cred.kind}" has no secret to use here`,
+        });
+    }
+    return cred.secret;
+}
+
+function requireTransactionSource(cred: LoadedCredential): ApiSource {
+    const descriptor = CredentialRegistry.instance.get(cred.kind);
+    if (!descriptor) {
+        throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `Unknown credential kind "${cred.kind}"`,
+        });
+    }
+    const source = descriptor.transactionSourceId
+        ? SourceRegistry.instance.get(descriptor.transactionSourceId)
+        : SourceRegistry.instance.findByCredentialKind(cred.kind);
+    if (source?.kind !== 'api') {
+        throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `Credential "${descriptor.label}" has no transaction source`,
+        });
+    }
+    return source;
+}
+
+async function withAccountingSession<T>(
+    cred: LoadedCredential,
+    run: (session: ProviderSession) => Promise<T>,
+): Promise<T> {
+    const { provider } = requireAccountingSession(cred);
+    const session = await provider.openSession({
+        meta: cred.meta,
+        secret: requireSecret(cred),
+    });
+    try {
+        return await run(session);
+    } finally {
+        try {
+            await session.close();
+        } catch {
+            logger.warn('Could not close accounting provider session');
+        }
+    }
+}
+
+async function withVisualizationSession<T>(
+    id: string,
+    userId: string,
+    operation: VisualizationRead,
+    run: (session: ProviderSession) => Promise<T>,
+): Promise<T> {
+    try {
+        const credential = await loadCredentialOrThrow(id, userId);
+        return await withAccountingSession(credential, run);
+    } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        if (isAbortError(error)) {
+            throw new TRPCError({ code: 'CLIENT_CLOSED_REQUEST' });
+        }
+        logger.warn('Could not read accounting visualization data', {
+            operation,
+        });
+        throw new TRPCError({
+            code: 'BAD_GATEWAY',
+            message: `Could not load ${operation} from the accounting provider.`,
+        });
+    }
+}
+
+const idInputSchema = z.object({ id: z.uuid() });
+const credentialIdInputSchema = z.object({ credentialId: z.uuid() });
+
+const fieldOptionsLoadInputSchema = z.object({
+    fieldKey: z.string().min(1).max(64),
+    kind: z.string().min(1).max(32),
+    meta: z.record(z.string(), z.unknown()).default({}),
+    secret: z.string().min(1),
+});
+
+const fieldOptionsLoadForCredentialInputSchema = z.object({
+    credentialId: z.uuid(),
+    fieldKey: z.string().min(1).max(64),
+    metaOverride: z.record(z.string(), z.unknown()).optional(),
+});
+
+const ledgersListInputSchema = z.object({
+    category: z.string().min(1).max(16).optional(),
+    credentialId: z.uuid(),
+});
+
+const mutationsRangeInputSchema = z.object({
+    credentialId: z.uuid(),
+    dateFrom: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+    dateTo: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .optional(),
+});
+
+const mutationsListInputSchema = mutationsRangeInputSchema.extend({
+    limit: z.number().int().min(1).max(2000).default(20),
+    offset: z.number().int().min(0).default(0),
+});
+
+const ledgerMovementReportInputSchema = credentialIdInputSchema
+    .extend({
+        grouping: z.enum(AccountingGrouping).optional(),
+        range: accountingDateRangeSchema,
+    })
+    .refine(
+        ({ grouping, range }) =>
+            grouping === undefined ||
+            accountingGroupingOptions(range).includes(grouping),
+        { message: 'Choose a larger grouping for this date range.' },
+    );
+
+const runsListInputSchema = z.object({
+    accountingCredentialId: z.uuid().optional(),
+    limit: z.number().int().min(1).max(100).default(20),
+    offset: z.number().int().min(0).default(0),
+    sortBy: z.enum(RUN_SORT_KEYS).optional(),
+    sortDir: z.enum(SORT_DIRECTIONS).optional(),
+    status: z.enum(RUN_STATUSES).optional(),
+});
+
+const runsUpdateBookingInputSchema = z.object({
+    patch: z.object({
+        counterpartLedger: ledgerReferenceSchema.optional(),
+        counterpartName: z.string().min(1).optional(),
+        direction: z.enum(BOOKING_DIRECTIONS).optional(),
+        isRefund: z.boolean().optional(),
+        taxCode: z.string().min(1).max(32).optional(),
+    }),
+    runId: z.uuid(),
+    txnId: z.string().min(1),
+});
+
+const transactionsListInputSchema = z.object({
+    accountingCredentialId: z.uuid().optional(),
+    credentialId: z.uuid(),
+    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+
+export const accountingRouter = createTRPCRouter({
+    bankAccounts: createTRPCRouter({
+        delete: rootProcedure
+            .input(idInputSchema)
+            .mutation(async ({ ctx, input }) => {
+                await ctx.db
+                    .delete(accountingBankAccount)
+                    .where(
+                        and(
+                            eq(accountingBankAccount.id, input.id),
+                            eq(accountingBankAccount.userId, ctx.userId),
+                        ),
+                    );
+                return { ok: true };
+            }),
+        list: rootProcedure
+            .input(credentialIdInputSchema)
+            .query(async ({ ctx, input }) => {
+                const rows = await ctx.db
+                    .select()
+                    .from(accountingBankAccount)
+                    .where(
+                        and(
+                            eq(
+                                accountingBankAccount.credentialId,
+                                input.credentialId,
+                            ),
+                            eq(accountingBankAccount.userId, ctx.userId),
+                        ),
+                    )
+                    .orderBy(asc(accountingBankAccount.currency));
+                return rows.map((r) => ({
+                    currency: r.currency,
+                    id: r.id,
+                    ledger: { id: r.ledgerId, label: r.ledgerLabel },
+                }));
+            }),
+        upsert: rootProcedure
+            .input(bankAccountUpsertSchema)
+            .mutation(async ({ ctx, input }) => {
+                await loadCredentialOrThrow(input.credentialId, ctx.userId);
+                await ctx.db.transaction(async (transaction) => {
+                    await transaction
+                        .insert(accountingBankAccount)
+                        .values({
+                            credentialId: input.credentialId,
+                            currency: input.currency,
+                            ledgerId: input.ledger.id,
+                            ledgerLabel: input.ledger.label,
+                            userId: ctx.userId,
+                        })
+                        .onConflictDoUpdate({
+                            set: {
+                                ledgerId: input.ledger.id,
+                                ledgerLabel: input.ledger.label,
+                                updatedAt: new Date(),
+                            },
+                            target: [
+                                accountingBankAccount.userId,
+                                accountingBankAccount.credentialId,
+                                accountingBankAccount.currency,
+                            ],
+                        });
+                    if (input.replacesId === undefined) return;
+                    await transaction
+                        .delete(accountingBankAccount)
+                        .where(
+                            and(
+                                eq(accountingBankAccount.id, input.replacesId),
+                                eq(accountingBankAccount.userId, ctx.userId),
+                                eq(
+                                    accountingBankAccount.credentialId,
+                                    input.credentialId,
+                                ),
+                                ne(
+                                    accountingBankAccount.currency,
+                                    input.currency,
+                                ),
+                            ),
+                        );
+                });
+                return { ok: true };
+            }),
+    }),
+
+    credentials: createTRPCRouter({
+        create: rootProcedure
+            .input(credentialCreateSchema)
+            .mutation(async ({ ctx, input }) => {
+                const descriptor = CredentialRegistry.instance.get(input.kind);
+                if (!descriptor) {
+                    throw new TRPCError({
+                        code: 'BAD_REQUEST',
+                        message: `Unknown credential kind "${input.kind}"`,
+                    });
+                }
+                const meta = descriptor.metaSchema.parse(input.meta);
+                const ciphertext = input.secret
+                    ? await sealSecret(input.secret)
+                    : null;
+                const [row] = await ctx.db
+                    .insert(accountingCredential)
+                    .values({
+                        ciphertext,
+                        kind: input.kind,
+                        label: input.label,
+                        meta,
+                        userId: ctx.userId,
+                    })
+                    .returning({ id: accountingCredential.id });
+                if (!row) {
+                    throw new TRPCError({
+                        code: 'INTERNAL_SERVER_ERROR',
+                        message: 'Could not save credential',
+                    });
+                }
+                return { id: row.id };
+            }),
+        delete: rootProcedure
+            .input(credentialIdSchema)
+            .mutation(async ({ ctx, input }) => {
+                await ctx.db
+                    .delete(accountingCredential)
+                    .where(
+                        and(
+                            eq(accountingCredential.id, input.id),
+                            eq(accountingCredential.userId, ctx.userId),
+                        ),
+                    );
+                return { ok: true };
+            }),
+        list: rootProcedure.query(async ({ ctx }) => {
+            const rows = await ctx.db
+                .select({
+                    createdAt: accountingCredential.createdAt,
+                    id: accountingCredential.id,
+                    isActive: accountingCredential.isActive,
+                    kind: accountingCredential.kind,
+                    label: accountingCredential.label,
+                    lastUsedAt: accountingCredential.lastUsedAt,
+                    meta: accountingCredential.meta,
+                    updatedAt: accountingCredential.updatedAt,
+                })
+                .from(accountingCredential)
+                .where(eq(accountingCredential.userId, ctx.userId))
+                .orderBy(
+                    asc(accountingCredential.kind),
+                    asc(accountingCredential.label),
+                );
+            return rows;
+        }),
+        setActive: rootProcedure
+            .input(credentialIdSchema)
+            .mutation(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(input.id, ctx.userId);
+                const role = CredentialRegistry.instance.get(cred.kind)?.role;
+                if (!role) {
+                    throw new TRPCError({
+                        code: 'BAD_REQUEST',
+                        message: `Unknown credential kind "${cred.kind}"`,
+                    });
+                }
+                const roleKinds = CredentialRegistry.instance
+                    .listByRole(role)
+                    .map((d) => d.id);
+                await ctx.db.transaction(async (tx) => {
+                    await tx
+                        .update(accountingCredential)
+                        .set({ isActive: false })
+                        .where(
+                            and(
+                                eq(accountingCredential.userId, ctx.userId),
+                                inArray(accountingCredential.kind, roleKinds),
+                            ),
+                        );
+                    await tx
+                        .update(accountingCredential)
+                        .set({ isActive: true })
+                        .where(
+                            and(
+                                eq(accountingCredential.id, input.id),
+                                eq(accountingCredential.userId, ctx.userId),
+                            ),
+                        );
+                });
+                return { ok: true };
+            }),
+        test: rootProcedure
+            .input(credentialIdSchema)
+            .mutation(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(input.id, ctx.userId);
+                const descriptor = CredentialRegistry.instance.get(cred.kind);
+                if (!descriptor) {
+                    return {
+                        detail: `Unknown credential kind "${cred.kind}"`,
+                        latencyMs: 0,
+                        ok: false as const,
+                    };
+                }
+                const testFunction = getCredentialTest(cred.kind);
+                if (!testFunction) {
+                    return {
+                        detail: `No test implementation for "${descriptor.label}"`,
+                        latencyMs: 0,
+                        ok: false as const,
+                    };
+                }
+                if (cred.secret === null) {
+                    return {
+                        detail: `"${descriptor.label}" has no secret to test`,
+                        latencyMs: 0,
+                        ok: false as const,
+                    };
+                }
+                const started = Date.now();
+                try {
+                    const result = await testFunction({
+                        meta: cred.meta,
+                        secret: cred.secret,
+                    });
+                    if (result.ok) {
+                        await ctx.db
+                            .update(accountingCredential)
+                            .set({ lastUsedAt: new Date() })
+                            .where(eq(accountingCredential.id, input.id));
+                    }
+                    return {
+                        detail: result.detail,
+                        latencyMs: Date.now() - started,
+                        ok: result.ok,
+                    };
+                } catch (error) {
+                    captureError(error, {
+                        fields: { credentialId: input.id, kind: cred.kind },
+                        tag: 'accounting.credential.test',
+                    });
+                    return {
+                        detail:
+                            error instanceof Error
+                                ? error.message
+                                : String(error),
+                        latencyMs: Date.now() - started,
+                        ok: false as const,
+                    };
+                }
+            }),
+        update: rootProcedure
+            .input(credentialUpdateSchema)
+            .mutation(async ({ ctx, input }) => {
+                const patch: Record<string, unknown> = {
+                    updatedAt: new Date(),
+                    ...(input.label !== undefined && { label: input.label }),
+                };
+                if (input.meta !== undefined) {
+                    const [row] = await ctx.db
+                        .select({
+                            kind: accountingCredential.kind,
+                        })
+                        .from(accountingCredential)
+                        .where(
+                            and(
+                                eq(accountingCredential.id, input.id),
+                                eq(accountingCredential.userId, ctx.userId),
+                            ),
+                        )
+                        .limit(1);
+                    if (!row) {
+                        throw new TRPCError({
+                            code: 'NOT_FOUND',
+                            message: 'Credential not found',
+                        });
+                    }
+                    const descriptor = CredentialRegistry.instance.get(
+                        row.kind,
+                    );
+                    patch.meta = descriptor
+                        ? descriptor.metaSchema.parse(input.meta)
+                        : input.meta;
+                }
+                if (input.secret !== undefined) {
+                    patch.ciphertext = await sealSecret(input.secret);
+                }
+                await ctx.db
+                    .update(accountingCredential)
+                    .set(patch)
+                    .where(
+                        and(
+                            eq(accountingCredential.id, input.id),
+                            eq(accountingCredential.userId, ctx.userId),
+                        ),
+                    );
+                return { ok: true };
+            }),
+    }),
+
+    descriptors: rootProcedure.query(() =>
+        CredentialRegistry.instance.list().map((d) => ({
+            accountingProviderId: d.accountingProviderId ?? null,
+            description: d.description ?? null,
+            id: d.id,
+            label: d.label,
+            metaFields: d.metaFields,
+            role: d.role,
+            secret: d.secret,
+            transactionSourceId: d.transactionSourceId ?? null,
+        })),
+    ),
+
+    fieldOptions: createTRPCRouter({
+        load: rootProcedure
+            .input(fieldOptionsLoadInputSchema)
+            .mutation(async ({ input }) => {
+                return loadFieldOptions({
+                    fieldKey: input.fieldKey,
+                    kind: input.kind,
+                    meta: input.meta,
+                    secret: input.secret,
+                });
+            }),
+        loadForCredential: rootProcedure
+            .input(fieldOptionsLoadForCredentialInputSchema)
+            .mutation(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(
+                    input.credentialId,
+                    ctx.userId,
+                );
+                return loadFieldOptions({
+                    fieldKey: input.fieldKey,
+                    kind: cred.kind,
+                    meta: { ...cred.meta, ...input.metaOverride },
+                    secret: requireSecret(cred),
+                });
+            }),
+    }),
+
+    ledgers: createTRPCRouter({
+        list: rootProcedure
+            .input(ledgersListInputSchema)
+            .query(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(
+                    input.credentialId,
+                    ctx.userId,
+                );
+                return withAccountingSession(cred, (session) =>
+                    session.listLedgers({ category: input.category }),
+                );
+            }),
+    }),
+
+    mutations: createTRPCRouter({
+        count: rootProcedure
+            .input(mutationsRangeInputSchema)
+            .query(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(
+                    input.credentialId,
+                    ctx.userId,
+                );
+                return withAccountingSession(cred, (session) =>
+                    session.countMutations({
+                        dateFrom: input.dateFrom,
+                        dateTo: input.dateTo,
+                    }),
+                );
+            }),
+
+        latestDate: rootProcedure
+            .input(credentialIdInputSchema)
+            .query(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(
+                    input.credentialId,
+                    ctx.userId,
+                );
+                return withAccountingSession(cred, (session) =>
+                    session.latestMutationDate(),
+                );
+            }),
+
+        list: rootProcedure
+            .input(mutationsListInputSchema)
+            .query(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(
+                    input.credentialId,
+                    ctx.userId,
+                );
+                return withAccountingSession(cred, (session) =>
+                    session.listMutations({
+                        dateFrom: input.dateFrom,
+                        dateTo: input.dateTo,
+                        limit: input.limit,
+                        offset: input.offset,
+                    }),
+                );
+            }),
+    }),
+
+    rules: createTRPCRouter({
+        backtest: rootProcedure
+            .input(ruleBacktestSchema)
+            .query(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(
+                    input.credentialId,
+                    ctx.userId,
+                );
+                const source = requireTransactionSource(cred);
+                const txns = await source.fetch({
+                    from: input.from,
+                    meta: cred.meta,
+                    secret: requireSecret(cred),
+                    to: input.to,
+                });
+                const candidate = new RuleSet([
+                    Rule.fromRow({
+                        currency: input.currency,
+                        dateFrom: input.dateFrom,
+                        dateTo: input.dateTo,
+                        direction: input.direction,
+                        display: 'backtest',
+                        id: 'backtest',
+                        ledger: { id: LedgerId(''), label: '' },
+                        match: input.match,
+                        matchType: input.matchType,
+                        maxAmount: input.maxAmount,
+                        minAmount: input.minAmount,
+                        taxCode: 'backtest',
+                    }),
+                ]);
+                const matched = txns.filter(
+                    (tx) => candidate.findMatch(tx) !== null,
+                );
+                const totalByCurrency: Record<string, number> = {};
+                for (const tx of matched) {
+                    totalByCurrency[tx.sourceCurrency] =
+                        (totalByCurrency[tx.sourceCurrency] ?? 0) +
+                        Math.abs(tx.sourceAmount);
+                }
+                return {
+                    matchCount: matched.length,
+                    sample: matched.slice(0, 5),
+                    totalByCurrency,
+                    transactionCount: txns.length,
+                };
+            }),
+        create: rootProcedure
+            .input(ruleCreateSchema)
+            .mutation(async ({ ctx, input }) => {
+                await loadCredentialOrThrow(input.credentialId, ctx.userId);
+                const existing = await ctx.db
+                    .select({ id: accountingRule.id })
+                    .from(accountingRule)
+                    .where(eq(accountingRule.credentialId, input.credentialId));
+                const [row] = await ctx.db
+                    .insert(accountingRule)
+                    .values({
+                        credentialId: input.credentialId,
+                        currency: input.currency,
+                        dateFrom: input.dateFrom,
+                        dateTo: input.dateTo,
+                        direction: input.direction,
+                        display: input.display,
+                        ledgerId: input.ledger.id,
+                        ledgerLabel: input.ledger.label,
+                        match: input.match,
+                        matchType: input.matchType ?? 'contains',
+                        maxAmount: input.maxAmount,
+                        minAmount: input.minAmount,
+                        sortOrder: existing.length,
+                        userId: ctx.userId,
+                        vatCode: input.taxCode,
+                    })
+                    .returning({ id: accountingRule.id });
+                if (!row) {
+                    throw new TRPCError({
+                        code: 'INTERNAL_SERVER_ERROR',
+                        message: 'Could not create rule',
+                    });
+                }
+                return { id: row.id };
+            }),
+        delete: rootProcedure
+            .input(idInputSchema)
+            .mutation(async ({ ctx, input }) => {
+                await ctx.db
+                    .delete(accountingRule)
+                    .where(
+                        and(
+                            eq(accountingRule.id, input.id),
+                            eq(accountingRule.userId, ctx.userId),
+                        ),
+                    );
+                return { ok: true };
+            }),
+        list: rootProcedure
+            .input(credentialIdInputSchema)
+            .query(async ({ ctx, input }) => {
+                const rows = await ctx.db
+                    .select()
+                    .from(accountingRule)
+                    .where(
+                        and(
+                            eq(accountingRule.credentialId, input.credentialId),
+                            eq(accountingRule.userId, ctx.userId),
+                        ),
+                    )
+                    .orderBy(asc(accountingRule.sortOrder));
+                return rows.map((r) => ({
+                    currency: r.currency,
+                    dateFrom: r.dateFrom,
+                    dateTo: r.dateTo,
+                    direction: r.direction,
+                    display: r.display,
+                    id: r.id,
+                    ledger: { id: r.ledgerId, label: r.ledgerLabel },
+                    match: r.match,
+                    matchType: r.matchType,
+                    maxAmount: r.maxAmount,
+                    minAmount: r.minAmount,
+                    sortOrder: r.sortOrder,
+                    taxCode: r.vatCode,
+                }));
+            }),
+        reorder: rootProcedure
+            .input(ruleReorderSchema)
+            .mutation(async ({ ctx, input }) => {
+                await ctx.db.transaction(async (tx) => {
+                    for (const [index, id] of input.orderedIds.entries()) {
+                        await tx
+                            .update(accountingRule)
+                            .set({ sortOrder: index, updatedAt: new Date() })
+                            .where(
+                                and(
+                                    eq(accountingRule.id, id),
+                                    eq(
+                                        accountingRule.credentialId,
+                                        input.credentialId,
+                                    ),
+                                    eq(accountingRule.userId, ctx.userId),
+                                ),
+                            );
+                    }
+                });
+                return { ok: true };
+            }),
+        update: rootProcedure
+            .input(ruleUpdateSchema)
+            .mutation(async ({ ctx, input }) => {
+                if (
+                    input.match !== undefined ||
+                    input.matchType !== undefined
+                ) {
+                    const [stored] = await ctx.db
+                        .select({
+                            match: accountingRule.match,
+                            matchType: accountingRule.matchType,
+                        })
+                        .from(accountingRule)
+                        .where(
+                            and(
+                                eq(accountingRule.id, input.id),
+                                eq(accountingRule.userId, ctx.userId),
+                            ),
+                        )
+                        .limit(1);
+                    if (
+                        stored !== undefined &&
+                        !isValidRulePattern(
+                            input.matchType ?? stored.matchType,
+                            input.match ?? stored.match,
+                        )
+                    ) {
+                        throw new TRPCError({
+                            code: 'BAD_REQUEST',
+                            message: INVALID_RULE_PATTERN,
+                        });
+                    }
+                }
+                const patch: Record<string, unknown> = {
+                    updatedAt: new Date(),
+                    ...(input.currency !== undefined && {
+                        currency: input.currency,
+                    }),
+                    ...(input.dateFrom !== undefined && {
+                        dateFrom: input.dateFrom,
+                    }),
+                    ...(input.dateTo !== undefined && { dateTo: input.dateTo }),
+                    ...(input.direction !== undefined && {
+                        direction: input.direction,
+                    }),
+                    ...(input.display !== undefined && {
+                        display: input.display,
+                    }),
+                };
+                if (input.ledger !== undefined) {
+                    patch.ledgerId = input.ledger.id;
+                    patch.ledgerLabel = input.ledger.label;
+                }
+                if (input.match !== undefined) patch.match = input.match;
+                if (input.matchType !== undefined)
+                    patch.matchType = input.matchType;
+                if (input.maxAmount !== undefined)
+                    patch.maxAmount = input.maxAmount;
+                if (input.minAmount !== undefined)
+                    patch.minAmount = input.minAmount;
+                if (input.taxCode !== undefined) patch.vatCode = input.taxCode;
+                await ctx.db
+                    .update(accountingRule)
+                    .set(patch)
+                    .where(
+                        and(
+                            eq(accountingRule.id, input.id),
+                            eq(accountingRule.userId, ctx.userId),
+                        ),
+                    );
+                return { ok: true };
+            }),
+    }),
+
+    runs: createTRPCRouter({
+        get: rootProcedure
+            .input(idInputSchema)
+            .query(async ({ ctx, input }) => {
+                const run = await accountingRunRepo.get(
+                    RunId(input.id),
+                    UserId(ctx.userId),
+                );
+                if (!run) {
+                    throw new TRPCError({
+                        code: 'NOT_FOUND',
+                        message: 'Run not found',
+                    });
+                }
+                return run;
+            }),
+        list: rootProcedure
+            .input(runsListInputSchema)
+            .query(async ({ ctx, input }) => {
+                const userId = UserId(ctx.userId);
+                const filter = {
+                    accountingCredentialId:
+                        input.accountingCredentialId === undefined
+                            ? undefined
+                            : CredentialId(input.accountingCredentialId),
+                    status: input.status,
+                };
+                const [runs, totalCount] = await Promise.all([
+                    accountingRunRepo.list(userId, {
+                        ...filter,
+                        limit: input.limit,
+                        offset: input.offset,
+                        sortBy: input.sortBy,
+                        sortDir: input.sortDir,
+                    }),
+                    accountingRunRepo.count(userId, filter),
+                ]);
+                return {
+                    items: runs.map((r) => ({
+                        accountingCredentialId: r.accountingCredentialId,
+                        createdAt: r.createdAt,
+                        id: r.id,
+                        startDate: r.startDate,
+                        status: r.status,
+                        summary: r.summary,
+                    })),
+                    totalCount,
+                };
+            }),
+        updateBooking: rootProcedure
+            .input(runsUpdateBookingInputSchema)
+            .mutation(async ({ ctx, input }) => {
+                try {
+                    await accountingRunRepo.updateBooking(
+                        RunId(input.runId),
+                        UserId(ctx.userId),
+                        input.txnId,
+                        input.patch,
+                    );
+                } catch (error) {
+                    throw new TRPCError({
+                        cause: error,
+                        code: 'BAD_REQUEST',
+                        message:
+                            error instanceof Error
+                                ? error.message
+                                : 'Could not update booking',
+                    });
+                }
+                return { ok: true };
+            }),
+    }),
+
+    summary: rootProcedure.query(async ({ ctx }) => {
+        const rows = await ctx.db
+            .select({ kind: accountingCredential.kind })
+            .from(accountingCredential)
+            .where(eq(accountingCredential.userId, ctx.userId));
+        const counts: Record<string, number> = {};
+        for (const row of rows) {
+            counts[row.kind] = (counts[row.kind] ?? 0) + 1;
+        }
+        return counts;
+    }),
+
+    taxCodes: createTRPCRouter({
+        list: rootProcedure
+            .input(credentialIdInputSchema)
+            .query(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(
+                    input.credentialId,
+                    ctx.userId,
+                );
+                return withAccountingSession(cred, async (session) => {
+                    const catalog = await session.taxCodes();
+                    return catalog.list().map((opt) => ({
+                        code: opt.code.toString(),
+                        label: opt.label,
+                    }));
+                });
+            }),
+    }),
+
+    transactions: createTRPCRouter({
+        list: rootProcedure
+            .input(transactionsListInputSchema)
+            .query(async ({ ctx, input }) => {
+                const cred = await loadCredentialOrThrow(
+                    input.credentialId,
+                    ctx.userId,
+                );
+                const source = requireTransactionSource(cred);
+                const [txns, ruleSet] = await Promise.all([
+                    source.fetch({
+                        from: input.from,
+                        meta: cred.meta,
+                        secret: requireSecret(cred),
+                        to: input.to,
+                    }),
+                    loadRuleSet(input.accountingCredentialId, ctx.userId),
+                ]);
+                return txns.map((tx) => ({
+                    ...tx,
+                    match: ruleSet.classify(tx),
+                }));
+            }),
+    }),
+
+    visualizations: createTRPCRouter({
+        history: rootProcedure
+            .input(credentialIdInputSchema)
+            .output(mutationHistorySchema)
+            .query(({ ctx, input }) =>
+                withVisualizationSession(
+                    input.credentialId,
+                    ctx.userId,
+                    VisualizationRead.History,
+                    async (session) => {
+                        const mutations = await session.listAllMutations();
+                        const ledgers = await session.listLedgers();
+                        return summarizeMutationHistory(
+                            mutations,
+                            ledgers,
+                            session.listLedgerMovements !== undefined,
+                        );
+                    },
+                ),
+            ),
+        ledgerMovements: rootProcedure
+            .input(ledgerMovementReportInputSchema)
+            .output(ledgerMovementReportSchema)
+            .query(({ ctx, input, signal }) =>
+                withVisualizationSession(
+                    input.credentialId,
+                    ctx.userId,
+                    VisualizationRead.LedgerMovements,
+                    (session) => {
+                        const read = session.listLedgerMovements?.bind(session);
+                        if (read === undefined) {
+                            throw new TRPCError({
+                                code: 'NOT_IMPLEMENTED',
+                                message:
+                                    'This accounting provider does not expose ledger movements.',
+                            });
+                        }
+                        const periods =
+                            input.grouping === undefined
+                                ? [{ ...input.range, label: 'Selected period' }]
+                                : accountingChartPeriods(
+                                      input.range,
+                                      input.grouping,
+                                  );
+                        return readLedgerMovementReport(periods, read, signal);
+                    },
+                ),
+            ),
+    }),
+});

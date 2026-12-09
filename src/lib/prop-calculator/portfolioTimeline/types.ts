@@ -1,0 +1,167 @@
+import { type DatedCharge } from '~/lib/prop-calculator/core/DatedCharge';
+import {
+    type DayPolicy,
+    type DayStopRule,
+    type RungSizing,
+} from '~/lib/prop-calculator/core/DayPolicy';
+import { type CouponDiscounts } from '~/lib/prop-calculator/core/FeeSchedule';
+import { type InstrumentSymbol } from '~/lib/prop-calculator/core/Instruments';
+import {
+    type Dollars,
+    type Fraction0to1,
+} from '~/lib/prop-calculator/core/lib/units';
+import { type PayoutRequestPolicy } from '~/lib/prop-calculator/core/PayoutRequestPolicy';
+import { type Plan } from '~/lib/prop-calculator/core/Plan';
+import { type PositionSizingConfig } from '~/lib/prop-calculator/core/PositionSizing';
+import { type Rng } from '~/lib/prop-calculator/rng';
+
+export { TRADING_DAYS_PER_YEAR as DEFAULT_DAY_BUDGET } from '~/lib/prop-calculator/core/constants';
+
+export interface AccountTimelineInputs {
+    commissionPerRoundTrip?: number;
+    dayBudget?: number;
+    dayStop?: DayStopRule;
+    discounts?: CouponDiscounts;
+    evalDayPolicy?: DayPolicy;
+    fundedDayPolicy?: DayPolicy;
+    idleDayProbability?: number;
+    initialPurchaseDiscounts?: CouponDiscounts;
+    instrument?: InstrumentSymbol;
+    maxEvalDays: number;
+    minRetainedCushion?: number;
+    payoutRequestPolicy?: PayoutRequestPolicy;
+    payoutRequestSize?: number;
+    plan: Plan;
+    riskPerTrade: number;
+    rng: Rng;
+    rrRatio: number;
+    rungSizing?: RungSizing;
+    stopPoints?: number;
+    tradesPerDay: number;
+    winrate: number;
+}
+
+export interface AccountTimelineResult {
+    cumulativeNet: Float64Array;
+    cumulativePayout: Float64Array;
+    cumulativeSpend: Float64Array;
+}
+
+export interface BankrollPolicy {
+    maxConcurrentAccounts: null | number;
+    monthlyBudget: Dollars | null;
+    payoutLagDays: number;
+    reinvestFraction: Fraction0to1;
+    roundBudget: Dollars | null;
+    startingBankroll: Dollars;
+}
+
+export interface BankrollTimelineInputs extends Omit<
+    PortfolioTimelineInputs,
+    'accounts'
+> {
+    bankroll: BankrollPolicy;
+    fundedRiskPerTrade?: number;
+    fundedRrRatio?: number;
+    fundedTradesPerDay?: number;
+}
+
+export interface BankrollTimelineResult {
+    cardsBoughtP50: number;
+    cashP10: number[];
+    cashP50: number[];
+    cashP90: number[];
+    cumulativeSpendP10: number[];
+    cumulativeSpendP50: number[];
+    cumulativeSpendP90: number[];
+    days: number[];
+    finalNetP50: number;
+    measuredCycleDays: null | number;
+    pathRuin: Fraction0to1;
+    payoutP10: number[];
+    payoutP50: number[];
+    payoutP90: number[];
+    pFinalNetNegative: Fraction0to1;
+    withdrawnP10: number[];
+    withdrawnP50: number[];
+    withdrawnP90: number[];
+}
+
+export interface CardResult {
+    attemptsUsed: number;
+    evalCost: number;
+    evalDays: number;
+    evalRetryCharges: readonly DatedCharge[];
+    fundedResetCharges: readonly DatedCharge[];
+    payouts: readonly PayoutEvent[];
+    totalDays: number;
+}
+
+export interface EvalToFundedCycleOptions {
+    cardDayBudget: number;
+    commission: Dollars;
+    discounts: CouponDiscounts | undefined;
+    evalDayPolicy: DayPolicy;
+    fundedDayPolicy: DayPolicy;
+    fundedRrRatio?: number;
+    idleDayProbability?: number;
+    maxEvalDays: number;
+    maxFundedDays: number;
+    minRetainedCushion: Dollars;
+    payoutRequestPolicy?: PayoutRequestPolicy;
+    payoutRequestSize: Dollars | undefined;
+    plan: Plan;
+    positionSizing: null | PositionSizingConfig;
+    retryAffordabilityCheck?: (fee: number, dayOffset: number) => boolean;
+    rng: Rng;
+    rrRatio: number;
+    rungSizing: RungSizing;
+    winrate: Fraction0to1;
+}
+
+export interface PayoutEvent {
+    amount: number;
+    dayOffset: number;
+}
+
+export interface PortfolioTimelineInputs {
+    accounts: number;
+    commissionPerRoundTrip?: number;
+    dayBudget?: number;
+    dayStop?: DayStopRule;
+    discounts?: CouponDiscounts;
+    evalDayPolicy?: DayPolicy;
+    fundedDayPolicy?: DayPolicy;
+    idleDayProbability?: number;
+    instrument?: InstrumentSymbol;
+    maxEvalDays: number;
+    minRetainedCushion?: number;
+    payoutRequestPolicy?: PayoutRequestPolicy;
+    payoutRequestSize?: number;
+    plan: Plan;
+    riskPerTrade: number;
+    rrRatio: number;
+    rungSizing?: RungSizing;
+    seed: number;
+    stopPoints?: number;
+    tradesPerDay: number;
+    trials: number;
+    winrate: number;
+}
+
+export interface PortfolioTimelineResult {
+    accountsSimulated: number;
+    breakEvenMonthValues: number[];
+    days: number[];
+    netP10: number[];
+    netP50: number[];
+    netP90: number[];
+    payoutP10: number[];
+    payoutP50: number[];
+    payoutP90: number[];
+    pEverCashflowPositive: number;
+    pFinalNetNegative: number;
+    spendP10: number[];
+    spendP50: number[];
+    spendP90: number[];
+}

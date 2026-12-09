@@ -1,0 +1,234 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Copy, Play } from 'lucide-react';
+import { useId, useMemo } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+
+import type { ProgramBlock } from '~/lib/lifting/types';
+
+import { InfoNote } from '~/components/InfoNote';
+import { ToolPanel } from '~/components/ToolPanel';
+import { Button } from '~/components/ui/button';
+import { Field, FieldError, FieldLabel } from '~/components/ui/field';
+import { Input } from '~/components/ui/input';
+import { WeightUnit } from '~/lib/lifting/format';
+import {
+    type EnrollProgramInput,
+    enrollProgramInputSchema,
+} from '~/lib/lifting/schemas';
+import { type RouterOutputs, useTRPC } from '~/trpc/react';
+
+type Program = RouterOutputs['lifting']['program']['get'];
+
+interface ProgramEnrollCardProperties {
+    program: Program;
+}
+
+export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
+    const api = useTRPC();
+    const formId = useId();
+    const queryClient = useQueryClient();
+    const mine = useQuery(api.lifting.program.listMine.queryOptions());
+    const settings = useQuery(api.lifting.settings.get.queryOptions());
+    const unitWeight = settings.data?.unitWeight ?? 'kg';
+    const isEnrolled = Boolean(
+        mine.data?.enrollments.some(
+            (enrollment) =>
+                enrollment.programId === program.id &&
+                enrollment.status === 'active',
+        ),
+    );
+    const isCloned = Boolean(
+        mine.data?.owned.some((p) => p.name === program.name),
+    );
+    const enroll = useMutation(
+        api.lifting.program.enroll.mutationOptions({
+            onError: (error) => toast.error(error.message),
+            onSuccess: async () => {
+                toast.success('Enrolled. Start your first session.');
+                await queryClient.invalidateQueries(
+                    api.lifting.program.listMine.pathFilter(),
+                );
+            },
+        }),
+    );
+    const clone = useMutation(
+        api.lifting.program.cloneToCustom.mutationOptions({
+            onError: (error) => toast.error(error.message),
+            onSuccess: async () => {
+                toast.success('Program cloned to your custom programs.');
+                await queryClient.invalidateQueries(
+                    api.lifting.program.listMine.pathFilter(),
+                );
+            },
+        }),
+    );
+
+    const schedule = program.schedule;
+
+    const liftSlugs = useMemo(() => {
+        const lifts = new Set<string>();
+        for (const w of schedule.weeks) {
+            for (const d of w.days) {
+                for (const slug of collectLiftsNeedingOneRm(d.blocks)) {
+                    lifts.add(slug);
+                }
+            }
+        }
+        return [...lifts].toSorted((a, b) => a.localeCompare(b));
+    }, [schedule]);
+
+    const enrollForm = useForm<EnrollProgramInput>({
+        defaultValues: {
+            oneRepMaxes: Object.fromEntries(liftSlugs.map((k) => [k, 0])),
+            programId: program.id,
+            startDate: new Date().toISOString().slice(0, 10),
+        },
+        resolver: zodResolver(enrollProgramInputSchema),
+    });
+
+    const onEnroll = enrollForm.handleSubmit((values) => {
+        enroll.mutate(values);
+    });
+
+    return (
+        <ToolPanel title="Enroll">
+            <form className="flex flex-col gap-4" onSubmit={onEnroll}>
+                {liftSlugs.length === 0 ? (
+                    <InfoNote>
+                        This program doesn&apos;t require 1RM inputs.
+                    </InfoNote>
+                ) : (
+                    <div className="grid grid-cols-2 gap-4">
+                        {liftSlugs.map((k) => (
+                            <Controller
+                                control={enrollForm.control}
+                                key={k}
+                                name={`oneRepMaxes.${k}` as const}
+                                render={({ field, fieldState }) => (
+                                    <Field data-invalid={fieldState.invalid}>
+                                        <FieldLabel
+                                            className="text-xs text-muted-foreground"
+                                            htmlFor={`${formId}-${field.name}`}
+                                        >
+                                            {k.replaceAll('-', ' ')} 1RM (
+                                            {unitWeight})
+                                        </FieldLabel>
+                                        <Input
+                                            aria-invalid={fieldState.invalid}
+                                            id={`${formId}-${field.name}`}
+                                            inputMode="decimal"
+                                            max={1500}
+                                            min={0}
+                                            onChange={(event) => {
+                                                const raw = event.target.value;
+                                                if (raw === '') {
+                                                    field.onChange(0);
+                                                    return;
+                                                }
+                                                const parsed = Number(raw);
+                                                field.onChange(
+                                                    Number.isFinite(parsed)
+                                                        ? WeightUnit.fromDisplay(
+                                                              parsed,
+                                                              unitWeight,
+                                                          )
+                                                        : 0,
+                                                );
+                                            }}
+                                            ref={field.ref}
+                                            step="0.5"
+                                            type="number"
+                                            value={
+                                                field.value
+                                                    ? Number(
+                                                          WeightUnit.toDisplay(
+                                                              field.value,
+                                                              unitWeight,
+                                                          ).toFixed(1),
+                                                      )
+                                                    : ''
+                                            }
+                                        />
+                                        <FieldError
+                                            errors={[fieldState.error]}
+                                        />
+                                    </Field>
+                                )}
+                            />
+                        ))}
+                    </div>
+                )}
+                <div className="flex flex-wrap gap-3">
+                    <Button
+                        className="gap-2"
+                        disabled={enroll.isPending || isEnrolled}
+                        type="submit"
+                    >
+                        {isEnrolled ? (
+                            <>
+                                <Check className="size-4" /> Enrolled to program
+                            </>
+                        ) : (
+                            <>
+                                <Play className="size-4" />{' '}
+                                {enroll.isPending ? 'Enrolling…' : 'Enroll'}
+                            </>
+                        )}
+                    </Button>
+                    <Button
+                        className="gap-2"
+                        disabled={clone.isPending || isCloned}
+                        onClick={() => clone.mutate({ id: program.id })}
+                        type="button"
+                        variant="outline"
+                    >
+                        {isCloned ? (
+                            <>
+                                <Check className="size-4" /> Added to custom
+                                programs
+                            </>
+                        ) : (
+                            <>
+                                <Copy className="size-4" />{' '}
+                                {clone.isPending
+                                    ? 'Cloning…'
+                                    : 'Clone to custom'}
+                            </>
+                        )}
+                    </Button>
+                </div>
+            </form>
+        </ToolPanel>
+    );
+}
+
+function collectLiftsNeedingOneRm(
+    blocks: readonly ProgramBlock[],
+): Set<string> {
+    const lifts = new Set<string>();
+    for (const block of blocks) {
+        if (block.kind === 'superset') {
+            for (const slug of collectLiftsNeedingOneRm(block.group)) {
+                lifts.add(slug);
+            }
+            continue;
+        }
+        if (block.kind === 'emom') continue;
+        if (block.kind === 'pyramid') {
+            if (block.setSchemes.some((s) => s.pct1rm !== undefined)) {
+                lifts.add(block.exerciseSlug);
+            }
+            continue;
+        }
+        if (block.kind === 'topset_backoff') {
+            lifts.add(block.exerciseSlug);
+            continue;
+        }
+        if (block.pct1rm !== undefined) lifts.add(block.exerciseSlug);
+    }
+    return lifts;
+}

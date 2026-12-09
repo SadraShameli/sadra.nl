@@ -1,0 +1,34 @@
+import { type NextRequest, NextResponse } from 'next/server';
+
+import {
+    idPathParameterSchema,
+    parseRouteParameters,
+    parseSearchParameters,
+    readingsPageQuerySchema,
+} from '~/lib/schemas/api';
+import { readPublicDeviceReadings } from '~/server/iot/IotPublicReads';
+
+export async function GET(
+    request: NextRequest,
+    { params }: RouteContext<'/api/device/[id]/reading'>,
+) {
+    const parsed = parseRouteParameters(idPathParameterSchema, await params);
+    if (parsed.response) return parsed.response;
+    const page = parseSearchParameters(readingsPageQuerySchema, request);
+    if (page.response) return page.response;
+
+    const result = await readPublicDeviceReadings({
+        ...page.data,
+        device: { device_id: parsed.data.id },
+    });
+
+    if (!result.data) {
+        const status =
+            'status' in result && typeof result.status === 'number'
+                ? result.status
+                : 500;
+        return NextResponse.json(result, { status });
+    }
+
+    return NextResponse.json(result.data);
+}
