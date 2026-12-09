@@ -30,6 +30,8 @@ const FILLER_SWEEP = Array.from(
     (_, twoLine) => [FILLER_LINES - 2 * twoLine, twoLine] as const,
 );
 const MAX_FIRST_PAGE_TEXT_BOTTOM = 90;
+const ORPHAN_SWEEP = Array.from({ length: 10 }, (_, index) => index + 34);
+const SECOND_ENTRY_TITLE = 'Second';
 
 function fillerHighlights(
     oneLine: number,
@@ -71,6 +73,33 @@ function pagedEntriesCv(oneLine: number, twoLine: number): CvDocument {
                 id: 'projects',
                 kind: CvSectionKind.Entries,
                 title: 'Projects',
+            },
+        ],
+        summary: plainRichTextDocument(''),
+    };
+}
+
+function twoEntryCv(fillerBullets: number): CvDocument {
+    return {
+        headline: '',
+        sections: [
+            {
+                entries: [
+                    {
+                        ...EMPTY_CV_ENTRY,
+                        highlights: fillerHighlights(fillerBullets, 0),
+                        title: 'Filler',
+                    },
+                    {
+                        ...EMPTY_CV_ENTRY,
+                        highlights: fillerHighlights(4, 0),
+                        skills: ['Python'],
+                        title: SECOND_ENTRY_TITLE,
+                    },
+                ],
+                id: 'work',
+                kind: CvSectionKind.Entries,
+                title: 'Work',
             },
         ],
         summary: plainRichTextDocument(''),
@@ -264,6 +293,22 @@ describe('ResumeDocument', () => {
                 layout.pageCount > 1 ? layout.pageBottoms[0]?.y : undefined;
 
             expect(firstPageEnd ?? 0).toBeLessThan(MAX_FIRST_PAGE_TEXT_BOTTOM);
+        },
+    );
+
+    it.each(ORPHAN_SWEEP)(
+        'keeps an entry title with its first bullet after %i filler bullets',
+        async (fillerBullets) => {
+            const layout = await pdfLayout(
+                await renderCvPdf(
+                    twoEntryCv(fillerBullets),
+                    ResumeLocale.English,
+                ),
+            );
+
+            expect(
+                layout.pageBottoms.map(({ text }) => text).slice(0, -1),
+            ).not.toContain(SECOND_ENTRY_TITLE);
         },
     );
 });
