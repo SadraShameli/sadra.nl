@@ -90,8 +90,10 @@ export const styles = StyleSheet.create({
         marginBottom: 2,
         textAlign: 'left',
     },
-    highlightsList: {
+    highlightsLead: {
         marginTop: 4,
+    },
+    highlightsList: {
         paddingLeft: 12,
     },
     highlightText: {

@@ -39,7 +39,6 @@ const HEADER_SUMMARY_LAYOUT: RichTextPdfLayout = {
     paragraph: styles.summaryParagraph,
 };
 
-const ENTRY_HEAD_MIN_AHEAD = 24;
 const SECTION_LABEL_MIN_AHEAD = 36;
 
 export interface ResumeDocumentProperties {
@@ -234,36 +233,45 @@ function CvSectionContent({
     }
 }
 
-function Entry({ entry, format }: { entry: CvEntry; format: ResumeFormat }) {
+function Entry({
+    entry,
+    format,
+    sectionTitle,
+}: {
+    entry: CvEntry;
+    format: ResumeFormat;
+    sectionTitle?: string;
+}) {
+    const [leadHighlight, ...otherHighlights] = entry.highlights;
     return (
-        <View>
-            <Text
-                minPresenceAhead={ENTRY_HEAD_MIN_AHEAD}
-                style={styles.entryTitle}
-            >
-                {entry.title}
-            </Text>
-            <EntryMeta entry={entry} format={format} />
-            {!isRichTextBlank(entry.summary) && (
-                <RichTextPdf
-                    document={entry.summary}
-                    layout={ENTRY_SUMMARY_LAYOUT}
-                    style={styles.entrySummary}
-                />
-            )}
-            {entry.highlights.length > 0 && (
+        <View
+            style={sectionTitle === undefined ? undefined : styles.sectionStart}
+        >
+            <View wrap={false}>
+                {sectionTitle !== undefined && (
+                    <SectionLabel title={sectionTitle} />
+                )}
+                <Text style={styles.entryTitle}>{entry.title}</Text>
+                <EntryMeta entry={entry} format={format} />
+                {!isRichTextBlank(entry.summary) && (
+                    <RichTextPdf
+                        document={entry.summary}
+                        layout={ENTRY_SUMMARY_LAYOUT}
+                        style={styles.entrySummary}
+                    />
+                )}
+                {leadHighlight !== undefined && (
+                    <View
+                        style={[styles.highlightsList, styles.highlightsLead]}
+                    >
+                        <Highlight text={leadHighlight.text} />
+                    </View>
+                )}
+            </View>
+            {otherHighlights.length > 0 && (
                 <View style={styles.highlightsList}>
-                    {entry.highlights.map((highlight, index) => (
-                        <View
-                            key={index}
-                            style={styles.highlightItem}
-                            wrap={false}
-                        >
-                            <Text style={styles.bullet}>•</Text>
-                            <Text style={styles.highlightText}>
-                                {highlight.text}
-                            </Text>
-                        </View>
+                    {otherHighlights.map((highlight, index) => (
+                        <Highlight key={index} text={highlight.text} />
                     ))}
                 </View>
             )}
@@ -343,12 +351,12 @@ function EntrySections({
     title: string;
 }) {
     return entries.map((entry, index) => (
-        <Section
+        <Entry
+            entry={entry}
+            format={format}
             key={`${entry.title}-${String(index)}`}
-            title={index === 0 ? title : undefined}
-        >
-            <Entry entry={entry} format={format} />
-        </Section>
+            sectionTitle={index === 0 ? title : undefined}
+        />
     ));
 }
 
@@ -404,6 +412,15 @@ function Header({
     );
 }
 
+function Highlight({ text }: { text: string }) {
+    return (
+        <View style={styles.highlightItem} wrap={false}>
+            <Text style={styles.bullet}>•</Text>
+            <Text style={styles.highlightText}>{text}</Text>
+        </View>
+    );
+}
+
 function LanguageBlock({
     format,
     language,
@@ -443,15 +460,19 @@ function Section({
 }) {
     return (
         <View style={title ? styles.sectionStart : undefined} wrap={wrap}>
-            {title && (
-                <Text
-                    minPresenceAhead={SECTION_LABEL_MIN_AHEAD}
-                    style={styles.sectionLabel}
-                >
-                    {title}
-                </Text>
-            )}
+            {title && <SectionLabel title={title} />}
             {children}
         </View>
+    );
+}
+
+function SectionLabel({ title }: { title: string }) {
+    return (
+        <Text
+            minPresenceAhead={SECTION_LABEL_MIN_AHEAD}
+            style={styles.sectionLabel}
+        >
+            {title}
+        </Text>
     );
 }
