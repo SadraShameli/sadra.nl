@@ -12,6 +12,7 @@ import { authAccountOptions } from '~/lib/auth/accountOptions';
 import { authAuditHooks } from '~/lib/auth/AuditTrail';
 import { authLogger } from '~/lib/auth/authLogger';
 import { authBackgroundTasks } from '~/lib/auth/backgroundTasks';
+import { authCookiePrefix } from '~/lib/auth/cookiePrefix';
 import { authEmailAndPasswordOptions } from '~/lib/auth/emailAndPasswordOptions';
 import { EMAIL_LINK_LIFETIME_SECONDS, EmailLink } from '~/lib/auth/EmailLink';
 import { adminPluginOptions } from '~/lib/auth/permissions';
@@ -21,6 +22,7 @@ import {
 } from '~/lib/auth/rateLimitOptions';
 import { enforceRoleHierarchy } from '~/lib/auth/RoleHierarchy';
 import { ROLE, ROOT_EMAIL } from '~/lib/auth/roles';
+import { retireReplacedSession } from '~/lib/auth/sessionReplacement';
 import { authUserOptions } from '~/lib/auth/userOptions';
 import {
     AccountDeletionEmail,
@@ -37,17 +39,15 @@ import { db } from '~/server/db';
 import { user as userTable } from '~/server/db/schemas/auth';
 
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
-const SESSION_UPDATE_INTERVAL_SECONDS = 60 * 60;
+export const SESSION_UPDATE_INTERVAL_SECONDS = 60 * 60;
 
 export const auth = betterAuth({
     account: authAccountOptions,
     advanced: {
         backgroundTasks: authBackgroundTasks,
-        cookies: {
-            session_token: { attributes: { sameSite: 'strict', secure: true } },
-        },
+        cookiePrefix: authCookiePrefix,
         ipAddress: authIpAddressOptions,
-        useSecureCookies: environment.NODE_ENV === 'production',
+        useSecureCookies: getPublicSiteOrigin().startsWith('https://'),
     },
     baseURL: environment.NEXT_PUBLIC_SERVER_URL,
     database: drizzleAdapter(db, { provider: 'pg' }),
@@ -95,7 +95,7 @@ export const auth = betterAuth({
             await mailer.send(new EmailVerificationEmail(user.email, url));
         },
     },
-    hooks: { before: enforceRoleHierarchy },
+    hooks: { after: retireReplacedSession, before: enforceRoleHierarchy },
     logger: authLogger,
     plugins: [
         magicLink({
@@ -146,5 +146,8 @@ export const auth = betterAuth({
 export type Session = typeof auth.$Infer.Session;
 
 export const getServerSession = cache(async () =>
-    auth.api.getSession({ headers: await headers() }),
+    auth.api.getSession({
+        headers: await headers(),
+        query: { disableRefresh: true },
+    }),
 );

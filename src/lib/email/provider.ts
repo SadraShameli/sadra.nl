@@ -58,7 +58,7 @@ export class LettermintProvider extends EmailProvider {
     }
 
     override async send(arguments_: EmailSendArguments): Promise<void> {
-        const client = new Lettermint({ sendingToken: this.token });
+        const client = new Lettermint({ sendingToken: this.token.trim() });
         await client.emails.send({
             from: arguments_.from,
             headers: { ...arguments_.headers },

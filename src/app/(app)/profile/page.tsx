@@ -95,24 +95,12 @@ async function ProfileContent({
 }: Pick<PageProps<'/profile'>, 'searchParams'>) {
     const user = await requireSessionUser(routes.auth.login);
 
-    const isAdmin = isAdminOrAbove(resolveRole(user.email, user.role));
-    const [rawParameters, hasPassword, plans] = await Promise.all([
-        searchParams,
-        hasPasswordCredential(user.id),
-        loadTradingPlans(user.id),
-        ...(isAdmin
-            ? [
-                  prefetch(trpc.device.listAdmin.queryOptions()),
-                  prefetch(trpc.location.listAdmin.queryOptions()),
-                  prefetch(trpc.sensor.listAdmin.queryOptions()),
-                  prefetch(trpc.user.notification.getMyPrefs.queryOptions()),
-              ]
-            : []),
-    ]);
+    const rawParameters = await searchParams;
     const { error, success } = profileSearchSchema.parse(rawParameters);
 
     const { email, name } = user;
     const role = resolveRole(email, user.role);
+    const isAdmin = isAdminOrAbove(role);
     const isUserIsRoot = isRoot(role);
     const activeTab = normalizeProfileTab(
         rawParameters.tab,
@@ -120,47 +108,56 @@ async function ProfileContent({
         isUserIsRoot,
     );
 
-    const accountTab: ReactNode = (
-        <>
-            <ToolPanel contentClassName="gap-4" title="Profile">
-                {error && PW_MESSAGES[error] && (
-                    <Alert variant="destructive">
-                        <AlertDescription>
-                            {PW_MESSAGES[error]}
-                        </AlertDescription>
-                    </Alert>
-                )}
-                {success !== undefined && SUCCESS_MESSAGES[success] && (
-                    <FlashToast message={SUCCESS_MESSAGES[success]} />
-                )}
-                <AccountDetailsForm
-                    currentName={name}
-                    email={email}
-                    hasPassword={hasPassword}
-                />
-            </ToolPanel>
-
-            <ToolPanel title="Active sessions">
-                <SessionsList />
-            </ToolPanel>
-
-            <ToolPanel title="Danger zone">
-                <div className="flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-                    <div>
-                        <PanelSubheading>Delete account</PanelSubheading>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                            Permanently remove your account and all data.
-                        </p>
-                    </div>
-                    <DeleteAccountDialog />
-                </div>
-            </ToolPanel>
-        </>
-    );
-
-    let content: ReactNode = accountTab;
+    let content: ReactNode;
     switch (activeTab) {
         case 'account': {
+            const [hasPassword] = await Promise.all([
+                hasPasswordCredential(user.id),
+                prefetch(
+                    trpc.user.sessions.list.queryOptions({ userId: user.id }),
+                ),
+            ]);
+            content = (
+                <>
+                    <ToolPanel contentClassName="gap-4" title="Profile">
+                        {error && PW_MESSAGES[error] && (
+                            <Alert variant="destructive">
+                                <AlertDescription>
+                                    {PW_MESSAGES[error]}
+                                </AlertDescription>
+                            </Alert>
+                        )}
+                        {success !== undefined && SUCCESS_MESSAGES[success] && (
+                            <FlashToast message={SUCCESS_MESSAGES[success]} />
+                        )}
+                        <AccountDetailsForm
+                            currentName={name}
+                            email={email}
+                            hasPassword={hasPassword}
+                        />
+                    </ToolPanel>
+
+                    <ToolPanel title="Active sessions">
+                        <SessionsList userId={user.id} />
+                    </ToolPanel>
+
+                    <ToolPanel title="Danger zone">
+                        <div className="flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
+                            <div>
+                                <PanelSubheading>
+                                    Delete account
+                                </PanelSubheading>
+                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                    Permanently remove your account and all
+                                    data.
+                                </p>
+                            </div>
+                            <DeleteAccountDialog />
+                        </div>
+                    </ToolPanel>
+                </>
+            );
+
             break;
         }
         case 'contents': {
@@ -180,10 +177,19 @@ async function ProfileContent({
             break;
         }
         case 'sensor-hub': {
-            if (isAdmin) content = <SensorHubTab />;
+            if (isAdmin) {
+                await Promise.all([
+                    prefetch(trpc.device.listAdmin.queryOptions()),
+                    prefetch(trpc.location.listAdmin.queryOptions()),
+                    prefetch(trpc.sensor.listAdmin.queryOptions()),
+                    prefetch(trpc.user.notification.getMyPrefs.queryOptions()),
+                ]);
+                content = <SensorHubTab />;
+            }
             break;
         }
         case 'trading': {
+            const plans = await loadTradingPlans(user.id);
             content = <TradingPlanTab plans={plans} />;
             break;
         }

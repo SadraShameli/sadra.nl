@@ -14,6 +14,7 @@ import {
 import { type Route } from 'next';
 import Link from 'next/link';
 import { useTransition } from 'react';
+import { toast } from 'sonner';
 
 import { Avatar, AvatarFallback } from '~/components/ui/avatar';
 import { Button } from '~/components/ui/button';
@@ -149,7 +150,13 @@ export function ProfileNav({
                     disabled={pending}
                     onClick={() =>
                         startTransition(async () => {
-                            await authClient.signOut();
+                            const result = await authClient.signOut();
+                            if (result.error || !result.data.success) {
+                                toast.error(
+                                    'Could not sign out. Please try again.',
+                                );
+                                return;
+                            }
                             queryClient.clear();
                             window.location.assign(routes.home);
                         })

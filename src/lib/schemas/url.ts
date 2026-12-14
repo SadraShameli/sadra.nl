@@ -201,10 +201,10 @@ export const labScenarioSchema = z
         winrate: formBoundedNumberSchema(CALCULATOR_SCALAR_BOUNDS.wr),
     })
     .refine((scenario) => scenario.groups <= scenario.accounts, {
-        message: 'Use no more groups than accounts',
+        error: 'Use no more groups than accounts',
         path: ['groups'],
     })
-    .refine(hasPairedStop, { message: INSTRUMENT_STOP_PAIR_RULE });
+    .refine(hasPairedStop, { error: INSTRUMENT_STOP_PAIR_RULE });
 
 export const portfolioEntrySchema = z
     .object({
@@ -228,7 +228,7 @@ export const portfolioEntrySchema = z
         ).default(0),
         stopPoints: wireStopPointsSchema,
     })
-    .refine(hasPairedStop, { message: INSTRUMENT_STOP_PAIR_RULE });
+    .refine(hasPairedStop, { error: INSTRUMENT_STOP_PAIR_RULE });
 
 export const calculatorScalarFieldsSchema = z.object({
     act: schemaFromBound(CALCULATOR_SCALAR_BOUNDS.act),

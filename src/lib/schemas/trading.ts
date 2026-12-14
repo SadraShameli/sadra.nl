@@ -45,7 +45,7 @@ export const timeWindowSchema = z
         start: z.string().regex(/^\d{2}:\d{2}$/, 'HH:MM'),
     })
     .refine((w) => w.start < w.end, {
-        message: 'Start must be before end',
+        error: 'Start must be before end',
         path: ['start'],
     });
 

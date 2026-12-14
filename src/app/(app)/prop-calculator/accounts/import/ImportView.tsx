@@ -509,13 +509,13 @@ function CsvImportPanel<Column extends string, Value>({
                         title="The file was not loaded"
                     />
                 )}
-                {preview !== null && preview.kind === CsvTableKind.Failed && (
+                {preview?.kind === CsvTableKind.Failed && (
                     <QueryErrorNotice
                         message={describeCsvFailure(preview.failure)}
                         title="This CSV cannot be imported"
                     />
                 )}
-                {preview !== null && preview.kind === CsvTableKind.Parsed && (
+                {preview?.kind === CsvTableKind.Parsed && (
                     <PreviewTable
                         issueCount={issues.length}
                         preview={preview}

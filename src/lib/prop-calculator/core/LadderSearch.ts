@@ -191,7 +191,7 @@ export const ladderGridConfigSchema = z
         step: z.number('must be a finite number').positive('must be > 0'),
     })
     .refine((config) => config.max >= config.lo, {
-        message: 'must be >=',
+        error: 'must be >=',
         params: { bound: 'lo' },
         path: ['max'],
     });

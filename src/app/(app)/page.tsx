@@ -10,6 +10,10 @@ import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
 import { AboutSection } from './_components/home/AboutSection';
+import {
+    DeferredReadings,
+    DeferredRecordings,
+} from './_components/home/DeferredSensors';
 import { HeroIntro } from './_components/home/HeroIntro';
 import { HomeSectionShell } from './_components/home/HomeSectionShell';
 import {
@@ -20,9 +24,6 @@ import { PortfolioShowcaseSection } from './_components/home/PortfolioShowcaseSe
 import { SectionIntro } from './_components/home/SectionIntro';
 import { SensorHubSection } from './_components/home/SensorHubSection';
 import { ToolCards } from './_components/home/ToolCards';
-import ReadingSection from './_components/Reading/Reading';
-import ReadingSkeleton from './_components/Reading/ReadingSkeleton';
-import RecordingSection from './_components/Recording/Recording';
 
 export const metadata: Metadata = buildPublicPageMetadata({
     absoluteTitle: true,
@@ -70,9 +71,7 @@ export default function HomePage() {
                     tone={SectionTone.Ground}
                 >
                     <SectionIntro body={live.body} heading={live.heading} />
-                    <Suspense fallback={<ReadingSkeleton />}>
-                        <ReadingSection />
-                    </Suspense>
+                    <DeferredReadings />
                 </HomeSectionShell>
 
                 <HomeSectionShell
@@ -83,7 +82,7 @@ export default function HomePage() {
                         body={recordings.body}
                         heading={recordings.heading}
                     />
-                    <RecordingSection
+                    <DeferredRecordings
                         decorChip={recordings.decorChip}
                         decorVideo={recordings.decorVideo}
                     />

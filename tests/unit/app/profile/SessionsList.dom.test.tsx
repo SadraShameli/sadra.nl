@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,44 +12,33 @@ import {
 const SIGNED_AT = new Date('2026-10-01T09:00:00Z');
 
 const harness = vi.hoisted(() => ({
+    list: vi.fn(),
     revoked: [] as unknown[],
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-
-vi.mock('~/lib/auth/client', () => ({
-    authClient: {
-        listSessions: () =>
-            Promise.resolve({
-                data: [
-                    {
-                        createdAt: SIGNED_AT,
-                        expiresAt: SIGNED_AT,
-                        id: 'session-current',
-                        ipAddress: '10.0.0.1',
-                        token: 'current-token',
-                        updatedAt: SIGNED_AT,
-                        userAgent: null,
-                    },
-                    {
-                        createdAt: SIGNED_AT,
-                        expiresAt: SIGNED_AT,
-                        id: 'session-other',
-                        ipAddress: '10.0.0.2',
-                        token: 'other-token',
-                        updatedAt: SIGNED_AT,
-                        userAgent: null,
-                    },
-                ],
-            }),
-        revokeOtherSessions: () => Promise.resolve({}),
-        revokeSession: (input: unknown) => {
-            harness.revoked.push(input);
-            return Promise.resolve({});
+vi.mock('~/trpc/react', () => ({
+    useTRPC: () => ({
+        user: {
+            sessions: {
+                list: {
+                    queryOptions: (_input: unknown, options: object) => ({
+                        ...options,
+                        queryFn: harness.list,
+                        queryKey: ['sessions'],
+                    }),
+                },
+                revoke: {
+                    mutationOptions: (options: object) => ({
+                        ...options,
+                        mutationFn: async (input: unknown) => {
+                            harness.revoked.push(input);
+                        },
+                    }),
+                },
+            },
         },
-        useSession: () => ({ data: { session: { token: 'current-token' } } }),
-    },
+    }),
 }));
 
 const { SessionsList } =
@@ -67,13 +57,34 @@ describe('SessionsList row menu', () => {
     beforeEach(async () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.revoked.length = 0;
+        harness.list.mockResolvedValue([
+            {
+                current: true,
+                id: 'session-current',
+                ipAddress: '10.0.0.1',
+                updatedAt: SIGNED_AT,
+                userAgent: null,
+            },
+            {
+                current: false,
+                id: 'session-other',
+                ipAddress: '10.0.0.2',
+                updatedAt: SIGNED_AT,
+                userAgent: null,
+            },
+        ]);
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
         await act(async () => {
-            root.render(<SessionsList />);
+            root.render(
+                <QueryClientProvider client={new QueryClient()}>
+                    <SessionsList userId="member" />
+                </QueryClientProvider>,
+            );
             await settle();
         });
+        await act(settle);
     });
 
     afterEach(() => {
@@ -82,6 +93,19 @@ describe('SessionsList row menu', () => {
         });
         document.body.replaceChildren();
         vi.unstubAllGlobals();
+    });
+
+    it('retains the current session when signing out everywhere else', async () => {
+        const button = [...container.querySelectorAll('button')].find((node) =>
+            node.textContent.includes('Sign out everywhere else'),
+        );
+        await act(async () => {
+            button?.click();
+            await settle();
+        });
+        expect(harness.revoked).toEqual([
+            { currentId: 'session-current', targetId: null },
+        ]);
     });
 
     it('gives the current session no menu', () => {
@@ -94,6 +118,8 @@ describe('SessionsList row menu', () => {
         expect(harness.revoked).toEqual([]);
         confirmRowAction('Revoke');
         await act(settle);
-        expect(harness.revoked).toEqual([{ token: 'other-token' }]);
+        expect(harness.revoked).toEqual([
+            { currentId: 'session-current', targetId: 'session-other' },
+        ]);
     });
 });

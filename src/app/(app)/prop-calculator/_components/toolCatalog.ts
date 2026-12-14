@@ -19,7 +19,10 @@ import {
 import { BankrollUrlParameter } from '~/lib/schemas/bankrollUrlParameter';
 import { routes } from '~/lib/site/routes';
 
-import { PageStateBlob } from './types';
+export enum PageStateBlob {
+    LabScenarios = 'lab-scenarios',
+    Portfolio = 'portfolio',
+}
 
 export enum ToolGroup {
     Analyse = 'analyse',

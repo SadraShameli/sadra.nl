@@ -3,7 +3,7 @@ import { z } from 'zod';
 export const accountingDateRangeSchema = z
     .object({ from: z.iso.date(), to: z.iso.date() })
     .refine(({ from, to }) => from <= to, {
-        message: 'End date must be on or after the start date',
+        error: 'End date must be on or after the start date',
         path: ['to'],
     });
 

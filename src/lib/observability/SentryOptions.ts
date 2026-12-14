@@ -1,3 +1,5 @@
+export const sentryTunnel = { path: '/monitoring' } as const;
+
 const PRODUCTION_TRACE_SAMPLE_RATE = 0.1;
 const LOCAL_TRACE_SAMPLE_RATE = 1;
 

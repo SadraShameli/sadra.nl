@@ -5,6 +5,7 @@ const RATE_LIMIT_MAX_REQUESTS = 30;
 
 export function authRateLimitOptions(isEnabled: boolean) {
     return {
+        customRules: { '/get-session': { max: 120, window: 60 } },
         enabled: isEnabled,
         max: RATE_LIMIT_MAX_REQUESTS,
         storage: 'database',

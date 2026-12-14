@@ -1,7 +1,8 @@
 'use client';
 
+import type * as React from 'react';
+
 import * as CollapsiblePrimitive from '@radix-ui/react-collapsible';
-import * as React from 'react';
 
 function Collapsible({
     ...properties

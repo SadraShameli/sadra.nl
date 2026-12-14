@@ -1,8 +1,13 @@
 import { readSession } from '~/lib/auth/session';
 
-import { AccountLink } from './AccountLink';
+import { SyncedAccountLink } from './SyncedAccountLink';
 
 export async function SessionAccountLink() {
     const session = await readSession();
-    return <AccountLink signedIn={Boolean(session?.user.id)} />;
+    return (
+        <SyncedAccountLink
+            refreshAt={session?.refreshAt ?? null}
+            userId={session?.user.id ?? null}
+        />
+    );
 }

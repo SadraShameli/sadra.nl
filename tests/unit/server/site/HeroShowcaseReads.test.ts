@@ -10,6 +10,10 @@ interface ShowcaseQuery {
     where(): ShowcaseQuery;
 }
 
+const limit = vi.hoisted(() =>
+    vi.fn<() => Promise<readonly HeroShowcaseRecord[]>>(),
+);
+
 const stored = vi.hoisted((): { rows: readonly HeroShowcaseRecord[] } => ({
     rows: [],
 }));
@@ -25,7 +29,7 @@ vi.mock('~/server/db', async () => {
     const query: ShowcaseQuery = {
         from: () => query,
         innerJoin: () => query,
-        limit: () => Promise.resolve(stored.rows),
+        limit: () => limit(),
         where: () => query,
     };
     return { db: { select: () => query }, siteShowcase, user };
@@ -39,6 +43,23 @@ const SAVED_FIGURES: HeroShowcaseRecord = {
 };
 
 describe('readOwnerHeroShowcase', () => {
+    limit.mockImplementation(async () => stored.rows);
+    it('retries a transient connection timeout once', async () => {
+        stored.rows = [SAVED_FIGURES];
+        limit.mockRejectedValueOnce(
+            new Error('Failed query', {
+                cause: new Error(
+                    'Connection terminated due to connection timeout',
+                ),
+            }),
+        );
+        await expect(readOwnerHeroShowcase()).resolves.toEqual(SAVED_FIGURES);
+    });
+    it('propagates a query error without retrying', async () => {
+        limit.mockRejectedValueOnce(new Error('invalid column'));
+        await expect(readOwnerHeroShowcase()).rejects.toThrow('invalid column');
+    });
+
     it('returns plain data, since a cached value cannot carry a class instance to the page', async () => {
         stored.rows = [SAVED_FIGURES];
 

@@ -77,7 +77,7 @@ export const edgeRangeSchema = z
         to: accountDateSchema.optional(),
     })
     .refine(({ from, to }) => isEdgeRangeOrdered(from, to), {
-        message: 'the range ends before it starts',
+        error: 'the range ends before it starts',
         path: ['to'],
     });
 

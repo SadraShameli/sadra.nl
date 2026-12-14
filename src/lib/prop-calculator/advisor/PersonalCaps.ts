@@ -4,7 +4,7 @@ import { type Dollars, dollarsSchema } from '~/lib/prop-calculator/core';
 
 export const positiveDollarsSchema = dollarsSchema.refine(
     (amount) => amount > 0,
-    { message: 'must be more than zero' },
+    { error: 'must be more than zero' },
 );
 
 export interface PersonalCaps {

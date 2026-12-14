@@ -105,8 +105,7 @@ export function DailyPlanCardView({
                     .
                 </WarningNote>
             )}
-            {sizing !== null &&
-                sizing.phase === TradingPhase.Eval &&
+            {sizing?.phase === TradingPhase.Eval &&
                 sizing.entry.stopPoints !== null &&
                 card.rungPlacements.includes(RungPlacement.NotChecked) && (
                     <p className="text-sm text-muted-foreground">

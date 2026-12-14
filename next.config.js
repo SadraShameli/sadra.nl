@@ -66,7 +66,6 @@ const sentryConfig = withSentryConfig(config, {
     org: process.env.SENTRY_ORG,
     project: process.env.SENTRY_PROJECT,
     silent: !process.env.CI,
-    tunnelRoute: '/monitoring',
 });
 
 export default sentryConfig;

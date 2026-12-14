@@ -39,12 +39,8 @@ import type {
 } from './types';
 
 import { clampNumber, clampStateToPlan } from './clamp';
-import {
-    LabLinkStatus,
-    LinkParameter,
-    PageStateBlob,
-    SizingMode,
-} from './types';
+import { PageStateBlob } from './toolCatalog';
+import { LabLinkStatus, LinkParameter, SizingMode } from './types';
 
 export enum ObjectiveUrlMode {
     Explicit = 'explicit',

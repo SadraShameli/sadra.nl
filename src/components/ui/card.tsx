@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 
 import { type TitleTag } from '~/components/ui/title-tag';
 import { cn } from '~/lib/utilities';

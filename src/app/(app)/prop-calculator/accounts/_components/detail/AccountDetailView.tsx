@@ -965,8 +965,7 @@ function ReplacementChain({
         <>
             <ListQueryStatus query={accountsQuery} subject="accounts" />
             <ListQueryStatus query={eventsQuery} subject="account events" />
-            {view !== null &&
-                view.replaces === null &&
+            {view?.replaces === null &&
                 account.replacesAccountId === null &&
                 view.replacedBy.length === 0 &&
                 view.lag === null && (
