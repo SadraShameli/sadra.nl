@@ -9,6 +9,6 @@ export function useIntentPrefetch() {
         onFocus: activate,
         onPointerEnter: activate,
         onTouchStart: activate,
-        prefetch: active ? null : false,
+        prefetch: active,
     } as const;
 }

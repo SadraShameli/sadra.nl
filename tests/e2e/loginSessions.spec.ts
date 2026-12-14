@@ -92,6 +92,13 @@ test('password login, aged sessions, revocation and logout share one account', a
         await expect(current).toBeVisible();
         await expect(page).toHaveURL(destination);
         expect(navigations).toBe(1);
+        await page.setViewportSize({ height: 844, width: 390 });
+        await expect(current).toBeVisible();
+        const pageWidth = await page.evaluate(
+            () => document.documentElement.scrollWidth,
+        );
+        expect(pageWidth).toBeLessThanOrEqual(390);
+        await page.setViewportSize({ height: 800, width: 1280 });
         const aged = await db
             .update(session)
             .set({ createdAt: sql`now() - interval '2 days'` })

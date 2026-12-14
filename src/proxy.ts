@@ -37,7 +37,13 @@ export function proxyRedirect(
 }
 
 export const config = {
-    matcher: ['/((?!_next|favicon.ico|.*[.].*).*)'],
+    matcher: [
+        '/accounting/:path*',
+        '/lifting/:path*',
+        '/profile/:path*',
+        '/trade-checklist/:path*',
+        '/prop-calculator/accounts/:path*',
+    ],
 };
 
 function temporaryRedirect(location: string): ProxyRedirect {

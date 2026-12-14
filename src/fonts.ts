@@ -1,7 +1,6 @@
 import { Bodoni_Moda, Hanken_Grotesk, JetBrains_Mono } from 'next/font/google';
 
 const bodoniModa = Bodoni_Moda({
-    axes: ['opsz'],
     display: 'swap',
     style: ['normal', 'italic'],
     subsets: ['latin'],

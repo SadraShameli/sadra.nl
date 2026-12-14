@@ -213,3 +213,29 @@ test('sensor data waits for the visitor to approach the panels', async ({
         )
         .toBe(true);
 });
+
+test('portfolio images use responsive cached variants and entries stay readable without scripts', async ({
+    baseURL,
+    browser,
+}) => {
+    const page = await browser.newPage({
+        baseURL,
+        javaScriptEnabled: false,
+        viewport: { height: 900, width: 1440 },
+    });
+    try {
+        await page.goto('/portfolio');
+        const entry = page.locator('.app-portfolio__entry').first();
+        const image = entry.locator('img');
+        await expect(entry.locator('..')).toHaveCSS('opacity', '1');
+        await expect(image).toHaveAttribute('srcset', /\/_next\/image\?/u);
+        await expect(image).toHaveAttribute('loading', 'lazy');
+        const width = await image.evaluate(
+            (element: HTMLImageElement) => element.naturalWidth,
+        );
+        expect(width).toBeGreaterThan(0);
+        expect(width).toBeLessThanOrEqual(640);
+    } finally {
+        await page.close();
+    }
+});

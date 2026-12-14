@@ -206,3 +206,10 @@ describe('readCallbackUrl', () => {
         }
     });
 });
+
+it('limits the proxy to every protected prefix and its descendants', async () => {
+    const { config } = await import('~/proxy');
+    expect(config.matcher).toEqual(
+        PRIVATE_PREFIXES.map((prefix) => `${prefix}/:path*`),
+    );
+});

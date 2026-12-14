@@ -4,7 +4,7 @@ import { nextCookies } from 'better-auth/next-js';
 import { admin, magicLink } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
 import { headers } from 'next/headers';
-import { after } from 'next/server';
+import { after, connection } from 'next/server';
 import { cache } from 'react';
 
 import { environment } from '~/environment';
@@ -145,9 +145,10 @@ export const auth = betterAuth({
 
 export type Session = typeof auth.$Infer.Session;
 
-export const getServerSession = cache(async () =>
-    auth.api.getSession({
+export const getServerSession = cache(async () => {
+    await connection();
+    return auth.api.getSession({
         headers: await headers(),
         query: { disableRefresh: true },
-    }),
-);
+    });
+});

@@ -4,7 +4,6 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { LogOut, Monitor, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { UAParser } from 'ua-parser-js';
 
 import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
@@ -95,9 +94,7 @@ export function SessionsList({ userId }: { readonly userId: string }) {
         () => [
             {
                 cell: ({ row }) => {
-                    const { isMobile } = describeUserAgent(
-                        row.original.userAgent,
-                    );
+                    const { isMobile } = row.original.device;
                     const Icon = isMobile ? Smartphone : Monitor;
                     return <Icon className="size-4 text-muted-foreground" />;
                 },
@@ -107,9 +104,9 @@ export function SessionsList({ userId }: { readonly userId: string }) {
                 meta: { isHiddenInCards: true },
             },
             {
-                accessorFn: (r) => describeUserAgent(r.userAgent).label,
+                accessorFn: (r) => r.device.label,
                 cell: ({ row }) => {
-                    const { label } = describeUserAgent(row.original.userAgent);
+                    const { label } = row.original.device;
                     return (
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium text-foreground">
@@ -242,18 +239,6 @@ export function SessionsList({ userId }: { readonly userId: string }) {
     );
 }
 
-function describeUserAgent(ua: null | string | undefined): {
-    isMobile: boolean;
-    label: string;
-} {
-    if (!ua) return { isMobile: false, label: 'Unknown device' };
-    const parsed = new UAParser(ua).getResult();
-    const browser = parsed.browser.name ?? 'Browser';
-    const os = parsed.os.name ?? 'Unknown OS';
-    const isMobile = parsed.device.type === 'mobile';
-    return { isMobile, label: `${browser} on ${os}` };
-}
-
 function maskIp(ip: null | string | undefined): string {
     if (!ip) return '-';
     if (ip === '::1' || ip === '127.0.0.1') return 'localhost';
@@ -272,8 +257,8 @@ function maskIp(ip: null | string | undefined): string {
 }
 
 function sessionLabel(session: {
+    device: { label: string };
     ipAddress: null | string;
-    userAgent: null | string;
 }): string {
-    return `${describeUserAgent(session.userAgent).label}, ${maskIp(session.ipAddress)}`;
+    return `${session.device.label}, ${maskIp(session.ipAddress)}`;
 }

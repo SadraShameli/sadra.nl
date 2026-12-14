@@ -60,17 +60,17 @@ describe('SessionsList row menu', () => {
         harness.list.mockResolvedValue([
             {
                 current: true,
+                device: { isMobile: false, label: 'Unknown device' },
                 id: 'session-current',
                 ipAddress: '10.0.0.1',
                 updatedAt: SIGNED_AT,
-                userAgent: null,
             },
             {
                 current: false,
+                device: { isMobile: false, label: 'Unknown device' },
                 id: 'session-other',
                 ipAddress: '10.0.0.2',
                 updatedAt: SIGNED_AT,
-                userAgent: null,
             },
         ]);
         container = document.createElement('div');

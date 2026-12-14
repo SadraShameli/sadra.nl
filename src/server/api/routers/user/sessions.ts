@@ -1,5 +1,6 @@
 import { TRPCError } from '@trpc/server';
 import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
+import { UAParser } from 'ua-parser-js';
 import { z } from 'zod';
 
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
@@ -7,10 +8,10 @@ import { session } from '~/server/db/schemas/auth';
 
 const activeSession = z.object({
     current: z.boolean(),
+    device: z.object({ isMobile: z.boolean(), label: z.string() }),
     id: z.string(),
     ipAddress: z.string().nullable(),
     updatedAt: z.date(),
-    userAgent: z.string().nullable(),
 });
 
 const listInput = z.object({ userId: z.string() });
@@ -44,7 +45,10 @@ export const sessionsRouter = createTRPCRouter({
                 .orderBy(desc(current), desc(session.updatedAt), session.id);
             if (rows.every((row) => !row.current))
                 throw new TRPCError({ code: 'UNAUTHORIZED' });
-            return rows;
+            return rows.map(({ userAgent, ...row }) => ({
+                ...row,
+                device: describeUserAgent(userAgent),
+            }));
         }),
     revoke: protectedProcedure
         .input(revokeInput)
@@ -68,3 +72,15 @@ export const sessionsRouter = createTRPCRouter({
             return removed.length;
         }),
 });
+
+function describeUserAgent(ua: null | string | undefined): {
+    isMobile: boolean;
+    label: string;
+} {
+    if (!ua) return { isMobile: false, label: 'Unknown device' };
+    const parsed = new UAParser(ua).getResult();
+    const browser = parsed.browser.name ?? 'Browser';
+    const os = parsed.os.name ?? 'Unknown OS';
+    const isMobile = parsed.device.type === 'mobile';
+    return { isMobile, label: `${browser} on ${os}` };
+}

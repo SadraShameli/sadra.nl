@@ -1,5 +1,3 @@
-import { cacheLife } from 'next/cache';
-
 import {
     getServerSession,
     SESSION_UPDATE_INTERVAL_SECONDS,
@@ -8,8 +6,6 @@ import {
 import { SyncedAccountLink } from './SyncedAccountLink';
 
 export async function SessionAccountLink() {
-    'use cache: private';
-    cacheLife('minutes');
     const session = await getServerSession();
     const refreshAt =
         session === null
