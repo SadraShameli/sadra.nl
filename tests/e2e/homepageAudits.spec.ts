@@ -137,7 +137,8 @@ test('the gallery starts continuous scrolling on entry and stops at the end', as
 test('recording controls expose distinct accessible slider names', async ({
     page,
 }) => {
-    await page.goto('/');
+    await page.goto('/#recordings');
+    await expect(page.locator('.app-recording')).toBeVisible();
     await expect(
         page.getByRole('slider', { exact: true, name: 'Playback position' }),
     ).toBeVisible();
@@ -150,7 +151,8 @@ test('video posters stay within the homepage image delivery budget', async ({
     page,
     request,
 }) => {
-    await page.goto('/');
+    await page.goto('/#recordings');
+    await expect(page.locator('.app-recording')).toBeVisible();
     const posters = await page
         .locator('video[poster]')
         .evaluateAll((videos) =>
@@ -176,4 +178,38 @@ test('video posters stay within the homepage image delivery budget', async ({
         expect(dimensions.width).toBeLessThanOrEqual(MAX_POSTER_WIDTH);
         expect(dimensions.height).toBeLessThanOrEqual(MAX_POSTER_HEIGHT);
     }
+});
+
+test('sensor data waits for the visitor to approach the panels', async ({
+    page,
+}) => {
+    const requests: string[] = [];
+    page.on('request', (request) => {
+        const path = new URL(request.url()).pathname;
+        if (path.startsWith('/api/trpc/')) requests.push(path);
+    });
+    await page.goto('/');
+    await page
+        .getByRole('navigation', { exact: true, name: 'Main' })
+        .getByRole('button', { exact: true, name: 'Sensor Hub' })
+        .click();
+    await page.keyboard.press('Escape');
+    expect(
+        requests.some(
+            (path) =>
+                path.includes('getLocations') ||
+                path.includes('getRecordingsNoFile'),
+        ),
+    ).toBe(false);
+    await page.locator('#readings').scrollIntoViewIfNeeded();
+    await expect
+        .poll(() => requests.some((path) => path.includes('getLocations')))
+        .toBe(true);
+    await page.locator('#recordings').scrollIntoViewIfNeeded();
+    await expect(page.locator('.app-recording')).toBeVisible();
+    await expect
+        .poll(() =>
+            requests.some((path) => path.includes('getRecordingsNoFile')),
+        )
+        .toBe(true);
 });

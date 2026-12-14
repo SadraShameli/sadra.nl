@@ -2,19 +2,20 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { FormDialog } from '~/components/FormDialog';
 import { FormSelectField } from '~/components/FormFields';
-import { RichTextEditor } from '~/components/RichTextEditor';
 import { editRowAction } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
+import { Skeleton } from '~/components/ui/skeleton';
 import { schemaResolver } from '~/lib/schemaResolver';
 import {
     type CoverLetterInput,
@@ -37,6 +38,16 @@ import {
     RESUME_LOCALE_LABEL,
     RESUME_LOCALE_OPTIONS,
 } from './resumeEditorFormat';
+
+const RichTextEditor = dynamic(
+    async () => {
+        const editor = await import('~/components/RichTextEditor');
+        return editor.RichTextEditor;
+    },
+    {
+        loading: () => <Skeleton aria-busy="true" className="h-48 w-full" />,
+    },
+);
 
 type CoverLetter =
     RouterOutputs['resume']['coverLetters']['list'][number]['versions'][number];

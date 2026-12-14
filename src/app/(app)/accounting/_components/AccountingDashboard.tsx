@@ -8,6 +8,7 @@ import {
     Send,
     StopCircle,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
     useCallback,
@@ -69,7 +70,6 @@ import { CounterpartNameSelect } from './CounterpartNameSelect';
 import { EventLog, type LogLine } from './EventLog';
 import { NoConnectionState } from './NoConnectionState';
 import { PushPanel } from './PushPanel';
-import { ResultsCharts } from './ResultsCharts';
 import {
     BookingsTable,
     MatchAuditTable,
@@ -80,6 +80,16 @@ import {
 import { type StageState, StageStepper } from './StageStepper';
 import { useActiveCredentials } from './useActiveCredentials';
 import { useImportStream } from './useImportStream';
+
+const ResultsCharts = dynamic(
+    async () => {
+        const charts = await import('./ResultsCharts');
+        return charts.ResultsCharts;
+    },
+    {
+        loading: () => <Skeleton aria-busy="true" className="h-64 w-full" />,
+    },
+);
 
 const toastError = (error: { message: string }) => toast.error(error.message);
 
