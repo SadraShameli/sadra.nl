@@ -85,7 +85,10 @@ test('password login, aged sessions, revocation and logout share one account', a
                 navigations++;
         });
         await submit.click();
-        const current = page.getByText('Current', { exact: true });
+        const current = page
+            .getByText('Current', { exact: true })
+            .filter({ visible: true });
+        await expect(current).toHaveCount(1);
         await expect(current).toBeVisible();
         await expect(page).toHaveURL(destination);
         expect(navigations).toBe(1);
