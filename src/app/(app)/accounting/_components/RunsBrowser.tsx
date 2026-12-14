@@ -33,15 +33,18 @@ import { formatDisplayDate, formatDisplayDateTime } from '~/lib/format';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
+import { INITIAL_RUN_LIST } from './runListInput';
 import { RunStatusBadge, runStatusLabel } from './RunStatusBadge';
 
 const ALL = '__all__';
-const DEFAULT_SORTING: SortingState = [{ desc: true, id: 'createdAt' }];
+const DEFAULT_SORTING: SortingState = [
+    { desc: true, id: INITIAL_RUN_LIST.sortBy },
+];
 
 export function RunsBrowser() {
     type RunRow = RouterOutputs['accounting']['runs']['list']['items'][number];
     const api = useTRPC();
-    const [offset, setOffset] = useState(0);
+    const [offset, setOffset] = useState<number>(INITIAL_RUN_LIST.offset);
     const [statusFilter, setStatusFilter] = useState<RunStatus | typeof ALL>(
         ALL,
     );
@@ -55,7 +58,7 @@ export function RunsBrowser() {
         api.accounting.runs.list.queryOptions({
             accountingCredentialId:
                 targetFilter === ALL ? undefined : targetFilter,
-            limit: DATA_TABLE_PAGE_SIZE,
+            limit: INITIAL_RUN_LIST.limit,
             offset,
             sortBy: RUN_SORT_KEYS.find((k) => k === sort?.id),
             sortDir: sort?.desc === false ? 'asc' : 'desc',

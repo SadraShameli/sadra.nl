@@ -19,6 +19,7 @@ function Table({
     return (
         <div
             className={cn('relative w-full overflow-auto', containerClassName)}
+            data-slot="table-container"
             {...containerProps}
         >
             <table

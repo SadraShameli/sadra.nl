@@ -4,6 +4,7 @@ import {
     type SubnavPage,
 } from '~/app/(app)/_components/routeSubnavLinks';
 
+import { withPageStateBlobsOnly } from './pageQuery';
 import {
     LINKED_TOOL_CATALOG,
     pageStateBlobsOf,
@@ -11,7 +12,6 @@ import {
     type ToolGroupTools,
     toolsByGroup,
 } from './toolCatalog';
-import { withPageStateBlobsOnly } from './urlState';
 
 export function toolNavItems(query: string): readonly RouteSubnavItem[] {
     return toolsByGroup(LINKED_TOOL_CATALOG).map((group) =>

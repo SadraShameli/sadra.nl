@@ -89,6 +89,8 @@ export const CHART_BAR_PROPS = {
     radius: CHART_BAR_RADIUS,
 } as const;
 
+const INITIAL_DIMENSION = { height: 200, width: 320 } as const;
+
 const ChartContainer = React.forwardRef<
     HTMLDivElement,
     React.ComponentProps<'div'> & {
@@ -96,6 +98,9 @@ const ChartContainer = React.forwardRef<
             typeof RechartsPrimitive.ResponsiveContainer
         >['children'];
         config: ChartConfig;
+        initialDimension?: React.ComponentProps<
+            typeof RechartsPrimitive.ResponsiveContainer
+        >['initialDimension'];
         size?: ChartSize;
     }
 >(
@@ -105,6 +110,7 @@ const ChartContainer = React.forwardRef<
             className,
             config,
             id,
+            initialDimension = INITIAL_DIMENSION,
             size = ChartSize.Standard,
             ...properties
         },
@@ -112,8 +118,6 @@ const ChartContainer = React.forwardRef<
     ) => {
         const uniqueId = React.useId();
         const chartId = `chart-${id ?? uniqueId.replaceAll(':', '')}`;
-        const [mounted, setMounted] = React.useState(false);
-        React.useEffect(() => setMounted(true), []);
 
         return (
             <ChartContext.Provider value={{ config }}>
@@ -132,16 +136,16 @@ const ChartContainer = React.forwardRef<
                         data-chart={chartId}
                     >
                         <ChartStyle config={config} id={chartId} />
-                        {mounted && (
-                            <RechartsPrimitive.ResponsiveContainer
-                                height="100%"
-                                minHeight={0}
-                                minWidth={0}
-                                width="100%"
-                            >
-                                {children}
-                            </RechartsPrimitive.ResponsiveContainer>
-                        )}
+
+                        <RechartsPrimitive.ResponsiveContainer
+                            height="100%"
+                            initialDimension={initialDimension}
+                            minHeight={0}
+                            minWidth={0}
+                            width="100%"
+                        >
+                            {children}
+                        </RechartsPrimitive.ResponsiveContainer>
                     </div>
                 </div>
             </ChartContext.Provider>

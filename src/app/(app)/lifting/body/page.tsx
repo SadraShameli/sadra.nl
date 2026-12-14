@@ -2,6 +2,7 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { BodyView } from '~/app/(app)/lifting/_components/BodyView';
+import { INITIAL_MEASUREMENT_KIND } from '~/app/(app)/lifting/_components/initialQueries';
 import { LiftingPageHeader } from '~/app/(app)/lifting/_components/LiftingPageHeader';
 import { BodyViewSkeleton } from '~/app/(app)/lifting/_components/LiftingSkeletons';
 import { PageTransition } from '~/components/PageTransition';
@@ -37,7 +38,15 @@ export default function LiftingBodyPage() {
 
 async function LiftingBodyContent() {
     await requireSessionUser();
-    await prefetch(trpc.lifting.settings.get.queryOptions());
+    await Promise.all([
+        prefetch(trpc.lifting.settings.get.queryOptions()),
+        prefetch(trpc.lifting.measurement.list.queryOptions({})),
+        prefetch(
+            trpc.lifting.measurement.list.queryOptions({
+                kind: INITIAL_MEASUREMENT_KIND,
+            }),
+        ),
+    ]);
     return (
         <HydrateClient>
             <BodyView />

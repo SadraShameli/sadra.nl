@@ -11,6 +11,10 @@ import {
 } from '~/lib/prop-calculator';
 import { type SizingObjective } from '~/lib/prop-calculator/advisor';
 
+import { type LinkParameter } from './pageQuery';
+
+export { LinkParameter } from './pageQuery';
+
 export enum ChartType {
     DaysToPassHistogram = 'days-to-pass-hist',
     Drawdown = 'drawdown',
@@ -23,12 +27,6 @@ export enum LabLinkStatus {
     Absent = 'absent',
     Accepted = 'accepted',
     Rejected = 'rejected',
-}
-
-export enum LinkParameter {
-    DayStop = 'ds',
-    EvalDayPolicy = 'dp',
-    Portfolio = 'pf',
 }
 
 export enum SizingMode {

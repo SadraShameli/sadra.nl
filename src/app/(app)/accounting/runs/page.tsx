@@ -2,6 +2,7 @@ import { type Metadata } from 'next';
 
 import { AccountingPageFrame } from '~/app/(app)/accounting/_components/AccountingPageFrame';
 import { AccountingSection } from '~/app/(app)/accounting/_components/AccountingSection';
+import { INITIAL_RUN_LIST } from '~/app/(app)/accounting/_components/runListInput';
 import { RunsBrowser } from '~/app/(app)/accounting/_components/RunsBrowser';
 import { requireRootUser } from '~/lib/auth/guards';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
@@ -24,7 +25,10 @@ export default function RunsPage() {
 
 async function RunsContent() {
     await requireRootUser();
-    await prefetch(trpc.accounting.credentials.list.queryOptions());
+    await Promise.all([
+        prefetch(trpc.accounting.credentials.list.queryOptions()),
+        prefetch(trpc.accounting.runs.list.queryOptions(INITIAL_RUN_LIST)),
+    ]);
     return (
         <HydrateClient>
             <RunsBrowser />

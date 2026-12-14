@@ -23,7 +23,10 @@ function EmptyContent({
 }: React.ComponentProps<'div'>) {
     return (
         <div
-            className={cn('flex flex-col items-center gap-2', className)}
+            className={cn(
+                'flex w-full max-w-sm min-w-0 flex-col items-center gap-2',
+                className,
+            )}
             data-slot="empty-content"
             {...properties}
         />
@@ -74,10 +77,10 @@ function EmptyMedia({
             className={cn(
                 'mb-2 flex shrink-0 items-center justify-center',
                 variant === 'icon' &&
-                    'size-10 rounded-full bg-muted/40 text-muted-foreground [&_svg]:size-5',
+                    "size-10 rounded-full bg-muted/40 text-muted-foreground [&_svg:not([class*='size-'])]:size-5",
                 className,
             )}
-            data-slot="empty-media"
+            data-slot="empty-icon"
             data-variant={variant}
             {...properties}
         />

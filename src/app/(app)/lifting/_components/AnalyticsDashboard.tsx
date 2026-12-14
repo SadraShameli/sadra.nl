@@ -1,7 +1,6 @@
 'use client';
-
 import { useQuery } from '@tanstack/react-query';
-import { eachDayOfInterval, getDay, subMonths } from 'date-fns';
+import { eachDayOfInterval, getDay } from 'date-fns';
 import { CalendarRange, Dumbbell } from 'lucide-react';
 import { type ReactNode, useMemo } from 'react';
 
@@ -29,21 +28,20 @@ import {
 import { cn } from '~/lib/utilities';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
-export function AnalyticsDashboard() {
+import { CONSISTENCY_INPUT } from './initialQueries';
+
+export function AnalyticsDashboard({
+    range,
+}: {
+    readonly range: { from: Date; to: Date };
+}) {
     const api = useTRPC();
-    const range = useMemo(() => {
-        const to = new Date();
-        const from = subMonths(to, 3);
-        return { from, to };
-    }, []);
 
     const volume = useQuery(
         api.lifting.analytics.volumePerMuscle.queryOptions(range),
     );
     const consistency = useQuery(
-        api.lifting.analytics.consistency.queryOptions({
-            trailingWeeks: 4,
-        }),
+        api.lifting.analytics.consistency.queryOptions(CONSISTENCY_INPUT),
     );
     const heatmap = useQuery(
         api.lifting.analytics.frequencyHeatmap.queryOptions(range),

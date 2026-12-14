@@ -1,5 +1,4 @@
 'use client';
-
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Dumbbell } from 'lucide-react';
 import Link from 'next/link';
@@ -19,6 +18,8 @@ import { FilterToggle } from '~/components/ui/filter-toggle';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
+import { INITIAL_EXERCISES } from './initialQueries';
+
 export function ExercisesBrowser() {
     type ExerciseRow = RouterOutputs['lifting']['exercise']['list'][number];
     const api = useTRPC();
@@ -32,9 +33,7 @@ export function ExercisesBrowser() {
 
     const exercises = useQuery(
         api.lifting.exercise.list.queryOptions({
-            includeCustom: true,
-            limit: 200,
-            offset: 0,
+            ...INITIAL_EXERCISES,
             search: debouncedSearch,
         }),
     );

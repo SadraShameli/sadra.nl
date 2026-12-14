@@ -7,6 +7,7 @@ import { RoutinesView } from '~/app/(app)/lifting/_components/RoutinesView';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { cn } from '~/lib/utilities';
+import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 export const metadata: Metadata = {
     description: 'Quick-start workout templates.',
@@ -36,5 +37,10 @@ export default function LiftingRoutinesPage() {
 
 async function LiftingRoutinesContent() {
     await requireSessionUser();
-    return <RoutinesView />;
+    await prefetch(trpc.lifting.routine.list.queryOptions());
+    return (
+        <HydrateClient>
+            <RoutinesView />
+        </HydrateClient>
+    );
 }

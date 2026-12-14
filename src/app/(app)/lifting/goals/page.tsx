@@ -37,7 +37,10 @@ export default function LiftingGoalsPage() {
 
 async function LiftingGoalsContent() {
     await requireSessionUser();
-    await prefetch(trpc.lifting.settings.get.queryOptions());
+    await Promise.all([
+        prefetch(trpc.lifting.settings.get.queryOptions()),
+        prefetch(trpc.lifting.goal.list.queryOptions({})),
+    ]);
     return (
         <HydrateClient>
             <GoalsView />
