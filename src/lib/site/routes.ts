@@ -132,14 +132,19 @@ export const indexableRoutes: readonly string[] = [
     routes.legal.terms,
 ];
 
-export const disallowedCrawlPaths: readonly string[] = [
-    '/api/',
-    routes.profile,
-    routes.auth.error,
+export const PRIVATE_PREFIXES: readonly string[] = [
     routes.accounting.index,
     routes.lifting.index,
-    routes.propCalculator.accounts.index,
+    routes.profile,
     routes.tradeChecklist.index,
+    routes.propCalculator.accounts.index,
+    routes.resume.index,
+];
+
+export const disallowedCrawlPaths: readonly string[] = [
+    '/api/',
+    routes.auth.error,
+    ...PRIVATE_PREFIXES,
 ];
 
 export type PathWithQuery<P extends string> = `${P}?${string}` | P;
