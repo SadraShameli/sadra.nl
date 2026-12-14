@@ -144,8 +144,7 @@ export function unwrapItems<T>(body: unknown, item: z.ZodType<T>): T[] {
                     ({ count, items }) =>
                         count === undefined || count === items.length,
                     {
-                        message:
-                            'The provider response count does not match its items.',
+                        error: 'The provider response count does not match its items.',
                     },
                 )
                 .transform((page) => page.items),

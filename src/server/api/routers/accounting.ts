@@ -316,7 +316,7 @@ const ledgerMovementReportInputSchema = credentialIdInputSchema
         ({ grouping, range }) =>
             grouping === undefined ||
             accountingGroupingOptions(range).includes(grouping),
-        { message: 'Choose a larger grouping for this date range.' },
+        { error: 'Choose a larger grouping for this date range.' },
     );
 
 const runsListInputSchema = z.object({

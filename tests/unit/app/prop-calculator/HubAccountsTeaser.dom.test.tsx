@@ -246,9 +246,12 @@ describe('HubAccountsTeaser', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    function render() {
-        act(() => {
+    async function render() {
+        await act(async () => {
             root.render(<HubAccountsTeaser />);
+        });
+        await act(async () => {
+            await vi.dynamicImportSettled();
         });
     }
 
@@ -275,8 +278,8 @@ describe('HubAccountsTeaser', () => {
         vi.unstubAllGlobals();
     });
 
-    it('signed out shows the sign-in call to action and runs no account query', () => {
-        render();
+    it('signed out shows the sign-in call to action and runs no account query', async () => {
+        await render();
         const link = container.querySelector('a');
         expect(link?.textContent).toBe('Sign in');
         expect(link?.getAttribute('href')).toBe(
@@ -285,9 +288,9 @@ describe('HubAccountsTeaser', () => {
         expect(harness.queryCalls).toEqual([]);
     });
 
-    it('offers a retry and runs no account query when the session check fails', () => {
+    it('offers a retry and runs no account query when the session check fails', async () => {
         harness.setSession({ error: new Error('offline') });
-        render();
+        await render();
         expect(container.querySelector('button')?.textContent).toBe(
             'Try again',
         );
@@ -307,14 +310,14 @@ describe('HubAccountsTeaser', () => {
             harness.queries.set('snapshot.latestTwoForAll', answer([]));
         });
 
-        it('reads the latest two snapshots per account and never the latest-only list', () => {
+        it('reads the latest two snapshots per account and never the latest-only list', async () => {
             harness.queries.set('event.list', answer([]));
-            render();
+            await render();
             expect(harness.queryCalls).toContain('snapshot.latestTwoForAll');
             expect(harness.queryCalls).not.toContain('snapshot.latestForAll');
         });
 
-        it('counts the large day loss alert that needs the previous snapshot (PT-69c)', () => {
+        it('counts the large day loss alert that needs the previous snapshot (PT-69c)', async () => {
             const owner = ledgerAccount(EVAL_PLAN, {
                 label: 'Losing eval',
                 purchasedOn: '2026-09-01',
@@ -377,7 +380,7 @@ describe('HubAccountsTeaser', () => {
                 'snapshot.latestTwoForAll',
                 answer([previous, latest]),
             );
-            render();
+            await render();
             const accountStates = accountStatesForRows(
                 USER_ID,
                 TODAY,
@@ -405,8 +408,8 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Alerts')).toBe(String(listed.length));
         });
 
-        it('shows spend, payouts received, net and active accounts from the ledger rows', () => {
-            render();
+        it('shows spend, payouts received, net and active accounts from the ledger rows', async () => {
+            await render();
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
             expect(statValue('Payouts received')).toBe(
                 formatUsdCents(usdCents(140_000)),
@@ -420,24 +423,24 @@ describe('HubAccountsTeaser', () => {
             ).toBe('Open your accounts');
         });
 
-        it('discloses paid payouts counted at gross because they have no net amount', () => {
-            render();
+        it('discloses paid payouts counted at gross because they have no net amount', async () => {
+            await render();
             expect(container.textContent).toContain(
                 '1 paid payout has no net amount, so the gross amount is counted as received.',
             );
         });
 
-        it('shows no gross disclosure when every paid payout has a net amount', () => {
+        it('shows no gross disclosure when every paid payout has a net amount', async () => {
             harness.queries.set(
                 'payout.list',
                 answer([paidPayout('payout-net', 100_000, 90_000)]),
             );
-            render();
+            await render();
             expect(container.textContent).not.toContain('no net amount');
         });
 
-        it('counts the same alerts the overview lists, from the full evaluator', () => {
-            render();
+        it('counts the same alerts the overview lists, from the full evaluator', async () => {
+            await render();
             const listed = portfolioAlerts({
                 accounts: ACCOUNTS,
                 accountStates: NO_ACCOUNT_STATES,
@@ -451,7 +454,7 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Alerts')).toBe(String(listed));
         });
 
-        it('counts one more alert once a near-floor account state is reconstructed from real events and snapshots', () => {
+        it('counts one more alert once a near-floor account state is reconstructed from real events and snapshots', async () => {
             const plan = mffProPlan();
             const documentedRisk =
                 DEFAULT_RULEBOOK.funded.riskCents / CENTS_PER_DOLLAR;
@@ -501,7 +504,7 @@ describe('HubAccountsTeaser', () => {
                 'snapshot.latestTwoForAll',
                 answer([nearFloorSnapshot]),
             );
-            render();
+            await render();
 
             const accountStates = accountStatesForRows(
                 USER_ID,
@@ -527,7 +530,7 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Alerts')).toBe(String(alerts.length));
         });
 
-        it('threads recorded events into the lifetime cap alert, not only into account state reconstruction', () => {
+        it('threads recorded events into the lifetime cap alert, not only into account state reconstruction', async () => {
             const mff = mffProPlan();
             const active = teaserAccount('mff-active', {
                 accountSize: mff.id.accountSize,
@@ -573,19 +576,19 @@ describe('HubAccountsTeaser', () => {
             harness.queries.set('fee.list', answer([]));
             harness.queries.set('payout.list', answer(mffPayouts));
             harness.queries.set('event.list', answer([]));
-            render();
+            await render();
             const withoutEvent = Number(statValue('Alerts'));
 
             harness.queries.set('event.list', answer([movedLiveEvent]));
-            render();
+            await render();
             const withEvent = Number(statValue('Alerts'));
 
             expect(withEvent).toBe(withoutEvent - 1);
         });
 
-        it('shows a compact setup checklist with the done count, a progress bar and one row per step once the ledger rows are loaded (PT-69, F-V28)', () => {
+        it('shows a compact setup checklist with the done count, a progress bar and one row per step once the ledger rows are loaded (PT-69, F-V28)', async () => {
             harness.queries.set('event.list', answer([]));
-            render();
+            await render();
             const checklist = container.querySelector(
                 '[aria-labelledby="setup-checklist-compact"]',
             );
@@ -603,9 +606,9 @@ describe('HubAccountsTeaser', () => {
             );
         });
 
-        it('gives each open setup step one action to its fix and links each missing item (PT-89, F-V28)', () => {
+        it('gives each open setup step one action to its fix and links each missing item (PT-89, F-V28)', async () => {
             harness.queries.set('event.list', answer([]));
-            render();
+            await render();
             const anchors = [...container.querySelectorAll('a')];
             const budget = anchors.find(
                 (anchor) => anchor.textContent === 'Add a deposit',
@@ -625,13 +628,13 @@ describe('HubAccountsTeaser', () => {
             expect(open?.closest('[data-slot="card-header"]')).not.toBeNull();
         });
 
-        it('shows no setup checklist until the events are loaded, and still shows the totals', () => {
-            render();
+        it('shows no setup checklist until the events are loaded, and still shows the totals', async () => {
+            await render();
             expect(container.textContent).not.toContain('Finish the setup');
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
         });
 
-        it('counts the new capacity alert in the same count the overview lists (PT-69, F-V27)', () => {
+        it('counts the new capacity alert in the same count the overview lists (PT-69, F-V27)', async () => {
             const rulebook = {
                 ...DEFAULT_RULEBOOK,
                 bankroll: {
@@ -640,7 +643,7 @@ describe('HubAccountsTeaser', () => {
                 },
             };
             harness.queries.set('rulebook.get', answer(rulebook));
-            render();
+            await render();
             const listed = portfolioAlerts({
                 accounts: ACCOUNTS,
                 accountStates: NO_ACCOUNT_STATES,
@@ -658,13 +661,13 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Alerts')).toBe(String(listed.length));
         });
 
-        it('keeps the totals and marks only the alert count unavailable when the bankroll transfers fail to load', () => {
+        it('keeps the totals and marks only the alert count unavailable when the bankroll transfers fail to load', async () => {
             harness.queries.set('bankroll.list', {
                 data: undefined,
                 error: { message: 'transfers down' },
                 isError: true,
             });
-            render();
+            await render();
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
             expect(statValue('Alerts')).toBe(missingValueText());
             expect(container.textContent).toContain(
@@ -672,20 +675,20 @@ describe('HubAccountsTeaser', () => {
             );
         });
 
-        it('waits for the alert inputs before showing totals', () => {
+        it('waits for the alert inputs before showing totals', async () => {
             harness.queries.delete('rulebook.get');
-            render();
+            await render();
             expect(statValue('Alerts')).toBeNull();
             expect(statValue('Spend')).toBeNull();
         });
 
-        it('keeps the cash totals and marks only the alert count unavailable when an alert input fails', () => {
+        it('keeps the cash totals and marks only the alert count unavailable when an alert input fails', async () => {
             harness.queries.set('rulebook.get', {
                 data: undefined,
                 error: { message: 'Your stored rulebook is not valid: x' },
                 isError: true,
             });
-            render();
+            await render();
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
             expect(statValue('Net')).toBe(formatUsdCents(usdCents(120_000)));
             expect(statValue('Alerts')).toBe(missingValueText());
@@ -697,13 +700,13 @@ describe('HubAccountsTeaser', () => {
             );
         });
 
-        it('marks the alert count unavailable, not silently undercounted, when events fail to load', () => {
+        it('marks the alert count unavailable, not silently undercounted, when events fail to load', async () => {
             harness.queries.set('event.list', {
                 data: undefined,
                 error: { message: 'Your events could not be loaded: x' },
                 isError: true,
             });
-            render();
+            await render();
             expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
             expect(statValue('Alerts')).toBe(missingValueText());
             expect(container.textContent).toContain(
@@ -711,13 +714,13 @@ describe('HubAccountsTeaser', () => {
             );
         });
 
-        it('shows the load error instead of totals when a query fails', () => {
+        it('shows the load error instead of totals when a query fails', async () => {
             harness.queries.set('fee.list', {
                 data: undefined,
                 error: { message: 'boom' },
                 isError: true,
             });
-            render();
+            await render();
             expect(container.textContent).toContain(
                 'Your account totals could not be loaded: boom',
             );

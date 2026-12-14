@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useCallback, useRef, useSyncExternalStore } from 'react';
 
 import { MarketStatus, NyseBell } from '~/lib/site/NyseBell';
 import { cn } from '~/lib/utilities';
@@ -18,6 +18,35 @@ const HAND_CLASS =
     'absolute bottom-1/2 origin-bottom rounded-[3px] bg-ink shadow-[0_4px_10px_rgba(0,0,0,0.5)] transition-transform duration-350 ease-[cubic-bezier(0.4,2.2,0.6,1)] motion-reduce:transition-none';
 
 export function Watch() {
+    const watch = useRef<HTMLElement>(null);
+    const subscribeToSeconds = useCallback((onTick: () => void) => {
+        const element = watch.current;
+        let timer: ReturnType<typeof setInterval> | undefined;
+        const stop = () => {
+            clearInterval(timer);
+            timer = undefined;
+        };
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (!entry?.isIntersecting) {
+                    stop();
+                    return;
+                }
+                if (timer !== undefined) {
+                    return;
+                }
+
+                onTick();
+                timer = setInterval(onTick, SECOND_MS);
+            },
+            { rootMargin: '160px' },
+        );
+        if (element) observer.observe(element);
+        return () => {
+            stop();
+            observer.disconnect();
+        };
+    }, []);
     const second = useSyncExternalStore(
         subscribeToSeconds,
         currentSecond,
@@ -34,6 +63,7 @@ export function Watch() {
                 'app-footer__watch',
                 'm-0 mx-auto flex min-w-0 flex-[0_1_380px] flex-col items-center gap-7',
             )}
+            ref={watch}
         >
             <div className="relative aspect-square w-[min(360px,100%)] rounded-full bg-linear-150 from-metal-hi via-metal-mid via-35% to-metal-edge p-2.5 shadow-watch ring-1 ring-line">
                 <div className="relative size-full overflow-hidden rounded-full bg-radial-[circle_at_50%_32%] from-glow to-metal-lo to-72% shadow-[inset_0_0_0_1px_var(--line),inset_0_20px_40px_rgba(0,0,0,0.35)]">
@@ -139,9 +169,4 @@ function currentSecond(): number {
 
 function noSecondDuringPrerender(): null {
     return null;
-}
-
-function subscribeToSeconds(onTick: () => void): () => void {
-    const timer = setInterval(onTick, SECOND_MS);
-    return () => clearInterval(timer);
 }

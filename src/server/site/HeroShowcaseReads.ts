@@ -20,6 +20,21 @@ export async function readOwnerHeroShowcase(): Promise<HeroShowcaseRecord | null
     'use cache';
     cacheLife('days');
     cacheTag(SiteCacheTag.HeroShowcase);
+    try {
+        return await loadOwnerHeroShowcase();
+    } catch (error) {
+        if (!(
+            error instanceof Error &&
+            error.cause instanceof Error &&
+            error.cause.message ===
+                'Connection terminated due to connection timeout'
+        ))
+            throw error;
+        return loadOwnerHeroShowcase();
+    }
+}
+
+async function loadOwnerHeroShowcase(): Promise<HeroShowcaseRecord | null> {
     const [row] = await db
         .select({
             averageRHundredths: siteShowcase.averageRHundredths,

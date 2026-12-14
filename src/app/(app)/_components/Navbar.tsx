@@ -53,6 +53,7 @@ import {
     useActiveHomeNavItem,
 } from './useActiveHomeNavItem';
 import { useHeaderHeightVariable } from './useHeaderHeightVariable';
+import { useIntentPrefetch } from './useIntentPrefetch';
 import { useSlidingIndicator } from './useSlidingIndicator';
 
 type NavbarHighlight = HomeNavTarget | NavMenuId;
@@ -116,6 +117,7 @@ function NavbarView({
     menuExtras,
     pathname,
 }: NavbarProperties & { readonly pathname: null | string }) {
+    const homePrefetch = useIntentPrefetch();
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [openMenu, setOpenMenu] = useState(CLOSED_MENU);
     const [isSwitchingMenu, setIsSwitchingMenu] = useState(false);
@@ -173,6 +175,7 @@ function NavbarView({
                                         }
                                         aria-label="Home"
                                         href={routes.home}
+                                        {...homePrefetch}
                                         onClick={() => pin(HomeNavTarget.Top)}
                                         ref={registerItem(HomeNavTarget.Top)}
                                     >

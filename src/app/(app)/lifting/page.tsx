@@ -39,7 +39,11 @@ export default function LiftingTodayPage() {
 
 async function LiftingTodayContent() {
     await requireSessionUser();
-    await prefetch(trpc.lifting.settings.get.queryOptions());
+    await Promise.all([
+        prefetch(trpc.lifting.settings.get.queryOptions()),
+        prefetch(trpc.lifting.analytics.summaryHero.queryOptions()),
+        prefetch(trpc.lifting.workout.getActive.queryOptions()),
+    ]);
     return (
         <HydrateClient>
             <TodayHero />

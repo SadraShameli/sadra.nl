@@ -8,12 +8,16 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { authErrorSearchSchema } from '~/lib/schemas/url';
 import { routes } from '~/lib/site/routes';
 
+const INVALID_LINK_MESSAGE =
+    'This sign-in link has expired or already been used. Request a new one.';
+
 const errorMessages: Record<string, string> = {
     AccessDenied: 'Access denied.',
     Configuration: 'Authentication is misconfigured. Please contact support.',
     CredentialsSignin: 'Invalid email or password.',
     email_send: 'Could not send the sign-in email. Please try again.',
     EmailSignInError: 'Could not send the sign-in email.',
+    INVALID_TOKEN: INVALID_LINK_MESSAGE,
     OAuthAccountNotLinked:
         'This email is already used with a different sign-in method.',
     OAuthCallbackError: 'Sign-in failed during the provider callback.',
@@ -21,8 +25,7 @@ const errorMessages: Record<string, string> = {
     rate_limited: 'Too many requests. Please wait a few minutes and retry.',
     SessionRequired: 'Please sign in to continue.',
     sign_in: 'We could not sign you in. Please try again.',
-    Verification:
-        'This sign-in link has expired or already been used. Request a new one.',
+    Verification: INVALID_LINK_MESSAGE,
 };
 
 const FALLBACK_MESSAGE = 'Something went wrong. Try again.';

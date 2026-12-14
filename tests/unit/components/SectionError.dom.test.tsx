@@ -47,7 +47,7 @@ describe('SectionError', () => {
         expect(headings[0]?.textContent).toBe('The resume could not load');
         expect(container.querySelector('main')).not.toBeNull();
         expect(
-            container.querySelector('[data-slot="empty-media"]')?.textContent,
+            container.querySelector('[data-slot="empty-icon"]')?.textContent,
         ).toBe('500');
         expect(sentry.captureException).toHaveBeenCalledWith(PAGE_FAILURE);
 

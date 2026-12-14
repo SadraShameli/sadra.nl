@@ -1,24 +1,31 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
-async function rewriteSources(): Promise<string[]> {
-    vi.stubEnv('SKIP_ENV_VALIDATION', '1');
-    const { default: nextConfig } = await import('../../next.config.js');
-    const rewrites = await nextConfig.rewrites?.();
-    if (rewrites === undefined) return [];
-    if (Array.isArray(rewrites)) return rewrites.map((rule) => rule.source);
-    return [
-        ...(rewrites.beforeFiles ?? []),
-        ...(rewrites.afterFiles ?? []),
-        ...(rewrites.fallback ?? []),
-    ].map((rule) => rule.source);
-}
+const sdk = vi.hoisted(() => ({
+    captureRequestError: vi.fn(),
+    captureRouterTransitionStart: vi.fn(),
+    init: vi.fn(),
+    serveTunnelIntegration: vi.fn((options: { path: string }) => ({ options })),
+}));
 
-describe('next.config Sentry tunnel', () => {
-    it('sends browser Sentry events through a same-origin route', async () => {
-        const sources = await rewriteSources();
+vi.mock('@sentry/nextjs', () => sdk);
 
-        expect(sources.some((source) => source.startsWith('/monitoring'))).toBe(
-            true,
-        );
-    });
+afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.clearAllMocks();
+});
+
+it('serves browser events on the same origin at the configured Sentry path', async () => {
+    const dsn = 'https://test@example.invalid/1';
+    vi.stubEnv('NEXT_PUBLIC_SENTRY_DSN', dsn);
+    vi.stubEnv('SENTRY_DSN', dsn);
+    vi.stubEnv('NEXT_RUNTIME', 'nodejs');
+    await import('~/instrumentation-client');
+    const { register } = await import('~/instrumentation');
+    await register();
+    const tunnel = { path: '/monitoring' };
+    expect(sdk.init).toHaveBeenCalledWith(expect.objectContaining({ tunnel }));
+    expect(sdk.serveTunnelIntegration).toHaveBeenCalledWith(tunnel);
+    expect(sdk.init).toHaveBeenCalledWith(
+        expect.objectContaining({ integrations: [{ options: tunnel }] }),
+    );
 });

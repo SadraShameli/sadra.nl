@@ -7,6 +7,7 @@ import {
     httpLink,
     isTRPCClientError,
     loggerLink,
+    routerType,
     splitLink,
 } from '@trpc/client';
 import { type inferRouterInputs, type inferRouterOutputs } from '@trpc/server';
@@ -79,7 +80,10 @@ function createClient() {
             );
         },
     });
-    return createTRPCClient<AppRouter>({ links: [logger, transport] });
+    return createTRPCClient({
+        links: [logger, transport],
+        router: routerType<AppRouter>(),
+    });
 }
 
 function getBaseUrl() {

@@ -120,7 +120,7 @@ export const cvPeriodSchema = z
         ({ end, start }) =>
             end === null ||
             cvMonthDate(end).getTime() >= cvMonthDate(start).getTime(),
-        { message: 'End the period after it starts', path: ['end'] },
+        { error: 'End the period after it starts', path: ['end'] },
     );
 
 export const cvHighlightSchema = z.object({

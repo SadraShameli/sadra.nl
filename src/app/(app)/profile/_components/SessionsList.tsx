@@ -1,16 +1,9 @@
 'use client';
 
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { LogOut, Monitor, Smartphone } from 'lucide-react';
-import { useRouter } from 'next/navigation';
-import {
-    useCallback,
-    useEffect,
-    useMemo,
-    useState,
-    useTransition,
-} from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { UAParser } from 'ua-parser-js';
 
 import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
@@ -23,18 +16,10 @@ import {
 } from '~/components/ui/data-table';
 import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
-import { authClient } from '~/lib/auth/client';
 import { cn } from '~/lib/utilities';
+import { useTRPC } from '~/trpc/react';
 
-interface SessionRow {
-    createdAt: Date;
-    expiresAt: Date;
-    id: string;
-    ipAddress?: null | string;
-    token: string;
-    updatedAt: Date;
-    userAgent?: null | string;
-}
+const SESSION_REFRESH_MS = 60_000;
 
 const STATUS_VALUES = ['all', 'current', 'others'] as const;
 type StatusFilter = (typeof STATUS_VALUES)[number];
@@ -44,33 +29,54 @@ const STATUS_LABEL: Record<StatusFilter, string> = {
     others: 'Other sessions',
 };
 
-export function SessionsList() {
-    const router = useRouter();
-    const [pending, startTransition] = useTransition();
+export function SessionsList({ userId }: { readonly userId: string }) {
+    const api = useTRPC();
     const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-    const [sessions, setSessions] = useState<SessionRow[]>([]);
-    const [loading, setLoading] = useState(true);
-    const { data: currentSession } = authClient.useSession();
-    const currentToken = currentSession?.session.token ?? null;
-
-    const refetch = useCallback(async () => {
-        const result = await authClient.listSessions();
-        if (result.data) setSessions(result.data);
-    }, []);
-
+    const {
+        data,
+        error,
+        isPending: loading,
+        refetch,
+    } = useQuery(
+        api.user.sessions.list.queryOptions(
+            { userId },
+            {
+                gcTime: 0,
+                refetchInterval: SESSION_REFRESH_MS,
+                refetchOnMount: true,
+                refetchOnWindowFocus: 'always',
+                retry: false,
+                staleTime: 5000,
+            },
+        ),
+    );
+    const { isPending: pending, mutate } = useMutation(
+        api.user.sessions.revoke.mutationOptions({
+            onError: () =>
+                toast.error(
+                    'Could not revoke. Check your sessions and try again.',
+                ),
+            onSettled: async () => {
+                await refetch();
+            },
+            onSuccess: (_, input) =>
+                toast.success(
+                    input.targetId === null
+                        ? 'All other sessions signed out.'
+                        : 'Session revoked.',
+                ),
+        }),
+    );
     useEffect(() => {
-        void refetch().finally(() => setLoading(false));
-    }, [refetch]);
-
-    const allRows = useMemo(
-        () =>
-            sessions.map((s) => ({
-                ...s,
-                current: s.token === currentToken,
-                ipAddress: s.ipAddress ?? null,
-                userAgent: s.userAgent ?? null,
-            })),
-        [sessions, currentToken],
+        if (error?.data?.code === 'UNAUTHORIZED') window.location.reload();
+    }, [error]);
+    const allRows = useMemo(() => data ?? [], [data]);
+    const currentId = allRows.find((row) => row.current)?.id;
+    const revoke = useCallback(
+        (targetId: null | string) => {
+            if (currentId) mutate({ currentId, targetId });
+        },
+        [currentId, mutate],
     );
     const rows = useMemo(() => {
         if (statusFilter === 'current') return allRows.filter((r) => r.current);
@@ -88,9 +94,7 @@ export function SessionsList() {
         () => [
             {
                 cell: ({ row }) => {
-                    const { isMobile } = describeUserAgent(
-                        row.original.userAgent,
-                    );
+                    const { isMobile } = row.original.device;
                     const Icon = isMobile ? Smartphone : Monitor;
                     return <Icon className="size-4 text-muted-foreground" />;
                 },
@@ -100,9 +104,9 @@ export function SessionsList() {
                 meta: { isHiddenInCards: true },
             },
             {
-                accessorFn: (r) => describeUserAgent(r.userAgent).label,
+                accessorFn: (r) => r.device.label,
                 cell: ({ row }) => {
-                    const { label } = describeUserAgent(row.original.userAgent);
+                    const { label } = row.original.device;
                     return (
                         <div className="flex flex-wrap items-center gap-2">
                             <span className="font-medium text-foreground">
@@ -134,7 +138,7 @@ export function SessionsList() {
                         value={row.original.updatedAt}
                     />
                 ),
-                header: 'Last active',
+                header: 'Last refreshed',
                 id: 'updatedAt',
             },
             rowActionsColumn<Row>({
@@ -153,30 +157,25 @@ export function SessionsList() {
                                   isDestructive: true,
                                   kind: RowActionKind.Select,
                                   label: 'Revoke',
-                                  onSelect: () =>
-                                      startTransition(async () => {
-                                          const result =
-                                              await authClient.revokeSession({
-                                                  token: session.token,
-                                              });
-                                          if (result.error) {
-                                              toast.error(
-                                                  result.error.message ??
-                                                      'Could not revoke.',
-                                              );
-                                              return;
-                                          }
-                                          toast.success('Session revoked.');
-                                          await refetch();
-                                      }),
+                                  onSelect: () => revoke(session.id),
                               },
                           ],
                 isPendingOf: () => pending,
                 labelOf: sessionLabel,
             }),
         ],
-        [pending, refetch],
+        [pending, revoke],
     );
+
+    if (error)
+        return (
+            <div role="alert">
+                Could not load active sessions.{' '}
+                <Button onClick={() => void refetch()} variant="outline">
+                    Retry
+                </Button>
+            </div>
+        );
 
     return (
         <div className={cn('app-profile__sessions', 'flex flex-col gap-3')}>
@@ -219,7 +218,7 @@ export function SessionsList() {
                 isLoading={loading}
                 onResetFilters={reset}
                 pageSize={null}
-                rowId={(r) => r.token}
+                rowId={(r) => r.id}
                 showFilter
             />
 
@@ -227,22 +226,7 @@ export function SessionsList() {
                 <div className="flex justify-end">
                     <Button
                         disabled={pending}
-                        onClick={() =>
-                            startTransition(async () => {
-                                const result =
-                                    await authClient.revokeOtherSessions();
-                                if (result.error) {
-                                    toast.error(
-                                        result.error.message ??
-                                            'Could not revoke.',
-                                    );
-                                    return;
-                                }
-                                toast.success('All other sessions signed out.');
-                                await refetch();
-                                router.refresh();
-                            })
-                        }
+                        onClick={() => revoke(null)}
                         size="sm"
                         variant="outline"
                     >
@@ -253,18 +237,6 @@ export function SessionsList() {
             )}
         </div>
     );
-}
-
-function describeUserAgent(ua: null | string | undefined): {
-    isMobile: boolean;
-    label: string;
-} {
-    if (!ua) return { isMobile: false, label: 'Unknown device' };
-    const parsed = new UAParser(ua).getResult();
-    const browser = parsed.browser.name ?? 'Browser';
-    const os = parsed.os.name ?? 'Unknown OS';
-    const isMobile = parsed.device.type === 'mobile';
-    return { isMobile, label: `${browser} on ${os}` };
 }
 
 function maskIp(ip: null | string | undefined): string {
@@ -285,8 +257,8 @@ function maskIp(ip: null | string | undefined): string {
 }
 
 function sessionLabel(session: {
+    device: { label: string };
     ipAddress: null | string;
-    userAgent: null | string;
 }): string {
-    return `${describeUserAgent(session.userAgent).label}, ${maskIp(session.ipAddress)}`;
+    return `${session.device.label}, ${maskIp(session.ipAddress)}`;
 }

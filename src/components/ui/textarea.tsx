@@ -14,6 +14,7 @@ const Textarea = React.forwardRef<
                 'flex field-sizing-content max-h-80 min-h-20 w-full resize-none px-3 py-2 text-base placeholder:text-muted-foreground md:text-sm',
                 className,
             )}
+            data-slot="textarea"
             ref={reference}
             {...properties}
         />

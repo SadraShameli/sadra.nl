@@ -137,7 +137,8 @@ test('the gallery starts continuous scrolling on entry and stops at the end', as
 test('recording controls expose distinct accessible slider names', async ({
     page,
 }) => {
-    await page.goto('/');
+    await page.goto('/#recordings');
+    await expect(page.locator('.app-recording')).toBeVisible();
     await expect(
         page.getByRole('slider', { exact: true, name: 'Playback position' }),
     ).toBeVisible();
@@ -150,7 +151,8 @@ test('video posters stay within the homepage image delivery budget', async ({
     page,
     request,
 }) => {
-    await page.goto('/');
+    await page.goto('/#recordings');
+    await expect(page.locator('.app-recording')).toBeVisible();
     const posters = await page
         .locator('video[poster]')
         .evaluateAll((videos) =>
@@ -175,5 +177,65 @@ test('video posters stay within the homepage image delivery budget', async ({
         }, poster);
         expect(dimensions.width).toBeLessThanOrEqual(MAX_POSTER_WIDTH);
         expect(dimensions.height).toBeLessThanOrEqual(MAX_POSTER_HEIGHT);
+    }
+});
+
+test('sensor data waits for the visitor to approach the panels', async ({
+    page,
+}) => {
+    const requests: string[] = [];
+    page.on('request', (request) => {
+        const path = new URL(request.url()).pathname;
+        if (path.startsWith('/api/trpc/')) requests.push(path);
+    });
+    await page.goto('/');
+    await page
+        .getByRole('navigation', { exact: true, name: 'Main' })
+        .getByRole('button', { exact: true, name: 'Sensor Hub' })
+        .click();
+    await page.keyboard.press('Escape');
+    expect(
+        requests.some(
+            (path) =>
+                path.includes('getLocations') ||
+                path.includes('getRecordingsNoFile'),
+        ),
+    ).toBe(false);
+    await page.locator('#readings').scrollIntoViewIfNeeded();
+    await expect
+        .poll(() => requests.some((path) => path.includes('getLocations')))
+        .toBe(true);
+    await page.locator('#recordings').scrollIntoViewIfNeeded();
+    await expect(page.locator('.app-recording')).toBeVisible();
+    await expect
+        .poll(() =>
+            requests.some((path) => path.includes('getRecordingsNoFile')),
+        )
+        .toBe(true);
+});
+
+test('portfolio images use responsive cached variants and entries stay readable without scripts', async ({
+    baseURL,
+    browser,
+}) => {
+    const page = await browser.newPage({
+        baseURL,
+        javaScriptEnabled: false,
+        viewport: { height: 900, width: 1440 },
+    });
+    try {
+        await page.goto('/portfolio');
+        const entry = page.locator('.app-portfolio__entry').first();
+        const image = entry.locator('img');
+        await expect(entry.locator('..')).toHaveCSS('opacity', '1');
+        await expect(image).toHaveAttribute('srcset', /\/_next\/image\?/u);
+        await expect(image).toHaveAttribute('loading', 'lazy');
+        const width = await image.evaluate(
+            (element: HTMLImageElement) => element.naturalWidth,
+        );
+        expect(width).toBeGreaterThan(0);
+        expect(width).toBeLessThanOrEqual(640);
+    } finally {
+        await page.close();
     }
 });

@@ -76,7 +76,7 @@ describe('LettermintProvider', () => {
                 ),
             );
 
-        await new LettermintProvider('lm_test_token').send(MESSAGE);
+        await new LettermintProvider(' lm_test_token\n').send(MESSAGE);
 
         expect(fetch).toHaveBeenCalledTimes(1);
         const [url, init] = fetch.mock.calls[0] ?? [];

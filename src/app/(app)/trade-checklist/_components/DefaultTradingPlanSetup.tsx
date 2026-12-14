@@ -18,12 +18,14 @@ export function DefaultTradingPlanSetup() {
     }, []);
 
     return (
-        <InfoNote
-            aria-busy="true"
-            className="app-trade-checklist__default-plan-setup"
-            role="status"
-        >
-            Setting up your default trading plan.
-        </InfoNote>
+        <div className="min-h-144">
+            <InfoNote
+                aria-busy="true"
+                className="app-trade-checklist__default-plan-setup"
+                role="status"
+            >
+                Setting up your default trading plan.
+            </InfoNote>
+        </div>
     );
 }

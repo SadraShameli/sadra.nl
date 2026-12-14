@@ -4,6 +4,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
 
 import { Label } from '~/components/ui/label';
+import { Separator } from '~/components/ui/separator';
 import { cn } from '~/lib/utilities';
 
 const fieldVariants = cva(
@@ -172,6 +173,36 @@ function FieldLegend({
     );
 }
 
+function FieldSeparator({
+    children,
+    className,
+    ...properties
+}: React.ComponentProps<'div'> & {
+    children?: React.ReactNode;
+}) {
+    return (
+        <div
+            className={cn(
+                'relative -my-2 h-5 text-sm group-data-[variant=outline]/field-group:-mb-2',
+                className,
+            )}
+            data-content={Boolean(children)}
+            data-slot="field-separator"
+            {...properties}
+        >
+            <Separator className="absolute inset-0 top-1/2" />
+            {children && (
+                <span
+                    className="relative mx-auto block w-fit bg-background px-2 text-muted-foreground"
+                    data-slot="field-separator-content"
+                >
+                    {children}
+                </span>
+            )}
+        </div>
+    );
+}
+
 function FieldSet({
     className,
     ...properties
@@ -210,6 +241,7 @@ export {
     FieldGroup,
     FieldLabel,
     FieldLegend,
+    FieldSeparator,
     FieldSet,
     FieldTitle,
 };

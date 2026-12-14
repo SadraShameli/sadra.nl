@@ -1,8 +1,9 @@
 'use client';
 
+import type * as React from 'react';
+
 import * as SheetPrimitive from '@radix-ui/react-dialog';
 import { XIcon } from 'lucide-react';
-import * as React from 'react';
 
 import { cn } from '~/lib/utilities';
 
@@ -60,10 +61,10 @@ function SheetContent({
             >
                 {children}
                 {showCloseButton && (
-                    <SheetPrimitive.Close className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
+                    <SheetClose className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-secondary">
                         <XIcon className="size-4" />
                         <span className="sr-only">Close</span>
-                    </SheetPrimitive.Close>
+                    </SheetClose>
                 )}
             </SheetPrimitive.Content>
         </SheetPortal>

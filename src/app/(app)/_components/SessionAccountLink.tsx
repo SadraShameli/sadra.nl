@@ -1,8 +1,21 @@
-import { readSession } from '~/lib/auth/session';
+import {
+    getServerSession,
+    SESSION_UPDATE_INTERVAL_SECONDS,
+} from '~/lib/auth/server';
 
-import { AccountLink } from './AccountLink';
+import { SyncedAccountLink } from './SyncedAccountLink';
 
 export async function SessionAccountLink() {
-    const session = await readSession();
-    return <AccountLink signedIn={Boolean(session?.user.id)} />;
+    const session = await getServerSession();
+    const refreshAt =
+        session === null
+            ? null
+            : session.session.updatedAt.getTime() +
+              SESSION_UPDATE_INTERVAL_SECONDS * 1000;
+    return (
+        <SyncedAccountLink
+            refreshAt={refreshAt}
+            userId={session?.user.id ?? null}
+        />
+    );
 }

@@ -1,5 +1,4 @@
 'use client';
-
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { subDays } from 'date-fns';
@@ -14,7 +13,6 @@ import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
-import AreaChartNew from '~/components/ui/chart/area-chart-new';
 import {
     DataTable,
     type DataTableColumn,
@@ -52,6 +50,9 @@ import {
     type UnitWeight,
 } from '~/lib/lifting/types';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
+
+import { INITIAL_MEASUREMENT_KIND } from './initialQueries';
+import { TrendChart } from './TrendChart';
 
 type MeasurementRow = RouterOutputs['lifting']['measurement']['list'][number];
 
@@ -559,7 +560,9 @@ function MeasurementTrendChart({
     unitWeight: UnitWeight;
 }) {
     const api = useTRPC();
-    const [chartKind, setChartKind] = useState<MeasurementKind>('weight');
+    const [chartKind, setChartKind] = useState<MeasurementKind>(
+        INITIAL_MEASUREMENT_KIND,
+    );
 
     const trendData = useQuery(
         api.lifting.measurement.list.queryOptions({
@@ -619,7 +622,7 @@ function MeasurementTrendChart({
                 />
             ) : (
                 <div className="h-48">
-                    <AreaChartNew
+                    <TrendChart
                         area={{ dataKey: 'value' }}
                         config={TREND_CHART_CONFIG}
                         data={chartPoints}

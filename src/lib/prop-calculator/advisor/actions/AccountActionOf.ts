@@ -31,10 +31,7 @@ export function accountActionOf(
     if (readiness.kind === PayoutReadinessKind.Eligible) {
         return { action: AccountAction.RequestPayout, retireVerdict };
     }
-    if (
-        advice.dailyPlanCard !== null &&
-        advice.dailyPlanCard.rungs.length === 0
-    ) {
+    if (advice.dailyPlanCard?.rungs.length === 0) {
         return { action: AccountAction.StopForToday, retireVerdict };
     }
     const shouldRetire =

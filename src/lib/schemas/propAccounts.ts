@@ -80,17 +80,17 @@ interface Neighbours {
 }
 
 export const accountDateSchema = z.iso
-    .date({ abort: true, message: ACCOUNT_DATE_FORMAT_MESSAGE })
+    .date({ abort: true, error: ACCOUNT_DATE_FORMAT_MESSAGE })
     .refine(isAccountDate, {
-        message: `must be a date from ${MIN_ACCOUNT_DATE_YEAR} through ${MAX_ACCOUNT_DATE_YEAR}`,
+        error: `must be a date from ${MIN_ACCOUNT_DATE_YEAR} through ${MAX_ACCOUNT_DATE_YEAR}`,
     });
 
 function controlFreeTextSchema(maxLength: number) {
     return z
         .string()
-        .max(maxLength, { message: tooLongMessage(maxLength) })
+        .max(maxLength, { error: tooLongMessage(maxLength) })
         .refine((text) => !CONTROL_CHARACTER.test(text), {
-            message: UNSAFE_QUERY_MESSAGE,
+            error: UNSAFE_QUERY_MESSAGE,
         });
 }
 
@@ -174,9 +174,9 @@ function isUnsafeSingleLineCharacter(
 function noteTextSchema(maxLength: number) {
     return z
         .string()
-        .max(maxLength, { message: tooLongMessage(maxLength) })
+        .max(maxLength, { error: tooLongMessage(maxLength) })
         .refine((text) => hasNoCharacter(text, isUnsafeNoteCharacter), {
-            message: UNSAFE_NOTE_MESSAGE,
+            error: UNSAFE_NOTE_MESSAGE,
         });
 }
 
@@ -184,10 +184,10 @@ function singleLineTextSchema(maxLength: number) {
     return z
         .string()
         .trim()
-        .min(1, { message: EMPTY_TEXT_MESSAGE })
-        .max(maxLength, { message: tooLongMessage(maxLength) })
+        .min(1, { error: EMPTY_TEXT_MESSAGE })
+        .max(maxLength, { error: tooLongMessage(maxLength) })
         .refine((text) => hasNoCharacter(text, isUnsafeSingleLineCharacter), {
-            message: UNSAFE_SINGLE_LINE_MESSAGE,
+            error: UNSAFE_SINGLE_LINE_MESSAGE,
         });
 }
 
@@ -205,7 +205,7 @@ const dayCountSchema = z.number().int().min(0).max(MAX_TRADING_DAYS);
 export const accountTagsSchema = z
     .array(singleLineTextSchema(MAX_ACCOUNT_TAG_LENGTH))
     .max(MAX_ACCOUNT_TAGS, {
-        message: `must have ${String(MAX_ACCOUNT_TAGS)} tags or fewer`,
+        error: `must have ${String(MAX_ACCOUNT_TAGS)} tags or fewer`,
     });
 
 const accountDetailsShape = {

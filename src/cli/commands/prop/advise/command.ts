@@ -1138,10 +1138,7 @@ function dailyPlanCardLines(card: DailyPlanCard): string[] {
             `profit ceiling today: ${formatCurrency(card.profitCeiling.amount, 2)} (${SIZING_CONSTRAINT_TEXT[card.profitCeiling.constraint]})`,
         );
     }
-    if (
-        card.dailyProfitCeiling !== null &&
-        card.dailyProfitCeiling.constraint === SizingConstraint.PersonalCap
-    ) {
+    if (card.dailyProfitCeiling?.constraint === SizingConstraint.PersonalCap) {
         lines.push(
             `personal daily profit cap: ${formatCurrency(card.dailyProfitCeiling.amount, 2)}`,
         );

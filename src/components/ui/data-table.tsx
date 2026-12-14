@@ -47,22 +47,9 @@ import {
 import { useIsTableOverflowing } from '~/components/ui/use-table-overflow';
 import { cn } from '~/lib/utilities';
 
-export const DATA_TABLE_PAGE_SIZE = 25;
+import { DATA_TABLE_PAGE_SIZE } from './data-table-page-size';
 
-export {
-    DataTableAlign,
-    type DataTableColumn,
-    type DataTableColumnMeta,
-    type DataTableCore,
-    DataTableFilterFunction,
-    type DataTableInstance,
-    DataTableNarrowLayout,
-    type DataTableRow,
-    type DataTableServerPagination,
-    type DataTableSlot,
-    DataTableSortFunction,
-    hasActiveTableFilter,
-} from '~/components/ui/data-table.features';
+export { DATA_TABLE_PAGE_SIZE } from './data-table-page-size';
 
 const DATA_TABLE_ROW_HEIGHT_REM = 2.25;
 
@@ -742,3 +729,18 @@ function renderDataTableSlot<TData extends RowData>(
 ): React.ReactNode {
     return typeof slot === 'function' ? slot(table) : slot;
 }
+
+export {
+    DataTableAlign,
+    type DataTableColumn,
+    type DataTableColumnMeta,
+    type DataTableCore,
+    DataTableFilterFunction,
+    type DataTableInstance,
+    DataTableNarrowLayout,
+    type DataTableRow,
+    type DataTableServerPagination,
+    type DataTableSlot,
+    DataTableSortFunction,
+    hasActiveTableFilter,
+} from '~/components/ui/data-table.features';

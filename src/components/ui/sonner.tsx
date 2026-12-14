@@ -12,7 +12,13 @@ import { Toaster as Sonner } from 'sonner';
 
 type ToasterProperties = React.ComponentProps<typeof Sonner>;
 
-const Toaster = ({ ...properties }: ToasterProperties) => {
+const toastStyle = {
+    '--border-radius': 'var(--radius)',
+    '--normal-bg': 'var(--popover)',
+    '--normal-border': 'var(--border)',
+    '--normal-text': 'var(--popover-foreground)',
+} satisfies Record<string, string>;
+const Toaster = ({ style, ...properties }: ToasterProperties) => {
     const { theme = 'system' } = useTheme();
 
     return (
@@ -25,7 +31,8 @@ const Toaster = ({ ...properties }: ToasterProperties) => {
                 success: <CircleCheck className="size-4" />,
                 warning: <TriangleAlert className="size-4" />,
             }}
-            theme={theme as ToasterProperties['theme']}
+            style={{ ...toastStyle, ...style }}
+            theme={theme === 'light' || theme === 'dark' ? theme : 'system'}
             {...properties}
         />
     );

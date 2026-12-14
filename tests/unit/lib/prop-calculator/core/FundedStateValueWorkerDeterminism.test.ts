@@ -40,7 +40,7 @@ class StaleWakeInjector {
     ): 'not-equal' | 'ok' | 'timed-out' {
         const previous = this.lastInjected;
         this.lastInjected = null;
-        const isSameFlags = previous !== null && previous.flags === flags;
+        const isSameFlags = previous?.flags === flags;
         const isReWait = isSameFlags && previous.workerIndex === workerIndex;
         if (isReWait) this.movedOnWhilePending.push(false);
         if (isSameFlags && workerIndex > previous.workerIndex) {

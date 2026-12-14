@@ -1,44 +1,61 @@
 'use client';
 
+import type * as React from 'react';
+
 import * as SliderPrimitive from '@radix-ui/react-slider';
-import * as React from 'react';
 
 import { cn } from '~/lib/utilities';
 
-const Slider = React.forwardRef<
-    React.ComponentRef<typeof SliderPrimitive.Root>,
-    React.ComponentPropsWithoutRef<typeof SliderPrimitive.Root>
->(
-    (
-        {
-            'aria-label': ariaLabel,
-            'aria-labelledby': ariaLabelledBy,
-            'aria-valuetext': ariaValueText,
-            className,
-            ...properties
-        },
-        reference,
-    ) => (
+function Slider({
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
+    'aria-valuetext': ariaValueText,
+    className,
+    defaultValue,
+    max = 100,
+    min = 0,
+    value,
+    ...properties
+}: React.ComponentProps<typeof SliderPrimitive.Root>) {
+    const count = value?.length ?? defaultValue?.length ?? 1;
+    return (
         <SliderPrimitive.Root
             className={cn(
-                'relative flex w-full touch-none items-center select-none',
+                'relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-[orientation=vertical]:h-full data-[orientation=vertical]:min-h-44 data-[orientation=vertical]:w-auto data-[orientation=vertical]:flex-col',
                 className,
             )}
-            ref={reference}
+            data-slot="slider"
+            defaultValue={defaultValue}
+            max={max}
+            min={min}
+            value={value}
             {...properties}
         >
-            <SliderPrimitive.Track className="relative h-2 w-full grow overflow-hidden rounded-full bg-line">
-                <SliderPrimitive.Range className="absolute h-full bg-primary" />
+            <SliderPrimitive.Track
+                className={cn(
+                    'relative grow overflow-hidden rounded-full bg-line data-[orientation=horizontal]:h-1.5 data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-1.5',
+                )}
+                data-slot="slider-track"
+            >
+                <SliderPrimitive.Range
+                    className={cn(
+                        'absolute bg-primary data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full',
+                    )}
+                    data-slot="slider-range"
+                />
             </SliderPrimitive.Track>
-            <SliderPrimitive.Thumb
-                aria-label={ariaLabel}
-                aria-labelledby={ariaLabelledBy}
-                aria-valuetext={ariaValueText}
-                className="block size-5 rounded-full border-2 border-primary bg-muted ring-offset-background transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
-            />
+            {Array.from({ length: count }, (_, index) => (
+                <SliderPrimitive.Thumb
+                    aria-label={ariaLabel}
+                    aria-labelledby={ariaLabelledBy}
+                    aria-valuetext={ariaValueText}
+                    className="block size-5 shrink-0 rounded-full border border-primary bg-muted shadow-sm ring-ring/50 transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+                    data-slot="slider-thumb"
+                    key={index}
+                />
+            ))}
         </SliderPrimitive.Root>
-    ),
-);
-Slider.displayName = SliderPrimitive.Root.displayName;
+    );
+}
 
 export { Slider };

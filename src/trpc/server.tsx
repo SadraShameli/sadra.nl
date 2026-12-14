@@ -10,20 +10,22 @@ import { headers } from 'next/headers';
 import { connection } from 'next/server';
 import { cache, type ReactNode } from 'react';
 
+import { getServerSession } from '~/lib/auth/server';
 import { appRouter, createCaller } from '~/server/api/root';
 import { createTRPCContext } from '~/server/api/trpc';
 
 import { createQueryClient } from './query-client';
 
-const createContext = async () => {
+const createContext = cache(async () => {
     await connection();
     const heads = new Headers(await headers());
     heads.set('x-trpc-source', 'rsc');
 
     return createTRPCContext({
         headers: heads,
+        readSession: getServerSession,
     });
-};
+});
 
 const getQueryClient = cache(createQueryClient);
 

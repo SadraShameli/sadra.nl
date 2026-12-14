@@ -30,16 +30,18 @@ export async function loadOfficialExercises(): Promise<OfficialExerciseCatalog> 
     'use cache';
     cacheLife('days');
     cacheTag(LiftingCacheTag.OfficialExercises);
-    const rows = await db
-        .select()
-        .from(liftingExercise)
-        .where(isNull(liftingExercise.ownerId));
-    const aliasRows = await db
-        .select({
-            alias: liftingExerciseAlias.alias,
-            exerciseId: liftingExerciseAlias.exerciseId,
-        })
-        .from(liftingExerciseAlias);
+    const [rows, aliasRows] = await Promise.all([
+        db
+            .select()
+            .from(liftingExercise)
+            .where(isNull(liftingExercise.ownerId)),
+        db
+            .select({
+                alias: liftingExerciseAlias.alias,
+                exerciseId: liftingExerciseAlias.exerciseId,
+            })
+            .from(liftingExerciseAlias),
+    ]);
     const aliases: Record<string, string[]> = {};
     for (const a of aliasRows) {
         const list = aliases[a.exerciseId] ?? [];

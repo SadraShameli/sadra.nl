@@ -162,7 +162,7 @@ describe('PayoutRequestRule: context schema', () => {
             ...baseFundedContext(plan, tracker, state),
             extra: 'nope',
         };
-        expect(() => rule.decide(context as never)).toThrow();
+        expect(() => rule.decide(context)).toThrow();
     });
 
     it('rejects a negative balance', () => {

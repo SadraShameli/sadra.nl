@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useId, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -24,6 +25,7 @@ import {
     updateAccountInputSchema,
 } from '~/lib/schemas/auth';
 import { routes } from '~/lib/site/routes';
+import { useTRPC } from '~/trpc/react';
 
 const EMPTY_PASSWORDS = { confirm: '', current: '', password: '' } as const;
 
@@ -37,6 +39,8 @@ export function AccountDetailsForm({
     readonly hasPassword: boolean;
 }) {
     const router = useRouter();
+    const api = useTRPC();
+    const queryClient = useQueryClient();
     const formId = useId();
     const [pending, startTransition] = useTransition();
     const form = useForm<UpdateAccountInput>({
@@ -93,6 +97,9 @@ export function AccountDetailsForm({
                     );
                     return;
                 }
+                await queryClient.invalidateQueries(
+                    api.user.sessions.list.pathFilter(),
+                );
             }
             toast.success('Profile saved.');
             form.reset({ ...data, ...EMPTY_PASSWORDS });

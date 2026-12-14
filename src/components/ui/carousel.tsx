@@ -102,6 +102,7 @@ const Carousel = React.forwardRef<
             api.on('reInit', onSelect);
             api.on('select', onSelect);
             return () => {
+                api.off('reInit', onSelect);
                 api.off('select', onSelect);
             };
         }, [api, onSelect]);
@@ -122,6 +123,7 @@ const Carousel = React.forwardRef<
                 <div
                     aria-roledescription="carousel"
                     className={cn('relative', className)}
+                    data-slot="carousel"
                     onKeyDownCapture={handleKeyDown}
                     ref={reference}
                     role="region"
@@ -141,7 +143,11 @@ const CarouselContent = React.forwardRef<
 >(({ className, ...properties }, reference) => {
     const { carouselRef, orientation } = useCarousel();
     return (
-        <div className="overflow-hidden" ref={carouselRef}>
+        <div
+            className="overflow-hidden"
+            data-slot="carousel-content"
+            ref={carouselRef}
+        >
             <div
                 className={cn(
                     'flex',
@@ -169,6 +175,7 @@ const CarouselItem = React.forwardRef<
                 orientation === 'horizontal' ? 'pl-4' : 'pt-4',
                 className,
             )}
+            data-slot="carousel-item"
             ref={reference}
             role="group"
             {...properties}
@@ -195,6 +202,7 @@ const CarouselPrevious = React.forwardRef<
                         : '-top-12 left-1/2 -translate-x-1/2 rotate-90',
                     className,
                 )}
+                data-slot="carousel-previous"
                 disabled={!canScrollPrev}
                 onClick={scrollPrev}
                 ref={reference}
@@ -228,6 +236,7 @@ const CarouselNext = React.forwardRef<
                         : '-bottom-12 left-1/2 -translate-x-1/2 rotate-90',
                     className,
                 )}
+                data-slot="carousel-next"
                 disabled={!canScrollNext}
                 onClick={scrollNext}
                 ref={reference}

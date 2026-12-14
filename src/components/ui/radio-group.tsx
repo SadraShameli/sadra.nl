@@ -1,44 +1,46 @@
 'use client';
 
+import type * as React from 'react';
+
 import * as RadioGroupPrimitive from '@radix-ui/react-radio-group';
-import { Circle } from 'lucide-react';
-import * as React from 'react';
+import { CircleIcon } from 'lucide-react';
 
 import { cn } from '~/lib/utilities';
 
-const RadioGroup = React.forwardRef<
-    React.ComponentRef<typeof RadioGroupPrimitive.Root>,
-    React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Root>
->(({ className, ...properties }, reference) => {
+function RadioGroup({
+    className,
+    ...properties
+}: React.ComponentProps<typeof RadioGroupPrimitive.Root>) {
     return (
         <RadioGroupPrimitive.Root
-            className={cn('grid gap-2', className)}
+            className={cn('grid gap-3', className)}
+            data-slot="radio-group"
             {...properties}
-            ref={reference}
         />
     );
-});
-RadioGroup.displayName = RadioGroupPrimitive.Root.displayName;
+}
 
-const RadioGroupItem = React.forwardRef<
-    React.ComponentRef<typeof RadioGroupPrimitive.Item>,
-    React.ComponentPropsWithoutRef<typeof RadioGroupPrimitive.Item>
->(({ className, ...properties }, reference) => {
+function RadioGroupItem({
+    className,
+    ...properties
+}: React.ComponentProps<typeof RadioGroupPrimitive.Item>) {
     return (
         <RadioGroupPrimitive.Item
             className={cn(
-                'aspect-square size-4 rounded-full border border-primary text-primary ring-offset-background focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50',
+                'aspect-square size-4 shrink-0 rounded-full border border-input text-primary shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:bg-input/30 dark:aria-invalid:ring-destructive/40',
                 className,
             )}
-            ref={reference}
+            data-slot="radio-group-item"
             {...properties}
         >
-            <RadioGroupPrimitive.Indicator className="flex items-center justify-center">
-                <Circle className="size-2.5 fill-current text-current" />
+            <RadioGroupPrimitive.Indicator
+                className="relative flex items-center justify-center"
+                data-slot="radio-group-indicator"
+            >
+                <CircleIcon className="absolute top-1/2 left-1/2 size-2 -translate-1/2 fill-primary" />
             </RadioGroupPrimitive.Indicator>
         </RadioGroupPrimitive.Item>
     );
-});
-RadioGroupItem.displayName = RadioGroupPrimitive.Item.displayName;
+}
 
 export { RadioGroup, RadioGroupItem };

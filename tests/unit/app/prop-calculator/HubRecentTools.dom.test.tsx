@@ -80,7 +80,7 @@ describe('recently used tools on the hub', () => {
         renderHub();
         const empty = container.querySelector('[data-slot="empty"]');
         expect(rowHeightClasses(empty)).toEqual(placeholderHeight);
-        expect(empty?.querySelector('[data-slot="empty-media"]')).toBeNull();
+        expect(empty?.querySelector('[data-slot="empty-icon"]')).toBeNull();
         expect(
             empty?.querySelector('[data-slot="empty-description"]'),
         ).toBeNull();

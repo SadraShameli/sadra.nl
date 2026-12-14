@@ -29,8 +29,7 @@ describe('StatusScreen', () => {
     }
 
     function mark(): null | string | undefined {
-        return container.querySelector('[data-slot="empty-media"]')
-            ?.textContent;
+        return container.querySelector('[data-slot="empty-icon"]')?.textContent;
     }
 
     function actionLabels(): (null | string)[] {

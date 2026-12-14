@@ -1,3 +1,4 @@
+import { subDays } from 'date-fns';
 import { ExternalLink } from 'lucide-react';
 import { type Metadata } from 'next';
 import { type ReactNode, Suspense } from 'react';
@@ -5,7 +6,6 @@ import { type ReactNode, Suspense } from 'react';
 import { ExerciseProgress } from '~/app/(app)/lifting/_components/ExerciseProgress';
 import { LiftingDetailHeader } from '~/app/(app)/lifting/_components/LiftingDetailHeader';
 import { LiftingDetailSkeleton } from '~/app/(app)/lifting/_components/LiftingSkeletons';
-import { LiftingUserSection } from '~/app/(app)/lifting/_components/LiftingUserSection';
 import { TitledCardSkeleton } from '~/components/PageSkeleton';
 import { PageTransition } from '~/components/PageTransition';
 import { Button } from '~/components/ui/button';
@@ -18,7 +18,7 @@ import {
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { loadOrNotFound } from '~/trpc/loadOrNotFound';
-import { caller } from '~/trpc/server';
+import { caller, HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 type ExercisePageProperties = PageProps<'/lifting/exercises/[slug]'>;
 
@@ -62,11 +62,27 @@ async function CustomExerciseDetail({ slug }: { readonly slug: string }) {
         caller.lifting.exercise.get({ slug }),
     );
     return (
-        <LiftingUserSection>
-            <ExerciseOverview exercise={exercise}>
-                <ExerciseProgress exerciseId={exercise.id} />
-            </ExerciseOverview>
-        </LiftingUserSection>
+        <ExerciseOverview exercise={exercise}>
+            <ExerciseData exerciseId={exercise.id} />
+        </ExerciseOverview>
+    );
+}
+
+async function ExerciseData({ exerciseId }: { readonly exerciseId: string }) {
+    await requireSessionUser();
+    const to = new Date();
+    const trend = { exerciseId, from: subDays(to, 90), to };
+    await Promise.all([
+        prefetch(trpc.lifting.settings.get.queryOptions()),
+        prefetch(trpc.lifting.analytics.e1rmTrend.queryOptions(trend)),
+        prefetch(
+            trpc.lifting.analytics.prTimeline.queryOptions({ id: exerciseId }),
+        ),
+    ]);
+    return (
+        <HydrateClient>
+            <ExerciseProgress initialTrend={trend} />
+        </HydrateClient>
     );
 }
 
@@ -130,9 +146,7 @@ async function LiftingExerciseDetailContent({
     return official ? (
         <ExerciseOverview exercise={official}>
             <Suspense fallback={<ExerciseProgressSkeleton />}>
-                <LiftingUserSection>
-                    <ExerciseProgress exerciseId={official.id} />
-                </LiftingUserSection>
+                <ExerciseData exerciseId={official.id} />
             </Suspense>
         </ExerciseOverview>
     ) : (

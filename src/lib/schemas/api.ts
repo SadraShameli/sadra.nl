@@ -31,9 +31,9 @@ export const MAX_RECORDING_BYTES = 25 * 1024 * 1024;
 
 export const recordingBlobSchema = z
     .instanceof(Blob)
-    .refine((blob) => blob.size > 0, { message: 'Empty recording payload' })
+    .refine((blob) => blob.size > 0, { error: 'Empty recording payload' })
     .refine((blob) => blob.size <= MAX_RECORDING_BYTES, {
-        message: `Recording exceeds ${MAX_RECORDING_BYTES} byte limit`,
+        error: `Recording exceeds ${MAX_RECORDING_BYTES} byte limit`,
     });
 
 export function parseRouteParameters<T extends z.ZodType>(

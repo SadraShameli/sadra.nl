@@ -40,13 +40,15 @@ export const liftingAnalyticsRouter = createTRPCRouter({
     consistency: protectedProcedure
         .input(consistencyInputSchema)
         .query(async ({ ctx, input }) => {
-            const workouts = await ctx.db
-                .select({ startedAt: liftingWorkout.startedAt })
-                .from(liftingWorkout)
-                .where(eq(liftingWorkout.userId, ctx.userId))
-                .orderBy(desc(liftingWorkout.startedAt));
+            const [workouts, weekStart] = await Promise.all([
+                ctx.db
+                    .select({ startedAt: liftingWorkout.startedAt })
+                    .from(liftingWorkout)
+                    .where(eq(liftingWorkout.userId, ctx.userId))
+                    .orderBy(desc(liftingWorkout.startedAt)),
+                getUserWeekStart(ctx),
+            ]);
             const dates = workouts.map((w) => w.startedAt);
-            const weekStart = await getUserWeekStart(ctx);
             const analyzer = new StreakAnalyzer(weekStart);
             return {
                 currentStreak: analyzer.currentStreak(dates),
@@ -165,28 +167,31 @@ export const liftingAnalyticsRouter = createTRPCRouter({
         }),
 
     summaryHero: protectedProcedure.query(async ({ ctx }) => {
-        const [lastWorkout] = await ctx.db
-            .select({
-                endedAt: liftingWorkout.endedAt,
-                id: liftingWorkout.id,
-                name: liftingWorkout.name,
-                startedAt: liftingWorkout.startedAt,
-            })
-            .from(liftingWorkout)
-            .where(eq(liftingWorkout.userId, ctx.userId))
-            .orderBy(desc(liftingWorkout.startedAt))
-            .limit(1);
-        const history = await ctx.db
-            .select({ startedAt: liftingWorkout.startedAt })
-            .from(liftingWorkout)
-            .where(eq(liftingWorkout.userId, ctx.userId));
-        const recentPrs = await ctx.db
-            .select()
-            .from(liftingPersonalRecord)
-            .where(eq(liftingPersonalRecord.userId, ctx.userId))
-            .orderBy(desc(liftingPersonalRecord.achievedAt))
-            .limit(3);
-        const weekStart = await getUserWeekStart(ctx);
+        const [[lastWorkout], history, recentPrs, weekStart] =
+            await Promise.all([
+                ctx.db
+                    .select({
+                        endedAt: liftingWorkout.endedAt,
+                        id: liftingWorkout.id,
+                        name: liftingWorkout.name,
+                        startedAt: liftingWorkout.startedAt,
+                    })
+                    .from(liftingWorkout)
+                    .where(eq(liftingWorkout.userId, ctx.userId))
+                    .orderBy(desc(liftingWorkout.startedAt))
+                    .limit(1),
+                ctx.db
+                    .select({ startedAt: liftingWorkout.startedAt })
+                    .from(liftingWorkout)
+                    .where(eq(liftingWorkout.userId, ctx.userId)),
+                ctx.db
+                    .select()
+                    .from(liftingPersonalRecord)
+                    .where(eq(liftingPersonalRecord.userId, ctx.userId))
+                    .orderBy(desc(liftingPersonalRecord.achievedAt))
+                    .limit(3),
+                getUserWeekStart(ctx),
+            ]);
         const analyzer = new StreakAnalyzer(weekStart);
         const dates = history.map((w) => w.startedAt);
         return {

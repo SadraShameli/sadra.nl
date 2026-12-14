@@ -34,6 +34,7 @@ export function MagicLinkForm() {
             const result = await authClient.signIn.magicLink({
                 callbackURL: callbackUrl,
                 email: data.email,
+                errorCallbackURL: routes.auth.error,
             });
             if (result.error) {
                 setTopError(result.error.message ?? 'Could not send link.');

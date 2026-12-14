@@ -157,7 +157,7 @@ export const readingCreateProperties = z.object({
     sensors: z
         .record(z.string(), z.number())
         .refine((rec) => Object.keys(rec).length, {
-            message: 'No sensor provided',
+            error: 'No sensor provided',
         }),
 });
 
@@ -168,6 +168,6 @@ export const recordingProperties = z.object({
 export const recordingCreateProperties = z.object({
     device: deviceProperties,
     recording: z.instanceof(Buffer).refine((buffer) => buffer.length, {
-        message: 'No recording provided',
+        error: 'No recording provided',
     }),
 });
