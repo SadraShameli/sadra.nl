@@ -2,15 +2,13 @@
 
 import { useEffect, useState } from 'react';
 
-import {
-    type SimInputs,
-    type SimOutputs,
-    simulate,
-} from '~/lib/prop-calculator';
+import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
+import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
 import { type ComputationCache } from './computationCache';
 import { ComputationId } from './ComputationId';
+import { runSimulation } from './runSimulation';
 import { simInputsCacheKey } from './simInputsCacheKey';
 import { describeSimulationFailure } from './simulationFailure';
 import { useDebouncedValue } from './useDebouncedSimulation';
@@ -60,7 +58,14 @@ export function useBaseSimulation(
 
     useEffect(() => {
         if (!isEnabled) return;
-        setComputed(runBaseSimulation(debouncedInputs, cache));
+        const controller = new AbortController();
+        void runBaseSimulation(
+            debouncedInputs,
+            cache,
+            controller.signal,
+            setComputed,
+        );
+        return () => controller.abort();
     }, [cache, debouncedInputs, isEnabled]);
 
     return {
@@ -70,24 +75,35 @@ export function useBaseSimulation(
     };
 }
 
-function runBaseSimulation(
+async function runBaseSimulation(
     inputs: SimInputs,
     cache: ComputationCache,
-): ComputedBaseSimulation {
+    signal: AbortSignal,
+    finish: (value: ComputedBaseSimulation) => void,
+): Promise<void> {
     const refusal = simInputsSizingIssue(inputs);
-    if (refusal !== null) return { error: refusal, inputs, result: null };
+    if (refusal !== null) {
+        finish({ error: refusal, inputs, result: null });
+        return;
+    }
     const key = baseSimulationKey(inputs);
     const cached = cache.get(ComputationId.BaseSimulation, key);
-    if (cached !== undefined) return { error: null, inputs, result: cached };
+    if (cached !== undefined) {
+        finish({ error: null, inputs, result: cached });
+        return;
+    }
     try {
-        const result = simulate(inputs);
+        const job = runSimulation(signal, 'base', packInputs(inputs));
+        const result = job instanceof Promise ? await job : job;
+        if (signal.aborted) return;
         cache.set(ComputationId.BaseSimulation, key, result);
-        return { error: null, inputs, result };
+        finish({ error: null, inputs, result });
     } catch (error) {
-        return {
+        if (signal.aborted) return;
+        finish({
             error: describeSimulationFailure(error),
             inputs,
             result: null,
-        };
+        });
     }
 }

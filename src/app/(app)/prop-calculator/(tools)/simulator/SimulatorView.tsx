@@ -13,6 +13,7 @@ import {
     useCalculatorInputs,
     useLabSlots,
 } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+import { DeferredPanel } from '~/app/(app)/prop-calculator/_components/DeferredPanel';
 import { kpiDescriptions } from '~/app/(app)/prop-calculator/_components/kpiDescriptions';
 import { NO_PASS_DAYS_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import {
@@ -180,13 +181,15 @@ export function SimulatorView() {
                                         p95={result.daysToPassP95}
                                     />
                                 </div>
-                                <ChartPanel
-                                    chartType={chartType}
-                                    maxEvalDays={state.maxEvalDays}
-                                    onChartTypeChange={actions.setChartType}
-                                    result={result}
-                                    totalTrials={state.trials}
-                                />
+                                <DeferredPanel>
+                                    <ChartPanel
+                                        chartType={chartType}
+                                        maxEvalDays={state.maxEvalDays}
+                                        onChartTypeChange={actions.setChartType}
+                                        result={result}
+                                        totalTrials={state.trials}
+                                    />
+                                </DeferredPanel>
                             </>
                         ))}
                 </ToolSection>
@@ -204,13 +207,17 @@ export function SimulatorView() {
                             {valueBasisText(state, rulebook, rulebookSource)}
                         </InfoPopover>
                     </div>
-                    <ValueChainCard cards={valueCards} />
-                    <FundedValueCard
-                        cards={valueCards}
-                        rulebookSampleThreshold={
-                            rulebook.samples.minFundedAccounts
-                        }
-                    />
+                    <DeferredPanel>
+                        <ValueChainCard cards={valueCards} />
+                    </DeferredPanel>
+                    <DeferredPanel>
+                        <FundedValueCard
+                            cards={valueCards}
+                            rulebookSampleThreshold={
+                                rulebook.samples.minFundedAccounts
+                            }
+                        />
+                    </DeferredPanel>
                 </section>
             </div>
         </>

@@ -19,6 +19,7 @@ import { adminPluginOptions } from '~/lib/auth/permissions';
 import {
     authIpAddressOptions,
     authRateLimitOptions,
+    sessionRateLimit,
 } from '~/lib/auth/rateLimitOptions';
 import { enforceRoleHierarchy } from '~/lib/auth/RoleHierarchy';
 import { ROLE, ROOT_EMAIL } from '~/lib/auth/roles';
@@ -34,6 +35,7 @@ import {
     SignUpNotificationEmail,
 } from '~/lib/email';
 import { captureError } from '~/lib/observability/logger';
+import { isWithinRateLimit } from '~/lib/observability/rate-limit';
 import { getPublicSiteOrigin } from '~/lib/site/url';
 import { db } from '~/server/db';
 import { user as userTable } from '~/server/db/schemas/auth';
@@ -105,6 +107,7 @@ export const auth = betterAuth({
             },
         }),
         admin(adminPluginOptions),
+        sessionRateLimit(isWithinRateLimit),
         nextCookies(),
     ],
     rateLimit: authRateLimitOptions(environment.NODE_ENV === 'production'),

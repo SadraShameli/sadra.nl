@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 
 import { useBankrollVariant } from '~/app/(app)/prop-calculator/_components/bankroll/useBankrollVariant';
 import { useCalculatorInputs } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+import { DeferredPanel } from '~/app/(app)/prop-calculator/_components/DeferredPanel';
 import { InputsSummary } from '~/app/(app)/prop-calculator/_components/InputsSummary';
 import { PanelSkeleton } from '~/app/(app)/prop-calculator/_components/PanelSkeleton';
 import { riskDollarsToPercent } from '~/app/(app)/prop-calculator/_components/riskConversion';
@@ -65,14 +66,18 @@ export function SizingView() {
                 </ToolSection>
 
                 <ToolSection id={ToolSectionId.Sensitivity} title="Sensitivity">
-                    <SensitivityHeatmap
-                        baseInputs={simInputs}
-                        currentRR={state.rrRatio}
-                        currentWinrate={state.winrate}
-                    />
+                    <DeferredPanel>
+                        <SensitivityHeatmap
+                            baseInputs={simInputs}
+                            currentRR={state.rrRatio}
+                            currentWinrate={state.winrate}
+                        />
+                    </DeferredPanel>
                 </ToolSection>
 
-                <TakeProfitWhatIf />
+                <DeferredPanel>
+                    <TakeProfitWhatIf />
+                </DeferredPanel>
             </div>
         </>
     );

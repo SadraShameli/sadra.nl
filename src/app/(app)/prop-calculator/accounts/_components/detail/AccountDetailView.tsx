@@ -2,11 +2,13 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pencil, RefreshCw } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
+import { useIntentPrefetch } from '~/app/(app)/_components/useIntentPrefetch';
 import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import {
     ACCOUNT_LIST_INPUT,
@@ -46,7 +48,9 @@ import {
 import { periodTerminated } from '~/app/(app)/prop-calculator/accounts/_components/sentenceText';
 import { StoredDateFix } from '~/app/(app)/prop-calculator/accounts/_components/storedDateFix';
 import { useAccountDetailValues } from '~/app/(app)/prop-calculator/accounts/_components/useAccountValues';
+import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { InfoNote } from '~/components/InfoNote';
+import { NearViewport } from '~/components/NearViewport';
 import { PageHeader } from '~/components/PageHeader';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
@@ -126,10 +130,17 @@ import { PayoutsSection } from './PayoutsSection';
 import { PerformanceCard } from './PerformanceCard';
 import { LedgerOnlyPlanSummary, PlanRulesSummary } from './PlanRulesSummary';
 import { SimulateAccountLink } from './SimulateAccountLink';
-import { SnapshotHistoryChart } from './SnapshotHistoryChart';
 import { snapshotSeries } from './snapshotSeries';
 import { StateCard } from './StateCard';
 import { ViolationsSection } from './ViolationsSection';
+
+const SnapshotHistoryChart = dynamic(
+    async () => {
+        const chart = await import('./SnapshotHistoryChart');
+        return chart.SnapshotHistoryChart;
+    },
+    { loading: () => <ChartSkeleton size={ChartSize.Compact} /> },
+);
 
 enum AccountDetailViewColumn {
     AsOf = 'as-of',
@@ -618,6 +629,7 @@ function AccountHeader({
     readonly firmName: string;
     readonly isReadOnly: boolean;
 }) {
+    const editIntent = useIntentPrefetch();
     const router = useRouter();
     return (
         <PageHeader
@@ -626,6 +638,7 @@ function AccountHeader({
                     {!isReadOnly && (
                         <Button asChild variant="outline">
                             <Link
+                                {...editIntent}
                                 href={routes.propCalculator.accounts.edit(
                                     account.id,
                                 )}
@@ -1076,7 +1089,12 @@ function SnapshotHistory({
                                 `, ${String(latest.tradingDays)} trading days`}
                         </p>
                     )}
-                    <SnapshotHistoryChart series={series} />
+                    <NearViewport
+                        fallback={<ChartSkeleton size={ChartSize.Compact} />}
+                        margin={240}
+                    >
+                        <SnapshotHistoryChart series={series} />
+                    </NearViewport>
                     {rows.length > 0 && (
                         <DataTable
                             columns={[

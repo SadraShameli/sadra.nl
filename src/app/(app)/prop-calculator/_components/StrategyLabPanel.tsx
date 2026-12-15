@@ -44,8 +44,8 @@ import {
 import { MAX_LAB_SCENARIOS } from '~/lib/schemas/url';
 import { cn } from '~/lib/utilities';
 
-import AccountsPassedDistributionChart from './AccountsPassedDistributionChart';
 import { nextLabScenario } from './calculatorReducer';
+import { DeferredDistributionChart } from './DeferredDistributionChart';
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
 import { CORRELATION_LABEL, LabScenarioDialog } from './LabScenarioDialog';
 import { PanelSkeleton, PanelSkeletonSize } from './PanelSkeleton';
@@ -466,7 +466,7 @@ function LabScenarioChartPanel({
                             message={result.lifetimeCapPoolingGap}
                         />
                     )}
-                    <AccountsPassedDistributionChart
+                    <DeferredDistributionChart
                         distribution={result.accountsPassDistribution}
                     />
                     <StatStrip

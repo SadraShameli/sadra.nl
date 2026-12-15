@@ -3,23 +3,20 @@
 import { ShieldAlert } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
+import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { MissingValue } from '~/components/MissingValue';
-import { ChartSkeleton } from '~/components/ui/chart';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { formatCurrency, formatPercent } from '~/lib/format';
-import {
-    type SimInputs,
-    type SimOutputs,
-    simulate,
-} from '~/lib/prop-calculator';
+import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
 import RuleStressBarChartView from './charts/RuleStressBarChartView';
 import { ComputationId } from './ComputationId';
-import { buildStressScenarios } from './ruleStressScenarios';
+import { runSimulation } from './runSimulation';
 import { formatSignedPercent } from './signedPercent';
 import { simInputsCacheKey } from './simInputsCacheKey';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
@@ -53,14 +50,13 @@ export default function RuleStressTestPanel({
         ComputationId.RuleStress,
         key,
         DEBOUNCE_MS,
-        () => {
+        (signal) => {
             const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            const scenarios = buildStressScenarios(baseInputs.plan);
-            return scenarios.map(({ isNoOp, label, plan }) => ({
-                isNoOp,
-                label,
-                out: simulate({ ...baseInputs, plan, trials }),
-            }));
+            return runSimulation(
+                signal,
+                'stress',
+                packInputs({ ...baseInputs, trials }),
+            );
         },
         [],
         simInputsSizingIssue(baseInputs),

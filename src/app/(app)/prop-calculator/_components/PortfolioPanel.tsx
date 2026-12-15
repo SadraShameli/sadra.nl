@@ -3,6 +3,7 @@
 import { LayoutGrid, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
 import { MissingValue } from '~/components/MissingValue';
 import {
     editRowAction,
@@ -33,7 +34,6 @@ import {
     RoiBasis,
     type SimInputs,
     type SimOutputs,
-    simulate,
     type TradingFirm,
     withPlanOptIns,
 } from '~/lib/prop-calculator';
@@ -47,6 +47,7 @@ import {
     hasCouponDiscount,
     PortfolioEntryDialog,
 } from './PortfolioEntryDialog';
+import { outputAt, runSimulation } from './runSimulation';
 import { partitionBySizing, type SizingRefusal } from './simulationFailure';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { type PortfolioEntry } from './types';
@@ -112,21 +113,28 @@ export default function PortfolioPanel({
         ComputationId.Planner,
         key,
         DEBOUNCE_MS,
-        () => {
+        (signal) => {
+            if (simulatable.length === 0) return EMPTY_SIMMED;
             const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            const results: SimmedEntry[] = [];
-            for (const { entry, plan } of simulatable) {
-                const out = simulate({
-                    ...baseInputs,
-                    copyAccounts: entry.count,
-                    discounts: toCouponDiscounts(entry),
-                    ...entryPositionSizing(baseInputs, entry),
-                    plan: withPlanOptIns(plan, planOptIns),
-                    trials,
-                });
-                results.push({ entry, out });
-            }
-            return results;
+            return runSimulation(
+                signal,
+                'batch',
+                simulatable.map(({ entry, plan }) =>
+                    packInputs({
+                        ...baseInputs,
+                        copyAccounts: entry.count,
+                        discounts: toCouponDiscounts(entry),
+                        ...entryPositionSizing(baseInputs, entry),
+                        plan: withPlanOptIns(plan, planOptIns),
+                        trials,
+                    }),
+                ),
+                (outputs) =>
+                    simulatable.map(({ entry }, index) => ({
+                        entry,
+                        out: outputAt(outputs, index),
+                    })),
+            );
         },
         EMPTY_SIMMED,
     );

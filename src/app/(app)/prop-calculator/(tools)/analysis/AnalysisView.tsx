@@ -6,6 +6,7 @@ import {
     useBaseResult,
     useCalculatorInputs,
 } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+import { DeferredPanel } from '~/app/(app)/prop-calculator/_components/DeferredPanel';
 import { InputsSummary } from '~/app/(app)/prop-calculator/_components/InputsSummary';
 import { panelDescriptions } from '~/app/(app)/prop-calculator/_components/kpiDescriptions';
 import { PanelSkeleton } from '~/app/(app)/prop-calculator/_components/PanelSkeleton';
@@ -88,7 +89,9 @@ export function AnalysisView() {
                         (result === null || isPending ? (
                             <PanelSkeleton />
                         ) : (
-                            <TailRiskPanel result={result} />
+                            <DeferredPanel>
+                                <TailRiskPanel result={result} />
+                            </DeferredPanel>
                         ))}
                 </ToolSection>
 
@@ -103,7 +106,9 @@ export function AnalysisView() {
                         (result === null || isPending ? (
                             <PanelSkeleton />
                         ) : (
-                            <DrawdownDurationPanel result={result} />
+                            <DeferredPanel>
+                                <DrawdownDurationPanel result={result} />
+                            </DeferredPanel>
                         ))}
                 </ToolSection>
 
@@ -118,10 +123,12 @@ export function AnalysisView() {
                         (result === null || isPending ? (
                             <PanelSkeleton />
                         ) : (
-                            <ResiliencePanel
-                                baseInputs={simInputs}
-                                result={result}
-                            />
+                            <DeferredPanel>
+                                <ResiliencePanel
+                                    baseInputs={simInputs}
+                                    result={result}
+                                />
+                            </DeferredPanel>
                         ))}
                 </ToolSection>
 
@@ -131,7 +138,9 @@ export function AnalysisView() {
                     isPanel
                     title="Rule stress test"
                 >
-                    <RuleStressTestPanel baseInputs={simInputs} />
+                    <DeferredPanel>
+                        <RuleStressTestPanel baseInputs={simInputs} />
+                    </DeferredPanel>
                 </ToolSection>
             </div>
         </>

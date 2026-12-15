@@ -9,6 +9,7 @@ import {
     useObjectiveChoice,
 } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
 import { CalculatorActionType } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { DeferredPanel } from '~/app/(app)/prop-calculator/_components/DeferredPanel';
 import { InputsSummary } from '~/app/(app)/prop-calculator/_components/InputsSummary';
 import {
     objectiveChoiceNotes,
@@ -100,19 +101,23 @@ export function CompareView() {
                     isPanel
                     title="Firm comparison"
                 >
-                    <FirmComparisonTable
-                        activeFirmId={state.firm.id}
-                        bankrollCents={bankrollCents}
-                        baseInputs={simInputs}
-                        firms={firms}
-                        isBankrollPending={isBankrollPending}
-                        objective={state.objective}
-                        planOptIns={planOptIns}
-                        screenHourFilters={screenHourFilters}
-                        targetAccountSize={state.plan.accountSize}
-                    />
+                    <DeferredPanel>
+                        <FirmComparisonTable
+                            activeFirmId={state.firm.id}
+                            bankrollCents={bankrollCents}
+                            baseInputs={simInputs}
+                            firms={firms}
+                            isBankrollPending={isBankrollPending}
+                            objective={state.objective}
+                            planOptIns={planOptIns}
+                            screenHourFilters={screenHourFilters}
+                            targetAccountSize={state.plan.accountSize}
+                        />
+                    </DeferredPanel>
                 </ToolSection>
-                <CopySplitSection />
+                <DeferredPanel>
+                    <CopySplitSection />
+                </DeferredPanel>
             </div>
         </>
     );

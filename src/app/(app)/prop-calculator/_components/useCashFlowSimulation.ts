@@ -1,5 +1,6 @@
 'use client';
 
+import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
 import {
     type CouponDiscounts,
     type DayPolicy,
@@ -12,10 +13,10 @@ import {
 import {
     DEFAULT_DAY_BUDGET,
     type PortfolioTimelineResult,
-    simulatePortfolioTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
 import { ComputationId } from './ComputationId';
+import { runSimulation } from './runSimulation';
 import { simInputsCacheKey } from './simInputsCacheKey';
 import { useDebouncedComputation } from './useDebouncedSimulation';
 
@@ -105,28 +106,32 @@ export function useCashFlowSimulation(
         ComputationId.CashFlow,
         key,
         DEBOUNCE_MS,
-        () =>
-            simulatePortfolioTimeline({
-                accounts,
-                commissionPerRoundTrip,
-                dayBudget,
-                dayStop,
-                discounts,
-                evalDayPolicy,
-                instrument,
-                maxEvalDays,
-                minRetainedCushion,
-                payoutRequestSize,
-                plan,
-                riskPerTrade,
-                rrRatio,
-                rungSizing,
-                seed,
-                stopPoints,
-                tradesPerDay: effectiveTradesPerDay,
-                trials,
-                winrate,
-            }),
+        (signal) =>
+            runSimulation(
+                signal,
+                'cashFlow',
+                packInputs({
+                    accounts,
+                    commissionPerRoundTrip,
+                    dayBudget,
+                    dayStop,
+                    discounts,
+                    evalDayPolicy,
+                    instrument,
+                    maxEvalDays,
+                    minRetainedCushion,
+                    payoutRequestSize,
+                    plan,
+                    riskPerTrade,
+                    rrRatio,
+                    rungSizing,
+                    seed,
+                    stopPoints,
+                    tradesPerDay: effectiveTradesPerDay,
+                    trials,
+                    winrate,
+                }),
+            ),
         null,
         simInputsSizingIssue({ instrument, riskPerTrade, stopPoints }),
     );

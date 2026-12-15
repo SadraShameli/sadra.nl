@@ -15,7 +15,14 @@ const LABEL_IMPORTERS = [
     'src/cli/commands/prop/shared.ts',
 ];
 const RISK_FIGURES_IMPORTERS = [
-    'src/app/(app)/prop-calculator/_components/OptimalRiskTable.tsx',
+    [
+        'src/app/(app)/prop-calculator/_components/OptimalRiskTable.tsx',
+        'BankrollRiskFigures',
+    ],
+    [
+        'src/app/(app)/prop-calculator/_workers/simulationJobs.ts',
+        'bankrollRiskFigures',
+    ],
 ];
 const ECONOMICS_SPECIFIER = '~/lib/prop-calculator/economics';
 const SHARED_PRICING_IMPORTERS = [
@@ -65,14 +72,13 @@ describe('the advisor policy barrel drops its compatibility re-exports (PT-63c)'
     );
 
     it.each(RISK_FIGURES_IMPORTERS)(
-        '%s takes the bankroll risk figures from the economics barrel',
-        (file) => {
+        '%s takes %s from the economics barrel',
+        (file, name) => {
             const fromPolicy = namesImportedFrom(file, POLICY_SPECIFIER);
             expect(fromPolicy).not.toContain('bankrollRiskFigures');
             expect(fromPolicy).not.toContain('BankrollRiskFigures');
             const fromEconomics = namesImportedFrom(file, ECONOMICS_SPECIFIER);
-            expect(fromEconomics).toContain('bankrollRiskFigures');
-            expect(fromEconomics).toContain('BankrollRiskFigures');
+            expect(fromEconomics).toContain(name);
         },
     );
 

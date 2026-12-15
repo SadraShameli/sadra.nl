@@ -183,7 +183,7 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             refusal,
         }: {
             computationKey: string;
-            compute: () => Cell[];
+            compute: (signal: AbortSignal) => Cell[] | Promise<Cell[]>;
             refusal?: null | string;
         }) {
             latest = useDebouncedComputation(
@@ -199,7 +199,7 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
 
         function render(
             computationKey: string,
-            compute: () => Cell[],
+            compute: (signal: AbortSignal) => Cell[] | Promise<Cell[]>,
             refusal?: null | string,
         ) {
             act(() => {
@@ -227,6 +227,21 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
 
         beforeEach(() => {
             latest = null;
+        });
+
+        it('cancels the old request and ignores a late worker response', async () => {
+            const previous = Promise.withResolvers<Cell[]>();
+            const compute = vi.fn((_signal: AbortSignal) => previous.promise);
+            render('a', compute);
+            expect(latest?.pending).toBe(true);
+            render('b', () => cells(0.6));
+            expect(compute.mock.calls[0]?.[0].aborted).toBe(true);
+            await act(async () => {
+                previous.resolve(cells(0.4));
+                await previous.promise;
+            });
+            expect(latest?.result).toEqual(cells(0.6));
+            expect(latest?.pending).toBe(false);
         });
 
         it('surfaces a thrown engine error as a readable message and stops pending', () => {
