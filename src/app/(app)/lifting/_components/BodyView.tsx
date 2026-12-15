@@ -35,8 +35,10 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
-import { useDisplayDateTime } from '~/components/useDisplayDateTime';
-import { formatDisplayDate } from '~/lib/format';
+import {
+    useDisplayDate,
+    useDisplayDateTime,
+} from '~/components/useDisplayDateTime';
 import { MeasurementUnitConversion } from '~/lib/lifting/format';
 import {
     type CreateMeasurementInput,
@@ -393,6 +395,7 @@ function BodyStatStrip({
     isLoading: boolean;
     stats: Stats;
 }) {
+    const formatDate = useDisplayDate();
     const deltaLabel =
         stats.weightDelta30d === null ? (
             <MissingValue reason="Needs a weight logged at least 30 days before the latest one." />
@@ -410,7 +413,7 @@ function BodyStatStrip({
                 },
                 {
                     caption: stats.weight
-                        ? formatDisplayDate(stats.weight.takenAt)
+                        ? formatDate(stats.weight.takenAt)
                         : undefined,
                     id: 'latest-weight',
                     label: 'Latest weight',
@@ -422,7 +425,7 @@ function BodyStatStrip({
                 },
                 {
                     caption: stats.bodyfat
-                        ? formatDisplayDate(stats.bodyfat.takenAt)
+                        ? formatDate(stats.bodyfat.takenAt)
                         : undefined,
                     id: 'latest-bodyfat',
                     label: 'Latest bodyfat',
@@ -561,6 +564,7 @@ function MeasurementTrendChart({
     unitLength: UnitLength;
     unitWeight: UnitWeight;
 }) {
+    const formatDate = useDisplayDate();
     const api = useTRPC();
     const [chartKind, setChartKind] = useState<MeasurementKind>(
         INITIAL_MEASUREMENT_KIND,
@@ -582,14 +586,14 @@ function MeasurementTrendChart({
                     MeasurementUnitConversion.canDisplay(r.unit, displayUnit),
                 )
                 .map((r) => ({
-                    date: formatDisplayDate(r.takenAt),
+                    date: formatDate(r.takenAt),
                     value: MeasurementUnitConversion.toDisplay(
                         r.valueNumeric,
                         r.unit,
                         displayUnit,
                     ),
                 })),
-        [displayUnit, trendData.data],
+        [displayUnit, formatDate, trendData.data],
     );
 
     return (

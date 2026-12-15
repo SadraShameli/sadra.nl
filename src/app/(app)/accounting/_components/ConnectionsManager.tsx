@@ -32,13 +32,15 @@ import {
 } from '~/components/ui/dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { Spinner } from '~/components/ui/spinner';
-import { useDisplayDateTime } from '~/components/useDisplayDateTime';
+import {
+    useDisplayDate,
+    useDisplayDateTime,
+} from '~/components/useDisplayDateTime';
 import {
     CredentialRegistry,
     CredentialRole,
     MetaFieldType,
 } from '~/lib/accounting/credentials/index';
-import { formatDisplayDate } from '~/lib/format';
 import {
     type CredentialUpdateInput,
     credentialUpdateSchema,
@@ -77,6 +79,7 @@ const ROLE_SECTION_DESCRIPTION: Record<CredentialRole, string> = {
 };
 
 export function ConnectionsManager() {
+    const formatDate = useDisplayDate();
     const formatDateTime = useDisplayDateTime();
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -209,7 +212,7 @@ export function ConnectionsManager() {
                         )}
                     </div>
                     <div className="text-xs text-ink-muted">
-                        Added {formatDisplayDate(cred.createdAt)}
+                        Added {formatDate(cred.createdAt)}
                         {cred.lastUsedAt &&
                             ` · last used ${formatDateTime(cred.lastUsedAt)}`}
                     </div>
