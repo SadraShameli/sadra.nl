@@ -15,7 +15,7 @@ export function NearViewport({
     const [ready, setReady] = useState(false);
     useEffect(() => {
         const element = container.current;
-        if (!element) return;
+        if (!element || ready) return;
         if (typeof IntersectionObserver === 'undefined') {
             setReady(true);
             return;
@@ -31,9 +31,35 @@ export function NearViewport({
             },
             { rootMargin: `${margin}px 0px` },
         );
+        const reveal = () => setReady(true);
+        const keyboard = (event: KeyboardEvent) => {
+            if (
+                event.key === 'Tab' ||
+                ((event.ctrlKey || event.metaKey) &&
+                    ['f', 'p'].includes(event.key.toLowerCase()))
+            )
+                reveal();
+        };
+        const revealTarget = () => {
+            const target = document.querySelector(':target');
+            if (
+                target &&
+                (element.contains(target) || target.contains(element))
+            )
+                reveal();
+        };
         observer.observe(element);
-        return () => observer.disconnect();
-    }, [margin]);
+        revealTarget();
+        window.addEventListener('beforeprint', reveal);
+        window.addEventListener('hashchange', revealTarget);
+        window.addEventListener('keydown', keyboard);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('beforeprint', reveal);
+            window.removeEventListener('hashchange', revealTarget);
+            window.removeEventListener('keydown', keyboard);
+        };
+    }, [margin, ready]);
     return (
         <div className="min-w-0" ref={container}>
             {ready ? (

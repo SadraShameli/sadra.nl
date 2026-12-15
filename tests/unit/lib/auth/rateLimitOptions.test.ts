@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
     authIpAddressOptions,
     authRateLimitOptions,
+    sessionBucketKey,
     sessionRateLimit,
 } from '~/lib/auth/rateLimitOptions';
 
@@ -98,4 +99,49 @@ it('resets the session budget during continuous browsing and rejects bursts', as
     } finally {
         vi.useRealTimers();
     }
+});
+
+it('retries session admission only when the pool could not establish a connection', async () => {
+    const consume = vi
+        .fn()
+        .mockRejectedValueOnce(
+            new Error('Failed query', {
+                cause: new Error(
+                    'Connection terminated due to connection timeout',
+                ),
+            }),
+        )
+        .mockResolvedValueOnce(true);
+    const auth = betterAuth({
+        baseURL: 'http://localhost:3000',
+        database: memoryAdapter({
+            account: [],
+            rateLimit: [],
+            session: [],
+            user: [],
+            verification: [],
+        }),
+        plugins: [sessionRateLimit(consume)],
+        rateLimit: authRateLimitOptions(true),
+        secret: 'rate-limit-test-secret-0123456789',
+    });
+    const response = await auth.handler(
+        new Request('http://localhost:3000/api/auth/get-session'),
+    );
+    expect(response.status).toBe(200);
+    expect(consume).toHaveBeenCalledTimes(2);
+});
+
+it('isolates signed sessions behind a proxy without exposing the token', async () => {
+    const first = await sessionBucketKey(null, async () => 'verified-a');
+    expect(first).not.toContain('verified-a');
+    expect(first).not.toBe(
+        await sessionBucketKey(null, async () => 'verified-b'),
+    );
+    expect(await sessionBucketKey(null, async () => false)).toBe(
+        'no-trusted-ip',
+    );
+    const read = vi.fn();
+    expect(await sessionBucketKey('192.0.2.1', read)).toBe('192.0.2.1');
+    expect(read).not.toHaveBeenCalled();
 });

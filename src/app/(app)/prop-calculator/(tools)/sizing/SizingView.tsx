@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { lazy } from 'react';
 
 import { useBankrollVariant } from '~/app/(app)/prop-calculator/_components/bankroll/useBankrollVariant';
 import { useCalculatorInputs } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
@@ -25,9 +26,8 @@ const SensitivityHeatmap = dynamic(
     { loading: () => <PanelSkeleton /> },
 );
 
-const TakeProfitWhatIf = dynamic(
+const TakeProfitWhatIf = lazy(
     () => import('~/app/(app)/prop-calculator/_components/TakeProfitWhatIf'),
-    { loading: () => <PanelSkeleton /> },
 );
 
 export function SizingView() {
@@ -75,7 +75,13 @@ export function SizingView() {
                     </DeferredPanel>
                 </ToolSection>
 
-                <DeferredPanel>
+                <DeferredPanel
+                    heading={{
+                        as: 'h2',
+                        id: 'take-profit-what-if-heading',
+                        title: 'Take-profit what-if',
+                    }}
+                >
                     <TakeProfitWhatIf />
                 </DeferredPanel>
             </div>

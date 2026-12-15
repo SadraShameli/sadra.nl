@@ -2,6 +2,7 @@
 
 import { Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 
+import { ChartSize } from '~/components/ChartSkeleton';
 import {
     CHART_REFERENCE_LABEL_PROPS,
     CHART_REFERENCE_LINE_PROPS,
@@ -10,7 +11,6 @@ import {
     CHART_Y_AXIS_PROPS,
     type ChartConfig,
     ChartContainer,
-    ChartSize,
 } from '~/components/ui/chart';
 import { formatCompactCurrency } from '~/lib/format';
 import { type SimOutputs } from '~/lib/prop-calculator';

@@ -68,10 +68,10 @@ const entry: PortfolioEntry = {
     stopPoints: null,
 };
 
-function flush() {
+async function flush() {
     for (let round = 0; round < 4; round++) {
-        act(() => {
-            vi.runOnlyPendingTimers();
+        await act(async () => {
+            await vi.runOnlyPendingTimersAsync();
         });
     }
 }
@@ -85,7 +85,7 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
     let root: Root;
     let onPortfolioChange: Mock<(entries: PortfolioEntry[]) => void>;
 
-    function render(portfolio: PortfolioEntry[]) {
+    async function render(portfolio: PortfolioEntry[]) {
         act(() => {
             root.render(
                 <PortfolioPanel
@@ -99,7 +99,7 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
                 />,
             );
         });
-        flush();
+        await flush();
     }
 
     beforeEach(() => {
@@ -122,8 +122,8 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
         vi.unstubAllGlobals();
     });
 
-    it('keeps form controls out of the rows and names each row by its firm', () => {
-        render([entry]);
+    it('keeps form controls out of the rows and names each row by its firm', async () => {
+        await render([entry]);
         const body = container.querySelector('tbody');
         expect(
             body?.querySelectorAll('input, select, [role="combobox"]'),
@@ -140,14 +140,14 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
         expect(rowActionLabels()).toEqual(['Edit', 'Remove']);
     });
 
-    it('keeps the field grids of its edit dialog one column below md', () => {
-        render([entry]);
+    it('keeps the field grids of its edit dialog one column below md', async () => {
+        await render([entry]);
         chooseRowAction(ROW_LABEL, 'Edit');
         expectDialogFieldGridsOneColumnBelowMd();
     });
 
-    it('removes a row only after the remove is confirmed', () => {
-        render([entry]);
+    it('removes a row only after the remove is confirmed', async () => {
+        await render([entry]);
         chooseRowAction(ROW_LABEL, 'Remove');
         expect(onPortfolioChange).not.toHaveBeenCalled();
         confirmRowAction('Remove');
@@ -155,7 +155,7 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
     });
 
     it('saves a new account count from the edit dialog and refuses one above the firm cap', async () => {
-        render([entry]);
+        await render([entry]);
         chooseRowAction(ROW_LABEL, 'Edit');
         expect(dialogField(ACCOUNTS_LABEL).value).toBe(String(entry.count));
         typeInto(
@@ -174,7 +174,7 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
     });
 
     it('needs a stop before an instrument overrides the global sizing', async () => {
-        render([entry]);
+        await render([entry]);
         chooseRowAction(ROW_LABEL, 'Edit');
         expect(dialogField(STOP_LABEL).disabled).toBe(true);
         await pickOption(dialogControl('Instrument'), InstrumentSymbol.MNQ);
@@ -191,7 +191,7 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
     it.each(['0', ''])(
         'reports an account count of "%s" on its own field and keeps the dialog open',
         async (text) => {
-            render([entry]);
+            await render([entry]);
             chooseRowAction(ROW_LABEL, 'Edit');
             typeInto(dialogField(ACCOUNTS_LABEL), text);
             await submitDialog('Save', settle);
@@ -211,7 +211,7 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
     ])(
         'reports a stop of "%s" on its own field and keeps the dialog open',
         async (text) => {
-            render([entry]);
+            await render([entry]);
             chooseRowAction(ROW_LABEL, 'Edit');
             await pickOption(dialogControl('Instrument'), InstrumentSymbol.MNQ);
             typeInto(dialogField(STOP_LABEL), text);
@@ -226,7 +226,7 @@ describe('the planner rows end in a row menu with an edit dialog', () => {
     );
 
     it('adds a firm through the same dialog, with nothing added until it is saved', async () => {
-        render([entry]);
+        await render([entry]);
         const add = [...container.querySelectorAll('button')].find(
             (button) => button.textContent === '+ Add firm',
         );
@@ -310,9 +310,9 @@ describe('a planner row waiting for its first run', () => {
         vi.unstubAllGlobals();
     });
 
-    it('shows a just-added row as loading, not as not simulated, before its debounced run starts', () => {
+    it('shows a just-added row as loading, not as not simulated, before its debounced run starts', async () => {
         render([entry]);
-        flush();
+        await flush();
         render([entry, added]);
         const addedCell = evalPassCells()[1];
         expect(
@@ -321,18 +321,18 @@ describe('a planner row waiting for its first run', () => {
         expect(
             addedCell?.querySelector(MISSING_REASON_BUTTON_SELECTOR),
         ).toBeNull();
-        flush();
+        await flush();
         expect(evalPassCells()[1]?.textContent.trim()).toMatch(/^\d+\.\d%$/);
     });
 
-    it('keeps a refused row not simulated, with its reason, before and after the run', () => {
+    it('keeps a refused row not simulated, with its reason, before and after the run', async () => {
         render([entry]);
-        flush();
+        await flush();
         render([entry, refused]);
         expect(
             evalPassCells()[1]?.querySelector(MISSING_REASON_BUTTON_SELECTOR),
         ).not.toBeNull();
-        flush();
+        await flush();
         expect(evalPassCells()[1]?.textContent.trim()).toBe(missingValueText());
         expect(
             evalPassCells()[1]?.querySelector('[data-slot="skeleton"]'),

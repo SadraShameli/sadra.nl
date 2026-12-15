@@ -37,10 +37,10 @@ const OPEN_GATE: BaseSimulationGate = {
 
 const SMALL_TRIALS = 20;
 
-function flushTimers() {
+async function flushTimers() {
     for (let round = 0; round < 3; round++) {
-        act(() => {
-            vi.runOnlyPendingTimers();
+        await act(async () => {
+            await vi.runOnlyPendingTimersAsync();
         });
     }
 }
@@ -91,8 +91,8 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             return null;
         }
 
-        function render(inputs: SimInputs) {
-            act(() => {
+        async function render(inputs: SimInputs) {
+            await act(async () => {
                 root.render(<Harness inputs={inputs} />);
             });
         }
@@ -101,37 +101,37 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             latest = null;
         });
 
-        it('skips the simulation for NQ at a 10 point stop and $150 of funded flat risk and returns the refusal text', () => {
+        it('skips the simulation for NQ at a 10 point stop and $150 of funded flat risk and returns the refusal text', async () => {
             const inputs = refusedInputs();
             const refusal = simInputsSizingIssue(inputs);
             expect(refusal).not.toBeNull();
-            render(inputs);
+            await render(inputs);
             expect(simulate).not.toHaveBeenCalled();
             expect(latest?.error).toBe(refusal);
             expect(latest?.result).toBeNull();
             expect(latest?.isPending).toBe(false);
         });
 
-        it('drops a result computed for earlier inputs once the inputs are refused', () => {
-            render(buildSimInputs(stateWith({})));
+        it('drops a result computed for earlier inputs once the inputs are refused', async () => {
+            await render(buildSimInputs(stateWith({})));
             expect(latest?.result).not.toBeNull();
-            render(refusedInputs());
-            flushTimers();
+            await render(refusedInputs());
+            await flushTimers();
             expect(latest?.result).toBeNull();
             expect(latest?.error).toBe(simInputsSizingIssue(refusedInputs()));
         });
 
-        it('turns any other engine error into a readable message instead of an uncaught effect error', () => {
+        it('turns any other engine error into a readable message instead of an uncaught effect error', async () => {
             vi.mocked(simulate).mockImplementationOnce(() => {
                 throw new Error('Invalid SimInputs: winrate must be below 1');
             });
-            render(buildSimInputs(stateWith({ winrate: 0.41 })));
+            await render(buildSimInputs(stateWith({ winrate: 0.41 })));
             expect(latest?.error).toBe('winrate must be below 1');
             expect(latest?.result).toBeNull();
             expect(latest?.isPending).toBe(false);
         });
 
-        it('gives the views a failure message for a non-sizing engine error, and none while pending or after a result', () => {
+        it('gives the views a failure message for a non-sizing engine error, and none while pending or after a result', async () => {
             const inputs = buildSimInputs(stateWith({ winrate: 0.42 }));
             expect(
                 baseSimulationFailure(inputs, {
@@ -142,13 +142,13 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             vi.mocked(simulate).mockImplementationOnce(() => {
                 throw new Error('groups must be 1');
             });
-            render(inputs);
+            await render(inputs);
             if (latest === null) throw new Error('no hook result');
             expect(baseSimulationFailure(inputs, latest)).toBe(
                 'The simulation could not run for these inputs, so there is no result to show. Change an input to run it again.',
             );
             const settled = buildSimInputs(stateWith({ winrate: 0.43 }));
-            render(settled);
+            await render(settled);
             expect(baseSimulationFailure(settled, latest)).toBeNull();
             const refused = refusedInputs();
             expect(
@@ -159,11 +159,11 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             ).toBe(simInputsSizingIssue(refused));
         });
 
-        it('leaves the default inputs (stop points off) unaffected', () => {
+        it('leaves the default inputs (stop points off) unaffected', async () => {
             const inputs = buildSimInputs(stateWith({}));
             expect(inputs.stopPoints).toBeUndefined();
             expect(simInputsSizingIssue(inputs)).toBeNull();
-            render(inputs);
+            await render(inputs);
             expect(simulate).toHaveBeenCalledTimes(1);
             expect(latest?.error).toBeNull();
             expect(latest?.result?.evalPassProbability).toBeGreaterThanOrEqual(
@@ -197,7 +197,7 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             return null;
         }
 
-        function render(
+        async function render(
             computationKey: string,
             compute: (signal: AbortSignal) => Cell[] | Promise<Cell[]>,
             refusal?: null | string,
@@ -211,7 +211,7 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
                     />,
                 );
             });
-            flushTimers();
+            await flushTimers();
         }
 
         function cells(...winrates: number[]): Cell[] {
@@ -232,9 +232,9 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
         it('cancels the old request and ignores a late worker response', async () => {
             const previous = Promise.withResolvers<Cell[]>();
             const compute = vi.fn((_signal: AbortSignal) => previous.promise);
-            render('a', compute);
+            await render('a', compute);
             expect(latest?.pending).toBe(true);
-            render('b', () => cells(0.6));
+            await render('b', () => cells(0.6));
             expect(compute.mock.calls[0]?.[0].aborted).toBe(true);
             await act(async () => {
                 previous.resolve(cells(0.4));
@@ -244,8 +244,8 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             expect(latest?.pending).toBe(false);
         });
 
-        it('surfaces a thrown engine error as a readable message and stops pending', () => {
-            render('a', () => {
+        it('surfaces a thrown engine error as a readable message and stops pending', async () => {
+            await render('a', () => {
                 throw new Error(
                     'Invalid SimInputs: riskPerTrade $150 is below one NQ contract',
                 );
@@ -257,39 +257,39 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             expect(latest?.result).toBe(INITIAL);
         });
 
-        it('never shows the result of earlier inputs after a later computation fails', () => {
-            render('a', () => cells(0.4, 0.5));
+        it('never shows the result of earlier inputs after a later computation fails', async () => {
+            await render('a', () => cells(0.4, 0.5));
             expect(latest?.result).toEqual(cells(0.4, 0.5));
-            render('b', () => {
+            await render('b', () => {
                 throw new Error('boom');
             });
             expect(latest?.result).toBe(INITIAL);
             expect(latest?.error).toBe('boom');
         });
 
-        it('does not compute while the inputs are refused and shows the refusal', () => {
+        it('does not compute while the inputs are refused and shows the refusal', async () => {
             const compute = vi.fn(() => cells(0.4));
-            render('a', compute, 'refused: raise the risk');
+            await render('a', compute, 'refused: raise the risk');
             expect(compute).not.toHaveBeenCalled();
             expect(latest?.error).toBe('refused: raise the risk');
             expect(latest?.pending).toBe(false);
             expect(latest?.result).toBe(INITIAL);
         });
 
-        it('computes again once the refusal clears', () => {
+        it('computes again once the refusal clears', async () => {
             const compute = vi.fn(() => cells(0.6));
-            render('a', compute, 'refused');
-            render('b', compute, null);
+            await render('a', compute, 'refused');
+            await render('b', compute, null);
             expect(compute).toHaveBeenCalledTimes(1);
             expect(latest?.error).toBeNull();
             expect(latest?.result).toEqual(cells(0.6));
         });
 
-        it('settles again when the inputs return from a refusal to the ones last computed', () => {
+        it('settles again when the inputs return from a refusal to the ones last computed', async () => {
             const compute = vi.fn(() => cells(0.5));
-            render('a', compute, null);
-            render('b', compute, 'refused');
-            render('a', compute, null);
+            await render('a', compute, null);
+            await render('b', compute, 'refused');
+            await render('a', compute, null);
             expect(latest?.pending).toBe(false);
             expect(latest?.error).toBeNull();
             expect(latest?.result).toEqual(cells(0.5));

@@ -67,13 +67,13 @@ describe('the Planner never shows a combined net above what the pooled per-user 
     let container: HTMLDivElement;
     let root: Root;
 
-    function render(node: ReactNode) {
+    async function render(node: ReactNode) {
         act(() => {
             root.render(node);
         });
         for (let round = 0; round < 4; round++) {
-            act(() => {
-                vi.runOnlyPendingTimers();
+            await act(async () => {
+                await vi.runOnlyPendingTimersAsync();
             });
         }
     }
@@ -100,14 +100,14 @@ describe('the Planner never shows a combined net above what the pooled per-user 
         vi.unstubAllGlobals();
     });
 
-    it('renders the pooled-cap combined net from simulate() for 3 pooled-scope copies, not the naive per-copy multiple', () => {
+    it('renders the pooled-cap combined net from simulate() for 3 pooled-scope copies, not the naive per-copy multiple', async () => {
         const expected = simulate({
             ...WINNING_TRADER_BASE,
             copyAccounts: 3,
             plan: mffPro,
         });
         expect(expected.expectedGrossPayout).toBeLessThanOrEqual(CAP);
-        render(
+        await render(
             <PortfolioPanel
                 baseInputs={WINNING_TRADER_BASE}
                 currentFirm={mffuFirm()}
@@ -123,7 +123,7 @@ describe('the Planner never shows a combined net above what the pooled per-user 
         );
     });
 
-    it('leaves a per-account-scope plan unaffected: it is not silently capped by the Planner too', () => {
+    it('leaves a per-account-scope plan unaffected: it is not silently capped by the Planner too', async () => {
         const perAccountPlan = mffPro.withOverrides({
             lifetimeDollarCapScope: LifetimeCapScope.PerAccount,
         });
@@ -134,7 +134,7 @@ describe('the Planner never shows a combined net above what the pooled per-user 
         });
         expect(expected.expectedGrossPayout).toBeGreaterThan(CAP);
         const firm = new SingletonPlanFirm(perAccountPlan);
-        render(
+        await render(
             <PortfolioPanel
                 baseInputs={WINNING_TRADER_BASE}
                 currentFirm={firm}

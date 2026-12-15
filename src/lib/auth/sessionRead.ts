@@ -1,6 +1,6 @@
 import type { DBAdapter } from 'better-auth';
 
-import { retryReadOnConnectionTimeout } from '~/server/db/retryRead';
+import { retryOnPoolConnectionTimeout } from '~/server/db/retryOnPoolConnectionTimeout';
 
 export function withSessionReadRetry(adapter: DBAdapter): DBAdapter {
     return {
@@ -8,7 +8,7 @@ export function withSessionReadRetry(adapter: DBAdapter): DBAdapter {
         findOne<T>(query: Parameters<DBAdapter['findOne']>[0]) {
             const read = () => adapter.findOne<T>(query);
             return query.model === 'session'
-                ? retryReadOnConnectionTimeout(read)
+                ? retryOnPoolConnectionTimeout(read)
                 : read();
         },
     };

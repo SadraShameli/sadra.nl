@@ -57,7 +57,7 @@ export function useBaseSimulation(
     );
 
     useEffect(() => {
-        if (!isEnabled) return;
+        if (!isEnabled || debouncedInputs !== simInputs) return;
         const controller = new AbortController();
         void runBaseSimulation(
             debouncedInputs,
@@ -66,7 +66,7 @@ export function useBaseSimulation(
             setComputed,
         );
         return () => controller.abort();
-    }, [cache, debouncedInputs, isEnabled]);
+    }, [cache, debouncedInputs, isEnabled, simInputs]);
 
     return {
         error: computed?.error ?? null,
@@ -93,8 +93,7 @@ async function runBaseSimulation(
         return;
     }
     try {
-        const job = runSimulation(signal, 'base', packInputs(inputs));
-        const result = job instanceof Promise ? await job : job;
+        const result = await runSimulation(signal, 'base', packInputs(inputs));
         if (signal.aborted) return;
         cache.set(ComputationId.BaseSimulation, key, result);
         finish({ error: null, inputs, result });

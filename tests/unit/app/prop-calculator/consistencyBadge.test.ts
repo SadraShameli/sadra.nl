@@ -152,6 +152,13 @@ describe('describeConsistencyBadge for every registry plan (PT-31a pin)', () => 
             "tradeify $50K · Lightning Funded": "Funded 20%",
             "tradeify $50K · Select Daily": "Eval 40%",
             "tradeify $50K · Select Flex": "Eval 40%",
+            "vest $50K · 6% DD, 3% DLL, 10% target, 95% split": null,
+            "vest $50K · 8% DD, 3% DLL, 10% target, 80% split": null,
+            "vest $50K · 8% DD, 3% DLL, 10% target, 95% split": null,
+            "vest $50K · 8% DD, 3% DLL, 15% target, 95% split": null,
+            "vest $50K · 8% DD, 3% DLL, 20% target, 95% split": null,
+            "vest $50K · 8% DD, 3% DLL, 5% target, 95% split": null,
+            "vest $50K · 8% DD, no DLL, 10% target, 95% split": null,
           }
         `);
     });

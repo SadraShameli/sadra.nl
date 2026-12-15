@@ -10,10 +10,10 @@ import type {
     ReturnScope,
 } from '~/lib/accounting/visualization';
 
+import { ChartSize } from '~/components/ChartSkeleton';
 import { ToolPanel } from '~/components/ToolPanel';
 import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { Button } from '~/components/ui/button';
-import { ChartSize } from '~/components/ui/chart';
 import {
     FILTER_FIELD_WIDTH,
     FILTER_LABEL_CLASS,

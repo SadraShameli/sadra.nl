@@ -45,6 +45,7 @@ import {
     assumptionText,
     type CumulativePayoutTriggerAssumption,
     DEFAULT_RULEBOOK,
+    HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
     RULE_SOURCE_LABEL,
     RuleSource,
     SizingObjective,
@@ -454,11 +455,28 @@ describe('nextSlotModelOf ranked rows', () => {
             ),
         );
         expect(warned.length).toBeGreaterThan(0);
+        const plans = new Map(
+            ALL_FIRMS.flatMap((firm) =>
+                firm.plans.map(
+                    (plan) => [serializePlanId(plan.id), plan] as const,
+                ),
+            ),
+        );
         for (const row of model.ranked) {
-            const isAtMinimum = row.labels.some((label) =>
-                label.startsWith(`Retained cushion ${formatCurrency(2000)} `),
+            const plan = plans.get(row.key);
+            if (!plan)
+                throw new Error('Ranked plan is missing from the registry');
+            const cushion = Math.max(1000, plan.defaultRetainedCushion());
+            expect(
+                row.labels.some((label) =>
+                    label.startsWith(
+                        `Retained cushion ${formatCurrency(cushion)} `,
+                    ),
+                ),
+            ).toBe(true);
+            expect(warned.includes(row)).toBe(
+                cushion < HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
             );
-            expect(warned.includes(row)).toBe(!isAtMinimum);
         }
     });
 

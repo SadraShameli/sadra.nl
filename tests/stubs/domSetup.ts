@@ -18,13 +18,16 @@ vi.mock(
         return {
             ...(await importOriginal<typeof SimulationTransport>()),
             runSimulation: (
-                _signal: AbortSignal,
+                signal: AbortSignal | undefined,
                 job: keyof typeof simulationJobs,
                 input: never,
                 transform?: (output: unknown) => unknown,
             ) => {
-                const value = simulationJobs[job](input);
-                return transform ? transform(value) : value;
+                const value = structuredClone(
+                    simulationJobs[job](structuredClone(input)),
+                );
+                const result = transform ? transform(value) : value;
+                return signal === undefined ? result : Promise.resolve(result);
             },
         };
     },

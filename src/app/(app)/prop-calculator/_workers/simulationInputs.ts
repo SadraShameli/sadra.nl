@@ -1,10 +1,29 @@
 import { planReferenceOf } from '~/app/(app)/prop-calculator/_components/bankroll/bankrollModel';
-import { findFirm, type Plan, withPlanOptIns } from '~/lib/prop-calculator';
+import {
+    type DayPolicy,
+    findFirm,
+    type Plan,
+    withPlanOptIns,
+} from '~/lib/prop-calculator';
 import { serializePlanRules } from '~/lib/prop-calculator/describe';
 
 import type { BankrollPlanReference } from './toolsWorkerMessages';
 
-export function packInputs<T extends { plan: Plan }>({ plan, ...inputs }: T) {
+export function packInputs<
+    T extends {
+        evalDayPolicy?: DayPolicy;
+        fundedDayPolicy?: DayPolicy;
+        plan: Plan;
+    },
+>({ plan, ...inputs }: T) {
+    if (
+        inputs.evalDayPolicy?.computeRisk ||
+        inputs.fundedDayPolicy?.computeRisk
+    ) {
+        throw new Error(
+            'A function-based risk policy cannot be sent to a simulation worker.',
+        );
+    }
     return {
         dollarCapScope: plan.lifetimeConclusion.dollarCapScope,
         inputs,
@@ -34,6 +53,12 @@ export function unpackInputs<T>({
 }) {
     const original = resolvePlanReference(reference);
     if (!original) throw new Error('The selected plan is unavailable.');
+    if (
+        dollarCapScope !== null &&
+        original.lifetimeConclusion.dollarCapScope === null
+    ) {
+        throw new Error('This plan does not have a lifetime dollar cap.');
+    }
     const plan =
         original.lifetimeConclusion.dollarCapScope === dollarCapScope
             ? original

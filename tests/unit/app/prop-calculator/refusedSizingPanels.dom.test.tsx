@@ -307,13 +307,13 @@ describe('refused sizing in the web panels (PT-11f)', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    function render(node: ReactNode) {
+    async function render(node: ReactNode) {
         act(() => {
             root.render(node);
         });
         for (let round = 0; round < 4; round++) {
-            act(() => {
-                vi.runOnlyPendingTimers();
+            await act(async () => {
+                await vi.runOnlyPendingTimersAsync();
             });
         }
     }
@@ -349,10 +349,10 @@ describe('refused sizing in the web panels (PT-11f)', () => {
     });
 
     describe('the risk and stop inputs', () => {
-        it('show the refusal text and the placed funded risk for NQ at a 10 point stop and $150', () => {
+        it('show the refusal text and the placed funded risk for NQ at a 10 point stop and $150', async () => {
             const state = refusedState();
             provide(state);
-            render(<CalculatorInputsForm />);
+            await render(<CalculatorInputsForm />);
             expect(hintText(container)).toContain(
                 requiredIssue(buildSimInputs(state)),
             );
@@ -368,7 +368,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(risk?.getAttribute('aria-invalid')).toBe('true');
         });
 
-        it('show the whole contracts placed when the risk is accepted', () => {
+        it('show the whole contracts placed when the risk is accepted', async () => {
             provide(
                 stateWith({
                     instrument: InstrumentSymbol.NQ,
@@ -376,13 +376,13 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     stopPoints: 10,
                 }),
             );
-            render(<CalculatorInputsForm />);
+            await render(<CalculatorInputsForm />);
             expect(hintText(container)).toBe(
                 'Funded risk placed in whole contracts: 2 NQ at a 10 point stop, $400 per trade.',
             );
         });
 
-        it('say when the funded contract limit caps the placed risk', () => {
+        it('say when the funded contract limit caps the placed risk', async () => {
             provide(
                 stateWith({
                     instrument: InstrumentSymbol.NQ,
@@ -390,15 +390,15 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     stopPoints: 10,
                 }),
             );
-            render(<CalculatorInputsForm />);
+            await render(<CalculatorInputsForm />);
             expect(hintText(container)).toContain(
                 'capped at the funded contract limit at the start tier',
             );
         });
 
-        it('show no hint for the default inputs (stop points off)', () => {
+        it('show no hint for the default inputs (stop points off)', async () => {
             provide(stateWith({}));
-            render(<CalculatorInputsForm />);
+            await render(<CalculatorInputsForm />);
             expect(container.querySelector('#position-sizing-hint')).toBeNull();
             const risk = container.querySelector(
                 'input[type="number"][step="10"]',
@@ -409,40 +409,40 @@ describe('refused sizing in the web panels (PT-11f)', () => {
     });
 
     describe('the base result pages', () => {
-        it('the simulator page shows the refusal in the results aside and the charts instead of a skeleton', () => {
+        it('the simulator page shows the refusal in the results aside and the charts instead of a skeleton', async () => {
             const state = refusedState();
             provide(state);
-            render(<SimulatorView />);
+            await render(<SimulatorView />);
             const issue = requiredIssue(buildSimInputs(state));
             expect(notices()).toEqual([issue, issue]);
             expect(container.querySelector('.animate-pulse')).toBeNull();
         });
 
-        it('the analysis page shows the refusal in every base result section', () => {
+        it('the analysis page shows the refusal in every base result section', async () => {
             const state = refusedState();
             provide(state);
-            render(<AnalysisView />);
+            await render(<AnalysisView />);
             const issue = requiredIssue(buildSimInputs(state));
             expect(notices()).toEqual([issue, issue, issue, issue]);
         });
 
-        it('the default inputs still show the skeleton while the result is pending', () => {
+        it('the default inputs still show the skeleton while the result is pending', async () => {
             provide(stateWith({}));
-            render(<SimulatorView />);
+            await render(<SimulatorView />);
             expect(notices()).toEqual([]);
             expect(container.querySelector('.animate-pulse')).not.toBeNull();
         });
 
-        it('the simulator page shows a failure message, not a skeleton, when a run for the current inputs gave no result', () => {
+        it('the simulator page shows a failure message, not a skeleton, when a run for the current inputs gave no result', async () => {
             provide(stateWith({}), FAILED_BASE);
-            render(<SimulatorView />);
+            await render(<SimulatorView />);
             expect(notices()).toEqual([BASE_FAILURE_TEXT, BASE_FAILURE_TEXT]);
             expect(container.querySelector('.animate-pulse')).toBeNull();
         });
 
-        it('the analysis page shows a failure message in every base result section when a run gave no result', () => {
+        it('the analysis page shows a failure message in every base result section when a run gave no result', async () => {
             provide(stateWith({}), FAILED_BASE);
-            render(<AnalysisView />);
+            await render(<AnalysisView />);
             expect(notices()).toEqual([
                 BASE_FAILURE_TEXT,
                 BASE_FAILURE_TEXT,
@@ -451,31 +451,31 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             ]);
         });
 
-        it('the simulator page shows the skeleton, not the last run error, while newer inputs are pending (PT-11g)', () => {
+        it('the simulator page shows the skeleton, not the last run error, while newer inputs are pending (PT-11g)', async () => {
             provide(stateWith({}), {
                 error: 'simulate: an error from the previous inputs',
                 isPending: true,
                 result: null,
             });
-            render(<SimulatorView />);
+            await render(<SimulatorView />);
             expect(notices()).toEqual([]);
             expect(container.querySelector('.animate-pulse')).not.toBeNull();
         });
 
-        it('the analysis page shows the engine error of the current run in every base result section (PT-11g)', () => {
+        it('the analysis page shows the engine error of the current run in every base result section (PT-11g)', async () => {
             const message = 'simulate: trials must be a positive safe integer';
             provide(stateWith({}), {
                 error: message,
                 isPending: false,
                 result: null,
             });
-            render(<AnalysisView />);
+            await render(<AnalysisView />);
             expect(notices()).toEqual([message, message, message, message]);
         });
 
-        it('the analysis page still shows the skeleton while the default inputs are pending', () => {
+        it('the analysis page still shows the skeleton while the default inputs are pending', async () => {
             provide(stateWith({}));
-            render(<AnalysisView />);
+            await render(<AnalysisView />);
             expect(notices()).toEqual([]);
             expect(container.querySelector('.animate-pulse')).not.toBeNull();
         });
@@ -522,21 +522,21 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 'RuleStressTestPanel',
                 () => <RuleStressTestPanel baseInputs={refused} />,
             ],
-        ])('%s runs no simulation and shows the refusal', (_, panel) => {
+        ])('%s runs no simulation and shows the refusal', async (_, panel) => {
             provide(refusedState());
-            render(panel());
+            await render(panel());
             expect(simulate).not.toHaveBeenCalled();
             expect(notices()).toEqual([requiredIssue(refused)]);
         });
 
-        it('OptimalRiskTable leaves out the risk levels below one contract and simulates the rest', () => {
+        it('OptimalRiskTable leaves out the risk levels below one contract and simulates the rest', async () => {
             const state = stateWith({
                 instrument: InstrumentSymbol.NQ,
                 riskDollars: 450,
                 stopPoints: 10,
             });
             provide(state);
-            render(
+            await render(
                 <OptimalRiskTable
                     baseInputs={buildSimInputs(state)}
                     currentRiskPercent={1}
@@ -553,7 +553,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             ]);
         });
 
-        it('PortfolioPanel skips a refused planner row, says why, and simulates the others', () => {
+        it('PortfolioPanel skips a refused planner row, says why, and simulates the others', async () => {
             const state = stateWith({ riskDollars: 150 });
             provide(state);
             const [apex] = state.portfolio;
@@ -564,7 +564,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 instrument: InstrumentSymbol.NQ,
                 stopPoints: 10,
             };
-            render(
+            await render(
                 <PortfolioPanel
                     baseInputs={buildSimInputs(state)}
                     currentFirm={state.firm}
@@ -586,7 +586,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             ]);
         });
 
-        it('PortfolioPanel counts only the simulated rows in its account totals', () => {
+        it('PortfolioPanel counts only the simulated rows in its account totals', async () => {
             const state = stateWith({ riskDollars: 150 });
             provide(state);
             const [apex] = state.portfolio;
@@ -602,7 +602,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     stopPoints: 10,
                 },
             ];
-            render(
+            await render(
                 <PortfolioPanel
                     baseInputs={buildSimInputs(state)}
                     currentFirm={state.firm}
@@ -620,7 +620,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(container.querySelector('tfoot')).toBeNull();
         });
 
-        it('StrategyLabPanel skips a refused scenario, says why, and simulates the others', () => {
+        it('StrategyLabPanel skips a refused scenario, says why, and simulates the others', async () => {
             const state = stateWith({});
             provide(state);
             const accepted: LabScenario = {
@@ -645,7 +645,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 riskPerTrade: 150,
                 stopPoints: 10,
             };
-            render(
+            await render(
                 <StrategyLabPanel
                     activationDiscountPercent={0}
                     commissionPerRoundTrip={0}
@@ -677,7 +677,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(notices()).toEqual([`Not simulated, Refused NQ: ${issue}`]);
         });
 
-        it('CashFlowPanel shows a thrown engine error as a readable message', () => {
+        it('CashFlowPanel shows a thrown engine error as a readable message', async () => {
             const state = stateWith({});
             provide(state);
             vi.mocked(simulatePortfolioTimeline).mockImplementationOnce(() => {
@@ -685,7 +685,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                     'runAccountTimeline: dayBudget must be positive',
                 );
             });
-            render(
+            await render(
                 <CashFlowPanel
                     baseInputs={buildSimInputs(state)}
                     firmDisplayName={state.firm.displayName}
@@ -697,11 +697,11 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             ]);
         });
 
-        it('CashFlowPanel runs no timeline and shows the refusal for NQ at a 10 point stop and $150 (PT-11g)', () => {
+        it('CashFlowPanel runs no timeline and shows the refusal for NQ at a 10 point stop and $150 (PT-11g)', async () => {
             const state = refusedState();
             provide(state);
             const inputs = buildSimInputs(state);
-            render(
+            await render(
                 <CashFlowPanel
                     baseInputs={inputs}
                     firmDisplayName={state.firm.displayName}
@@ -715,7 +715,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(container.textContent).not.toContain('P(ever break-even)');
         });
 
-        it('CashFlowPanel places one NQ contract at a 10 point stop and $200 (PT-11g)', () => {
+        it('CashFlowPanel places one NQ contract at a 10 point stop and $200 (PT-11g)', async () => {
             const state = stateWith({
                 instrument: InstrumentSymbol.NQ,
                 riskDollars: 200,
@@ -723,7 +723,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             });
             provide(state);
             limitTimelineTrials();
-            render(
+            await render(
                 <CashFlowPanel
                     baseInputs={buildSimInputs(state)}
                     firmDisplayName={state.firm.displayName}
@@ -741,11 +741,11 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(notices()).toEqual([]);
         });
 
-        it('CashFlowPanel keeps the default inputs (stop points off) free of position sizing (PT-11g)', () => {
+        it('CashFlowPanel keeps the default inputs (stop points off) free of position sizing (PT-11g)', async () => {
             const state = stateWith({});
             provide(state);
             limitTimelineTrials();
-            render(
+            await render(
                 <CashFlowPanel
                     baseInputs={buildSimInputs(state)}
                     firmDisplayName={state.firm.displayName}
@@ -759,11 +759,11 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             expect(notices()).toEqual([]);
         });
 
-        it('CashFlowPanel shows P(ends net negative) next to P10 final net (PT-62b, F-V14)', () => {
+        it('CashFlowPanel shows P(ends net negative) next to P10 final net (PT-62b, F-V14)', async () => {
             const state = stateWith({});
             provide(state);
             limitTimelineTrials();
-            render(
+            await render(
                 <CashFlowPanel
                     baseInputs={buildSimInputs(state)}
                     firmDisplayName={state.firm.displayName}
@@ -776,11 +776,11 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             ).toMatch(/^\d+\.\d%$/);
         });
 
-        it('does not apply an undisclosed 0.5 red/green threshold to P(ends net negative), matching the neutral treatment of the same figure on ProjectionCard (PT-62b review HIGH fix)', () => {
+        it('does not apply an undisclosed 0.5 red/green threshold to P(ends net negative), matching the neutral treatment of the same figure on ProjectionCard (PT-62b review HIGH fix)', async () => {
             const state = stateWith({});
             provide(state);
             limitTimelineTrials();
-            render(
+            await render(
                 <CashFlowPanel
                     baseInputs={buildSimInputs(state)}
                     firmDisplayName={state.firm.displayName}
@@ -797,7 +797,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 const state = stateWith({});
                 provide(state);
                 limitTimelineTrials();
-                render(
+                await render(
                     <CashFlowPanel
                         baseInputs={buildSimInputs(state)}
                         firmDisplayName={state.firm.displayName}
@@ -852,7 +852,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             });
 
             it('states the one payout per paying account assumption and the funded value / attempt cost label under the result (PT-93, F-V11)', async () => {
-                render(cashFlowPanelWithoutTimeline());
+                await render(cashFlowPanelWithoutTimeline());
                 expect(container.textContent).not.toContain(
                     ECONOMICS_DISCLOSURE_TEXT[
                         EconomicsDisclosure.OnePayoutPerPayingAccount
@@ -870,7 +870,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             });
 
             it('shows neither the assumption nor the ratio label while the form is invalid (PT-93, F-V11)', async () => {
-                render(cashFlowPanelWithoutTimeline());
+                await render(cashFlowPanelWithoutTimeline());
                 await fillWhatIf(container, '160');
                 expect(container.textContent).toContain(
                     'enter a valid pass rate',
@@ -886,7 +886,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             });
 
             it('validates the what-if fields through the react-hook-form Zod resolver (PT-93 review)', async () => {
-                render(cashFlowPanelWithoutTimeline());
+                await render(cashFlowPanelWithoutTimeline());
                 const runsBefore = resolverRuns.count;
                 await fillWhatIf(container, '160');
                 expect(resolverRuns.count).toBeGreaterThan(runsBefore);
@@ -909,7 +909,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             });
 
             it('does not re-render the cash flow timeline panel while the what-if fields are typed into (PT-93 review)', async () => {
-                render(cashFlowPanelWithoutTimeline());
+                await render(cashFlowPanelWithoutTimeline());
                 const rendersBefore = vi.mocked(useCashFlowSimulation).mock
                     .calls.length;
                 await fillWhatIf(container, '60');
@@ -927,7 +927,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 const state = stateWith({});
                 provide(state);
                 limitTimelineTrials();
-                render(
+                await render(
                     <CashFlowPanel
                         baseInputs={buildSimInputs(state)}
                         firmDisplayName={state.firm.displayName}
@@ -969,7 +969,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
                 const state = stateWith({});
                 provide(state);
                 limitTimelineTrials();
-                render(
+                await render(
                     <CashFlowPanel
                         baseInputs={buildSimInputs(state)}
                         firmDisplayName={state.firm.displayName}

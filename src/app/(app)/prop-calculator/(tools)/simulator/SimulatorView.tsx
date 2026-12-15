@@ -207,10 +207,22 @@ export function SimulatorView() {
                             {valueBasisText(state, rulebook, rulebookSource)}
                         </InfoPopover>
                     </div>
-                    <DeferredPanel>
+                    <DeferredPanel
+                        heading={{
+                            as: 'h3',
+                            id: 'value-chain-heading',
+                            title: 'Value chain',
+                        }}
+                    >
                         <ValueChainCard cards={valueCards} />
                     </DeferredPanel>
-                    <DeferredPanel>
+                    <DeferredPanel
+                        heading={{
+                            as: 'h3',
+                            id: 'funded-value-heading',
+                            title: 'Funded value',
+                        }}
+                    >
                         <FundedValueCard
                             cards={valueCards}
                             rulebookSampleThreshold={

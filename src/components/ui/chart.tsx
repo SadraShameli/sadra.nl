@@ -25,8 +25,6 @@ type ChartContextProperties = {
 
 const ChartContext = React.createContext<ChartContextProperties | null>(null);
 
-export { ChartSize } from '~/components/ChartSkeleton';
-
 function useChart() {
     const context = React.useContext(ChartContext);
 

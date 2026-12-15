@@ -365,18 +365,16 @@ export default function StrategyLabPanel({
                     )}
                 </Dialog>
             </ToolPanel>
-            <DeferredPanel>
-                <div className="app-prop-calculator__strategy-lab-charts grid gap-4 lg:grid-cols-2">
-                    {scenarios.map((scenario) => (
-                        <LabScenarioChartPanel
-                            isComputing={isAwaitingResult(scenario.id)}
-                            key={scenario.id}
-                            result={results.get(scenario.id)}
-                            scenario={scenario}
-                        />
-                    ))}
-                </div>
-            </DeferredPanel>
+            <div className="app-prop-calculator__strategy-lab-charts grid gap-4 lg:grid-cols-2">
+                {scenarios.map((scenario) => (
+                    <LabScenarioChartPanel
+                        isComputing={isAwaitingResult(scenario.id)}
+                        key={scenario.id}
+                        result={results.get(scenario.id)}
+                        scenario={scenario}
+                    />
+                ))}
+            </div>
         </>
     );
 }
@@ -463,7 +461,7 @@ function LabScenarioChartPanel({
                     />
                 )
             ) : (
-                <>
+                <DeferredPanel>
                     {result.lifetimeCapPoolingGap !== null && (
                         <SimulationFailureNotice
                             message={result.lifetimeCapPoolingGap}
@@ -487,7 +485,7 @@ function LabScenarioChartPanel({
                         ]}
                         size={StatStripSize.Compact}
                     />
-                </>
+                </DeferredPanel>
             )}
         </ToolPanel>
     );
@@ -822,16 +820,14 @@ function StrategyLabTable({
         [hasGroups, hasStopPoints, isHazardPriced, onEdit, onRemove],
     );
 
-    if (pending && rows.every((row) => !row.result)) {
-        return <PanelSkeleton />;
-    }
-
     return (
         <DataTable<StrategyLabRow>
             columns={columns}
             data={rows}
+            isLoading={pending && rows.every((row) => !row.result)}
             pageSize={null}
             rowId={(r) => r.scenario.id}
+            skeletonRows={rows.length}
             tableClassName={cn(
                 'app-prop-calculator__strategy-lab-table',
                 'text-xs tabular-nums',

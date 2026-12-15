@@ -254,7 +254,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         expect(container.textContent).toContain('Enter at most 10 budgets.');
     });
 
-    it('draws the chart and a table with a row per budget, a reason for a budget it could not price', () => {
+    it('draws the chart and a table with a row per budget, a reason for a budget it could not price', async () => {
         act(() => {
             root.render(<SpendPayoutCurveCard />);
         });
@@ -268,6 +268,10 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
                     runId: 1,
                 },
             });
+        });
+
+        await act(async () => {
+            await import('~/app/(app)/prop-calculator/_components/bankroll/CurveChart');
         });
 
         expect(

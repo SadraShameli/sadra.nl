@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { lazy } from 'react';
 
 import {
     useAvailableBankroll,
@@ -33,9 +34,8 @@ const PlanComparisonTable = dynamic(
     { loading: () => <PanelSkeleton /> },
 );
 
-const CopySplitSection = dynamic(
+const CopySplitSection = lazy(
     () => import('~/app/(app)/prop-calculator/_components/CopySplitSection'),
-    { loading: () => <PanelSkeleton /> },
 );
 
 const FirmComparisonTable = dynamic(
@@ -115,7 +115,13 @@ export function CompareView() {
                         />
                     </DeferredPanel>
                 </ToolSection>
-                <DeferredPanel>
+                <DeferredPanel
+                    heading={{
+                        as: 'h2',
+                        id: 'copy-split-heading',
+                        title: 'Split vs concentrate',
+                    }}
+                >
                     <CopySplitSection />
                 </DeferredPanel>
             </div>

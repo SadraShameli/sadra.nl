@@ -5,6 +5,7 @@ import {
     LiveToolStatus,
 } from '~/app/(app)/prop-calculator/_components/live/liveToolModel';
 import { buildStressScenarios } from '~/app/(app)/prop-calculator/_components/ruleStressScenarios';
+import { errorMessage } from '~/lib/errorMessage';
 import {
     type Dollars,
     type SimInputs,
@@ -104,8 +105,48 @@ export const simulationJobs = {
 
 export type JobInput<K extends JobName> = Parameters<Jobs[K]>[0];
 export type JobName = keyof Jobs;
+export type JobReply<T> =
+    | { id: number; message: string; ok: false }
+    | { id: number; ok: true; value: T };
 export type JobRequest = {
-    [K in JobName]: { input: JobInput<K>; job: K };
+    [K in JobName]: { id: number; input: JobInput<K>; job: K };
 }[JobName];
 export type JobResult<K extends JobName> = ReturnType<Jobs[K]>;
+
 type Jobs = typeof simulationJobs;
+
+export function answerSimulation(
+    data: JobRequest,
+): JobReply<JobResult<JobName>> {
+    try {
+        return { id: data.id, ok: true, value: computeSimulation(data) };
+    } catch (error) {
+        return { id: data.id, message: errorMessage(error), ok: false };
+    }
+}
+
+function computeSimulation(data: JobRequest) {
+    switch (data.job) {
+        case 'base': {
+            return simulationJobs.base(data.input);
+        }
+        case 'batch': {
+            return simulationJobs.batch(data.input);
+        }
+        case 'cashFlow': {
+            return simulationJobs.cashFlow(data.input);
+        }
+        case 'live': {
+            return simulationJobs.live(data.input);
+        }
+        case 'optimal': {
+            return simulationJobs.optimal(data.input);
+        }
+        case 'sensitivity': {
+            return simulationJobs.sensitivity(data.input);
+        }
+        case 'stress': {
+            return simulationJobs.stress(data.input);
+        }
+    }
+}

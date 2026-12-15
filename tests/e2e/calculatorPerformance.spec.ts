@@ -7,12 +7,36 @@ test('sizing renders the complete worker grid and take-profit rows within the ph
     page,
 }) => {
     await page.setViewportSize({ height: 844, width: 390 });
-    const workers = new Set<string>();
-    page.on('worker', (worker) => workers.add(worker.url()));
+    let workers = 0;
+    page.on('worker', () => {
+        workers++;
+    });
     await page.goto(routes.propCalculator.sizing);
     await expect(
         page.locator(`#${ToolSectionId.OptimalRisk} tbody tr`).first(),
     ).toBeVisible();
+    const takeProfit = page.getByRole('heading', {
+        name: 'Take-profit what-if',
+    });
+    await expect(takeProfit).toHaveCount(1);
+    const monitor = await page.evaluateHandle(() => {
+        const durations: number[] = [];
+        const observer = new PerformanceObserver((list) => {
+            for (const entry of list.getEntries())
+                durations.push(entry.duration);
+        });
+        observer.observe({ type: 'longtask' });
+        const startedAt = performance.now();
+        return () => {
+            for (const entry of observer.takeRecords())
+                durations.push(entry.duration);
+            observer.disconnect();
+            return {
+                elapsed: performance.now() - startedAt,
+                longest: Math.max(0, ...durations),
+            };
+        };
+    });
     await page
         .locator(`#${ToolSectionId.Sensitivity}`)
         .scrollIntoViewIfNeeded();
@@ -24,6 +48,10 @@ test('sizing renders the complete worker grid and take-profit rows within the ph
             timeout: 15_000,
         });
     }
+    const timing = await monitor.evaluate((finish) => finish());
+    await monitor.dispose();
+    expect(timing.longest).toBeLessThan(500);
+    expect(timing.elapsed).toBeLessThan(15_000);
     await page.evaluate(() =>
         window.scrollTo(0, document.documentElement.scrollHeight),
     );
@@ -31,7 +59,8 @@ test('sizing renders the complete worker grid and take-profit rows within the ph
         'section[aria-labelledby="take-profit-what-if-heading"]',
     );
     await expect(section.locator('tbody tr').first()).toBeVisible();
-    expect(workers.size).toBeGreaterThan(0);
+    await expect(takeProfit).toHaveCount(1);
+    expect(workers).toBe(2);
     for (const width of [320, 360, 390, 430]) {
         await page.setViewportSize({ height: 844, width });
         await expect

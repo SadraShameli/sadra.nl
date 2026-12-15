@@ -1,6 +1,6 @@
 'use client';
 
-import { ChartSize } from '~/components/ui/chart';
+import { ChartSize } from '~/components/ChartSkeleton';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
 import HistogramChartView from './HistogramChartView';

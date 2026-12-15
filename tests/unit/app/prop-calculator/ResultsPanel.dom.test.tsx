@@ -452,6 +452,7 @@ describe('ResultsPanel places the payouts-per-funded-account distribution (F-V8,
             root.unmount();
         });
         container.remove();
+        vi.unstubAllGlobals();
     });
 
     it('shows the distribution chart when the run has funded trials', async () => {

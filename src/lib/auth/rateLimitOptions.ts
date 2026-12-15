@@ -1,11 +1,25 @@
 import type { BetterAuthOptions, BetterAuthPlugin } from 'better-auth';
 
 import { APIError, createAuthMiddleware, getIP } from 'better-auth/api';
+import { createHash } from 'node:crypto';
 
 import type { isWithinRateLimit } from '~/lib/observability/rate-limit';
 
+import { retryOnPoolConnectionTimeout } from '~/server/db/retryOnPoolConnectionTimeout';
+
 const SESSION_PATH = '/get-session';
 const SESSION_WINDOW_SECONDS = 60;
+
+export async function sessionBucketKey(
+    ip: null | string,
+    readSignedToken: () => Promise<false | null | string | undefined>,
+): Promise<string> {
+    if (ip) return ip;
+    const token = await readSignedToken();
+    return token
+        ? createHash('sha256').update(token).digest('hex')
+        : 'no-trusted-ip';
+}
 
 export function sessionRateLimit(consume: typeof isWithinRateLimit) {
     return {
@@ -18,16 +32,24 @@ export function sessionRateLimit(consume: typeof isWithinRateLimit) {
                             !context.context.rateLimit.enabled
                         )
                             return;
-                        const key =
-                            getIP(context.request, context.context.options) ??
-                            'no-trusted-ip';
+                        const key = await sessionBucketKey(
+                            getIP(context.request, context.context.options),
+                            () =>
+                                context.getSignedCookie(
+                                    context.context.authCookies.sessionToken
+                                        .name,
+                                    context.context.secret,
+                                ),
+                        );
                         if (
-                            !(await consume({
-                                bucket: 'auth-session',
-                                key,
-                                max: 120,
-                                windowMs: SESSION_WINDOW_SECONDS * 1000,
-                            }))
+                            !(await retryOnPoolConnectionTimeout(() =>
+                                consume({
+                                    bucket: 'auth-session',
+                                    key,
+                                    max: 120,
+                                    windowMs: SESSION_WINDOW_SECONDS * 1000,
+                                }),
+                            ))
                         ) {
                             throw new APIError(
                                 'TOO_MANY_REQUESTS',
