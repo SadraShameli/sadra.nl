@@ -46,6 +46,7 @@ import { cn } from '~/lib/utilities';
 
 import { nextLabScenario } from './calculatorReducer';
 import { DeferredDistributionChart } from './DeferredDistributionChart';
+import { DeferredPanel } from './DeferredPanel';
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
 import { CORRELATION_LABEL, LabScenarioDialog } from './LabScenarioDialog';
 import { PanelSkeleton, PanelSkeletonSize } from './PanelSkeleton';
@@ -364,16 +365,18 @@ export default function StrategyLabPanel({
                     )}
                 </Dialog>
             </ToolPanel>
-            <div className="app-prop-calculator__strategy-lab-charts grid gap-4 lg:grid-cols-2">
-                {scenarios.map((scenario) => (
-                    <LabScenarioChartPanel
-                        isComputing={isAwaitingResult(scenario.id)}
-                        key={scenario.id}
-                        result={results.get(scenario.id)}
-                        scenario={scenario}
-                    />
-                ))}
-            </div>
+            <DeferredPanel>
+                <div className="app-prop-calculator__strategy-lab-charts grid gap-4 lg:grid-cols-2">
+                    {scenarios.map((scenario) => (
+                        <LabScenarioChartPanel
+                            isComputing={isAwaitingResult(scenario.id)}
+                            key={scenario.id}
+                            result={results.get(scenario.id)}
+                            scenario={scenario}
+                        />
+                    ))}
+                </div>
+            </DeferredPanel>
         </>
     );
 }
@@ -819,11 +822,14 @@ function StrategyLabTable({
         [hasGroups, hasStopPoints, isHazardPriced, onEdit, onRemove],
     );
 
+    if (pending && rows.every((row) => !row.result)) {
+        return <PanelSkeleton />;
+    }
+
     return (
         <DataTable<StrategyLabRow>
             columns={columns}
             data={rows}
-            isLoading={pending && rows.every((r) => !r.result)}
             pageSize={null}
             rowId={(r) => r.scenario.id}
             tableClassName={cn(
