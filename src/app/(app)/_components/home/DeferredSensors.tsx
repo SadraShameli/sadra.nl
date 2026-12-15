@@ -1,16 +1,9 @@
 'use client';
 
-import {
-    type ComponentProps,
-    lazy,
-    type ReactNode,
-    Suspense,
-    useEffect,
-    useRef,
-    useState,
-} from 'react';
+import { type ComponentProps, lazy } from 'react';
 
 import ReadingSkeleton from '~/app/(app)/_components/Reading/ReadingSkeleton';
+import { NearViewport } from '~/components/NearViewport';
 import { Skeleton } from '~/components/ui/skeleton';
 
 const Readings = lazy(() => import('~/app/(app)/_components/Reading/Reading'));
@@ -37,42 +30,5 @@ export function DeferredRecordings(
         >
             <Recordings {...properties} />
         </NearViewport>
-    );
-}
-
-function NearViewport({
-    children,
-    fallback,
-}: {
-    readonly children: ReactNode;
-    readonly fallback: ReactNode;
-}) {
-    const container = useRef<HTMLDivElement>(null);
-    const [ready, setReady] = useState(false);
-    useEffect(() => {
-        const element = container.current;
-        if (!element) return;
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (!entry?.isIntersecting) {
-                    return;
-                }
-
-                observer.disconnect();
-                setReady(true);
-            },
-            { rootMargin: '800px 0px' },
-        );
-        observer.observe(element);
-        return () => observer.disconnect();
-    }, []);
-    return (
-        <div ref={container}>
-            {ready ? (
-                <Suspense fallback={fallback}>{children}</Suspense>
-            ) : (
-                fallback
-            )}
-        </div>
     );
 }

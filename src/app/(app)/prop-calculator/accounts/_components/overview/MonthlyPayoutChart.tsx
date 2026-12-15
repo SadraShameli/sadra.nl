@@ -3,6 +3,7 @@
 import { ChartColumn } from 'lucide-react';
 import { Bar, BarChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 
+import { ChartSize } from '~/components/ChartSkeleton';
 import {
     CHART_BAR_PROPS,
     CHART_REFERENCE_LINE_PROPS,
@@ -10,7 +11,6 @@ import {
     CHART_Y_AXIS_PROPS,
     type ChartConfig,
     ChartContainer,
-    ChartSize,
 } from '~/components/ui/chart';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { formatCompactCurrency, formatDisplayMonth } from '~/lib/format';

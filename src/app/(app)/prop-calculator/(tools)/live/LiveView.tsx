@@ -12,17 +12,19 @@ import {
     liveToolModelCacheKey,
     LiveToolStatus,
 } from '~/app/(app)/prop-calculator/_components/live/liveToolModel';
+import { runSimulation } from '~/app/(app)/prop-calculator/_components/runSimulation';
 import { SimulationFailureNotice } from '~/app/(app)/prop-calculator/_components/SimulationFailureNotice';
 import { ToolId } from '~/app/(app)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/(app)/prop-calculator/_components/ToolPageHeading';
 import { useDebouncedComputation } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
 import { useToolRulebook } from '~/app/(app)/prop-calculator/_components/useToolRulebook';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
+import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { formatCurrency, formatDays, formatPercent } from '~/lib/format';
-import { type LiveOutputs, simulateLiveAccount } from '~/lib/prop-calculator';
+import { type LiveOutputs } from '~/lib/prop-calculator';
 
 const LIVE_DEBOUNCE_MS = 550;
 const RESULT_HEADING_ID = 'live-result-heading';
@@ -55,9 +57,12 @@ export function LiveView() {
         ComputationId.Live,
         key,
         LIVE_DEBOUNCE_MS,
-        () =>
+        (signal) =>
             model.status === LiveToolStatus.Modeled
-                ? simulateLiveAccount(model.simInputs)
+                ? runSimulation(signal, 'live', {
+                      input: packInputs(modelInputs),
+                      payout: rulebook.payout,
+                  })
                 : null,
         null,
         refusal,

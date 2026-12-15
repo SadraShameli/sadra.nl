@@ -16,6 +16,7 @@ import {
 import type { TitleTag } from '~/components/ui/title-tag';
 import type { AccountingChartPeriod } from '~/lib/accounting/visualization';
 
+import { ChartSize } from '~/components/ChartSkeleton';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import {
@@ -26,7 +27,6 @@ import {
     CHART_Y_AXIS_PROPS,
     type ChartConfig,
     ChartContainer,
-    ChartSize,
     ChartTooltip,
     ChartTooltipContent,
 } from '~/components/ui/chart';

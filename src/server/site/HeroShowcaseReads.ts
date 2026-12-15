@@ -5,6 +5,7 @@ import { cacheLife, cacheTag, revalidateTag } from 'next/cache';
 import { ROOT_EMAIL } from '~/lib/auth/roles';
 import { type HeroShowcaseRecord } from '~/lib/site/HeroShowcase';
 import { db, siteShowcase, user } from '~/server/db';
+import { retryOnPoolConnectionTimeout } from '~/server/db/retryOnPoolConnectionTimeout';
 
 enum SiteCacheTag {
     HeroShowcase = 'site-hero-showcase',
@@ -20,18 +21,7 @@ export async function readOwnerHeroShowcase(): Promise<HeroShowcaseRecord | null
     'use cache';
     cacheLife('days');
     cacheTag(SiteCacheTag.HeroShowcase);
-    try {
-        return await loadOwnerHeroShowcase();
-    } catch (error) {
-        if (!(
-            error instanceof Error &&
-            error.cause instanceof Error &&
-            error.cause.message ===
-                'Connection terminated due to connection timeout'
-        ))
-            throw error;
-        return loadOwnerHeroShowcase();
-    }
+    return retryOnPoolConnectionTimeout(loadOwnerHeroShowcase);
 }
 
 async function loadOwnerHeroShowcase(): Promise<HeroShowcaseRecord | null> {

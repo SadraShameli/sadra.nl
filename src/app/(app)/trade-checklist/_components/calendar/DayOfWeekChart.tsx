@@ -8,13 +8,13 @@ import {
     WIN_RATE_CHART_TOP_MARGIN,
     WinRateBarLabels,
 } from '~/app/(app)/trade-checklist/_components/analytics/WinRateBarLabels';
+import { ChartSize } from '~/components/ChartSkeleton';
 import {
     CHART_BAR_PROPS,
     CHART_X_AXIS_PROPS,
     CHART_Y_AXIS_PROPS,
     type ChartConfig,
     ChartContainer,
-    ChartSize,
 } from '~/components/ui/chart';
 import { EmptyState } from '~/components/ui/empty-state';
 import { dayOfWeekStats, type LightAssessment } from '~/lib/trading/analytics';

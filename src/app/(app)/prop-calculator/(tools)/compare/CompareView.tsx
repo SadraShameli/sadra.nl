@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { lazy } from 'react';
 
 import {
     useAvailableBankroll,
@@ -9,6 +10,7 @@ import {
     useObjectiveChoice,
 } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
 import { CalculatorActionType } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { DeferredPanel } from '~/app/(app)/prop-calculator/_components/DeferredPanel';
 import { InputsSummary } from '~/app/(app)/prop-calculator/_components/InputsSummary';
 import {
     objectiveChoiceNotes,
@@ -32,9 +34,8 @@ const PlanComparisonTable = dynamic(
     { loading: () => <PanelSkeleton /> },
 );
 
-const CopySplitSection = dynamic(
+const CopySplitSection = lazy(
     () => import('~/app/(app)/prop-calculator/_components/CopySplitSection'),
-    { loading: () => <PanelSkeleton /> },
 );
 
 const FirmComparisonTable = dynamic(
@@ -100,19 +101,29 @@ export function CompareView() {
                     isPanel
                     title="Firm comparison"
                 >
-                    <FirmComparisonTable
-                        activeFirmId={state.firm.id}
-                        bankrollCents={bankrollCents}
-                        baseInputs={simInputs}
-                        firms={firms}
-                        isBankrollPending={isBankrollPending}
-                        objective={state.objective}
-                        planOptIns={planOptIns}
-                        screenHourFilters={screenHourFilters}
-                        targetAccountSize={state.plan.accountSize}
-                    />
+                    <DeferredPanel>
+                        <FirmComparisonTable
+                            activeFirmId={state.firm.id}
+                            bankrollCents={bankrollCents}
+                            baseInputs={simInputs}
+                            firms={firms}
+                            isBankrollPending={isBankrollPending}
+                            objective={state.objective}
+                            planOptIns={planOptIns}
+                            screenHourFilters={screenHourFilters}
+                            targetAccountSize={state.plan.accountSize}
+                        />
+                    </DeferredPanel>
                 </ToolSection>
-                <CopySplitSection />
+                <DeferredPanel
+                    heading={{
+                        as: 'h2',
+                        id: 'copy-split-heading',
+                        title: 'Split vs concentrate',
+                    }}
+                >
+                    <CopySplitSection />
+                </DeferredPanel>
             </div>
         </>
     );

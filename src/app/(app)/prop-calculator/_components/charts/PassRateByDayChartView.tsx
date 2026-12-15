@@ -2,13 +2,13 @@
 
 import { Area, AreaChart, XAxis, YAxis } from 'recharts';
 
+import { ChartSize } from '~/components/ChartSkeleton';
 import {
     CHART_STROKE_WIDTH,
     CHART_X_AXIS_PROPS,
     CHART_Y_AXIS_PROPS,
     type ChartConfig,
     ChartContainer,
-    ChartSize,
 } from '~/components/ui/chart';
 import { type SimOutputs } from '~/lib/prop-calculator';
 

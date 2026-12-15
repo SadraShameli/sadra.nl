@@ -74,8 +74,16 @@ describe('FundedPayoutsCard', () => {
         });
     }
 
-    it('draws the realized probabilities beside the modeled distribution for each plan', () => {
-        render(model([row()]));
+    async function renderDistributions(value: FundedPayoutsCardModel) {
+        vi.stubGlobal('IntersectionObserver', undefined);
+        render(value);
+        await act(async () => {
+            await import('~/app/(app)/prop-calculator/_components/AccountsPassedDistributionChart');
+        });
+    }
+
+    it('draws the realized probabilities beside the modeled distribution for each plan', async () => {
+        await renderDistributions(model([row()]));
         const text = container.textContent;
         expect(text).toContain('# payouts per funded account, realized');
         expect(text).toContain('# payouts per funded account, modeled');
@@ -86,8 +94,8 @@ describe('FundedPayoutsCard', () => {
         ).toHaveLength(2);
     });
 
-    it('draws only the modeled distribution while no funded account is fully observed, and says so', () => {
-        render(model([row({ realizedProbabilities: [] })]));
+    it('draws only the modeled distribution while no funded account is fully observed, and says so', async () => {
+        await renderDistributions(model([row({ realizedProbabilities: [] })]));
         expect(container.textContent).toContain(
             'Realized distribution: no fully observed funded account yet.',
         );
@@ -98,8 +106,8 @@ describe('FundedPayoutsCard', () => {
         ).toHaveLength(1);
     });
 
-    it('draws the realized distribution beside a placeholder while the engine has not answered', () => {
-        render(
+    it('draws the realized distribution beside a placeholder while the engine has not answered', async () => {
+        await renderDistributions(
             model([
                 row({
                     modeledFundedValue: 'Pending',
@@ -117,8 +125,8 @@ describe('FundedPayoutsCard', () => {
         ).not.toBeNull();
     });
 
-    it('draws only the realized distribution and says the engine has none when it answered without one', () => {
-        render(model([row({ modeledProbabilities: null })]));
+    it('draws only the realized distribution and says the engine has none when it answered without one', async () => {
+        await renderDistributions(model([row({ modeledProbabilities: null })]));
         expect(container.textContent).toContain(
             'Modeled distribution: the engine has none for this plan.',
         );

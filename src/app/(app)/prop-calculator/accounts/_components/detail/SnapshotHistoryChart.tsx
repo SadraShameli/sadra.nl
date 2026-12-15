@@ -3,6 +3,7 @@
 import { ChartLine } from 'lucide-react';
 import { Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 
+import { ChartSize } from '~/components/ChartSkeleton';
 import {
     CHART_REFERENCE_LINE_PROPS,
     CHART_STROKE_WIDTH,
@@ -10,7 +11,6 @@ import {
     CHART_Y_AXIS_PROPS,
     type ChartConfig,
     ChartContainer,
-    ChartSize,
 } from '~/components/ui/chart';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { formatCompactCurrency, formatDisplayDate } from '~/lib/format';

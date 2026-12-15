@@ -48,6 +48,13 @@ async function PropAccountDetailContent({
         routes.propCalculator.accounts.detail,
     );
     await Promise.all([
+        prefetch(trpc.propAccounts.account.get.queryOptions({ id })),
+        prefetch(
+            trpc.propAccounts.dpAdvice.listForAccount.queryOptions({ id }),
+        ),
+        prefetch(
+            trpc.propAccounts.violation.list.queryOptions({ accountId: id }),
+        ),
         prefetch(trpc.propAccounts.externalFirm.list.queryOptions()),
         prefetch(
             trpc.propAccounts.snapshot.listForAccount.queryOptions({ id }),

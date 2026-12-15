@@ -8,6 +8,7 @@ import {
     activeSubnavGroup,
     subnavHref,
     type SubnavLink,
+    type SubnavPage,
 } from '~/app/(app)/_components/routeSubnavLinks';
 import { TABS_LIST_CLASS, TABS_TRIGGER_CLASS } from '~/components/ui/tabs';
 import { useIsClient } from '~/components/useIsClient';
@@ -17,6 +18,8 @@ import {
 } from '~/components/useScrollStrip';
 import { sameOriginRoute } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
+
+import { useIntentPrefetch } from './useIntentPrefetch';
 
 const ACTIVE_PAGE_SELECTOR = '[aria-current="page"]';
 
@@ -30,6 +33,34 @@ export function SectionPageTabs(properties: SectionPageTabsProperties) {
         <Suspense fallback={null}>
             <SectionPageTabsAtPath {...properties} />
         </Suspense>
+    );
+}
+
+function PageTab({
+    isClient,
+    page,
+    pathname,
+}: {
+    isClient: boolean;
+    page: SubnavPage;
+    pathname: string;
+}) {
+    const intent = useIntentPrefetch();
+    return (
+        <Link
+            aria-current={page.href === pathname ? 'page' : undefined}
+            className={cn(
+                TABS_TRIGGER_CLASS,
+                'aria-[current=page]:selected-option',
+            )}
+            href={
+                isClient ? subnavHref(page, '') : sameOriginRoute(page.href, '')
+            }
+            {...intent}
+            prefetch={page.prefetch ?? intent.prefetch}
+        >
+            {page.label}
+        </Link>
     );
 }
 
@@ -54,24 +85,12 @@ function SectionPageTabsAtPath({ items, label }: SectionPageTabsProperties) {
         >
             <div className={cn(TABS_LIST_CLASS, 'inline-flex w-max')}>
                 {pages.map((page) => (
-                    <Link
-                        aria-current={
-                            page.href === pathname ? 'page' : undefined
-                        }
-                        className={cn(
-                            TABS_TRIGGER_CLASS,
-                            'aria-[current=page]:selected-option',
-                        )}
-                        href={
-                            isClient
-                                ? subnavHref(page, '')
-                                : sameOriginRoute(page.href, '')
-                        }
+                    <PageTab
+                        isClient={isClient}
                         key={page.href}
-                        prefetch={page.prefetch}
-                    >
-                        {page.label}
-                    </Link>
+                        page={page}
+                        pathname={pathname}
+                    />
                 ))}
             </div>
         </nav>

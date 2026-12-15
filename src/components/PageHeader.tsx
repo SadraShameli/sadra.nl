@@ -1,9 +1,9 @@
-import { ArrowLeft } from 'lucide-react';
 import { type Route } from 'next';
-import Link from 'next/link';
 import { type ComponentProps, type ReactNode, type Ref } from 'react';
 
 import { cn } from '~/lib/utilities';
+
+import { BackLink } from './BackLink';
 
 export interface PageHeaderBackLink {
     readonly href: Route;
@@ -40,15 +40,7 @@ export function PageHeader({
             )}
         >
             <div className="flex max-w-2xl flex-col gap-4">
-                {backLink !== undefined && (
-                    <Link
-                        className="inline-flex w-fit items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-ink"
-                        href={backLink.href}
-                    >
-                        <ArrowLeft aria-hidden className="size-4" />
-                        {backLink.label}
-                    </Link>
-                )}
+                {backLink !== undefined && <BackLink {...backLink} />}
                 {eyebrow !== undefined && (
                     <div className="type-eyebrow text-camel">{eyebrow}</div>
                 )}

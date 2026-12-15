@@ -457,7 +457,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         expect(container.textContent).not.toContain('2x every 21 trading days');
     });
 
-    it('draws the month-end bands and a table with a row per month in place of one final-day figure (PT-82 step 1)', () => {
+    it('draws the month-end bands and a table with a row per month in place of one final-day figure (PT-82 step 1)', async () => {
         act(() => {
             root.render(<BankrollView />);
         });
@@ -465,7 +465,10 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         expect(
             container.querySelector('table[aria-label="Month-end projection"]'),
         ).toBeNull();
-        succeedProjection();
+        await act(async () => {
+            succeedProjection();
+            await import('~/app/(app)/prop-calculator/_components/bankroll/MonthEndChart');
+        });
 
         const table = container.querySelector(
             'table[aria-label="Month-end projection"]',

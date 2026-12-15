@@ -130,13 +130,13 @@ describe('LiveView (PT-31b)', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    function render(node: ReactNode) {
+    async function render(node: ReactNode) {
         act(() => {
             root.render(node);
         });
         for (let round = 0; round < 4; round++) {
-            act(() => {
-                vi.runOnlyPendingTimers();
+            await act(async () => {
+                await vi.runOnlyPendingTimersAsync();
             });
         }
     }
@@ -180,53 +180,53 @@ describe('LiveView (PT-31b)', () => {
         expect(source).toContain('<ToolPageHeading toolId={ToolId.Live} />');
     });
 
-    it('tells the inputs summary the eval ladder is not used here, because the live result ignores it (PT-97 review)', () => {
+    it('tells the inputs summary the eval ladder is not used here, because the live result ignores it (PT-97 review)', async () => {
         currentState.state = stateWith({
             instrument: InstrumentSymbol.NQ,
             plan: apexPlan(),
             stopPoints: 10,
         });
-        render(<LiveView />);
+        await render(<LiveView />);
         expect(inputsSummaryProps.calls.length).toBeGreaterThan(0);
         for (const props of inputsSummaryProps.calls) {
             expect(props.evalLadderScope).toBe(EvalLadderScope.NotUsedHere);
         }
     });
 
-    it('shows a "no live stage modeled" notice for a firm with no live program, not a SimulationFailureNotice', () => {
+    it('shows a "no live stage modeled" notice for a firm with no live program, not a SimulationFailureNotice', async () => {
         currentState.state = stateWith({ plan: e8Plan() });
-        render(<LiveView />);
+        await render(<LiveView />);
         expect(noticeTexts()).toEqual([]);
         expect(container.textContent).toContain('No live stage modeled');
         expect(container.querySelector(SKELETON)).toBeNull();
     });
 
-    it('shows a SimulationFailureNotice when the calculator has no instrument or stop for a modeled plan', () => {
+    it('shows a SimulationFailureNotice when the calculator has no instrument or stop for a modeled plan', async () => {
         currentState.state = stateWith({ plan: apexPlan() });
-        render(<LiveView />);
+        await render(<LiveView />);
         expect(noticeTexts()).toEqual([LIVE_TOOL_SIZING_REFUSAL]);
         expect(container.querySelector(SKELETON)).toBeNull();
     });
 
-    it('shows a SimulationFailureNotice, not a crash, when the payout request size is $0', () => {
+    it('shows a SimulationFailureNotice, not a crash, when the payout request size is $0', async () => {
         currentState.state = stateWith({
             instrument: InstrumentSymbol.NQ,
             payoutRequestSize: 0,
             plan: apexPlan(),
             stopPoints: 10,
         });
-        render(<LiveView />);
+        await render(<LiveView />);
         expect(noticeTexts()).toEqual([LIVE_TOOL_PAYOUT_REQUEST_REFUSAL]);
         expect(container.querySelector(SKELETON)).toBeNull();
     });
 
-    it('shows the firm-level approximation note for TopStep LFA, but not for a verified Apex plan', () => {
+    it('shows the firm-level approximation note for TopStep LFA, but not for a verified Apex plan', async () => {
         currentState.state = stateWith({
             instrument: InstrumentSymbol.NQ,
             plan: topStepLfaPlan(),
             stopPoints: 10,
         });
-        render(<LiveView />);
+        await render(<LiveView />);
         expect(container.textContent).toContain(LIVE_APPROXIMATION_NOTE);
 
         currentState.state = stateWith({
@@ -234,11 +234,11 @@ describe('LiveView (PT-31b)', () => {
             plan: apexPlan(),
             stopPoints: 10,
         });
-        render(<LiveView />);
+        await render(<LiveView />);
         expect(container.textContent).not.toContain(LIVE_APPROXIMATION_NOTE);
     });
 
-    it('shows a Skeleton while pending, then the result for a modeled plan with an instrument and stop', () => {
+    it('shows a Skeleton while pending, then the result for a modeled plan with an instrument and stop', async () => {
         const state = stateWith({
             instrument: InstrumentSymbol.NQ,
             plan: apexPlan(),
@@ -250,8 +250,8 @@ describe('LiveView (PT-31b)', () => {
         });
         expect(container.querySelector(SKELETON)).not.toBeNull();
         for (let round = 0; round < 4; round++) {
-            act(() => {
-                vi.runOnlyPendingTimers();
+            await act(async () => {
+                await vi.runOnlyPendingTimersAsync();
             });
         }
         expect(container.querySelector(SKELETON)).toBeNull();
@@ -259,14 +259,14 @@ describe('LiveView (PT-31b)', () => {
         expect(container.textContent).toMatch(/bust probability/i);
     });
 
-    it('queries the rulebook only with a session, and uses it once signed in', () => {
+    it('queries the rulebook only with a session, and uses it once signed in', async () => {
         const state = stateWith({
             instrument: InstrumentSymbol.NQ,
             plan: apexPlan(),
             stopPoints: 10,
         });
         currentState.state = state;
-        render(<LiveView />);
+        await render(<LiveView />);
         expect(rulebookQueryMock).toHaveBeenCalledWith(
             undefined,
             expect.objectContaining({ enabled: false }),
@@ -286,7 +286,7 @@ describe('LiveView (PT-31b)', () => {
                 },
             },
         });
-        render(<LiveView />);
+        await render(<LiveView />);
         expect(rulebookQueryMock).toHaveBeenLastCalledWith(
             undefined,
             expect.objectContaining({ enabled: true }),

@@ -309,6 +309,7 @@ export function DataTable<TData extends RowData>({
                 ref={frameReference}
             >
                 <Table
+                    aria-busy={isLoading}
                     aria-label={ariaLabel}
                     aria-labelledby={labelledBy}
                     className={cn(

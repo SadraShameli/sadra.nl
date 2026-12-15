@@ -1,14 +1,15 @@
 'use client';
 
-import { useState } from 'react';
+import { lazy, useState } from 'react';
 
+import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
+import { NearViewport } from '~/components/NearViewport';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
-import { ChartSkeleton } from '~/components/ui/chart';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
@@ -17,9 +18,6 @@ import { type SimInputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
 import { median } from '~/lib/prop-calculator/stats';
 
 import { cashFlowRoiOnSpend } from './cashFlowRoi';
-import BreakevenMonthHistogramView from './charts/BreakevenMonthHistogramView';
-import CashFlowBandChartView from './charts/CashFlowBandChartView';
-import CashFlowPaybackChartView from './charts/CashFlowPaybackChartView';
 import { clampInt } from './clamp';
 import FunnelWhatIfSection from './FunnelWhatIfSection';
 import { panelDescriptions } from './kpiDescriptions';
@@ -30,6 +28,16 @@ import {
     useCashFlowSimulation,
 } from './useCashFlowSimulation';
 import { ValueOrMissing } from './ValueOrMissing';
+
+const BreakevenMonthHistogramView = lazy(
+    () => import('./charts/BreakevenMonthHistogramView'),
+);
+const CashFlowBandChartView = lazy(
+    () => import('./charts/CashFlowBandChartView'),
+);
+const CashFlowPaybackChartView = lazy(
+    () => import('./charts/CashFlowPaybackChartView'),
+);
 
 interface CashFlowPanelProperties {
     baseInputs: SimInputs;
@@ -294,7 +302,9 @@ export default function CashFlowPanel({
 
             {result ? (
                 <>
-                    <CashFlowBandChartView result={result} />
+                    <NearViewport fallback={<ChartSkeleton />} margin={240}>
+                        <CashFlowBandChartView result={result} />
+                    </NearViewport>
                     <p className="text-xs text-muted-foreground">
                         {trials} trials × {result.accountsSimulated} accounts ·{' '}
                         {effectiveTradesPerDay} trades/day · shaded band:
@@ -306,13 +316,23 @@ export default function CashFlowPanel({
                             <PanelSubheading as="h4">
                                 Spend vs payout (median)
                             </PanelSubheading>
-                            <CashFlowPaybackChartView result={result} />
+                            <NearViewport
+                                fallback={<ChartSkeleton />}
+                                margin={240}
+                            >
+                                <CashFlowPaybackChartView result={result} />
+                            </NearViewport>
                         </div>
                         <div className="flex min-w-0 flex-col gap-2">
                             <PanelSubheading as="h4">
                                 Break-even month distribution
                             </PanelSubheading>
-                            <BreakevenMonthHistogramView result={result} />
+                            <NearViewport
+                                fallback={<ChartSkeleton />}
+                                margin={240}
+                            >
+                                <BreakevenMonthHistogramView result={result} />
+                            </NearViewport>
                         </div>
                     </div>
                 </>

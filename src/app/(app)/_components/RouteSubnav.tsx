@@ -23,6 +23,8 @@ import {
 } from '~/components/useScrollStrip';
 import { cn } from '~/lib/utilities';
 
+import { useIntentPrefetch } from './useIntentPrefetch';
+
 const ACTIVE_ITEM_SELECTOR = '[aria-current="page"]';
 
 export interface RouteSubnavItem extends SubnavLink {
@@ -102,25 +104,43 @@ function RouteSubnavBar({
                 ref={listReference}
             >
                 {items.map((item) => (
-                    <NavigationMenuItem
-                        className="shrink-0"
+                    <SubnavEntry
+                        activeHref={activeHref}
+                        item={item}
                         key={subnavItemKey(item)}
-                    >
-                        <NavigationMenuLink
-                            {...subnavLinkAttributes(item, activeHref)}
-                            asChild
-                            className="aria-[current=page]:selected-option"
-                        >
-                            <Link
-                                href={subnavHref(item, query)}
-                                prefetch={item.prefetch}
-                            >
-                                {item.label}
-                            </Link>
-                        </NavigationMenuLink>
-                    </NavigationMenuItem>
+                        query={query}
+                    />
                 ))}
             </NavigationMenuList>
         </NavigationMenu>
+    );
+}
+
+function SubnavEntry({
+    activeHref,
+    item,
+    query,
+}: {
+    activeHref: string | undefined;
+    item: RouteSubnavItem;
+    query: string;
+}) {
+    const intent = useIntentPrefetch();
+    return (
+        <NavigationMenuItem className="shrink-0">
+            <NavigationMenuLink
+                {...subnavLinkAttributes(item, activeHref)}
+                asChild
+                className="aria-[current=page]:selected-option"
+            >
+                <Link
+                    href={subnavHref(item, query)}
+                    {...intent}
+                    prefetch={item.prefetch ?? intent.prefetch}
+                >
+                    {item.label}
+                </Link>
+            </NavigationMenuLink>
+        </NavigationMenuItem>
     );
 }

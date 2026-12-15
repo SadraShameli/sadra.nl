@@ -1,16 +1,16 @@
 import { HandCoins } from 'lucide-react';
 import { memo } from 'react';
 
-import AccountsPassedDistributionChart from '~/app/(app)/prop-calculator/_components/AccountsPassedDistributionChart';
+import { DeferredDistributionChart } from '~/app/(app)/prop-calculator/_components/DeferredDistributionChart';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import {
     hasFigure,
     isPendingFigure,
 } from '~/app/(app)/prop-calculator/accounts/_components/figureValues';
 import { sentenceOf } from '~/app/(app)/prop-calculator/accounts/_components/sentenceText';
+import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import { ChartSize, ChartSkeleton } from '~/components/ui/chart';
 import {
     DataTable,
     DataTableAlign,
@@ -203,7 +203,7 @@ function DistributionPair({
                 )}
             >
                 {hasRealized && (
-                    <AccountsPassedDistributionChart
+                    <DeferredDistributionChart
                         caption={`${PAYOUT_COUNT_CAPTION}, realized`}
                         distribution={[...row.realizedProbabilities]}
                         halfThreshold={false}
@@ -214,7 +214,7 @@ function DistributionPair({
                         <ChartSkeleton size={ChartSize.Compact} />
                     )
                 ) : (
-                    <AccountsPassedDistributionChart
+                    <DeferredDistributionChart
                         caption={`${PAYOUT_COUNT_CAPTION}, modeled`}
                         distribution={[...row.modeledProbabilities]}
                         halfThreshold={false}

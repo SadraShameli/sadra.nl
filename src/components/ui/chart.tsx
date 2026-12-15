@@ -3,7 +3,7 @@
 import * as React from 'react';
 import * as RechartsPrimitive from 'recharts';
 
-import { Skeleton } from '~/components/ui/skeleton';
+import { CHART_SIZE_CLASS, ChartSize } from '~/components/ChartSkeleton';
 import { cn } from '~/lib/utilities';
 
 const THEMES = { dark: '.dark', light: '' } as const;
@@ -25,12 +25,6 @@ type ChartContextProperties = {
 
 const ChartContext = React.createContext<ChartContextProperties | null>(null);
 
-export enum ChartSize {
-    Compact = 'compact',
-    Standard = 'standard',
-    Tall = 'tall',
-}
-
 function useChart() {
     const context = React.useContext(ChartContext);
 
@@ -39,22 +33,6 @@ function useChart() {
     }
 
     return context;
-}
-
-const CHART_SIZE_CLASS: Readonly<Record<ChartSize, string>> = {
-    [ChartSize.Compact]: 'h-56',
-    [ChartSize.Standard]: 'h-64 lg:h-80',
-    [ChartSize.Tall]: 'h-80 lg:h-96',
-};
-
-export function ChartSkeleton({
-    size = ChartSize.Standard,
-}: {
-    readonly size?: ChartSize;
-}) {
-    return (
-        <Skeleton className={cn('w-full rounded-md', CHART_SIZE_CLASS[size])} />
-    );
 }
 
 export const CHART_X_AXIS_PROPS = {

@@ -44,8 +44,9 @@ import {
 import { MAX_LAB_SCENARIOS } from '~/lib/schemas/url';
 import { cn } from '~/lib/utilities';
 
-import AccountsPassedDistributionChart from './AccountsPassedDistributionChart';
 import { nextLabScenario } from './calculatorReducer';
+import { DeferredDistributionChart } from './DeferredDistributionChart';
+import { DeferredPanel } from './DeferredPanel';
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
 import { CORRELATION_LABEL, LabScenarioDialog } from './LabScenarioDialog';
 import { PanelSkeleton, PanelSkeletonSize } from './PanelSkeleton';
@@ -466,24 +467,28 @@ function LabScenarioChartPanel({
                             message={result.lifetimeCapPoolingGap}
                         />
                     )}
-                    <AccountsPassedDistributionChart
-                        distribution={result.accountsPassDistribution}
-                    />
-                    <StatStrip
-                        items={[
-                            {
-                                id: 'expected-max-loss-streak',
-                                label: 'Expected max loss streak',
-                                value: result.expectedMaxLossStreak.toFixed(1),
-                            },
-                            {
-                                id: 'actual-trades-per-day',
-                                label: 'Actual trades per day',
-                                value: result.meanTradesPerDay.toFixed(2),
-                            },
-                        ]}
-                        size={StatStripSize.Compact}
-                    />
+                    <DeferredPanel>
+                        <DeferredDistributionChart
+                            distribution={result.accountsPassDistribution}
+                        />
+                        <StatStrip
+                            items={[
+                                {
+                                    id: 'expected-max-loss-streak',
+                                    label: 'Expected max loss streak',
+                                    value: result.expectedMaxLossStreak.toFixed(
+                                        1,
+                                    ),
+                                },
+                                {
+                                    id: 'actual-trades-per-day',
+                                    label: 'Actual trades per day',
+                                    value: result.meanTradesPerDay.toFixed(2),
+                                },
+                            ]}
+                            size={StatStripSize.Compact}
+                        />
+                    </DeferredPanel>
                 </>
             )}
         </ToolPanel>
@@ -823,9 +828,10 @@ function StrategyLabTable({
         <DataTable<StrategyLabRow>
             columns={columns}
             data={rows}
-            isLoading={pending && rows.every((r) => !r.result)}
+            isLoading={pending && rows.every((row) => !row.result)}
             pageSize={null}
             rowId={(r) => r.scenario.id}
+            skeletonRows={rows.length}
             tableClassName={cn(
                 'app-prop-calculator__strategy-lab-table',
                 'text-xs tabular-nums',

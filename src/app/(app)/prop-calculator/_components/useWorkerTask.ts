@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 
+import { isWorkerImportFailure } from './workerImportFailure';
 import {
     IDLE_WORKER_TASK,
     reduceWorkerTask,
@@ -71,14 +72,7 @@ export function useWorkerTask<TRequest, TProgress, TResult>(
                 worker.addEventListener('error', (event) => {
                     if (workerReference.current !== worker) return;
                     terminate();
-                    if (
-                        canRetry &&
-                        typeof event.message === 'string' &&
-                        event.message.includes(
-                            "Failed to execute 'importScripts'",
-                        ) &&
-                        event.message.includes('failed to load')
-                    ) {
+                    if (canRetry && isWorkerImportFailure(event.message)) {
                         event.preventDefault();
                         start(false);
                         return;

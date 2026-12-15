@@ -452,9 +452,11 @@ describe('ResultsPanel places the payouts-per-funded-account distribution (F-V8,
             root.unmount();
         });
         container.remove();
+        vi.unstubAllGlobals();
     });
 
-    it('shows the distribution chart when the run has funded trials', () => {
+    it('shows the distribution chart when the run has funded trials', async () => {
+        vi.stubGlobal('IntersectionObserver', undefined);
         const result = simulate(calculatorInputs(1));
         expect(result.fundedPayoutCountDistribution.length).toBeGreaterThan(0);
         act(() => {
@@ -468,6 +470,9 @@ describe('ResultsPanel places the payouts-per-funded-account distribution (F-V8,
                     result={result}
                 />,
             );
+        });
+        await act(async () => {
+            await import('~/app/(app)/prop-calculator/_components/AccountsPassedDistributionChart');
         });
         const chart = container.querySelector(
             '.app-prop-calculator__accounts-passed-chart',

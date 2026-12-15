@@ -2,6 +2,7 @@
 
 import { Bar, BarChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 
+import { type ChartSize } from '~/components/ChartSkeleton';
 import {
     CHART_BAR_PROPS,
     CHART_REFERENCE_LABEL_PROPS,
@@ -10,7 +11,6 @@ import {
     CHART_Y_AXIS_PROPS,
     type ChartConfig,
     ChartContainer,
-    type ChartSize,
 } from '~/components/ui/chart';
 import { histogram } from '~/lib/prop-calculator/stats';
 
