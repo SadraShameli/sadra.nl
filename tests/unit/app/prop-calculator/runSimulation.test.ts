@@ -174,3 +174,32 @@ it('cancels a queued job without terminating the running calculation', async () 
     );
     await expect(result).resolves.toStrictEqual(value);
 });
+
+it.each([
+    'NetworkError when attempting to fetch resource.',
+    'Load failed',
+    '',
+    'Failed to load module script: worker.js',
+])('recovers once from a worker load failure %s', async (message) => {
+    const { input, result, worker } = start();
+    const completion = expect(result).resolves.toStrictEqual(
+        simulationJobs.base(input),
+    );
+    worker.dispatchEvent(
+        Object.assign(new Event('error', { cancelable: true }), { message }),
+    );
+    await Promise.resolve();
+    await Promise.resolve();
+    const next = instances.pop();
+    if (!next) throw new Error('Expected the worker to retry');
+    next.dispatchEvent(
+        new MessageEvent('message', {
+            data: {
+                id: next.postMessage.mock.calls[0]?.[0].id,
+                ok: true,
+                value: simulationJobs.base(input),
+            },
+        }),
+    );
+    await completion;
+});

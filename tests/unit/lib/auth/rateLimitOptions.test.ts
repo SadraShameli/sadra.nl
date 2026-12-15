@@ -138,9 +138,7 @@ it('isolates signed sessions behind a proxy without exposing the token', async (
     expect(first).not.toBe(
         await sessionBucketKey(null, async () => 'verified-b'),
     );
-    expect(await sessionBucketKey(null, async () => false)).toBe(
-        'no-trusted-ip',
-    );
+    expect(await sessionBucketKey(null, async () => false)).toBeNull();
     const read = vi.fn();
     expect(await sessionBucketKey('192.0.2.1', read)).toBe('192.0.2.1');
     expect(read).not.toHaveBeenCalled();

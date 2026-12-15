@@ -13,12 +13,10 @@ const SESSION_WINDOW_SECONDS = 60;
 export async function sessionBucketKey(
     ip: null | string,
     readSignedToken: () => Promise<false | null | string | undefined>,
-): Promise<string> {
+): Promise<null | string> {
     if (ip) return ip;
     const token = await readSignedToken();
-    return token
-        ? createHash('sha256').update(token).digest('hex')
-        : 'no-trusted-ip';
+    return token ? createHash('sha256').update(token).digest('hex') : null;
 }
 
 export function sessionRateLimit(consume: typeof isWithinRateLimit) {
@@ -41,6 +39,7 @@ export function sessionRateLimit(consume: typeof isWithinRateLimit) {
                                     context.context.secret,
                                 ),
                         );
+                        if (key === null) return;
                         if (
                             !(await retryOnPoolConnectionTimeout(() =>
                                 consume({

@@ -48,3 +48,23 @@ it('does not retry unrelated queries or permission errors', async () => {
     ).rejects.toThrow('permission denied');
     expect(find).toHaveBeenCalledTimes(2);
 });
+
+it.each([true, false])(
+    'retries a pool checkout timeout once, wrapped=%s',
+    async (wrappedError) => {
+        const { find, wrapped } = fixture();
+        const timeout = new Error('timeout exceeded when trying to connect');
+        find.mockRejectedValueOnce(
+            wrappedError
+                ? new Error('Failed query', { cause: timeout })
+                : timeout,
+        );
+        await expect(
+            wrapped.findOne({
+                model: 'session',
+                where: [{ field: 'token', value: 'expired' }],
+            }),
+        ).resolves.toBeNull();
+        expect(find).toHaveBeenCalledTimes(2);
+    },
+);

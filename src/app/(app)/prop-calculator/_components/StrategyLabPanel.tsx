@@ -461,31 +461,35 @@ function LabScenarioChartPanel({
                     />
                 )
             ) : (
-                <DeferredPanel>
+                <>
                     {result.lifetimeCapPoolingGap !== null && (
                         <SimulationFailureNotice
                             message={result.lifetimeCapPoolingGap}
                         />
                     )}
-                    <DeferredDistributionChart
-                        distribution={result.accountsPassDistribution}
-                    />
-                    <StatStrip
-                        items={[
-                            {
-                                id: 'expected-max-loss-streak',
-                                label: 'Expected max loss streak',
-                                value: result.expectedMaxLossStreak.toFixed(1),
-                            },
-                            {
-                                id: 'actual-trades-per-day',
-                                label: 'Actual trades per day',
-                                value: result.meanTradesPerDay.toFixed(2),
-                            },
-                        ]}
-                        size={StatStripSize.Compact}
-                    />
-                </DeferredPanel>
+                    <DeferredPanel>
+                        <DeferredDistributionChart
+                            distribution={result.accountsPassDistribution}
+                        />
+                        <StatStrip
+                            items={[
+                                {
+                                    id: 'expected-max-loss-streak',
+                                    label: 'Expected max loss streak',
+                                    value: result.expectedMaxLossStreak.toFixed(
+                                        1,
+                                    ),
+                                },
+                                {
+                                    id: 'actual-trades-per-day',
+                                    label: 'Actual trades per day',
+                                    value: result.meanTradesPerDay.toFixed(2),
+                                },
+                            ]}
+                            size={StatStripSize.Compact}
+                        />
+                    </DeferredPanel>
+                </>
             )}
         </ToolPanel>
     );

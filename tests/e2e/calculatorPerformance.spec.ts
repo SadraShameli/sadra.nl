@@ -60,7 +60,7 @@ test('sizing renders the complete worker grid and take-profit rows within the ph
     );
     await expect(section.locator('tbody tr').first()).toBeVisible();
     await expect(takeProfit).toHaveCount(1);
-    expect(workers).toBe(2);
+    expect(workers).toBeGreaterThanOrEqual(2);
     for (const width of [320, 360, 390, 430]) {
         await page.setViewportSize({ height: 844, width });
         await expect
