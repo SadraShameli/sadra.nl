@@ -1,4 +1,4 @@
-import { betterAuth } from 'better-auth';
+import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, magicLink } from 'better-auth/plugins';
@@ -23,6 +23,7 @@ import {
 } from '~/lib/auth/rateLimitOptions';
 import { enforceRoleHierarchy } from '~/lib/auth/RoleHierarchy';
 import { ROLE, ROOT_EMAIL } from '~/lib/auth/roles';
+import { withSessionReadRetry } from '~/lib/auth/sessionRead';
 import { retireReplacedSession } from '~/lib/auth/sessionReplacement';
 import { authUserOptions } from '~/lib/auth/userOptions';
 import {
@@ -43,6 +44,8 @@ import { user as userTable } from '~/server/db/schemas/auth';
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
 export const SESSION_UPDATE_INTERVAL_SECONDS = 60 * 60;
 
+const createAdapter = drizzleAdapter(db, { provider: 'pg' });
+
 export const auth = betterAuth({
     account: authAccountOptions,
     advanced: {
@@ -52,7 +55,8 @@ export const auth = betterAuth({
         useSecureCookies: getPublicSiteOrigin().startsWith('https://'),
     },
     baseURL: environment.NEXT_PUBLIC_SERVER_URL,
-    database: drizzleAdapter(db, { provider: 'pg' }),
+    database: (options: BetterAuthOptions) =>
+        withSessionReadRetry(createAdapter(options)),
     databaseHooks: {
         account: authAuditHooks.account,
         session: authAuditHooks.session,
