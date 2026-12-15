@@ -19,6 +19,7 @@ import {
 import { EmptyState } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Skeleton } from '~/components/ui/skeleton';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { Eur } from '~/lib/accounting/core/money';
 import {
     CredentialRegistry,
@@ -29,7 +30,7 @@ import {
     RUN_STATUSES,
     type RunStatus,
 } from '~/lib/accounting/runs/types';
-import { formatDisplayDate, formatDisplayDateTime } from '~/lib/format';
+import { formatDisplayDate } from '~/lib/format';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
@@ -42,6 +43,7 @@ const DEFAULT_SORTING: SortingState = [
 ];
 
 export function RunsBrowser() {
+    const formatDateTime = useDisplayDateTime();
     type RunRow = RouterOutputs['accounting']['runs']['list']['items'][number];
     const api = useTRPC();
     const [offset, setOffset] = useState<number>(INITIAL_RUN_LIST.offset);
@@ -109,7 +111,7 @@ export function RunsBrowser() {
                         href={routes.accounting.run(row.original.id)}
                         prefetch
                     >
-                        {formatDisplayDateTime(row.original.createdAt)}
+                        {formatDateTime(row.original.createdAt)}
                     </Link>
                 ),
                 header: 'Created',
@@ -193,10 +195,10 @@ export function RunsBrowser() {
                     }),
                 ],
                 labelOf: (run) =>
-                    `run created ${formatDisplayDateTime(run.createdAt)}`,
+                    `run created ${formatDateTime(run.createdAt)}`,
             }),
         ],
-        [isTargetPending, labelByCredentialId],
+        [formatDateTime, isTargetPending, labelByCredentialId],
     );
 
     return (
