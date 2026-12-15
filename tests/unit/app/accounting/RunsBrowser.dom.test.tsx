@@ -1,5 +1,6 @@
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RunsBrowser } from '~/app/(app)/accounting/_components/RunsBrowser';
@@ -95,4 +96,10 @@ describe('the runs table', () => {
         );
         expect(next?.disabled).toBe(false);
     });
+});
+
+it('renders a stable UTC timestamp and action label before hydration', () => {
+    const html = renderToString(<RunsBrowser />);
+    expect(html).toContain('2026-10-01 09:30 UTC');
+    expect(html).toContain('run created 2026-10-01 09:30 UTC');
 });

@@ -82,7 +82,10 @@ it('resets the session budget during continuous browsing and rejects bursts', as
     const check = async () => {
         const response = await auth.handler(
             new Request('http://localhost:3000/api/auth/get-session', {
-                headers: { 'x-real-ip': '198.51.100.4' },
+                headers: {
+                    cookie: 'better-auth.session_token=invalid',
+                    'x-real-ip': '198.51.100.4',
+                },
             }),
         );
         return response.status;
@@ -126,7 +129,9 @@ it('retries session admission only when the pool could not establish a connectio
         secret: 'rate-limit-test-secret-0123456789',
     });
     const response = await auth.handler(
-        new Request('http://localhost:3000/api/auth/get-session'),
+        new Request('http://localhost:3000/api/auth/get-session', {
+            headers: { cookie: 'better-auth.session_token=invalid' },
+        }),
     );
     expect(response.status).toBe(200);
     expect(consume).toHaveBeenCalledTimes(2);
@@ -139,7 +144,44 @@ it('isolates signed sessions behind a proxy without exposing the token', async (
         await sessionBucketKey(null, async () => 'verified-b'),
     );
     expect(await sessionBucketKey(null, async () => false)).toBeNull();
-    const read = vi.fn();
-    expect(await sessionBucketKey('192.0.2.1', read)).toBe('192.0.2.1');
-    expect(read).not.toHaveBeenCalled();
+    expect(await sessionBucketKey('192.0.2.1', async () => false)).toBe(
+        '192.0.2.1',
+    );
+    expect(await sessionBucketKey('192.0.2.1', async () => 'verified-a')).toBe(
+        first,
+    );
+    expect(
+        await sessionBucketKey('192.0.2.1', async () => 'verified-b'),
+    ).not.toBe(first);
+});
+
+it('does not charge cookie-free page visits to the signed-in session budget', async () => {
+    const consume = vi.fn().mockResolvedValue(false);
+    const auth = betterAuth({
+        advanced: { ipAddress: authIpAddressOptions },
+        baseURL: 'http://localhost:3000',
+        database: memoryAdapter({
+            account: [],
+            rateLimit: [],
+            session: [],
+            user: [],
+            verification: [],
+        }),
+        plugins: [sessionRateLimit(consume)],
+        rateLimit: authRateLimitOptions(true),
+        secret: 'rate-limit-test-secret-0123456789',
+    });
+    const check = (cookie: string) =>
+        auth.handler(
+            new Request('http://localhost:3000/api/auth/get-session', {
+                headers: { cookie, 'x-real-ip': '198.51.100.4' },
+            }),
+        );
+    const anonymous = await check('some-other-app.session_token=unrelated');
+    expect(anonymous.status).toBe(200);
+    expect(await anonymous.json()).toBeNull();
+    expect(consume).not.toHaveBeenCalled();
+    const invalid = await check('better-auth.session_token=invalid');
+    expect(invalid.status).toBe(429);
+    expect(consume).toHaveBeenCalledOnce();
 });

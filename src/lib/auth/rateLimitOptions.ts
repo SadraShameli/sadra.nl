@@ -14,9 +14,8 @@ export async function sessionBucketKey(
     ip: null | string,
     readSignedToken: () => Promise<false | null | string | undefined>,
 ): Promise<null | string> {
-    if (ip) return ip;
     const token = await readSignedToken();
-    return token ? createHash('sha256').update(token).digest('hex') : null;
+    return token ? createHash('sha256').update(token).digest('hex') : ip;
 }
 
 export function sessionRateLimit(consume: typeof isWithinRateLimit) {
@@ -30,12 +29,14 @@ export function sessionRateLimit(consume: typeof isWithinRateLimit) {
                             !context.context.rateLimit.enabled
                         )
                             return;
+                        const tokenName =
+                            context.context.authCookies.sessionToken.name;
+                        if (!context.getCookie(tokenName)) return;
                         const key = await sessionBucketKey(
                             getIP(context.request, context.context.options),
                             () =>
                                 context.getSignedCookie(
-                                    context.context.authCookies.sessionToken
-                                        .name,
+                                    tokenName,
                                     context.context.secret,
                                 ),
                         );

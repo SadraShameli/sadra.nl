@@ -11,10 +11,11 @@ import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Skeleton } from '~/components/ui/skeleton';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { Eur } from '~/lib/accounting/core/money';
 import { CredentialRegistry } from '~/lib/accounting/credentials/index';
 import { type RunStatus } from '~/lib/accounting/runs/types';
-import { formatDisplayDate, formatDisplayDateTime } from '~/lib/format';
+import { formatDisplayDate } from '~/lib/format';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { PushPanel } from './PushPanel';
@@ -32,6 +33,7 @@ const PUSHABLE_STATUSES: ReadonlySet<RunStatus> = new Set([
 ]);
 
 export function RunDetail({ initial }: { initial: RunDetailData }) {
+    const formatDateTime = useDisplayDateTime();
     const api = useTRPC();
     const queryClient = useQueryClient();
     const runQ = useQuery(
@@ -132,9 +134,8 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
             <div className="flex flex-wrap items-center gap-3">
                 <RunStatusBadge status={run.status} />
                 <span className="text-sm text-ink-muted">
-                    Created {formatDisplayDateTime(run.createdAt)} ·
-                    transactions since {formatDisplayDate(run.startDate)} ·
-                    target{' '}
+                    Created {formatDateTime(run.createdAt)} · transactions since{' '}
+                    {formatDisplayDate(run.startDate)} · target{' '}
                     {credentialsQ.isPending ? (
                         <Skeleton className="inline-block h-4 w-24 align-middle" />
                     ) : (

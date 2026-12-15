@@ -35,7 +35,8 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
-import { formatDisplayDate, formatDisplayDateTime } from '~/lib/format';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
+import { formatDisplayDate } from '~/lib/format';
 import { MeasurementUnitConversion } from '~/lib/lifting/format';
 import {
     type CreateMeasurementInput,
@@ -470,6 +471,7 @@ function MeasurementsHistoryTable({
     onDelete: (id: string) => void;
     rows: MeasurementRow[];
 }) {
+    const formatDateTime = useDisplayDateTime();
     const columns = useMemo<DataTableColumn<MeasurementRow>[]>(
         () => [
             {
@@ -504,7 +506,7 @@ function MeasurementsHistoryTable({
                 accessorFn: (r) => new Date(r.takenAt).getTime(),
                 cell: ({ row }) => (
                     <span className="text-xs text-muted-foreground tabular-nums">
-                        {formatDisplayDateTime(row.original.takenAt)}
+                        {formatDateTime(row.original.takenAt)}
                     </span>
                 ),
                 filterFn: DataTableFilterFunction.InNumberRange,
@@ -535,7 +537,7 @@ function MeasurementsHistoryTable({
                 labelOf: measurementLabel,
             }),
         ],
-        [onDelete],
+        [formatDateTime, onDelete],
     );
 
     return (

@@ -35,7 +35,7 @@ import { SEARCH_FIELD_CLASS } from '~/components/ui/filter-control';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { FilterToggle } from '~/components/ui/filter-toggle';
 import { Input } from '~/components/ui/input';
-import { formatDisplayDateTime } from '~/lib/format';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { DistanceUnit, DurationFormat, WeightUnit } from '~/lib/lifting/format';
 import { routineInputSchema } from '~/lib/lifting/schemas';
 import { workoutName } from '~/lib/lifting/workout-name';
@@ -79,6 +79,7 @@ const SET_COLUMN_VALUE: Readonly<
 const routineNameSchema = routineInputSchema.pick({ name: true });
 
 export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
+    const formatDateTime = useDisplayDateTime();
     type WorkoutExercise = WorkoutDetail['exercises'][number];
     const api = useTRPC();
     const router = useRouter();
@@ -309,7 +310,7 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
                 <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1 tabular-nums">
                         <Clock className="size-3" />
-                        {formatDisplayDateTime(w.startedAt)}
+                        {formatDateTime(w.startedAt)}
                     </span>
                     {durationSeconds !== null && (
                         <span className="inline-flex items-center gap-1 tabular-nums">

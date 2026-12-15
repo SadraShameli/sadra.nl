@@ -25,7 +25,7 @@ import {
 import { EmptyStatePanel, NoMatchesState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
-import { formatDisplayDateTime } from '~/lib/format';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { DurationFormat } from '~/lib/lifting/format';
 import {
     WORKOUT_DURATION_BUCKETS,
@@ -48,6 +48,7 @@ const STATUS_OPTIONS = [
 ] as const;
 
 export function HistoryView({ from }: HistoryViewProperties) {
+    const formatDateTime = useDisplayDateTime();
     type WorkoutRow = RouterOutputs['lifting']['workout']['list'][number];
     const api = useTRPC();
     const [dateRange, setDateRange] = useState<DateRange | undefined>();
@@ -97,7 +98,7 @@ export function HistoryView({ from }: HistoryViewProperties) {
                 accessorFn: (r) => new Date(r.startedAt).getTime(),
                 cell: ({ row }) => (
                     <span className="text-muted-foreground tabular-nums">
-                        {formatDisplayDateTime(row.original.startedAt)}
+                        {formatDateTime(row.original.startedAt)}
                     </span>
                 ),
                 header: 'Date',
@@ -144,7 +145,7 @@ export function HistoryView({ from }: HistoryViewProperties) {
                 labelOf: workoutName,
             }),
         ],
-        [remove],
+        [formatDateTime, remove],
     );
 
     return !dateRange && !workouts.isLoading && allRows.length === 0 ? (
