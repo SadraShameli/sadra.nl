@@ -3,7 +3,7 @@ export const englishResumeMessages = {
         title: 'Cover Letter',
     },
     cv: {
-        clients: 'Agency clients:',
+        clients: 'Selected clients:',
         languageLevels: {
             conversational: 'Conversational',
             elementary: 'Elementary proficiency',

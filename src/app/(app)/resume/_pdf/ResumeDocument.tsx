@@ -191,6 +191,7 @@ function CvSectionContent({
                 <EntrySections
                     entries={section.entries}
                     format={format}
+                    startOnNewPage={section.startOnNewPage}
                     title={section.title}
                 />
             );
@@ -237,15 +238,18 @@ function Entry({
     entry,
     format,
     sectionTitle,
+    startOnNewPage,
 }: {
     entry: CvEntry;
     format: ResumeFormat;
     sectionTitle?: string;
+    startOnNewPage: boolean;
 }) {
     const depth = entry.depth ?? 0;
     const [leadHighlight, ...otherHighlights] = entry.highlights;
     return (
         <View
+            break={startOnNewPage}
             style={[
                 sectionTitle === undefined ? {} : styles.sectionStart,
                 { paddingLeft: depth * 12, paddingTop: depth === 0 ? 0 : 1.5 },
@@ -359,10 +363,12 @@ function EntryMeta({
 function EntrySections({
     entries,
     format,
+    startOnNewPage = false,
     title,
 }: {
     entries: readonly CvEntry[];
     format: ResumeFormat;
+    startOnNewPage?: boolean;
     title: string;
 }) {
     return entries.map((entry, index) => (
@@ -371,6 +377,7 @@ function EntrySections({
             format={format}
             key={`${entry.title}-${String(index)}`}
             sectionTitle={index === 0 ? title : undefined}
+            startOnNewPage={index === 0 && startOnNewPage}
         />
     ));
 }

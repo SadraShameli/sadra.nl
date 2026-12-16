@@ -5,7 +5,7 @@ export const dutchResumeMessages: ResumeMessages = {
         title: 'Motivatiebrief',
     },
     cv: {
-        clients: 'Opdrachtgevers:',
+        clients: 'Selectie van opdrachtgevers:',
         languageLevels: {
             conversational: 'Conversatieniveau',
             elementary: 'Basiskennis',

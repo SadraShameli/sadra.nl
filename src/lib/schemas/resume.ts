@@ -168,6 +168,7 @@ const cvSectionSchema = z.discriminatedUnion('kind', [
     cvSectionBaseSchema.extend({
         entries: z.array(cvEntrySchema).max(CV_ENTRIES_MAX),
         kind: z.literal(CvSectionKind.Entries),
+        startOnNewPage: z.boolean().optional(),
     }),
     cvSectionBaseSchema.extend({
         groups: z.array(cvSkillGroupSchema).max(CV_LIST_MAX),

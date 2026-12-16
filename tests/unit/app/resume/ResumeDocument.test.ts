@@ -166,6 +166,35 @@ const DOCUMENT: CvDocument = {
 };
 
 describe('ResumeDocument', () => {
+    it('starts a requested section with its first project on a fresh page', async () => {
+        const sections = ['Experience', 'Projects'].map((title, index) => ({
+            entries: [
+                {
+                    ...EMPTY_CV_ENTRY,
+                    title: index === 0 ? 'Employer' : 'Project',
+                },
+            ],
+            id: title,
+            kind: CvSectionKind.Entries as const,
+            startOnNewPage: index === 1,
+            title,
+        }));
+        const buffer = await renderCvPdf(
+            { ...DOCUMENT, sections },
+            ResumeLocale.English,
+        );
+        const proxy = await getDocumentProxy(new Uint8Array(buffer));
+        expect(proxy.numPages).toBe(2);
+        const page = await proxy.getPage(2);
+        const { items } = await page.getTextContent();
+        const texts = items.flatMap((item) =>
+            'str' in item ? item.str.toLowerCase() : [],
+        );
+        expect(texts).toContain('projects');
+        expect(texts).toContain('project');
+        expect(texts).not.toContain('employer');
+    });
+
     it('indents and scales nested headings and resets for the next employer', async () => {
         const entries = [
             { ...EMPTY_CV_ENTRY, title: 'Employer' },
