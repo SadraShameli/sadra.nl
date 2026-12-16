@@ -3,14 +3,15 @@ export const englishResumeMessages = {
         title: 'Cover Letter',
     },
     cv: {
-        clients: 'Agency clients:',
+        clients: 'Selected clients:',
         languageLevels: {
             conversational: 'Conversational',
             elementary: 'Elementary proficiency',
             fluent: 'Fluent',
             native: 'Native speaker',
-            professional: 'Professional proficiency',
+            professional: 'Professional working proficiency',
         },
+        location: '{city}, Netherlands',
         period: '{start} - {end}',
         present: 'Present',
         sections: {

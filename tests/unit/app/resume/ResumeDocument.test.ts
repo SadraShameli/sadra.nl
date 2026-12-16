@@ -1,9 +1,11 @@
 import { pdf } from '@react-pdf/renderer';
+import { getDocumentProxy } from 'unpdf';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { EMPTY_CV_ENTRY } from '~/app/(app)/resume/_components/cvEditor/cvPaths';
 import { ResumeDocument } from '~/app/(app)/resume/_pdf/ResumeDocument';
+import { resumePdfDocument } from '~/app/(app)/resume/_pdf/resumePdfDocument';
 import { ResumeFormat, ResumePdfKind } from '~/lib/resume';
 import {
     type CvDocument,
@@ -113,6 +115,13 @@ const pdfNodeSchema = z.object({
     value: z.string().optional(),
 });
 
+function documentTexts(document: ReturnType<typeof ResumeDocument>): string[] {
+    const container: unknown = pdf(document).container;
+    return textNodes(
+        z.object({ document: pdfNodeSchema }).parse(container).document,
+    );
+}
+
 function textNodes(node: z.infer<typeof pdfNodeSchema>): string[] {
     return node.value === undefined
         ? (node.children?.flatMap(textNodes) ?? [])
@@ -157,6 +166,101 @@ const DOCUMENT: CvDocument = {
 };
 
 describe('ResumeDocument', () => {
+    it('starts a requested section with its first project on a fresh page', async () => {
+        const sections = ['Experience', 'Projects'].map((title, index) => ({
+            entries: [
+                {
+                    ...EMPTY_CV_ENTRY,
+                    title: index === 0 ? 'Employer' : 'Project',
+                },
+            ],
+            id: title,
+            kind: CvSectionKind.Entries as const,
+            startOnNewPage: index === 1,
+            title,
+        }));
+        const buffer = await renderCvPdf(
+            { ...DOCUMENT, sections },
+            ResumeLocale.English,
+        );
+        const proxy = await getDocumentProxy(new Uint8Array(buffer));
+        expect(proxy.numPages).toBe(2);
+        const page = await proxy.getPage(2);
+        const { items } = await page.getTextContent();
+        const texts = items.flatMap((item) =>
+            'str' in item ? item.str.toLowerCase() : [],
+        );
+        expect(texts).toContain('projects');
+        expect(texts).toContain('project');
+        expect(texts).not.toContain('employer');
+    });
+
+    it('indents and scales nested headings and resets for the next employer', async () => {
+        const entries = [
+            { ...EMPTY_CV_ENTRY, title: 'Employer' },
+            { ...EMPTY_CV_ENTRY, depth: 1, title: 'Applications' },
+            { ...EMPTY_CV_ENTRY, depth: 2, title: 'Tool' },
+            { ...EMPTY_CV_ENTRY, title: 'Next employer' },
+        ];
+        const buffer = await renderCvPdf(
+            {
+                ...DOCUMENT,
+                sections: [
+                    {
+                        entries,
+                        id: 'jobs',
+                        kind: CvSectionKind.Entries,
+                        title: 'Jobs',
+                    },
+                ],
+            },
+            ResumeLocale.English,
+        );
+        const proxy = await getDocumentProxy(new Uint8Array(buffer));
+        const page = await proxy.getPage(1);
+        const { items } = await page.getTextContent();
+        function heading(title: string) {
+            const item = items.find((run) => 'str' in run && run.str === title);
+            if (!item || !('transform' in item)) throw new Error(title);
+            return { left: Number(item.transform[4]), size: item.height };
+        }
+        const employer = heading('Employer');
+        const group = heading('Applications');
+        const tool = heading('Tool');
+        expect(group.left).toBeGreaterThan(employer.left);
+        expect(tool.left).toBeGreaterThan(group.left);
+        expect(group.size).toBeLessThan(employer.size);
+        expect(tool.size).toBeLessThan(group.size);
+        expect(heading('Next employer')).toEqual(employer);
+    });
+
+    it.each([
+        [
+            ResumeLocale.English,
+            'Rijswijk, Netherlands',
+            'Professional working proficiency',
+        ],
+        [ResumeLocale.Dutch, 'Rijswijk, Nederland', 'Professionele beheersing'],
+    ] as const)(
+        'prints the localized CV contact details and proficiency in %s',
+        async (locale, location, level) => {
+            const document = await resumePdfDocument(
+                { cv: DOCUMENT, kind: ResumePdfKind.Cv },
+                new ResumeFormat(locale),
+            );
+            const texts = documentTexts(document);
+            expect(texts).toEqual(
+                expect.arrayContaining([
+                    location,
+                    level,
+                    'sadra.nl/#portfolio',
+                    'github.com/SadraShameli',
+                    'linkedin.com/in/sadrashameli',
+                ]),
+            );
+        },
+    );
+
     it('prints custom titles in document order while localizing language levels', () => {
         const document = ResumeDocument({
             contact: {
@@ -171,10 +275,7 @@ describe('ResumeDocument', () => {
             profilePicture: { data: Buffer.alloc(0), format: 'jpg' },
         });
 
-        const container: unknown = pdf(document).container;
-        const texts = textNodes(
-            z.object({ document: pdfNodeSchema }).parse(container).document,
-        );
+        const texts = documentTexts(document);
         const titles = DOCUMENT.sections
             .filter(({ id }) => id !== 'empty')
             .map(({ title }) => title);

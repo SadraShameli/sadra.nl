@@ -57,8 +57,6 @@ export const styles = StyleSheet.create({
         rowGap: PARAGRAPH_GAP,
     },
     entryTitle: {
-        fontSize: 12.5,
-        fontWeight: 700,
         lineHeight: 0.85,
         marginBottom: 4,
     },
@@ -192,6 +190,7 @@ export const styles = StyleSheet.create({
         width: 128,
     },
     skillLine: {
+        columnGap: 8,
         flexDirection: 'row',
     },
     skillList: {

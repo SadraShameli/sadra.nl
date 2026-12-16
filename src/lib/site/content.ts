@@ -219,6 +219,7 @@ export function portfolioSectionHref(id: PortfolioSectionId): UrlObject {
     return { hash: id, pathname: routes.portfolio };
 }
 
+export const GITHUB_PROFILE_URL = 'https://github.com/SadraShameli';
 const SITE_OWNER_NAME = 'Sadra Shameli';
 
 export const siteContent: SiteData = {
@@ -239,7 +240,7 @@ export const siteContent: SiteData = {
         {
             platform: 'github',
             title: 'Github',
-            url: 'https://github.com/SadraShameli',
+            url: GITHUB_PROFILE_URL,
         },
         {
             platform: 'whatsapp',

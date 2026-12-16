@@ -191,6 +191,7 @@ function CvSectionContent({
                 <EntrySections
                     entries={section.entries}
                     format={format}
+                    startOnNewPage={section.startOnNewPage}
                     title={section.title}
                 />
             );
@@ -237,21 +238,38 @@ function Entry({
     entry,
     format,
     sectionTitle,
+    startOnNewPage,
 }: {
     entry: CvEntry;
     format: ResumeFormat;
     sectionTitle?: string;
+    startOnNewPage: boolean;
 }) {
+    const depth = entry.depth ?? 0;
     const [leadHighlight, ...otherHighlights] = entry.highlights;
     return (
         <View
-            style={sectionTitle === undefined ? undefined : styles.sectionStart}
+            break={startOnNewPage}
+            style={[
+                sectionTitle === undefined ? {} : styles.sectionStart,
+                { paddingLeft: depth * 12, paddingTop: depth === 0 ? 0 : 1.5 },
+            ]}
         >
             <View wrap={false}>
                 {sectionTitle !== undefined && (
                     <SectionLabel title={sectionTitle} />
                 )}
-                <Text style={styles.entryTitle}>{entry.title}</Text>
+                <Text
+                    style={[
+                        styles.entryTitle,
+                        {
+                            fontSize: 12.5 - depth * 1.25,
+                            fontWeight: depth === 0 ? 700 : 600,
+                        },
+                    ]}
+                >
+                    {entry.title}
+                </Text>
                 <EntryMeta entry={entry} format={format} />
                 {!isRichTextBlank(entry.summary) && (
                     <RichTextPdf
@@ -316,6 +334,7 @@ function EntryMeta({
     const hasUrl = entry.url !== '';
     const hasPeriod = entry.period !== null;
     const hasLocation = entry.location !== '';
+    if (!hasRole && !hasUrl && !hasPeriod && !hasLocation) return null;
     return (
         <View style={styles.entryMeta} wrap={false}>
             <Text style={styles.entryRole}>
@@ -344,10 +363,12 @@ function EntryMeta({
 function EntrySections({
     entries,
     format,
+    startOnNewPage = false,
     title,
 }: {
     entries: readonly CvEntry[];
     format: ResumeFormat;
+    startOnNewPage?: boolean;
     title: string;
 }) {
     return entries.map((entry, index) => (
@@ -356,6 +377,7 @@ function EntrySections({
             format={format}
             key={`${entry.title}-${String(index)}`}
             sectionTitle={index === 0 ? title : undefined}
+            startOnNewPage={index === 0 && startOnNewPage}
         />
     ));
 }

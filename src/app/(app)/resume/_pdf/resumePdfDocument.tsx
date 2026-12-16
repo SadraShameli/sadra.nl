@@ -2,9 +2,9 @@ import 'server-only';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { type ResumeFormat } from '~/lib/resume';
+import { type ResumeFormat, ResumePdfKind } from '~/lib/resume';
 import { siteContent } from '~/lib/site/content';
-import { resumeContent } from '~/lib/site/resume';
+import { cvLinks, resumeContent } from '~/lib/site/resume';
 
 import { registerFonts } from './fonts';
 import { ResumeDocument, type ResumePdfContent } from './ResumeDocument';
@@ -19,12 +19,15 @@ export async function resumePdfDocument(
     format: ResumeFormat,
 ) {
     registerFonts();
+    const isCv = content.kind === ResumePdfKind.Cv;
     return (
         <ResumeDocument
             contact={{
                 email: siteContent.email,
-                links: resumeContent.links,
-                location: resumeContent.location,
+                links: isCv ? cvLinks : resumeContent.links,
+                location: isCv
+                    ? format.cvLocation(resumeContent.location)
+                    : resumeContent.location,
                 name: siteContent.metaTitle,
                 phone: resumeContent.phone,
             }}

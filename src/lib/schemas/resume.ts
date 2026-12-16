@@ -129,6 +129,7 @@ export const cvHighlightSchema = z.object({
 
 export const cvEntrySchema = z.object({
     clients: z.array(cvLinkSchema).max(CV_LIST_MAX),
+    depth: z.number().int().min(0).max(2).optional(),
     highlights: z.array(cvHighlightSchema).max(CV_LIST_MAX),
     location: optionalText(),
     locationUrl: optionalUrl,
@@ -167,6 +168,7 @@ const cvSectionSchema = z.discriminatedUnion('kind', [
     cvSectionBaseSchema.extend({
         entries: z.array(cvEntrySchema).max(CV_ENTRIES_MAX),
         kind: z.literal(CvSectionKind.Entries),
+        startOnNewPage: z.boolean().optional(),
     }),
     cvSectionBaseSchema.extend({
         groups: z.array(cvSkillGroupSchema).max(CV_LIST_MAX),
