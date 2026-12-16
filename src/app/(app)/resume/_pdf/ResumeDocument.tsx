@@ -242,16 +242,30 @@ function Entry({
     format: ResumeFormat;
     sectionTitle?: string;
 }) {
+    const depth = entry.depth ?? 0;
     const [leadHighlight, ...otherHighlights] = entry.highlights;
     return (
         <View
-            style={sectionTitle === undefined ? undefined : styles.sectionStart}
+            style={[
+                sectionTitle === undefined ? {} : styles.sectionStart,
+                { paddingLeft: depth * 12, paddingTop: depth === 0 ? 0 : 1.5 },
+            ]}
         >
             <View wrap={false}>
                 {sectionTitle !== undefined && (
                     <SectionLabel title={sectionTitle} />
                 )}
-                <Text style={styles.entryTitle}>{entry.title}</Text>
+                <Text
+                    style={[
+                        styles.entryTitle,
+                        {
+                            fontSize: 12.5 - depth * 1.25,
+                            fontWeight: depth === 0 ? 700 : 600,
+                        },
+                    ]}
+                >
+                    {entry.title}
+                </Text>
                 <EntryMeta entry={entry} format={format} />
                 {!isRichTextBlank(entry.summary) && (
                     <RichTextPdf

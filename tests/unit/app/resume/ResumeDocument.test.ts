@@ -1,4 +1,5 @@
 import { pdf } from '@react-pdf/renderer';
+import { getDocumentProxy } from 'unpdf';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
@@ -165,6 +166,45 @@ const DOCUMENT: CvDocument = {
 };
 
 describe('ResumeDocument', () => {
+    it('indents and scales nested headings and resets for the next employer', async () => {
+        const entries = [
+            { ...EMPTY_CV_ENTRY, title: 'Employer' },
+            { ...EMPTY_CV_ENTRY, depth: 1, title: 'Applications' },
+            { ...EMPTY_CV_ENTRY, depth: 2, title: 'Tool' },
+            { ...EMPTY_CV_ENTRY, title: 'Next employer' },
+        ];
+        const buffer = await renderCvPdf(
+            {
+                ...DOCUMENT,
+                sections: [
+                    {
+                        entries,
+                        id: 'jobs',
+                        kind: CvSectionKind.Entries,
+                        title: 'Jobs',
+                    },
+                ],
+            },
+            ResumeLocale.English,
+        );
+        const proxy = await getDocumentProxy(new Uint8Array(buffer));
+        const page = await proxy.getPage(1);
+        const { items } = await page.getTextContent();
+        function heading(title: string) {
+            const item = items.find((run) => 'str' in run && run.str === title);
+            if (!item || !('transform' in item)) throw new Error(title);
+            return { left: Number(item.transform[4]), size: item.height };
+        }
+        const employer = heading('Employer');
+        const group = heading('Applications');
+        const tool = heading('Tool');
+        expect(group.left).toBeGreaterThan(employer.left);
+        expect(tool.left).toBeGreaterThan(group.left);
+        expect(group.size).toBeLessThan(employer.size);
+        expect(tool.size).toBeLessThan(group.size);
+        expect(heading('Next employer')).toEqual(employer);
+    });
+
     it.each([
         [
             ResumeLocale.English,
