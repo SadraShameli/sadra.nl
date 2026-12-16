@@ -316,6 +316,7 @@ function EntryMeta({
     const hasUrl = entry.url !== '';
     const hasPeriod = entry.period !== null;
     const hasLocation = entry.location !== '';
+    if (!hasRole && !hasUrl && !hasPeriod && !hasLocation) return null;
     return (
         <View style={styles.entryMeta} wrap={false}>
             <Text style={styles.entryRole}>

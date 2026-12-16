@@ -13,6 +13,7 @@ export const dutchResumeMessages: ResumeMessages = {
             native: 'Moedertaal',
             professional: 'Professionele beheersing',
         },
+        location: '{city}, Nederland',
         period: '{start} - {end}',
         present: 'heden',
         sections: {

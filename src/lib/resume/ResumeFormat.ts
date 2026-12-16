@@ -123,6 +123,10 @@ export class ResumeFormat {
         return this.translate('cv.clients');
     }
 
+    cvLocation(city: string): string {
+        return this.translate('cv.location', { city });
+    }
+
     coverLetterTitle(): string {
         return this.translate('coverLetter.title');
     }

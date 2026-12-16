@@ -192,6 +192,7 @@ export const styles = StyleSheet.create({
         width: 128,
     },
     skillLine: {
+        columnGap: 8,
         flexDirection: 'row',
     },
     skillList: {

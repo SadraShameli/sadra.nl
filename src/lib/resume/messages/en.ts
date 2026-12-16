@@ -9,8 +9,9 @@ export const englishResumeMessages = {
             elementary: 'Elementary proficiency',
             fluent: 'Fluent',
             native: 'Native speaker',
-            professional: 'Professional proficiency',
+            professional: 'Professional working proficiency',
         },
+        location: '{city}, Netherlands',
         period: '{start} - {end}',
         present: 'Present',
         sections: {
