@@ -12,7 +12,7 @@ Sadra Shameli's personal site combines a portfolio and résumé with tools for t
 
 ## Local development
 
-Use Bun 1.5 or later, Node.js, Make and Docker with `docker-compose` available. From the repository root, copy [the environment example](.env.example) and configure `.env` before running setup. For the bundled database, point `DATABASE_URL` at the local PostgreSQL service defined in [docker-compose.yml](docker-compose.yml).
+Use Bun 1.5 or later, Make and Docker with `docker-compose` available. From the repository root, copy [the environment example](.env.example) and configure `.env` before running setup. Bun runs Next.js. The build starts the CLI directly so Turbopack can isolate PostCSS and source loaders in child processes without forwarding Bun flags to Node.js. Use Node.js 26 LTS for the full Vitest suite because the TypeScript 7.1 synchronous compiler API requires Node child-process streams. For the bundled database, point `DATABASE_URL` at the local PostgreSQL service defined in [docker-compose.yml](docker-compose.yml).
 
 ```sh
 cp .env.example .env

@@ -49,6 +49,7 @@ const config = {
         exposeTestingApiInProductionBuild:
             process.env.EXPOSE_TESTING_API === '1',
         optimizePackageImports: ['framer-motion'],
+        turbopackPluginRuntimeStrategy: 'childProcesses',
     },
     async headers() {
         return [{ headers: securityHeaders, source: '/:path*' }];
