@@ -8,3 +8,18 @@ it('isolates PostCSS from source loaders during Turbopack builds', async () => {
         'childProcesses',
     );
 });
+
+it('keeps disk writes out of the read-only AOT filesystem', async () => {
+    vi.stubEnv('SITE_AOT', '1');
+    vi.resetModules();
+    try {
+        const { default: config } = await import('../../next.config.js');
+        expect(config.output).toBe('standalone');
+        expect(config.cacheComponents).toBe(true);
+        expect(config.images?.maximumDiskCacheSize).toBe(0);
+        expect(config.experimental?.isrFlushToDisk).toBe(false);
+    } finally {
+        vi.unstubAllEnvs();
+        vi.resetModules();
+    }
+});

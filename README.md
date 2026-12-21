@@ -37,6 +37,14 @@ bun run dev
 | Sentry                                | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`           |
 | Vercel settings listed in the example | `VERCEL_OIDC_TOKEN`, `VERCEL_BLOB_CALLBACK_URL`, `BLOB_READ_WRITE_TOKEN`                              |
 
+### Production runtime
+
+`bun run build` generates the Next.js standalone server and compiles it with Bun 1.5's experimental AOT compiler. Build on the target operating system and architecture. Run `bun run start` or copy `.next/site` to the host and supply the runtime environment there. The executable reads `.env` from its launch directory. Browser code still runs as JavaScript. Development keeps Next.js hot reload.
+
+The executable embeds the site assets and server routes. The build uses Sentry's Bun plugin to instrument bundled modules before compiling them. Next.js installs its clock hook on a writable Date subclass because AOT protects built-in prototypes. The embedded filesystem is read-only, so the standalone server uses memory for revalidation and disables image disk caching.
+
+Vercel uses `bun run build:next` and its managed Next.js functions. It does not launch the standalone executable.
+
 ### Scripts and tests
 
 | Command                                      | Purpose                                                                                               |

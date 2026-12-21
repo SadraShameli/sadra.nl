@@ -1,6 +1,7 @@
 {
     "$schema": "https://unpkg.com/knip@latest/schema.json",
     "entry": [
+        "scripts/prepareRuntime.ts",
         "src/components/ui/**/*.{ts,tsx}",
         "src/lib/**/*.{ts,tsx}",
         "src/trpc/**/*.{ts,tsx}",
