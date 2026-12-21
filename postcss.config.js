@@ -4,7 +4,7 @@ const plugins = {
     '@tailwindcss/postcss': {},
     ...(isProduction && {
         cssnano: {
-            preset: ['default', { discardComments: { removeAll: true } }],
+            options: { discardComments: { removeAll: true } },
         },
     }),
 };

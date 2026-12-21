@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -38,9 +38,7 @@ describe('trading pages render without writing', () => {
         '%s does not call a trading server action while rendering',
         (relativePage) => {
             const page = path.join(SOURCE_ROOT, relativePage);
-            const resolvedImports = importSpecifiersOf(
-                readFileSync(page, 'utf8'),
-            )
+            const resolvedImports = importSpecifiersOf(page)
                 .map(({ specifier }) =>
                     resolveLocalSpecifier(page, specifier, SOURCE_ROOT),
                 )

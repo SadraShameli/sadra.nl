@@ -16,7 +16,7 @@ import {
 
 import { englishResumeMessages, type ResumeMessages } from './messages/en';
 import { dutchResumeMessages } from './messages/nl';
-import { type ResumePdfKind } from './ResumePdfKind';
+import { ResumePdfKind } from './ResumePdfKind';
 
 const RESUME_MESSAGES: Record<ResumeLocale, ResumeMessages> = {
     [ResumeLocale.Dutch]: dutchResumeMessages,
@@ -147,6 +147,9 @@ export class ResumeFormat {
     }
 
     fileTitle(author: string, kind: ResumePdfKind, title: string): string {
+        if (kind === ResumePdfKind.Cv) {
+            return `${author} - CV - ${title} (${this.locale.toUpperCase()})`;
+        }
         return this.translate('pdf.fileTitle', {
             documentTitle: this.documentTitle(author, kind),
             title,

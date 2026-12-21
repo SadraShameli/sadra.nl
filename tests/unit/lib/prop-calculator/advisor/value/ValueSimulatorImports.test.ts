@@ -28,8 +28,8 @@ describe('the value layer reaches the simulator through its barrel only (PT-73g 
     });
 
     it.each(FILES)('%s does not deep-import the simulator', (name) => {
-        const source = readFileSync(path.join(VALUE_ROOT, name), 'utf8');
-        const deep = importSpecifiersOf(source)
+        const file = path.join(VALUE_ROOT, name);
+        const deep = importSpecifiersOf(file)
             .map((specifier) => specifier.specifier)
             .filter((specifier) =>
                 specifier.startsWith(`${SIMULATOR_BARREL}/`),

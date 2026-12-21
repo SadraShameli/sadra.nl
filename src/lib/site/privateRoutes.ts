@@ -1,4 +1,5 @@
 import { type Route } from 'next';
+import { catch as withFallback } from 'zod';
 
 import {
     type PathWithQuery,
@@ -41,7 +42,7 @@ export function loginRedirectFor(
 export function readCallbackUrl(
     searchParameters: Pick<URLSearchParams, 'get'>,
 ): Route {
-    return callbackUrlSchema
-        .catch(routes.home)
-        .parse(searchParameters.get('callbackUrl'));
+    return withFallback(callbackUrlSchema, routes.home).parse(
+        searchParameters.get('callbackUrl'),
+    );
 }

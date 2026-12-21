@@ -25,7 +25,7 @@ export async function readOwnerHeroShowcase(): Promise<HeroShowcaseRecord | null
 }
 
 async function loadOwnerHeroShowcase(): Promise<HeroShowcaseRecord | null> {
-    const [row] = await db
+    const [row = null] = await db
         .select({
             averageRHundredths: siteShowcase.averageRHundredths,
             todayProfitAndLossCents: siteShowcase.todayProfitAndLossCents,
@@ -36,5 +36,5 @@ async function loadOwnerHeroShowcase(): Promise<HeroShowcaseRecord | null> {
         .innerJoin(user, eq(user.id, siteShowcase.userId))
         .where(eq(user.email, ROOT_EMAIL))
         .limit(1);
-    return row ?? null;
+    return row;
 }

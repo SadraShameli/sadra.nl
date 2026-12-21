@@ -12,7 +12,7 @@ Sadra Shameli's personal site combines a portfolio and résumé with tools for t
 
 ## Local development
 
-Use Bun, Node.js, Make and Docker with `docker-compose` available. From the repository root, copy [the environment example](.env.example) and configure `.env` before running setup. For the bundled database, point `DATABASE_URL` at the local PostgreSQL service defined in [docker-compose.yml](docker-compose.yml).
+Use Bun 1.5 or later, Make and Docker with `docker-compose` available. From the repository root, copy [the environment example](.env.example) and configure `.env` before running setup. Bun runs Next.js. The build starts the CLI directly so Turbopack can isolate PostCSS and source loaders in child processes without forwarding Bun flags to Node.js. Use Node.js 26 LTS for the full Vitest suite because the TypeScript 7.1 synchronous compiler API requires Node child-process streams. For the bundled database, point `DATABASE_URL` at the local PostgreSQL service defined in [docker-compose.yml](docker-compose.yml).
 
 ```sh
 cp .env.example .env
@@ -37,6 +37,14 @@ bun run dev
 | Sentry                                | `SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_ORG`, `SENTRY_PROJECT`, `SENTRY_AUTH_TOKEN`           |
 | Vercel settings listed in the example | `VERCEL_OIDC_TOKEN`, `VERCEL_BLOB_CALLBACK_URL`, `BLOB_READ_WRITE_TOKEN`                              |
 
+### Production runtime
+
+`bun run build` generates the Next.js standalone server and compiles it with Bun 1.5's experimental AOT compiler. Build on the target operating system and architecture. Run `bun run start` or copy `.next/site` to the host and supply the runtime environment there. The executable reads `.env` from its launch directory. Browser code still runs as JavaScript. Development keeps Next.js hot reload.
+
+The executable embeds the site assets and server routes. The build uses Sentry's Bun plugin to instrument bundled modules before compiling them. Next.js installs its clock hook on a writable Date subclass because AOT protects built-in prototypes. The embedded filesystem is read-only, so the standalone server uses memory for revalidation and disables image disk caching.
+
+Vercel uses `bun run build:next` and its managed Next.js functions. It does not launch the standalone executable.
+
 ### Scripts and tests
 
 | Command                                      | Purpose                                                                                               |
@@ -44,7 +52,9 @@ bun run dev
 | `bun run build` / `bun run start`            | Build and serve the production application.                                                           |
 | `bun run db:generate` / `bun run db:migrate` | Generate and apply Drizzle migrations.                                                                |
 | `bun run db:seed`                            | Run the seed command.                                                                                 |
-| `bun run check`                              | Run type checking, ESLint, Stylelint, the formatting check and Knip.                                  |
+| `bun lint` / `bun fmt --check`               | Check code and formatting with Bun using [bunfig.toml](bunfig.toml).                                  |
+| `bun run fix`                                | Apply lint fixes and format the project. Stylelint checks CSS and SCSS rules.                         |
+| `bun run check`                              | Run Bun type checks, lint and formatting checks, Stylelint, Knip and route tests.                     |
 | `bun run test`                               | Run the Vitest suites in [tests/unit](tests/unit).                                                    |
 | `bun run test:e2e`                           | Run the Playwright suites in [tests/e2e](tests/e2e), including the homepage and endpoint smoke tests. |
 

@@ -886,8 +886,9 @@ function EditorBubbleMenu({
                 )}
                 onBlur={(event: React.FocusEvent<HTMLDivElement>) => {
                     onBlurProp?.(event);
-                    blurTimeoutRef.current = window.setTimeout(() =>
-                        setHasFocus(false),
+                    blurTimeoutRef.current = window.setTimeout(
+                        () => setHasFocus(false),
+                        0,
                     );
                 }}
                 onFocus={(event: React.FocusEvent<HTMLDivElement>) => {
@@ -1467,8 +1468,9 @@ function useRovingFocus(
 
     const onKeyDown = React.useCallback(
         (event: React.KeyboardEvent<HTMLElement>) => {
+            if (!(event.target instanceof HTMLElement)) return;
             const items = getToolbarItems(ref.current);
-            const index = items.findIndex((item) => item === event.target);
+            const index = items.indexOf(event.target);
             if (index === -1) return;
 
             const isRtl =

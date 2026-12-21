@@ -1,11 +1,12 @@
-import { type Font, openSync } from 'fontkit';
+import { create, type Font } from 'fontkit';
+import { readFileSync } from 'node:fs';
 
 import { geistFacePaths } from '~/app/(app)/resume/_pdf/fonts';
 
 const NOTDEF_GLYPH_ID = 0;
 
 function openFace(facePath: string): Font {
-    const font = openSync(facePath);
+    const font = create(readFileSync(facePath));
     if ('fonts' in font) {
         throw new Error(`${facePath} is a font collection, not one face`);
     }

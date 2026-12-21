@@ -17,7 +17,7 @@ import {
     simulate,
 } from '~/lib/prop-calculator/simulator';
 
-const ROW_CHUNK_SIZE = 64;
+const ROW_CHUNK_SIZE = 32;
 const COVERAGE_ARITY = 3;
 const MEANINGFUL_FUNDED_FRACTION = 0.2;
 const PAYOUT_REQUEST_TINY = 50;

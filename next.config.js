@@ -2,6 +2,7 @@ import { withSentryConfig } from '@sentry/nextjs/config';
 
 import './src/environment.js';
 
+const isAotBuild = process.env.SITE_AOT === '1';
 const isProduction = process.env.NODE_ENV === 'production';
 
 const ContentSecurityPolicy = [
@@ -44,11 +45,17 @@ const securityHeaders = [
 @type {import("next").NextConfig}
 */
 const config = {
+    ...(isAotBuild && {
+        images: { maximumDiskCacheSize: 0 },
+        output: 'standalone',
+    }),
     cacheComponents: true,
     experimental: {
         exposeTestingApiInProductionBuild:
             process.env.EXPOSE_TESTING_API === '1',
+        ...(isAotBuild && { isrFlushToDisk: false }),
         optimizePackageImports: ['framer-motion'],
+        turbopackPluginRuntimeStrategy: 'childProcesses',
     },
     async headers() {
         return [{ headers: securityHeaders, source: '/:path*' }];

@@ -62,12 +62,12 @@ export function useDebouncedComputation<Id extends ComputationId>(
         const calculate = async () => {
             try {
                 const cached = cache.get(id, key);
-                const next =
-                    cached === undefined
-                        ? await computeReference.current(signal)
-                        : cached;
+                const isCacheMiss = cached === undefined;
+                const next = isCacheMiss
+                    ? await computeReference.current(signal)
+                    : cached;
                 if (signal.aborted) return;
-                if (cached === undefined) cache.set(id, key, next);
+                if (isCacheMiss) cache.set(id, key, next);
                 resultKeyReference.current = key;
                 setResult(next);
             } catch (error_) {

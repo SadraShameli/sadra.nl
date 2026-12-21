@@ -67,7 +67,7 @@ describe('RichTextEditor', () => {
         await act(
             () =>
                 new Promise((resolve) => {
-                    setTimeout(resolve);
+                    setTimeout(resolve, 0);
                 }),
         );
 

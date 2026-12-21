@@ -167,7 +167,7 @@ export const liftingAnalyticsRouter = createTRPCRouter({
         }),
 
     summaryHero: protectedProcedure.query(async ({ ctx }) => {
-        const [[lastWorkout], history, recentPrs, weekStart] =
+        const [[lastWorkout = null], history, recentPrs, weekStart] =
             await Promise.all([
                 ctx.db
                     .select({
@@ -196,7 +196,7 @@ export const liftingAnalyticsRouter = createTRPCRouter({
         const dates = history.map((w) => w.startedAt);
         return {
             currentStreak: analyzer.currentStreak(dates),
-            lastWorkout: lastWorkout ?? null,
+            lastWorkout,
             recentPrs,
             sessionsThisWeek: analyzer.sessionsPerWeek(dates, 1),
         };

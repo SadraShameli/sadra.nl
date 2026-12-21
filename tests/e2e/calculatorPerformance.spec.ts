@@ -45,7 +45,7 @@ test('sizing renders the complete worker grid and take-profit rows within the ph
     const tables = await grids.all();
     for (const grid of tables) {
         await expect(grid.locator('[data-heat-step]')).toHaveCount(49, {
-            timeout: 15_000,
+            timeout: 10_000,
         });
     }
     const timing = await monitor.evaluate((finish) => finish());

@@ -134,10 +134,8 @@ describe('currentBaseFailure, the one page failure rule (PT-11h)', () => {
 });
 
 describe('simulationFailure.ts and useBaseSimulation.ts form no import cycle (PT-11i)', () => {
-    const source = readFileSync(
-        path.join(COMPONENTS_ROOT, 'simulationFailure.ts'),
-        'utf8',
-    );
+    const file = path.join(COMPONENTS_ROOT, 'simulationFailure.ts');
+    const source = readFileSync(file, 'utf8');
 
     it('owns baseSimulationFailure next to currentBaseFailure', () => {
         expect(
@@ -163,7 +161,7 @@ describe('simulationFailure.ts and useBaseSimulation.ts form no import cycle (PT
     });
 
     it('imports only types from useBaseSimulation, so no runtime edge points back', () => {
-        const edges = importSpecifiersOf(source).filter(({ specifier }) =>
+        const edges = importSpecifiersOf(file, source).filter(({ specifier }) =>
             specifier.endsWith('/useBaseSimulation'),
         );
         expect(edges.length).toBeGreaterThan(0);

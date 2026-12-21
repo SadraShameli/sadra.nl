@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { catch as withFallback, z } from 'zod';
 
 import {
     type DayPolicy,
@@ -50,9 +50,12 @@ const simInputsSizingSchema = z
         fundedCushionPercent: z.number().optional(),
         fundedDayPolicy: z.unknown().optional(),
         fundedRiskPerTrade: z.number().optional(),
-        instrument: z.enum(InstrumentSymbol).optional().catch(undefined),
+        instrument: withFallback(
+            z.enum(InstrumentSymbol).optional(),
+            undefined,
+        ),
         riskPerTrade: z.number(),
-        stopPoints: z.number().optional().catch(undefined),
+        stopPoints: withFallback(z.number().optional(), undefined),
     })
     .superRefine((value, context) => {
         const positionSizing = resolvePositionSizing(

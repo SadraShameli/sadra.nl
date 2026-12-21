@@ -99,10 +99,22 @@ describe('ResumeFormat', () => {
         );
     });
 
+    it.each(['Quantitative Developer', 'Software Engineer'])(
+        'uses CV and the language suffix for %s downloads',
+        (title) => {
+            expect(english.fileTitle(AUTHOR, ResumePdfKind.Cv, title)).toBe(
+                `Sadra Shameli - CV - ${title} (EN)`,
+            );
+            expect(dutch.fileTitle(AUTHOR, ResumePdfKind.Cv, title)).toBe(
+                `Sadra Shameli - CV - ${title} (NL)`,
+            );
+        },
+    );
+
     it('prints a title with message syntax as written', () => {
         expect(
             english.fileTitle(AUTHOR, ResumePdfKind.Cv, "Acme's {backend}"),
-        ).toBe("Sadra Shameli - CV - Acme's {backend}");
+        ).toBe("Sadra Shameli - CV - Acme's {backend} (EN)");
     });
 
     it('offers each document language by name', () => {

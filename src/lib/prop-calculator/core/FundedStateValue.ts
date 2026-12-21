@@ -1431,11 +1431,9 @@ function dayCloseOutcome(
     }
 
     const idleDaysAtEnd =
-        plan.maxConsecutiveIdleDays === null
-            ? 0
-            : wasIdleToday
-              ? dayStart.idleDays + 1
-              : 0;
+        wasIdleToday && plan.maxConsecutiveIdleDays !== null
+            ? dayStart.idleDays + 1
+            : 0;
     if (
         plan.maxConsecutiveIdleDays !== null &&
         idleDaysAtEnd >= plan.maxConsecutiveIdleDays

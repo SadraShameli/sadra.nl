@@ -1,9 +1,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import ts from 'typescript';
+import * as ts from 'typescript/ast';
 import { describe, expect, it } from 'vitest';
 
 import config from '../../vitest.config';
+import { parseSource } from './parseSource';
 
 const TESTS_ROOT = path.join(process.cwd(), 'tests');
 const TEST_FILE = /\.tsx?$/;
@@ -169,12 +170,9 @@ class SourceIndex {
     sourceOf(file: string): ts.SourceFile {
         const cached = this.parsed.get(file);
         if (cached) return cached;
-        const source = ts.createSourceFile(
+        const source = parseSource(
             file,
             this.virtualFiles.get(file) ?? readFileSync(file, 'utf8'),
-            ts.ScriptTarget.Latest,
-            false,
-            file.endsWith('x') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
         );
         this.parsed.set(file, source);
         return source;
@@ -224,7 +222,7 @@ function isInertArgument(argument: ts.Expression): boolean {
     return (
         ts.isArrowFunction(argument) ||
         ts.isFunctionExpression(argument) ||
-        ts.isStringLiteralLike(argument) ||
+        ts.isStringLiteralLikeNode(argument) ||
         ts.isTemplateExpression(argument) ||
         (ts.isIdentifier(argument) && argument.text === 'undefined')
     );
@@ -280,7 +278,7 @@ function timeoutArgumentsOf(
     if (HOOK_APIS.has(method ?? root)) {
         const [first] = call.arguments;
         const afterTitle =
-            first !== undefined && ts.isStringLiteralLike(first)
+            first !== undefined && ts.isStringLiteralLikeNode(first)
                 ? call.arguments.slice(1)
                 : call.arguments;
         return afterTitle.slice(1);
@@ -315,7 +313,7 @@ function timeoutOffendersIn(index: SourceIndex, file: string): Offender[] {
                 });
             }
         }
-        ts.forEachChild(node, visit);
+        node.forEachChild(visit);
     };
     visit(source);
     return offenders;
@@ -331,25 +329,20 @@ function timeoutValuesIn(
         return [index.evaluate(file, argument)];
     }
     return argument.properties.flatMap((property) => {
-        if (ts.isSpreadAssignment(property)) return [null];
+        if (ts.isSpreadAssignment(property)) return null;
         if (ts.isShorthandPropertyAssignment(property)) {
+            if (!ts.isIdentifier(property.name)) return null;
             return TIMEOUT_KEYS.has(property.name.text)
-                ? [index.constantOf(file, property.name.text)]
+                ? index.constantOf(file, property.name.text)
                 : [];
         }
         if (!ts.isPropertyAssignment(property)) return [];
         const name = property.name;
-        if (ts.isComputedPropertyName(name)) return [null];
-        if (
-            !ts.isIdentifier(name) &&
-            !ts.isStringLiteral(name) &&
-            !ts.isNumericLiteral(name)
-        ) {
-            return [];
-        }
+        if (ts.isComputedPropertyName(name)) return null;
+        if (!ts.isPropertyNameLiteral(name)) return [];
         return TIMEOUT_KEYS.has(name.text) &&
             !isInertArgument(property.initializer)
-            ? [index.evaluate(file, property.initializer)]
+            ? index.evaluate(file, property.initializer)
             : [];
     });
 }

@@ -1,9 +1,8 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
-import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 
-import { aliasPathOf } from '../../../importSpecifiers';
+import { aliasPathOf, importSpecifiersOf } from '../../../importSpecifiers';
 
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
 const PROP_CALCULATOR = path.join(SOURCE_ROOT, 'lib', 'prop-calculator');
@@ -15,81 +14,9 @@ const ADVISOR = path.join(PROP_CALCULATOR, 'advisor');
 const PROP_ACCOUNTS = path.join(SOURCE_ROOT, 'lib', 'prop-accounts');
 const APP = path.join(SOURCE_ROOT, 'app');
 
-interface ImportEdge {
-    isTypeOnly: boolean;
-    specifier: string;
-}
-
 interface ImportGraph {
     externalSpecifiers: Set<string>;
     files: Set<string>;
-}
-
-function importEdges(file: string): ImportEdge[] {
-    const source = ts.createSourceFile(
-        file,
-        readFileSync(file, 'utf8'),
-        ts.ScriptTarget.Latest,
-        false,
-        file.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-    );
-    const edges: ImportEdge[] = [];
-    const visit = (node: ts.Node): void => {
-        if (
-            ts.isImportDeclaration(node) &&
-            ts.isStringLiteral(node.moduleSpecifier)
-        ) {
-            edges.push({
-                isTypeOnly: isTypeOnlyImport(node),
-                specifier: node.moduleSpecifier.text,
-            });
-        } else if (
-            ts.isExportDeclaration(node) &&
-            node.moduleSpecifier &&
-            ts.isStringLiteral(node.moduleSpecifier)
-        ) {
-            edges.push({
-                isTypeOnly: isTypeOnlyExport(node),
-                specifier: node.moduleSpecifier.text,
-            });
-        } else if (
-            ts.isCallExpression(node) &&
-            node.expression.kind === ts.SyntaxKind.ImportKeyword
-        ) {
-            const [argument] = node.arguments;
-            if (argument && ts.isStringLiteral(argument)) {
-                edges.push({ isTypeOnly: false, specifier: argument.text });
-            }
-        }
-        ts.forEachChild(node, visit);
-    };
-    visit(source);
-    return edges;
-}
-
-function isTypeOnlyExport(node: ts.ExportDeclaration): boolean {
-    if (node.isTypeOnly) return true;
-    const clause = node.exportClause;
-    return (
-        clause !== undefined &&
-        ts.isNamedExports(clause) &&
-        clause.elements.length > 0 &&
-        clause.elements.every((element) => element.isTypeOnly)
-    );
-}
-
-function isTypeOnlyImport(node: ts.ImportDeclaration): boolean {
-    const clause = node.importClause;
-    if (!clause) return false;
-    if (clause.phaseModifier === ts.SyntaxKind.TypeKeyword) return true;
-    if (clause.name) return false;
-    const bindings = clause.namedBindings;
-    return (
-        bindings !== undefined &&
-        ts.isNamedImports(bindings) &&
-        bindings.elements.length > 0 &&
-        bindings.elements.every((element) => element.isTypeOnly)
-    );
 }
 
 function isUnder(file: string, directory: string): boolean {
@@ -135,7 +62,7 @@ function valueImportGraph(entry: string): ImportGraph {
         const file = pending.pop();
         if (file === undefined || files.has(file)) continue;
         files.add(file);
-        for (const edge of importEdges(file)) {
+        for (const edge of importSpecifiersOf(file)) {
             if (edge.isTypeOnly) continue;
             const resolved = resolveSpecifier(file, edge.specifier);
             if (resolved === null) {
@@ -189,7 +116,7 @@ describe('the economics sub-barrel import graph', () => {
         expect(relativeFiles(graph.files, SIMULATOR)).toEqual([]);
         const typeOnlySimulatorEdges = sourceFilesUnder(ECONOMICS).flatMap(
             (file) =>
-                importEdges(file).filter((edge) => {
+                importSpecifiersOf(file).filter((edge) => {
                     const resolved = resolveSpecifier(file, edge.specifier);
                     return resolved !== null && isUnder(resolved, SIMULATOR);
                 }),
@@ -203,7 +130,7 @@ describe('the economics sub-barrel import graph', () => {
     it('reaches core only through its barrel, never an internal core file', () => {
         const coreBarrel = path.join(CORE, 'index.ts');
         const offenders = sourceFilesUnder(ECONOMICS).flatMap((file) =>
-            importEdges(file)
+            importSpecifiersOf(file)
                 .map((edge) => resolveSpecifier(file, edge.specifier))
                 .filter(
                     (resolved): resolved is string =>
@@ -221,7 +148,7 @@ describe('the economics sub-barrel import graph', () => {
 
     it('is never imported by core', () => {
         const offenders = sourceFilesUnder(CORE).flatMap((file) =>
-            importEdges(file)
+            importSpecifiersOf(file)
                 .map((edge) => resolveSpecifier(file, edge.specifier))
                 .filter(
                     (resolved): resolved is string =>

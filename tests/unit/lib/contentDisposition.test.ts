@@ -34,7 +34,7 @@ describe('contentDisposition', () => {
         expect(
             contentDisposition(
                 ContentDispositionType.Attachment,
-                'A "b" \\c (d).pdf',
+                String.raw`A "b" \c (d).pdf`,
             ),
         ).toBe('attachment; filename="A b c (d).pdf"');
     });

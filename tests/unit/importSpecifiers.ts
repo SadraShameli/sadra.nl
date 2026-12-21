@@ -1,18 +1,19 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
+import * as ts from 'typescript/ast';
 
-export interface ImportSpecifier {
-    readonly clause: string;
-    readonly specifier: string;
-}
+import { parseSource } from './parseSource';
 
 export interface ModuleGraph {
     readonly externalSpecifiers: readonly string[];
     readonly files: readonly string[];
 }
 
-const MODULE_SPECIFIER =
-    /(?:^|[\s;])(?:import|export)\b([^;]*?)\bfrom\s+['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]\s*\)|^\s*import\s+['"]([^'"]+)['"]/gm;
+interface ImportSpecifier {
+    readonly clause: string;
+    readonly isTypeOnly: boolean;
+    readonly specifier: string;
+}
 
 const LOCAL_CANDIDATES = ['.ts', '.tsx', '/index.ts', '/index.tsx'];
 
@@ -27,14 +28,23 @@ export function aliasPathOf(
         : null;
 }
 
-export function importSpecifiersOf(source: string): ImportSpecifier[] {
-    return source
-        .matchAll(MODULE_SPECIFIER)
-        .map((match) => ({
-            clause: (match[1] ?? '').trim(),
-            specifier: match[2] ?? match[3] ?? match[4] ?? '',
-        }))
-        .toArray();
+export function importSpecifiersOf(
+    file: string,
+    source = readFileSync(file, 'utf8'),
+): ImportSpecifier[] {
+    const parsed = parseSource(file, source);
+    return parsed.imports
+        .filter(ts.isStringLiteralLikeNode)
+        .map((reference) => {
+            const parent = reference.parent;
+            return {
+                clause: ts.isImportDeclaration(parent)
+                    ? (parent.importClause?.getText(parsed) ?? '')
+                    : '',
+                isTypeOnly: isTypeOnlyReference(parent),
+                specifier: reference.text,
+            };
+        });
 }
 
 export function moduleGraphFrom(
@@ -45,8 +55,7 @@ export function moduleGraphFrom(
     const external = new Set<string>();
     const queue = [entry];
     for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
-        const source = readFileSync(file, 'utf8');
-        for (const { specifier } of importSpecifiersOf(source)) {
+        for (const { specifier } of importSpecifiersOf(file)) {
             if (specifier.startsWith('node:')) {
                 external.add(specifier);
                 continue;
@@ -80,4 +89,33 @@ export function resolveLocalSpecifier(
             path.normalize(`${base}${suffix}`),
         ).find((option) => existsSync(option)) ?? null
     );
+}
+
+function isTypeOnlyReference(parent: ts.Node): boolean {
+    if (ts.isImportDeclaration(parent)) {
+        const clause = parent.importClause;
+        if (!clause) return false;
+        if (ts.isTypeOnlyImportDeclaration(clause)) return true;
+        if (clause.name) return false;
+        const bindings = clause.namedBindings;
+        return (
+            bindings !== undefined &&
+            ts.isNamedImports(bindings) &&
+            bindings.elements.length > 0 &&
+            bindings.elements.every(ts.isTypeOnlyImportDeclaration)
+        );
+    }
+    if (ts.isExportDeclaration(parent)) {
+        const clause = parent.exportClause;
+        return (
+            parent.isTypeOnly ||
+            (clause !== undefined &&
+                ts.isNamedExports(clause) &&
+                clause.elements.length > 0 &&
+                clause.elements.every(ts.isTypeOnlyExportDeclaration))
+        );
+    }
+    if (ts.isExternalModuleReference(parent))
+        return ts.isTypeOnlyImportDeclaration(parent.parent);
+    return ts.isLiteralTypeNode(parent) && ts.isImportTypeNode(parent.parent);
 }

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -10,8 +10,7 @@ const GUARDED_DIRECTORIES = ['server', 'lib'] as const;
 const SOURCE_FILE = /\.tsx?$/;
 
 function importsIntoApp(file: string): string[] {
-    const source = readFileSync(file, 'utf8');
-    return importSpecifiersOf(source)
+    return importSpecifiersOf(file)
         .map(({ specifier }) => specifier)
         .filter((specifier) => isAppSpecifier(file, specifier));
 }
