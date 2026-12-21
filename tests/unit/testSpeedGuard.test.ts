@@ -222,14 +222,10 @@ function isInertArgument(argument: ts.Expression): boolean {
     return (
         ts.isArrowFunction(argument) ||
         ts.isFunctionExpression(argument) ||
-        isStringLiteralLike(argument) ||
+        ts.isStringLiteralLikeNode(argument) ||
         ts.isTemplateExpression(argument) ||
         (ts.isIdentifier(argument) && argument.text === 'undefined')
     );
-}
-
-function isStringLiteralLike(node: ts.Node): boolean {
-    return ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node);
 }
 
 function scratchFile(files: Readonly<Record<string, string>>): {
@@ -282,7 +278,7 @@ function timeoutArgumentsOf(
     if (HOOK_APIS.has(method ?? root)) {
         const [first] = call.arguments;
         const afterTitle =
-            first !== undefined && isStringLiteralLike(first)
+            first !== undefined && ts.isStringLiteralLikeNode(first)
                 ? call.arguments.slice(1)
                 : call.arguments;
         return afterTitle.slice(1);
@@ -343,13 +339,7 @@ function timeoutValuesIn(
         if (!ts.isPropertyAssignment(property)) return [];
         const name = property.name;
         if (ts.isComputedPropertyName(name)) return null;
-        if (
-            !ts.isIdentifier(name) &&
-            !ts.isStringLiteral(name) &&
-            !ts.isNumericLiteral(name)
-        ) {
-            return [];
-        }
+        if (!ts.isPropertyNameLiteral(name)) return [];
         return TIMEOUT_KEYS.has(name.text) &&
             !isInertArgument(property.initializer)
             ? index.evaluate(file, property.initializer)

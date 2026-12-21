@@ -58,7 +58,7 @@ function dpImportersOutsideCli(sourceRoot: string): string[] {
             }
             const source = readFileSync(entryPath, 'utf8');
             if (!DP_SPECIFIER_HINT.test(source)) continue;
-            const isImportsDp = importSpecifiersOf(source).some(
+            const isImportsDp = importSpecifiersOf(entryPath, source).some(
                 ({ specifier }) => {
                     const resolved = resolveLocalSpecifier(
                         entryPath,
