@@ -1,4 +1,4 @@
-import { readdirSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -7,6 +7,7 @@ import {
     apiRoutes,
     disallowedCrawlPaths,
     indexableRoutes,
+    PRIVATE_PREFIXES,
     profileTabs,
     routes,
     sameOriginRoute,
@@ -15,8 +16,8 @@ import {
 
 const APP_ROOT = path.join(process.cwd(), 'src', 'app');
 
-function pageRoutes(): ReadonlySet<string> {
-    const found = new Set<string>();
+function pageRoutes(): ReadonlyMap<string, string> {
+    const found = new Map<string, string>();
     const walk = (directory: string, segments: readonly string[]) => {
         for (const entry of readdirSync(directory)) {
             const full = path.join(directory, entry);
@@ -24,7 +25,7 @@ function pageRoutes(): ReadonlySet<string> {
                 const isGroup = entry.startsWith('(') && entry.endsWith(')');
                 walk(full, isGroup ? segments : [...segments, entry]);
             } else if (entry === 'page.tsx') {
-                found.add(`/${segments.join('/')}`);
+                found.set(`/${segments.join('/')}`, full);
             }
         }
     };
@@ -37,6 +38,47 @@ function propCalculatorToolRoutes(): string[] {
         (route) => typeof route === 'string',
     );
 }
+
+describe('page access', () => {
+    const publicPages = new Set<string>([
+        ...indexableRoutes,
+        ...Object.values(routes.auth),
+    ]);
+    const pages = pageRoutes();
+
+    it('classifies every app page as public or protected', () => {
+        const unclassified = pages
+            .keys()
+            .filter((route) => publicPages.has(route) === isPrivatePath(route));
+        expect(unclassified.toArray()).toEqual([]);
+    });
+
+    it('keeps only protected prefixes that still have pages', () => {
+        for (const prefix of PRIVATE_PREFIXES) {
+            expect(pages.has(prefix), prefix).toBe(true);
+        }
+    });
+
+    it('matches server guards to protected pages, including dynamic routes', () => {
+        for (const [route, file] of pages) {
+            const source = readFileSync(file, 'utf8');
+            if (route === '/lifting/settings') {
+                expect(source).toContain('redirect(routes.lifting.settings)');
+                expect(
+                    isPrivatePath(
+                        routes.lifting.settings.split('?', 1)[0] ?? '',
+                    ),
+                ).toBe(true);
+                continue;
+            }
+            const isGuarded =
+                /\b(?:requireRootUser|requireSessionUser|openAccountPage)\s*\(/u.test(
+                    source,
+                );
+            expect(isPrivatePath(route), route).toBe(isGuarded);
+        }
+    });
+});
 
 describe('routes', () => {
     it('declares stable string constants at every leaf', () => {

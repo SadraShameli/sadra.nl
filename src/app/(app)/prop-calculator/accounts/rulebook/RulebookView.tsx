@@ -1239,7 +1239,7 @@ function SectionCard({
 }) {
     return (
         <ToolPanel
-            contentClassName="grid gap-4 md:grid-cols-2"
+            contentClassName="grid grid-cols-1 gap-4 md:grid-cols-2"
             info={info}
             isComputing={isComputing}
             title={title}

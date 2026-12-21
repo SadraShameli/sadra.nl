@@ -25,7 +25,7 @@ import { SITE_NAME } from './siteName';
 import { getPublicSiteOrigin, type PublicSiteOrigin } from './url';
 
 export enum HeroMode {
-    Developer = 'developer',
+    Engineer = 'engineer',
     Trader = 'trader',
 }
 
@@ -219,16 +219,17 @@ export function portfolioSectionHref(id: PortfolioSectionId): UrlObject {
     return { hash: id, pathname: routes.portfolio };
 }
 
+export const GITHUB_PROFILE_URL = 'https://github.com/SadraShameli';
 const SITE_OWNER_NAME = 'Sadra Shameli';
 
 export const siteContent: SiteData = {
     email: 'sadra.shameli1@gmail.com',
     manifest: {
-        description: 'Daytrader, developer',
+        description: 'Daytrader, engineer',
         name: SITE_OWNER_NAME,
         shortName: 'Sadra',
     },
-    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and developer in the Netherlands. Explore his trading tools, prop firm calculators and personal projects.`,
+    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and software engineer in the Netherlands. Explore his trading tools, prop firm calculators and personal projects.`,
     metaTitle: SITE_OWNER_NAME,
     profiles: [
         {
@@ -239,7 +240,7 @@ export const siteContent: SiteData = {
         {
             platform: 'github',
             title: 'Github',
-            url: 'https://github.com/SadraShameli',
+            url: GITHUB_PROFILE_URL,
         },
         {
             platform: 'whatsapp',
@@ -384,7 +385,7 @@ export const homepageContent: HomepageData = {
         eyebrow: 'After the bell',
         heading: { before: 'Let’s', emphasis: 'talk.', stacked: true },
         madeBy: 'Designed and built by me in the Netherlands',
-        marquee: ['Daytrader', 'Developer'],
+        marquee: ['Daytrader', 'Engineer'],
     },
     hero: {
         garage: {
@@ -393,9 +394,9 @@ export const homepageContent: HomepageData = {
             tag: 'No. 01',
         },
         modes: {
-            [HeroMode.Developer]: {
+            [HeroMode.Engineer]: {
                 punctuation: '.',
-                word: 'developer',
+                word: 'engineer',
             },
             [HeroMode.Trader]: {
                 punctuation: ',',
@@ -414,7 +415,7 @@ export const homepageContent: HomepageData = {
         body: 'Ever been curious about the temperature, humidity and loudness at different spots measured by Sensor Hub in real time?',
         heading: { before: 'Live', emphasis: 'readings' },
     },
-    metaTitle: `${SITE_OWNER_NAME} | Daytrader & Developer`,
+    metaTitle: `${SITE_OWNER_NAME} | Daytrader & Engineer`,
     portfolio: {
         body: 'From trading systems and connected hardware to a self-driving robot and an online storefront. A few things I’ve built along the way.',
         heading: { before: 'Selected', emphasis: 'work.' },
@@ -459,57 +460,70 @@ export const homepageContent: HomepageData = {
 export const experienceNobears: PortfolioSectionView = {
     date: 'Jun 2024 - Present',
     highlights: [
-        'Build and maintain 15+ production websites and platforms for Dutch agency clients',
-        'Created reusable components and development tools that save roughly 1-2 days on each new project',
+        'Serve as a client’s lead developer, translating business requirements into technical solutions and working on-site one day per week.',
+        'Develop and maintain 15+ client websites and platforms from planning to production, achieving 93% billability.',
+        'Designed and built an integrated development platform combining ticket management, AI-assisted coding, pull request reviews and software delivery in a single workflow.',
+        'Built AI-powered applications for communications, customer assistance and marketing, integrating LLM APIs with backend services and web interfaces.',
+        'Developed specialized AI agents to automate service desk tasks, software upgrades, accessibility improvements (WCAG) and SEO.',
     ],
     imageUrl: NobearsImage.src,
     location: {
         title: 'Rotterdam, The Netherlands',
         url: 'https://www.google.com/maps?um=1&ie=UTF-8&fb=1&gl=nl&sa=X&geocode=Kc3CLHCYNMRHMSJcUppE2IGX&daddr=Goudsesingel+164,+3011+KD+Rotterdam',
     },
-    role: 'Developer',
+    role: 'Solutions Developer',
     skills: [
-        'PHP',
-        'Twig',
         'TypeScript',
         'React',
-        'SCSS',
+        'Next.js',
+        'Python',
+        'PHP',
+        'Twig',
+        'FastAPI',
         'MySQL',
-        'Redis',
+        'PostgreSQL',
         'Docker',
     ],
     summary:
-        'Develop and maintain production applications for clients including Bram Ladage, Geleidehond, Topbrands, Van der Lelie and PlatformACCT.',
-    title: 'Nobears',
+        'Develop and maintain production applications and AI solutions for clients including Cotap, Tony’s Chocolonely, TNO, Bram Ladage, Geleidehonden, Topbrands, Van der Lelie and Platform ACCT.',
+    title: 'NOBEARS',
     url: 'https://www.nobears.com',
 };
 
-export const experienceBSP: PortfolioSectionView = {
-    date: 'Dec 2021 - Jun 2023 · 1 yr 6 mo',
+export const experienceBSP = {
+    date: 'Dec 2021 - Jun 2023',
     highlights: [
-        'Designed 3D-printed IoT devices and built an ASP.NET platform to collect, process and display their telemetry',
-        "Set up the team's Azure DevOps pipeline for continuous integration and deployment",
+        'Designed sensor devices and developed a full-stack application to collect, process and visualize sensor data, integrating hardware and software into a complete monitoring system.',
+        "Implemented a CI/CD pipeline in Azure DevOps, automating the team's build and deployment processes.",
     ],
     imageUrl: BSPImage.src,
     location: {
         title: 'Rotterdam, The Netherlands',
         url: 'https://goo.gl/maps/v9asMxGqgKwcvwQw5',
     },
-    role: 'Developer',
-    skills: ['React', 'TypeScript', 'Next.js', 'ASP.NET', 'SQL', 'C++'],
+    role: 'Full-Stack Developer',
+    skills: [
+        'React',
+        'TypeScript',
+        'Next.js',
+        'ASP.NET',
+        'SQL',
+        'C++',
+        'Azure DevOps',
+    ],
     summary:
         'Developed connected devices and the software used to process and visualise their sensor data.',
     title: 'Blue Star Planning',
     url: 'https://bluestarplanning.com',
-};
+} satisfies PortfolioSectionView;
 
 export const projectTradingBot = {
     date: 'Sep 2025 - Present',
     highlights: [
-        'Built a modular Python framework for live and paper trading, with separate data, broker and risk-management components',
-        'Operate many independent strategies across assets and timeframes, built around small edges that compound over time and backtested to avoid overfitting',
-        'Validate strategies with walk-forward testing and Monte Carlo analysis, using Bayesian optimisation and PyTorch for position scoring',
-        'Use multiprocessing and caching to support concurrent data processing and execution',
+        'Developed and currently operate a modular Python trading platform that executes live trades with real capital and supports historical backtesting.',
+        'Implemented broker integrations, automated risk controls and resilient order recovery.',
+        'Built automated regression tests and replay tools to validate system behavior and execution reliability.',
+        'Developed research workflows for statistical analysis, strategy optimization and AI-assisted development.',
     ],
     imageAlt:
         'TradingBot illustration connecting market data, a strategy engine and risk-controlled execution',
@@ -517,14 +531,18 @@ export const projectTradingBot = {
     location: {
         title: 'Rijswijk, The Netherlands',
     },
-    role: 'Modular quantitative trading framework',
+    role: 'Automated trading platform',
     skills: [
         'Python',
-        'PyTorch',
+        'NautilusTrader',
         'NumPy',
-        'Pandas',
+        'pandas',
+        'SciPy',
+        'Optuna',
+        'SQLAlchemy',
         'Pydantic',
         'Redis',
+        'pytest',
         'Docker',
     ],
     summary:
@@ -534,36 +552,31 @@ export const projectTradingBot = {
 
 export const experienceTrading: PortfolioSectionView = {
     date: 'Mar 2023 - Present',
-    highlights: [
-        'Trade NQ futures, with multiple payouts from futures prop firms',
-        'Operate many independent strategies across assets and timeframes, combining small compounding edges with backtesting and validation against overfitting',
-    ],
     imageAlt: projectTradingBot.imageAlt,
     imageUrl: projectTradingBot.imageUrl,
     location: { title: 'Rijswijk, The Netherlands' },
     role: 'Futures daytrader',
     skills: ['NQ futures', 'Risk management', 'Strategy research', 'Python'],
     summary:
-        'Independent futures daytrader with experience in prop-firm evaluations, funded trading and trading my own capital.',
+        'Trade NQ futures with my own capital and through futures prop firms. I passed prop-firm evaluations, earned multiple payouts on funded accounts and progressed to live accounts through consistent performance.',
     title: 'Independent trading',
 };
 
 export const projectSadraNl: PortfolioSectionView = {
     date: 'Mar 2024 - Present',
     highlights: [
-        'Built futures prop-firm tools for Monte Carlo simulation, position sizing and payout planning',
-        'Integrated a trading journal, pre-trade checklists and account tools behind a shared typed API and permissions model',
-        'Maintain automated checks with Vitest and Playwright across application behaviour and trading-rule logic',
+        'Designed and developed a full-stack application with authentication, role-based access control, database management and secure third-party API integrations.',
+        'Implemented automated testing and production error monitoring.',
     ],
     location: { title: 'Rijswijk, The Netherlands' },
-    role: 'Personal site & trading toolkit',
+    role: 'Full-stack web application',
     skills: [
         'TypeScript',
+        'Node.js',
         'Next.js',
         'tRPC',
-        'Drizzle',
-        'Tailwind CSS',
-        'Better Auth',
+        'PostgreSQL',
+        'Playwright',
         'Sentry',
     ],
     summary:
@@ -575,10 +588,8 @@ export const projectSadraNl: PortfolioSectionView = {
 export const projectMinoMarkt = {
     date: 'Nov 2024 - Present',
     highlights: [
-        'Custom WooCommerce storefront covering online ordering and in-store pickup',
-        'Loyalty program, subscriptions, wishlist, and refund workflows',
-        'Strict OOP PHP backend with full type safety and enum usage, with twig based components and blocks.',
-        'Customer application in Bootstrap and TypeScript with Google Maps store locator and live store availability',
+        'Developed a WooCommerce e-commerce platform supporting online orders for more than 100 products.',
+        'Implemented a loyalty program, subscriptions, refund functionality and a store locator with live store availability.',
     ],
     imageAlt:
         'Minimal Mino Markt & Grill wordmark artwork in warm copper and cream',
@@ -587,19 +598,10 @@ export const projectMinoMarkt = {
         title: 'Alkmaar, The Netherlands',
         url: 'https://www.google.com/maps/search/?api=1&query=Mino%20Markt%20%26%20Grill%20Alkmaar',
     },
-    role: 'Persian markt & grill',
-    skills: [
-        'PHP',
-        'WooCommerce',
-        'Twig',
-        'TypeScript',
-        'Bootstrap',
-        'SCSS',
-        'MySQL',
-        'Docker',
-    ],
+    role: 'E-commerce platform',
+    skills: ['WooCommerce', 'PHP', 'Twig', 'TypeScript', 'MySQL'],
     summary:
-        'Custom storefront for <strong>Mino Markt & Grill</strong> in Alkmaar, covering loyalty, subscriptions, refunds and order pickup.',
+        'I built this WooCommerce storefront for my brother’s business, <strong>Mino Markt & Grill</strong> in Alkmaar. It supports online ordering, scheduled pickup, loyalty and refunds.',
     title: 'Mino Markt',
     url: 'https://minomarkt.nl',
 } satisfies PortfolioSectionView;
@@ -607,14 +609,14 @@ export const projectMinoMarkt = {
 export const projectSensorHub: PortfolioSectionView = {
     date: 'Feb 2024 - Present',
     highlights: [
-        'Deployed three ESP32 telemetry devices across the Netherlands, streaming environmental readings to a shared platform',
-        'Built concurrent C++ firmware with boot times below 100 ms in release builds and persistent failure diagnostics',
+        'Designed, built and deployed three ESP32-based sensor devices with custom C++ firmware across the Netherlands, streaming temperature, humidity and noise measurements in real time.',
+        'Developed the backend API, database and web interface for collecting, storing and visualizing sensor data.',
     ],
     imageUrl: SensorHubImage.src,
     location: { title: 'Rotterdam, The Netherlands' },
-    role: 'IoT telemetry devices',
-    skills: ['C++', 'ESP32', 'IoT', '3D Printing'],
-    summary: `Self-designed IoT telemetry devices, 3 currently deployed across the Netherlands, continuously streaming temperature, humidity, air pressure and loudness data back to ${SITE_NAME}.`,
+    role: 'IoT environmental monitoring system',
+    skills: ['C++', 'ESP32', 'REST APIs', 'PostgreSQL'],
+    summary: `Self-designed IoT telemetry devices, 3 currently deployed across the Netherlands, continuously streaming temperature, humidity and noise data back to ${SITE_NAME}.`,
     title: 'Sensor Hub',
     url: 'https://github.com/SadraShameli/SensorHub',
 };
@@ -637,18 +639,18 @@ export const projectProjectAI: PortfolioSectionView = {
     url: 'https://github.com/SadraShameli/ProjectAI',
 };
 
-const portfolioEducation: PortfolioSectionView[] = [
-    {
-        date: 'Sep 2020 - Aug 2023',
-        imageUrl: DiplomaImage.src,
-        location: {
-            title: 'Delft, The Netherlands',
-        },
-        role: 'VWO - Nature and Technology',
-        title: 'Grotius College',
-        url: 'https://www.grotiuscollege.nl',
+export const educationGrotius: PortfolioSectionView = {
+    date: 'Sep 2020 - Aug 2023',
+    imageUrl: DiplomaImage.src,
+    location: {
+        title: 'Delft, The Netherlands',
     },
-];
+    role: 'VWO - Science & Technology (Natuur & Techniek)',
+    title: 'Grotius College',
+    url: 'https://www.grotiuscollege.nl',
+};
+
+const portfolioEducation: PortfolioSectionView[] = [educationGrotius];
 
 const portfolioExperience: PortfolioSectionView[] = [
     experienceTrading,
@@ -715,8 +717,8 @@ export const portfolioContent: PortfolioData = {
     experience: portfolioExperience,
     heroHeading: { before: 'Selected', emphasis: 'work' },
     heroHeadline:
-        'Futures daytrader and developer, focused on the markets and building tools for trading, strategy analysis and risk management.',
-    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and developer. Explore his trading frameworks, prop firm calculators and tools for analysis and risk management.`,
+        'Futures daytrader and software engineer, focused on the markets and building tools for trading, strategy analysis and risk management.',
+    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and software engineer. Explore his trading frameworks, prop firm calculators and tools for analysis and risk management.`,
     metaTitle: 'Portfolio',
     projects: portfolioProjects,
     sections: [

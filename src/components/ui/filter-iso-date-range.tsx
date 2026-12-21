@@ -8,6 +8,7 @@ const ISO_DATE_FORMAT = 'yyyy-MM-dd';
 
 export type FilterIsoDateRangeProperties = {
     align?: 'center' | 'end' | 'start';
+    calendarStart?: string;
     label: string;
     max?: string;
     min?: string;
@@ -23,6 +24,7 @@ export type IsoDateRange = {
 
 export function FilterIsoDateRange({
     align,
+    calendarStart,
     label,
     max,
     min,
@@ -33,6 +35,11 @@ export function FilterIsoDateRange({
     return (
         <FilterDateRange
             align={align}
+            calendarStart={
+                calendarStart === undefined
+                    ? undefined
+                    : parseISO(calendarStart)
+            }
             label={label}
             maxDate={max === undefined ? undefined : parseISO(max)}
             minDate={min === undefined ? undefined : parseISO(min)}

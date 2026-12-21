@@ -1,30 +1,33 @@
 'use client';
 
+import type * as React from 'react';
+
 import * as CheckboxPrimitive from '@radix-ui/react-checkbox';
-import { Check } from 'lucide-react';
-import * as React from 'react';
+import { CheckIcon } from 'lucide-react';
 
 import { cn } from '~/lib/utilities';
 
-const Checkbox = React.forwardRef<
-    React.ComponentRef<typeof CheckboxPrimitive.Root>,
-    React.ComponentPropsWithoutRef<typeof CheckboxPrimitive.Root>
->(({ className, ...properties }, reference) => (
-    <CheckboxPrimitive.Root
-        className={cn(
-            'peer grid size-4 shrink-0 place-content-center rounded-[4px] border border-primary ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground',
-            className,
-        )}
-        ref={reference}
-        {...properties}
-    >
-        <CheckboxPrimitive.Indicator
-            className={cn('grid place-content-center text-current')}
+function Checkbox({
+    className,
+    ...properties
+}: React.ComponentProps<typeof CheckboxPrimitive.Root>) {
+    return (
+        <CheckboxPrimitive.Root
+            className={cn(
+                'peer size-4 shrink-0 rounded-[4px] border border-input shadow-xs transition-shadow outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground dark:bg-input/30 dark:aria-invalid:ring-destructive/40 dark:data-[state=checked]:bg-primary',
+                className,
+            )}
+            data-slot="checkbox"
+            {...properties}
         >
-            <Check className="size-4" />
-        </CheckboxPrimitive.Indicator>
-    </CheckboxPrimitive.Root>
-));
-Checkbox.displayName = CheckboxPrimitive.Root.displayName;
+            <CheckboxPrimitive.Indicator
+                className="grid place-content-center text-current transition-none"
+                data-slot="checkbox-indicator"
+            >
+                <CheckIcon className="size-3.5" />
+            </CheckboxPrimitive.Indicator>
+        </CheckboxPrimitive.Root>
+    );
+}
 
 export { Checkbox };

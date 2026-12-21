@@ -10,6 +10,7 @@ import { sensorRouter } from './routers/iot/sensor';
 import { sensorUnitRouter } from './routers/iot/sensor-unit';
 import { liftingRouter } from './routers/lifting';
 import { propAccountsRouter } from './routers/propAccounts';
+import { resumeRouter } from './routers/resume';
 import { siteRouter } from './routers/site';
 import { userRouter } from './routers/user';
 
@@ -22,6 +23,7 @@ export const appRouter = createTRPCRouter({
     propAccounts: propAccountsRouter,
     reading: readingRouter,
     recording: recordingsRouter,
+    resume: resumeRouter,
     sensor: sensorRouter,
     sensorUnit: sensorUnitRouter,
     site: siteRouter,

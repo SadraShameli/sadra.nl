@@ -73,10 +73,9 @@ vi.mock(
     }),
 );
 
-vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/AccountsSubnav',
-    () => ({ AccountsSubnav: () => null }),
-);
+vi.mock('~/app/(app)/_components/RouteSubnav', () => ({
+    RouteSubnavLayout: ({ children }: { children: ReactNode }) => children,
+}));
 
 const { default: PropAccountDetailPage } =
     await import('~/app/(app)/prop-calculator/accounts/[id]/page');

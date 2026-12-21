@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { catch as withFallback, z } from 'zod';
 
 import {
     type DayPolicy,
@@ -15,7 +15,6 @@ import {
     resolvePositionSizing,
 } from '~/lib/prop-calculator/core/PositionSizing';
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
-import { withFallback } from '~/lib/schemas/withFallback';
 
 import { type SimInputs } from './types';
 

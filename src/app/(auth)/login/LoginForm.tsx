@@ -36,9 +36,7 @@ export function LoginForm() {
                 setTopError(
                     result.error.message ?? 'Invalid email or password.',
                 );
-                return;
             }
-            window.location.assign(callbackUrl);
         });
     };
 

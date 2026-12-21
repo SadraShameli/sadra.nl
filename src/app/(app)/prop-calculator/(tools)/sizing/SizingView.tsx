@@ -1,9 +1,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { lazy } from 'react';
 
 import { useBankrollVariant } from '~/app/(app)/prop-calculator/_components/bankroll/useBankrollVariant';
 import { useCalculatorInputs } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+import { DeferredPanel } from '~/app/(app)/prop-calculator/_components/DeferredPanel';
 import { InputsSummary } from '~/app/(app)/prop-calculator/_components/InputsSummary';
 import { PanelSkeleton } from '~/app/(app)/prop-calculator/_components/PanelSkeleton';
 import { riskDollarsToPercent } from '~/app/(app)/prop-calculator/_components/riskConversion';
@@ -24,9 +26,8 @@ const SensitivityHeatmap = dynamic(
     { loading: () => <PanelSkeleton /> },
 );
 
-const TakeProfitWhatIf = dynamic(
+const TakeProfitWhatIf = lazy(
     () => import('~/app/(app)/prop-calculator/_components/TakeProfitWhatIf'),
-    { loading: () => <PanelSkeleton /> },
 );
 
 export function SizingView() {
@@ -65,14 +66,24 @@ export function SizingView() {
                 </ToolSection>
 
                 <ToolSection id={ToolSectionId.Sensitivity} title="Sensitivity">
-                    <SensitivityHeatmap
-                        baseInputs={simInputs}
-                        currentRR={state.rrRatio}
-                        currentWinrate={state.winrate}
-                    />
+                    <DeferredPanel>
+                        <SensitivityHeatmap
+                            baseInputs={simInputs}
+                            currentRR={state.rrRatio}
+                            currentWinrate={state.winrate}
+                        />
+                    </DeferredPanel>
                 </ToolSection>
 
-                <TakeProfitWhatIf />
+                <DeferredPanel
+                    heading={{
+                        as: 'h2',
+                        id: 'take-profit-what-if-heading',
+                        title: 'Take-profit what-if',
+                    }}
+                >
+                    <TakeProfitWhatIf />
+                </DeferredPanel>
             </div>
         </>
     );

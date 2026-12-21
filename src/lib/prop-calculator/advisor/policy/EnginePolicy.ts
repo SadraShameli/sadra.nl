@@ -45,14 +45,14 @@ export interface EnginePolicy {
 const wholeCentDollarsSchema = z
     .number()
     .nonnegative()
-    .refine(isWholeCents, { message: 'must be a whole number of cents' });
+    .refine(isWholeCents, { error: 'must be a whole number of cents' });
 
 export const enginePolicySchema = z
     .strictObject({
         commissionPerRoundTrip: wholeCentDollarsSchema.max(
             MAX_COMMISSION_PER_ROUND_TRIP,
             {
-                message: `must be at most $${MAX_COMMISSION_PER_ROUND_TRIP} per round trip, in dollars, not cents`,
+                error: `must be at most $${MAX_COMMISSION_PER_ROUND_TRIP} per round trip, in dollars, not cents`,
             },
         ),
         fundedHorizonDays: z.number().int().nonnegative(),
@@ -67,7 +67,7 @@ export const enginePolicySchema = z
         lifetimePayoutCapOverride: z.number().int().positive().nullable(),
         payoutRequestOverride: wholeCentDollarsSchema
             .refine((amount) => amount > 0, {
-                message: 'must be more than zero',
+                error: 'must be more than zero',
             })
             .nullable(),
         personalCaps: personalCapsSchema.optional(),

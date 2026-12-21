@@ -9,6 +9,9 @@ export async function LiftingUserSection({
     readonly children: ReactNode;
 }) {
     await requireSessionUser();
-    await prefetch(trpc.lifting.settings.get.queryOptions());
+    await Promise.all([
+        prefetch(trpc.lifting.settings.get.queryOptions()),
+        prefetch(trpc.lifting.program.listMine.queryOptions()),
+    ]);
     return <HydrateClient>{children}</HydrateClient>;
 }

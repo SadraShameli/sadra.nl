@@ -127,8 +127,7 @@ export const liveRuleContextSchema = z
                 context.floorTradeRisk,
             ) === context.floorTradeRisk,
         {
-            message:
-                'a floor trade risk only exists on a floor still alive at a cushion of zero',
+            error: 'a floor trade risk only exists on a floor still alive at a cushion of zero',
             path: ['floorTradeRisk'],
         },
     ) satisfies z.ZodType<LiveRuleContext>;
@@ -150,7 +149,7 @@ export const dayProgressSchema = z
         (day) =>
             isAtOrBelowWithinCentTolerance(0, day.dayPnL + day.runningLoss),
         {
-            message: 'the day cannot be down more than its running loss',
+            error: 'the day cannot be down more than its running loss',
             path: ['dayPnL'],
         },
     ) satisfies z.ZodType<DayProgress>;

@@ -25,10 +25,7 @@ export default function AccountingPage() {
 
 async function AccountingDashboardContent() {
     await requireRootUser();
-    await Promise.all([
-        prefetch(trpc.accounting.credentials.list.queryOptions()),
-        prefetch(trpc.accounting.summary.queryOptions()),
-    ]);
+    await prefetch(trpc.accounting.credentials.list.queryOptions());
     return (
         <HydrateClient>
             <AccountingDashboard />

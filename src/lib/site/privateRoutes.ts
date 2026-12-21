@@ -1,8 +1,9 @@
 import { type Route } from 'next';
+import { catch as withFallback } from 'zod';
 
-import { withFallback } from '~/lib/schemas/withFallback';
 import {
     type PathWithQuery,
+    PRIVATE_PREFIXES,
     routes,
     sameOriginRouteSchema,
     withQuery,
@@ -14,14 +15,6 @@ export const callbackUrlSchema = sameOriginRouteSchema.refine(
     (route) => route.length <= CALLBACK_URL_MAX_LENGTH,
     'Callback URL is too long',
 );
-
-export const PRIVATE_PREFIXES: readonly string[] = [
-    routes.accounting.index,
-    routes.lifting.index,
-    routes.profile,
-    routes.tradeChecklist.index,
-    routes.propCalculator.accounts.index,
-];
 
 export function currentCallbackUrl(): Route {
     return readCallbackUrl(new URLSearchParams(window.location.search));

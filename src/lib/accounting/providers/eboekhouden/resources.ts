@@ -3,6 +3,7 @@ import 'server-only';
 import type { ExternalId, LedgerId } from '~/lib/accounting/core/ids';
 import type { DateFilter } from '~/lib/accounting/providers/date-filter';
 import type { EBoekhoudenClient } from '~/lib/accounting/providers/eboekhouden/client';
+import type { MutationDateRange } from '~/lib/accounting/providers/provider';
 
 import {
     type AdministrationResponse,
@@ -12,6 +13,8 @@ import {
     type CreateMutationRequestPayload,
     type LedgerBalanceResponse,
     ledgerBalanceSchema,
+    type LedgerMovementResponse,
+    ledgerMovementResponseSchema,
     type LedgerResponse,
     ledgerSchema,
     type MutationCreatedResponse,
@@ -98,6 +101,17 @@ export class LedgersResource {
             },
         });
         return unwrapItems(body, ledgerSchema);
+    }
+
+    async listMovements(
+        range: Required<MutationDateRange>,
+        signal?: AbortSignal,
+    ): Promise<LedgerMovementResponse[]> {
+        const body = await this.client.request('GET', '/ledger/balances', {
+            params: { from: range.dateFrom, to: range.dateTo },
+            signal,
+        });
+        return unwrapItems(body, ledgerMovementResponseSchema);
     }
 }
 

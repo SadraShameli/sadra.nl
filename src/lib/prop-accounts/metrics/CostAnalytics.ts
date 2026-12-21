@@ -317,9 +317,7 @@ function netSpendOfFees(fees: readonly LedgerFeeRow[]): UsdCents {
 function openEvalAttemptSince(account: LedgerAccount): null | string {
     const state = finalState(account);
     const isOpenEval =
-        state !== null &&
-        state.stage === AccountStage.Eval &&
-        !isEndedStatus(state.status);
+        state?.stage === AccountStage.Eval && !isEndedStatus(state.status);
     return isOpenEval
         ? (account.transitions.findLast(
               (transition) =>

@@ -6,10 +6,10 @@ import { callbackUrlSchema } from '~/lib/schemas/auth';
 import {
     isPrivatePath,
     loginRedirectFor,
-    PRIVATE_PREFIXES,
     readCallbackUrl,
 } from '~/lib/site/privateRoutes';
-import { routes } from '~/lib/site/routes';
+import { PRIVATE_PREFIXES, routes } from '~/lib/site/routes';
+import { config, proxyRedirect } from '~/proxy';
 
 const ORIGIN = 'https://sadra.test';
 
@@ -205,4 +205,25 @@ describe('readCallbackUrl', () => {
             expect(source, file).not.toMatch(/useSearchParams/);
         }
     });
+});
+
+it('limits the proxy to every protected prefix and its descendants', () => {
+    expect(config.matcher).toEqual(
+        PRIVATE_PREFIXES.map((prefix) => `${prefix}/:path*`),
+    );
+});
+
+it('keeps the original resume page as callback and leaves PDF authorization to the handler', () => {
+    for (const page of [
+        routes.resume.index,
+        routes.resume.cvNew,
+        routes.resume.cv('sample'),
+    ]) {
+        const redirect = proxyRedirect(page, '?tab=edit', false);
+        expect(callbackOf(redirect?.location ?? '')).toBe(page + '?tab=edit');
+        expect(proxyRedirect(page, '', true)).toBeNull();
+    }
+    expect(
+        proxyRedirect(routes.resume.pdf('sample'), '?cv=abc', false),
+    ).toBeNull();
 });

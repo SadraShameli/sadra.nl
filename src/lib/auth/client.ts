@@ -1,11 +1,25 @@
 import { adminClient, magicLinkClient } from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 
-import { environment } from '~/environment';
 import { ac, roles } from '~/lib/auth/permissions';
 
 export const authClient = createAuthClient({
-    baseURL: environment.NEXT_PUBLIC_SERVER_URL,
+    fetchOptions: {
+        customFetchImpl: async (input, init) => {
+            try {
+                return await fetch(input, init);
+            } catch (error) {
+                if (!(error instanceof TypeError)) throw error;
+                return Response.json(
+                    {
+                        message:
+                            'Could not reach the server. Please try again.',
+                    },
+                    { status: 503 },
+                );
+            }
+        },
+    },
     plugins: [magicLinkClient(), adminClient({ ac, roles })],
 });
 

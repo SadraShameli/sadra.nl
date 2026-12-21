@@ -142,7 +142,9 @@ export default function TakeProfitWhatIf() {
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <Badge>{row.label}</Badge>
+                                    <Badge className="max-w-full min-w-0 wrap-anywhere whitespace-normal">
+                                        {row.label}
+                                    </Badge>
                                 ),
                                 header: 'Note',
                                 id: TakeProfitColumn.Note,

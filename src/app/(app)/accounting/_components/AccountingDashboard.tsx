@@ -8,6 +8,7 @@ import {
     Send,
     StopCircle,
 } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
     useCallback,
@@ -65,10 +66,10 @@ import { apiRoutes, routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
+import { CounterpartNameSelect } from './CounterpartNameSelect';
 import { EventLog, type LogLine } from './EventLog';
 import { NoConnectionState } from './NoConnectionState';
 import { PushPanel } from './PushPanel';
-import { ResultsCharts } from './ResultsCharts';
 import {
     BookingsTable,
     MatchAuditTable,
@@ -80,6 +81,16 @@ import { type StageState, StageStepper } from './StageStepper';
 import { useActiveCredentials } from './useActiveCredentials';
 import { useImportStream } from './useImportStream';
 
+const ResultsCharts = dynamic(
+    async () => {
+        const charts = await import('./ResultsCharts');
+        return charts.ResultsCharts;
+    },
+    {
+        loading: () => <Skeleton aria-busy="true" className="h-64 w-full" />,
+    },
+);
+
 const toastError = (error: { message: string }) => toast.error(error.message);
 
 const isFileSourceKind = (kind: string): boolean =>
@@ -89,6 +100,9 @@ interface LoadedFile {
     content: string;
     name: string;
 }
+
+const requiresPayer = (kind: string): boolean =>
+    CredentialRegistry.instance.get(kind)?.requiresPayer === true;
 
 async function loadFileContent(
     file: File,
@@ -164,20 +178,37 @@ export function AccountingDashboard() {
     const [fileContents, setFileContents] = useState<Map<string, LoadedFile>>(
         new Map(),
     );
+    const [payers, setPayers] = useState<Map<string, string>>(new Map());
+    const changePayer = (id: string, payer: string | undefined) => {
+        setPayers((previous) => {
+            const next = new Map(previous);
+            if (payer === undefined) next.delete(id);
+            else next.set(id, payer);
+            return next;
+        });
+    };
     const sourceSelectionTouched = useRef(false);
     const toggleSource = (id: string, isChecked: boolean) => {
         sourceSelectionTouched.current = true;
         setApiCredentialIds((previous) =>
             isChecked ? [...previous, id] : previous.filter((x) => x !== id),
         );
-        if (!isChecked) {
-            setFileContents((previous) => {
-                if (!previous.has(id)) return previous;
-                const next = new Map(previous);
-                next.delete(id);
-                return next;
-            });
+        if (isChecked) {
+            return;
         }
+
+        setPayers((previous) => {
+            if (!previous.has(id)) return previous;
+            const next = new Map(previous);
+            next.delete(id);
+            return next;
+        });
+        setFileContents((previous) => {
+            if (!previous.has(id)) return previous;
+            const next = new Map(previous);
+            next.delete(id);
+            return next;
+        });
     };
     useEffect(() => {
         if (!source || sourceSelectionTouched.current) return;
@@ -247,8 +278,18 @@ export function AccountingDashboard() {
             ),
         [sources],
     );
+    const payerSourceIds = useMemo(
+        () =>
+            new Set(
+                sources.filter((s) => requiresPayer(s.kind)).map((s) => s.id),
+            ),
+        [sources],
+    );
     const isMissingFileContent = apiCredentialIds.some(
-        (id) => fileSourceIds.has(id) && !fileContents.has(id),
+        (id) =>
+            fileSourceIds.has(id) &&
+            (!fileContents.has(id) ||
+                (payerSourceIds.has(id) && !payers.has(id))),
     );
     const isRunDisabled =
         stream.running ||
@@ -267,6 +308,7 @@ export function AccountingDashboard() {
             .map((id) => ({
                 content: fileContents.get(id)?.content ?? '',
                 credentialId: id,
+                payer: payers.get(id),
             }));
         await stream.start({
             body: JSON.stringify({
@@ -329,6 +371,9 @@ export function AccountingDashboard() {
                                     );
                                     const isFile = fileSourceIds.has(s.id);
                                     const loadedFile = fileContents.get(s.id);
+                                    const isPayerNeeded = payerSourceIds.has(
+                                        s.id,
+                                    );
                                     return (
                                         <li
                                             className={cn(
@@ -372,6 +417,20 @@ export function AccountingDashboard() {
                                                                 setFileContents,
                                                             );
                                                         }}
+                                                    />
+                                                </div>
+                                            )}
+                                            {isChecked && isPayerNeeded && (
+                                                <div className="w-full px-4 pb-3">
+                                                    <CounterpartNameSelect
+                                                        label="Paying firm"
+                                                        onChange={(payer) => {
+                                                            changePayer(
+                                                                s.id,
+                                                                payer,
+                                                            );
+                                                        }}
+                                                        value={payers.get(s.id)}
                                                     />
                                                 </div>
                                             )}

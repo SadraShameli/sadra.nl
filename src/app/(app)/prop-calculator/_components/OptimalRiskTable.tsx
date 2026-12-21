@@ -3,6 +3,7 @@
 import { Target } from 'lucide-react';
 import { useMemo, useRef } from 'react';
 
+import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
 import { InfoNote } from '~/components/InfoNote';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -17,12 +18,8 @@ import {
     type Plan,
     type SimInputs,
     type SimOutputs,
-    simulate,
 } from '~/lib/prop-calculator';
-import {
-    type BankrollRiskFigures,
-    bankrollRiskFigures,
-} from '~/lib/prop-calculator/economics';
+import { type BankrollRiskFigures } from '~/lib/prop-calculator/economics';
 
 import {
     AppliedEvalLadderNotice,
@@ -42,6 +39,7 @@ import {
     starredRows,
 } from './objectiveRanking';
 import { riskPercentToDollars } from './riskConversion';
+import { runSimulation } from './runSimulation';
 import { simInputsCacheKey, SimInputsKeyField } from './simInputsCacheKey';
 import { passDaysColumn, roiColumn } from './simOutputColumns';
 import { partitionBySizing } from './simulationFailure';
@@ -91,29 +89,23 @@ export default function OptimalRiskTable({
         ComputationId.OptimalRisk,
         key,
         DEBOUNCE_MS,
-        () => {
+        (signal) => {
             const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            return levels.accepted.map((riskPct): Row => {
-                const riskDollars = riskPercentToDollars(riskPct, accountSize);
-                const out = simulate({
-                    ...baseInputs,
-                    evalDayPolicy: undefined,
-                    riskPerTrade: riskDollars,
-                    trials,
-                });
-                return {
-                    accountSize,
-                    bankroll:
-                        bankroll === null
-                            ? null
-                            : bankrollRiskFigures(
-                                  out,
-                                  bankroll,
-                                  baseInputs.seed,
-                              ),
-                    out,
+            return runSimulation(signal, 'optimal', {
+                accountSize,
+                bankroll,
+                levels: levels.accepted.map((riskPct) => ({
+                    input: packInputs({
+                        ...baseInputs,
+                        evalDayPolicy: undefined,
+                        riskPerTrade: riskPercentToDollars(
+                            riskPct,
+                            accountSize,
+                        ),
+                        trials,
+                    }),
                     riskPct,
-                };
+                })),
             });
         },
         [],

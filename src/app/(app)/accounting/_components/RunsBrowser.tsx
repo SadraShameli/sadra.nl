@@ -19,6 +19,7 @@ import {
 import { EmptyState } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Skeleton } from '~/components/ui/skeleton';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { Eur } from '~/lib/accounting/core/money';
 import {
     CredentialRegistry,
@@ -29,19 +30,23 @@ import {
     RUN_STATUSES,
     type RunStatus,
 } from '~/lib/accounting/runs/types';
-import { formatDisplayDate, formatDisplayDateTime } from '~/lib/format';
+import { formatDisplayDate } from '~/lib/format';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
+import { INITIAL_RUN_LIST } from './runListInput';
 import { RunStatusBadge, runStatusLabel } from './RunStatusBadge';
 
 const ALL = '__all__';
-const DEFAULT_SORTING: SortingState = [{ desc: true, id: 'createdAt' }];
+const DEFAULT_SORTING: SortingState = [
+    { desc: true, id: INITIAL_RUN_LIST.sortBy },
+];
 
 export function RunsBrowser() {
+    const formatDateTime = useDisplayDateTime();
     type RunRow = RouterOutputs['accounting']['runs']['list']['items'][number];
     const api = useTRPC();
-    const [offset, setOffset] = useState(0);
+    const [offset, setOffset] = useState<number>(INITIAL_RUN_LIST.offset);
     const [statusFilter, setStatusFilter] = useState<RunStatus | typeof ALL>(
         ALL,
     );
@@ -55,7 +60,7 @@ export function RunsBrowser() {
         api.accounting.runs.list.queryOptions({
             accountingCredentialId:
                 targetFilter === ALL ? undefined : targetFilter,
-            limit: DATA_TABLE_PAGE_SIZE,
+            limit: INITIAL_RUN_LIST.limit,
             offset,
             sortBy: RUN_SORT_KEYS.find((k) => k === sort?.id),
             sortDir: sort?.desc === false ? 'asc' : 'desc',
@@ -106,7 +111,7 @@ export function RunsBrowser() {
                         href={routes.accounting.run(row.original.id)}
                         prefetch
                     >
-                        {formatDisplayDateTime(row.original.createdAt)}
+                        {formatDateTime(row.original.createdAt)}
                     </Link>
                 ),
                 header: 'Created',
@@ -190,10 +195,10 @@ export function RunsBrowser() {
                     }),
                 ],
                 labelOf: (run) =>
-                    `run created ${formatDisplayDateTime(run.createdAt)}`,
+                    `run created ${formatDateTime(run.createdAt)}`,
             }),
         ],
-        [isTargetPending, labelByCredentialId],
+        [formatDateTime, isTargetPending, labelByCredentialId],
     );
 
     return (

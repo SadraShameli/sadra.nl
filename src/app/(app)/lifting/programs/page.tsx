@@ -11,6 +11,7 @@ import {
     type ProgramRow,
 } from '~/lib/lifting/OfficialCatalog';
 import { cn } from '~/lib/utilities';
+import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 export const metadata: Metadata = {
     description: 'Pick a program or build your own.',
@@ -47,5 +48,10 @@ async function LiftingProgramsContent({
     readonly officialPrograms: ProgramRow[];
 }) {
     await requireSessionUser();
-    return <ProgramsLibrary officialPrograms={officialPrograms} />;
+    await prefetch(trpc.lifting.program.listMine.queryOptions());
+    return (
+        <HydrateClient>
+            <ProgramsLibrary officialPrograms={officialPrograms} />
+        </HydrateClient>
+    );
 }

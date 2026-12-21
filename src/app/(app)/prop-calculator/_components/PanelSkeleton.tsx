@@ -20,5 +20,12 @@ interface PanelSkeletonProperties {
 export function PanelSkeleton({
     size = PanelSkeletonSize.Panel,
 }: PanelSkeletonProperties) {
-    return <Skeleton className={cn(HEIGHT_CLASS[size], 'w-full rounded-xl')} />;
+    return (
+        <Skeleton
+            aria-busy="true"
+            aria-label="Loading panel"
+            className={cn(HEIGHT_CLASS[size], 'w-full rounded-xl')}
+            role="status"
+        />
+    );
 }

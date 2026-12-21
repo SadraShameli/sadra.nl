@@ -43,10 +43,12 @@ async function LiftingWorkoutDetailContent({
 }: Pick<PageProps<'/lifting/workouts/[id]'>, 'params'>) {
     await requireSessionUser();
     const { id } = await params;
-    const workout = await loadOrNotFound(() =>
-        caller.lifting.workout.get({ id: routeIdOrNotFound(id) }),
-    );
-    await prefetch(trpc.lifting.settings.get.queryOptions());
+    const [workout] = await Promise.all([
+        loadOrNotFound(() =>
+            caller.lifting.workout.get({ id: routeIdOrNotFound(id) }),
+        ),
+        prefetch(trpc.lifting.settings.get.queryOptions()),
+    ]);
     return (
         <HydrateClient>
             <WorkoutDetailView initial={workout} />

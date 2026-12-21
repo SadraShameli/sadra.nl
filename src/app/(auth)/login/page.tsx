@@ -11,6 +11,7 @@ import { CardContent, CardFooter } from '~/components/ui/card';
 import { environment } from '~/environment';
 import { readSession } from '~/lib/auth/session';
 import { loginSearchSchema } from '~/lib/schemas/url';
+import { readCallbackUrl } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 
 type LoginSearchParams = Promise<Record<string, string | string[] | undefined>>;
@@ -24,7 +25,7 @@ export default function LoginPage({
         <AuthPageFrame title="Sign in">
             <CardContent className="flex flex-col gap-3">
                 <Suspense fallback={null}>
-                    <RedirectWhenSignedIn />
+                    <RedirectWhenSignedIn searchParams={searchParams} />
                 </Suspense>
                 <Suspense fallback={null}>
                     <LoginNotices searchParams={searchParams} />
@@ -89,8 +90,22 @@ async function LoginNotices({
     );
 }
 
-async function RedirectWhenSignedIn() {
+async function RedirectWhenSignedIn({
+    searchParams,
+}: {
+    searchParams: LoginSearchParams;
+}) {
     const session = await readSession();
-    if (session?.user.id) redirect(routes.home);
+    if (session?.user.id) {
+        const { callbackUrl } = loginSearchSchema.parse(await searchParams);
+        const destination = readCallbackUrl(
+            new URLSearchParams(callbackUrl ? { callbackUrl } : {}),
+        );
+        redirect(
+            destination.split(/[?#]/u, 1)[0] === routes.auth.login
+                ? routes.home
+                : destination,
+        );
+    }
     return null;
 }

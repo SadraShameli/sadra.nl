@@ -236,11 +236,22 @@ describe('callbackUrl on every auth path', () => {
         });
     });
 
-    it('navigates after a password sign-in only to the checked callbackUrl', async () => {
+    it('sends failed email links and OAuth callbacks to the auth error page', async () => {
+        for (const call of AUTH_PATHS.slice(2)) {
+            await call.run();
+            expect(call.sent).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    errorCallbackURL: routes.auth.error,
+                }),
+            );
+        }
+    });
+
+    it('lets Better Auth navigate once using the checked callbackUrl', async () => {
         const assign = stubLocationAssign();
         withCallbackUrl('//evil.com');
         await AUTH_PATHS[0]?.run();
-        expect(assign).toHaveBeenCalledWith(routes.home);
-        expect(assign).not.toHaveBeenCalledWith('//evil.com');
+        expect(callbackUrlSentBy(auth.email)).toBe(routes.home);
+        expect(assign).not.toHaveBeenCalled();
     });
 });

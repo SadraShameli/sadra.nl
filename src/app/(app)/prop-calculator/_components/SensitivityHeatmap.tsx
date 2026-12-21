@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 
+import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
 import { ToolPanel } from '~/components/ToolPanel';
 import {
     DataTable,
@@ -20,12 +21,13 @@ import {
     formatCurrency,
     formatPercent,
 } from '~/lib/format';
-import { type SimInputs, simulate } from '~/lib/prop-calculator';
+import { type SimInputs } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 import { cn } from '~/lib/utilities';
 
 import { ComputationId } from './ComputationId';
 import { panelDescriptions } from './kpiDescriptions';
+import { runSimulation } from './runSimulation';
 import { simInputsCacheKey, SimInputsKeyField } from './simInputsCacheKey';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { useDebouncedComputation } from './useDebouncedSimulation';
@@ -378,28 +380,13 @@ function useSensitivityGrid(baseInputs: SimInputs): {
         ComputationId.Sensitivity,
         key,
         DEBOUNCE_MS,
-        () => {
+        (signal) => {
             const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            const out: Cell[] = [];
-            for (const winrate of WINRATES) {
-                for (const rr of RR_RATIOS) {
-                    const result = simulate({
-                        ...baseInputs,
-                        rrRatio: rr,
-                        trials,
-                        winrate,
-                    });
-                    out.push({
-                        evalPass: result.evalPassProbability,
-                        evPerAttempt: result.expectedNetPerAttempt,
-                        fundedSurvival: result.fundedSurvivalProbability,
-                        monthlyNet: result.expectedMonthlyNet,
-                        rr,
-                        winrate,
-                    });
-                }
-            }
-            return out;
+            return runSimulation(signal, 'sensitivity', {
+                input: packInputs({ ...baseInputs, trials }),
+                ratios: RR_RATIOS,
+                winrates: WINRATES,
+            });
         },
         [],
         simInputsSizingIssue(baseInputs),

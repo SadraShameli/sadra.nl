@@ -72,6 +72,16 @@ export enum TradeifyVariant {
     SelectFlex = 'select-flex',
 }
 
+export enum VestVariant {
+    Dd6Dll3Target10Split95 = 'dd6-dll3-t10-95',
+    Dd8Dll3Target5Split95 = 'dd8-dll3-t5-95',
+    Dd8Dll3Target10Split80 = 'dd8-dll3-t10-80',
+    Dd8Dll3Target10Split95 = 'dd8-dll3-t10-95',
+    Dd8Dll3Target15Split95 = 'dd8-dll3-t15-95',
+    Dd8Dll3Target20Split95 = 'dd8-dll3-t20-95',
+    Dd8NoDllTarget10Split95 = 'dd8-no-dll-t10-95',
+}
+
 export type PlanId =
     | {
           readonly accountSize: AlphaFuturesAccountSize;
@@ -118,6 +128,11 @@ export type PlanId =
           readonly accountSize: TradeifyAccountSize;
           readonly firm: FirmId.Tradeify;
           readonly variant: TradeifyVariant;
+      }
+    | {
+          readonly accountSize: VestAccountSize;
+          readonly firm: FirmId.Vest;
+          readonly variant: VestVariant;
       };
 
 type AlphaFuturesAccountSize = 50_000;
@@ -130,6 +145,7 @@ type MffuAccountSize = 50_000;
 type TopStepAccountSize = 50_000;
 type TptAccountSize = 50_000;
 type TradeifyAccountSize = 50_000;
+type VestAccountSize = 50_000;
 
 export function arePlanIdsEqual(a: PlanId, b: PlanId): boolean {
     return serializePlanId(a) === serializePlanId(b);

@@ -5,6 +5,7 @@ export const isoDateSchema = z.iso.date().brand('IsoDate');
 export type ISODate = z.infer<typeof isoDateSchema>;
 
 const DATE_FORMAT = 'yyyy-MM-dd';
+const MS_PER_DAY = 86_400_000;
 
 const toLocalMidnight = (date: ISODate): Date => {
     const [year, month, day] = date.split('-').map(Number) as [
@@ -20,6 +21,14 @@ export const IsoDate = {
         const shifted = addDays(toLocalMidnight(date), n);
         return isoDateSchema.parse(format(shifted, DATE_FORMAT));
     },
+
+    daysBetween: (a: ISODate, b: ISODate): number =>
+        Math.abs(
+            Math.round(
+                (toLocalMidnight(a).getTime() - toLocalMidnight(b).getTime()) /
+                    MS_PER_DAY,
+            ),
+        ),
 
     isAfter: (a: ISODate, b: ISODate): boolean => a > b,
 

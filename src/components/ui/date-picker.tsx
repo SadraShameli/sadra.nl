@@ -32,6 +32,7 @@ interface DatePickerProperties {
 interface DateRangePickerProperties {
     align?: 'center' | 'end' | 'start';
     'aria-label'?: string;
+    calendarStart?: Date;
     className?: string;
     disabled?: boolean;
     id?: string;
@@ -108,6 +109,7 @@ export function DatePicker({
 export function DateRangePicker({
     align = 'start',
     'aria-label': ariaLabel,
+    calendarStart,
     className,
     disabled,
     id,
@@ -148,12 +150,19 @@ export function DateRangePicker({
             </PopoverTrigger>
             <PopoverContent align={align} className="w-auto p-0">
                 <Calendar
-                    defaultMonth={value?.from}
+                    captionLayout={
+                        calendarStart === undefined ? 'label' : 'dropdown'
+                    }
+                    defaultMonth={value?.from ?? calendarStart}
                     disabled={disabledMatcher}
+                    endMonth={calendarStart === undefined ? undefined : maxDate}
                     mode="range"
                     numberOfMonths={2}
                     onSelect={onChange}
                     selected={value}
+                    startMonth={
+                        calendarStart === undefined ? undefined : minDate
+                    }
                 />
             </PopoverContent>
         </Popover>

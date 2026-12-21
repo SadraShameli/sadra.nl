@@ -5,12 +5,17 @@ import type { FileSource } from '~/lib/accounting/sources/source';
 
 import { CredentialKind } from '~/lib/accounting/credentials/registry';
 import { RiseCsvParser } from '~/lib/accounting/providers/rise/csv-parser';
-import { SourceRegistry } from '~/lib/accounting/sources/source';
+import {
+    SourceAuthority,
+    SourceRegistry,
+} from '~/lib/accounting/sources/source';
 
 class RiseCsvSource implements FileSource {
     private readonly parser = new RiseCsvParser();
 
     readonly acceptExtension = '.csv';
+
+    readonly authority = SourceAuthority.PayoutPlatform;
 
     readonly credentialKind = CredentialKind.Rise;
 

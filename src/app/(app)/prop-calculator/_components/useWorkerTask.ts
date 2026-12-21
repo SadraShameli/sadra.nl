@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef } from 'react';
 
+import { isWorkerImportFailure } from './workerImportFailure';
 import {
     IDLE_WORKER_TASK,
     reduceWorkerTask,
@@ -49,33 +50,42 @@ export function useWorkerTask<TRequest, TProgress, TResult>(
             terminate();
             runIdReference.current += 1;
             const runId = runIdReference.current;
-            const worker = workerFactoryReference.current();
-            workerReference.current = worker;
             dispatch({ kind: WorkerTaskEventKind.Start, runId });
-            worker.addEventListener(
-                'message',
-                (
-                    event: MessageEvent<WorkerTaskMessage<TProgress, TResult>>,
-                ) => {
-                    dispatch(event.data);
-                    if (
-                        event.data.kind !== WorkerTaskEventKind.Progress &&
-                        workerReference.current === worker
-                    ) {
-                        terminate();
-                    }
-                },
-            );
-            worker.addEventListener('error', () => {
-                dispatch({
-                    kind: WorkerTaskEventKind.Failed,
-                    reason: WORKER_FAILURE,
-                    runId,
-                });
-                if (workerReference.current === worker) terminate();
-            });
             const message: WorkerTaskRequest<TRequest> = { request, runId };
-            worker.postMessage(message);
+            const start = (canRetry: boolean) => {
+                const worker = workerFactoryReference.current();
+                workerReference.current = worker;
+                worker.addEventListener(
+                    'message',
+                    (
+                        event: MessageEvent<
+                            WorkerTaskMessage<TProgress, TResult>
+                        >,
+                    ) => {
+                        if (workerReference.current !== worker) return;
+                        dispatch(event.data);
+                        if (event.data.kind !== WorkerTaskEventKind.Progress) {
+                            terminate();
+                        }
+                    },
+                );
+                worker.addEventListener('error', (event) => {
+                    if (workerReference.current !== worker) return;
+                    terminate();
+                    if (canRetry && isWorkerImportFailure(event.message)) {
+                        event.preventDefault();
+                        start(false);
+                        return;
+                    }
+                    dispatch({
+                        kind: WorkerTaskEventKind.Failed,
+                        reason: WORKER_FAILURE,
+                        runId,
+                    });
+                });
+                worker.postMessage(message);
+            };
+            start(true);
         },
         [terminate],
     );

@@ -14,7 +14,12 @@ interface Mounted {
 }
 
 const auth = vi.hoisted(() => ({
-    signOut: vi.fn(() => Promise.resolve({ data: { success: true } })),
+    signOut: vi.fn<
+        () => Promise<{
+            data?: { success: boolean };
+            error?: { message: string };
+        }>
+    >(() => Promise.resolve({ data: { success: true } })),
 }));
 
 vi.mock('~/lib/auth/client', () => ({
@@ -99,6 +104,18 @@ afterEach(async () => {
 });
 
 describe('ProfileNav sign out', () => {
+    it('does not pretend a rejected sign out succeeded', async () => {
+        const client = seededClient();
+        const assign = stubLocationAssign();
+        auth.signOut.mockResolvedValueOnce({
+            error: { message: 'Unavailable' },
+        });
+        await renderWith(client);
+        await clickSignOut();
+        expect(assign).not.toHaveBeenCalled();
+        expect(cachedQueryCount(client)).toBe(2);
+    });
+
     it("drops the signed-in user's cached queries once the session ends", async () => {
         const client = seededClient();
         const cachedAtSignOut: number[] = [];

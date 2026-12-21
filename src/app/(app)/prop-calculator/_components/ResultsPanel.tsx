@@ -21,7 +21,7 @@ import {
 } from '~/lib/format';
 import { type Plan, type SimOutputs } from '~/lib/prop-calculator';
 
-import AccountsPassedDistributionChart from './AccountsPassedDistributionChart';
+import { DeferredDistributionChart } from './DeferredDistributionChart';
 import AttemptEconomicsCard from './economics/AttemptEconomicsCard';
 import { attemptEconomicsCardModel } from './economics/attemptEconomicsModel';
 import { describeFirstPayoutGate } from './firstPayoutGate';
@@ -471,7 +471,7 @@ export default function ResultsPanel({
                     <PanelSubheading as="h4" className="mb-2">
                         Payouts per funded account
                     </PanelSubheading>
-                    <AccountsPassedDistributionChart
+                    <DeferredDistributionChart
                         caption="# payouts per funded account"
                         distribution={result.fundedPayoutCountDistribution}
                         halfThreshold={false}

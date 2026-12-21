@@ -61,6 +61,13 @@ const RULES: SeedRule[] = [
     },
     {
         direction: 'OUT',
+        display: 'Tradeify (Novaflame Ltd)',
+        ledger: FUNDED,
+        match: 'novaflame',
+        vatCode: VatCode.BuEuInk,
+    },
+    {
+        direction: 'OUT',
         display: 'TakeProfitTrader',
         ledger: FUNDED,
         match: 'takeprofittrader',
@@ -121,6 +128,13 @@ const RULES: SeedRule[] = [
         ledger: SOFTWARE,
         match: 'anthropic',
         vatCode: VatCode.BiEuInk,
+    },
+    {
+        direction: 'OUT',
+        display: 'OpenAI',
+        ledger: SOFTWARE,
+        match: 'openai',
+        vatCode: VatCode.HoogInk21,
     },
     {
         direction: 'OUT',

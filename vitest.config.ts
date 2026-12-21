@@ -26,7 +26,10 @@ const config = defineConfig({
                 extends: true,
                 test: {
                     environment: 'node',
-                    include: ['tests/unit/**/*.test.ts'],
+                    include: [
+                        'tests/unit/**/*.test.ts',
+                        'private/resume-seed/*.test.ts',
+                    ],
                     isolate: true,
                     name: 'unit',
                 },

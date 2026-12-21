@@ -1,6 +1,9 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { formatDisplayDate } from '~/lib/format';
 
 import {
     chooseRowAction,
@@ -111,6 +114,32 @@ describe('BodyView', () => {
             );
         });
     }
+
+    it('hydrates measurement captions across a midnight boundary', () => {
+        const takenAt = '2026-10-01T23:30:00Z';
+        harness.rows = [
+            {
+                id: 'sample',
+                kind: 'weight',
+                notes: null,
+                takenAt,
+                unit: 'kg',
+                valueNumeric: 80,
+            },
+        ];
+        const html = renderToString(
+            <TooltipProvider>
+                <BodyView />
+            </TooltipProvider>,
+        );
+        expect(html).toContain('2026-10-01 UTC');
+        renderView();
+        expect(
+            [...container.querySelectorAll('dd')].map(
+                (node) => node.textContent,
+            ),
+        ).toContain(formatDisplayDate(takenAt));
+    });
 
     it('compares weights logged in different units in one display unit', () => {
         harness.rows = [

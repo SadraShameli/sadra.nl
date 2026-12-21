@@ -1,10 +1,10 @@
-import { betterAuth } from 'better-auth';
+import { betterAuth, type BetterAuthOptions } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, magicLink } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
 import { headers } from 'next/headers';
-import { after } from 'next/server';
+import { after, connection } from 'next/server';
 import { cache } from 'react';
 
 import { environment } from '~/environment';
@@ -12,15 +12,19 @@ import { authAccountOptions } from '~/lib/auth/accountOptions';
 import { authAuditHooks } from '~/lib/auth/AuditTrail';
 import { authLogger } from '~/lib/auth/authLogger';
 import { authBackgroundTasks } from '~/lib/auth/backgroundTasks';
+import { authCookiePrefix } from '~/lib/auth/cookiePrefix';
 import { authEmailAndPasswordOptions } from '~/lib/auth/emailAndPasswordOptions';
 import { EMAIL_LINK_LIFETIME_SECONDS, EmailLink } from '~/lib/auth/EmailLink';
 import { adminPluginOptions } from '~/lib/auth/permissions';
 import {
     authIpAddressOptions,
     authRateLimitOptions,
+    sessionRateLimit,
 } from '~/lib/auth/rateLimitOptions';
 import { enforceRoleHierarchy } from '~/lib/auth/RoleHierarchy';
 import { ROLE, ROOT_EMAIL } from '~/lib/auth/roles';
+import { withSessionReadRetry } from '~/lib/auth/sessionRead';
+import { retireReplacedSession } from '~/lib/auth/sessionReplacement';
 import { authUserOptions } from '~/lib/auth/userOptions';
 import {
     AccountDeletionEmail,
@@ -32,25 +36,27 @@ import {
     SignUpNotificationEmail,
 } from '~/lib/email';
 import { captureError } from '~/lib/observability/logger';
+import { isWithinRateLimit } from '~/lib/observability/rate-limit';
 import { getPublicSiteOrigin } from '~/lib/site/url';
 import { db } from '~/server/db';
 import { user as userTable } from '~/server/db/schemas/auth';
 
 const SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
-const SESSION_UPDATE_INTERVAL_SECONDS = 60 * 60;
+export const SESSION_UPDATE_INTERVAL_SECONDS = 60 * 60;
+
+const createAdapter = drizzleAdapter(db, { provider: 'pg' });
 
 export const auth = betterAuth({
     account: authAccountOptions,
     advanced: {
         backgroundTasks: authBackgroundTasks,
-        cookies: {
-            session_token: { attributes: { sameSite: 'strict', secure: true } },
-        },
+        cookiePrefix: authCookiePrefix,
         ipAddress: authIpAddressOptions,
-        useSecureCookies: environment.NODE_ENV === 'production',
+        useSecureCookies: getPublicSiteOrigin().startsWith('https://'),
     },
     baseURL: environment.NEXT_PUBLIC_SERVER_URL,
-    database: drizzleAdapter(db, { provider: 'pg' }),
+    database: (options: BetterAuthOptions) =>
+        withSessionReadRetry(createAdapter(options)),
     databaseHooks: {
         account: authAuditHooks.account,
         session: authAuditHooks.session,
@@ -95,7 +101,7 @@ export const auth = betterAuth({
             await mailer.send(new EmailVerificationEmail(user.email, url));
         },
     },
-    hooks: { before: enforceRoleHierarchy },
+    hooks: { after: retireReplacedSession, before: enforceRoleHierarchy },
     logger: authLogger,
     plugins: [
         magicLink({
@@ -105,6 +111,7 @@ export const auth = betterAuth({
             },
         }),
         admin(adminPluginOptions),
+        sessionRateLimit(isWithinRateLimit),
         nextCookies(),
     ],
     rateLimit: authRateLimitOptions(environment.NODE_ENV === 'production'),
@@ -145,6 +152,10 @@ export const auth = betterAuth({
 
 export type Session = typeof auth.$Infer.Session;
 
-export const getServerSession = cache(async () =>
-    auth.api.getSession({ headers: await headers() }),
-);
+export const getServerSession = cache(async () => {
+    await connection();
+    return auth.api.getSession({
+        headers: await headers(),
+        query: { disableRefresh: true },
+    });
+});

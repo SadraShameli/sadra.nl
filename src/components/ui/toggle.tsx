@@ -7,7 +7,7 @@ import * as React from 'react';
 import { cn } from '~/lib/utilities';
 
 const toggleVariants = cva(
-    'inline-flex items-center justify-center rounded-full text-sm font-medium ring-offset-background transition-colors hover:bg-muted hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 gap-2',
+    'inline-flex items-center justify-center rounded-full text-sm font-medium ring-offset-background transition-[color,box-shadow] whitespace-nowrap aria-invalid:border-destructive aria-invalid:ring-destructive/20 hover:bg-muted hover:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 gap-2',
     {
         defaultVariants: {
             size: 'default',
@@ -36,6 +36,7 @@ const Toggle = React.forwardRef<
 >(({ className, size, variant, ...properties }, reference) => (
     <TogglePrimitive.Root
         className={cn(toggleVariants({ className, size, variant }))}
+        data-slot="toggle"
         ref={reference}
         {...properties}
     />

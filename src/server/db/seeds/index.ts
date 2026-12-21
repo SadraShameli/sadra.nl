@@ -10,6 +10,8 @@ import SeedSensorsToDevices from './iot/sensorsToDevices';
 import SeedSensorUnit from './iot/sensorUnit';
 import { SeedLiftingExercises } from './lifting/exercises';
 import { SeedLiftingPrograms } from './lifting/programs';
+import { SeedResumeCoverLetters } from './resume/coverLetters';
+import { SeedResumeCvs } from './resume/cvs';
 
 export const seeders: DatabaseSeeder[] = [
     new SeedAccountingRules(),
@@ -22,4 +24,6 @@ export const seeders: DatabaseSeeder[] = [
     new SeedRecording(),
     new SeedLiftingExercises(),
     new SeedLiftingPrograms(),
+    new SeedResumeCoverLetters(),
+    new SeedResumeCvs(),
 ];

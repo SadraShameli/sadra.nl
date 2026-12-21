@@ -17,6 +17,7 @@ export type ToolbarSelectOption = {
 };
 
 export type ToolbarSelectProperties = {
+    className?: string;
     disabled?: boolean;
     id?: string;
     label: string;
@@ -26,6 +27,7 @@ export type ToolbarSelectProperties = {
 };
 
 export function ToolbarSelect({
+    className,
     disabled,
     id,
     label,
@@ -40,6 +42,7 @@ export function ToolbarSelect({
                 className={cn(
                     FILTER_CONTROL_CLASS,
                     'w-auto max-w-64 min-w-40 shrink-0',
+                    className,
                 )}
                 id={id}
             >

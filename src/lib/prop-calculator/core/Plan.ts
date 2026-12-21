@@ -569,10 +569,7 @@ export abstract class Plan {
         }
 
         this.payoutLadder = init.payoutLadder ?? null;
-        if (
-            this.payoutLadder !== null &&
-            this.payoutLadder.steps.length === 0
-        ) {
+        if (this.payoutLadder?.steps.length === 0) {
             throw new Error(
                 `${this.label}: payoutLadder.steps must not be empty`,
             );

@@ -35,10 +35,12 @@ async function AccountingRunDetailContent({
 }: Pick<PageProps<'/accounting/runs/[id]'>, 'params'>) {
     await requireRootUser();
     const { id } = await params;
-    const run = await loadOrNotFound(() =>
-        caller.accounting.runs.get({ id: routeIdOrNotFound(id) }),
-    );
-    await prefetch(trpc.accounting.credentials.list.queryOptions());
+    const [run] = await Promise.all([
+        loadOrNotFound(() =>
+            caller.accounting.runs.get({ id: routeIdOrNotFound(id) }),
+        ),
+        prefetch(trpc.accounting.credentials.list.queryOptions()),
+    ]);
     return (
         <HydrateClient>
             <RunDetail initial={run} />

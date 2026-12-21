@@ -12,18 +12,18 @@ export const passwordSchema = z
     .min(12, 'Password must be at least 12 characters')
     .max(256)
     .refine((p) => /[a-z]/.test(p), {
-        message: 'Must contain a lowercase letter',
+        error: 'Must contain a lowercase letter',
     })
     .refine((p) => /[A-Z]/.test(p), {
-        message: 'Must contain an uppercase letter',
+        error: 'Must contain an uppercase letter',
     })
-    .refine((p) => /\d/.test(p), { message: 'Must contain a digit' })
+    .refine((p) => /\d/.test(p), { error: 'Must contain a digit' })
     .refine(
         async (p) => {
             const { default: zxcvbn } = await import('zxcvbn');
             return zxcvbn(p).score >= 2;
         },
-        { message: 'Password is too weak or too common' },
+        { error: 'Password is too weak or too common' },
     );
 
 export const displayNameSchema = z
@@ -52,7 +52,7 @@ export const signupInputSchema = z
         password: passwordSchema,
     })
     .refine((data) => data.password === data.confirm, {
-        message: 'Passwords do not match',
+        error: 'Passwords do not match',
         path: ['confirm'],
     });
 
@@ -78,7 +78,7 @@ export const resetPasswordInputSchema = z
         token: z.string().min(1, 'Reset token is required'),
     })
     .refine((data) => data.password === data.confirm, {
-        message: 'Passwords do not match',
+        error: 'Passwords do not match',
         path: ['confirm'],
     });
 

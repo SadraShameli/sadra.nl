@@ -8,8 +8,8 @@ import { cn } from '~/lib/utilities';
 
 import { CandleBackdrop, SignalBackdrop } from './HeroBackdrop';
 
-const HERO_MODES = [HeroMode.Trader, HeroMode.Developer] as const;
-const DEVELOPER_AFTER_VIEWPORT_SHARE = 0.12;
+const HERO_MODES = [HeroMode.Trader, HeroMode.Engineer] as const;
+const ENGINEER_AFTER_VIEWPORT_SHARE = 0.12;
 
 export function HeroIntro() {
     const [mode, setMode] = useState(HeroMode.Trader);
@@ -69,7 +69,7 @@ function HeroWord({
             className={cn(
                 'app-home__hero-word',
                 'h-auto min-w-0 justify-start gap-0 rounded-none bg-transparent p-0 text-left font-[inherit] text-[length:inherit] leading-[inherit] tracking-[inherit] transition-[color,-webkit-text-stroke-color] duration-400 hover:bg-transparent hover:text-inherit focus-visible:rounded-md focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:outline-1 focus-visible:outline-offset-10 focus-visible:outline-camel data-[state=on]:text-ink',
-                mode === HeroMode.Developer && 'italic',
+                mode === HeroMode.Engineer && 'italic',
                 isActive ? 'text-ink' : 'outline-word',
             )}
             onPressedChange={onPick}
@@ -85,7 +85,7 @@ function HeroWord({
 }
 
 function modeForScroll(scrollY: number, viewportHeight: number): HeroMode {
-    return scrollY > viewportHeight * DEVELOPER_AFTER_VIEWPORT_SHARE
-        ? HeroMode.Developer
+    return scrollY > viewportHeight * ENGINEER_AFTER_VIEWPORT_SHARE
+        ? HeroMode.Engineer
         : HeroMode.Trader;
 }

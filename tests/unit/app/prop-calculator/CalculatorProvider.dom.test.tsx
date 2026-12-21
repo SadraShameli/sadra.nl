@@ -192,15 +192,12 @@ describe('CalculatorProvider mount', () => {
     });
 
     it('links the tools subnav only to tool pages that exist', async () => {
-        const slot = document.createElement('div');
-        slot.id = 'navbar-subnav-slot';
-        document.body.append(slot);
         visit(routes.propCalculator.simulator);
-        render(<PropCalculatorSubnav />);
+        render(<PropCalculatorSubnav children={null} />);
         await settle();
 
-        const hrefs = [...slot.querySelectorAll(':scope nav a')].map((link) =>
-            basePath(link.getAttribute('href') ?? ''),
+        const hrefs = [...container.querySelectorAll(':scope nav a')].map(
+            (link) => basePath(link.getAttribute('href') ?? ''),
         );
         expect(hrefs.length).toBeGreaterThan(0);
         expect(hrefs.filter((href) => !hasToolPage(href))).toEqual([]);

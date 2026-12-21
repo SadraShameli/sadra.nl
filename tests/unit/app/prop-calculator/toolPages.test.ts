@@ -34,7 +34,7 @@ const HUB_PAGE_PATH = path.join(CALCULATOR_ROOT, 'page.tsx');
 const HUB_CARDS_PATH = path.join(COMPONENTS_ROOT, 'HubToolCards.tsx');
 const PROVIDER_PATH = path.join(COMPONENTS_ROOT, 'CalculatorProvider.tsx');
 const RETIRED_MODULES = ['CalculatorShell', 'SectionNav'];
-const SUBNAV_SLOT_QUERY = "'#navbar-subnav-slot'";
+const RETIRED_SUBNAV_SLOT = 'navbar-subnav-slot';
 const SRC_ROOT = path.join(process.cwd(), 'src');
 const TOOLS_LAYOUT_PATH = path.join(CALCULATOR_ROOT, '(tools)', 'layout.tsx');
 const LADDER_SEARCH_PATH = path.join(COMPONENTS_ROOT, 'useLadderSearch.ts');
@@ -1271,13 +1271,11 @@ describe('the retired shell (F-22)', () => {
         },
     );
 
-    it('leaves one component that portals into the navbar subnav slot', () => {
-        const portals = sourceFiles(SRC_ROOT)
-            .filter((file) => sourceText(file).includes(SUBNAV_SLOT_QUERY))
+    it('keeps the retired navbar subnav slot out of the app shell', () => {
+        const slotReferences = sourceFiles(SRC_ROOT)
+            .filter((file) => sourceText(file).includes(RETIRED_SUBNAV_SLOT))
             .map((file) => path.relative(SRC_ROOT, file));
-        expect(portals).toEqual([
-            path.join('app', '(app)', '_components', 'RouteSubnav.tsx'),
-        ]);
+        expect(slotReferences).toEqual([]);
     });
 });
 

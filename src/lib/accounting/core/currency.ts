@@ -8,7 +8,7 @@ const KNOWN_CURRENCY_CODES = new Set<string>(
 export const currencyCodeSchema = z
     .string()
     .refine((value) => KNOWN_CURRENCY_CODES.has(value), {
-        message: 'Not a known ISO 4217 currency code',
+        error: 'Not a known ISO 4217 currency code',
     })
     .brand('CurrencyCode');
 export type CurrencyCode = z.infer<typeof currencyCodeSchema>;

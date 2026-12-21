@@ -53,7 +53,7 @@ const AlertTitle = React.forwardRef<HTMLHeadingElement, AlertTitleProperties>(
     ({ as: Tag = 'div', children, className, ...properties }, reference) => (
         <Tag
             className={cn(
-                'mb-1 leading-none font-medium tracking-tight',
+                'mb-1 min-h-4 leading-none font-medium tracking-tight',
                 className,
             )}
             data-slot="alert-title"
@@ -67,11 +67,14 @@ const AlertTitle = React.forwardRef<HTMLHeadingElement, AlertTitleProperties>(
 AlertTitle.displayName = 'AlertTitle';
 
 const AlertDescription = React.forwardRef<
-    HTMLParagraphElement,
-    React.HTMLAttributes<HTMLParagraphElement>
+    HTMLDivElement,
+    React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...properties }, reference) => (
     <div
-        className={cn('text-sm [&_p]:leading-relaxed', className)}
+        className={cn(
+            'grid justify-items-start gap-1 text-sm [&_p]:leading-relaxed',
+            className,
+        )}
         data-slot="alert-description"
         ref={reference}
         {...properties}

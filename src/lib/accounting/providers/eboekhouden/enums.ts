@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { MutationKind } from '~/lib/accounting/core/MutationKind';
 import {
     BaseTaxCodeCatalog,
     TaxCode,
@@ -138,15 +139,19 @@ export enum MutationType {
     MoneySent = '6',
 }
 
-export const MUTATION_TYPE_LABEL: Record<MutationType, string> = {
-    [MutationType.GeneralJournal]: 'General journal entry',
-    [MutationType.InvoicePaymentReceived]: 'Invoice payment received',
-    [MutationType.InvoicePaymentSent]: 'Invoice payment sent',
-    [MutationType.InvoiceReceived]: 'Invoice received',
-    [MutationType.InvoiceSent]: 'Invoice sent',
-    [MutationType.MoneyReceived]: 'Money received',
-    [MutationType.MoneySent]: 'Money sent',
-};
+export const MUTATION_TYPE_LABEL: Readonly<Record<MutationType, MutationKind>> =
+    {
+        [MutationType.GeneralJournal]: MutationKind.GeneralJournal,
+        [MutationType.InvoicePaymentReceived]:
+            MutationKind.InvoicePaymentReceived,
+        [MutationType.InvoicePaymentSent]: MutationKind.InvoicePaymentSent,
+        [MutationType.InvoiceReceived]: MutationKind.InvoiceReceived,
+        [MutationType.InvoiceSent]: MutationKind.InvoiceSent,
+        [MutationType.MoneyReceived]: MutationKind.MoneyReceived,
+        [MutationType.MoneySent]: MutationKind.MoneySent,
+    };
+
+export const mutationTypeSchema = z.enum(MutationType);
 
 export enum RelationType {
     Business = 'B',

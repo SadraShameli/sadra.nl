@@ -389,6 +389,7 @@ export {
     serializePlanId,
     TopStepVariant,
     TradeifyVariant,
+    VestVariant,
 } from './PlanId';
 export { NO_PLAN_OPT_INS, type PlanOptIns, withPlanOptIns } from './PlanOptIns';
 export {

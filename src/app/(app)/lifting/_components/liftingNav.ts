@@ -13,7 +13,7 @@ export const LIFTING_NAV: readonly RouteSubnavItem[] = [
     { href: routes.lifting.exercises, label: 'Exercises' },
     subnavGroup('Progress', [
         { href: routes.lifting.analytics, label: 'Analytics' },
-        { href: routes.lifting.body, label: 'Body' },
+        { href: routes.lifting.body, label: 'Body', prefetch: false },
         { href: routes.lifting.goals, label: 'Goals' },
     ]),
 ];

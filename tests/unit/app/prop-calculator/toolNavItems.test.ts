@@ -6,6 +6,7 @@ import {
     activeSubnavHref,
     subnavHref,
 } from '~/app/(app)/_components/routeSubnavLinks';
+import { withPageStateBlobsOnly } from '~/app/(app)/prop-calculator/_components/pageQuery';
 import {
     LINKED_TOOL_CATALOG,
     pageStateBlobsOf,
@@ -17,7 +18,6 @@ import {
     toolNavItems,
     toolNavPage,
 } from '~/app/(app)/prop-calculator/_components/toolNavItems';
-import { withPageStateBlobsOnly } from '~/app/(app)/prop-calculator/_components/urlState';
 
 import { hasToolPage } from './toolPageFiles';
 

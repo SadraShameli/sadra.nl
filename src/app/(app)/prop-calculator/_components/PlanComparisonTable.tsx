@@ -3,6 +3,7 @@
 import { Layers } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
 import { InfoNote } from '~/components/InfoNote';
 import { Badge } from '~/components/ui/badge';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
@@ -14,7 +15,6 @@ import {
     rankablePlans,
     type SimInputs,
     type SimOutputs,
-    simulate,
     type TradingFirm,
     withPlanOptIns,
 } from '~/lib/prop-calculator';
@@ -32,6 +32,7 @@ import {
 } from './FirmComparisonTable';
 import { panelDescriptions } from './kpiDescriptions';
 import { formatPtdd, planPtdd, ptddBench } from './ptddBench';
+import { outputAt, runSimulation } from './runSimulation';
 import {
     bestExpectedMonthlyNet,
     monthlyNetScoreText,
@@ -89,27 +90,41 @@ export default function PlanComparisonTable({
         ComputationId.PlanComparison,
         key,
         DEBOUNCE_MS,
-        () => {
+        (signal) => {
             const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            const partial = rankablePlans(firm.plans, false).map((plan) => ({
-                out: simulate({
-                    ...baseInputs,
-                    plan: withPlanOptIns(plan, planOptIns),
-                    trials,
-                }),
+            const candidates = rankablePlans(firm.plans, false).map((plan) => ({
                 plan,
                 ptdd: planPtdd(plan),
             }));
-            const bestNet = bestExpectedMonthlyNet(partial);
-            return partial.map((r) => ({
-                ...r,
-                isBest:
-                    r.out.expectedMonthlyNet === bestNet && bestNet > -Infinity,
-                score: scoreByExpectedMonthlyNet(
-                    r.out.expectedMonthlyNet,
-                    bestNet,
+            if (candidates.length === 0) return [];
+            return runSimulation(
+                signal,
+                'batch',
+                candidates.map(({ plan }) =>
+                    packInputs({
+                        ...baseInputs,
+                        plan: withPlanOptIns(plan, planOptIns),
+                        trials,
+                    }),
                 ),
-            }));
+                (outputs) => {
+                    const partial = candidates.map((candidate, index) => ({
+                        ...candidate,
+                        out: outputAt(outputs, index),
+                    }));
+                    const bestNet = bestExpectedMonthlyNet(partial);
+                    return partial.map((r) => ({
+                        ...r,
+                        isBest:
+                            r.out.expectedMonthlyNet === bestNet &&
+                            bestNet > -Infinity,
+                        score: scoreByExpectedMonthlyNet(
+                            r.out.expectedMonthlyNet,
+                            bestNet,
+                        ),
+                    }));
+                },
+            );
         },
         [],
         simInputsSizingIssue(baseInputs),

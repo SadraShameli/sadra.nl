@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type * as React from 'react';
 
 import { cn } from '~/lib/utilities';
 
@@ -19,6 +19,7 @@ function Table({
     return (
         <div
             className={cn('relative w-full overflow-auto', containerClassName)}
+            data-slot="table-container"
             {...containerProps}
         >
             <table

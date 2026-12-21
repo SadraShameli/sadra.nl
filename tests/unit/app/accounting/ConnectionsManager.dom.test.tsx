@@ -1,8 +1,10 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ConnectionsManager } from '~/app/(app)/accounting/_components/ConnectionsManager';
+import { formatDisplayDate } from '~/lib/format';
 
 import { dialogTitled, submitDialog } from '../../components/formDialog';
 import {
@@ -95,7 +97,7 @@ async function flush(): Promise<void> {
 
 function storedCredential(id: string, label: string, isActive: boolean) {
     return {
-        createdAt: '2026-09-01T00:00:00Z',
+        createdAt: '2026-10-01T23:30:00Z',
         id,
         isActive,
         kind: 'eboekhouden',
@@ -126,6 +128,14 @@ describe('the connections manager rows', () => {
         document.body.replaceChildren();
         vi.clearAllMocks();
         vi.unstubAllGlobals();
+    });
+
+    it('uses the UTC date during hydration and the local date afterwards', () => {
+        const html = renderToString(<ConnectionsManager />);
+        expect(html).toContain('2026-10-01 UTC');
+        expect(container.textContent).toContain(
+            `Added ${formatDisplayDate('2026-10-01T23:30:00Z')}`,
+        );
     });
 
     it('offers set active only on the credential that is not active', () => {

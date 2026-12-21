@@ -39,12 +39,9 @@ import type {
 } from './types';
 
 import { clampNumber, clampStateToPlan } from './clamp';
-import {
-    LabLinkStatus,
-    LinkParameter,
-    PageStateBlob,
-    SizingMode,
-} from './types';
+import { ALL_PAGE_STATE_BLOBS, LAB_URL_PARAMETER } from './pageQuery';
+import { PageStateBlob } from './toolCatalog';
+import { LabLinkStatus, LinkParameter, SizingMode } from './types';
 
 export enum ObjectiveUrlMode {
     Explicit = 'explicit',
@@ -56,16 +53,6 @@ export interface EncodeStateOptions {
     readonly objectiveUrl?: ObjectiveUrlMode;
     readonly pageBlobs?: readonly PageStateBlob[];
 }
-
-const LAB_URL_PARAMETER = 'lab';
-
-const PAGE_STATE_BLOB_PARAMETER: Readonly<Record<PageStateBlob, string>> = {
-    [PageStateBlob.LabScenarios]: LAB_URL_PARAMETER,
-    [PageStateBlob.Portfolio]: LinkParameter.Portfolio,
-};
-
-const ALL_PAGE_STATE_BLOBS: readonly PageStateBlob[] =
-    Object.values(PageStateBlob);
 
 export type LabLinkDecode = LabLinkOutcome & { scenarios: LabScenario[] };
 
@@ -640,19 +627,6 @@ export function persistScenarios(scenarios: SavedScenarioRecord[]): void {
     } catch {
         return;
     }
-}
-
-export function withPageStateBlobsOnly(
-    query: string,
-    pageBlobs: readonly PageStateBlob[],
-): string {
-    const parameters = new URLSearchParams(query);
-    for (const blob of ALL_PAGE_STATE_BLOBS) {
-        if (!pageBlobs.includes(blob)) {
-            parameters.delete(PAGE_STATE_BLOB_PARAMETER[blob]);
-        }
-    }
-    return parameters.toString();
 }
 
 export function withSharedLab(

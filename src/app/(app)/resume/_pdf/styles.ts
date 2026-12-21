@@ -1,13 +1,23 @@
 import { StyleSheet } from '@react-pdf/renderer';
 
-const COLUMN_LABEL_WIDTH = '28%';
-const COLUMN_CONTENT_WIDTH = '72%';
 const MUTED = '#6b6b6b';
 const RULE = '#bfbfbf';
+const PAGE_FONT_SIZE = 10;
+const BODY_LINE_HEIGHT = 0.85;
+const PARAGRAPH_GAP = PAGE_FONT_SIZE * BODY_LINE_HEIGHT;
+const RICH_TEXT_LIST_INDENT = { paddingLeft: 12, rowGap: 2 };
 
 export const styles = StyleSheet.create({
     bullet: {
         marginRight: 4,
+    },
+    contactRow: {
+        color: MUTED,
+        columnGap: 10,
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        fontSize: 8.5,
+        rowGap: 3,
     },
     detailLabel: {
         flexShrink: 0,
@@ -23,76 +33,79 @@ export const styles = StyleSheet.create({
         flexShrink: 0,
         fontWeight: 600,
     },
-    entry: {
-        marginBottom: 10,
+    entryClients: {
+        fontSize: 8.5,
+        marginTop: 4,
     },
     entryMeta: {
+        columnGap: 12,
         flexDirection: 'row',
         fontSize: 8.5,
         fontWeight: 600,
         justifyContent: 'space-between',
         marginTop: 2,
     },
+    entryPeriod: {
+        flexShrink: 0,
+        textAlign: 'right',
+    },
+    entryRole: {
+        flex: 1,
+    },
     entrySummary: {
-        lineHeight: 0.85,
-        textAlign: 'justify',
+        marginTop: 4,
+        rowGap: PARAGRAPH_GAP,
     },
     entryTitle: {
-        fontSize: 12.5,
-        fontWeight: 700,
         lineHeight: 0.85,
         marginBottom: 4,
     },
-    entryUrlRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginTop: 2,
-    },
     gradientBg: {
-        height: 900,
-        left: -50,
+        height: '297mm',
+        left: 0,
         position: 'absolute',
-        top: -50,
-        width: 700,
+        top: 0,
+        width: '100%',
     },
     header: {
-        flexDirection: 'row',
-        marginBottom: 18,
+        marginBottom: 4,
     },
     headerContent: {
-        width: COLUMN_CONTENT_WIDTH,
+        flex: 1,
     },
-    headerLabel: {
-        alignItems: 'flex-end',
-        paddingRight: 18,
-        width: COLUMN_LABEL_WIDTH,
+    headerMain: {
+        alignItems: 'flex-start',
+        flexDirection: 'row',
+    },
+    headline: {
+        fontSize: 11,
+        fontWeight: 600,
+        marginBottom: 6,
     },
     highlightItem: {
         flexDirection: 'row',
-        lineHeight: 0.85,
+        lineHeight: 0.75,
         marginBottom: 2,
-        textAlign: 'justify',
+        textAlign: 'left',
+    },
+    highlightsLead: {
+        marginTop: 4,
     },
     highlightsList: {
-        marginTop: 4,
         paddingLeft: 12,
+    },
+    highlightText: {
+        flex: 1,
     },
     hobby: {
         fontWeight: 600,
         marginBottom: 4,
     },
-    languageBlock: {
-        marginRight: 12,
-    },
-    languageFluency: {
-        fontSize: 8.5,
-    },
-    languagesRow: {
+    languageList: {
+        columnGap: 18,
         flexDirection: 'row',
-        justifyContent: 'space-between',
-    },
-    languageTitle: {
-        fontWeight: 600,
+        flexWrap: 'wrap',
+        rowGap: 4,
     },
     linkText: {
         borderBottomColor: RULE,
@@ -101,11 +114,6 @@ export const styles = StyleSheet.create({
         color: '#000',
         fontWeight: 600,
         textDecoration: 'none',
-    },
-    meta: {
-        color: MUTED,
-        fontSize: 8.5,
-        marginBottom: 10,
     },
     name: {
         color: '#000',
@@ -117,55 +125,83 @@ export const styles = StyleSheet.create({
         backgroundColor: '#ffffff',
         color: '#000000',
         fontFamily: 'Geist',
-        fontSize: 9.5,
+        fontSize: PAGE_FONT_SIZE,
         paddingHorizontal: 36,
         paddingVertical: 32,
+        rowGap: 8,
     },
     profileImage: {
-        borderRadius: 48,
-        height: 96,
+        borderRadius: 42,
+        flexShrink: 0,
+        height: 84,
+        marginLeft: 18,
+        marginTop: 7,
         objectFit: 'cover',
-        width: 96,
+        width: 84,
     },
-    section: {
+    richTextBold: {
+        fontWeight: 700,
+    },
+    richTextCompactList: RICH_TEXT_LIST_INDENT,
+    richTextItalic: {
+        fontStyle: 'italic',
+    },
+    richTextList: {
+        ...RICH_TEXT_LIST_INDENT,
+        marginBottom: PARAGRAPH_GAP,
+    },
+    richTextListItem: {
         flexDirection: 'row',
-        marginBottom: 14,
     },
-    sectionContent: {
-        width: COLUMN_CONTENT_WIDTH,
+    richTextListItemBody: {
+        flex: 1,
+    },
+    richTextListMarker: {
+        marginRight: 4,
+    },
+    richTextParagraph: {
+        lineHeight: BODY_LINE_HEIGHT,
+        marginBottom: PARAGRAPH_GAP,
+        textAlign: 'left',
+    },
+    richTextTightParagraph: {
+        lineHeight: BODY_LINE_HEIGHT,
+        textAlign: 'left',
     },
     sectionLabel: {
         color: MUTED,
         fontSize: 8,
         fontWeight: 600,
-        textAlign: 'right',
+        marginBottom: 6,
         textTransform: 'uppercase',
     },
-    sectionLabelCol: {
-        paddingRight: 18,
-        width: COLUMN_LABEL_WIDTH,
+    sectionStart: {
+        marginTop: 12,
     },
     skill: {
         fontWeight: 600,
     },
-    skillGroup: {
-        flexDirection: 'row',
-        marginBottom: 3,
-    },
-    skillGroupItems: {
+    skillDescription: {
         flex: 1,
     },
-    skillGroupLabel: {
-        color: MUTED,
+    skillLabel: {
+        flexShrink: 0,
         fontWeight: 600,
-        marginRight: 8,
-        width: 80,
+        width: 128,
     },
-    skillGroups: {
-        flexDirection: 'column',
+    skillLine: {
+        columnGap: 8,
+        flexDirection: 'row',
+    },
+    skillList: {
+        rowGap: 4,
     },
     skillsLabel: {
+        flexShrink: 0,
         marginRight: 4,
+    },
+    skillsList: {
+        flex: 1,
     },
     skillsRow: {
         flexDirection: 'row',
@@ -174,9 +210,13 @@ export const styles = StyleSheet.create({
         marginTop: 6,
     },
     summary: {
+        marginTop: 9,
+        rowGap: PARAGRAPH_GAP,
+    },
+    summaryParagraph: {
         fontWeight: 600,
-        lineHeight: 0.85,
-        textAlign: 'justify',
+        lineHeight: 0.75,
+        textAlign: 'left',
     },
     twoColGrid: {
         flexDirection: 'row',

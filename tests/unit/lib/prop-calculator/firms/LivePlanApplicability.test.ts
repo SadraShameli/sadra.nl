@@ -15,6 +15,7 @@ import {
     serializePlanId,
     TopStepVariant,
     TradeifyVariant,
+    VestVariant,
 } from '~/lib/prop-calculator';
 import {
     ALL_FIRMS,
@@ -280,6 +281,10 @@ const EXPECTED_BY_PT04_ITEM_I: readonly Expected[] = [
     ...Object.values(FtmoFuturesVariant).map((variant): Expected => [
         { accountSize: SIZE, firm: FirmId.FtmoFutures, variant },
         notModeled(LiveNotModeledReason.LiveTermsUnpublished),
+    ]),
+    ...Object.values(VestVariant).map((variant): Expected => [
+        { accountSize: SIZE, firm: FirmId.Vest, variant },
+        notModeled(LiveNotModeledReason.FirmRunsNoLiveProgram),
     ]),
 ];
 

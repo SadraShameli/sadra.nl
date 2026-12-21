@@ -1,5 +1,4 @@
 'use client';
-
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { subDays } from 'date-fns';
@@ -14,7 +13,6 @@ import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
-import AreaChartNew from '~/components/ui/chart/area-chart-new';
 import {
     DataTable,
     type DataTableColumn,
@@ -37,7 +35,10 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
-import { formatDisplayDate, formatDisplayDateTime } from '~/lib/format';
+import {
+    useDisplayDate,
+    useDisplayDateTime,
+} from '~/components/useDisplayDateTime';
 import { MeasurementUnitConversion } from '~/lib/lifting/format';
 import {
     type CreateMeasurementInput,
@@ -52,6 +53,9 @@ import {
     type UnitWeight,
 } from '~/lib/lifting/types';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
+
+import { INITIAL_MEASUREMENT_KIND } from './initialQueries';
+import { TrendChart } from './TrendChart';
 
 type MeasurementRow = RouterOutputs['lifting']['measurement']['list'][number];
 
@@ -219,8 +223,8 @@ function AddMeasurementCard({
 
     return (
         <ToolPanel title="Add measurement">
-            <form className="flex flex-col gap-3" onSubmit={onSubmit}>
-                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
+            <form className="flex flex-col gap-4" onSubmit={onSubmit}>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <Controller
                         control={form.control}
                         name="kind"
@@ -391,6 +395,7 @@ function BodyStatStrip({
     isLoading: boolean;
     stats: Stats;
 }) {
+    const formatDate = useDisplayDate();
     const deltaLabel =
         stats.weightDelta30d === null ? (
             <MissingValue reason="Needs a weight logged at least 30 days before the latest one." />
@@ -408,7 +413,7 @@ function BodyStatStrip({
                 },
                 {
                     caption: stats.weight
-                        ? formatDisplayDate(stats.weight.takenAt)
+                        ? formatDate(stats.weight.takenAt)
                         : undefined,
                     id: 'latest-weight',
                     label: 'Latest weight',
@@ -420,7 +425,7 @@ function BodyStatStrip({
                 },
                 {
                     caption: stats.bodyfat
-                        ? formatDisplayDate(stats.bodyfat.takenAt)
+                        ? formatDate(stats.bodyfat.takenAt)
                         : undefined,
                     id: 'latest-bodyfat',
                     label: 'Latest bodyfat',
@@ -469,6 +474,7 @@ function MeasurementsHistoryTable({
     onDelete: (id: string) => void;
     rows: MeasurementRow[];
 }) {
+    const formatDateTime = useDisplayDateTime();
     const columns = useMemo<DataTableColumn<MeasurementRow>[]>(
         () => [
             {
@@ -503,7 +509,7 @@ function MeasurementsHistoryTable({
                 accessorFn: (r) => new Date(r.takenAt).getTime(),
                 cell: ({ row }) => (
                     <span className="text-xs text-muted-foreground tabular-nums">
-                        {formatDisplayDateTime(row.original.takenAt)}
+                        {formatDateTime(row.original.takenAt)}
                     </span>
                 ),
                 filterFn: DataTableFilterFunction.InNumberRange,
@@ -534,7 +540,7 @@ function MeasurementsHistoryTable({
                 labelOf: measurementLabel,
             }),
         ],
-        [onDelete],
+        [formatDateTime, onDelete],
     );
 
     return (
@@ -558,8 +564,11 @@ function MeasurementTrendChart({
     unitLength: UnitLength;
     unitWeight: UnitWeight;
 }) {
+    const formatDate = useDisplayDate();
     const api = useTRPC();
-    const [chartKind, setChartKind] = useState<MeasurementKind>('weight');
+    const [chartKind, setChartKind] = useState<MeasurementKind>(
+        INITIAL_MEASUREMENT_KIND,
+    );
 
     const trendData = useQuery(
         api.lifting.measurement.list.queryOptions({
@@ -577,14 +586,14 @@ function MeasurementTrendChart({
                     MeasurementUnitConversion.canDisplay(r.unit, displayUnit),
                 )
                 .map((r) => ({
-                    date: formatDisplayDate(r.takenAt),
+                    date: formatDate(r.takenAt),
                     value: MeasurementUnitConversion.toDisplay(
                         r.valueNumeric,
                         r.unit,
                         displayUnit,
                     ),
                 })),
-        [displayUnit, trendData.data],
+        [displayUnit, formatDate, trendData.data],
     );
 
     return (
@@ -619,7 +628,7 @@ function MeasurementTrendChart({
                 />
             ) : (
                 <div className="h-48">
-                    <AreaChartNew
+                    <TrendChart
                         area={{ dataKey: 'value' }}
                         config={TREND_CHART_CONFIG}
                         data={chartPoints}

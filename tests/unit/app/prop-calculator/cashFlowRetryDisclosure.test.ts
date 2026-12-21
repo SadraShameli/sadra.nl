@@ -14,10 +14,16 @@ const rebuyOnlyPlans = ALL_FIRMS.flatMap((firm) =>
 );
 
 describe('N-12 (WP35): the re-buy-only plans the retry copy names are the plans the engine forces onto the re-buy path', () => {
-    it('are the Apex plans and MFF Builder and Rapid only', () => {
+    it('include Apex, Vest and only the Builder and Rapid plans at MFF', () => {
         expect(
             new Set(rebuyOnlyPlans.map((plan) => plan.firmId)),
-        ).toStrictEqual(new Set([FirmId.Apex, FirmId.Mffu]));
+        ).toStrictEqual(new Set([FirmId.Apex, FirmId.Mffu, FirmId.Vest]));
+        for (const firm of ALL_FIRMS) {
+            if (firm.id !== FirmId.Vest && firm.id !== FirmId.Apex) continue;
+            expect(
+                rebuyOnlyPlans.filter((plan) => plan.firmId === firm.id),
+            ).toHaveLength(firm.plans.length);
+        }
         const mffRebuyOnly = rebuyOnlyPlans.filter(
             (plan) => plan.firmId === FirmId.Mffu,
         );

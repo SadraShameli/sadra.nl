@@ -1,9 +1,6 @@
 import { cn } from '~/lib/utilities';
 
-function Skeleton({
-    className,
-    ...properties
-}: React.HTMLAttributes<HTMLDivElement>) {
+function Skeleton({ className, ...properties }: React.ComponentProps<'div'>) {
     return (
         <div
             className={cn(

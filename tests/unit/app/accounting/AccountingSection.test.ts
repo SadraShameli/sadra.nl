@@ -47,6 +47,7 @@ describe('accounting page headers', () => {
         expect(
             [
                 AccountingSection.Dashboard,
+                AccountingSection.Visualizations,
                 AccountingSection.Runs,
                 AccountingSection.Transactions,
                 AccountingSection.Mutations,
@@ -56,6 +57,7 @@ describe('accounting page headers', () => {
             ].map((section) => accountingSectionPage(section).title),
         ).toEqual([
             'Import',
+            'Visualizations',
             'Runs',
             'Transactions',
             'Mutations',
@@ -70,12 +72,14 @@ describe('ACCOUNTING_NAV', () => {
     it('lists the short section nav in order', () => {
         expect(ACCOUNTING_NAV.map((item) => item.label)).toEqual([
             'Import',
+            'Visualizations',
             'Runs',
             'Data',
             'Setup',
         ]);
         expect(ACCOUNTING_NAV.map((item) => item.href)).toEqual([
             accounting.index,
+            accounting.visualizations,
             accounting.runs,
             accounting.transactions,
             accounting.rules,
@@ -138,6 +142,10 @@ describe('ACCOUNTING_NAV', () => {
             [
                 accounting.transactions,
                 accountingSectionPage(AccountingSection.Transactions).title,
+            ],
+            [
+                accounting.visualizations,
+                accountingSectionPage(AccountingSection.Visualizations).title,
             ],
         ]);
         for (const page of subnavPages(ACCOUNTING_NAV)) {

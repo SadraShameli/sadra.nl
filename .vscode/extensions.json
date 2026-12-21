@@ -1,7 +1,6 @@
 {
     "recommendations": [
-        "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode",
+        "oven.bun-vscode",
         "stylelint.vscode-stylelint",
         "bradlc.vscode-tailwindcss",
         "mikestead.dotenv"

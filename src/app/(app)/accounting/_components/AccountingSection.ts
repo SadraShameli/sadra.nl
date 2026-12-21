@@ -15,6 +15,7 @@ export enum AccountingSection {
     RunDetail = 'run-detail',
     Runs = 'runs',
     Transactions = 'transactions',
+    Visualizations = 'visualizations',
 }
 
 export const ACCOUNTING_EYEBROW = 'Accounting importer';
@@ -61,6 +62,10 @@ const PAGES: Readonly<Record<AccountingSection, AccountingSectionPage>> = {
         lead: 'What each source returned, before any booking rule is applied.',
         title: 'Transactions',
     },
+    [AccountingSection.Visualizations]: {
+        lead: 'Explore recorded money movement, ledger returns and booking activity across your accounting history.',
+        title: 'Visualizations',
+    },
 };
 
 export function accountingSectionPage(
@@ -75,6 +80,13 @@ function sectionNavPage(section: AccountingSection, href: string): SubnavPage {
 
 export const ACCOUNTING_NAV: readonly RouteSubnavItem[] = [
     sectionNavPage(AccountingSection.Dashboard, routes.accounting.index),
+    {
+        ...sectionNavPage(
+            AccountingSection.Visualizations,
+            routes.accounting.visualizations,
+        ),
+        prefetch: false,
+    },
     sectionNavPage(AccountingSection.Runs, routes.accounting.runs),
     subnavGroup('Data', [
         sectionNavPage(

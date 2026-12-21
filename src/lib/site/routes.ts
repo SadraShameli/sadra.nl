@@ -20,6 +20,7 @@ export const routes = {
         run: (id: string) => `/accounting/runs/${id}` as const,
         runs: '/accounting/runs',
         transactions: '/accounting/transactions',
+        visualizations: '/accounting/visualizations',
     },
     auth: {
         error: '/auth-error',
@@ -86,6 +87,8 @@ export const routes = {
         strategyLab: '/prop-calculator/strategy-lab',
     },
     resume: {
+        cv: (id: string) => `/resume/cv/${id}` as const,
+        cvNew: '/resume/cv/new',
         index: '/resume',
         pdf: (name: string) => `/resume/${name}/pdf` as const,
     },
@@ -131,14 +134,19 @@ export const indexableRoutes: readonly string[] = [
     routes.legal.terms,
 ];
 
-export const disallowedCrawlPaths: readonly string[] = [
-    '/api/',
-    routes.profile,
-    routes.auth.error,
+export const PRIVATE_PREFIXES: readonly string[] = [
     routes.accounting.index,
     routes.lifting.index,
-    routes.propCalculator.accounts.index,
+    routes.profile,
     routes.tradeChecklist.index,
+    routes.propCalculator.accounts.index,
+    routes.resume.index,
+];
+
+export const disallowedCrawlPaths: readonly string[] = [
+    '/api/',
+    routes.auth.error,
+    ...PRIVATE_PREFIXES,
 ];
 
 export type PathWithQuery<P extends string> = `${P}?${string}` | P;

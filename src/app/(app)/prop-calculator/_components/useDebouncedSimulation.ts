@@ -18,7 +18,9 @@ export function useDebouncedComputation<Id extends ComputationId>(
     id: Id,
     key: string,
     delay: number,
-    compute: () => ComputationResultMap[Id],
+    compute: (
+        signal: AbortSignal,
+    ) => ComputationResultMap[Id] | Promise<ComputationResultMap[Id]>,
     initial: ComputationResultMap[Id],
     refusal: null | string = null,
 ): DebouncedComputation<ComputationResultMap[Id]> {
@@ -28,12 +30,8 @@ export function useDebouncedComputation<Id extends ComputationId>(
     const debouncedKey = useDebouncedValue(key, delay);
     const computeReference = useRef(compute);
     computeReference.current = compute;
-    const keyReference = useRef(key);
-    keyReference.current = key;
     const initialReference = useRef(initial);
     initialReference.current = initial;
-    const refusalReference = useRef(refusal);
-    refusalReference.current = refusal;
     const [initialState] = useState(() => initialFor(id, key, cache));
     const [result, setResult] = useState<ComputationResultMap[Id]>(
         initialState.shouldCompute ? initial : initialState.result,
@@ -45,39 +43,49 @@ export function useDebouncedComputation<Id extends ComputationId>(
     );
 
     useEffect(() => {
-        if (resultKeyReference.current === debouncedKey) return;
-        let isCancelled = false;
+        if (refusal !== null) {
+            resultKeyReference.current = null;
+            setPending(false);
+            setError(null);
+            setResult(initialReference.current);
+            return;
+        }
+        if (resultKeyReference.current === key) {
+            setPending(false);
+            return;
+        }
         setPending(true);
         setError(null);
-        const handle = setTimeout(() => {
-            if (isCancelled) {
-                return;
-            }
-
-            if (refusalReference.current !== null) {
-                resultKeyReference.current = null;
-                setResult(initialReference.current);
-                setPending(false);
-                return;
-            }
-
-            const computedKey = keyReference.current;
-            resultKeyReference.current = computedKey;
+        if (debouncedKey !== key) return;
+        const controller = new AbortController();
+        const { signal } = controller;
+        const calculate = async () => {
             try {
-                const next = computeReference.current();
-                cache.set(id, computedKey, next);
+                const cached = cache.get(id, key);
+                const isCacheMiss = cached === undefined;
+                const next = isCacheMiss
+                    ? await computeReference.current(signal)
+                    : cached;
+                if (signal.aborted) return;
+                if (isCacheMiss) cache.set(id, key, next);
+                resultKeyReference.current = key;
                 setResult(next);
             } catch (error_) {
+                if (signal.aborted) return;
+                resultKeyReference.current = null;
                 setResult(initialReference.current);
                 setError(describeSimulationFailure(error_));
             }
             setPending(false);
+        };
+        const handle = setTimeout(() => {
+            void calculate();
         }, 0);
         return () => {
-            isCancelled = true;
+            controller.abort();
             clearTimeout(handle);
         };
-    }, [cache, debouncedKey, id]);
+    }, [cache, debouncedKey, id, key, refusal]);
 
     return refusal === null
         ? { error, pending, result }

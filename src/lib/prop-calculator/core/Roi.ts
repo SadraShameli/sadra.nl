@@ -16,13 +16,14 @@ export const ROI_BASIS_LABEL: Record<RoiBasis, string> = {
 export function annualisedRoiOnCost(monthlyNet: number, cost: number): Roi {
     return {
         basis: RoiBasis.AnnualisedOnCost,
-        value: cost > 0 ? (monthlyNet * 12) / cost : null,
+        value: returnOnCost(monthlyNet * 12, cost),
     };
 }
 
 export function totalRoiOnCost(net: number, cost: number): Roi {
     return {
         basis: RoiBasis.TotalOnCost,
-        value: cost > 0 ? net / cost : null,
+        value: returnOnCost(net, cost),
     };
 }
+import { returnOnCost } from '~/lib/finance/returnOnCost';

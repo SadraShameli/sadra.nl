@@ -78,6 +78,7 @@ export const ledgerReferenceSchema = z.object({
 const runPlanFileInputSchema = z.object({
     content: z.string().min(1),
     credentialId: z.uuid(),
+    payer: z.string().trim().min(1).max(64).optional(),
 });
 
 export const runPlanRequestSchema = z.object({

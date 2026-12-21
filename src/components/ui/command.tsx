@@ -21,6 +21,7 @@ const Command = React.forwardRef<
             'flex size-full flex-col overflow-hidden rounded-xl bg-card text-card-foreground',
             className,
         )}
+        data-slot="command"
         ref={reference}
         {...properties}
     />
@@ -29,21 +30,28 @@ Command.displayName = CommandPrimitive.displayName;
 
 const CommandDialog = ({
     children,
+    className,
     description = 'Search through commands and pick one.',
+    showCloseButton = true,
     title = 'Command Menu',
     ...properties
 }: React.ComponentProps<typeof Dialog> & {
+    className?: string;
     description?: string;
+    showCloseButton?: boolean;
     title?: string;
 }) => {
     return (
         <Dialog {...properties}>
-            <DialogContent className="overflow-hidden p-0">
+            <DialogContent
+                className={cn('overflow-hidden p-0', className)}
+                showCloseButton={showCloseButton}
+            >
                 <DialogTitle className="sr-only">{title}</DialogTitle>
                 <DialogDescription className="sr-only">
                     {description}
                 </DialogDescription>
-                <Command className="[&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-input-wrapper]_svg]:size-5 [&_[cmdk-item]_svg]:size-5 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group]]:px-2 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3">
+                <Command className="**:data-[slot=command-input-wrapper]:h-12 [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-item]_svg]:size-5 [&_[data-slot=command-input-wrapper]_svg]:size-5 **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground **:[[cmdk-group]]:px-2 **:[[cmdk-input]]:h-12 **:[[cmdk-item]]:px-2 **:[[cmdk-item]]:py-3">
                     {children}
                 </Command>
             </DialogContent>
@@ -65,6 +73,7 @@ const CommandInput = React.forwardRef<
                 'flex h-11 w-full bg-transparent py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50',
                 className,
             )}
+            data-slot="command-input"
             ref={reference}
             {...properties}
         />
@@ -78,6 +87,7 @@ const CommandList = React.forwardRef<
 >(({ className, ...properties }, reference) => (
     <CommandPrimitive.List
         className={cn('max-h-75 overflow-x-hidden overflow-y-auto', className)}
+        data-slot="command-list"
         ref={reference}
         {...properties}
     />
@@ -90,6 +100,7 @@ const CommandEmpty = React.forwardRef<
 >((properties, reference) => (
     <CommandPrimitive.Empty
         className="py-6 text-center text-sm"
+        data-slot="command-empty"
         ref={reference}
         {...properties}
     />
@@ -105,6 +116,7 @@ const CommandGroup = React.forwardRef<
             'overflow-hidden p-1 text-foreground **:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground',
             className,
         )}
+        data-slot="command-group"
         ref={reference}
         {...properties}
     />
@@ -117,6 +129,7 @@ const CommandSeparator = React.forwardRef<
 >(({ className, ...properties }, reference) => (
     <CommandPrimitive.Separator
         className={cn('-mx-1 h-px bg-foreground/6', className)}
+        data-slot="command-separator"
         ref={reference}
         {...properties}
     />
@@ -132,6 +145,7 @@ const CommandItem = React.forwardRef<
             "relative flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition outline-none select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected='true']:bg-primary/15 data-[selected='true']:text-foreground",
             className,
         )}
+        data-slot="command-item"
         ref={reference}
         {...properties}
     />
@@ -148,6 +162,7 @@ const CommandShortcut = ({
                 'ml-auto text-xs tracking-widest text-muted-foreground',
                 className,
             )}
+            data-slot="command-shortcut"
             {...properties}
         />
     );

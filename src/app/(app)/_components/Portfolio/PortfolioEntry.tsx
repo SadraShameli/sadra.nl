@@ -110,9 +110,8 @@ export default function PortfolioEntry({
                     className="aspect-4/3 w-full rounded-lg border border-line object-cover lg:col-start-2 xl:col-start-3 xl:row-start-1"
                     height={600}
                     loading="lazy"
-                    sizes="(min-width: 1280px) 22rem, (min-width: 1024px) 60vw, 100vw"
+                    sizes="(min-width: 1280px) 352px, (min-width: 1024px) calc(100vw - 288px), calc(100vw - 48px)"
                     src={entry.imageUrl}
-                    unoptimized
                     width={800}
                 />
             ) : null}

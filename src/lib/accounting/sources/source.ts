@@ -2,7 +2,13 @@ import type { RawTransaction } from '~/lib/accounting/core/types';
 
 import { RetryPolicy } from '~/lib/accounting/core/retry-policy';
 
+export enum SourceAuthority {
+    Bank = 1,
+    PayoutPlatform = 2,
+}
+
 export interface ApiSource {
+    readonly authority: SourceAuthority;
     readonly credentialKind: string;
     fetch(context: ApiSourceContext): Promise<RawTransaction[]>;
     readonly id: string;
@@ -20,16 +26,22 @@ export interface ApiSourceContext {
 
 export interface FileSource {
     readonly acceptExtension: string;
+    readonly authority: SourceAuthority;
     readonly credentialKind: string;
     readonly id: string;
     readonly kind: 'file';
     readonly label: string;
-    parse(content: string, meta: Record<string, unknown>): RawTransaction[];
+    parse(content: string, context: FileSourceContext): RawTransaction[];
+}
+
+export interface FileSourceContext {
+    payer: string | undefined;
 }
 
 export type Source = ApiSource | FileSource;
 
 export abstract class ApiSourceBase implements ApiSource {
+    abstract readonly authority: SourceAuthority;
     abstract readonly credentialKind: string;
     abstract readonly id: string;
     readonly kind = 'api' as const;
@@ -64,6 +76,10 @@ export class SourceRegistry {
         return this.sources
             .values()
             .find((s) => s.credentialKind === credentialKind);
+    }
+
+    authorityOf(sourceId: string): number {
+        return this.sources.get(sourceId)?.authority ?? SourceAuthority.Bank;
     }
 
     get(id: string): Source | undefined {

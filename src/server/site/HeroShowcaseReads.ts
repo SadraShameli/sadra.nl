@@ -5,6 +5,7 @@ import { cacheLife, cacheTag, revalidateTag } from 'next/cache';
 import { ROOT_EMAIL } from '~/lib/auth/roles';
 import { type HeroShowcaseRecord } from '~/lib/site/HeroShowcase';
 import { db, siteShowcase, user } from '~/server/db';
+import { retryOnPoolConnectionTimeout } from '~/server/db/retryOnPoolConnectionTimeout';
 
 enum SiteCacheTag {
     HeroShowcase = 'site-hero-showcase',
@@ -20,6 +21,10 @@ export async function readOwnerHeroShowcase(): Promise<HeroShowcaseRecord | null
     'use cache';
     cacheLife('days');
     cacheTag(SiteCacheTag.HeroShowcase);
+    return retryOnPoolConnectionTimeout(loadOwnerHeroShowcase);
+}
+
+async function loadOwnerHeroShowcase(): Promise<HeroShowcaseRecord | null> {
     const [row = null] = await db
         .select({
             averageRHundredths: siteShowcase.averageRHundredths,

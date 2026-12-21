@@ -167,8 +167,8 @@ function PlayingIndicator() {
             className="flex size-4 items-end justify-center gap-0.5"
         >
             <span className="h-3 w-0.5 origin-bottom animate-eq rounded-full bg-foreground" />
-            <span className="h-2.5 w-0.5 origin-bottom animate-eq rounded-full bg-foreground [animation-delay:0.15s]" />
-            <span className="h-3.5 w-0.5 origin-bottom animate-eq rounded-full bg-foreground [animation-delay:0.3s]" />
+            <span className="h-2.5 w-0.5 origin-bottom animate-eq rounded-full bg-foreground animation-delay-150" />
+            <span className="h-3.5 w-0.5 origin-bottom animate-eq rounded-full bg-foreground animation-delay-300" />
         </span>
     );
 }

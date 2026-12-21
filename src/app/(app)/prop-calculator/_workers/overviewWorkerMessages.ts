@@ -365,8 +365,7 @@ export const overviewRequestSchema = z
         spec: documentedPolicySpecSchema.refine(
             (spec) => spec.start === undefined,
             {
-                message:
-                    'the overview runs a fresh start; a from-state start is not supported here',
+                error: 'the overview runs a fresh start; a from-state start is not supported here',
                 path: ['start'],
             },
         ),

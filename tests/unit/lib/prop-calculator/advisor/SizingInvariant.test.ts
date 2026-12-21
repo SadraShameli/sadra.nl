@@ -844,7 +844,7 @@ describe('createDocumentedRule', () => {
         const rule = createDocumentedRule(SizingStage.Eval, DEFAULT_RULEBOOK);
 
         expect(rule).toBeInstanceOf(EvalLadderRule);
-        expect((rule as EvalLadderRule).fractionSource).toBe(
+        expect(rule instanceof EvalLadderRule && rule.fractionSource).toBe(
             LadderFractionSource.GeneralDerivation,
         );
     });
@@ -859,7 +859,7 @@ describe('createDocumentedRule', () => {
         });
 
         expect(rule).toBeInstanceOf(EvalLadderRule);
-        expect((rule as EvalLadderRule).fractionSource).toBe(
+        expect(rule instanceof EvalLadderRule && rule.fractionSource).toBe(
             LadderFractionSource.MffRapidEodSearch,
         );
     });

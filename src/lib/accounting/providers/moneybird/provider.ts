@@ -12,9 +12,11 @@ import type {
     PostBookingResult,
     ProviderLedger,
     ProviderMutation,
+    ProviderMutationHistory,
 } from '~/lib/accounting/providers/provider';
 
 import { EUR_CODE } from '~/lib/accounting/core/currency';
+import { MutationKind } from '~/lib/accounting/core/MutationKind';
 import { DateFilter } from '~/lib/accounting/providers/date-filter';
 import {
     invoicePayload,
@@ -35,6 +37,7 @@ import {
 } from '~/lib/accounting/providers/moneybird/resources';
 import { MutationSource } from '~/lib/accounting/providers/moneybird/schemas';
 import {
+    MutationHistoryCoverage,
     newestMutationFirst,
     ProviderRegistry,
     ProviderSessionBase,
@@ -141,6 +144,17 @@ export class MoneybirdSession extends ProviderSessionBase {
         );
     }
 
+    async listAllMutations(): Promise<ProviderMutationHistory> {
+        const invoices = await this.invoicesWithin({});
+        return {
+            coverage: MutationHistoryCoverage.Invoices,
+            mutations: invoices.map(({ invoice, source }) => ({
+                ...invoiceHeader(invoice),
+                kind: INVOICE_KIND[source],
+            })),
+        };
+    }
+
     async listLedgers(
         options: { category?: string } = {},
     ): Promise<ProviderLedger[]> {
@@ -201,20 +215,20 @@ export class MoneybirdSession extends ProviderSessionBase {
     }
 }
 
+const INVOICE_KIND: Readonly<Record<MutationSource, MutationKind>> = {
+    [MutationSource.ExternalSalesInvoice]: MutationKind.InvoiceSent,
+    [MutationSource.PurchaseInvoice]: MutationKind.InvoiceReceived,
+};
+
 function adaptInvoice({
     invoice,
     source,
 }: SourcedInvoice): null | ProviderMutation {
-    const ledgerId = invoice.details[0]?.ledgerAccountId ?? null;
+    const { ledgerId, ...header } = invoiceHeader(invoice);
     return ledgerId
         ? {
-              amount:
-                  invoice.currency === EUR_CODE
-                      ? invoice.totalPriceInclTax
-                      : null,
-              date: invoice.date,
+              ...header,
               description: invoice.reference,
-              externalId: invoice.id,
               ledgerId,
               paymentReference: invoice.reference,
               rows: invoice.details.map((detail) => ({
@@ -226,6 +240,16 @@ function adaptInvoice({
               type: source,
           }
         : null;
+}
+
+function invoiceHeader(invoice: MoneybirdInvoice) {
+    return {
+        amount:
+            invoice.currency === EUR_CODE ? invoice.totalPriceInclTax : null,
+        date: invoice.date,
+        externalId: invoice.id,
+        ledgerId: invoice.details[0]?.ledgerAccountId ?? null,
+    };
 }
 
 export const moneybirdProvider: AccountingProvider = {

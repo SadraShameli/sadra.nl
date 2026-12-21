@@ -1,8 +1,8 @@
 import { type Instant } from 'next';
 
-import { cn } from '~/lib/utilities';
+import { RouteSubnavLayout } from '~/app/(app)/_components/RouteSubnav';
 
-import { AccountingSubnav } from './_components/AccountingSubnav';
+import { ACCOUNTING_NAV } from './_components/AccountingSection';
 
 export const metadata = {
     robots: { follow: false, index: false },
@@ -15,9 +15,12 @@ export default function AccountingLayout({
     children,
 }: LayoutProps<'/accounting'>) {
     return (
-        <div className={cn('app-accounting')}>
-            <AccountingSubnav />
+        <RouteSubnavLayout
+            className="app-accounting__subnav"
+            containerClassName="app-accounting"
+            items={ACCOUNTING_NAV}
+        >
             {children}
-        </div>
+        </RouteSubnavLayout>
     );
 }

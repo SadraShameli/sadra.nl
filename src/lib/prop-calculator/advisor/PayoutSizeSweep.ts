@@ -365,13 +365,11 @@ function standardErrorOf(row: PayoutSizeSweepRow): {
     bust: null | number;
     monthly: null | number;
 } {
-    return row.kind === StartBasis.Fresh
-        ? {
-              bust: row.out.estimates.fundedBustProbability.standardError,
-              monthly: row.out.estimates.expectedMonthlyNet.standardError,
-          }
-        : {
-              bust: row.out.estimates.fundedBustProbability.standardError,
-              monthly: row.out.estimates.fromStateExpectedCash.standardError,
-          };
+    return {
+        bust: row.out.estimates.fundedBustProbability.standardError,
+        monthly:
+            row.kind === StartBasis.Fresh
+                ? row.out.estimates.expectedMonthlyNet.standardError
+                : row.out.estimates.fromStateExpectedCash.standardError,
+    };
 }

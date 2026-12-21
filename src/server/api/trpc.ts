@@ -5,19 +5,23 @@ import superjson from 'superjson';
 import { z, ZodError } from 'zod';
 
 import { isAdminOrAbove, isRoot, resolveRole } from '~/lib/auth/roles';
-import { auth } from '~/lib/auth/server';
+import { auth, type Session } from '~/lib/auth/server';
 import { isPropRejectionSource } from '~/lib/schemas/propAccountOutputs';
 import { db } from '~/server/db';
 import { device } from '~/server/db/schemas/iot';
 import { hashDeviceToken } from '~/server/helpers/device-token';
 
-export const createTRPCContext = async (options: { headers: Headers }) => {
-    const session = await auth.api.getSession({ headers: options.headers });
-    return {
-        db,
-        session,
-        ...options,
-    };
+export const createTRPCContext = async ({
+    headers,
+    readSession,
+}: {
+    headers: Headers;
+    readSession?: () => Promise<null | Session>;
+}) => {
+    const session = readSession
+        ? await readSession()
+        : await auth.api.getSession({ headers });
+    return { db, headers, session };
 };
 
 export type ContextType = Awaited<ReturnType<typeof createTRPCContext>>;

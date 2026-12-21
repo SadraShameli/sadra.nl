@@ -1,10 +1,12 @@
 'use client';
 
 import { Check, FlaskConical, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 
 import { HEADER_SCROLL_MARGIN } from '~/app/(app)/_components/headerHeight';
+import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import {
@@ -54,7 +56,6 @@ import {
     useCalculatorInputs,
     useLabSlots,
 } from './CalculatorProvider';
-import LadderFrontierChartView from './charts/LadderFrontierChartView';
 import DayStopRulePicker from './DayStopRulePicker';
 import { instrumentPointValueLabel } from './instrumentLabels';
 import { describeLadderIgnoredInputs } from './ladderIgnoredInputs';
@@ -97,6 +98,11 @@ import {
 } from './rungSizingLabels';
 import { useLadderSearch } from './useLadderSearch';
 import { ValueOrMissing } from './ValueOrMissing';
+
+const LadderFrontierChartView = dynamic(
+    () => import('./charts/LadderFrontierChartView'),
+    { loading: () => <ChartSkeleton size={ChartSize.Compact} /> },
+);
 
 interface LadderLabPanelProperties {
     activePolicy: DayPolicy | null;
@@ -437,7 +443,7 @@ export default function LadderLabPanel({
 
                 <CalculatorObjectiveChip />
 
-                <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-6">
+                <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
                     <NumberField
                         label="Min rung"
                         onChange={(value) => setGrid({ lo: value })}
@@ -512,7 +518,7 @@ export default function LadderLabPanel({
                     </Field>
                 </div>
 
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-4 md:grid-cols-2">
                     <Field>
                         <FieldLabel htmlFor="ladder-day-stop-rule">
                             Day stop rule

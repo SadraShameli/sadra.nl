@@ -1,12 +1,14 @@
 'use client';
 
 import { useTransition } from 'react';
+import { toast } from 'sonner';
 
 import { Button } from '~/components/ui/button';
 import GithubIcon from '~/components/ui/icons/github';
 import GoogleIcon from '~/components/ui/icons/google';
 import { authClient } from '~/lib/auth/client';
 import { currentCallbackUrl } from '~/lib/site/privateRoutes';
+import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
 export function OAuthButtons({
@@ -64,9 +66,11 @@ export function OAuthButtons({
     );
 }
 
-function signInWith(provider: 'github' | 'google') {
-    return authClient.signIn.social({
+async function signInWith(provider: 'github' | 'google') {
+    const result = await authClient.signIn.social({
         callbackURL: currentCallbackUrl(),
+        errorCallbackURL: routes.auth.error,
         provider,
     });
+    if (result.error) toast.error('Could not start sign-in. Please try again.');
 }

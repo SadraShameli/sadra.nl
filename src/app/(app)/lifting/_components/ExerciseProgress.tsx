@@ -10,7 +10,6 @@ import { prTableColumns } from '~/app/(app)/lifting/_components/shared/prTableCo
 import { usePrFilters } from '~/app/(app)/lifting/_components/shared/usePrFilters';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { ToolPanel } from '~/components/ToolPanel';
-import AreaChartNew from '~/components/ui/chart/area-chart-new';
 import { DataTable } from '~/components/ui/data-table';
 import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -19,8 +18,10 @@ import { formatDisplayDate } from '~/lib/format';
 import { WeightUnit } from '~/lib/lifting/format';
 import { useTRPC } from '~/trpc/react';
 
+import { TrendChart } from './TrendChart';
+
 interface ExerciseProgressProperties {
-    exerciseId: string;
+    readonly initialTrend: { exerciseId: string; from: Date; to: Date };
 }
 
 const E1RM_CHART_CONFIG = {
@@ -36,7 +37,8 @@ const E1RM_RANGE_LABEL: Record<E1rmRange, string> = {
     all: 'All time',
 };
 
-export function ExerciseProgress({ exerciseId }: ExerciseProgressProperties) {
+export function ExerciseProgress({ initialTrend }: ExerciseProgressProperties) {
+    const { exerciseId } = initialTrend;
     const api = useTRPC();
     const prs = useQuery(
         api.lifting.analytics.prTimeline.queryOptions({ id: exerciseId }),
@@ -50,7 +52,10 @@ export function ExerciseProgress({ exerciseId }: ExerciseProgressProperties) {
 
     return (
         <div className="flex flex-col gap-8">
-            <E1rmTrendChart exerciseId={exerciseId} unitWeight={unitWeight} />
+            <E1rmTrendChart
+                initialTrend={initialTrend}
+                unitWeight={unitWeight}
+            />
 
             <ToolPanel title="Personal records">
                 {prs.data?.length === 0 ? (
@@ -81,26 +86,25 @@ export function ExerciseProgress({ exerciseId }: ExerciseProgressProperties) {
 }
 
 function E1rmTrendChart({
-    exerciseId,
+    initialTrend,
     unitWeight,
-}: {
-    exerciseId: string;
+}: ExerciseProgressProperties & {
     unitWeight: 'kg' | 'lb';
 }) {
     const api = useTRPC();
     const [range, setRange] = useState<E1rmRange>('90');
 
     const queryRange = useMemo(() => {
+        if (range === '90') return initialTrend;
+        const { exerciseId } = initialTrend;
         if (range === 'all') return { exerciseId };
         const to = new Date();
-        const from =
-            range === '30'
-                ? subDays(to, 30)
-                : range === '365'
-                  ? subMonths(to, 12)
-                  : subDays(to, 90);
-        return { exerciseId, from, to };
-    }, [exerciseId, range]);
+        return {
+            exerciseId,
+            from: range === '30' ? subDays(to, 30) : subMonths(to, 12),
+            to,
+        };
+    }, [initialTrend, range]);
 
     const trend = useQuery(
         api.lifting.analytics.e1rmTrend.queryOptions(queryRange),
@@ -143,7 +147,7 @@ function E1rmTrendChart({
                 />
             ) : (
                 <div className="h-48">
-                    <AreaChartNew
+                    <TrendChart
                         area={{ dataKey: 'e1rm' }}
                         config={E1RM_CHART_CONFIG}
                         data={chartData}

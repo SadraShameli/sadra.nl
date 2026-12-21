@@ -9,9 +9,11 @@ test('accounting dashboard shell commits under instant()', async ({
 }) => {
     if (baseURL === undefined) throw new TypeError('baseURL is not set');
     await signInAsRoot(page, baseURL);
-    const newRunPanel = page
-        .locator('#main-content')
-        .getByRole('heading', { exact: true, name: 'New run' });
+    const mainContent = page.locator('#main-content');
+    const newRunPanel = mainContent.getByRole('heading', {
+        exact: true,
+        name: 'New run',
+    });
 
     await instant(
         page,
@@ -25,7 +27,9 @@ test('accounting dashboard shell commits under instant()', async ({
                 }),
             ).toBeVisible();
             await expect(
-                page.getByRole('link', { exact: true, name: 'Runs' }),
+                mainContent
+                    .locator('[data-slot="route-subnav"]')
+                    .getByRole('link', { exact: true, name: 'Runs' }),
             ).toBeVisible();
             await expect(newRunPanel).toHaveCount(0);
         },

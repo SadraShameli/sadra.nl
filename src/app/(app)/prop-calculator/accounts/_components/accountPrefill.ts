@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { catch as withFallback, z } from 'zod';
 
 import { planKeySchema, PlanOptIn, planOptInField } from '~/lib/prop-accounts';
 import {
@@ -10,7 +10,6 @@ import {
     serializePlanId,
 } from '~/lib/prop-calculator';
 import { CalculatorUrlParameter, UrlFlag } from '~/lib/schemas/url';
-import { withFallback } from '~/lib/schemas/withFallback';
 import { type PathWithQuery, routes } from '~/lib/site/routes';
 
 import { keepOfferedOptIns } from './accountPlanOptions';

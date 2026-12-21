@@ -7,7 +7,6 @@ import {
     dollars,
     DriftEdge,
     DriftEdgeFitError,
-    findFirm,
     fraction,
     LifetimeCapScope,
     type Plan,
@@ -16,7 +15,6 @@ import {
     type SimOutputs,
     simulate,
     simulatePortfolio,
-    withPlanOptIns,
 } from '~/lib/prop-calculator';
 import { applyEnginePolicy } from '~/lib/prop-calculator/advisor';
 import {
@@ -53,9 +51,9 @@ import {
 import { simulateBankrollTimeline } from '~/lib/prop-calculator/portfolioTimeline';
 import { type BankrollTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { resolvePlanReference } from './simulationInputs';
 import {
     type BankrollLeverRowSummary,
-    type BankrollPlanReference,
     type BankrollPlanVariantInputs,
     type BatchToolsRequest,
     type BatchToolsSummary,
@@ -671,12 +669,6 @@ function rememberLabBaseline(
         baselines.delete(oldest.value);
     }
     return monthlyNet;
-}
-
-function resolvePlanReference(reference: BankrollPlanReference): null | Plan {
-    const firm = findFirm(reference.firmId);
-    const rawPlan = firm?.findPlanBySerial(reference.planSerial) ?? null;
-    return rawPlan === null ? null : withPlanOptIns(rawPlan, reference.optIns);
 }
 
 function resolveVariant(
