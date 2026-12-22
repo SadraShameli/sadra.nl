@@ -90,9 +90,9 @@ export function readPlaybackReport(data: unknown): null | PlaybackReport {
 }
 
 export function spotifyEmbedUrl(trackId: string): string {
-    return `https://open.spotify.com/embed/track/${trackId}`;
+    return `https://open.spotify.com/embed/track/${trackId}?theme=0`;
 }
 
 export function spotifyTrackUrl(trackId: string): string {
-    return `https://open.spotify.com/track/${trackId}`;
+    return `https://open.spotify.com/track/${trackId}?theme=0`;
 }
