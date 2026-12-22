@@ -1,5 +1,6 @@
 export const TURN_SHARE = 0.14;
-const LEAD_SHARE = 0.7;
+const RAMP_SHARE_OF_HEIGHT = 0.84;
+const RAMP_SHARE_OF_WIDTH = 0.6;
 
 export class TurningScroll {
     private readonly ramp: number;
@@ -7,10 +8,17 @@ export class TurningScroll {
 
     constructor(
         private readonly distance: number,
+        viewWidth: number,
         viewHeight: number,
     ) {
         this.turn = viewHeight * TURN_SHARE;
-        this.ramp = viewHeight * LEAD_SHARE + this.turn;
+        this.ramp = Math.max(
+            2 * this.turn,
+            Math.min(
+                viewHeight * RAMP_SHARE_OF_HEIGHT,
+                viewWidth * RAMP_SHARE_OF_WIDTH,
+            ),
+        );
     }
 
     private easedDistance(beyond: number): number {

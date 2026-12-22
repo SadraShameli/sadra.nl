@@ -29,10 +29,16 @@ export function usePhotoStrip(
             return;
         }
         const height = pinned.offsetHeight;
-        const turn = new TurningScroll(section.offsetHeight - height, height);
+        const width = document.documentElement.clientWidth;
+        const turn = new TurningScroll(
+            section.offsetHeight - height,
+            width,
+            height,
+        );
         const scrolled = -section.getBoundingClientRect().top;
+        const slide = slideOf(strip, turn.sideways(scrolled), width);
         pinned.style.transform = `translate3d(0, ${turn.settle(scrolled).toFixed(2)}px, 0)`;
-        slide(strip, turn.sideways(scrolled));
+        slide();
     }, [isStill, row, track, view]);
 
     useMotionValueEvent(scrollY, 'change', place);
@@ -97,16 +103,17 @@ function scrollPage(distance: number): void {
     window.scrollBy({ behavior: 'instant', top: distance });
 }
 
-function slide(strip: HTMLElement, shift: number): void {
-    const view = document.documentElement.clientWidth;
-    const places = photos(strip).map((photo) => ({
+function slideOf(strip: HTMLElement, shift: number, view: number): () => void {
+    const drifts = photos(strip).map((photo) => ({
         drift: photoDrift(
             photo.offsetLeft + photo.offsetWidth / 2 - shift,
             view,
         ),
         photo,
     }));
-    strip.style.transform = `translate3d(${(-shift).toFixed(2)}px, 0, 0)`;
-    for (const { drift, photo } of places)
-        photo.style.setProperty('--photo-drift', `${drift.toFixed(3)}%`);
+    return () => {
+        strip.style.transform = `translate3d(${(-shift).toFixed(2)}px, 0, 0)`;
+        for (const { drift, photo } of drifts)
+            photo.style.setProperty('--photo-drift', `${drift.toFixed(3)}%`);
+    };
 }

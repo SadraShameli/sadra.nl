@@ -15,7 +15,7 @@ export function AboutSection() {
         homepageContent.about;
     return (
         <Chapter
-            className="scroll-mt-[-14svh] overflow-clip pb-24 lg:pb-32"
+            className="about-chapter scroll-mt-(--landing) overflow-clip pb-24 lg:pb-32"
             id={HomeSectionId.About}
             tone={SectionTone.Ground}
         >

@@ -166,6 +166,25 @@ test('dragging the photos moves the page along with them', async ({ page }) => {
         .toBeGreaterThan(before + 250);
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`the about link lands with its title below the header with motion ${reducedMotion}`, async ({
+        page,
+    }) => {
+        await page.emulateMedia({ reducedMotion });
+        await page.goto('/#about');
+        const title = page.locator('#about h2');
+        const header = page.getByRole('banner');
+        await expect(title).toBeInViewport({ ratio: 1, timeout: 10_000 });
+        await expect
+            .poll(async () => {
+                const above = await header.boundingBox();
+                const below = await title.boundingBox();
+                return (below?.y ?? 0) - (above?.y ?? 0) - (above?.height ?? 0);
+            })
+            .toBeGreaterThan(0);
+    });
+}
+
 test('reduced motion leaves the photos in a row that scrolls by itself', async ({
     page,
 }) => {

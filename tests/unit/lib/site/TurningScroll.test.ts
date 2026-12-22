@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { TURN_SHARE, TurningScroll } from '~/lib/site/TurningScroll';
 
 const VIEW_HEIGHT = 1000;
+const VIEW_WIDTH = 1600;
 const DISTANCE = 3000;
 const TURN = VIEW_HEIGHT * TURN_SHARE;
 
-const scroll = new TurningScroll(DISTANCE, VIEW_HEIGHT);
+const scroll = new TurningScroll(DISTANCE, VIEW_WIDTH, VIEW_HEIGHT);
 
 function heightOnScreen(scrolled: number): number {
     const pinned = Math.max(0, -scrolled) - Math.max(0, scrolled - DISTANCE);
@@ -18,6 +19,11 @@ describe('TurningScroll', () => {
         const before = scroll.sideways(-300) - scroll.sideways(-310);
         expect(before).toBeGreaterThan(3);
         expect(scroll.settle(-300)).toBe(0);
+    });
+
+    it('keeps most of the first photo on a narrow phone while it arrives', () => {
+        const phone = new TurningScroll(DISTANCE, 390, 844);
+        expect(-phone.sideways(-844)).toBeLessThan(390 * 0.35);
     });
 
     it('starts and ends the steady part exactly at the ends of the row', () => {

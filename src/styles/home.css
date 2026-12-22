@@ -6,6 +6,7 @@
         --bar-height: 0;
         --bar-index: 0;
         --flap-index: 0;
+        --landing: 0rem;
         --letter-index: 0;
         --metric-index: 0;
         --metric-position: 0;
@@ -16,6 +17,7 @@
         --strip-split: 0.5;
         --swell: 0;
         --tall-photos: 0;
+        --turn: 0svh;
         --wide-photos: 0;
         --word-index: 0;
     }
@@ -361,6 +363,11 @@
         transform: translateX(calc(var(--band-push) * var(--noise)));
     }
 
+    .about-chapter {
+        --turn: 14svh;
+        --landing: calc(-1 * var(--turn));
+    }
+
     .photo-strip {
         --photo-height: min(52svh, 100svh - 22.5rem, 100vw);
         --photo-gap: 1rem;
@@ -377,7 +384,7 @@
         );
         --wide: 1;
 
-        height: calc(128svh + var(--strip-width) - 100vw);
+        height: calc(100svh + 2 * var(--turn) + var(--strip-width) - 100vw);
     }
 
     .photo-strip__view {
@@ -444,6 +451,10 @@
     }
 
     @media (prefers-reduced-motion: reduce), (height < 560px) {
+        .about-chapter {
+            --landing: 0rem;
+        }
+
         .photo-strip {
             --photo-height: min(26rem, 80svh, 90vw);
 
