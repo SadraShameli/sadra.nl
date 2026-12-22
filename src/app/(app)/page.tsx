@@ -109,7 +109,6 @@ export default function HomePage() {
                             {recordings.body}
                         </p>
                         <DeferredRecordings
-                            decorChip={recordings.decorChip}
                             decorVideo={recordings.decorVideo}
                         />
                     </ChapterBody>

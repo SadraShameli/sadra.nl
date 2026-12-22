@@ -1,6 +1,6 @@
 import { Group } from 'three';
 
-export class WatchLayer {
+export class ExplodedLayer {
     readonly group = new Group();
 
     constructor(

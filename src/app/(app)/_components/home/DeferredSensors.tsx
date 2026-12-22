@@ -3,8 +3,8 @@
 import { type ComponentProps, lazy } from 'react';
 
 import ReadingSkeleton from '~/app/(app)/_components/Reading/ReadingSkeleton';
+import { RecordingSkeleton } from '~/app/(app)/_components/Recording/RecordingSkeleton';
 import { NearViewport } from '~/components/NearViewport';
-import { Skeleton } from '~/components/ui/skeleton';
 
 const Readings = lazy(() => import('~/app/(app)/_components/Reading/Reading'));
 const Recordings = lazy(
@@ -23,11 +23,7 @@ export function DeferredRecordings(
     properties: ComponentProps<typeof Recordings>,
 ) {
     return (
-        <NearViewport
-            fallback={
-                <Skeleton aria-busy="true" className="min-h-96 rounded-xl" />
-            }
-        >
+        <NearViewport fallback={<RecordingSkeleton />}>
             <Recordings {...properties} />
         </NearViewport>
     );

@@ -17,11 +17,11 @@ import {
     DecorativeSeries,
 } from '~/lib/site/DecorativeSeries';
 import { MarketStatus } from '~/lib/site/NyseBell';
+import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
 import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
 import { circlePath, extrude, lathe } from '~/lib/site/stage/StageGeometry';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 
-import { WatchLayer } from './WatchLayer';
 import { type WatchMaterials } from './WatchMaterials';
 
 const PRINT_SIZE = 1536;
@@ -41,8 +41,8 @@ export class WatchDial {
     private readonly canvas = squareCanvas(PRINT_SIZE);
     private readonly print = new CanvasTexture(this.canvas);
     private status = MarketStatus.Closed;
-    readonly indices = new WatchLayer(0.062, 1.05);
-    readonly plate = new WatchLayer(0.035, 0.62);
+    readonly indices = new ExplodedLayer(0.062, 1.05);
+    readonly plate = new ExplodedLayer(0.035, 0.62);
 
     constructor(
         materials: WatchMaterials,
@@ -149,7 +149,7 @@ export class WatchDial {
         context.letterSpacing = '0px';
     }
 
-    get layers(): readonly WatchLayer[] {
+    get layers(): readonly ExplodedLayer[] {
         return [this.plate, this.indices];
     }
 

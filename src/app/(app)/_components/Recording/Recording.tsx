@@ -3,8 +3,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 
-import { Chip } from '~/app/(app)/_components/home/Chip';
-import { AutoplayVideo } from '~/components/AutoplayVideo';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import { type LoopingVideo } from '~/lib/site/content';
@@ -12,6 +10,7 @@ import { DecorativeSeries } from '~/lib/site/DecorativeSeries';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
+import { HeadphoneStage } from './HeadphoneStage';
 import { GetRecordingURL } from './helpers';
 import { PlaybackControls } from './PlaybackControls';
 import { ProgressBar } from './ProgressBar';
@@ -22,10 +21,8 @@ import { VolumeControls } from './VolumeControls';
 const WAVEFORM = new DecorativeSeries(3).waveform(72);
 
 export default function RecordingSection({
-    decorChip,
     decorVideo,
 }: {
-    readonly decorChip: string;
     readonly decorVideo: LoopingVideo;
 }) {
     const api = useTRPC();
@@ -69,13 +66,8 @@ export default function RecordingSection({
     const progress = duration > 0 ? time / duration : 0;
 
     return (
-        <div
-            className={cn(
-                'app-recording',
-                'grid grid-cols-1 items-stretch gap-4 lg:grid-cols-2',
-            )}
-        >
-            <div className="flex min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 sm:p-7">
+        <HeadphoneStage video={decorVideo}>
+            <div className="flex w-full min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 sm:p-7">
                 <div className="flex items-start justify-between gap-4">
                     <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                         <p className="m-0 type-micro text-camel">Now playing</p>
@@ -197,17 +189,6 @@ export default function RecordingSection({
                     </audio>
                 )}
             </div>
-
-            <div className="relative aspect-square min-w-0 overflow-hidden rounded-xl border border-line bg-media-black lg:aspect-auto">
-                <AutoplayVideo
-                    className={cn(
-                        'app-recording__video',
-                        'absolute inset-0 size-full object-cover',
-                    )}
-                    video={decorVideo}
-                />
-                <Chip className="absolute bottom-5 left-5">{decorChip}</Chip>
-            </div>
-        </div>
+        </HeadphoneStage>
     );
 }

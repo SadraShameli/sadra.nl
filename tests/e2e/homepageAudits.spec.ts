@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 const MAX_POSTER_BYTES = 64 * 1024;
 const MAX_POSTER_WIDTH = 1200;
@@ -156,7 +156,7 @@ test('video posters stay within the homepage image delivery budget', async ({
     await page.locator('#sensor-hub').scrollIntoViewIfNeeded();
     await expect(page.locator('#sensor-hub video[poster]')).toBeVisible();
     await page.locator('#recordings').scrollIntoViewIfNeeded();
-    await expect(page.locator('.app-recording')).toBeVisible();
+    await expect(page.locator('.app-recording video[poster]')).toBeVisible();
     const posters = await page
         .locator('video[poster]')
         .evaluateAll((videos) =>
@@ -293,20 +293,65 @@ for (const viewport of [
             name: 'See the live readings',
         });
         for (const share of [0.05, 0.5, 0.95]) {
-            await section.evaluate((element, progress) => {
-                const { height, top } = element.getBoundingClientRect();
-                window.scrollTo({
-                    behavior: 'instant',
-                    top:
-                        window.scrollY +
-                        top +
-                        (height - window.innerHeight) * progress,
-                });
-            }, share);
+            await scrollThrough(section, share);
             await expect(link).toBeInViewport({ ratio: 1 });
         }
     });
 }
+
+for (const viewport of [
+    { height: 650, width: 1366 },
+    { height: 768, width: 1024 },
+    { height: 900, width: 1440 },
+]) {
+    test(`the recording player stays usable while the headphones come apart at ${viewport.width}x${viewport.height}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize(viewport);
+        await page.goto('/#recordings');
+        const recorder = page.locator('.app-recording');
+        await expect(recorder.locator('canvas')).toBeAttached();
+        const bounds = await recorder.boundingBox();
+        expect(bounds?.height).toBeGreaterThan(viewport.height * 3);
+        for (const share of [0.05, 0.5, 0.95]) {
+            await scrollThrough(recorder, share);
+            await expect(
+                recorder.getByRole('button', { name: 'Download recording' }),
+            ).toBeInViewport({ ratio: 1 });
+            await expect(recorder.getByRole('searchbox')).toBeInViewport({
+                ratio: 1,
+            });
+            await recorder.getByRole('searchbox').click();
+        }
+    });
+}
+
+test('the recorder shows its video beside the player without WebGL', async ({
+    page,
+}) => {
+    await withoutWebGl(page);
+    await page.goto('/#recordings');
+    const recorder = page.locator('.app-recording');
+    await expect(recorder.locator('video')).toBeVisible();
+    await expect(recorder.locator('canvas')).toHaveCount(0);
+    const bounds = await recorder.boundingBox();
+    const viewport = page.viewportSize();
+    if (!bounds || !viewport) throw new Error('The recorder is not visible');
+    expect(bounds.height).toBeLessThan(viewport.height);
+});
+
+test('reduced motion keeps the headphones still beside the player', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#recordings');
+    const recorder = page.locator('.app-recording');
+    await expect(recorder.locator('canvas')).toBeAttached();
+    const bounds = await recorder.boundingBox();
+    const viewport = page.viewportSize();
+    if (!bounds || !viewport) throw new Error('The recorder is not visible');
+    expect(bounds.height).toBeLessThan(viewport.height);
+});
 
 test('reduced motion removes the pinned scrolling and still shows both halves', async ({
     page,
@@ -325,6 +370,17 @@ test('reduced motion removes the pinned scrolling and still shows both halves', 
     );
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
+
+async function scrollThrough(section: Locator, share: number): Promise<void> {
+    await section.evaluate((element, progress) => {
+        const { height, top } = element.getBoundingClientRect();
+        window.scrollTo({
+            behavior: 'instant',
+            top:
+                window.scrollY + top + (height - window.innerHeight) * progress,
+        });
+    }, share);
+}
 
 async function withoutWebGl(page: Page): Promise<void> {
     await page.addInitScript(() => {

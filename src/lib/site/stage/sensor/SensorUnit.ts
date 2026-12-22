@@ -15,8 +15,10 @@ import {
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
 import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
 import { circlePath, extrude } from '~/lib/site/stage/StageGeometry';
+import { metal } from '~/lib/site/stage/StageMaterials';
 
 import { type SensorDisplay } from './SensorDisplay';
 
@@ -46,16 +48,10 @@ const LIGHT_X = 0.72;
 const LIGHT_PITCH = 0.2;
 const PIN_ROWS = 15;
 
-interface UnitLayer {
-    readonly group: Group;
-    readonly lift: number;
-    readonly rest: number;
-}
-
 export class SensorUnit {
     private readonly body = metal('#0b0a09', 0.1, 0.55);
     private readonly copper = metal('#b98a55', 1, 0.3);
-    private readonly layers: readonly UnitLayer[];
+    private readonly layers: readonly ExplodedLayer[];
     private readonly lights: readonly MeshPhysicalMaterial[];
     private readonly steel = metal('#cfc6b6', 1, 0.24);
     private readonly weave = createCarbonWeave();
@@ -232,10 +228,11 @@ export class SensorUnit {
         return screws;
     }
 
-    private layer(group: Group, rest: number, lift: number): UnitLayer {
-        group.position.z = rest;
-        this.group.add(group);
-        return { group, lift, rest };
+    private layer(part: Group, rest: number, lift: number): ExplodedLayer {
+        const layer = new ExplodedLayer(rest, lift);
+        layer.group.add(part);
+        this.group.add(layer.group);
+        return layer;
     }
 
     dispose(): void {
@@ -251,8 +248,7 @@ export class SensorUnit {
     }
 
     open(share: number): void {
-        for (const { group, lift, rest } of this.layers)
-            group.position.z = rest + (lift - rest) * share;
+        for (const layer of this.layers) layer.spread(share);
     }
 }
 
@@ -314,14 +310,6 @@ function createCarbonWeave(): CanvasTexture {
     texture.repeat.set(5, 5);
     texture.anisotropy = 8;
     return texture;
-}
-
-function metal(
-    color: string,
-    metalness: number,
-    roughness: number,
-): MeshPhysicalMaterial {
-    return new MeshPhysicalMaterial({ color, metalness, roughness });
 }
 
 function roundedRectangle(

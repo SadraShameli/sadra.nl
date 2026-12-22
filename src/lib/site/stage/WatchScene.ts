@@ -3,6 +3,7 @@ import { DirectionalLight, Group, MathUtils, PointLight } from 'three';
 import { NyseBell } from '~/lib/site/NyseBell';
 import { ColorMode } from '~/lib/theme';
 
+import { type ExplodedLayer } from './ExplodedLayer';
 import { easeOutExpo, MotionTrack } from './MotionTrack';
 import { type StagePalette } from './StagePalette';
 import {
@@ -16,7 +17,6 @@ import {
 import { WatchCase } from './watch/WatchCase';
 import { type DialFonts, WatchDial } from './watch/WatchDial';
 import { WatchHands } from './watch/WatchHands';
-import { type WatchLayer } from './watch/WatchLayer';
 import { WatchMaterials } from './watch/WatchMaterials';
 import { WatchMovement } from './watch/WatchMovement';
 
@@ -171,7 +171,7 @@ export class WatchScene extends StageScene {
     private halfHeight = 1;
     private halfWidth = 1;
     private readonly key = new DirectionalLight(0xff_ff_ff, 2.4);
-    private readonly layers: readonly WatchLayer[];
+    private readonly layers: readonly ExplodedLayer[];
     private readonly materials = new WatchMaterials();
     private readonly movement: WatchMovement;
     private readonly rim = new PointLight(0xff_ff_ff, 5, 0, 2);

@@ -1,0 +1,7 @@
+export const RECORDING_GRID = 'grid grid-cols-1 lg:grid-cols-2 lg:gap-x-4';
+
+export const HEADPHONE_TRACK =
+    'h-[240svh] motion-reduce:h-[70svh] lg:col-span-full lg:col-start-1 lg:row-start-1 lg:-mt-16 lg:h-[320svh] lg:motion-reduce:mt-0 lg:motion-reduce:h-auto lg:motion-reduce:min-h-160';
+
+export const PINNED_PLAYER =
+    'flex min-w-0 items-center lg:sticky lg:top-[min(0px,calc(100svh-39.5rem))] lg:col-start-1 lg:row-start-1 lg:min-h-svh lg:-mt-16 lg:self-start lg:pt-header lg:motion-reduce:relative lg:motion-reduce:top-0 lg:motion-reduce:mt-0 lg:motion-reduce:min-h-0 lg:motion-reduce:self-center lg:motion-reduce:pt-0';

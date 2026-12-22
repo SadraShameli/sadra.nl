@@ -10,10 +10,10 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { type NyseBell } from '~/lib/site/NyseBell';
+import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
 import { mix } from '~/lib/site/stage/MotionTrack';
 import { lathe } from '~/lib/site/stage/StageGeometry';
 
-import { WatchLayer } from './WatchLayer';
 import { type WatchMaterials } from './WatchMaterials';
 
 const BEATS_PER_SECOND = 6;
@@ -32,9 +32,9 @@ export class WatchHands {
     private readonly hour = new Group();
     private readonly minute = new Group();
     private readonly second = new Group();
-    readonly hourLayer = new WatchLayer(0.105, 1.5);
-    readonly minuteLayer = new WatchLayer(0.135, 1.75);
-    readonly secondLayer = new WatchLayer(0.16, 2);
+    readonly hourLayer = new ExplodedLayer(0.105, 1.5);
+    readonly minuteLayer = new ExplodedLayer(0.135, 1.75);
+    readonly secondLayer = new ExplodedLayer(0.16, 2);
 
     constructor(materials: WatchMaterials) {
         this.hour.add(
@@ -65,7 +65,7 @@ export class WatchHands {
         this.secondLayer.group.add(this.second);
     }
 
-    get layers(): readonly WatchLayer[] {
+    get layers(): readonly ExplodedLayer[] {
         return [this.hourLayer, this.minuteLayer, this.secondLayer];
     }
 

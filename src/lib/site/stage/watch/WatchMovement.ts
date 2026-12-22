@@ -15,6 +15,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
 import {
     createMovementTrain,
     type GearArbor,
@@ -34,7 +35,6 @@ import {
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 
 import { type DialFonts } from './WatchDial';
-import { WatchLayer } from './WatchLayer';
 import { type WatchMaterials } from './WatchMaterials';
 
 const SPOKES = 5;
@@ -58,11 +58,11 @@ export class WatchMovement {
     private readonly print = new CanvasTexture(this.canvas);
     private readonly rotor = new Group();
     private readonly train = createMovementTrain();
-    readonly balanceLayer = new WatchLayer(-0.13, -1.45);
-    readonly bridgeLayer = new WatchLayer(-0.165, -1.05);
-    readonly plateLayer = new WatchLayer(-0.02, -0.4);
-    readonly rotorLayer = new WatchLayer(-0.225, -2.05);
-    readonly trainLayer = new WatchLayer(-0.09, -0.72);
+    readonly balanceLayer = new ExplodedLayer(-0.13, -1.45);
+    readonly bridgeLayer = new ExplodedLayer(-0.165, -1.05);
+    readonly plateLayer = new ExplodedLayer(-0.02, -0.4);
+    readonly rotorLayer = new ExplodedLayer(-0.225, -2.05);
+    readonly trainLayer = new ExplodedLayer(-0.09, -0.72);
 
     constructor(
         materials: WatchMaterials,
@@ -267,7 +267,7 @@ export class WatchMovement {
         });
     }
 
-    get layers(): readonly WatchLayer[] {
+    get layers(): readonly ExplodedLayer[] {
         return [
             this.balanceLayer,
             this.bridgeLayer,

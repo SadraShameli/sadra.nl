@@ -162,7 +162,6 @@ type HomepageData = {
     };
     readonly recordings: {
         readonly body: string;
-        readonly decorChip: string;
         readonly decorVideo: LoopingVideo;
         readonly heading: EmphasisHeading;
     };
@@ -431,7 +430,6 @@ export const homepageContent: HomepageData = {
     },
     recordings: {
         body: 'Recorded by Sensor Hub devices placed at locations across the Netherlands. Put your headphones on.',
-        decorChip: 'Headphones on',
         decorVideo: {
             poster: '/headphone-poster.webp',
             src: '/headphone.mp4',

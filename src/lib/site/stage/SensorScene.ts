@@ -1,23 +1,11 @@
-import {
-    BufferGeometry,
-    Color,
-    DirectionalLight,
-    Float32BufferAttribute,
-    Group,
-    LineBasicMaterial,
-    LineSegments,
-    MathUtils,
-    Mesh,
-    PlaneGeometry,
-    PointLight,
-    ShadowMaterial,
-} from 'three';
+import { DirectionalLight, Group, MathUtils, PointLight } from 'three';
 
 import { ColorMode } from '~/lib/theme';
 
 import { MotionTrack } from './MotionTrack';
 import { SensorDisplay, type SensorDisplayLine } from './sensor/SensorDisplay';
 import { SensorUnit } from './sensor/SensorUnit';
+import { StageFloor } from './StageFloor';
 import { type StagePalette } from './StagePalette';
 import {
     isTallStage,
@@ -29,9 +17,6 @@ import {
 const FIELD_OF_VIEW = 26;
 const CAMERA_DISTANCE = 11;
 const SHORT_STAGE_HEIGHT = 740;
-const FLOOR_REACH = 11;
-const FLOOR_PITCH = 1.1;
-const MARK_SIZE = 0.055;
 
 enum SensorChannel {
     Lift = 'lift',
@@ -56,11 +41,9 @@ export interface SensorSceneMetrics {
 
 export class SensorScene extends StageScene {
     private readonly display: SensorDisplay;
-    private readonly floor = new Group();
+    private readonly floor = new StageFloor();
     private readonly key = new DirectionalLight(0xff_f3_e2, 3);
-    private readonly marks = new LineBasicMaterial({ transparent: true });
     private readonly rim = new PointLight(0xff_e2_bd, 30, 0, 2);
-    private readonly shadow = new ShadowMaterial({ opacity: 0.4 });
     private readonly unit: SensorUnit;
     private unitScale = 1;
     private readonly unitTurn = new Group();
@@ -76,46 +59,11 @@ export class SensorScene extends StageScene {
         this.unit = new SensorUnit(this.display);
         this.unit.group.rotation.x = -Math.PI / 2;
         this.unitTurn.add(this.unit.group);
-        this.addFloor();
         this.addLights();
-        this.world.add(this.floor, this.unitTurn);
+        this.world.add(this.floor.group, this.unitTurn);
         this.scene.add(this.world);
         this.camera.position.z = CAMERA_DISTANCE;
         this.setPalette(options.palette);
-    }
-
-    private addFloor(): void {
-        const positions: number[] = [];
-        for (let x = -FLOOR_REACH; x <= FLOOR_REACH; x++) {
-            for (let z = -FLOOR_REACH; z <= FLOOR_REACH; z++) {
-                if (Math.hypot(x, z) > FLOOR_REACH * 0.62) continue;
-                const left = x * FLOOR_PITCH;
-                const near = z * FLOOR_PITCH;
-                positions.push(
-                    left - MARK_SIZE,
-                    0,
-                    near,
-                    left + MARK_SIZE,
-                    0,
-                    near,
-                    left,
-                    0,
-                    near - MARK_SIZE,
-                    left,
-                    0,
-                    near + MARK_SIZE,
-                );
-            }
-        }
-        const geometry = new BufferGeometry();
-        geometry.setAttribute(
-            'position',
-            new Float32BufferAttribute(positions, 3),
-        );
-        const ground = new Mesh(new PlaneGeometry(16, 16), this.shadow);
-        ground.rotation.x = -Math.PI / 2;
-        ground.receiveShadow = true;
-        this.floor.add(new LineSegments(geometry, this.marks), ground);
     }
 
     private addLights(): void {
@@ -139,10 +87,7 @@ export class SensorScene extends StageScene {
 
     protected applyPalette(palette: StagePalette): void {
         const isNight = palette.mode === ColorMode.Dark;
-        this.marks.color.copy(isNight ? palette.inkMuted : palette.metalEdge);
-        this.marks.opacity = isNight ? 0.55 : 0.9;
-        this.shadow.color.copy(isNight ? new Color(0x00_00_00) : palette.ink);
-        this.shadow.opacity = isNight ? 0.6 : 0.28;
+        this.floor.applyPalette(palette);
         this.scene.environmentIntensity = isNight ? 1 : 0.9;
         this.key.intensity = isNight ? 3.4 : 2.4;
         this.rim.intensity = isNight ? 24 : 10;
@@ -171,8 +116,8 @@ export class SensorScene extends StageScene {
         this.unitTurn.rotation.y = pose.turn + frame.pointerX * 0.22;
         this.unitTurn.position.y =
             pose.lift + Math.sin(frame.elapsedSeconds * 0.8) * 0.03;
-        this.floor.rotation.y = pose.turn * 0.35 + frame.pointerX * 0.08;
-        this.floor.position.y = pose.lift - 0.62;
+        this.floor.group.rotation.y = pose.turn * 0.35 + frame.pointerX * 0.08;
+        this.floor.group.position.y = pose.lift - 0.62;
         this.unit.open(pose.open);
         const active = this.metrics.activeAt(progress);
         this.unit.light(active, frame.elapsedSeconds);
@@ -186,6 +131,6 @@ export class SensorScene extends StageScene {
         this.display.dispose();
         this.unit.dispose();
         this.key.dispose();
-        this.marks.dispose();
+        this.floor.dispose();
     }
 }
