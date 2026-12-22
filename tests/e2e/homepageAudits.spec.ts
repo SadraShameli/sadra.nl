@@ -239,6 +239,40 @@ test('dragging the scroll bar eases the page towards the pointer', async ({
     );
 });
 
+test('the section rail names, reaches and scrubs the sections', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 900, width: 1440 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    const rail = page.getByRole('navigation', { name: 'Page sections' });
+    const current = rail.locator('[aria-current]');
+    await expect(page.locator('.page-scrollbar')).toBeHidden();
+    await expect(current).toHaveText('Home');
+
+    await rail.getByRole('link', { name: 'Sensor Hub' }).click();
+    await expect(current).toHaveText('Sensor Hub');
+
+    const line = rail
+        .getByRole('link', { name: 'Tools' })
+        .locator('.section-rail__line');
+    const box = await line.boundingBox();
+    if (box === null) throw new Error('No line for the tools on the rail');
+    await page.mouse.move(box.x, box.y + box.height + 40);
+    await page.mouse.down();
+    await page.mouse.move(box.x, box.y + box.height / 2, { steps: 5 });
+    await expect(current).toHaveText('Tools');
+    await expect
+        .poll(() =>
+            line.evaluate((element) =>
+                Number(element.style.getPropertyValue('--filled')),
+            ),
+        )
+        .toBeCloseTo(0.5, 1);
+    await page.mouse.up();
+});
+
 test('reduced motion keeps the plain mouse wheel', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');

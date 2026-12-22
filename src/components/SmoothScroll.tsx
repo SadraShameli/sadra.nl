@@ -4,8 +4,9 @@ import 'lenis/dist/lenis.css';
 
 import type Lenis from 'lenis';
 
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 
+import { PageGlide } from '~/components/pageGlide';
 import { PageScrollbar } from '~/components/PageScrollbar';
 import { useIsReducedMotion } from '~/components/useIsReducedMotion';
 import { hasFinePointer } from '~/lib/site/finePointer';
@@ -14,7 +15,7 @@ const CATCH_UP = 0.1;
 const INTERRUPTIONS = ['keydown', 'pointerdown'] as const;
 const LOCKED_PAGE_ATTRIBUTE = 'data-scroll-locked';
 
-export function SmoothScroll() {
+export function SmoothScroll({ children }: { readonly children: ReactNode }) {
     const isStill = useIsReducedMotion();
     const [glide, setGlide] = useState<Lenis | null>(null);
 
@@ -33,7 +34,12 @@ export function SmoothScroll() {
         };
     }, [isStill]);
 
-    return <PageScrollbar glide={glide} />;
+    return (
+        <PageGlide value={glide}>
+            {children}
+            <PageScrollbar />
+        </PageGlide>
+    );
 }
 
 async function openGlide(signal: AbortSignal): Promise<Lenis | null> {

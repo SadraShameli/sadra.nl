@@ -16,6 +16,7 @@ import {
 } from './_components/home/DeferredSensors';
 import { HeroStage } from './_components/home/hero/HeroStage';
 import { PortfolioDrive } from './_components/home/portfolio/PortfolioDrive';
+import { SectionRail } from './_components/home/rail/SectionRail';
 import { SensorHubSection } from './_components/home/SensorHubSection';
 import { ToolBoard } from './_components/home/tools/ToolBoard';
 
@@ -92,6 +93,7 @@ export default function HomePage() {
 
                 <AboutSection />
             </main>
+            <SectionRail />
         </PageTransition>
     );
 }

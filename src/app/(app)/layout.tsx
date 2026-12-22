@@ -48,9 +48,12 @@ export default function AppLayout({ children }: LayoutProps<'/'>) {
             <a className="skip-link" href={`#${MAIN_CONTENT_ID}`}>
                 Skip to content
             </a>
-            <NavigationBlockerProvider>{children}</NavigationBlockerProvider>
-            <ScrollToTop />
-            <SmoothScroll />
+            <SmoothScroll>
+                <NavigationBlockerProvider>
+                    {children}
+                </NavigationBlockerProvider>
+                <ScrollToTop />
+            </SmoothScroll>
         </>
     );
 }

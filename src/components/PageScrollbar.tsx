@@ -1,7 +1,5 @@
 'use client';
 
-import type Lenis from 'lenis';
-
 import { useMotionValueEvent, useScroll } from 'framer-motion';
 import {
     type PointerEvent as ReactPointerEvent,
@@ -10,9 +8,11 @@ import {
     useRef,
 } from 'react';
 
+import { useGlideTo } from '~/components/pageGlide';
 import { ScrollbarTrack } from '~/lib/site/ScrollbarTrack';
 
-export function PageScrollbar({ glide }: { readonly glide: Lenis | null }) {
+export function PageScrollbar() {
+    const glideTo = useGlideTo();
     const bar = useRef<HTMLDivElement>(null);
     const thumb = useRef<HTMLDivElement>(null);
     const track = useRef<null | ScrollbarTrack>(null);
@@ -56,10 +56,7 @@ export function PageScrollbar({ glide }: { readonly glide: Lenis | null }) {
         )
             return;
         const { top } = bar.current.getBoundingClientRect();
-        const target = track.current.scrollAt(clientY - top - grip.current);
-        if (glide === null)
-            window.scrollTo({ behavior: 'instant', top: target });
-        else glide.scrollTo(target);
+        glideTo(track.current.scrollAt(clientY - top - grip.current));
     };
 
     const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
