@@ -21,9 +21,9 @@ const STRIPES = 15;
 const STRIPE = 0.232;
 const AWNING_DEPTH = 0.95;
 const CRATES = [
-    { color: '#d97b22', x: -1.3 },
-    { color: '#5d7d35', x: -0.62 },
-    { color: '#b3271e', x: 0.06 },
+    { color: '#c2914f', x: -1.3 },
+    { color: '#e2cfa9', x: -0.62 },
+    { color: '#7a4c2a', x: 0.06 },
 ] as const;
 
 export class MarketShop {

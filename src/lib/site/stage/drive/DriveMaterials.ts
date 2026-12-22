@@ -12,7 +12,7 @@ import { ColorMode } from '~/lib/theme';
 export class DriveMaterials {
     readonly board = metal('#4a3524', 0.15, 0.5);
     readonly brass = metal('#c39a5c', 1, 0.3);
-    readonly copper = metal('#a34a28', 0, 0.75);
+    readonly copper = metal('#7a5233', 0, 0.75);
     readonly cream = metal('#e4d6bd', 0, 0.85);
     readonly door = metal('#5a3621', 0, 0.55);
     readonly foam = metal('#17171a', 0, 0.92);
@@ -34,7 +34,7 @@ export class DriveMaterials {
     readonly rim = metal('#cfa468', 1, 0.24);
     readonly roof = metal('#3a2417', 0, 0.7);
     readonly rubber = metal('#141416', 0, 0.88);
-    readonly signal = metal('#a34a28', 0, 0.6);
+    readonly signal = metal('#9c6a3c', 0, 0.55);
     readonly steel = metal('#c4c2bf', 1, 0.28);
     readonly white = metal('#efe9dd', 0, 0.7);
 
