@@ -20,7 +20,7 @@ const HALF = SIZE / 2;
 const POOL_SIZE = 15;
 const SCAN_SIZE = 7;
 const BEAM_LENGTH = 7;
-const BEAM_SPREAD = 0.27;
+const BEAM_SPREAD = 0.34;
 const SCAN_COLOR = '196 138 78';
 
 export class GroundLights {
@@ -62,6 +62,27 @@ export class GroundLights {
     }
 }
 
+function createLamp(y: number): HTMLCanvasElement {
+    const canvas = squareCanvas(SIZE);
+    const context = context2d(canvas);
+    const width = BEAM_SPREAD / Math.PI;
+    const wedge = context.createConicGradient(-BEAM_SPREAD, 0, y);
+    wedge.addColorStop(0, 'rgb(255 206 150 / 0)');
+    wedge.addColorStop(width * 0.35, 'rgb(255 206 150 / 0.85)');
+    wedge.addColorStop(width * 0.65, 'rgb(255 206 150 / 0.85)');
+    wedge.addColorStop(width, 'rgb(255 206 150 / 0)');
+    context.fillStyle = wedge;
+    context.fillRect(0, 0, SIZE, SIZE);
+    context.globalCompositeOperation = 'destination-in';
+    const reach = context.createRadialGradient(0, y, 4, 0, y, SIZE * 0.92);
+    reach.addColorStop(0, 'rgb(0 0 0 / 1)');
+    reach.addColorStop(0.35, 'rgb(0 0 0 / 0.38)');
+    reach.addColorStop(1, 'rgb(0 0 0 / 0)');
+    context.fillStyle = reach;
+    context.fillRect(0, 0, SIZE, SIZE);
+    return canvas;
+}
+
 function decal(
     draw: (context: CanvasRenderingContext2D) => void,
 ): MeshBasicMaterial {
@@ -79,20 +100,8 @@ function decal(
 }
 
 function drawBeam(context: CanvasRenderingContext2D): void {
-    for (const lamp of [0.42, 0.58]) drawLamp(context, SIZE * lamp);
-}
-
-function drawLamp(context: CanvasRenderingContext2D, y: number): void {
-    const glow = context.createRadialGradient(0, y, 4, 0, y, SIZE * 0.92);
-    glow.addColorStop(0, 'rgb(255 214 160 / 0.9)');
-    glow.addColorStop(0.35, 'rgb(255 204 146 / 0.32)');
-    glow.addColorStop(1, 'rgb(255 196 134 / 0)');
-    context.lineWidth = SIZE;
-    context.strokeStyle = glow;
-    context.filter = 'blur(9px)';
-    context.beginPath();
-    context.arc(0, y, HALF, -BEAM_SPREAD, BEAM_SPREAD);
-    context.stroke();
+    for (const lamp of [0.42, 0.58])
+        context.drawImage(createLamp(SIZE * lamp), 0, 0);
 }
 
 function drawPool(context: CanvasRenderingContext2D): void {
