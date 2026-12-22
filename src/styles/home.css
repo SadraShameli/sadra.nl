@@ -3,11 +3,8 @@
         --band-bottom: 100%;
         --band-push: 0;
         --band-top: 0%;
-        --candle-index: 0;
         --flap-index: 0;
         --letter-index: 0;
-        --letter-offset: 0;
-        --letter-spread: 0em;
         --noise: 0em;
         --strip-delay: 0;
         --strip-split: 0.5;
@@ -16,33 +13,75 @@
 
     .hero-words {
         font-family: var(--font-serif);
-        font-size: min(15.6vw, 28svh);
+        font-size: min(16.5vw, 10svh);
         font-weight: 500;
         letter-spacing: -0.04em;
         line-height: 1;
     }
 
+    @media (width >= 560px) and (aspect-ratio >= 9 / 10) {
+        .hero-words {
+            font-size: min(7.2vw, 15svh, 8.25rem);
+        }
+    }
+
+    .hero-watch {
+        animation: hero-watch 900ms ease-out backwards;
+    }
+
+    .hero-watch-place {
+        --watch-room: calc(
+            100svh - var(--spacing-header) - 228px - 2 * min(16.5vw, 10svh)
+        );
+
+        aspect-ratio: 1;
+        left: 50%;
+        position: absolute;
+        top: calc(var(--spacing-header) + var(--watch-room) / 2);
+        transform: translate(-50%, -50%);
+        width: min(var(--watch-room) * 0.727, 74.4vw);
+    }
+
+    @media (width >= 560px) and (aspect-ratio >= 9 / 10) {
+        .hero-watch-place {
+            left: 70%;
+            top: 50%;
+            width: min(67.7svh, 47.4vw);
+        }
+    }
+
+    .hero-watch-poster {
+        --watch-poster: url('/watch-tall-day.webp');
+
+        &::before {
+            background: var(--watch-poster) center / 100% 100% no-repeat;
+            content: '';
+            inset: -8% -36%;
+            position: absolute;
+        }
+
+        .dark & {
+            --watch-poster: url('/watch-tall-night.webp');
+        }
+
+        @media (width >= 560px) and (aspect-ratio >= 9 / 10) {
+            --watch-poster: url('/watch-wide-day.webp');
+
+            .dark & {
+                --watch-poster: url('/watch-wide-night.webp');
+            }
+        }
+    }
+
+    .hero-watch-poster--replaced {
+        transition: visibility 0s 20ms;
+        visibility: hidden;
+    }
+
     .hero-word {
         display: block;
         font-weight: inherit;
-        transition:
-            color 600ms ease,
-            -webkit-text-stroke-color 600ms ease;
-    }
-
-    .hero-word--solid {
-        color: var(--ink);
-        -webkit-text-stroke: 1px transparent;
-    }
-
-    .hero-word--outline {
-        color: transparent;
-        -webkit-text-stroke: 1px var(--line-hover);
-    }
-
-    .hero-word--traced {
-        color: transparent;
-        -webkit-text-stroke: 1px color-mix(in srgb, var(--ink) 45%, transparent);
+        transition: color 600ms ease;
     }
 
     .hero-letters {
@@ -53,9 +92,6 @@
     .hero-letter {
         clip-path: inset(-0.1em -0.4em -0.28em);
         display: inline-block;
-        transform: translateX(
-            calc(var(--letter-offset) * var(--letter-spread))
-        );
     }
 
     .hero-letter__glyph {
@@ -67,23 +103,13 @@
 
     .hero-glow {
         background: radial-gradient(
-            58svh circle at 66% 48%,
+            58svh circle at 70% 52%,
             var(--glow),
             transparent
         );
     }
 
-    .hero-candle {
-        animation:
-            hero-candle 1.6s cubic-bezier(0.16, 1, 0.3, 1) backwards,
-            hero-drift 9s ease-in-out infinite alternate;
-        animation-delay:
-            calc(var(--candle-index) * 28ms), calc(var(--candle-index) * -610ms);
-        transform-origin: 50% 60%;
-    }
-
-    .hero-lead,
-    .hero-figures {
+    .hero-lead {
         animation: hero-settle 1.4s cubic-bezier(0.16, 1, 0.3, 1) 500ms
             backwards;
     }
@@ -95,19 +121,9 @@
     }
 }
 
-@keyframes hero-candle {
+@keyframes hero-watch {
     from {
-        transform: scaleY(0);
-    }
-}
-
-@keyframes hero-drift {
-    from {
-        translate: 0 -5px;
-    }
-
-    to {
-        translate: 0 7px;
+        opacity: 0;
     }
 }
 
@@ -416,7 +432,6 @@
 @media (height <= 480px) {
     .hero-lead {
         gap: 0.75rem;
-        margin-top: 1.25rem;
     }
 
     .hero-lead > p {

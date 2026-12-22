@@ -6,7 +6,6 @@ import { cn } from '~/lib/utilities';
 export function HeroLetters({ mode }: { readonly mode: HeroMode }) {
     const { punctuation, word } = homepageContent.hero.modes[mode];
     const letters = Array.from(word);
-    const middle = letters.length / 2;
     return (
         <>
             <span className="sr-only">
@@ -21,15 +20,13 @@ export function HeroLetters({ mode }: { readonly mode: HeroMode }) {
                         style={
                             {
                                 '--letter-index': index,
-                                '--letter-offset': index - middle,
                             } as CSSProperties
                         }
                     >
                         <span
                             className={cn(
                                 'hero-letter__glyph',
-                                index === letters.length &&
-                                    'text-camel [-webkit-text-stroke:0]',
+                                index === letters.length && 'text-camel',
                             )}
                         >
                             {letter}

@@ -138,15 +138,10 @@ type HomepageData = {
         readonly marquee: readonly string[];
     };
     readonly hero: {
-        readonly averageLabel: string;
         readonly lead: string;
         readonly modes: Readonly<Record<HeroMode, HeroModeCopy>>;
-        readonly payoutLabel: string;
-        readonly portfolioLabel: string;
-        readonly profitAndLossLabel: string;
         readonly reverse: string;
         readonly toolsLabel: string;
-        readonly winRateLabel: string;
     };
     readonly live: {
         readonly body: string;
@@ -396,7 +391,6 @@ export const homepageContent: HomepageData = {
         marquee: ['Daytrader', 'Engineer'],
     },
     hero: {
-        averageLabel: 'Average',
         lead: PORTFOLIO_HEADLINE,
         modes: {
             [HeroMode.Engineer]: {
@@ -408,13 +402,9 @@ export const homepageContent: HomepageData = {
                 word: 'Daytrader',
             },
         },
-        payoutLabel: 'Paid out',
-        portfolioLabel: 'Portfolio',
-        profitAndLossLabel: 'Today’s P&L',
         reverse:
             'Turn the watch over and you get the other half: the software, the hardware and the tools I build.',
         toolsLabel: 'See the tools',
-        winRateLabel: 'Win rate',
     },
     live: {
         body: 'Ever been curious about the temperature, humidity and loudness at different spots measured by Sensor Hub in real time?',

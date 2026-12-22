@@ -259,6 +259,53 @@ test('the hero turns the watch over between its two halves', async ({
     await expect(trader).toHaveAttribute('aria-pressed', 'true');
 });
 
+for (const viewport of [
+    { height: 390, width: 844 },
+    { height: 667, width: 375 },
+    { height: 900, width: 1440 },
+]) {
+    test(`the hero shows both roles, its text and its button at once at ${viewport.width}x${viewport.height}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize(viewport);
+        await page.goto('/');
+        const hero = page.locator('.app-home__hero');
+        await expect(hero.getByRole('link')).toHaveCount(1);
+        for (const element of [
+            hero.getByRole('button', { name: /^daytrader/i }),
+            hero.getByRole('button', { name: /^engineer/i }),
+            hero.getByText(/^Futures daytrader and software engineer/),
+            hero.getByRole('link', { name: 'See the tools' }),
+        ])
+            await expect(element).toBeInViewport({ ratio: 1 });
+    });
+}
+
+test('the hero shows a rendered watch before any script has run', async ({
+    baseURL,
+    browser,
+    request,
+}) => {
+    const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
+    try {
+        await page.goto('/');
+        const image = await page
+            .locator('.hero-watch-poster')
+            .evaluate(
+                (poster) =>
+                    getComputedStyle(poster, '::before').backgroundImage,
+            );
+        const source = /url\("(?<source>[^"]+)"\)/.exec(image)?.groups?.source;
+        if (source === undefined)
+            throw new Error('The hero has no watch image');
+        const response = await request.get(source);
+        expect(response.status()).toBe(200);
+        expect(response.headers()['content-type']).toBe('image/webp');
+    } finally {
+        await page.close();
+    }
+});
+
 test('the homepage keeps a drawn watch and every section without WebGL', async ({
     page,
 }) => {

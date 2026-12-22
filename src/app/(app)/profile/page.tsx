@@ -10,7 +10,7 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Card } from '~/components/ui/card';
 import { requireSessionUser } from '~/lib/auth/guards';
-import { isAdminOrAbove, isRoot, resolveRole } from '~/lib/auth/roles';
+import { isAdminOrAbove, resolveRole } from '~/lib/auth/roles';
 import { profileSearchSchema } from '~/lib/schemas/url';
 import { routes } from '~/lib/site/routes';
 import { loadTradingPlans } from '~/lib/trading/loadTradingPlans';
@@ -21,7 +21,6 @@ import { caller, HydrateClient, prefetch, trpc } from '~/trpc/server';
 import { AccountDetailsForm } from './_components/AccountDetailsForm';
 import {
     AccountManagement,
-    HeroShowcaseForm,
     LiftingHub,
     SensorHubTab,
     TradingPlanTab,
@@ -43,7 +42,6 @@ export const metadata: Metadata = {
 
 const TAB_TITLES: Record<ProfileTabValue, string> = {
     account: 'Account',
-    contents: 'Contents',
     lifting: 'Lifting',
     'sensor-hub': 'Sensor Hub',
     trading: 'Trading',
@@ -105,12 +103,7 @@ async function ProfileContent({
     const { email, name } = user;
     const role = resolveRole(email, user.role);
     const isAdmin = isAdminOrAbove(role);
-    const isUserIsRoot = isRoot(role);
-    const activeTab = normalizeProfileTab(
-        rawParameters.tab,
-        isAdmin,
-        isUserIsRoot,
-    );
+    const activeTab = normalizeProfileTab(rawParameters.tab, isAdmin);
 
     let content: ReactNode;
     switch (activeTab) {
@@ -164,17 +157,6 @@ async function ProfileContent({
 
             break;
         }
-        case 'contents': {
-            if (isUserIsRoot) {
-                const heroShowcase = await caller.site.heroShowcase();
-                content = (
-                    <ToolPanel title="Homepage figures">
-                        <HeroShowcaseForm initial={heroShowcase} />
-                    </ToolPanel>
-                );
-            }
-            break;
-        }
         case 'lifting': {
             const liftingSettings = await caller.lifting.settings.get();
             content = <LiftingHub initialSettings={liftingSettings} />;
@@ -211,7 +193,6 @@ async function ProfileContent({
                         activeTab={activeTab}
                         email={email}
                         isAdmin={isAdmin}
-                        isRoot={isUserIsRoot}
                         name={name}
                     />
                 </aside>

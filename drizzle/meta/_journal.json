@@ -183,6 +183,13 @@
       "when": 1796666073446,
       "tag": "0025_resume_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797936850721,
+      "tag": "0026_drop_site_showcase",
+      "breakpoints": true
     }
   ]
 }

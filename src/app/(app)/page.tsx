@@ -1,5 +1,4 @@
 import { type Metadata } from 'next';
-import { Suspense } from 'react';
 
 import { SectionTone } from '~/app/(app)/_components/SectionShell';
 import { PageTransition } from '~/components/PageTransition';
@@ -20,12 +19,7 @@ import {
     DeferredReadings,
     DeferredRecordings,
 } from './_components/home/DeferredSensors';
-import { HeroLead } from './_components/home/hero/HeroLead';
 import { HeroStage } from './_components/home/hero/HeroStage';
-import {
-    OwnerHeroFigures,
-    PlaceholderHeroFigures,
-} from './_components/home/hero/OwnerHeroFigures';
 import { NoiseHeading } from './_components/home/NoiseHeading';
 import { PortfolioShowcaseSection } from './_components/home/PortfolioShowcaseSection';
 import { SensorHubSection } from './_components/home/SensorHubSection';
@@ -45,14 +39,7 @@ export default function HomePage() {
     return (
         <PageTransition>
             <main className={'app-home'}>
-                <HeroStage
-                    figures={
-                        <Suspense fallback={<PlaceholderHeroFigures />}>
-                            <OwnerHeroFigures />
-                        </Suspense>
-                    }
-                    lead={<HeroLead />}
-                />
+                <HeroStage />
 
                 <Chapter
                     className="overflow-clip pt-24 lg:pt-32"

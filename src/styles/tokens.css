@@ -40,7 +40,6 @@
         --shadow-float: 0 30px 70px rgba(60, 45, 20, 0.18);
         --shadow-capsule: 0 12px 48px rgba(60, 45, 20, 0.14);
         --shadow-watch: 0 40px 90px rgba(60, 45, 20, 0.22);
-        --money-blur: blur(9px);
         --glass-blur: blur(18px) saturate(140%);
     }
 

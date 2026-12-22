@@ -1,11 +1,6 @@
 'use client';
 
-import {
-    motion,
-    type MotionStyle,
-    type MotionValue,
-    useTransform,
-} from 'framer-motion';
+import { motion, type MotionValue, useTransform } from 'framer-motion';
 import { useRef } from 'react';
 
 import { useNyseBell } from '~/app/(app)/_components/home/useNyseBell';
@@ -30,20 +25,15 @@ export function HeroWatchFallback({
     const watch = useRef<HTMLDivElement>(null);
     const bell = useNyseBell(watch);
     const turn = useTransform(progress, [0, 0.14, 0.8, 1], [-16, 0, 180, 184]);
-    const shift = useTransform(
-        progress,
-        [0, 0.46, 0.84],
-        ['0%', '-50%', '-90%'],
-    );
     return (
         <div
             aria-hidden
-            className="pointer-events-none absolute top-[40%] left-1/2 size-[min(36svh,66vw)] -translate-1/2 perspective-distant wide-stage:top-1/2 wide-stage:left-[66%] wide-stage:size-[min(58svh,40vw)]"
+            className="hero-watch-place pointer-events-none perspective-distant"
             ref={watch}
         >
             <motion.div
-                className="relative size-full transform-3d wide-stage:translate-x-(--watch-shift)"
-                style={{ '--watch-shift': shift, rotateY: turn } as MotionStyle}
+                className="relative size-full transform-3d"
+                style={{ rotateY: turn }}
             >
                 <WatchFace bell={bell} className={FACE_CLASS} />
                 <div

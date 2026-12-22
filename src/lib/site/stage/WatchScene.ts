@@ -26,6 +26,10 @@ const ARRIVAL_SECONDS = 2.8;
 const MS_PER_SECOND = 1000;
 const POINTER_TURN = 0.16;
 const DRIVE_TURNS = 5;
+const HEADER_PX = 92;
+const PORTRAIT_LEAD_PX = 228;
+const HEADLINE_LINES = 2;
+const WATCH_LENGTH = 3.3;
 
 enum WatchChannel {
     Pitch = 'pitch',
@@ -44,9 +48,9 @@ const LANDSCAPE = new MotionTrack<WatchChannel>(CHANNELS, [
         at: 0,
         pitch: -0.3,
         roll: 0.06,
-        scale: 1,
+        scale: 0.94,
         spread: 0,
-        x: 0.3,
+        x: 0.4,
         y: 0.02,
         yaw: -0.42,
     },
@@ -54,19 +58,19 @@ const LANDSCAPE = new MotionTrack<WatchChannel>(CHANNELS, [
         at: 0.14,
         pitch: -0.18,
         roll: 0.02,
-        scale: 1.02,
+        scale: 0.94,
         spread: 0,
-        x: 0.22,
+        x: 0.4,
         y: 0,
-        yaw: -0.1,
+        yaw: -0.2,
     },
     {
         at: 0.46,
         pitch: 0.3,
         roll: -0.16,
-        scale: 0.66,
+        scale: 0.46,
         spread: 1,
-        x: 0,
+        x: 0.36,
         y: 0,
         yaw: 1.12,
     },
@@ -74,9 +78,9 @@ const LANDSCAPE = new MotionTrack<WatchChannel>(CHANNELS, [
         at: 0.6,
         pitch: 0.24,
         roll: -0.1,
-        scale: 0.68,
+        scale: 0.46,
         spread: 1,
-        x: 0,
+        x: 0.36,
         y: 0,
         yaw: 1.95,
     },
@@ -84,21 +88,21 @@ const LANDSCAPE = new MotionTrack<WatchChannel>(CHANNELS, [
         at: 0.84,
         pitch: 0.2,
         roll: 0,
-        scale: 1.08,
+        scale: 0.94,
         spread: 0,
-        x: -0.2,
+        x: 0.4,
         y: 0,
-        yaw: Math.PI + 0.32,
+        yaw: Math.PI + 0.34,
     },
     {
         at: 1,
-        pitch: 0.05,
+        pitch: 0.16,
         roll: 0,
-        scale: 1.7,
+        scale: 0.94,
         spread: 0,
-        x: -0.05,
+        x: 0.4,
         y: 0,
-        yaw: Math.PI + 0.05,
+        yaw: Math.PI + 0.62,
     },
 ]);
 
@@ -110,7 +114,7 @@ const PORTRAIT = new MotionTrack<WatchChannel>(CHANNELS, [
         scale: 1,
         spread: 0,
         x: 0.05,
-        y: 0.2,
+        y: 0,
         yaw: -0.36,
     },
     {
@@ -120,54 +124,55 @@ const PORTRAIT = new MotionTrack<WatchChannel>(CHANNELS, [
         scale: 1,
         spread: 0,
         x: 0,
-        y: 0.2,
+        y: 0,
         yaw: -0.1,
     },
     {
         at: 0.46,
         pitch: 0.95,
         roll: -0.9,
-        scale: 0.85,
+        scale: 0.6,
         spread: 0.8,
         x: 0,
-        y: 0.1,
+        y: 0,
         yaw: 0.95,
     },
     {
         at: 0.6,
         pitch: 0.7,
         roll: -0.6,
-        scale: 0.85,
+        scale: 0.6,
         spread: 0.8,
         x: 0,
-        y: 0.1,
+        y: 0,
         yaw: 1.9,
     },
     {
         at: 0.84,
         pitch: 0.16,
         roll: 0,
-        scale: 1.12,
-        spread: 0,
-        x: 0,
-        y: 0.17,
-        yaw: Math.PI + 0.3,
-    },
-    {
-        at: 1,
-        pitch: 0.05,
-        roll: 0,
-        scale: 1.5,
+        scale: 1,
         spread: 0,
         x: 0,
         y: 0,
-        yaw: Math.PI + 0.05,
+        yaw: Math.PI + 0.34,
+    },
+    {
+        at: 1,
+        pitch: 0.16,
+        roll: 0,
+        scale: 1,
+        spread: 0,
+        x: 0,
+        y: 0,
+        yaw: Math.PI + 0.62,
     },
 ]);
 
 export class WatchScene extends StageScene {
     private readonly dial: WatchDial;
     private readonly hands: WatchHands;
+    private centerY = 0;
     private halfHeight = 1;
     private halfWidth = 1;
     private readonly key = new DirectionalLight(0xff_ff_ff, 2.4);
@@ -236,8 +241,16 @@ export class WatchScene extends StageScene {
         this.halfWidth = this.halfHeight * aspect;
         const isTall = isTallStage(width, height);
         this.track = isTall ? PORTRAIT : LANDSCAPE;
+        const unitsPerPixel = (this.halfHeight * 2) / height;
+        const textHeight =
+            PORTRAIT_LEAD_PX +
+            HEADLINE_LINES * Math.min(width * 0.165, height * 0.1);
+        const roomAboveText = (height - HEADER_PX - textHeight) * unitsPerPixel;
+        this.centerY = isTall
+            ? ((textHeight - HEADER_PX) / 2) * unitsPerPixel
+            : 0;
         this.unit = isTall
-            ? Math.min(this.halfHeight * 0.31, this.halfWidth * 0.62)
+            ? Math.min(roomAboveText / WATCH_LENGTH, this.halfWidth * 0.62)
             : Math.min(this.halfHeight * 0.6, this.halfWidth * 0.42);
     }
 
@@ -252,7 +265,8 @@ export class WatchScene extends StageScene {
         this.watch.scale.setScalar(scale);
         this.watch.position.set(
             pose.x * this.halfWidth,
-            pose.y * this.halfHeight +
+            this.centerY +
+                pose.y * this.halfHeight +
                 Math.sin(frame.elapsedSeconds * 0.7) * 0.02,
             0,
         );
