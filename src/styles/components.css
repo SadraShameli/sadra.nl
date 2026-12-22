@@ -32,11 +32,13 @@
     }
 
     @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-        :root:has(.page-scrollbar) {
+        :root:has(.page-scrollbar):not([data-own-scrollbar='false']) {
             scrollbar-width: none;
         }
 
-        :root:has(.page-scrollbar)::-webkit-scrollbar {
+        :root:has(.page-scrollbar):not(
+                [data-own-scrollbar='false']
+            )::-webkit-scrollbar {
             display: none;
         }
 

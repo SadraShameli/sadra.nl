@@ -10,6 +10,7 @@ import {
 } from 'react';
 
 import { useGlideTo } from '~/components/pageGlide';
+import { PageMark, usePageMark } from '~/components/usePageMark';
 import { HOME_SECTIONS, homeSection } from '~/lib/site/homeSections';
 import { SectionTrack } from '~/lib/site/SectionTrack';
 
@@ -20,6 +21,7 @@ const STOPS = [PAGE_TOP, ...HOME_SECTIONS.map(({ id }) => id)] as const;
 type RailStop = (typeof STOPS)[number];
 
 export function SectionRail() {
+    usePageMark(PageMark.SectionRail);
     const list = useRef<HTMLDivElement>(null);
     const track = useRef<null | SectionTrack>(null);
     const pressedAt = useRef<null | number>(null);
@@ -101,6 +103,7 @@ export function SectionRail() {
                 onLostPointerCapture={release}
                 onPointerCancel={release}
                 onPointerDown={onPointerDown}
+                onPointerLeave={isHeld ? undefined : release}
                 onPointerMove={onPointerMove}
                 onPointerUp={release}
                 ref={list}

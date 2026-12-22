@@ -3,12 +3,11 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { addDays } from 'date-fns';
 import { AreaChart as ChartIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
 import type { location } from '~/server/db/schemas/iot';
 
-import { NearViewport } from '~/components/NearViewport';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import AreaChartNew from '~/components/ui/chart/area-chart-new';
 import { timeAxisOf } from '~/components/ui/chart/time-axis';
@@ -18,6 +17,7 @@ import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
+import { useIsNearViewport } from '~/components/useIsNearViewport';
 import { formatNumber } from '~/lib/format';
 import {
     finestGranularityForRange,
@@ -66,6 +66,13 @@ export default function ReadingSection() {
             { placeholderData: keepPreviousData },
         ),
     );
+
+    const body = useRef<HTMLDivElement>(null);
+    const isChartNear = useIsNearViewport(body, {
+        early: CHART_EARLY_PX,
+        isWaiting: currentReading.data !== undefined,
+        margin: 0,
+    });
 
     const sensors = useMemo(
         () => currentReading.data?.data?.map((reading) => reading.sensor),
@@ -229,6 +236,7 @@ export default function ReadingSection() {
                 <div
                     className="shimmer"
                     data-loading={currentReading.isRefetching}
+                    ref={body}
                 >
                     {currentReading.data?.data?.map((reading) => (
                         <TabsContent
@@ -275,11 +283,7 @@ export default function ReadingSection() {
                                 size={StatStripSize.Large}
                             />
 
-                            <NearViewport
-                                early={CHART_EARLY_PX}
-                                fallback={<ReadingChartSkeleton />}
-                                margin={0}
-                            >
+                            {isChartNear ? (
                                 <AreaChartNew
                                     area={{
                                         dataKey: 'value',
@@ -317,7 +321,9 @@ export default function ReadingSection() {
                                             `${value} ${unit ?? ''}`,
                                     }}
                                 />
-                            </NearViewport>
+                            ) : (
+                                <ReadingChartSkeleton />
+                            )}
                         </TabsContent>
                     ))}
                 </div>

@@ -206,11 +206,16 @@ function scrollPage(distance: number): void {
 function throwPage(
     section: HTMLElement,
     velocity: number,
-): ReturnType<typeof animate> {
+): null | ReturnType<typeof animate> {
+    if (velocity === 0) return null;
     const start = window.scrollY + section.getBoundingClientRect().top;
     const end = start + section.offsetHeight - window.innerHeight;
+    const [highest, lowest] = [
+        Math.min(start, window.scrollY),
+        Math.max(end, window.scrollY),
+    ];
     return animate(window.scrollY, [window.scrollY], {
-        modifyTarget: (target) => Math.min(end, Math.max(start, target)),
+        modifyTarget: (target) => Math.min(lowest, Math.max(highest, target)),
         onUpdate: (top) => window.scrollTo({ behavior: 'instant', top }),
         power: THROW_POWER,
         timeConstant: THROW_TIME_MS,

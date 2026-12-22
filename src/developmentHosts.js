@@ -1,8 +1,5 @@
 import { networkInterfaces } from 'node:os';
 
-/**
-@returns {string[]}
-*/
 export function developmentHosts() {
     return Object.values(networkInterfaces())
         .flatMap((addresses) => addresses ?? [])

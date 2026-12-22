@@ -77,34 +77,45 @@ export class RemoteStageError extends Error {
     }
 }
 
+const support: { canDraw?: boolean } = {};
+
 export function canDrawInBackground(): boolean {
-    return (
-        typeof Worker !== 'undefined' &&
-        typeof OffscreenCanvas !== 'undefined' &&
-        'transferControlToOffscreen' in HTMLCanvasElement.prototype &&
-        new OffscreenCanvas(1, 1).getContext('webgl2') !== null
-    );
+    support.canDraw ??= hasBackgroundCanvas();
+    return support.canDraw;
 }
 
 export function openRemoteStage(
     recipe: StageRecipe,
     { canvas, onLost, ...look }: StageOptions<HTMLCanvasElement>,
+    signal: AbortSignal,
 ): Promise<RemoteStage> {
     const worker = new Worker(new URL('stageWorker.ts', import.meta.url), {
         type: 'module',
     });
     const isDoubled = look.motion === StageMotion.Full && isPageHeldAtSixty();
     return new Promise((resolve, reject) => {
+        let opened: null | RemoteStage = null;
+        const giveUp = () => fail('it was no longer needed or took too long');
         const fail = (reason: string) => {
-            worker.terminate();
+            signal.removeEventListener('abort', giveUp);
+            if (opened === null) worker.terminate();
+            else {
+                opened.dispose();
+                onLost();
+            }
             reject(new RemoteStageError(reason));
         };
+        signal.addEventListener('abort', giveUp);
         worker.addEventListener(
             'message',
             ({ data }: MessageEvent<StageMessage>) => {
                 if (data.report === StageReport.Failed) fail(data.reason);
                 else if (data.report === StageReport.Lost) onLost();
-                else resolve(new RemoteStage(worker, isDoubled));
+                else {
+                    signal.removeEventListener('abort', giveUp);
+                    opened = new RemoteStage(worker, isDoubled);
+                    resolve(opened);
+                }
             },
         );
         worker.addEventListener('error', ({ message }) => fail(message));
@@ -119,4 +130,16 @@ export function openRemoteStage(
         };
         worker.postMessage(order, [offscreen]);
     });
+}
+
+function hasBackgroundCanvas(): boolean {
+    if (
+        typeof Worker === 'undefined' ||
+        typeof OffscreenCanvas === 'undefined' ||
+        !('transferControlToOffscreen' in HTMLCanvasElement.prototype)
+    )
+        return false;
+    const context = new OffscreenCanvas(1, 1).getContext('webgl2');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return context !== null;
 }

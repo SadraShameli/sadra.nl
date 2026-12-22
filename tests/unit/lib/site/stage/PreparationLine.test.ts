@@ -80,4 +80,18 @@ describe('PreparationLine', () => {
         await vi.waitFor(() => expect(after).toHaveResolved());
         expect(gone).not.toHaveBeenCalled();
     });
+
+    it('does not let a stage that never finishes hold up the others', async () => {
+        vi.useFakeTimers();
+        const line = new PreparationLine();
+        const order: string[] = [];
+        const after = track(order, 'after');
+        line.join(track(order, 'stuck', createGate().promise));
+        line.join(after);
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(after).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(5000);
+        expect(after).toHaveBeenCalledOnce();
+        vi.useRealTimers();
+    });
 });

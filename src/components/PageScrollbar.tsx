@@ -9,9 +9,11 @@ import {
 } from 'react';
 
 import { useGlideTo } from '~/components/pageGlide';
+import { PageMark, usePageMark } from '~/components/usePageMark';
 import { ScrollbarTrack } from '~/lib/site/ScrollbarTrack';
 
 export function PageScrollbar() {
+    usePageMark(PageMark.OwnScrollbar);
     const glideTo = useGlideTo();
     const bar = useRef<HTMLDivElement>(null);
     const thumb = useRef<HTMLDivElement>(null);

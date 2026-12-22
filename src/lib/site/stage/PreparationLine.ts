@@ -1,3 +1,5 @@
+const PATIENCE_MS = 8000;
+
 export type Preparation = () => Promise<void>;
 
 export class PreparationLine {
@@ -14,7 +16,7 @@ export class PreparationLine {
                 next !== undefined;
                 next = this.waiting.shift()
             )
-                await next();
+                await Promise.race([next(), patience()]);
         } finally {
             this.isBusy = false;
         }
@@ -40,4 +42,10 @@ export class PreparationLine {
         const place = this.waiting.indexOf(preparation);
         if (place !== -1) this.waiting.splice(place, 1);
     }
+}
+
+function patience(): Promise<void> {
+    return new Promise((resolve) => {
+        setTimeout(resolve, PATIENCE_MS);
+    });
 }

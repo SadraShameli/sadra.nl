@@ -21,6 +21,7 @@ const COMPACT_VIEWPORT_QUERY = '(max-width: 767px)';
 const NEAR_STAGE_MARGIN = '150% 0px';
 const AWAKE_MARGIN = '75% 0px';
 const SETTLED_PAGE_MS = 1500;
+const LONGEST_PREPARATION_MS = 30_000;
 const FEW_CORES = 4;
 const OVERHANG_VARIABLE = '--stage-overhang';
 
@@ -34,6 +35,7 @@ export enum StageStatus {
 
 export type StageLoader = (
     options: StageOptions<HTMLCanvasElement>,
+    signal: AbortSignal,
 ) => Promise<Stage>;
 
 export interface StageView {
@@ -41,10 +43,17 @@ export interface StageView {
     readonly status: StageStatus;
 }
 
+class StageTooLateError extends Error {
+    constructor() {
+        super('The 3D stage was not ready in time');
+        this.name = 'StageTooLateError';
+    }
+}
+
 export function drawnInBackground(
     createRecipe: () => StageRecipe,
 ): StageLoader {
-    return (options) => openStage(createRecipe(), options);
+    return (options, signal) => openStage(createRecipe(), options, signal);
 }
 
 export function useStage(
@@ -63,8 +72,11 @@ export function useStage(
         const lifetime = new AbortController();
         const { signal } = lifetime;
         let isSpent = false;
+        const loss = new AbortController();
 
         const lose = () => {
+            loss.abort();
+            runAll(cleanups);
             if (!signal.aborted) setStatus(StageStatus.Unavailable);
         };
 
@@ -73,20 +85,32 @@ export function useStage(
                 window.matchMedia(COMPACT_VIEWPORT_QUERY).matches ||
                 navigator.hardwareConcurrency <= FEW_CORES;
             isSpent = true;
-            const stage = await load({
-                canvas,
-                motion: isReducedMotion ? StageMotion.Still : StageMotion.Full,
-                onLost: lose,
-                quality: isCompact ? StageQuality.Compact : StageQuality.Full,
-                tokens: readStageTokens(document.documentElement),
-            });
-            if (signal.aborted) {
+            const tokens = readStageTokens(document.documentElement);
+            const stage = await loadInTime(
+                load,
+                {
+                    canvas,
+                    motion: isReducedMotion
+                        ? StageMotion.Still
+                        : StageMotion.Full,
+                    onLost: lose,
+                    quality: isCompact
+                        ? StageQuality.Compact
+                        : StageQuality.Full,
+                    tokens,
+                },
+                AbortSignal.any([
+                    signal,
+                    AbortSignal.timeout(LONGEST_PREPARATION_MS),
+                ]),
+            );
+            if (signal.aborted || loss.signal.aborted) {
                 stage.dispose();
                 return;
             }
             cleanups.push(
                 () => stage.dispose(),
-                ...connect(canvas, stage, progress),
+                ...connect(canvas, stage, progress, tokens.mode),
             );
             setStatus(StageStatus.Ready);
         };
@@ -135,6 +159,7 @@ function connect(
     canvas: HTMLCanvasElement,
     stage: Stage,
     progress: MotionValue<number>,
+    paintedMode: ColorMode,
 ): (() => void)[] {
     let isInView = false;
     const updatePlayback = () => {
@@ -169,12 +194,14 @@ function connect(
     );
     nearby.observe(canvas);
 
-    let isDark = isDarkPage();
-    const theme = new MutationObserver(() => {
+    let isDark = paintedMode === ColorMode.Dark;
+    const followTheme = () => {
         if (isDark === isDarkPage()) return;
         isDark = !isDark;
         stage.setTokens(readStageTokens(document.documentElement));
-    });
+    };
+    followTheme();
+    const theme = new MutationObserver(followTheme);
     theme.observe(document.documentElement, { attributeFilter: ['class'] });
 
     stage.setProgress(progress.get());
@@ -203,8 +230,27 @@ function connect(
     ];
 }
 
+async function disposeLate(loading: Promise<Stage>): Promise<void> {
+    const [late] = await Promise.allSettled([loading]);
+    if (late.status === 'fulfilled') late.value.dispose();
+}
+
 function isDarkPage(): boolean {
     return document.documentElement.classList.contains(ColorMode.Dark);
+}
+
+async function loadInTime(
+    load: StageLoader,
+    options: StageOptions<HTMLCanvasElement>,
+    signal: AbortSignal,
+): Promise<Stage> {
+    const loading = load(options, signal);
+    try {
+        return await Promise.race([loading, untilAborted(signal)]);
+    } catch (error) {
+        void disposeLate(loading);
+        throw error;
+    }
 }
 
 function readOverhang(canvas: HTMLCanvasElement): number {
@@ -219,4 +265,12 @@ function readOverhang(canvas: HTMLCanvasElement): number {
 function runAll(cleanups: (() => void)[]): void {
     for (const cleanup of cleanups.toReversed()) cleanup();
     cleanups.length = 0;
+}
+
+function untilAborted(signal: AbortSignal): Promise<never> {
+    return new Promise((_resolve, reject) => {
+        const giveUp = () => reject(new StageTooLateError());
+        if (signal.aborted) giveUp();
+        else signal.addEventListener('abort', giveUp, { once: true });
+    });
 }

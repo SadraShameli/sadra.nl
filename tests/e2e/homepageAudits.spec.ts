@@ -311,6 +311,77 @@ test('the section rail names, reaches and scrubs the sections', async ({
     await page.mouse.up();
 });
 
+test('a press that slips off the section rail is forgotten', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 900, width: 1440 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    const rail = page.getByRole('navigation', { name: 'Page sections' });
+    const line = rail
+        .getByRole('link', { name: 'Recordings' })
+        .locator('.section-rail__line');
+    const box = await line.boundingBox();
+    if (box === null) throw new Error('No line for the recordings');
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x, y);
+    await page.mouse.down();
+    await page.mouse.move(400, y);
+    await page.mouse.up();
+    await page.mouse.move(box.x, y + 20, { steps: 10 });
+    await expect(rail).toHaveAttribute('data-held', 'false');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('every page keeps one scroll bar after a visit to the homepage', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 900, width: 1440 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('.page-scrollbar')).toBeHidden();
+    await page
+        .getByRole('contentinfo')
+        .getByRole('link', { name: 'Contact' })
+        .first()
+        .click();
+    await expect(page).toHaveURL(/\/contact$/);
+    await expect(page.locator('.page-scrollbar')).toHaveCSS('display', 'block');
+
+    await page
+        .getByRole('link', { name: /sign in|log in/i })
+        .first()
+        .click();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'auto');
+});
+
+test('clicking a photo without dragging leaves the page where it is', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const strip = page.locator('.photo-strip');
+    await strip.evaluate((element) => {
+        window.scrollTo({
+            behavior: 'instant',
+            top:
+                window.scrollY +
+                element.getBoundingClientRect().top -
+                window.innerHeight / 3,
+        });
+    });
+    const photo = strip.getByRole('listitem').first();
+    await restingLeft(photo);
+    const before = await page.evaluate(() => window.scrollY);
+    const box = await photo.boundingBox();
+    if (box === null) throw new Error('No photo on the page');
+    await page.mouse.click(box.x + 80, box.y + 40);
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, -1);
+});
+
 test('reduced motion keeps the plain mouse wheel', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
