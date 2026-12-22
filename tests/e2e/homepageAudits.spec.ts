@@ -382,6 +382,124 @@ test('clicking a photo without dragging leaves the page where it is', async ({
     expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, -1);
 });
 
+test('a footer link returns to its section every time it is clicked', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const footer = page.getByRole('contentinfo');
+    const link = footer.getByRole('link', { exact: true, name: 'Tools' });
+    for (let visit = 0; visit < 2; visit++) {
+        await footer.scrollIntoViewIfNeeded();
+        await link.first().click();
+        await expect(page).toHaveURL(/#tools$/);
+        await expect(page.locator('#tools')).toBeInViewport();
+        await expect(footer).not.toBeInViewport();
+    }
+});
+
+test('opening a section in a new tab leaves this page where it is', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#portfolio');
+    const footer = page.getByRole('contentinfo');
+    await footer.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('button', { name: 'Portfolio' })
+        .click();
+    await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Selected projects' })
+        .click({ modifiers: ['ControlOrMeta'] });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, -1);
+});
+
+test('a printed page shows the titles that were not scrolled to yet', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const waiting = page.locator('[data-reveal="armed"]');
+    await expect(waiting.first()).toBeAttached();
+    await page.emulateMedia({ media: 'print' });
+    const hidden = await waiting.evaluateAll((elements) =>
+        elements
+            .flatMap((element) => [
+                ...element.querySelectorAll(
+                    ':scope .heading-word__ink, :scope .console-rise__panel, :scope.tool-row > *',
+                ),
+            ])
+            .map((element) => getComputedStyle(element))
+            .filter(
+                ({ opacity, transform }) =>
+                    opacity === '0' || transform !== 'none',
+            ),
+    );
+    expect(hidden).toHaveLength(0);
+});
+
+test('without WebGL and motion the drawn watch turns over at once', async ({
+    page,
+}) => {
+    await withoutWebGl(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const watch = page.locator('.hero-watch-place > *');
+    await expect(watch).toBeAttached();
+    const turns = await page.evaluate(async () => {
+        const face = document.querySelector('.hero-watch-place > *');
+        const word = [
+            ...document.querySelectorAll<HTMLElement>('.hero-word'),
+        ].at(-1);
+        if (face === null || word === undefined) return [];
+        const seen = [getComputedStyle(face).transform];
+        word.click();
+        for (let frame = 0; frame < 60; frame++) {
+            await new Promise(requestAnimationFrame);
+            seen.push(getComputedStyle(face).transform);
+        }
+        return seen;
+    });
+    expect(new Set(turns).size).toBe(2);
+});
+
+test('with reduced motion the record player answers a click at once', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const { prototype } = WebGL2RenderingContext;
+        const clear = Object.getOwnPropertyDescriptor(prototype, 'clear');
+        Object.defineProperty(prototype, 'clear', {
+            value(this: unknown, ...mask: unknown[]) {
+                performance.mark('drawn');
+                const draw: unknown = clear?.value;
+                if (typeof draw === 'function') Reflect.apply(draw, this, mask);
+            },
+        });
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const canvas = page.locator('.record-stage canvas');
+    await canvas.scrollIntoViewIfNeeded();
+    await expect(canvas).toHaveCSS('opacity', '1', { timeout: 10_000 });
+    const box = await canvas.boundingBox();
+    if (box === null) throw new Error('No record player on the page');
+    const button = await findButton(page, canvas, box);
+    const drawings = () =>
+        page.evaluate(() => performance.getEntriesByName('drawn').length);
+    const idle = await drawings();
+    await expect.poll(drawings, { intervals: [20] }).toBeGreaterThan(idle);
+    const ticked = await drawings();
+    await page.mouse.click(button.x, button.y);
+    await expect
+        .poll(drawings, { intervals: [20], timeout: 500 })
+        .toBeGreaterThan(ticked);
+});
+
 test('reduced motion keeps the plain mouse wheel', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
@@ -845,6 +963,39 @@ test('reduced motion removes the pinned scrolling and still shows both halves', 
     await expect(engineer).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
+
+async function findButton(
+    page: Page,
+    canvas: Locator,
+    { height, width, x, y }: Record<'height' | 'width' | 'x' | 'y', number>,
+): Promise<Record<'x' | 'y', number>> {
+    const spot = await canvas.evaluate(
+        (element, area) => {
+            if (!(element instanceof HTMLCanvasElement)) return null;
+            const step = 8;
+            for (let down = area.y; down < area.y + area.height; down += step)
+                for (
+                    let across = area.x;
+                    across < area.x + area.width;
+                    across += step
+                ) {
+                    element.dispatchEvent(
+                        new PointerEvent('pointermove', {
+                            clientX: across,
+                            clientY: down,
+                        }),
+                    );
+                    if (element.style.cursor === 'pointer')
+                        return { x: across, y: down };
+                }
+            return null;
+        },
+        { height, width, x, y },
+    );
+    if (spot === null) throw new Error('No button on the record player');
+    await page.mouse.move(spot.x, spot.y);
+    return spot;
+}
 
 async function leftOf(row: Locator): Promise<number> {
     return row.evaluate((element) => element.getBoundingClientRect().left);

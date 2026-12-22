@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
+import { useRef } from 'react';
 
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -27,6 +28,7 @@ export default function RecordingSection({
         api.recording.getRecordingsNoFile.queryOptions(),
     );
 
+    const controls = useRef<HTMLDivElement>(null);
     const {
         audioRef,
         currentRecording,
@@ -54,7 +56,7 @@ export default function RecordingSection({
         toggleMute,
         togglePlayPause,
         volume,
-    } = useAudioPlayer({ recordings: recordings.data });
+    } = useAudioPlayer({ controls, recordings: recordings.data });
 
     const hasRecordings = Boolean(recordings.data?.length);
     const canGoPrevious = currentRecordingIdx > 0;
@@ -62,7 +64,10 @@ export default function RecordingSection({
 
     return (
         <HeadphoneStage video={decorVideo}>
-            <div className="flex w-full min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 sm:p-7">
+            <div
+                className="flex w-full min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 sm:p-7"
+                ref={controls}
+            >
                 <div className="flex items-start justify-between gap-4">
                     <div className="flex min-w-0 flex-1 flex-col gap-2.5">
                         <p className="m-0 type-micro text-camel">Now playing</p>

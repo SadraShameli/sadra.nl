@@ -3,13 +3,7 @@
 import { House, Menu, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-    type MouseEvent,
-    type ReactNode,
-    Suspense,
-    useRef,
-    useState,
-} from 'react';
+import { type ReactNode, Suspense, useRef, useState } from 'react';
 
 import { ColorModeToggle } from '~/components/ColorModeToggle';
 import {
@@ -40,6 +34,7 @@ import {
     NAV_MENU_SCROLL_CLASS,
     PhoneMenuPanel,
 } from './navigation/NavMenuPanels';
+import { clickedLink, returnToSection } from './navigation/sectionClick';
 import {
     HOME_SECTION_MENU,
     NAV_ITEMS,
@@ -82,10 +77,6 @@ export default function Navbar(properties: NavbarProperties) {
             </Suspense>
         </header>
     );
-}
-
-function clickedLink(event: MouseEvent<HTMLElement>): HTMLAnchorElement | null {
-    return event.target instanceof Element ? event.target.closest('a') : null;
 }
 
 function NavbarAtPath(properties: NavbarProperties) {
@@ -285,9 +276,4 @@ function NavbarView({
             </NavigationMenu>
         </div>
     );
-}
-
-function returnToSection({ hash, href }: HTMLAnchorElement): void {
-    if (hash === '' || href !== window.location.href) return;
-    document.querySelector(hash)?.scrollIntoView();
 }

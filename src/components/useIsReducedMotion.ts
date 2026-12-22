@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useDoesMediaMatch } from './useDoesMediaMatch';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
@@ -9,19 +9,5 @@ export function isReducedMotionPreferred(): boolean {
 }
 
 export function useIsReducedMotion(): boolean {
-    return useSyncExternalStore(
-        subscribeToReducedMotion,
-        isReducedMotionPreferred,
-        isReducedMotionDuringPrerender,
-    );
-}
-
-function isReducedMotionDuringPrerender(): boolean {
-    return false;
-}
-
-function subscribeToReducedMotion(onChange: () => void): () => void {
-    const query = window.matchMedia(REDUCED_MOTION_QUERY);
-    query.addEventListener('change', onChange);
-    return () => query.removeEventListener('change', onChange);
+    return useDoesMediaMatch(REDUCED_MOTION_QUERY);
 }

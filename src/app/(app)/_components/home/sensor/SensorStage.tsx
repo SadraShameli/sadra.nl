@@ -8,13 +8,17 @@ import {
     StageStatus,
     useStage,
 } from '~/app/(app)/_components/home/stage/useStage';
-import { useStageProgress } from '~/app/(app)/_components/home/stage/useStageProgress';
+import {
+    FlatStage,
+    useStageProgress,
+} from '~/app/(app)/_components/home/stage/useStageProgress';
 import { AutoplayVideo } from '~/components/AutoplayVideo';
 import { homepageContent } from '~/lib/site/content';
 import { StageKind } from '~/lib/site/stage/StageRecipe';
 import { cn } from '~/lib/utilities';
 
 const RESTING_AT = 0.86;
+const STARTS_AT = 0;
 
 const loadSensor = drawnInBackground(() => {
     const font = getComputedStyle(document.documentElement)
@@ -30,7 +34,12 @@ const loadSensor = drawnInBackground(() => {
 export function SensorStage({ children }: { readonly children: ReactNode }) {
     const track = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const { exact } = useStageProgress(track, RESTING_AT);
+    const { exact } = useStageProgress(
+        track,
+        RESTING_AT,
+        STARTS_AT,
+        FlatStage.Rests,
+    );
     const { canvasKey, status } = useStage(canvas, loadSensor, exact);
     const { video } = homepageContent.sensorHub;
 

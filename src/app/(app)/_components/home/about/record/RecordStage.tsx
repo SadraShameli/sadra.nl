@@ -8,7 +8,10 @@ import {
     StageStatus,
     useStage,
 } from '~/app/(app)/_components/home/stage/useStage';
-import { useStageProgress } from '~/app/(app)/_components/home/stage/useStageProgress';
+import {
+    FlatStage,
+    useStageProgress,
+} from '~/app/(app)/_components/home/stage/useStageProgress';
 import { type OnRepeatRecord } from '~/lib/site/content';
 import {
     DeckStatus,
@@ -29,7 +32,12 @@ export function RecordStage({ record }: { readonly record: OnRepeatRecord }) {
     const card = useRef<HTMLDivElement>(null);
     const [deck] = useState(() => new RecordDeck());
     const [loadTurntable] = useState(() => turntableLoader(deck));
-    const { exact } = useStageProgress(track, RESTING_AT, STARTS_AT);
+    const { exact } = useStageProgress(
+        track,
+        RESTING_AT,
+        STARTS_AT,
+        FlatStage.Rests,
+    );
     const { canvasKey, status: stage } = useStage(canvas, loadTurntable, exact);
     const snapshot = useSyncExternalStore(
         deck.subscribe,

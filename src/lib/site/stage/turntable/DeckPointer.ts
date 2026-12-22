@@ -46,12 +46,22 @@ export class DeckPointer {
         private readonly camera: PerspectiveCamera,
         private readonly turntable: Turntable,
         private readonly deck: RecordDeck,
+        onHandled: () => void,
     ) {
         const { signal } = this.lifetime;
         const listen = (
             type: 'pointercancel' | 'pointerdown' | 'pointermove' | 'pointerup',
             onEvent: (event: PointerEvent) => void,
-        ) => canvas.addEventListener(type, onEvent, { signal });
+        ) =>
+            canvas.addEventListener(
+                type,
+                (event) => {
+                    onEvent(event);
+                    if (type !== 'pointermove' || this.grip !== null)
+                        onHandled();
+                },
+                { signal },
+            );
         listen('pointerdown', (event) => this.press(event));
         listen('pointermove', (event) => this.move(event));
         listen('pointerup', (event) => this.lift(event));
