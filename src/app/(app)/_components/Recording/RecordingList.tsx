@@ -42,7 +42,7 @@ export function RecordingList({
         <div
             className={cn(
                 'app-recording__list',
-                'grid max-h-52 grid-rows-[auto_minmax(0,1fr)] gap-3',
+                'grid max-h-52 grid-rows-[auto_minmax(0,1fr)] gap-3 lg:max-h-[clamp(5rem,calc(100svh-35.5rem),13rem)]',
             )}
         >
             <div className="flex items-center justify-between gap-3">

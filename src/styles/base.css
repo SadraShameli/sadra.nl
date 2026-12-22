@@ -107,44 +107,5 @@
             background: #fff !important;
             color: #000 !important;
         }
-
-        .app-portfolio,
-        .app-portfolio * {
-            background: transparent !important;
-            color: #000 !important;
-        }
-
-        .app-portfolio a {
-            color: #000 !important;
-            text-decoration: none !important;
-        }
-
-        .app-portfolio__entry-image,
-        .app-portfolio__entry-location {
-            display: none !important;
-        }
-
-        .app-portfolio__section {
-            break-inside: avoid-page;
-        }
-
-        .app-portfolio__entry {
-            break-inside: avoid-page;
-        }
-
-        .app-portfolio__section h2,
-        .app-portfolio__eyebrow {
-            break-after: avoid-page;
-        }
-
-        .app-portfolio__skill {
-            border-color: #999 !important;
-        }
-
-        .app-portfolio *[style*='transform'],
-        .app-portfolio *[style*='opacity'] {
-            opacity: 1 !important;
-            transform: none !important;
-        }
     }
 }

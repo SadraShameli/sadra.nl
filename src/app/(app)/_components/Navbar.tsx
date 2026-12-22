@@ -84,16 +84,8 @@ export default function Navbar(properties: NavbarProperties) {
     );
 }
 
-function CapsuleDivider() {
-    return (
-        <span aria-hidden className="mx-1.5 hidden h-6 w-px bg-line md:block" />
-    );
-}
-
-function isLinkClick(event: MouseEvent<HTMLElement>): boolean {
-    return (
-        event.target instanceof Element && event.target.closest('a') !== null
-    );
+function clickedLink(event: MouseEvent<HTMLElement>): HTMLAnchorElement | null {
+    return event.target instanceof Element ? event.target.closest('a') : null;
 }
 
 function NavbarAtPath(properties: NavbarProperties) {
@@ -203,9 +195,11 @@ function NavbarView({
                                             </NavigationMenuTrigger>
                                             <NavigationMenuContent
                                                 onClick={(event) => {
-                                                    if (isLinkClick(event)) {
-                                                        changeMenu(CLOSED_MENU);
-                                                    }
+                                                    const link =
+                                                        clickedLink(event);
+                                                    if (link === null) return;
+                                                    returnToSection(link);
+                                                    changeMenu(CLOSED_MENU);
                                                 }}
                                             >
                                                 <DesktopMenuPanel
@@ -217,8 +211,6 @@ function NavbarView({
                                     ))}
                                 </NavigationMenuList>
                             </div>
-
-                            <CapsuleDivider />
 
                             <div className="flex items-center gap-1">
                                 <div className="hidden items-center gap-1 md:flex">
@@ -254,9 +246,10 @@ function NavbarView({
                                         NAV_MENU_SCROLL_CLASS,
                                     )}
                                     onClick={(event) => {
-                                        if (isLinkClick(event)) {
-                                            setIsMobileMenuOpen(false);
-                                        }
+                                        const link = clickedLink(event);
+                                        if (link === null) return;
+                                        returnToSection(link);
+                                        setIsMobileMenuOpen(false);
                                     }}
                                     onOpenAutoFocus={(event) =>
                                         event.preventDefault()
@@ -296,4 +289,9 @@ function NavbarView({
             </NavigationMenu>
         </div>
     );
+}
+
+function returnToSection({ hash, href }: HTMLAnchorElement): void {
+    if (hash === '' || href !== window.location.href) return;
+    document.querySelector(hash)?.scrollIntoView();
 }

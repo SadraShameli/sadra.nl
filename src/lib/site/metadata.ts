@@ -7,7 +7,6 @@ interface PublicPageMetadataProperties {
     readonly absoluteTitle?: boolean;
     readonly canonical: Route;
     readonly description: string;
-    readonly profile?: boolean;
     readonly title: string;
 }
 
@@ -15,7 +14,6 @@ export function buildPublicPageMetadata({
     absoluteTitle = false,
     canonical,
     description,
-    profile = false,
     title,
 }: PublicPageMetadataProperties): Metadata {
     const shareTitle = absoluteTitle
@@ -35,7 +33,7 @@ export function buildPublicPageMetadata({
             images: [image],
             siteName: siteContent.manifest.name,
             title: shareTitle,
-            type: profile ? 'profile' : 'website',
+            type: 'website',
             url: canonical,
         },
         title: absoluteTitle ? { absolute: title } : title,

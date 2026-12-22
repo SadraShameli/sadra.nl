@@ -5,7 +5,6 @@ import Link from 'next/link';
 
 import { Button } from '~/components/ui/button';
 import { routes } from '~/lib/site/routes';
-import { cn } from '~/lib/utilities';
 
 import { useIntentPrefetch } from './useIntentPrefetch';
 
@@ -16,10 +15,7 @@ export function AccountLink({ signedIn }: { signedIn: boolean }) {
     return (
         <Button
             asChild
-            className={cn(
-                'app-shell__account-link',
-                'md:bg-surface-high md:text-ink md:hover:bg-line',
-            )}
+            className="app-shell__account-link"
             size="icon-tap"
             variant="capsule"
         >

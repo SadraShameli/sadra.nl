@@ -64,7 +64,6 @@ async function renderWith(client: QueryClient): Promise<void> {
                     activeTab="account"
                     email="owner@example.com"
                     isAdmin={false}
-                    isRoot={false}
                     name="Owner"
                 />
             </QueryClientProvider>,

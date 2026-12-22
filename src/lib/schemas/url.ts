@@ -30,7 +30,6 @@ export const objectiveUrlSchema = withFallback(
 
 export const PROFILE_TAB_VALUES = [
     'account',
-    'contents',
     'lifting',
     'sensor-hub',
     'trading',

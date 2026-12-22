@@ -2,6 +2,30 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@custom-variant wide-stage {
+    @media (width >= 560px) and (aspect-ratio >= 9 / 10) {
+        @slot;
+    }
+}
+
+@custom-variant short-stage {
+    @media (width < 768px) and (height < 740px) and (aspect-ratio < 9 / 10) {
+        @slot;
+    }
+}
+
+@custom-variant low-stage {
+    @media (width >= 560px) and (height < 860px) and (aspect-ratio >= 9 / 10) {
+        @slot;
+    }
+}
+
+@custom-variant flat-stage {
+    @media (width >= 560px) and (height < 560px) and (aspect-ratio >= 9 / 10) {
+        @slot;
+    }
+}
+
 @custom-variant table-cards {
     @media (width < 48rem) {
         @slot;

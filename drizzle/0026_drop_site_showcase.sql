@@ -1,0 +1,1 @@
+DROP TABLE "sadranl_site_showcase" CASCADE;

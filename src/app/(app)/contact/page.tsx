@@ -12,7 +12,7 @@ import { ContactForm } from './ContactForm';
 
 export const metadata: Metadata = buildPublicPageMetadata({
     canonical: routes.contact,
-    description: `Contact ${siteContent.manifest.name} about daytrading, trading tools, development projects or a collaboration.`,
+    description: `Contact ${siteContent.manifest.name} about trading, trading tools, development projects or a collaboration.`,
     title: 'Contact',
 });
 

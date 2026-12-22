@@ -4,6 +4,10 @@ import { useSyncExternalStore } from 'react';
 
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
+export function isReducedMotionPreferred(): boolean {
+    return window.matchMedia(REDUCED_MOTION_QUERY).matches;
+}
+
 export function useIsReducedMotion(): boolean {
     return useSyncExternalStore(
         subscribeToReducedMotion,
@@ -14,10 +18,6 @@ export function useIsReducedMotion(): boolean {
 
 function isReducedMotionDuringPrerender(): boolean {
     return false;
-}
-
-function isReducedMotionPreferred(): boolean {
-    return window.matchMedia(REDUCED_MOTION_QUERY).matches;
 }
 
 function subscribeToReducedMotion(onChange: () => void): () => void {

@@ -3,7 +3,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import {
     Dumbbell,
-    LayoutTemplate,
     LineChart,
     LogOut,
     type LucideIcon,
@@ -62,18 +61,11 @@ const LIFTING_ITEM: NavItem = {
     label: 'Lifting',
     tab: 'lifting',
 };
-const CONTENTS_ITEM: NavItem = {
-    href: profileTabUrl('contents'),
-    icon: LayoutTemplate,
-    label: 'Contents',
-    tab: 'contents',
-};
 
 interface ProfileNavProperties {
     activeTab: ProfileTabValue;
     email: string;
     isAdmin: boolean;
-    isRoot: boolean;
     name: null | string;
 }
 
@@ -81,7 +73,6 @@ export function ProfileNav({
     activeTab,
     email,
     isAdmin,
-    isRoot,
     name,
 }: ProfileNavProperties) {
     const queryClient = useQueryClient();
@@ -91,7 +82,6 @@ export function ProfileNav({
         ...(isAdmin ? [USERS_ITEM, SENSOR_HUB_ITEM] : []),
         TRADING_PLAN_ITEM,
         LIFTING_ITEM,
-        ...(isRoot ? [CONTENTS_ITEM] : []),
     ];
     const initial = ((name ?? email)[0] ?? '?').toUpperCase();
 

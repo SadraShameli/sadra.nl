@@ -14,14 +14,14 @@ test('homepage identifies Sadra Shameli consistently for search and sharing', as
     page,
 }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle('Sadra Shameli | Daytrader & Engineer');
+    await expect(page).toHaveTitle('Sadra Shameli | Trader & Engineer');
     await expect(page.locator('h1')).toContainText('Sadra Shameli');
     const description = await page
         .locator('meta[name="description"]')
         .getAttribute('content');
     expect(description?.length).toBeGreaterThan(100);
     expect(description).toContain('Sadra Shameli');
-    expect(description).toMatch(/daytrader and software engineer/);
+    expect(description).toMatch(/trader and software engineer/);
     expect(description).not.toMatch(/wordpress|front.?end|full.?stack/i);
     await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
         'content',
@@ -45,32 +45,6 @@ test('homepage identifies Sadra Shameli consistently for search and sharing', as
                 name: 'Sadra Shameli',
             }),
         ]),
-    );
-});
-
-test('portfolio has its own description and matching social metadata', async ({
-    page,
-}) => {
-    await page.goto('/portfolio');
-    await expect(page).toHaveTitle('Portfolio · Sadra Shameli');
-    await expect(page.locator('main')).not.toContainText(/wordpress/i);
-    const description = await page
-        .locator('meta[name="description"]')
-        .getAttribute('content');
-    expect(description?.length).toBeGreaterThan(100);
-    expect(description).toContain('Sadra Shameli');
-    expect(description).toMatch(/daytrader and software engineer/);
-    expect(description).not.toMatch(/wordpress|front.?end|full.?stack/i);
-    await expect(
-        page.locator('meta[name="twitter:description"]'),
-    ).toHaveAttribute('content', description ?? '');
-    await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
-        'content',
-        /\/opengraph-image/,
-    );
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-        'href',
-        /\/portfolio$/,
     );
 });
 

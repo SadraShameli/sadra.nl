@@ -84,7 +84,7 @@ describe('the navbar items', () => {
         expect(navItem(NavMenuId.SensorHub)).toMatchObject({
             groups: [
                 {
-                    href: '/?project=sensor-hub#portfolio',
+                    href: '/#project-sensor-hub',
                     links: [
                         {
                             href: {
@@ -130,17 +130,22 @@ describe('the navbar items', () => {
         }
     });
 
-    it('links the homepage showcase while keeping the full portfolio destinations', () => {
+    it('links Portfolio to the homepage showcase and each project in it', () => {
         const item = navItem(NavMenuId.Portfolio);
         expect(item.kind).toBe(NavItemKind.Groups);
         if (item.kind !== NavItemKind.Groups) {
             throw new Error('Portfolio is not a group menu');
         }
-        expect(item.groups[0]?.href).toBe(routes.portfolio);
-        expect(item.groups[0]?.links).toContainEqual({
-            href: { hash: HomeSectionId.Portfolio, pathname: routes.home },
-            label: 'Selected work',
+        expect(item.groups[0]?.href).toEqual({
+            hash: HomeSectionId.Portfolio,
+            pathname: routes.home,
         });
+        expect(item.groups[0]?.links.map(({ label }) => label)).toEqual([
+            'TradingBot',
+            'Sensor Hub',
+            'Project A.I.',
+            'Mino Markt',
+        ]);
         expect(HOME_SECTION_MENU[HomeSectionId.Portfolio]).toBe(
             NavMenuId.Portfolio,
         );
@@ -261,7 +266,6 @@ describe('the navbar highlight', () => {
         );
         expect(navMenuForPath(routes.lifting.log)).toBe(NavMenuId.Tools);
         expect(navMenuForPath(routes.accounting.runs)).toBe(NavMenuId.Tools);
-        expect(navMenuForPath(routes.portfolio)).toBe(NavMenuId.Portfolio);
         expect(navMenuForPath(routes.resume.index)).toBe(NavMenuId.Portfolio);
         expect(navMenuForPath(routes.contact)).toBe(NavMenuId.About);
         expect(navMenuForPath(routes.legal.privacy)).toBe(NavMenuId.About);

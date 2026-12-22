@@ -21,7 +21,7 @@ vi.mock('next/navigation', () => ({
     usePathname: () => navigation.pathname,
 }));
 
-const SENSOR_HUB_HREF = '/?project=sensor-hub#portfolio';
+const SENSOR_HUB_HREF = '/#project-sensor-hub';
 const PORTFOLIO_TRIGGER_BOX = new DOMRect(320, 8, 96, 40);
 const SENSOR_HUB_TRIGGER_BOX = new DOMRect(416, 8, 96, 40);
 const VIEWPORT_HEIGHT = 1000;

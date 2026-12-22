@@ -7,11 +7,6 @@ export const AccountManagement = dynamic(async () => {
     return panel.AccountManagement;
 });
 
-export const HeroShowcaseForm = dynamic(async () => {
-    const panel = await import('./HeroShowcaseForm');
-    return panel.HeroShowcaseForm;
-});
-
 export const LiftingHub = dynamic(async () => {
     const panel = await import('./lifting/LiftingHub');
     return panel.LiftingHub;

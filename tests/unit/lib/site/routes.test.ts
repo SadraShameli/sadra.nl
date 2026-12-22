@@ -203,7 +203,6 @@ describe('apiRoutes.recording', () => {
 describe('indexableRoutes', () => {
     it('includes home and excludes profile/auth pages', () => {
         expect(indexableRoutes).toContain(routes.home);
-        expect(indexableRoutes).toContain(routes.portfolio);
         expect(indexableRoutes).not.toContain(routes.profile);
         expect(indexableRoutes).not.toContain(routes.auth.login);
     });

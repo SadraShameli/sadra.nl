@@ -156,6 +156,26 @@
     line-height: 0.86;
 }
 
+@utility type-display-chapter {
+    font-family: var(--font-serif);
+    font-size: clamp(44px, 6.2vw, 92px);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 0.94;
+}
+
+@utility type-display-board {
+    font-family: var(--font-serif);
+    font-size: clamp(28px, 7.7vw, 34px);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+
+    @media (min-width: 768px) {
+        font-size: clamp(34px, 3.4vw, 54px);
+    }
+}
+
 @utility type-display-section {
     font-family: var(--font-serif);
     font-size: clamp(48px, 6.2vw, 92px);
@@ -178,6 +198,14 @@
     font-weight: 500;
     letter-spacing: -0.02em;
     line-height: 1;
+}
+
+@utility type-display-label {
+    font-family: var(--font-serif);
+    font-size: clamp(24px, 2.2vw, 32px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
 }
 
 @utility type-display-figure {
@@ -267,15 +295,6 @@
         var(--hatch-a) 0 14px,
         var(--hatch-b) 14px 28px
     );
-}
-
-@utility money-hidden {
-    filter: var(--money-blur);
-}
-
-@utility outline-word {
-    color: transparent;
-    -webkit-text-stroke: 1px var(--line-hover);
 }
 
 @utility focus-camel {

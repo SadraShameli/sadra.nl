@@ -51,7 +51,6 @@ export const routes = {
         settings: '/profile?tab=lifting',
         workout: (id: string) => `/lifting/workouts/${id}` as const,
     },
-    portfolio: '/portfolio',
     profile: '/profile',
     propCalculator: {
         accounts: {
@@ -113,7 +112,6 @@ export const apiRoutes = {
 
 export const indexableRoutes: readonly string[] = [
     routes.home,
-    routes.portfolio,
     routes.propCalculator.index,
     routes.propCalculator.simulator,
     routes.propCalculator.analysis,

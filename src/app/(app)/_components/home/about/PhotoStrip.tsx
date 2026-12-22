@@ -1,0 +1,80 @@
+'use client';
+
+import Image from 'next/image';
+import { type CSSProperties, type ReactNode, useRef } from 'react';
+
+import { type CaptionedPhoto } from '~/lib/site/content';
+import { cn } from '~/lib/utilities';
+
+import { usePhotoStrip } from './usePhotoStrip';
+
+export function PhotoStrip({
+    children,
+    photos,
+}: {
+    readonly children: ReactNode;
+    readonly photos: readonly CaptionedPhoto[];
+}) {
+    const track = useRef<HTMLDivElement>(null);
+    const view = useRef<HTMLDivElement>(null);
+    const row = useRef<HTMLUListElement>(null);
+    usePhotoStrip(track, view, row);
+    const wideCount = photos.filter(isWide).length;
+
+    return (
+        <div
+            className="app-home__gallery photo-strip"
+            ref={track}
+            style={
+                {
+                    '--tall-photos': photos.length - wideCount,
+                    '--wide-photos': wideCount,
+                } as CSSProperties
+            }
+        >
+            <div className="photo-strip__view" ref={view}>
+                {children}
+                <ul
+                    aria-label="Personal photo gallery"
+                    className="photo-strip__row"
+                    ref={row}
+                >
+                    {photos.map((photo) => (
+                        <li
+                            className={cn(
+                                'photo-strip__photo',
+                                isWide(photo) && 'photo-strip__photo--wide',
+                            )}
+                            key={photo.caption}
+                        >
+                            <figure className="m-0 flex flex-col gap-3">
+                                <div className="photo-strip__frame">
+                                    <Image
+                                        alt={photo.alt}
+                                        className="photo-strip__image"
+                                        draggable={false}
+                                        placeholder="blur"
+                                        sizes="(min-width: 768px) 60vw, 125vw"
+                                        src={photo.image}
+                                    />
+                                </div>
+                                <figcaption className="flex items-baseline justify-between gap-3">
+                                    <span className="type-display-caption text-ink">
+                                        {photo.caption}
+                                    </span>
+                                    <span className="type-micro tracking-[0.18em] text-ink-muted">
+                                        {photo.tag}
+                                    </span>
+                                </figcaption>
+                            </figure>
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </div>
+    );
+}
+
+function isWide({ image }: CaptionedPhoto): boolean {
+    return image.width > image.height;
+}

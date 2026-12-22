@@ -1,29 +1,24 @@
 import { type Metadata } from 'next';
-import { Suspense } from 'react';
 
-import { SectionTone } from '~/app/(app)/_components/SectionShell';
 import { PageTransition } from '~/components/PageTransition';
 import { homepageContent, siteContent } from '~/lib/site/content';
 import { HomeSectionId } from '~/lib/site/homeSections';
 import { buildPublicPageMetadata } from '~/lib/site/metadata';
 import { routes } from '~/lib/site/routes';
-import { cn } from '~/lib/utilities';
 
-import { AboutSection } from './_components/home/AboutSection';
+import { AboutSection } from './_components/home/about/AboutSection';
+import { Chapter, ChapterBody } from './_components/home/chapter/Chapter';
+import { ChapterHeading } from './_components/home/chapter/ChapterHeading';
+import { ConsoleRise } from './_components/home/ConsoleRise';
 import {
     DeferredReadings,
     DeferredRecordings,
 } from './_components/home/DeferredSensors';
-import { HeroIntro } from './_components/home/HeroIntro';
-import { HomeSectionShell } from './_components/home/HomeSectionShell';
-import {
-    OwnerHeroCollage,
-    PlaceholderHeroCollage,
-} from './_components/home/OwnerHeroCollage';
-import { PortfolioShowcaseSection } from './_components/home/PortfolioShowcaseSection';
-import { SectionIntro } from './_components/home/SectionIntro';
+import { HeroStage } from './_components/home/hero/HeroStage';
+import { NoiseHeading } from './_components/home/NoiseHeading';
+import { PortfolioDrive } from './_components/home/portfolio/PortfolioDrive';
 import { SensorHubSection } from './_components/home/SensorHubSection';
-import { ToolCards } from './_components/home/ToolCards';
+import { ToolBoard } from './_components/home/tools/ToolBoard';
 
 export const metadata: Metadata = buildPublicPageMetadata({
     absoluteTitle: true,
@@ -38,55 +33,68 @@ export default function HomePage() {
     const { live, recordings, tools } = homepageContent;
     return (
         <PageTransition>
-            <main className={'app-home'}>
-                <section
-                    className={cn(
-                        'app-home__hero',
-                        'relative overflow-hidden lg:-mt-header',
-                    )}
-                >
-                    <div className="relative mx-auto flex max-w-site flex-wrap items-center gap-14 px-6 pt-12 pb-20 lg:pt-37 lg:pb-32">
-                        <HeroIntro />
-                        <Suspense fallback={<PlaceholderHeroCollage />}>
-                            <OwnerHeroCollage />
-                        </Suspense>
-                    </div>
-                </section>
+            <main className="app-home overflow-x-clip">
+                <HeroStage />
 
-                <HomeSectionShell
+                <Chapter
+                    className="overflow-clip pt-24 lg:pt-32"
                     id={HomeSectionId.Tools}
-                    tone={SectionTone.Alternate}
                 >
-                    <SectionIntro body={tools.body} heading={tools.heading} />
-                    <ToolCards />
-                </HomeSectionShell>
+                    <ChapterBody className="flex flex-col gap-14 lg:gap-20">
+                        <div className="mb-12 flex flex-col gap-8 lg:mb-16 lg:flex-row lg:items-end lg:justify-between">
+                            <ChapterHeading heading={tools.heading} />
+                            <p className="m-0 max-w-88 type-body text-ink-soft">
+                                {tools.body}
+                            </p>
+                        </div>
+                    </ChapterBody>
+                    <ToolBoard />
+                </Chapter>
 
-                <PortfolioShowcaseSection />
+                <Chapter id={HomeSectionId.Portfolio}>
+                    <PortfolioDrive />
+                </Chapter>
 
                 <SensorHubSection />
 
-                <HomeSectionShell
-                    className="gap-10"
+                <Chapter
+                    className="overflow-clip pt-24 lg:pt-32"
                     id={HomeSectionId.Readings}
-                    tone={SectionTone.Ground}
                 >
-                    <SectionIntro body={live.body} heading={live.heading} />
-                    <DeferredReadings />
-                </HomeSectionShell>
+                    <ChapterBody className="flex flex-col gap-14 lg:gap-20">
+                        <div className="grid gap-8 lg:grid-cols-[22rem_1fr] lg:items-end">
+                            <p className="m-0 type-body text-ink-soft max-lg:row-start-2">
+                                {live.body}
+                            </p>
+                            <ChapterHeading
+                                className="lg:text-right"
+                                heading={live.heading}
+                            />
+                        </div>
+                        <ConsoleRise>
+                            <DeferredReadings />
+                        </ConsoleRise>
+                    </ChapterBody>
+                </Chapter>
 
-                <HomeSectionShell
+                <Chapter
+                    className="overflow-clip pt-24 max-lg:scroll-mt-0 lg:pt-32"
                     id={HomeSectionId.Recordings}
-                    tone={SectionTone.Alternate}
                 >
-                    <SectionIntro
-                        body={recordings.body}
-                        heading={recordings.heading}
-                    />
-                    <DeferredRecordings
-                        decorChip={recordings.decorChip}
-                        decorVideo={recordings.decorVideo}
-                    />
-                </HomeSectionShell>
+                    <ChapterBody className="recordings flex flex-col gap-14 lg:gap-20">
+                        <div className="recordings__intro">
+                            <div className="recordings__words flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+                                <NoiseHeading heading={recordings.heading} />
+                                <p className="m-0 max-w-88 type-body text-ink-soft">
+                                    {recordings.body}
+                                </p>
+                            </div>
+                        </div>
+                        <DeferredRecordings
+                            decorVideo={recordings.decorVideo}
+                        />
+                    </ChapterBody>
+                </Chapter>
 
                 <AboutSection />
             </main>
