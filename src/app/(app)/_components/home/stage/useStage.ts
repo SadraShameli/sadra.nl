@@ -9,12 +9,17 @@ import {
     type StagePalette,
     type StageScene,
 } from '~/lib/site/stage';
+import { PreparationLine } from '~/lib/site/stage/PreparationLine';
 
 const COMPACT_VIEWPORT_QUERY = '(max-width: 767px)';
 const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
 const NEAR_STAGE_MARGIN = '150% 0px';
+const AWAKE_MARGIN = '75% 0px';
+const SETTLED_PAGE_MS = 1500;
 const FEW_CORES = 4;
 const OVERHANG_VARIABLE = '--stage-overhang';
+
+const LINE = new PreparationLine();
 
 export enum StageStatus {
     Loading = 'loading',
@@ -94,11 +99,16 @@ export function useStage(
             }
         };
 
+        const settled = setTimeout(
+            () => LINE.join(openOrFallBack),
+            SETTLED_PAGE_MS,
+        );
         const observer = new IntersectionObserver(
             ([entry]) => {
                 if (!entry?.isIntersecting) return;
                 observer.disconnect();
-                void openOrFallBack();
+                clearTimeout(settled);
+                LINE.hurry(openOrFallBack);
             },
             { rootMargin: NEAR_STAGE_MARGIN },
         );
@@ -106,6 +116,8 @@ export function useStage(
 
         return () => {
             lifetime.abort();
+            clearTimeout(settled);
+            LINE.leave(openOrFallBack);
             observer.disconnect();
             runAll(cleanups);
         };
@@ -139,7 +151,18 @@ function connect(
             readOverhang(canvas),
         ),
     );
-    size.observe(canvas);
+    const nearby = new IntersectionObserver(
+        ([entry]) => {
+            if (entry?.isIntersecting) {
+                size.observe(canvas);
+                return;
+            }
+            size.disconnect();
+            scene.rest();
+        },
+        { rootMargin: AWAKE_MARGIN },
+    );
+    nearby.observe(canvas);
 
     const theme = new MutationObserver(() => scene.setPalette(readPalette()));
     theme.observe(document.documentElement, { attributeFilter: ['class'] });
@@ -163,6 +186,7 @@ function connect(
     return [
         () => visibility.disconnect(),
         () => document.removeEventListener('visibilitychange', updatePlayback),
+        () => nearby.disconnect(),
         () => size.disconnect(),
         () => theme.disconnect(),
         stopProgress,

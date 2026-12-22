@@ -201,7 +201,6 @@ export class WatchScene extends StageScene {
         this.watch.add(...this.layers.map((layer) => layer.group));
         this.addLights();
         this.scene.add(this.watch);
-        this.setPalette(options.palette);
     }
 
     private addLights(): void {

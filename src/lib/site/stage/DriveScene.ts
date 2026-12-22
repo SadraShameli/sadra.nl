@@ -193,7 +193,6 @@ export class DriveScene extends StageScene {
         this.ground = new Mesh(new PlaneGeometry(60, 40), this.shade);
         this.arrange();
         this.addLights();
-        this.setPalette(options.palette);
     }
 
     private addLights(): void {

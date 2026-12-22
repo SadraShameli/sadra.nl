@@ -86,7 +86,6 @@ export class TurntableScene extends StageScene {
         this.floor.group.position.y = -TURNTABLE_DROP;
         this.world.add(this.floor.group, this.turntable.group);
         this.scene.add(this.world);
-        this.setPalette(options.palette);
     }
 
     private addLights(): void {

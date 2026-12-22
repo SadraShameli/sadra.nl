@@ -91,7 +91,6 @@ export class HeadphoneScene extends StageScene {
         this.floor.group.position.y = -FLOOR_DROP;
         this.world.add(this.floor.group, this.headphoneTurn);
         this.scene.add(this.world);
-        this.setPalette(options.palette);
     }
 
     private addLights(): void {

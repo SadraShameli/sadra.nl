@@ -66,7 +66,6 @@ export class SensorScene extends StageScene {
         this.world.add(this.floor.group, this.unitTurn);
         this.scene.add(this.world);
         this.camera.position.z = CAMERA_DISTANCE;
-        this.setPalette(options.palette);
     }
 
     private addLights(): void {

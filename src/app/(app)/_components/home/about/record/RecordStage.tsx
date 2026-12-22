@@ -101,7 +101,7 @@ function turntableLoader(deck: RecordDeck): StageLoader {
             await import('~/lib/site/stage/TurntableScene');
         return async (options) => {
             const scene = new TurntableScene(options, deck);
-            await scene.compile();
+            await scene.prepare();
             return scene;
         };
     };

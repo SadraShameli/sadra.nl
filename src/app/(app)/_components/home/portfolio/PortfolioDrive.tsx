@@ -109,7 +109,7 @@ function driveLoader({ before = '', emphasis }: EmphasisHeading): StageLoader {
                 timeline: TIMELINE,
                 title: { before, emphasis },
             });
-            await scene.compile();
+            await scene.prepare();
             return scene;
         };
     };

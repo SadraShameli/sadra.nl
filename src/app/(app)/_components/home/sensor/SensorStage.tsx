@@ -32,7 +32,7 @@ const loadSensor: StageLoader = async () => {
             },
             font,
         );
-        await scene.compile();
+        await scene.prepare();
         return scene;
     };
 };

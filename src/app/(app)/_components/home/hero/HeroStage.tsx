@@ -31,7 +31,7 @@ const loadWatch: StageLoader = async () => {
     ]);
     return async (options) => {
         const scene = new WatchScene(options, fonts);
-        await scene.compile();
+        await scene.prepare();
         return scene;
     };
 };

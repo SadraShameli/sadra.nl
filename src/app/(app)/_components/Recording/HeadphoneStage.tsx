@@ -25,7 +25,7 @@ const loadHeadphone: StageLoader = async () => {
     const { HeadphoneScene } = await import('~/lib/site/stage/HeadphoneScene');
     return async (options) => {
         const scene = new HeadphoneScene(options);
-        await scene.compile();
+        await scene.prepare();
         return scene;
     };
 };
