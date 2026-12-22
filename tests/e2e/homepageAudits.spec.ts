@@ -326,6 +326,29 @@ for (const viewport of [
     });
 }
 
+test('a long recording list scrolls inside the pinned player on a short screen', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 650, width: 1366 });
+    await page.goto('/#recordings');
+    const recorder = page.locator('.app-recording');
+    const items = recorder.locator('.app-recording__list-items');
+    await expect(items).toBeVisible();
+    await items.evaluate((list) => {
+        const [first] = list.children;
+        if (!first) throw new Error('The recording list is empty');
+        for (let count = 0; count < 12; count++)
+            list.append(first.cloneNode(true));
+    });
+    await scrollThrough(recorder, 0.5);
+    await expect(
+        recorder.getByRole('button', { name: 'Download recording' }),
+    ).toBeInViewport({ ratio: 1 });
+    await expect(recorder.locator('.app-recording__list')).toBeInViewport({
+        ratio: 1,
+    });
+});
+
 test('the recorder shows its video beside the player without WebGL', async ({
     page,
 }) => {
@@ -346,7 +369,9 @@ test('reduced motion keeps the headphones still beside the player', async ({
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/#recordings');
     const recorder = page.locator('.app-recording');
-    await expect(recorder.locator('canvas')).toBeAttached();
+    await expect(recorder.locator('canvas')).toHaveCSS('opacity', '1', {
+        timeout: 10_000,
+    });
     const bounds = await recorder.boundingBox();
     const viewport = page.viewportSize();
     if (!bounds || !viewport) throw new Error('The recorder is not visible');
