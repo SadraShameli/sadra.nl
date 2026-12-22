@@ -153,8 +153,8 @@ test('the photos already move sideways while the page still scrolls down to them
     await page.goto('/');
     const strip = page.locator('.photo-strip');
     const row = strip.locator('.photo-strip__row');
-    const leftWhenBelowTopBy = (share: number) =>
-        strip.evaluate(async (element, below) => {
+    const placeBelowTopBy = (share: number) =>
+        strip.evaluate((element, below) => {
             window.scrollTo({
                 behavior: 'instant',
                 top:
@@ -162,18 +162,49 @@ test('the photos already move sideways while the page still scrolls down to them
                     element.getBoundingClientRect().top -
                     below * window.innerHeight,
             });
-            for (let frame = 0; frame < 3; frame++)
-                await new Promise(requestAnimationFrame);
-            const photo = element.querySelector('.photo-strip__photo');
-            if (photo === null) throw new Error('No photo in the strip');
-            return photo.getBoundingClientRect().left;
         }, share);
     await expect(row).toHaveAttribute('style', /translate3d/, {
         timeout: 10_000,
     });
-    const early = await leftWhenBelowTopBy(0.6);
-    const late = await leftWhenBelowTopBy(0.2);
-    expect(late).toBeLessThan(early - 60);
+    await placeBelowTopBy(0.6);
+    const early = await restingLeft(row);
+    await placeBelowTopBy(0.2);
+    expect(await restingLeft(row)).toBeLessThan(early - 60);
+});
+
+test('the photos glide on after the page stops and then come to rest', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const strip = page.locator('.photo-strip');
+    const row = strip.locator('.photo-strip__row');
+    await scrollThrough(strip, 0.3);
+    const before = await restingLeft(row);
+    const justAfter = await row.evaluate(async (element) => {
+        window.scrollBy({ behavior: 'instant', top: 400 });
+        for (let frame = 0; frame < 3; frame++)
+            await new Promise(requestAnimationFrame);
+        return element.getBoundingClientRect().left;
+    });
+    expect(justAfter).toBeGreaterThan(before - 300);
+    expect(await restingLeft(row)).toBeCloseTo(before - 400, -1);
+});
+
+test('letting go of a fast drag lets the photos coast to a stop', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await scrollThrough(page.locator('.photo-strip'), 0.3);
+    await page.mouse.move(900, 450);
+    await page.mouse.down();
+    await page.mouse.move(600, 450, { steps: 6 });
+    const letGo = await page.evaluate(() => window.scrollY);
+    await page.mouse.up();
+    await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(letGo + 50);
 });
 
 test('chapter titles play again when they come back into view', async ({
@@ -595,6 +626,18 @@ test('reduced motion removes the pinned scrolling and still shows both halves', 
     await expect(engineer).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
+
+async function restingLeft(row: Locator): Promise<number> {
+    let left = NaN;
+    await expect(async () => {
+        const previous = left;
+        left = await row.evaluate(
+            (element) => element.getBoundingClientRect().left,
+        );
+        expect(Math.abs(left - previous)).toBeLessThan(0.5);
+    }).toPass({ intervals: [150], timeout: 10_000 });
+    return left;
+}
 
 async function scrollThrough(section: Locator, share: number): Promise<void> {
     await section.evaluate((element, progress) => {
