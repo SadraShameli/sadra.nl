@@ -61,7 +61,7 @@ export function HeadphoneStage({
                 ref={track}
             >
                 {hasStage ? (
-                    <div className="sticky top-0 h-svh motion-reduce:absolute motion-reduce:inset-0 motion-reduce:h-auto">
+                    <div className="sticky top-0 box-content h-svh pb-(--stage-overhang) motion-reduce:absolute motion-reduce:inset-0 motion-reduce:h-auto">
                         <canvas
                             aria-hidden
                             className={cn(

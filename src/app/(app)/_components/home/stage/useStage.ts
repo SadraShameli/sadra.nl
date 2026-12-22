@@ -14,6 +14,7 @@ const COMPACT_VIEWPORT_QUERY = '(max-width: 767px)';
 const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
 const NEAR_STAGE_MARGIN = '150% 0px';
 const FEW_CORES = 4;
+const OVERHANG_VARIABLE = '--stage-overhang';
 
 export enum StageStatus {
     Loading = 'loading',
@@ -132,7 +133,11 @@ function connect(
     document.addEventListener('visibilitychange', updatePlayback);
 
     const size = new ResizeObserver(() =>
-        scene.resize(canvas.clientWidth, canvas.clientHeight),
+        scene.resize(
+            canvas.clientWidth,
+            canvas.clientHeight,
+            readOverhang(canvas),
+        ),
     );
     size.observe(canvas);
 
@@ -163,6 +168,15 @@ function connect(
         stopProgress,
         () => window.removeEventListener('pointermove', onPointerMove),
     ];
+}
+
+function readOverhang(canvas: HTMLCanvasElement): number {
+    const overhang = Number(
+        getComputedStyle(canvas)
+            .getPropertyValue(OVERHANG_VARIABLE)
+            .replace('px', ''),
+    );
+    return Number.isNaN(overhang) ? 0 : overhang;
 }
 
 function runAll(cleanups: (() => void)[]): void {

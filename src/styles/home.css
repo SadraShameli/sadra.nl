@@ -1,3 +1,9 @@
+@property --stage-overhang {
+    inherits: true;
+    initial-value: 0px;
+    syntax: '<length>';
+}
+
 @layer components {
     .app-home {
         --band-bottom: 100%;
@@ -19,12 +25,25 @@
         --noise: 0em;
         --photo-drift: 0%;
         --playhead: 0;
+        --stage-overhang: 0px;
         --stop-text: 1;
         --swell: 0;
         --tall-photos: 0;
         --turn: 0svh;
         --wide-photos: 0;
         --word-index: 0;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .app-home__hero {
+            --stage-overhang: calc(100lvh - 100svh);
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and ((height >= 560px) or (width < 560px)) {
+        .app-home {
+            --stage-overhang: calc(100lvh - 100svh);
+        }
     }
 
     .waveform__bar {
@@ -79,7 +98,7 @@
     @media (width >= 560px) and (aspect-ratio >= 9 / 10) {
         .hero-watch-place {
             left: 70%;
-            top: 50%;
+            top: calc(50% - var(--stage-overhang) / 2);
             width: min(67.7svh, 47.4vw);
         }
     }
@@ -137,7 +156,7 @@
 
     .hero-glow {
         background: radial-gradient(
-            58svh circle at 70% 52%,
+            46svh circle at 70% 50%,
             var(--glow),
             transparent
         );
@@ -516,7 +535,7 @@
             }
 
             .drive__view {
-                height: 100svh;
+                height: calc(100svh + var(--stage-overhang));
                 mask-image: none;
                 position: sticky;
                 top: 0;
@@ -547,6 +566,10 @@
             .drive__stop[data-last='true'] {
                 height: var(--drive-last-stop);
                 margin-bottom: 0;
+
+                .drive__pin {
+                    height: calc(100svh + var(--stage-overhang));
+                }
             }
 
             .drive__pin {
@@ -604,7 +627,7 @@
             }
 
             .recordings__words {
-                height: 100svh;
+                height: calc(100svh + var(--stage-overhang));
                 padding-top: 7rem;
                 position: sticky;
                 top: 0;

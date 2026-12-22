@@ -83,6 +83,7 @@ export abstract class StageScene {
     private readonly budget = new FrameBudget(MINIMUM_RESOLUTION_SHARE);
     private environment: null | WebGLRenderTarget = null;
     private frameRequest = 0;
+    private framedHeight = 1;
     private height = 1;
     private lastTimestamp: null | number = null;
     private pointer = { x: 0, y: 0 };
@@ -193,6 +194,17 @@ export abstract class StageScene {
 
     protected abstract applyPalette(palette: StagePalette): void;
 
+    protected frameView(shiftX = 0, shiftY = 0): void {
+        this.camera.setViewOffset(
+            this.width,
+            this.framedHeight,
+            shiftX * this.width,
+            shiftY * this.framedHeight,
+            this.width,
+            this.height,
+        );
+    }
+
     protected abstract layout(width: number, height: number): void;
 
     protected abstract update(frame: StageFrame): void;
@@ -208,14 +220,15 @@ export abstract class StageScene {
         this.renderer.dispose();
     }
 
-    resize(width: number, height: number): void {
-        if (width === 0 || height === 0) return;
+    resize(width: number, height: number, overhang = 0): void {
+        const framedHeight = height - overhang;
+        if (width === 0 || framedHeight <= 0) return;
         this.width = width;
+        this.framedHeight = framedHeight;
         this.height = height;
         this.applyResolution();
-        this.camera.aspect = width / height;
-        this.camera.updateProjectionMatrix();
-        this.layout(width, height);
+        this.frameView();
+        this.layout(width, framedHeight);
         if (!this.running || this.motion === StageMotion.Still) this.render(0);
     }
 

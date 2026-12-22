@@ -77,7 +77,7 @@ export function HeroStage() {
             )}
             ref={section}
         >
-            <div className="sticky top-0 h-svh min-h-150 overflow-clip wide-stage:min-h-80">
+            <div className="sticky top-0 box-content h-svh min-h-150 overflow-clip pb-(--stage-overhang) wide-stage:min-h-80">
                 <div
                     aria-hidden
                     className="hero-glow pointer-events-none absolute inset-0"
@@ -100,7 +100,7 @@ export function HeroStage() {
                         <HeroWatchFallback progress={progress} />
                     ) : null}
                 </div>
-                <div className="absolute inset-0 mx-auto flex max-w-site flex-col justify-end gap-6 px-6 pb-[11svh] wide-stage:justify-center wide-stage:gap-8 wide-stage:pt-header wide-stage:pb-0 short-stage:pb-[9svh] flat-stage:gap-4">
+                <div className="absolute inset-x-0 top-0 bottom-(--stage-overhang) mx-auto flex max-w-site flex-col justify-end gap-6 px-6 pb-[11svh] wide-stage:justify-center wide-stage:gap-8 wide-stage:pt-header wide-stage:pb-0 short-stage:pb-[9svh] flat-stage:gap-4">
                     <h1 className="hero-words m-0 flex flex-col items-start">
                         <span className="sr-only">
                             {siteContent.manifest.name}:{' '}

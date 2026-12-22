@@ -399,6 +399,30 @@ test('nothing on the page is wider than a phone screen, so the hero stays pinned
     }
 });
 
+test('every pinned scene reaches the bottom when a phone browser hides its toolbar', async ({
+    page,
+}) => {
+    const screen = { height: 760, width: 440 };
+    const toolbar = 100;
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize(screen);
+    await page.goto('/');
+    await page.addStyleTag({
+        content: `.app-home, .app-home__hero { --stage-overhang: ${toolbar}px !important; }`,
+    });
+    await expect(page.locator('.hero-action')).toBeInViewport({ ratio: 1 });
+    await page.locator('.recordings').scrollIntoViewIfNeeded();
+    const canvases = page.locator('.app-home canvas');
+    await expect(canvases).toHaveCount(5);
+    await expect
+        .poll(() =>
+            canvases.evaluateAll((elements) =>
+                elements.map((element) => element.clientHeight),
+            ),
+        )
+        .toEqual(Array.from({ length: 5 }, () => screen.height + toolbar));
+});
+
 test('the hero turns the watch over between its two halves', async ({
     page,
 }) => {

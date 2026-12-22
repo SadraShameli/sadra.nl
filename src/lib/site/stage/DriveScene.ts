@@ -168,8 +168,6 @@ export class DriveScene extends StageScene {
     private readonly skyline: CandleSkyline;
     private readonly title: PaintedTitle;
     private readonly unit: SensorUnit;
-    private viewHeight = 1;
-    private viewWidth = 1;
 
     constructor(
         options: StageOptions,
@@ -261,14 +259,7 @@ export class DriveScene extends StageScene {
             .multiplyScalar(distance)
             .add(this.focus);
         this.camera.lookAt(this.focus);
-        this.camera.setViewOffset(
-            this.viewWidth,
-            this.viewHeight,
-            (0.5 - room.x) * this.viewWidth,
-            (0.5 - room.y) * this.viewHeight,
-            this.viewWidth,
-            this.viewHeight,
-        );
+        this.frameView(0.5 - room.x, 0.5 - room.y);
         this.fog.near = distance + 3;
         this.fog.far = distance + 24;
     }
@@ -332,8 +323,6 @@ export class DriveScene extends StageScene {
     }
 
     protected layout(width: number, height: number): void {
-        this.viewWidth = width;
-        this.viewHeight = height;
         this.isTall = isTallStage(width, height);
         this.title.stack(this.isTall);
         this.isBare =
