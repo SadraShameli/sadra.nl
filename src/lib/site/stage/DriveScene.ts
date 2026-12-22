@@ -333,11 +333,9 @@ export class DriveScene extends StageScene {
             rolled: distance,
             steer: -spot.bend * STEERING,
         });
-        const angle = frame.elapsedSeconds * SCAN_SPEED;
-        this.robot.scan(angle);
+        this.robot.scan(frame.elapsedSeconds * SCAN_SPEED);
         this.lights.robot.position.copy(spot.position);
         this.lights.robot.rotation.y = spot.heading;
-        this.lights.turn(angle);
         this.skyline.rise(
             this.motion === StageMotion.Still
                 ? 1
