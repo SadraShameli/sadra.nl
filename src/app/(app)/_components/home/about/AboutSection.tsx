@@ -29,7 +29,7 @@ export function AboutSection() {
                 <figure className="m-0 flex flex-col gap-5">
                     <GarageIllustration label={garage.alt} />
                     <figcaption className="flex items-baseline justify-between gap-6 border-t border-line pt-4">
-                        <span className="type-display-title text-ink italic">
+                        <span className="type-display-label text-ink italic">
                             {garage.caption}
                         </span>
                         <span className="text-sm text-camel">{garage.tag}</span>
@@ -43,7 +43,7 @@ export function AboutSection() {
                         src={spotifyEmbedUrl}
                         title="Spotify track on repeat"
                     />
-                    <p className="m-0 border-t border-line pt-4 type-display-title text-ink italic">
+                    <p className="m-0 border-t border-line pt-4 type-display-label text-ink italic">
                         {spotifyLabel}
                     </p>
                 </div>

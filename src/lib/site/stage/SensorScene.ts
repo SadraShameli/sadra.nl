@@ -17,6 +17,7 @@ import {
 const FIELD_OF_VIEW = 26;
 const CAMERA_DISTANCE = 11;
 const SHORT_STAGE_HEIGHT = 740;
+const NARROW_LIST_FROM_WIDTH = 768;
 
 enum SensorChannel {
     Lift = 'lift',
@@ -99,13 +100,21 @@ export class SensorScene extends StageScene {
         const halfHeight =
             CAMERA_DISTANCE * Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
         const halfWidth = (halfHeight * width) / height;
-        this.world.position.x = isTall ? 0 : halfWidth * 0.36;
-        this.world.position.y = isTall
-            ? halfHeight * (isShort ? -0.18 : -0.15)
-            : 0;
-        this.unitScale = isTall
-            ? Math.min(1, halfWidth * (isShort ? 0.34 : 0.45))
-            : Math.min(1.12, halfWidth * 0.32);
+        if (!isTall) {
+            this.world.position.set(halfWidth * 0.36, 0, 0);
+            this.unitScale = Math.min(1.12, halfWidth * 0.32);
+            return;
+        }
+        if (width >= NARROW_LIST_FROM_WIDTH) {
+            this.world.position.set(halfWidth * 0.38, halfHeight * 0.02, 0);
+            this.unitScale = Math.min(halfWidth * 0.32, halfHeight * 0.25);
+            return;
+        }
+        this.world.position.set(0, halfHeight * (isShort ? -0.13 : -0.08), 0);
+        this.unitScale = Math.min(
+            halfWidth * (isShort ? 0.31 : 0.38),
+            halfHeight * 0.18,
+        );
     }
 
     protected update(frame: StageFrame): void {

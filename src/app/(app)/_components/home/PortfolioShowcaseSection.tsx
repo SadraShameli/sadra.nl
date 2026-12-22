@@ -55,7 +55,7 @@ export function PortfolioShowcaseSection() {
                     >
                         {featuredPortfolioProjects.map(({ id, project }) => (
                             <TabsPrimitive.Trigger
-                                className="project-tab min-h-11 type-display-title text-ink-muted focus-camel hover:text-ink data-[state=active]:text-camel data-[state=active]:italic"
+                                className="project-tab min-h-11 type-display-label text-ink-muted focus-camel hover:text-ink data-[state=active]:text-camel data-[state=active]:italic"
                                 key={id}
                                 value={id}
                             >

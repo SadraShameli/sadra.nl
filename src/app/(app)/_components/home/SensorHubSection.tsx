@@ -17,7 +17,7 @@ export function SensorHubSection() {
             <SensorStage>
                 <div className="flex flex-col gap-5 md:gap-8 short-stage:gap-3 low-stage:gap-4">
                     <ChapterHeading
-                        className="text-[clamp(44px,min(6.4vw,11svh),104px)]"
+                        className="text-[clamp(44px,min(6.2vw,11svh),92px)]"
                         heading={heading}
                     />
                     <div className="flex max-w-90 flex-col gap-3 wide-stage:max-w-[min(22.5rem,45vw)]">

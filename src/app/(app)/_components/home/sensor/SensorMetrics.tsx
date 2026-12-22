@@ -34,7 +34,7 @@ export function SensorMetrics({ active }: { readonly active: number }) {
                                 className="size-5 text-camel"
                                 strokeWidth={1.4}
                             />
-                            <span className="sensor-metric__label flex-1 type-display-title">
+                            <span className="sensor-metric__label flex-1 type-display-label">
                                 {label}
                             </span>
                             <span className="font-mono text-sm text-ink-muted">

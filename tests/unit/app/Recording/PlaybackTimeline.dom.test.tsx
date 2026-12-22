@@ -106,4 +106,15 @@ describe('PlaybackTimeline', () => {
         );
         expect(new Set(positions).size).toBe(positions.length);
     });
+
+    it('keeps moving in the frame after the audio element reports its time', () => {
+        show(0, true);
+        audio.current.currentTime = 1;
+        runFrame();
+        runFrame();
+        const before = playhead();
+        show(1, true);
+        runFrame();
+        expect(playhead()).toBeGreaterThan(before);
+    });
 });

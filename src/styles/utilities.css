@@ -158,7 +158,7 @@
 
 @utility type-display-chapter {
     font-family: var(--font-serif);
-    font-size: clamp(44px, 6.4vw, 104px);
+    font-size: clamp(44px, 6.2vw, 92px);
     font-weight: 500;
     letter-spacing: -0.035em;
     line-height: 0.94;
@@ -198,6 +198,14 @@
     font-weight: 500;
     letter-spacing: -0.02em;
     line-height: 1;
+}
+
+@utility type-display-label {
+    font-family: var(--font-serif);
+    font-size: clamp(24px, 2.2vw, 32px);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
 }
 
 @utility type-display-figure {
