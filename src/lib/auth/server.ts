@@ -7,11 +7,13 @@ import { headers } from 'next/headers';
 import { after, connection } from 'next/server';
 import { cache } from 'react';
 
+import { developmentHosts } from '~/developmentHosts';
 import { environment } from '~/environment';
 import { authAccountOptions } from '~/lib/auth/accountOptions';
 import { authAuditHooks } from '~/lib/auth/AuditTrail';
 import { authLogger } from '~/lib/auth/authLogger';
 import { authBackgroundTasks } from '~/lib/auth/backgroundTasks';
+import { authBaseUrl } from '~/lib/auth/baseUrl';
 import { authCookiePrefix } from '~/lib/auth/cookiePrefix';
 import { authEmailAndPasswordOptions } from '~/lib/auth/emailAndPasswordOptions';
 import { EMAIL_LINK_LIFETIME_SECONDS, EmailLink } from '~/lib/auth/EmailLink';
@@ -54,7 +56,10 @@ export const auth = betterAuth({
         ipAddress: authIpAddressOptions,
         useSecureCookies: getPublicSiteOrigin().startsWith('https://'),
     },
-    baseURL: environment.NEXT_PUBLIC_SERVER_URL,
+    baseURL: authBaseUrl(
+        environment.NEXT_PUBLIC_SERVER_URL,
+        environment.NODE_ENV === 'development' ? developmentHosts() : [],
+    ),
     database: (options: BetterAuthOptions) =>
         withSessionReadRetry(createAdapter(options)),
     databaseHooks: {
