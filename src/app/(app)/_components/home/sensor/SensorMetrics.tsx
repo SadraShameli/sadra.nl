@@ -1,49 +1,46 @@
-import {
-    ArrowDown,
-    AudioLines,
-    Droplet,
-    type LucideIcon,
-    Thermometer,
-} from 'lucide-react';
-import Link from 'next/link';
+'use client';
 
-import { homepageContent, SensorMetric } from '~/lib/site/content';
+import {
+    motion,
+    type MotionStyle,
+    type MotionValue,
+    useTransform,
+} from 'framer-motion';
+import { ArrowDown } from 'lucide-react';
+import Link from 'next/link';
+import { type CSSProperties } from 'react';
+
+import { homepageContent } from '~/lib/site/content';
 import { homeSectionHref, HomeSectionId } from '~/lib/site/homeSections';
 
-const METRIC_ICON: Readonly<Record<SensorMetric, LucideIcon>> = {
-    [SensorMetric.Humidity]: Droplet,
-    [SensorMetric.Loudness]: AudioLines,
-    [SensorMetric.Temperature]: Thermometer,
-};
+import { metricPositionAt } from './sensorProgress';
 
-export function SensorMetrics({ active }: { readonly active: number }) {
+export function SensorMetrics({
+    progress,
+}: {
+    readonly progress: MotionValue<number>;
+}) {
     const { linkLabel, metrics } = homepageContent.sensorHub;
+    const position = useTransform(progress, metricPositionAt);
     return (
-        <div className="flex flex-col gap-4 md:max-w-105 wide-stage:max-w-[min(26rem,45vw)] short-stage:gap-2 low-stage:gap-3">
-            <ul className="m-0 flex list-none flex-col p-0">
-                {metrics.map(({ label, metric, unit }, index) => {
-                    const Icon = METRIC_ICON[metric];
-                    return (
-                        <li
-                            className="sensor-metric flex items-center gap-4 border-b border-line py-2.5 md:py-[min(1rem,1.5svh)] short-stage:py-1.5 low-stage:py-1.5"
-                            data-active={index === active}
-                            key={metric}
-                        >
-                            <Icon
-                                aria-hidden
-                                className="size-5 text-camel"
-                                strokeWidth={1.4}
-                            />
-                            <span className="sensor-metric__label flex-1 type-display-label">
-                                {label}
-                            </span>
-                            <span className="font-mono text-sm text-ink-muted">
-                                {unit}
-                            </span>
-                        </li>
-                    );
-                })}
-            </ul>
+        <div className="flex flex-col gap-6 short-stage:gap-3 low-stage:gap-4">
+            <motion.ul
+                className="sensor-metrics"
+                style={{ '--metric-position': position } as MotionStyle}
+            >
+                {metrics.map(({ label, metric, unit }, index) => (
+                    <li
+                        className="sensor-metric"
+                        key={metric}
+                        style={{ '--metric-index': index } as CSSProperties}
+                    >
+                        <span className="sensor-metric__word">
+                            {label}{' '}
+                            <span className="sensor-metric__unit">{unit}</span>
+                        </span>
+                    </li>
+                ))}
+            </motion.ul>
             <Link
                 className="inline-flex w-fit items-center gap-2.5 text-base font-medium text-camel focus-camel transition-[gap] hover:gap-4"
                 href={homeSectionHref(HomeSectionId.Readings)}

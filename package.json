@@ -100,7 +100,6 @@
         "dinero.js": "^2.0.2",
         "drizzle-orm": "^0.45.4",
         "drizzle-zod": "^0.8.3",
-        "embla-carousel-auto-scroll": "8.6.0",
         "embla-carousel-react": "^8.6.0",
         "framer-motion": "^15.0.3",
         "geist": "^1.10.0",

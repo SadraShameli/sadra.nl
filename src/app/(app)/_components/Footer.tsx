@@ -2,7 +2,6 @@ import { ArrowUpRight } from 'lucide-react';
 import { cacheLife } from 'next/cache';
 import Link from 'next/link';
 
-import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { SocialIcon } from '~/components/ui/social-icon';
 import { homepageContent, siteContent, siteTools } from '~/lib/site/content';
 import {
@@ -13,10 +12,9 @@ import {
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
-import { EmphasisTitle } from './home/EmphasisTitle';
+import { ChapterHeading } from './home/chapter/ChapterHeading';
 import { Marquee } from './home/Marquee';
 import { NumberedEyebrow } from './home/NumberedEyebrow';
-import { Watch } from './home/Watch';
 
 const FINE_PRINT = [
     { href: routes.legal.privacy, label: 'Privacy' },
@@ -63,44 +61,40 @@ export default async function Footer() {
                 'relative overflow-hidden border-t border-line-faint',
             )}
         >
-            <div className="mx-auto flex max-w-site flex-wrap items-center justify-between gap-18 px-6 pt-24 pb-20 lg:pt-34 lg:pb-28">
-                <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-8">
-                    <NumberedEyebrow
-                        label={eyebrow}
-                        number={FOOTER_SECTION_NUMBER}
-                        ruleClassName="max-w-40"
-                    />
-                    <ToolSectionHeading className="type-display-closing">
-                        <EmphasisTitle heading={heading} />
-                    </ToolSectionHeading>
-                    <p className="m-0 max-w-115 type-body text-ink-muted">
-                        {body}
-                    </p>
-                    <div className="flex flex-wrap gap-3">
-                        <Link
-                            className="inline-flex h-14.5 items-center gap-3 rounded-full selected-pill px-7 text-base font-semibold focus-camel"
-                            href={routes.contact}
-                        >
-                            {contactLabel}
-                            <ArrowUpRight
-                                aria-hidden
-                                className="size-4.5"
-                                strokeWidth={1.8}
-                            />
-                        </Link>
-                        {instagram === undefined ? null : (
+            <div className="mx-auto flex max-w-site flex-col gap-10 px-6 py-24 lg:gap-14 lg:py-32">
+                <NumberedEyebrow
+                    label={eyebrow}
+                    number={FOOTER_SECTION_NUMBER}
+                    ruleClassName="max-w-40"
+                />
+                <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
+                    <ChapterHeading heading={heading} />
+                    <div className="flex max-w-115 flex-col gap-8">
+                        <p className="m-0 type-body text-ink-muted">{body}</p>
+                        <div className="flex flex-wrap gap-3">
                             <Link
-                                className="inline-flex h-14.5 items-center gap-3 rounded-full border border-line-strong px-6.5 text-base font-medium text-ink focus-camel transition-colors hover:border-line-hover hover:bg-surface-raised [&_svg]:size-4.5"
-                                href={instagram.url}
+                                className="inline-flex h-14.5 items-center gap-3 rounded-full selected-pill px-7 text-base font-semibold focus-camel"
+                                href={routes.contact}
                             >
-                                <SocialIcon platform={instagram.platform} />
-                                {directMessageLabel}
+                                {contactLabel}
+                                <ArrowUpRight
+                                    aria-hidden
+                                    className="size-4.5"
+                                    strokeWidth={1.8}
+                                />
                             </Link>
-                        )}
+                            {instagram === undefined ? null : (
+                                <Link
+                                    className="inline-flex h-14.5 items-center gap-3 rounded-full border border-line-strong px-6.5 text-base font-medium text-ink focus-camel transition-colors hover:border-line-hover hover:bg-surface-raised [&_svg]:size-4.5"
+                                    href={instagram.url}
+                                >
+                                    <SocialIcon platform={instagram.platform} />
+                                    {directMessageLabel}
+                                </Link>
+                            )}
+                        </div>
                     </div>
                 </div>
-
-                <Watch />
             </div>
 
             <div className="mx-auto max-w-site px-6">

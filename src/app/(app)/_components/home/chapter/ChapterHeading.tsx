@@ -5,7 +5,7 @@ import { type CSSProperties, Fragment, useRef } from 'react';
 import { type EmphasisHeading } from '~/lib/site/content';
 import { cn } from '~/lib/utilities';
 
-import { useReveal } from './useReveal';
+import { useTitleReveal } from './useTitleReveal';
 
 interface HeadingWord {
     readonly isEmphasis: boolean;
@@ -20,7 +20,7 @@ export function ChapterHeading({
     readonly heading: EmphasisHeading;
 }) {
     const reference = useRef<HTMLHeadingElement>(null);
-    useReveal(reference);
+    useTitleReveal(reference);
     return (
         <h2
             className={cn(

@@ -4,7 +4,7 @@ import { type RefObject, useEffect } from 'react';
 
 import { isReducedMotionPreferred } from '~/components/useIsReducedMotion';
 
-enum RevealState {
+export enum RevealState {
     Armed = 'armed',
     Playing = 'playing',
 }

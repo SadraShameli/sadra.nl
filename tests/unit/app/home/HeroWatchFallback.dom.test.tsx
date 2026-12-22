@@ -1,7 +1,8 @@
+import { motionValue } from 'framer-motion';
 import { renderToString } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Watch } from '~/app/(app)/_components/home/Watch';
+import { HeroWatchFallback } from '~/app/(app)/_components/home/hero/HeroWatchFallback';
 
 class CurrentTimeReadDuringPrerenderError extends Error {
     constructor() {
@@ -23,17 +24,18 @@ class PrerenderDate extends RealDate {
     }
 }
 
-describe('Watch', () => {
+describe('HeroWatchFallback', () => {
     afterEach(() => {
         vi.unstubAllGlobals();
     });
 
-    it('never reads the current time while prerendering, so the footer does not block static routes', () => {
+    it('never reads the current time while prerendering, so the homepage stays static', () => {
         vi.stubGlobal('Date', PrerenderDate);
 
-        const html = renderToString(<Watch />);
+        const html = renderToString(
+            <HeroWatchFallback progress={motionValue(0)} />,
+        );
 
-        expect(html).toContain('--:--:--');
         expect(html).toMatch(/NYSE (<!-- -->)?CLOSED/);
     });
 });

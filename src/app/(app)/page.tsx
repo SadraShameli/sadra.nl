@@ -84,10 +84,12 @@ export default function HomePage() {
                     tone={SectionTone.Alternate}
                 >
                     <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                        <NoiseHeading heading={recordings.heading} />
-                        <p className="m-0 max-w-100 type-body text-ink-soft lg:ml-auto">
-                            {recordings.body}
-                        </p>
+                        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+                            <NoiseHeading heading={recordings.heading} />
+                            <p className="m-0 max-w-88 type-body text-ink-soft">
+                                {recordings.body}
+                            </p>
+                        </div>
                         <DeferredRecordings
                             decorVideo={recordings.decorVideo}
                         />

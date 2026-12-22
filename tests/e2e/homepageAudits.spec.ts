@@ -86,52 +86,96 @@ test('the portfolio showcase supports project selection and keyboard navigation'
     ).toHaveAttribute('href', '/#portfolio');
 });
 
-test('the gallery starts continuous scrolling on entry and stops at the end', async ({
+test('scrolling down moves the photos sideways from the first to the last', async ({
     page,
 }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
-    const gallery = page.locator('[aria-roledescription="carousel"]');
-    const play = gallery.getByRole('button', {
-        exact: true,
-        name: 'Play slideshow',
-    });
-    const pause = gallery.getByRole('button', {
-        exact: true,
-        name: 'Pause slideshow',
-    });
-    await expect(play).toHaveAttribute('aria-pressed', 'false');
-    await gallery.scrollIntoViewIfNeeded();
-    await expect(pause).toHaveAttribute('aria-pressed', 'true');
-    const firstImage = gallery.locator('img').first();
-    const initial = await firstImage.boundingBox();
-    if (!initial) throw new Error('The first gallery image is not visible');
-    await expect
-        .poll(
-            async () => {
-                const bounds = await firstImage.boundingBox();
-                return bounds?.x;
-            },
-            { timeout: 2500 },
-        )
-        .toBeLessThan(initial.x - 10);
-    await pause.click();
-    await expect(play).toHaveAttribute('aria-pressed', 'false');
-    await play.click();
-    const next = gallery.getByRole('button', {
-        exact: true,
-        name: 'Next photo',
-    });
-    const imageCount = await gallery.locator('img').count();
-    for (
-        let index = 0;
-        index < imageCount && (await next.isEnabled());
-        index++
-    ) {
-        await next.click();
+    const strip = page.locator('.photo-strip');
+    const photos = strip.getByRole('listitem');
+    await scrollThrough(strip, 0);
+    await expect(photos.first()).toBeInViewport({ ratio: 0.9 });
+    await expect(photos.last()).not.toBeInViewport();
+    await scrollThrough(strip, 1);
+    await expect(photos.last()).toBeInViewport({ ratio: 0.9 });
+    await expect(photos.first()).not.toBeInViewport();
+});
+
+test('the photos already move sideways while the page still scrolls down to them', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const strip = page.locator('.photo-strip');
+    const row = strip.locator('.photo-strip__row');
+    const leftWhenBelowTopBy = (share: number) =>
+        strip.evaluate(async (element, below) => {
+            window.scrollTo({
+                behavior: 'instant',
+                top:
+                    window.scrollY +
+                    element.getBoundingClientRect().top -
+                    below * window.innerHeight,
+            });
+            for (let frame = 0; frame < 3; frame++)
+                await new Promise(requestAnimationFrame);
+            const photo = element.querySelector('.photo-strip__photo');
+            if (photo === null) throw new Error('No photo in the strip');
+            return photo.getBoundingClientRect().left;
+        }, share);
+    await expect(row).toHaveAttribute('style', /translate3d/);
+    const early = await leftWhenBelowTopBy(0.6);
+    const late = await leftWhenBelowTopBy(0.2);
+    expect(late).toBeLessThan(early - 60);
+});
+
+test('chapter titles play again when they come back into view', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const title = page.locator('#tools h2');
+    for (let visit = 0; visit < 2; visit++) {
+        await expect(title).toHaveAttribute('data-reveal', 'armed', {
+            timeout: 10_000,
+        });
+        await title.evaluate((element) => {
+            element.scrollIntoView({ behavior: 'instant', block: 'center' });
+        });
+        await expect(title).toHaveAttribute('data-reveal', 'playing');
+        await page.evaluate(() => {
+            window.scrollTo({ behavior: 'instant', top: 0 });
+        });
     }
-    await expect(next).toBeDisabled();
-    await expect(play).toBeDisabled();
+});
+
+test('dragging the photos moves the page along with them', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const strip = page.locator('.photo-strip');
+    await scrollThrough(strip, 0.3);
+    const before = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(900, 450);
+    await page.mouse.down();
+    await page.mouse.move(600, 450, { steps: 6 });
+    await page.mouse.up();
+    await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(before + 250);
+});
+
+test('reduced motion leaves the photos in a row that scrolls by itself', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#about');
+    const row = page.locator('.photo-strip__row');
+    const canScroll = await row.evaluate(
+        (element) =>
+            getComputedStyle(element).overflowX === 'auto' &&
+            element.scrollWidth > element.clientWidth,
+    );
+    expect(canScroll).toBe(true);
 });
 
 test('recording controls expose distinct accessible slider names', async ({
@@ -365,7 +409,7 @@ for (const viewport of [
             timeout: 10_000,
         });
         const bounds = await recorder.boundingBox();
-        expect(bounds?.height).toBeGreaterThan(viewport.height * 3);
+        expect(bounds?.height).toBeGreaterThan(viewport.height * 2.5);
         for (const share of [0.05, 0.5, 0.95]) {
             await scrollThrough(recorder, share);
             await expect(

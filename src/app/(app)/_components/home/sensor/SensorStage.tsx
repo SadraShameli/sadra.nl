@@ -1,12 +1,8 @@
 'use client';
 
-import { useMotionValueEvent } from 'framer-motion';
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useRef } from 'react';
 
-import {
-    MediaAspect,
-    MediaFrame,
-} from '~/app/(app)/_components/home/MediaFrame';
+import { MediaFrame } from '~/app/(app)/_components/home/MediaFrame';
 import {
     type StageLoader,
     StageStatus,
@@ -45,13 +41,8 @@ const loadSensor: StageLoader = async () => {
 export function SensorStage({ children }: { readonly children: ReactNode }) {
     const track = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const { exact, isStill } = useStageProgress(track, RESTING_AT);
-    const [scrolledTo, setScrolledTo] = useState(0);
-    const active = isStill ? activeMetricAt(RESTING_AT) : scrolledTo;
+    const { exact, smooth } = useStageProgress(track, RESTING_AT);
     const status = useStage(canvas, loadSensor, exact);
-    useMotionValueEvent(exact, 'change', (value) =>
-        setScrolledTo(activeMetricAt(value)),
-    );
     const { video } = homepageContent.sensorHub;
 
     return (
@@ -62,10 +53,7 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
             <div className="sticky top-0 h-svh min-h-160 overflow-clip motion-reduce:relative flat-stage:relative">
                 {status === StageStatus.Unavailable ? (
                     <div className="absolute inset-0 mx-auto flex max-w-site items-end justify-end px-6 pb-62 md:pb-72 wide-stage:items-center wide-stage:pb-0 short-stage:hidden">
-                        <MediaFrame
-                            aspect={MediaAspect.Video}
-                            className="w-4/5 md:w-1/2 wide-stage:w-[56%]"
-                        >
+                        <MediaFrame className="w-4/5 md:w-1/2 wide-stage:w-[56%]">
                             <AutoplayVideo
                                 className="size-full bg-media-black object-cover"
                                 video={video}
@@ -85,7 +73,7 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
                 />
                 <div className="relative mx-auto flex h-full max-w-site flex-col justify-between gap-10 px-6 pt-28 pb-16 md:pt-30 md:pb-24 wide-stage:justify-center wide-stage:gap-14 wide-stage:pb-14 short-stage:gap-4 short-stage:pt-24 short-stage:pb-4 low-stage:gap-4 low-stage:pt-24 low-stage:pb-5">
                     {children}
-                    <SensorMetrics active={active} />
+                    <SensorMetrics progress={smooth} />
                 </div>
             </div>
         </div>

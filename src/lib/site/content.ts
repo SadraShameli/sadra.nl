@@ -381,7 +381,7 @@ export const homepageContent: HomepageData = {
         contactLabel: 'Get in touch',
         directMessageLabel: 'Send a DM',
         eyebrow: 'After the bell',
-        heading: { before: 'Let’s', emphasis: 'talk.', stacked: true },
+        heading: { before: 'Let’s', emphasis: 'talk.' },
         madeBy: 'Designed and built by me in the Netherlands',
         marquee: ['Daytrader', 'Engineer'],
     },

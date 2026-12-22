@@ -1,7 +1,6 @@
 const NEW_YORK_TIME_ZONE = 'America/New_York';
 const SECONDS_PER_MINUTE = 60;
 const SECONDS_PER_HOUR = 3600;
-const SECONDS_PER_DAY = 86_400;
 const OPENING_BELL_SECONDS = 9 * SECONDS_PER_HOUR + 30 * SECONDS_PER_MINUTE;
 const CLOSING_BELL_SECONDS = 16 * SECONDS_PER_HOUR;
 const DEGREES_PER_HOUR_ON_DIAL = 30;
@@ -27,16 +26,6 @@ const WEEKDAY_BY_SHORT_NAME: ReadonlyMap<string, Weekday> = new Map([
     ['Tue', Weekday.Tuesday],
     ['Wed', Weekday.Wednesday],
 ]);
-
-const NEXT_WEEKDAY: Readonly<Record<Weekday, Weekday>> = {
-    [Weekday.Friday]: Weekday.Saturday,
-    [Weekday.Monday]: Weekday.Tuesday,
-    [Weekday.Saturday]: Weekday.Sunday,
-    [Weekday.Sunday]: Weekday.Monday,
-    [Weekday.Thursday]: Weekday.Friday,
-    [Weekday.Tuesday]: Weekday.Wednesday,
-    [Weekday.Wednesday]: Weekday.Thursday,
-};
 
 const NEW_YORK_PARTS = new Intl.DateTimeFormat('en-US', {
     hour: '2-digit',
@@ -110,38 +99,8 @@ export class NyseBell {
         return this.second * DEGREES_PER_MINUTE_ON_DIAL;
     }
 
-    get secondsUntilNextBell(): number {
-        if (this.isOpen) return CLOSING_BELL_SECONDS - this.secondsIntoDay;
-        if (
-            isTradingDay(this.weekday) &&
-            this.secondsIntoDay < OPENING_BELL_SECONDS
-        )
-            return OPENING_BELL_SECONDS - this.secondsIntoDay;
-        let remaining =
-            SECONDS_PER_DAY - this.secondsIntoDay + OPENING_BELL_SECONDS;
-        let day = NEXT_WEEKDAY[this.weekday];
-        while (!isTradingDay(day)) {
-            remaining += SECONDS_PER_DAY;
-            day = NEXT_WEEKDAY[day];
-        }
-        return remaining;
-    }
-
     get status(): MarketStatus {
         return this.isOpen ? MarketStatus.Open : MarketStatus.Closed;
-    }
-
-    get wallClock(): string {
-        return clockText(this.hour, this.minute, this.second);
-    }
-
-    get countdown(): string {
-        const remaining = this.secondsUntilNextBell;
-        return clockText(
-            Math.floor(remaining / SECONDS_PER_HOUR),
-            Math.floor((remaining % SECONDS_PER_HOUR) / SECONDS_PER_MINUTE),
-            remaining % SECONDS_PER_MINUTE,
-        );
     }
 }
 
@@ -150,12 +109,6 @@ export class UnreadableNewYorkTimeError extends Error {
         super(`Could not read the New York ${part} from Intl.DateTimeFormat`);
         this.name = 'UnreadableNewYorkTimeError';
     }
-}
-
-function clockText(hours: number, minutes: number, seconds: number): string {
-    return [hours, minutes, seconds]
-        .map((value) => String(value).padStart(2, '0'))
-        .join(':');
 }
 
 function isTradingDay(day: Weekday): boolean {
