@@ -9,10 +9,10 @@ import {
 } from 'three';
 
 import { circlePath, extrude } from '~/lib/site/stage/StageGeometry';
-import { metal } from '~/lib/site/stage/StageMaterials';
 
 import { block } from './Block';
 import { type SensorDisplay } from './SensorDisplay';
+import { type SensorMaterials } from './SensorMaterials';
 import { GOLD, type Silkscreen, SILKSCREEN_WHITE } from './Silkscreen';
 
 const HALF_SIZE = 0.38;
@@ -29,6 +29,7 @@ export const OLED_VIEW = { height: 0.29, width: 0.58, y: 0.065 } as const;
 export function createOledModule(
     display: SensorDisplay,
     silkscreen: Silkscreen,
+    materials: SensorMaterials,
 ): Group {
     const oled = new Group();
     const outline = new Shape();
@@ -42,7 +43,7 @@ export function createOledModule(
             outline.holes.push(circlePath(x, y, 0.036));
     const board = new Mesh(
         extrude(outline, { bevel: 0.004, depth: THICKNESS }),
-        metal('#17120e', 0.1, 0.36),
+        materials.metal('#17120e', 0.1, 0.36),
     );
     board.castShadow = true;
     board.receiveShadow = true;
@@ -61,7 +62,7 @@ export function createOledModule(
         new MeshBasicMaterial({ map: display.texture }),
     );
     screen.position.set(0, OLED_VIEW.y, TOP + GLASS.depth + 0.002);
-    const gold = metal(GOLD, 1, 0.26);
+    const gold = materials.metal(GOLD, 1, 0.26);
     const pins = PIN_NAMES.map((_, index) =>
         block(0.018, 0.018, 0.2, [pinX(index), PIN_Y, -0.075], gold),
     );
@@ -74,14 +75,14 @@ export function createOledModule(
             0.05,
             0.012,
             [0, -GLASS.height / 2 - 0.02, TOP + 0.006],
-            metal('#6b3d14', 0.2, 0.35),
+            materials.metal('#6b3d14', 0.2, 0.35),
         ),
         block(
             PIN_PITCH * PIN_NAMES.length,
             0.06,
             0.06,
             [0, PIN_Y, -TOP - 0.03],
-            metal('#09090a', 0.05, 0.5),
+            materials.metal('#09090a', 0.05, 0.5),
         ),
         ...pins,
         silkscreen.face({

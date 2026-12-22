@@ -28,6 +28,9 @@ export function usePhotoStrip(
             release(strip);
             return;
         }
+        const { bottom, top } = section.getBoundingClientRect();
+        const reach = window.innerHeight;
+        if (top > reach * 2 || bottom < -reach) return;
         const height = pinned.offsetHeight;
         const width = document.documentElement.clientWidth;
         const turn = new TurningScroll(
@@ -35,7 +38,7 @@ export function usePhotoStrip(
             width,
             height,
         );
-        const scrolled = -section.getBoundingClientRect().top;
+        const scrolled = -top;
         const slide = slideOf(strip, turn.sideways(scrolled), width);
         pinned.style.transform = `translate3d(0, ${turn.settle(scrolled).toFixed(2)}px, 0)`;
         slide();

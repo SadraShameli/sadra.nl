@@ -2,12 +2,16 @@
 
 import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 
+import { onApproach } from '~/lib/site/onApproach';
+
 export function NearViewport({
     children,
+    early,
     fallback,
     margin = 800,
 }: {
     readonly children: ReactNode;
+    readonly early?: number;
     readonly fallback: ReactNode;
     readonly margin?: number;
 }) {
@@ -20,17 +24,6 @@ export function NearViewport({
             setReady(true);
             return;
         }
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (!entry?.isIntersecting) {
-                    return;
-                }
-
-                observer.disconnect();
-                setReady(true);
-            },
-            { rootMargin: `${margin}px 0px` },
-        );
         const reveal = () => setReady(true);
         const keyboard = (event: KeyboardEvent) => {
             if (
@@ -48,18 +41,25 @@ export function NearViewport({
             )
                 reveal();
         };
-        observer.observe(element);
+        const stopWaiting = onApproach(
+            element,
+            {
+                early: `${early ?? margin}px 0px`,
+                latest: `${margin}px 0px`,
+            },
+            reveal,
+        );
         revealTarget();
         window.addEventListener('beforeprint', reveal);
         window.addEventListener('hashchange', revealTarget);
         window.addEventListener('keydown', keyboard);
         return () => {
-            observer.disconnect();
+            stopWaiting();
             window.removeEventListener('beforeprint', reveal);
             window.removeEventListener('hashchange', revealTarget);
             window.removeEventListener('keydown', keyboard);
         };
-    }, [margin, ready]);
+    }, [early, margin, ready]);
     return (
         <div className="min-w-0" ref={container}>
             {ready ? (

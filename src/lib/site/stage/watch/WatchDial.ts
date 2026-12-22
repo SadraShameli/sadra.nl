@@ -18,7 +18,11 @@ import {
 } from '~/lib/site/DecorativeSeries';
 import { MarketStatus } from '~/lib/site/NyseBell';
 import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
-import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
+import {
+    context2d,
+    squareCanvas,
+    type StageContext,
+} from '~/lib/site/stage/StageCanvas';
 import { circlePath, extrude, lathe } from '~/lib/site/stage/StageGeometry';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 
@@ -133,7 +137,7 @@ export class WatchDial {
     }
 
     private paintStatus(
-        context: CanvasRenderingContext2D,
+        context: StageContext,
         unit: number,
         ink: string,
     ): void {

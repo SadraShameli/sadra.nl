@@ -16,9 +16,13 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
-import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
+import {
+    context2d,
+    squareCanvas,
+    type StageTexture,
+} from '~/lib/site/stage/StageCanvas';
 import { circlePath, extrude } from '~/lib/site/stage/StageGeometry';
-import { metal } from '~/lib/site/stage/StageMaterials';
 
 import { block } from './Block';
 import { createDevBoard } from './DevBoard';
@@ -29,6 +33,7 @@ import {
     panelNutGeometry,
 } from './PanelButton';
 import { type SensorDisplay } from './SensorDisplay';
+import { SensorMaterials } from './SensorMaterials';
 import { createClimateSensor, createMicrophone } from './SensorModules';
 import { Silkscreen } from './Silkscreen';
 
@@ -66,16 +71,22 @@ const MICROPHONE_PLACE = [-0.28, -0.42, 0] as const;
 const LEAD_GAP = 0.022;
 const LEAD_LENGTHS = [0.27, 0.2] as const;
 
+export enum SensorUnitBuild {
+    Openable = 'openable',
+    Sealed = 'sealed',
+}
+
 export class SensorUnit {
-    private readonly body = metal('#0b0a09', 0.1, 0.55);
+    private readonly boards: ExplodedLayer | null;
+    private readonly materials = new SensorMaterials();
+    private readonly body = this.materials.metal('#0b0a09', 0.1, 0.55);
     private readonly layers: readonly ExplodedLayer[];
     private readonly lights: readonly MeshPhysicalMaterial[];
     private readonly silkscreen: Silkscreen;
-    private readonly steel = metal('#cfc6b6', 1, 0.24);
     private readonly weave = createCarbonWeave();
-    readonly group = new Group();
+    readonly group = new MovingPart();
 
-    constructor(display: SensorDisplay, font: string) {
+    constructor(display: SensorDisplay, font: string, build: SensorUnitBuild) {
         this.silkscreen = new Silkscreen(font);
         this.lights = LIGHTS.map(
             (color) =>
@@ -90,8 +101,12 @@ export class SensorUnit {
                 }),
         );
         this.group.add(this.createEnclosure());
+        this.boards =
+            build === SensorUnitBuild.Openable
+                ? this.layer(this.createBoard(), 0.08, 0.72)
+                : null;
         this.layers = [
-            this.layer(this.createBoard(), 0.08, 0.72),
+            ...(this.boards === null ? [] : [this.boards]),
             this.layer(this.createControls(display), 0.51, 1.56),
             this.layer(this.createLid(), BODY_HEIGHT / 2 + 0.03, 2.24),
             this.layer(this.createScrews(), BODY_HEIGHT / 2 + 0.06, 2.85),
@@ -100,12 +115,12 @@ export class SensorUnit {
 
     private createBoard(): Group {
         const boards = new Group();
-        const devBoard = createDevBoard(this.silkscreen, this.steel);
+        const devBoard = createDevBoard(this.silkscreen, this.materials);
         devBoard.position.set(...DEV_BOARD_PLACE);
         devBoard.scale.setScalar(DEV_BOARD_SCALE);
-        const climate = createClimateSensor(this.silkscreen, this.steel);
+        const climate = createClimateSensor(this.silkscreen, this.materials);
         climate.position.set(...CLIMATE_PLACE);
-        const microphone = createMicrophone(this.silkscreen, this.steel);
+        const microphone = createMicrophone(this.silkscreen, this.materials);
         microphone.position.set(...MICROPHONE_PLACE);
         boards.add(devBoard, climate, microphone);
         return boards;
@@ -113,11 +128,11 @@ export class SensorUnit {
 
     private createControls(display: SensorDisplay): Group {
         const controls = new Group();
-        const oled = createOledModule(display, this.silkscreen);
+        const oled = createOledModule(display, this.silkscreen, this.materials);
         oled.position.set(...SCREEN_CENTER, 0);
         controls.add(oled);
         for (const { color, y: buttonY } of BUTTONS) {
-            const button = createPanelButton(color, this.steel);
+            const button = createPanelButton(color, this.materials);
             button.position.set(BUTTON_X, buttonY, 0);
             controls.add(button);
         }
@@ -220,14 +235,14 @@ export class SensorUnit {
                     0.013,
                     length,
                     [x, 0, LENS_BASE - length / 2],
-                    this.steel,
+                    this.materials.steel,
                 ),
                 block(
                     index === 0 ? 0.018 : 0.034,
                     0.02,
                     post,
                     [x * 0.75, 0, LENS_BASE + post / 2],
-                    this.steel,
+                    this.materials.steel,
                 ),
             ];
         });
@@ -244,7 +259,10 @@ export class SensorUnit {
         ];
         const nuts = BUTTONS.map(({ y }) => panelNutGeometry(BUTTON_X, y));
         for (const geometry of [heads, nuts]) {
-            const mesh = new Mesh(mergeGeometries(geometry), this.steel);
+            const mesh = new Mesh(
+                mergeGeometries(geometry),
+                this.materials.steel,
+            );
             mesh.castShadow = true;
             screws.add(mesh);
         }
@@ -273,10 +291,11 @@ export class SensorUnit {
 
     open(share: number): void {
         for (const layer of this.layers) layer.spread(share);
+        if (this.boards !== null) this.boards.group.visible = share > 0;
     }
 }
 
-function createCarbonWeave(): CanvasTexture {
+function createCarbonWeave(): StageTexture {
     const size = 128;
     const canvas = squareCanvas(size);
     const context = context2d(canvas);

@@ -12,7 +12,12 @@ import {
 
 import { SeededRandom } from '~/lib/site/DecorativeSeries';
 import { mix } from '~/lib/site/stage/MotionTrack';
-import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
+import {
+    context2d,
+    squareCanvas,
+    type StageCanvas,
+    type StageTexture,
+} from '~/lib/site/stage/StageCanvas';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 import { ColorMode } from '~/lib/theme';
 
@@ -123,7 +128,7 @@ export class WatchMaterials {
     }
 }
 
-function createPerlage(): CanvasTexture {
+function createPerlage(): StageTexture {
     const canvas = squareCanvas(TEXTURE_SIZE);
     const context = context2d(canvas);
     const random = new SeededRandom(23);
@@ -153,7 +158,7 @@ function createPerlage(): CanvasTexture {
     return repeating(canvas, 2.4);
 }
 
-function createStripes(): CanvasTexture {
+function createStripes(): StageTexture {
     const canvas = squareCanvas(TEXTURE_SIZE);
     const context = context2d(canvas);
     const random = new SeededRandom(5);
@@ -172,7 +177,7 @@ function metal(roughness: number, anisotropy = 0): MeshPhysicalMaterial {
     return new MeshPhysicalMaterial({ anisotropy, metalness: 1, roughness });
 }
 
-function repeating(canvas: HTMLCanvasElement, repeat: number): CanvasTexture {
+function repeating(canvas: StageCanvas, repeat: number): StageTexture {
     const texture = new CanvasTexture(canvas);
     texture.wrapS = RepeatWrapping;
     texture.wrapT = RepeatWrapping;

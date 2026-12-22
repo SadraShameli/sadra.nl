@@ -1,4 +1,4 @@
-import { DirectionalLight, Group, MathUtils, PointLight } from 'three';
+import { DirectionalLight, MathUtils, PointLight } from 'three';
 
 import { type RecordDeck } from '~/lib/site/record/RecordDeck';
 import {
@@ -10,15 +10,11 @@ import {
 import { ColorMode } from '~/lib/theme';
 
 import { damp, mix, MotionTrack } from './MotionTrack';
+import { MovingPart } from './MovingPart';
 import { StageFloor } from './StageFloor';
+import { StageMotion, type StageOptions } from './StageOptions';
 import { type StagePalette } from './StagePalette';
-import {
-    isTallStage,
-    type StageFrame,
-    StageMotion,
-    type StageOptions,
-    StageScene,
-} from './StageScene';
+import { isTallStage, type StageFrame, StageScene } from './StageScene';
 import { DeckPointer } from './turntable/DeckPointer';
 import { Turntable, TURNTABLE_DROP } from './turntable/Turntable';
 
@@ -67,10 +63,10 @@ export class TurntableScene extends StageScene {
     private spinSpeed = 0;
     private readonly turntable: Turntable;
     private unitScale = 1;
-    private readonly world = new Group();
+    private readonly world = new MovingPart();
 
     constructor(
-        options: StageOptions,
+        options: StageOptions<HTMLCanvasElement>,
         private readonly deck: RecordDeck,
     ) {
         super(options, FIELD_OF_VIEW);

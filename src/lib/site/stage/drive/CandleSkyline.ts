@@ -2,7 +2,7 @@ import {
     AdditiveBlending,
     CanvasTexture,
     CylinderGeometry,
-    Group,
+    type Group,
     type InstancedMesh,
     MeshBasicMaterial,
     MeshPhysicalMaterial,
@@ -11,6 +11,7 @@ import {
 } from 'three';
 
 import { clampUnit, easeOutExpo } from '~/lib/site/stage/MotionTrack';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
 import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 import { ColorMode } from '~/lib/theme';
@@ -63,11 +64,11 @@ const FALLING_GLOW: readonly GradientStop[] = [
 export class CandleSkyline {
     private readonly candles: readonly Group[];
     private readonly falling = lacquer('#1a1411', 0.35, FALLING_GLOW);
-    private readonly live = new Group();
+    private readonly live = new MovingPart();
     private readonly pools: InstancedMesh;
     private readonly poolLight = createPoolMaterial();
     private readonly rising = lacquer('#d3ab72', 1, RISING_GLOW);
-    readonly group = new Group();
+    readonly group = new MovingPart();
 
     constructor() {
         this.candles = BARS.map((bar, index) => this.createCandle(bar, index));
@@ -98,7 +99,7 @@ export class CandleSkyline {
             material,
         );
         wick.position.y = (high + low) / 2 - open;
-        const candle = new Group();
+        const candle = new MovingPart();
         const across = (index / last) * 2 - 1;
         candle.position.set(
             (across * last * PITCH) / 2,

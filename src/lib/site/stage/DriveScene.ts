@@ -10,10 +10,7 @@ import {
     Vector3,
 } from 'three';
 
-import {
-    type DriveTimeline,
-    TitlePresence,
-} from '~/lib/site/drive/driveTimeline';
+import { DriveTimeline, TitlePresence } from '~/lib/site/drive/driveTimeline';
 import { ColorMode } from '~/lib/theme';
 
 import { CandleSkyline } from './drive/CandleSkyline';
@@ -21,21 +18,16 @@ import { ConeCourse, type GroundSpot } from './drive/ConeCourse';
 import { DriveMaterials } from './drive/DriveMaterials';
 import { GroundLights } from './drive/GroundLights';
 import { MarketShop } from './drive/MarketShop';
-import { PaintedTitle, type TitleText } from './drive/PaintedTitle';
+import { PaintedTitle } from './drive/PaintedTitle';
 import { Road } from './drive/Road';
 import { Robot } from './drive/Robot';
 import { clampUnit, mix } from './MotionTrack';
-import { SensorDisplay, type SensorDisplayLine } from './sensor/SensorDisplay';
-import { SensorUnit } from './sensor/SensorUnit';
+import { SensorDisplay } from './sensor/SensorDisplay';
+import { SensorUnit, SensorUnitBuild } from './sensor/SensorUnit';
+import { StageMotion, type StageOptions, StageQuality } from './StageOptions';
 import { type StagePalette } from './StagePalette';
-import {
-    isTallStage,
-    type StageFrame,
-    StageMotion,
-    type StageOptions,
-    StageQuality,
-    StageScene,
-} from './StageScene';
+import { type DriveContent } from './StageRecipe';
+import { isTallStage, type StageFrame, StageScene } from './StageScene';
 
 const FIELD_OF_VIEW = 26;
 const NEAR = 3;
@@ -138,15 +130,6 @@ const VIEWS: readonly View[] = [
     },
 ];
 
-export interface DriveSceneContent {
-    readonly font: string;
-    readonly monoFont: string;
-    readonly reading: SensorDisplayLine;
-    readonly shopName: string;
-    readonly timeline: DriveTimeline;
-    readonly title: TitleText;
-}
-
 export class DriveScene extends StageScene {
     private readonly course: ConeCourse;
     private readonly display: SensorDisplay;
@@ -166,14 +149,16 @@ export class DriveScene extends StageScene {
     private readonly shade = new ShadowMaterial();
     private readonly shop: MarketShop;
     private readonly skyline: CandleSkyline;
+    private readonly timeline: DriveTimeline;
     private readonly title: PaintedTitle;
     private readonly unit: SensorUnit;
 
     constructor(
         options: StageOptions,
-        private readonly content: DriveSceneContent,
+        private readonly content: DriveContent,
     ) {
         super(options, FIELD_OF_VIEW);
+        this.timeline = new DriveTimeline(content.stops);
         this.camera.near = NEAR;
         this.camera.far = FAR;
         this.parking = PARKING.map((x) => this.road.distanceAt(x));
@@ -187,7 +172,11 @@ export class DriveScene extends StageScene {
             content.font,
         );
         this.display = new SensorDisplay();
-        this.unit = new SensorUnit(this.display, content.monoFont);
+        this.unit = new SensorUnit(
+            this.display,
+            content.monoFont,
+            SensorUnitBuild.Sealed,
+        );
         this.lights = new GroundLights([SKYLINE, SENSOR, [35.6, 0], SHOP]);
         this.title = new PaintedTitle(content.title, content.font, 9.6);
         this.ground = new Mesh(new PlaneGeometry(60, 40), this.shade);
@@ -329,7 +318,7 @@ export class DriveScene extends StageScene {
     }
 
     protected update(frame: StageFrame): void {
-        const { from, travel, view } = this.content.timeline.at(frame.progress);
+        const { from, travel, view } = this.timeline.at(frame.progress);
         const start =
             from === 0 && this.isTall
                 ? this.tallStart
@@ -355,12 +344,12 @@ export class DriveScene extends StageScene {
                 : clampUnit(from - 1 + view * 1.25),
             frame.elapsedSeconds,
         );
-        const presence = this.content.timeline.titleAt(frame.progress);
+        const presence = this.timeline.titleAt(frame.progress);
         if (presence === TitlePresence.Readable) this.title.play();
         if (presence === TitlePresence.Away) this.title.arm();
         this.title.advance(frame.deltaSeconds);
         this.title.fade(
-            this.isBare ? 0 : 1 - this.content.timeline.scrim(frame.progress),
+            this.isBare ? 0 : 1 - this.timeline.scrim(frame.progress),
         );
         this.unit.light(1, frame.elapsedSeconds);
         this.display.draw(this.content.reading, frame.elapsedSeconds);

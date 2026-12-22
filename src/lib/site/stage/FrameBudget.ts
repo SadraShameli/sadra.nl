@@ -1,7 +1,7 @@
 const SAMPLE_FRAMES = 40;
-const SLOW_FRAME_SECONDS = 1 / 45;
+const SLOW_FRAME_SECONDS = 1 / 50;
 const RESOLUTION_STEP = 0.8;
-const PAUSE_SECONDS = 0.25;
+const PAUSE_SECONDS = 0.1;
 const WORTHWHILE_SHARE = 0.9;
 
 export class FrameBudget {

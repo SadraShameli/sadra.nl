@@ -18,9 +18,13 @@ export function ReadingBodySkeleton() {
                     </div>
                 ))}
             </div>
-            <Skeleton className="m-6 h-64 rounded-md lg:h-80" />
+            <ReadingChartSkeleton />
         </div>
     );
+}
+
+export function ReadingChartSkeleton() {
+    return <Skeleton className="m-6 h-64 rounded-md lg:h-80" />;
 }
 
 export default function ReadingSkeleton() {

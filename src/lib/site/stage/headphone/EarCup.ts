@@ -13,7 +13,8 @@ import {
 
 import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
 import { type OutlinePoint } from '~/lib/site/stage/GearTrain';
-import { circlePath, extrude, lathe } from '~/lib/site/stage/StageGeometry';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
+import { extrude, lathe, polygonHole } from '~/lib/site/stage/StageGeometry';
 
 import { type HeadphoneMaterials } from './HeadphoneMaterials';
 
@@ -24,6 +25,7 @@ const GRILLE_RINGS = [
     { count: 12, radius: 0.17 },
     { count: 18, radius: 0.255 },
 ] as const;
+const HOLE_CORNERS = 14;
 const BOLT_COUNT = 6;
 
 const PAD_PROFILE: readonly OutlinePoint[] = [
@@ -86,7 +88,7 @@ const BASKET_PROFILE: readonly OutlinePoint[] = [
 
 export class EarCup {
     private readonly layers: readonly ExplodedLayer[];
-    readonly group = new Group();
+    readonly group = new MovingPart();
 
     constructor(materials: HeadphoneMaterials) {
         this.layers = [
@@ -144,10 +146,11 @@ function createGrille(materials: HeadphoneMaterials): Mesh {
         for (let index = 0; index < count; index++) {
             const angle = (index / count) * Math.PI * 2;
             plate.holes.push(
-                circlePath(
+                polygonHole(
                     Math.cos(angle) * radius,
                     Math.sin(angle) * radius,
                     0.027,
+                    HOLE_CORNERS,
                 ),
             );
         }

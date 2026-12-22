@@ -1,7 +1,6 @@
 import {
     AdditiveBlending,
     CanvasTexture,
-    Group,
     Mesh,
     MeshBasicMaterial,
     NormalBlending,
@@ -9,7 +8,13 @@ import {
     SRGBColorSpace,
 } from 'three';
 
-import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
+import {
+    context2d,
+    squareCanvas,
+    type StageCanvas,
+    type StageContext,
+} from '~/lib/site/stage/StageCanvas';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 import { ColorMode } from '~/lib/theme';
 
@@ -28,8 +33,8 @@ export class GroundLights {
     private readonly pool = decal(drawPool);
     private readonly scan = decal(drawScan);
     private readonly scanner: Mesh;
-    readonly pools = new Group();
-    readonly robot = new Group();
+    readonly pools = new MovingPart();
+    readonly robot = new MovingPart();
 
     constructor(spots: readonly GroundSpot[]) {
         for (const [x, z] of spots) {
@@ -62,7 +67,7 @@ export class GroundLights {
     }
 }
 
-function createLamp(y: number): HTMLCanvasElement {
+function createLamp(y: number): StageCanvas {
     const canvas = squareCanvas(SIZE);
     const context = context2d(canvas);
     const width = BEAM_SPREAD / Math.PI;
@@ -83,9 +88,7 @@ function createLamp(y: number): HTMLCanvasElement {
     return canvas;
 }
 
-function decal(
-    draw: (context: CanvasRenderingContext2D) => void,
-): MeshBasicMaterial {
+function decal(draw: (context: StageContext) => void): MeshBasicMaterial {
     const canvas = squareCanvas(SIZE);
     draw(context2d(canvas));
     const map = new CanvasTexture(canvas);
@@ -99,12 +102,12 @@ function decal(
     });
 }
 
-function drawBeam(context: CanvasRenderingContext2D): void {
+function drawBeam(context: StageContext): void {
     for (const lamp of [0.42, 0.58])
         context.drawImage(createLamp(SIZE * lamp), 0, 0);
 }
 
-function drawPool(context: CanvasRenderingContext2D): void {
+function drawPool(context: StageContext): void {
     const glow = context.createRadialGradient(HALF, HALF, 0, HALF, HALF, HALF);
     glow.addColorStop(0, 'rgb(255 206 150 / 1)');
     glow.addColorStop(0.4, 'rgb(255 196 138 / 0.42)');
@@ -113,7 +116,7 @@ function drawPool(context: CanvasRenderingContext2D): void {
     context.fillRect(0, 0, SIZE, SIZE);
 }
 
-function drawScan(context: CanvasRenderingContext2D): void {
+function drawScan(context: StageContext): void {
     const sweep = context.createConicGradient(0, HALF, HALF);
     sweep.addColorStop(0, `rgb(${SCAN_COLOR} / 0.5)`);
     sweep.addColorStop(0.22, `rgb(${SCAN_COLOR} / 0)`);

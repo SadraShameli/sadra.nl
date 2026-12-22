@@ -9,6 +9,7 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
+import { MovingPart } from '~/lib/site/stage/MovingPart';
 import { extrude, lathe } from '~/lib/site/stage/StageGeometry';
 
 import { type DriveMaterials } from './DriveMaterials';
@@ -23,6 +24,7 @@ const AXLES = [
     { isFront: true, x: 0.72 },
 ] as const;
 const TRACK_HALF = 0.62;
+const WHEEL_SEGMENTS = 80;
 
 export const WHEEL_RADIUS = 0.37;
 
@@ -35,11 +37,11 @@ export interface RobotPose {
 }
 
 export class Robot {
-    private readonly body = new Group();
-    private readonly head = new Group();
+    private readonly body = new MovingPart();
+    private readonly head = new MovingPart();
     private readonly steering: readonly Group[];
     private readonly wheels: readonly Group[];
-    readonly group = new Group();
+    readonly group = new MovingPart();
 
     constructor(private readonly materials: DriveMaterials) {
         this.addChassis();
@@ -53,8 +55,8 @@ export class Robot {
         const rim = createRim();
         for (const { isFront, x } of AXLES)
             for (const side of [-1, 1]) {
-                const pivot = new Group();
-                const wheel = new Group();
+                const pivot = new MovingPart();
+                const wheel = new MovingPart();
                 const face = this.createWheel(tyre, rim);
                 if (side < 0) face.rotation.y = Math.PI;
                 wheel.add(face);
@@ -260,31 +262,42 @@ export class Robot {
 }
 
 function createRim(): BufferGeometry {
-    const ring = lathe([
-        [0.245, -0.12],
-        [0.27, -0.12],
-        [0.285, 0.115],
-        [0.272, 0.13],
-        [0.255, 0.115],
-        [0.245, 0.06],
-    ]);
+    const ring = lathe(
+        [
+            [0.245, -0.12],
+            [0.27, -0.12],
+            [0.285, 0.115],
+            [0.272, 0.13],
+            [0.255, 0.115],
+            [0.245, 0.06],
+        ],
+        WHEEL_SEGMENTS,
+    );
     const spoke = new Shape();
     spoke.moveTo(0.05, -0.022);
     spoke.quadraticCurveTo(0.15, -0.012, 0.26, -0.052);
     spoke.lineTo(0.26, -0.012);
     spoke.quadraticCurveTo(0.15, 0.022, 0.05, 0.012);
     spoke.closePath();
-    const blade = extrude(spoke, { bevel: 0.005, depth: 0.045 });
+    const blade = extrude(spoke, {
+        bevel: 0.005,
+        bevelSegments: 1,
+        curveSegments: 6,
+        depth: 0.045,
+    });
     blade.translate(0, 0, 0.085);
     const spokes = Array.from({ length: SPOKES }, (_, index) =>
         blade.clone().rotateZ((index / SPOKES) * FULL_TURN),
     );
-    const cap = lathe([
-        [0.075, 0.04],
-        [0.075, 0.11],
-        [0.055, 0.125],
-        [0, 0.125],
-    ]);
+    const cap = lathe(
+        [
+            [0.075, 0.04],
+            [0.075, 0.11],
+            [0.055, 0.125],
+            [0, 0.125],
+        ],
+        WHEEL_SEGMENTS,
+    );
     return mergeGeometries(
         [ring, cap, ...spokes].map((part) =>
             part.index === null ? part : part.toNonIndexed(),
@@ -302,15 +315,18 @@ function createTyre(): BufferGeometry {
                 [WHEEL_RADIUS, z + 0.012],
             ] as const,
     );
-    return lathe([
-        [0.27, -0.13],
-        [0.31, -0.155],
-        [0.35, -0.145],
-        [WHEEL_RADIUS - 0.004, -0.12],
-        ...grooves,
-        [WHEEL_RADIUS - 0.004, 0.12],
-        [0.35, 0.145],
-        [0.31, 0.155],
-        [0.28, 0.13],
-    ]);
+    return lathe(
+        [
+            [0.27, -0.13],
+            [0.31, -0.155],
+            [0.35, -0.145],
+            [WHEEL_RADIUS - 0.004, -0.12],
+            ...grooves,
+            [WHEEL_RADIUS - 0.004, 0.12],
+            [0.35, 0.145],
+            [0.31, 0.155],
+            [0.28, 0.13],
+        ],
+        WHEEL_SEGMENTS,
+    );
 }

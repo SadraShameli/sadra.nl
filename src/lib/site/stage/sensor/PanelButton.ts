@@ -8,9 +8,9 @@ import {
 
 import { type OutlinePoint } from '~/lib/site/stage/GearTrain';
 import { circlePath, extrude, lathe } from '~/lib/site/stage/StageGeometry';
-import { metal } from '~/lib/site/stage/StageMaterials';
 
 import { block } from './Block';
+import { type SensorMaterials } from './SensorMaterials';
 
 const THREAD_RADIUS = 0.088;
 const THREAD_BASE = 0.045;
@@ -26,10 +26,10 @@ export const PANEL_HOLE_RADIUS = THREAD_RADIUS + 0.006;
 
 export function createPanelButton(
     color: string,
-    steel: MeshPhysicalMaterial,
+    materials: SensorMaterials,
 ): Group {
     const button = new Group();
-    const housing = metal('#0d0c0b', 0.1, 0.4);
+    const housing = materials.metal('#0d0c0b', 0.1, 0.4);
     const cap = new MeshPhysicalMaterial({
         clearcoat: 1,
         clearcoatRoughness: 0.04,
@@ -39,10 +39,10 @@ export function createPanelButton(
     });
     const parts = [
         new Mesh(lathe(housingProfile(), SEGMENTS), housing),
-        new Mesh(lathe(threadProfile(), SEGMENTS), steel),
+        new Mesh(lathe(threadProfile(), SEGMENTS), materials.steel),
         new Mesh(lathe(capProfile(), SEGMENTS), cap),
         ...[-0.04, 0.04].map((x) =>
-            block(0.012, 0.035, 0.09, [x, 0, -0.175], steel),
+            block(0.012, 0.035, 0.09, [x, 0, -0.175], materials.steel),
         ),
     ];
     for (const part of parts) part.castShadow = true;

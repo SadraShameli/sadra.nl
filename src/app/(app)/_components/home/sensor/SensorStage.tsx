@@ -4,44 +4,34 @@ import { type ReactNode, useRef } from 'react';
 
 import { MediaFrame } from '~/app/(app)/_components/home/MediaFrame';
 import {
-    type StageLoader,
+    drawnInBackground,
     StageStatus,
     useStage,
 } from '~/app/(app)/_components/home/stage/useStage';
 import { useStageProgress } from '~/app/(app)/_components/home/stage/useStageProgress';
 import { AutoplayVideo } from '~/components/AutoplayVideo';
 import { homepageContent } from '~/lib/site/content';
+import { StageKind } from '~/lib/site/stage/StageRecipe';
 import { cn } from '~/lib/utilities';
-
-import { activeMetricAt } from './sensorProgress';
 
 const RESTING_AT = 0.86;
 
-const loadSensor: StageLoader = async () => {
-    const { SensorScene } = await import('~/lib/site/stage/SensorScene');
+const loadSensor = drawnInBackground(() => {
     const font = getComputedStyle(document.documentElement)
         .getPropertyValue('--font-jetbrains-mono')
         .trim();
-    await document.fonts.load(`500 44px ${font}`);
-    return async (options) => {
-        const scene = new SensorScene(
-            options,
-            {
-                activeAt: activeMetricAt,
-                lines: homepageContent.sensorHub.metrics,
-            },
-            font,
-        );
-        await scene.prepare();
-        return scene;
+    return {
+        content: { font, lines: homepageContent.sensorHub.metrics },
+        fonts: [`500 44px ${font}`, `600 44px ${font}`],
+        kind: StageKind.Sensor,
     };
-};
+});
 
 export function SensorStage({ children }: { readonly children: ReactNode }) {
     const track = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
     const { exact } = useStageProgress(track, RESTING_AT);
-    const status = useStage(canvas, loadSensor, exact);
+    const { canvasKey, status } = useStage(canvas, loadSensor, exact);
     const { video } = homepageContent.sensorHub;
 
     return (
@@ -68,6 +58,7 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
                             ? 'opacity-100'
                             : 'opacity-0',
                     )}
+                    key={canvasKey}
                     ref={canvas}
                 />
                 <div className="relative mx-auto flex h-full max-w-site flex-col px-6 pt-28 wide-stage:justify-center wide-stage:pt-header">

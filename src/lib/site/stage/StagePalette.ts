@@ -1,6 +1,8 @@
 import { Color } from 'three';
 
-import { ColorMode } from '~/lib/theme';
+import { type ColorMode } from '~/lib/theme';
+
+import { type StageTokens } from './stageTokens';
 
 export interface StagePalette {
     readonly camel: Color;
@@ -13,20 +15,15 @@ export interface StagePalette {
     readonly mode: ColorMode;
 }
 
-export function readStagePalette(root: HTMLElement): StagePalette {
-    const styles = getComputedStyle(root);
-    const token = (name: string) =>
-        new Color(styles.getPropertyValue(name).trim());
+export function createStagePalette(tokens: StageTokens): StagePalette {
     return {
-        camel: token('--camel'),
-        ground: token('--ground'),
-        groundAlternate: token('--ground-alt'),
-        ink: token('--ink'),
-        inkMuted: token('--ink-muted'),
-        metalEdge: token('--metal-edge'),
-        metalHigh: token('--metal-hi'),
-        mode: root.classList.contains(ColorMode.Dark)
-            ? ColorMode.Dark
-            : ColorMode.Light,
+        camel: new Color(tokens.camel),
+        ground: new Color(tokens.ground),
+        groundAlternate: new Color(tokens.groundAlternate),
+        ink: new Color(tokens.ink),
+        inkMuted: new Color(tokens.inkMuted),
+        metalEdge: new Color(tokens.metalEdge),
+        metalHigh: new Color(tokens.metalHigh),
+        mode: tokens.mode,
     };
 }

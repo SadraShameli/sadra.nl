@@ -2,7 +2,6 @@ import {
     BufferGeometry,
     CylinderGeometry,
     Float32BufferAttribute,
-    Group,
     type Material,
     MathUtils,
     Mesh,
@@ -12,6 +11,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { type NyseBell } from '~/lib/site/NyseBell';
 import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
 import { mix } from '~/lib/site/stage/MotionTrack';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
 import { lathe } from '~/lib/site/stage/StageGeometry';
 
 import { type WatchMaterials } from './WatchMaterials';
@@ -29,9 +29,9 @@ interface HandSize {
 }
 
 export class WatchHands {
-    private readonly hour = new Group();
-    private readonly minute = new Group();
-    private readonly second = new Group();
+    private readonly hour = new MovingPart();
+    private readonly minute = new MovingPart();
+    private readonly second = new MovingPart();
     readonly hourLayer = new ExplodedLayer(0.105, 1.5);
     readonly minuteLayer = new ExplodedLayer(0.135, 1.75);
     readonly secondLayer = new ExplodedLayer(0.16, 2);

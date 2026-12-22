@@ -14,6 +14,7 @@ const CURVE_SEGMENTS = 24;
 export interface ExtrudeOptions {
     readonly bevel: number;
     readonly bevelSegments?: number;
+    readonly curveSegments?: number;
     readonly depth: number;
 }
 
@@ -25,7 +26,12 @@ export function circlePath(x: number, y: number, radius: number): Path {
 
 export function extrude(
     shape: Shape,
-    { bevel, bevelSegments = 2, depth }: ExtrudeOptions,
+    {
+        bevel,
+        bevelSegments = 2,
+        curveSegments = CURVE_SEGMENTS,
+        depth,
+    }: ExtrudeOptions,
 ): BufferGeometry {
     const geometry = new ExtrudeGeometry(shape, {
         bevelEnabled: bevel > 0,
@@ -33,7 +39,7 @@ export function extrude(
         bevelSegments,
         bevelSize: bevel,
         bevelThickness: bevel,
-        curveSegments: CURVE_SEGMENTS,
+        curveSegments,
         depth: Math.max(0.0001, depth - bevel * 2),
     });
     geometry.translate(0, 0, bevel - depth / 2);
@@ -50,6 +56,23 @@ export function lathe(
     );
     geometry.rotateX(Math.PI / 2);
     return geometry;
+}
+
+export function polygonHole(
+    x: number,
+    y: number,
+    radius: number,
+    corners: number,
+): Path {
+    return new Path(
+        Array.from({ length: corners }, (_, corner) => {
+            const angle = -(corner / corners) * Math.PI * 2;
+            return new Vector2(
+                x + Math.cos(angle) * radius,
+                y + Math.sin(angle) * radius,
+            );
+        }),
+    ).closePath();
 }
 
 export function polygonShape(points: readonly OutlinePoint[]): Shape {

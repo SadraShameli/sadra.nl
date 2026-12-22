@@ -4,12 +4,16 @@ import { type MotionValue } from 'framer-motion';
 import { type RefObject, useEffect, useState } from 'react';
 
 import { useIsReducedMotion } from '~/components/useIsReducedMotion';
-import {
-    type StageOptions,
-    type StagePalette,
-    type StageScene,
-} from '~/lib/site/stage';
+import { openStage } from '~/lib/site/stage/openStage';
 import { PreparationLine } from '~/lib/site/stage/PreparationLine';
+import {
+    type Stage,
+    StageMotion,
+    type StageOptions,
+    StageQuality,
+} from '~/lib/site/stage/StageOptions';
+import { type StageRecipe } from '~/lib/site/stage/StageRecipe';
+import { readStageTokens } from '~/lib/site/stage/stageTokens';
 
 const COMPACT_VIEWPORT_QUERY = '(max-width: 767px)';
 const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
@@ -27,17 +31,29 @@ export enum StageStatus {
     Unavailable = 'unavailable',
 }
 
-export type StageLoader = () => Promise<
-    (options: StageOptions) => Promise<StageScene>
->;
+export type StageLoader = (
+    options: StageOptions<HTMLCanvasElement>,
+) => Promise<Stage>;
+
+export interface StageView {
+    readonly canvasKey: number;
+    readonly status: StageStatus;
+}
+
+export function drawnInBackground(
+    createRecipe: () => StageRecipe,
+): StageLoader {
+    return (options) => openStage(createRecipe(), options);
+}
 
 export function useStage(
     canvasReference: RefObject<HTMLCanvasElement | null>,
     load: StageLoader,
     progress: MotionValue<number>,
-): StageStatus {
+): StageView {
     const isReducedMotion = useIsReducedMotion();
     const [status, setStatus] = useState(StageStatus.Loading);
+    const [canvasKey, setCanvasKey] = useState(0);
 
     useEffect(() => {
         const canvas = canvasReference.current;
@@ -45,46 +61,31 @@ export function useStage(
         const cleanups: (() => void)[] = [];
         const lifetime = new AbortController();
         const { signal } = lifetime;
+        let isSpent = false;
+
+        const lose = () => {
+            if (!signal.aborted) setStatus(StageStatus.Unavailable);
+        };
 
         const open = async () => {
-            const [stage, createScene] = await Promise.all([
-                import('~/lib/site/stage'),
-                load(),
-            ]);
-            signal.throwIfAborted();
-            const root = document.documentElement;
-            const readPalette = () => stage.readStagePalette(root);
             const isCompact =
                 window.matchMedia(COMPACT_VIEWPORT_QUERY).matches ||
                 navigator.hardwareConcurrency <= FEW_CORES;
-            const scene = await createScene({
+            isSpent = true;
+            const stage = await load({
                 canvas,
-                motion: isReducedMotion
-                    ? stage.StageMotion.Still
-                    : stage.StageMotion.Full,
-                palette: readPalette(),
-                quality: isCompact
-                    ? stage.StageQuality.Compact
-                    : stage.StageQuality.Full,
+                motion: isReducedMotion ? StageMotion.Still : StageMotion.Full,
+                onLost: lose,
+                quality: isCompact ? StageQuality.Compact : StageQuality.Full,
+                tokens: readStageTokens(document.documentElement),
             });
             if (signal.aborted) {
-                scene.dispose();
+                stage.dispose();
                 return;
             }
-            const onContextLost = (event: Event) => {
-                event.preventDefault();
-                scene.stop();
-                setStatus(StageStatus.Unavailable);
-            };
-            canvas.addEventListener('webglcontextlost', onContextLost);
             cleanups.push(
-                () => scene.dispose(),
-                ...connect(canvas, scene, progress, readPalette),
-                () =>
-                    canvas.removeEventListener(
-                        'webglcontextlost',
-                        onContextLost,
-                    ),
+                () => stage.dispose(),
+                ...connect(canvas, stage, progress),
             );
             setStatus(StageStatus.Ready);
         };
@@ -120,22 +121,24 @@ export function useStage(
             LINE.leave(openOrFallBack);
             observer.disconnect();
             runAll(cleanups);
+            if (!isSpent) return;
+            setStatus(StageStatus.Loading);
+            setCanvasKey((key) => key + 1);
         };
-    }, [canvasReference, isReducedMotion, load, progress]);
+    }, [canvasKey, canvasReference, isReducedMotion, load, progress]);
 
-    return status;
+    return { canvasKey, status };
 }
 
 function connect(
     canvas: HTMLCanvasElement,
-    scene: StageScene,
+    stage: Stage,
     progress: MotionValue<number>,
-    readPalette: () => StagePalette,
 ): (() => void)[] {
     let isInView = false;
     const updatePlayback = () => {
-        if (isInView && !document.hidden) scene.start();
-        else scene.stop();
+        if (isInView && !document.hidden) stage.start();
+        else stage.stop();
     };
     const visibility = new IntersectionObserver(([entry]) => {
         isInView = entry?.isIntersecting ?? false;
@@ -145,11 +148,12 @@ function connect(
     document.addEventListener('visibilitychange', updatePlayback);
 
     const size = new ResizeObserver(() =>
-        scene.resize(
-            canvas.clientWidth,
-            canvas.clientHeight,
-            readOverhang(canvas),
-        ),
+        stage.resize({
+            height: canvas.clientHeight,
+            overhang: readOverhang(canvas),
+            pixelRatio: window.devicePixelRatio,
+            width: canvas.clientWidth,
+        }),
     );
     const nearby = new IntersectionObserver(
         ([entry]) => {
@@ -158,22 +162,24 @@ function connect(
                 return;
             }
             size.disconnect();
-            scene.rest();
+            stage.rest();
         },
         { rootMargin: AWAKE_MARGIN },
     );
     nearby.observe(canvas);
 
-    const theme = new MutationObserver(() => scene.setPalette(readPalette()));
+    const theme = new MutationObserver(() =>
+        stage.setTokens(readStageTokens(document.documentElement)),
+    );
     theme.observe(document.documentElement, { attributeFilter: ['class'] });
 
-    scene.setProgress(progress.get());
+    stage.setProgress(progress.get());
     const stopProgress = progress.on('change', (value) =>
-        scene.setProgress(value),
+        stage.setProgress(value),
     );
 
     const onPointerMove = (event: PointerEvent) =>
-        scene.setPointer(
+        stage.setPointer(
             (event.clientX / window.innerWidth) * 2 - 1,
             1 - (event.clientY / window.innerHeight) * 2,
         );

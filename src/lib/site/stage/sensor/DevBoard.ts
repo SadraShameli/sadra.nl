@@ -1,15 +1,10 @@
-import {
-    type BufferGeometry,
-    CylinderGeometry,
-    Group,
-    Mesh,
-    type MeshPhysicalMaterial,
-} from 'three';
+import { type BufferGeometry, CylinderGeometry, Group, Mesh } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-import { metal } from '~/lib/site/stage/StageMaterials';
+import { type StageContext } from '~/lib/site/stage/StageCanvas';
 
 import { block } from './Block';
+import { type SensorMaterials } from './SensorMaterials';
 import {
     GOLD,
     type Silkscreen,
@@ -65,30 +60,30 @@ const MODULE_TOP = TOP + MODULE.depth;
 
 export function createDevBoard(
     silkscreen: Silkscreen,
-    steel: MeshPhysicalMaterial,
+    materials: SensorMaterials,
 ): Group {
     const board = new Group();
     board.add(
-        ...createBase(silkscreen, steel),
-        ...createModule(silkscreen, steel),
-        ...createConnectors(steel),
-        ...createHeaders(),
+        ...createBase(silkscreen, materials),
+        ...createModule(silkscreen, materials),
+        ...createConnectors(materials),
+        ...createHeaders(materials),
     );
     return board;
 }
 
 function createBase(
     silkscreen: Silkscreen,
-    steel: MeshPhysicalMaterial,
+    materials: SensorMaterials,
 ): Mesh[] {
-    const mask = metal('#100e0c', 0.1, 0.36);
-    const chip = metal('#08080a', 0.1, 0.42);
-    const ceramic = metal('#a58a67', 0.1, 0.5);
+    const mask = materials.metal('#100e0c', 0.1, 0.36);
+    const chip = materials.metal('#08080a', 0.1, 0.42);
+    const ceramic = materials.metal('#a58a67', 0.1, 0.5);
     return [
         block(LENGTH, WIDTH, THICKNESS, [0, 0, 0], mask),
         block(0.096, 0.096, 0.022, [-0.13, -0.02, TOP + 0.011], chip),
         block(0.06, 0.085, 0.034, [-0.27, 0.075, TOP + 0.017], chip),
-        block(0.02, 0.05, 0.018, [-0.232, 0.075, TOP + 0.009], steel),
+        block(0.02, 0.05, 0.018, [-0.232, 0.075, TOP + 0.009], materials.steel),
         block(0.03, 0.016, 0.014, [-0.05, 0.12, TOP + 0.007], ceramic),
         block(0.03, 0.016, 0.014, [-0.05, 0.075, TOP + 0.007], ceramic),
         block(0.045, 0.028, 0.026, [-0.16, 0.11, TOP + 0.013], ceramic),
@@ -98,7 +93,7 @@ function createBase(
             0.015,
             0.014,
             [-0.27, -0.12, TOP + 0.007],
-            metal('#ffc27d', 0, 0.3),
+            materials.metal('#ffc27d', 0, 0.3),
         ),
         silkscreen.face({
             height: WIDTH,
@@ -109,8 +104,8 @@ function createBase(
     ];
 }
 
-function createConnectors(steel: MeshPhysicalMaterial): Mesh[] {
-    const dark = metal('#050505', 0.2, 0.6);
+function createConnectors(materials: SensorMaterials): Mesh[] {
+    const dark = materials.metal('#050505', 0.2, 0.6);
     const usbZ = TOP + 0.032;
     const switches = [-1, 1].flatMap((side) => {
         const y = side * 0.148;
@@ -120,19 +115,25 @@ function createConnectors(steel: MeshPhysicalMaterial): Mesh[] {
         );
         plunger.position.set(-0.415, y, TOP + 0.034);
         return [
-            block(0.066, 0.05, 0.028, [-0.415, y, TOP + 0.014], steel),
+            block(
+                0.066,
+                0.05,
+                0.028,
+                [-0.415, y, TOP + 0.014],
+                materials.steel,
+            ),
             plunger,
         ];
     });
     return [
-        block(0.13, 0.165, 0.062, [-0.455, 0, usbZ], steel),
+        block(0.13, 0.165, 0.062, [-0.455, 0, usbZ], materials.steel),
         block(0.006, 0.13, 0.034, [-0.5195, 0, usbZ], dark),
         ...switches,
     ];
 }
 
-function createHeaders(): Mesh[] {
-    const plastic = metal('#09090a', 0.05, 0.5);
+function createHeaders(materials: SensorMaterials): Mesh[] {
+    const plastic = materials.metal('#09090a', 0.05, 0.5);
     const contacts: BufferGeometry[] = [];
     for (let index = 0; index < LEFT_PINS.length; index++) {
         for (const y of [-PIN_ROW_Y, PIN_ROW_Y]) {
@@ -146,7 +147,10 @@ function createHeaders(): Mesh[] {
             );
         }
     }
-    const pins = new Mesh(mergeGeometries(contacts), metal(GOLD, 1, 0.26));
+    const pins = new Mesh(
+        mergeGeometries(contacts),
+        materials.metal(GOLD, 1, 0.26),
+    );
     return [
         pins,
         ...[-PIN_ROW_Y, PIN_ROW_Y].map((y) =>
@@ -163,7 +167,7 @@ function createHeaders(): Mesh[] {
 
 function createModule(
     silkscreen: Silkscreen,
-    steel: MeshPhysicalMaterial,
+    materials: SensorMaterials,
 ): Mesh[] {
     const { depth, length, width, x } = MODULE;
     return [
@@ -172,14 +176,14 @@ function createModule(
             width,
             depth,
             [x, 0, TOP + depth / 2],
-            metal('#0b0a09', 0.1, 0.4),
+            materials.metal('#0b0a09', 0.1, 0.4),
         ),
         block(
             SHIELD.length,
             SHIELD.width,
             SHIELD.depth,
             [SHIELD_X, 0, MODULE_TOP + SHIELD.depth / 2],
-            steel,
+            materials.steel,
         ),
         silkscreen.face({
             height: width * 0.94,
@@ -221,10 +225,7 @@ function paintAntenna({ context, height, width }: SilkscreenArea): void {
     context.stroke(trace);
 }
 
-function paintPinNames(
-    context: CanvasRenderingContext2D,
-    silkscreen: Silkscreen,
-): void {
+function paintPinNames(context: StageContext, silkscreen: Silkscreen): void {
     for (const [side, names] of [
         [-1, LEFT_PINS],
         [1, RIGHT_PINS],
@@ -249,10 +250,7 @@ function paintPinNames(
     }
 }
 
-function paintShield(
-    context: CanvasRenderingContext2D,
-    silkscreen: Silkscreen,
-): void {
+function paintShield(context: StageContext, silkscreen: Silkscreen): void {
     context.fillStyle = '#3d3932';
     for (const [text, size, x] of [
         ['ESP32', 0.07, 0.085],

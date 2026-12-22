@@ -17,8 +17,18 @@ import {
 import { ColorMode } from '~/lib/theme';
 
 import { FrameBudget } from './FrameBudget';
+import { mergeStillParts } from './mergeStillParts';
 import { damp } from './MotionTrack';
-import { type StagePalette } from './StagePalette';
+import { type StageCanvas } from './StageCanvas';
+import {
+    type Stage,
+    StageMotion,
+    type StageOptions,
+    StageQuality,
+    type StageSize,
+} from './StageOptions';
+import { createStagePalette, type StagePalette } from './StagePalette';
+import { type StageTokens } from './stageTokens';
 import { WorkSlice } from './WorkSlice';
 
 const PROGRESS_RATE = 7;
@@ -30,29 +40,12 @@ const MS_PER_SECOND = 1000;
 const WIDE_STAGE_ASPECT = 0.9;
 const WIDE_STAGE_WIDTH = 560;
 
-export enum StageMotion {
-    Full = 'full',
-    Still = 'still',
-}
-
-export enum StageQuality {
-    Compact = 'compact',
-    Full = 'full',
-}
-
 export interface StageFrame {
     readonly deltaSeconds: number;
     readonly elapsedSeconds: number;
     readonly pointerX: number;
     readonly pointerY: number;
     readonly progress: number;
-}
-
-export interface StageOptions {
-    readonly canvas: HTMLCanvasElement;
-    readonly motion: StageMotion;
-    readonly palette: StagePalette;
-    readonly quality: StageQuality;
 }
 
 interface Softbox {
@@ -80,7 +73,7 @@ const ROOM_LIGHT: Readonly<Record<ColorMode, number>> = {
     [ColorMode.Light]: 0.75,
 };
 
-export abstract class StageScene {
+export abstract class StageScene implements Stage {
     private readonly budget = new FrameBudget(MINIMUM_RESOLUTION_SHARE);
     private environment: null | WebGLRenderTarget = null;
     private readonly environments: PMREMGenerator;
@@ -90,7 +83,9 @@ export abstract class StageScene {
     private isPrepared = false;
     private isStale = true;
     private lastTimestamp: null | number = null;
+    private readonly lifetime = new AbortController();
     private palette: StagePalette;
+    private pixelRatio = 1;
     private pointer = { x: 0, y: 0 };
     private pointerTarget = { x: 0, y: 0 };
     private progress = 0;
@@ -119,7 +114,7 @@ export abstract class StageScene {
 
     constructor(options: StageOptions, fieldOfView: number) {
         this.motion = options.motion;
-        this.palette = options.palette;
+        this.palette = createStagePalette(options.tokens);
         this.quality = options.quality;
         this.renderer = new WebGLRenderer({
             canvas: options.canvas,
@@ -133,13 +128,11 @@ export abstract class StageScene {
         this.renderer.shadowMap.type = PCFShadowMap;
         this.environments = new PMREMGenerator(this.renderer);
         this.camera = new PerspectiveCamera(fieldOfView, 1, 0.1, 60);
+        this.watchContext(options);
     }
 
     private applyResolution(): void {
-        const ratio = Math.min(
-            window.devicePixelRatio,
-            PIXEL_RATIO_CAP[this.quality],
-        );
+        const ratio = Math.min(this.pixelRatio, PIXEL_RATIO_CAP[this.quality]);
         this.renderer.setPixelRatio(ratio * this.budget.resolutionShare);
         this.renderer.setSize(this.width, this.height, false);
     }
@@ -234,6 +227,19 @@ export abstract class StageScene {
         for (const object of hidden) object.visible = false;
     }
 
+    private watchContext({ canvas, onLost }: StageOptions): void {
+        const target: EventTarget = canvas;
+        target.addEventListener(
+            'webglcontextlost',
+            (event) => {
+                event.preventDefault();
+                this.stop();
+                onLost();
+            },
+            { signal: this.lifetime.signal },
+        );
+    }
+
     protected abstract applyPalette(palette: StagePalette): void;
 
     protected frameView(shiftX = 0, shiftY = 0): void {
@@ -252,6 +258,7 @@ export abstract class StageScene {
     protected abstract update(frame: StageFrame): void;
 
     dispose(): void {
+        this.lifetime.abort();
         this.stop();
         disposeTree(this.scene);
         this.environment?.dispose();
@@ -259,12 +266,13 @@ export abstract class StageScene {
         this.renderer.dispose();
     }
 
-    resize(width: number, height: number, overhang = 0): void {
+    resize({ height, overhang, pixelRatio, width }: StageSize): void {
         const framedHeight = height - overhang;
         if (width === 0 || framedHeight <= 0) return;
         this.width = width;
         this.framedHeight = framedHeight;
         this.height = height;
+        this.pixelRatio = pixelRatio;
         this.applyResolution();
         this.frameView();
         this.layout(width, framedHeight);
@@ -272,6 +280,8 @@ export abstract class StageScene {
     }
 
     async prepare(): Promise<void> {
+        await this.slice.breathe();
+        mergeStillParts(this.scene);
         await this.slice.breathe();
         this.refreshPalette();
         await this.slice.breathe();
@@ -284,8 +294,8 @@ export abstract class StageScene {
         this.renderer.setSize(1, 1, false);
     }
 
-    setPalette(palette: StagePalette): void {
-        this.palette = palette;
+    setTokens(tokens: StageTokens): void {
+        this.palette = createStagePalette(tokens);
         this.isStale = true;
         if (!this.running) return;
         this.refreshPalette();
@@ -346,7 +356,7 @@ function disposeTree(root: Object3D): void {
     });
 }
 
-function openContext(canvas: HTMLCanvasElement): WebGL2RenderingContext {
+function openContext(canvas: StageCanvas): WebGL2RenderingContext {
     const context = canvas.getContext('webgl2', {
         alpha: true,
         antialias: true,

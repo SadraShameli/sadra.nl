@@ -9,7 +9,12 @@ import {
     SRGBColorSpace,
 } from 'three';
 
-import { context2d } from '~/lib/site/stage/StageCanvas';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
+import {
+    context2d,
+    createCanvas,
+    type StageTexture,
+} from '~/lib/site/stage/StageCanvas';
 import { metal } from '~/lib/site/stage/StageMaterials';
 
 import { type DriveMaterials } from './DriveMaterials';
@@ -27,8 +32,8 @@ const CRATES = [
 ] as const;
 
 export class MarketShop {
-    private readonly sign: CanvasTexture;
-    readonly group = new Group();
+    private readonly sign: StageTexture;
+    readonly group = new MovingPart();
 
     constructor(
         private readonly materials: DriveMaterials,
@@ -141,10 +146,8 @@ export class MarketShop {
     }
 }
 
-function createSign(name: string, font: string): CanvasTexture {
-    const canvas = document.createElement('canvas');
-    canvas.width = SIGN_WIDTH;
-    canvas.height = SIGN_HEIGHT;
+function createSign(name: string, font: string): StageTexture {
+    const canvas = createCanvas(SIGN_WIDTH, SIGN_HEIGHT);
     const context = context2d(canvas);
     context.fillStyle = '#2a1910';
     context.fillRect(0, 0, SIGN_WIDTH, SIGN_HEIGHT);

@@ -10,6 +10,7 @@ import {
 } from 'three';
 
 import { ARM_LENGTH } from '~/lib/site/record/recordGroove';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
 import { extrude, lathe, polygonShape } from '~/lib/site/stage/StageGeometry';
 
 import { type TurntableMaterials } from './TurntableMaterials';
@@ -26,8 +27,8 @@ const ARM_CURVE = new CatmullRomCurve3([
 ]);
 
 export class ToneArm {
-    private readonly lever = new Group();
-    readonly group = new Group();
+    private readonly lever = new MovingPart();
+    readonly group = new MovingPart();
     readonly target: Mesh;
 
     constructor(materials: TurntableMaterials, stylusDrop: number) {

@@ -1,7 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
 import { DecorativeSeries } from '~/lib/site/DecorativeSeries';
-import { context2d } from '~/lib/site/stage/StageCanvas';
+import { context2d, createCanvas } from '~/lib/site/stage/StageCanvas';
 
 import { pixelTextWidth, plotPixelText } from './PixelFont';
 
@@ -25,13 +25,11 @@ export interface SensorDisplayLine {
 }
 
 export class SensorDisplay {
-    private readonly canvas = document.createElement('canvas');
+    private readonly canvas = createCanvas(COLUMNS * PIXEL, ROWS * PIXEL);
     private drawn = '';
     readonly texture = new CanvasTexture(this.canvas);
 
     constructor() {
-        this.canvas.width = COLUMNS * PIXEL;
-        this.canvas.height = ROWS * PIXEL;
         this.texture.colorSpace = SRGBColorSpace;
         this.texture.anisotropy = 8;
     }

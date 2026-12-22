@@ -6,7 +6,12 @@ import {
     SRGBColorSpace,
 } from 'three';
 
-import { context2d } from '~/lib/site/stage/StageCanvas';
+import {
+    context2d,
+    createCanvas,
+    type StageContext,
+    type StageTexture,
+} from '~/lib/site/stage/StageCanvas';
 
 const PIXELS_PER_UNIT = 1200;
 
@@ -14,7 +19,7 @@ export const GOLD = '#c39a5c';
 export const SILKSCREEN_WHITE = '#e4d6bd';
 
 export interface SilkscreenArea {
-    readonly context: CanvasRenderingContext2D;
+    readonly context: StageContext;
     readonly height: number;
     readonly width: number;
 }
@@ -34,7 +39,7 @@ interface SilkscreenText {
 }
 
 export class Silkscreen {
-    private readonly textures: CanvasTexture[] = [];
+    private readonly textures: StageTexture[] = [];
 
     constructor(private readonly font: string) {}
 
@@ -43,9 +48,10 @@ export class Silkscreen {
     }
 
     face({ height, paint, position, width }: SilkscreenFace): Mesh {
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(width * PIXELS_PER_UNIT);
-        canvas.height = Math.round(height * PIXELS_PER_UNIT);
+        const canvas = createCanvas(
+            Math.round(width * PIXELS_PER_UNIT),
+            Math.round(height * PIXELS_PER_UNIT),
+        );
         const context = context2d(canvas);
         context.scale(PIXELS_PER_UNIT, PIXELS_PER_UNIT);
         context.translate(width / 2, height / 2);
@@ -71,7 +77,7 @@ export class Silkscreen {
     }
 
     write(
-        context: CanvasRenderingContext2D,
+        context: StageContext,
         text: string,
         { align, size, x, y }: SilkscreenText,
     ): void {

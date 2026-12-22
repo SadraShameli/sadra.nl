@@ -1,19 +1,14 @@
-import { DirectionalLight, Group, MathUtils, PointLight } from 'three';
+import { DirectionalLight, MathUtils, PointLight } from 'three';
 
 import { NyseBell } from '~/lib/site/NyseBell';
 import { ColorMode } from '~/lib/theme';
 
 import { type ExplodedLayer } from './ExplodedLayer';
 import { easeOutExpo, MotionTrack } from './MotionTrack';
-import { type StagePalette } from './StagePalette';
-import {
-    isTallStage,
-    type StageFrame,
-    StageMotion,
-    type StageOptions,
-    StageQuality,
-    StageScene,
-} from './StageScene';
+import { MovingPart } from './MovingPart';
+import { StageMotion, type StageOptions, StageQuality } from './StageOptions';
+import { createStagePalette, type StagePalette } from './StagePalette';
+import { isTallStage, type StageFrame, StageScene } from './StageScene';
 import { WatchCase } from './watch/WatchCase';
 import { type DialFonts, WatchDial } from './watch/WatchDial';
 import { WatchHands } from './watch/WatchHands';
@@ -30,6 +25,7 @@ const HEADER_PX = 92;
 const PORTRAIT_LEAD_PX = 132;
 const HEADLINE_LINES = 2;
 const WATCH_LENGTH = 3.3;
+const SIDE_ON = 0.35;
 
 enum WatchChannel {
     Pitch = 'pitch',
@@ -183,13 +179,17 @@ export class WatchScene extends StageScene {
     private readonly rim = new PointLight(0xff_ff_ff, 5, 0, 2);
     private track = LANDSCAPE;
     private unit = 1;
-    private readonly watch = new Group();
+    private readonly watch = new MovingPart();
 
     constructor(options: StageOptions, fonts: DialFonts) {
         super(options, FIELD_OF_VIEW);
         this.camera.position.z = CAMERA_DISTANCE;
         const housing = new WatchCase(this.materials);
-        this.dial = new WatchDial(this.materials, fonts, options.palette);
+        this.dial = new WatchDial(
+            this.materials,
+            fonts,
+            createStagePalette(options.tokens),
+        );
         this.hands = new WatchHands(this.materials);
         this.movement = new WatchMovement(this.materials, fonts);
         this.layers = [
@@ -220,6 +220,16 @@ export class WatchScene extends StageScene {
             top: 3.2,
         });
         this.scene.add(this.key, this.rim);
+    }
+
+    private hideEnclosedParts(spread: number): void {
+        const { x, y } = this.watch.rotation;
+        const facing = Math.cos(x) * Math.cos(y);
+        const isOpen = spread > 0;
+        for (const { group } of this.movement.layers)
+            group.visible = isOpen || facing < SIDE_ON;
+        for (const { group } of [this.dial.indices, ...this.hands.layers])
+            group.visible = isOpen || facing > -SIDE_ON;
     }
 
     protected applyPalette(palette: StagePalette): void {
@@ -277,6 +287,7 @@ export class WatchScene extends StageScene {
         );
         const spread = Math.max(pose.spread, unsettled * 0.75);
         for (const layer of this.layers) layer.spread(spread);
+        this.hideEnclosedParts(spread);
         this.materials.liftCrystal(spread);
         this.scene.environmentRotation.set(
             frame.pointerY * 0.25,

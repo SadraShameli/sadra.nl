@@ -8,6 +8,7 @@ import { type DateRange } from 'react-day-picker';
 
 import type { location } from '~/server/db/schemas/iot';
 
+import { NearViewport } from '~/components/NearViewport';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import AreaChartNew from '~/components/ui/chart/area-chart-new';
 import { timeAxisOf } from '~/components/ui/chart/time-axis';
@@ -33,7 +34,9 @@ import {
     GRANULARITIES,
     SENSOR_READING_FRACTION_DIGITS,
 } from './helpers';
-import { ReadingBodySkeleton } from './ReadingSkeleton';
+import { ReadingBodySkeleton, ReadingChartSkeleton } from './ReadingSkeleton';
+
+const CHART_EARLY_PX = 6000;
 
 export default function ReadingSection() {
     const api = useTRPC();
@@ -272,43 +275,49 @@ export default function ReadingSection() {
                                 size={StatStripSize.Large}
                             />
 
-                            <AreaChartNew
-                                area={{
-                                    dataKey: 'value',
-                                }}
-                                className={cn(
-                                    'app-reading__chart',
-                                    'm-6 w-auto',
-                                )}
-                                config={{
-                                    location: {
-                                        label: activeLocation?.location_name,
-                                    },
-                                    sensor: {
-                                        label: activeSensor,
-                                    },
-                                }}
-                                data={reading.readings}
-                                tooltip={{
-                                    labelKey: 'location',
-                                    nameKey: 'sensor',
-                                    valueFormatter: (value) =>
-                                        `${formatNumber(value, SENSOR_READING_FRACTION_DIGITS)} ${reading.sensor.unit}`,
-                                }}
-                                xAxis={{
-                                    dataKey: 'at',
-                                    time:
-                                        timeAxisOf(
-                                            reading.readings.map(
-                                                (point) => point.at,
-                                            ),
-                                        ) ?? undefined,
-                                }}
-                                yAxis={{
-                                    tickFormatter: (value: number) =>
-                                        `${value} ${unit ?? ''}`,
-                                }}
-                            />
+                            <NearViewport
+                                early={CHART_EARLY_PX}
+                                fallback={<ReadingChartSkeleton />}
+                                margin={0}
+                            >
+                                <AreaChartNew
+                                    area={{
+                                        dataKey: 'value',
+                                    }}
+                                    className={cn(
+                                        'app-reading__chart',
+                                        'm-6 w-auto',
+                                    )}
+                                    config={{
+                                        location: {
+                                            label: activeLocation?.location_name,
+                                        },
+                                        sensor: {
+                                            label: activeSensor,
+                                        },
+                                    }}
+                                    data={reading.readings}
+                                    tooltip={{
+                                        labelKey: 'location',
+                                        nameKey: 'sensor',
+                                        valueFormatter: (value) =>
+                                            `${formatNumber(value, SENSOR_READING_FRACTION_DIGITS)} ${reading.sensor.unit}`,
+                                    }}
+                                    xAxis={{
+                                        dataKey: 'at',
+                                        time:
+                                            timeAxisOf(
+                                                reading.readings.map(
+                                                    (point) => point.at,
+                                                ),
+                                            ) ?? undefined,
+                                    }}
+                                    yAxis={{
+                                        tickFormatter: (value: number) =>
+                                            `${value} ${unit ?? ''}`,
+                                    }}
+                                />
+                            </NearViewport>
                         </TabsContent>
                     ))}
                 </div>

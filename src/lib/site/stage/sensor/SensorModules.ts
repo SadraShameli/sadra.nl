@@ -1,13 +1,9 @@
-import {
-    CylinderGeometry,
-    Group,
-    Mesh,
-    type MeshPhysicalMaterial,
-} from 'three';
+import { CylinderGeometry, Group, Mesh } from 'three';
 
-import { metal } from '~/lib/site/stage/StageMaterials';
+import { type StageContext } from '~/lib/site/stage/StageCanvas';
 
 import { block } from './Block';
+import { type SensorMaterials } from './SensorMaterials';
 import {
     GOLD,
     type Silkscreen,
@@ -29,15 +25,21 @@ const CLIMATE_PADS = ['VCC', 'GND', 'SCL', 'SDA', 'SDO', 'CS'] as const;
 
 export function createClimateSensor(
     silkscreen: Silkscreen,
-    steel: MeshPhysicalMaterial,
+    materials: SensorMaterials,
 ): Group {
     const sensor = new Group();
     const { length, width } = CLIMATE;
-    const chip = metal('#0b0a0c', 0.1, 0.4);
-    const ceramic = metal('#a58a67', 0.1, 0.5);
+    const chip = materials.metal('#0b0a0c', 0.1, 0.4);
+    const ceramic = materials.metal('#a58a67', 0.1, 0.5);
     sensor.add(
-        block(length, width, THICKNESS, [0, 0, 0], metal('#4a3524', 0.1, 0.36)),
-        block(0.12, 0.12, 0.036, [0.06, 0, TOP + 0.018], steel),
+        block(
+            length,
+            width,
+            THICKNESS,
+            [0, 0, 0],
+            materials.metal('#4a3524', 0.1, 0.36),
+        ),
+        block(0.12, 0.12, 0.036, [0.06, 0, TOP + 0.018], materials.steel),
         block(0.05, 0.08, 0.026, [0.06, 0.16, TOP + 0.013], chip),
         ...[-0.13, -0.17].map((y) =>
             block(0.04, 0.022, 0.016, [0.06, y, TOP + 0.008], ceramic),
@@ -79,7 +81,7 @@ export function createClimateSensor(
 
 export function createMicrophone(
     silkscreen: Silkscreen,
-    steel: MeshPhysicalMaterial,
+    materials: SensorMaterials,
 ): Group {
     const microphone = new Group();
     const board = new Mesh(
@@ -89,14 +91,14 @@ export function createMicrophone(
             THICKNESS,
             64,
         ).rotateX(Math.PI / 2),
-        metal('#2a1d14', 0.1, 0.36),
+        materials.metal('#2a1d14', 0.1, 0.36),
     );
     board.castShadow = true;
     board.receiveShadow = true;
-    const ceramic = metal('#a58a67', 0.1, 0.5);
+    const ceramic = materials.metal('#a58a67', 0.1, 0.5);
     microphone.add(
         board,
-        block(0.13, 0.17, 0.042, [0, 0, TOP + 0.021], steel),
+        block(0.13, 0.17, 0.042, [0, 0, TOP + 0.021], materials.steel),
         block(0.022, 0.04, 0.016, [0.105, 0.05, TOP + 0.008], ceramic),
         block(0.022, 0.04, 0.016, [-0.105, -0.05, TOP + 0.008], ceramic),
         silkscreen.face({
@@ -135,11 +137,7 @@ export function createMicrophone(
     return microphone;
 }
 
-function paintPad(
-    context: CanvasRenderingContext2D,
-    x: number,
-    y: number,
-): void {
+function paintPad(context: StageContext, x: number, y: number): void {
     context.fillStyle = GOLD;
     context.beginPath();
     context.arc(x, y, PAD_RADIUS, 0, Math.PI * 2);

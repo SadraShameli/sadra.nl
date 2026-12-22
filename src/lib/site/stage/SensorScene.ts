@@ -1,18 +1,17 @@
-import { DirectionalLight, Group, MathUtils, PointLight } from 'three';
+import { DirectionalLight, MathUtils, PointLight } from 'three';
 
 import { ColorMode } from '~/lib/theme';
 
 import { MotionTrack } from './MotionTrack';
-import { SensorDisplay, type SensorDisplayLine } from './sensor/SensorDisplay';
-import { SensorUnit } from './sensor/SensorUnit';
+import { MovingPart } from './MovingPart';
+import { SensorDisplay } from './sensor/SensorDisplay';
+import { activeMetricAt } from './sensor/sensorProgress';
+import { SensorUnit, SensorUnitBuild } from './sensor/SensorUnit';
 import { StageFloor } from './StageFloor';
+import { type StageOptions } from './StageOptions';
 import { type StagePalette } from './StagePalette';
-import {
-    isTallStage,
-    type StageFrame,
-    type StageOptions,
-    StageScene,
-} from './StageScene';
+import { type SensorContent } from './StageRecipe';
+import { isTallStage, type StageFrame, StageScene } from './StageScene';
 
 const FIELD_OF_VIEW = 26;
 const CAMERA_DISTANCE = 11;
@@ -37,11 +36,6 @@ const TRACK = new MotionTrack<SensorChannel>(Object.values(SensorChannel), [
     { at: 1, lift: 0, open: 0, pitch: 0.9, scale: 1, turn: Math.PI * 2 - 0.45 },
 ]);
 
-export interface SensorSceneMetrics {
-    readonly activeAt: (progress: number) => number;
-    readonly lines: readonly SensorDisplayLine[];
-}
-
 export class SensorScene extends StageScene {
     private readonly display: SensorDisplay;
     private readonly floor = new StageFloor();
@@ -49,17 +43,20 @@ export class SensorScene extends StageScene {
     private readonly rim = new PointLight(0xff_e2_bd, 30, 0, 2);
     private readonly unit: SensorUnit;
     private unitScale = 1;
-    private readonly unitTurn = new Group();
-    private readonly world = new Group();
+    private readonly unitTurn = new MovingPart();
+    private readonly world = new MovingPart();
 
     constructor(
         options: StageOptions,
-        private readonly metrics: SensorSceneMetrics,
-        font: string,
+        private readonly content: SensorContent,
     ) {
         super(options, FIELD_OF_VIEW);
         this.display = new SensorDisplay();
-        this.unit = new SensorUnit(this.display, font);
+        this.unit = new SensorUnit(
+            this.display,
+            content.font,
+            SensorUnitBuild.Openable,
+        );
         this.unit.group.rotation.x = -Math.PI / 2;
         this.unitTurn.add(this.unit.group);
         this.addLights();
@@ -124,9 +121,9 @@ export class SensorScene extends StageScene {
         this.floor.group.rotation.y = pose.turn * 0.35 + frame.pointerX * 0.08;
         this.floor.group.position.y = pose.lift - 0.62;
         this.unit.open(pose.open);
-        const active = this.metrics.activeAt(progress);
+        const active = activeMetricAt(progress);
         this.unit.light(active, frame.elapsedSeconds);
-        const line = this.metrics.lines[active] ?? this.metrics.lines[0];
+        const line = this.content.lines[active] ?? this.content.lines[0];
         if (line !== undefined) this.display.draw(line, frame.elapsedSeconds);
         this.scene.environmentRotation.set(0, frame.pointerX * 0.4, 0);
     }

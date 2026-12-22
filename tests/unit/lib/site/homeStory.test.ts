@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { activeMetricAt } from '~/app/(app)/_components/home/sensor/sensorProgress';
+import { activeMetricAt } from '~/lib/site/stage/sensor/sensorProgress';
 
 describe('activeMetricAt', () => {
     it('walks through temperature, humidity and loudness', () => {

@@ -8,7 +8,11 @@ import {
 } from 'three';
 
 import { SeededRandom } from '~/lib/site/DecorativeSeries';
-import { context2d } from '~/lib/site/stage/StageCanvas';
+import {
+    context2d,
+    createCanvas,
+    type StageTexture,
+} from '~/lib/site/stage/StageCanvas';
 import { metal } from '~/lib/site/stage/StageMaterials';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 
@@ -64,10 +68,8 @@ export class TurntableMaterials {
     }
 }
 
-function createGrain(): CanvasTexture {
-    const canvas = document.createElement('canvas');
-    canvas.width = GRAIN_WIDTH;
-    canvas.height = GRAIN_HEIGHT;
+function createGrain(): StageTexture {
+    const canvas = createCanvas(GRAIN_WIDTH, GRAIN_HEIGHT);
     const context = context2d(canvas);
     const random = new SeededRandom(29);
     context.fillStyle = '#3a2619';
@@ -101,10 +103,8 @@ function createGrain(): CanvasTexture {
     return texture;
 }
 
-function createGrooves(): CanvasTexture {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1;
-    canvas.height = GROOVE_STEPS;
+function createGrooves(): StageTexture {
+    const canvas = createCanvas(1, GROOVE_STEPS);
     const context = context2d(canvas);
     const random = new SeededRandom(7);
     for (let step = 0; step < GROOVE_STEPS; step++) {

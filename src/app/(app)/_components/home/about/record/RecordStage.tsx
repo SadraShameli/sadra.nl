@@ -30,7 +30,7 @@ export function RecordStage({ record }: { readonly record: OnRepeatRecord }) {
     const [deck] = useState(() => new RecordDeck());
     const [loadTurntable] = useState(() => turntableLoader(deck));
     const { exact } = useStageProgress(track, RESTING_AT, STARTS_AT);
-    const stage = useStage(canvas, loadTurntable, exact);
+    const { canvasKey, status: stage } = useStage(canvas, loadTurntable, exact);
     const snapshot = useSyncExternalStore(
         deck.subscribe,
         deck.getSnapshot,
@@ -55,6 +55,7 @@ export function RecordStage({ record }: { readonly record: OnRepeatRecord }) {
                                 ? 'opacity-100'
                                 : 'opacity-0',
                         )}
+                        key={canvasKey}
                         ref={canvas}
                     />
                 ) : (
@@ -96,13 +97,11 @@ function initialDeck() {
 }
 
 function turntableLoader(deck: RecordDeck): StageLoader {
-    return async () => {
+    return async (options) => {
         const { TurntableScene } =
             await import('~/lib/site/stage/TurntableScene');
-        return async (options) => {
-            const scene = new TurntableScene(options, deck);
-            await scene.prepare();
-            return scene;
-        };
+        const scene = new TurntableScene(options, deck);
+        await scene.prepare();
+        return scene;
     };
 }

@@ -7,13 +7,14 @@ import { RevealWord } from '~/app/(app)/_components/home/chapter/RevealWord';
 import { RevealState } from '~/app/(app)/_components/home/chapter/useReveal';
 import { useTitleReveal } from '~/app/(app)/_components/home/chapter/useTitleReveal';
 import {
-    type StageLoader,
+    drawnInBackground,
     StageStatus,
     useStage,
 } from '~/app/(app)/_components/home/stage/useStage';
 import { useStageProgress } from '~/app/(app)/_components/home/stage/useStageProgress';
 import { Toggle } from '~/components/ui/toggle';
 import { HeroMode, homepageContent, siteContent } from '~/lib/site/content';
+import { StageKind } from '~/lib/site/stage/StageRecipe';
 import { cn } from '~/lib/utilities';
 
 import { HeroWatchFallback } from './HeroWatchFallback';
@@ -24,17 +25,16 @@ const MODE_PROGRESS: Readonly<Record<HeroMode, number>> = {
     [HeroMode.Trader]: 0,
 };
 
-const loadWatch: StageLoader = async () => {
-    const [{ WatchScene }, fonts] = await Promise.all([
-        import('~/lib/site/stage/WatchScene'),
-        loadDialFonts(),
-    ]);
-    return async (options) => {
-        const scene = new WatchScene(options, fonts);
-        await scene.prepare();
-        return scene;
+const loadWatch = drawnInBackground(() => {
+    const styles = getComputedStyle(document.documentElement);
+    const serif = styles.getPropertyValue('--font-bodoni-moda').trim();
+    const mono = styles.getPropertyValue('--font-jetbrains-mono').trim();
+    return {
+        content: { mono, serif },
+        fonts: [`italic 500 64px ${serif}`, `500 32px ${mono}`],
+        kind: StageKind.Watch,
     };
-};
+});
 
 export function HeroStage() {
     const section = useRef<HTMLElement>(null);
@@ -42,12 +42,11 @@ export function HeroStage() {
     const heading = useRef<HTMLHeadingElement>(null);
     useTitleReveal(heading);
     const [mode, setMode] = useState(HeroMode.Trader);
-    const {
-        exact,
-        isStill,
-        smooth: progress,
-    } = useStageProgress(section, MODE_PROGRESS[HeroMode.Trader]);
-    const status = useStage(canvas, loadWatch, exact);
+    const { exact, isStill } = useStageProgress(
+        section,
+        MODE_PROGRESS[HeroMode.Trader],
+    );
+    const { canvasKey, status } = useStage(canvas, loadWatch, exact);
 
     useMotionValueEvent(exact, 'change', (value) =>
         setMode(value > ENGINEER_FROM ? HeroMode.Engineer : HeroMode.Trader),
@@ -89,10 +88,11 @@ export function HeroStage() {
                                 ? 'opacity-100'
                                 : 'opacity-0',
                         )}
+                        key={canvasKey}
                         ref={canvas}
                     />
                     {status === StageStatus.Unavailable ? (
-                        <HeroWatchFallback progress={progress} />
+                        <HeroWatchFallback progress={exact} />
                     ) : null}
                 </div>
                 <div className="absolute inset-x-0 top-0 bottom-(--stage-overhang) mx-auto flex max-w-site flex-col justify-end px-6 pb-[13svh] wide-stage:justify-center wide-stage:pt-header wide-stage:pb-0">
@@ -156,15 +156,4 @@ function HeroWord({
             </RevealWord>
         </Toggle>
     );
-}
-
-async function loadDialFonts() {
-    const styles = getComputedStyle(document.documentElement);
-    const serif = styles.getPropertyValue('--font-bodoni-moda').trim();
-    const mono = styles.getPropertyValue('--font-jetbrains-mono').trim();
-    await Promise.all([
-        document.fonts.load(`italic 500 64px ${serif}`),
-        document.fonts.load(`500 32px ${mono}`),
-    ]);
-    return { mono, serif };
 }

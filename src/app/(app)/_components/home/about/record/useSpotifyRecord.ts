@@ -2,6 +2,7 @@
 
 import { type RefObject, useEffect } from 'react';
 
+import { onApproach } from '~/lib/site/onApproach';
 import { DeckStatus, type RecordDeck } from '~/lib/site/record/RecordDeck';
 import {
     loadSpotifyEmbedApi,
@@ -11,7 +12,7 @@ import {
     spotifyTrackUrl,
 } from '~/lib/site/record/spotifyEmbed';
 
-const NEAR_CARD_MARGIN = '150% 0px';
+const CARD_MARGINS = { early: '500% 0px', latest: '0px' };
 const READY_WITHIN_MS = 12_000;
 
 export const SPOTIFY_CARD_HEIGHT = 152;
@@ -73,18 +74,12 @@ export function useSpotifyRecord(
             }
         };
 
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (!entry?.isIntersecting) return;
-                observer.disconnect();
-                void open();
-            },
-            { rootMargin: NEAR_CARD_MARGIN },
-        );
-        observer.observe(host);
+        const stopWaiting = onApproach(host, CARD_MARGINS, () => {
+            void open();
+        });
         return () => {
             lifetime.abort();
-            observer.disconnect();
+            stopWaiting();
             clearTimeout(readyTimer);
             controller?.destroy();
             host.replaceChildren();
