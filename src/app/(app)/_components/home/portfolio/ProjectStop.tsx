@@ -6,18 +6,11 @@ import {
     type MotionValue,
     useTransform,
 } from 'framer-motion';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Image from 'next/image';
-import Link from 'next/link';
 
-import { Button } from '~/components/ui/button';
-import {
-    type FeaturedPortfolioProject,
-    homepageContent,
-} from '~/lib/site/content';
+import { type FeaturedPortfolioProject } from '~/lib/site/content';
 import { type DriveTimeline } from '~/lib/site/drive/driveTimeline';
 import { featuredProjectAnchor } from '~/lib/site/featuredProject';
-import { routes } from '~/lib/site/routes';
 
 export function ProjectStop({
     featured: { id, line, photo, project },
@@ -30,16 +23,14 @@ export function ProjectStop({
     readonly stop: number;
     readonly timeline: DriveTimeline;
 }) {
-    const { linkLabel, projectLinkLabel } = homepageContent.portfolio;
     const textShare = useTransform(progress, (value) =>
         timeline.textAt(stop, value),
     );
-    const isLast = stop === timeline.stops - 1;
 
     return (
         <article
             className="drive__stop"
-            data-last={isLast}
+            data-last={stop === timeline.stops - 1}
             id={featuredProjectAnchor(id)}
         >
             <div className="drive__pin">
@@ -66,35 +57,6 @@ export function ProjectStop({
                         <p className="m-0 max-w-80 type-body text-ink-soft wide-stage:max-w-72">
                             {line}
                         </p>
-                        <div className="flex flex-wrap gap-3 pt-2 empty:hidden">
-                            {project.url ? (
-                                <Button asChild variant="outline">
-                                    <Link
-                                        aria-label={`${projectLinkLabel}: ${project.title}`}
-                                        href={project.url}
-                                        rel="noreferrer"
-                                        target="_blank"
-                                    >
-                                        {projectLinkLabel}
-                                        <ArrowUpRight
-                                            aria-hidden
-                                            data-icon="inline-end"
-                                        />
-                                    </Link>
-                                </Button>
-                            ) : null}
-                            {isLast ? (
-                                <Button asChild variant="ghost">
-                                    <Link href={routes.portfolio}>
-                                        {linkLabel}
-                                        <ArrowRight
-                                            aria-hidden
-                                            data-icon="inline-end"
-                                        />
-                                    </Link>
-                                </Button>
-                            ) : null}
-                        </div>
                     </div>
                 </motion.div>
             </div>

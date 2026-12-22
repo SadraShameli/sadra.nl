@@ -23,7 +23,7 @@ test('the Sensor Hub menu drives to its project across pages and after scrolling
             sensorHub.getByRole('heading', { name: 'Sensor Hub' }),
         ).toBeInViewport();
         await market
-            .getByRole('link', { name: 'Explore the portfolio' })
+            .getByRole('heading', { name: 'Mino Markt' })
             .scrollIntoViewIfNeeded();
         await expect(
             sensorHub.getByRole('heading', { name: 'Sensor Hub' }),
@@ -31,7 +31,7 @@ test('the Sensor Hub menu drives to its project across pages and after scrolling
     }
 });
 
-test('the test drive passes all four projects with their links in reach of the keyboard', async ({
+test('the test drive passes all four projects with one text in sight at a time', async ({
     page,
 }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -51,32 +51,12 @@ test('the test drive passes all four projects with their links in reach of the k
         'ready',
         { timeout: 10_000 },
     );
-    const robot = portfolio.getByRole('link', {
-        name: 'View project: Project A.I.',
-    });
-    await expect(robot).toHaveAttribute(
-        'href',
-        'https://github.com/SadraShameli/ProjectAI',
-    );
-    await robot.focus();
-    await expect(robot).toBeInViewport();
+    const market = page.locator('#project-mino-markt');
+    await page.goto('/#project-mino-markt');
+    await expect(market.locator('.drive__text')).toHaveCSS('opacity', '1');
     await expect(page.locator('#project-project-ai .drive__text')).toHaveCSS(
         'opacity',
-        '1',
-    );
-    await page.keyboard.press('Tab');
-    await expect(
-        portfolio.getByRole('link', { name: 'View project: Mino Markt' }),
-    ).toBeFocused();
-    await page.keyboard.press('Tab');
-    const explore = portfolio.getByRole('link', {
-        name: 'Explore the portfolio',
-    });
-    await expect(explore).toBeFocused();
-    await expect(explore).toHaveAttribute('href', '/portfolio');
-    await expect(page.locator('#project-mino-markt .drive__text')).toHaveCSS(
-        'opacity',
-        '1',
+        '0',
     );
     await expect(
         page

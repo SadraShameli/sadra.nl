@@ -149,8 +149,6 @@ type HomepageData = {
     readonly metaTitle: string;
     readonly portfolio: {
         readonly heading: EmphasisHeading;
-        readonly linkLabel: string;
-        readonly projectLinkLabel: string;
     };
     readonly recordings: {
         readonly body: string;
@@ -397,8 +395,6 @@ export const homepageContent: HomepageData = {
     metaTitle: `${SITE_OWNER_NAME} | Trader & Engineer`,
     portfolio: {
         heading: { before: 'Selected', emphasis: 'work.' },
-        linkLabel: 'Explore the portfolio',
-        projectLinkLabel: 'View project',
     },
     recordings: {
         body: 'Recorded by Sensor Hub devices placed at locations across the Netherlands. Put your headphones on.',
