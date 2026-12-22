@@ -1,6 +1,5 @@
 import {
     CylinderGeometry,
-    Group,
     InstancedMesh,
     Matrix4,
     Mesh,
@@ -16,6 +15,7 @@ import {
     ARM_REST_YAW,
     SPINDLE,
 } from '~/lib/site/record/recordGroove';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
 import { extrude, lathe } from '~/lib/site/stage/StageGeometry';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 
@@ -57,14 +57,14 @@ export interface TurntablePose {
 
 export class Turntable {
     private readonly arm: ToneArm;
-    private readonly disc = new Group();
+    private readonly disc = new MovingPart();
     private readonly materials = new TurntableMaterials();
     private readonly parts: ReadonlyMap<Object3D, DeckPart>;
-    private readonly platter = new Group();
-    private readonly playButton: Mesh;
+    private readonly platter = new MovingPart();
+    private readonly playButton: MovingPart;
     private readonly record: VinylRecord;
-    private readonly repeatKnob: Mesh;
-    readonly group = new Group();
+    private readonly repeatKnob: MovingPart;
+    readonly group = new MovingPart();
 
     constructor() {
         this.group.rotation.x = -Math.PI / 2;
@@ -137,7 +137,11 @@ export class Turntable {
         this.addSolid(base, post, rest);
     }
 
-    private addControl(x: number, y: number, lamp: Mesh['material']): Mesh {
+    private addControl(
+        x: number,
+        y: number,
+        lamp: Mesh['material'],
+    ): MovingPart {
         const ring = new Mesh(
             lathe(
                 [
@@ -162,10 +166,12 @@ export class Turntable {
             ),
             this.materials.brass,
         );
-        button.position.set(x, y, 0);
-        this.group.add(ring);
-        this.addSolid(button);
-        return button;
+        button.castShadow = true;
+        button.receiveShadow = true;
+        const part = new MovingPart(button);
+        part.position.set(x, y, 0);
+        this.group.add(ring, part);
+        return part;
     }
 
     private addPlatter(): void {

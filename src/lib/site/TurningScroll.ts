@@ -2,6 +2,11 @@ export const TURN_SHARE = 0.14;
 const RAMP_SHARE_OF_HEIGHT = 0.84;
 const RAMP_SHARE_OF_WIDTH = 0.6;
 
+interface Bend {
+    readonly from: number;
+    readonly to: number;
+}
+
 export class TurningScroll {
     private readonly ramp: number;
     private readonly turn: number;
@@ -29,6 +34,22 @@ export class TurningScroll {
     private roundedCorner(away: number): number {
         if (Math.abs(away) >= this.turn) return 0;
         return (away + this.turn) ** 2 / (4 * this.turn) - Math.max(0, away);
+    }
+
+    get bends(): readonly [Bend, Bend] {
+        const end = this.distance - this.turn;
+        return [
+            { from: this.turn - this.ramp, to: this.turn },
+            { from: end, to: end + this.ramp },
+        ];
+    }
+
+    get pinnedBetween(): readonly [number, number] {
+        return [0, this.distance];
+    }
+
+    scrolledAt(steadyShift: number): number {
+        return steadyShift + this.turn;
     }
 
     settle(scrolled: number): number {

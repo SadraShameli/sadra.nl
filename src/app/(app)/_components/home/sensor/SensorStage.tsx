@@ -4,45 +4,34 @@ import { type ReactNode, useRef } from 'react';
 
 import { MediaFrame } from '~/app/(app)/_components/home/MediaFrame';
 import {
-    type StageLoader,
+    drawnInBackground,
     StageStatus,
     useStage,
 } from '~/app/(app)/_components/home/stage/useStage';
 import { useStageProgress } from '~/app/(app)/_components/home/stage/useStageProgress';
 import { AutoplayVideo } from '~/components/AutoplayVideo';
 import { homepageContent } from '~/lib/site/content';
+import { StageKind } from '~/lib/site/stage/StageRecipe';
 import { cn } from '~/lib/utilities';
-
-import { SensorMetrics } from './SensorMetrics';
-import { activeMetricAt } from './sensorProgress';
 
 const RESTING_AT = 0.86;
 
-const loadSensor: StageLoader = async () => {
-    const { SensorScene } = await import('~/lib/site/stage/SensorScene');
+const loadSensor = drawnInBackground(() => {
     const font = getComputedStyle(document.documentElement)
         .getPropertyValue('--font-jetbrains-mono')
         .trim();
-    await document.fonts.load(`500 44px ${font}`);
-    return async (options) => {
-        const scene = new SensorScene(
-            options,
-            {
-                activeAt: activeMetricAt,
-                lines: homepageContent.sensorHub.metrics,
-            },
-            font,
-        );
-        await scene.compile();
-        return scene;
+    return {
+        content: { font, lines: homepageContent.sensorHub.metrics },
+        fonts: [`500 44px ${font}`, `600 44px ${font}`],
+        kind: StageKind.Sensor,
     };
-};
+});
 
 export function SensorStage({ children }: { readonly children: ReactNode }) {
     const track = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const { exact, smooth } = useStageProgress(track, RESTING_AT);
-    const status = useStage(canvas, loadSensor, exact);
+    const { exact } = useStageProgress(track, RESTING_AT);
+    const { canvasKey, status } = useStage(canvas, loadSensor, exact);
     const { video } = homepageContent.sensorHub;
 
     return (
@@ -50,9 +39,9 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
             className="h-[320svh] motion-reduce:h-auto flat-stage:h-auto"
             ref={track}
         >
-            <div className="sticky top-0 h-svh min-h-160 overflow-clip motion-reduce:relative flat-stage:relative">
+            <div className="sticky top-0 box-content h-svh min-h-120 overflow-clip pb-(--stage-overhang) motion-reduce:relative flat-stage:relative">
                 {status === StageStatus.Unavailable ? (
-                    <div className="absolute inset-0 mx-auto flex max-w-site items-end justify-end px-6 pb-62 md:pb-72 wide-stage:items-center wide-stage:pb-0 short-stage:hidden">
+                    <div className="absolute inset-0 mx-auto flex max-w-site items-end justify-end px-6 pb-16 wide-stage:items-center wide-stage:pb-0">
                         <MediaFrame className="w-4/5 md:w-1/2 wide-stage:w-[56%]">
                             <AutoplayVideo
                                 className="size-full bg-media-black object-cover"
@@ -69,11 +58,11 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
                             ? 'opacity-100'
                             : 'opacity-0',
                     )}
+                    key={canvasKey}
                     ref={canvas}
                 />
-                <div className="relative mx-auto flex h-full max-w-site flex-col justify-between gap-10 px-6 pt-28 pb-16 md:pt-30 md:pb-24 wide-stage:justify-center wide-stage:gap-14 wide-stage:pb-14 short-stage:gap-4 short-stage:pt-24 short-stage:pb-4 low-stage:gap-4 low-stage:pt-24 low-stage:pb-5">
+                <div className="relative mx-auto flex h-full max-w-site flex-col px-6 pt-28 wide-stage:justify-center wide-stage:pt-header">
                     {children}
-                    <SensorMetrics progress={smooth} />
                 </div>
             </div>
         </div>

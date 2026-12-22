@@ -1,14 +1,19 @@
 import {
     CanvasTexture,
     CircleGeometry,
-    Group,
     Mesh,
     MeshPhysicalMaterial,
     SRGBColorSpace,
 } from 'three';
 
 import { LABEL_RADIUS, RECORD_RADIUS } from '~/lib/site/record/recordGroove';
-import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
+import {
+    context2d,
+    squareCanvas,
+    type StageContext,
+    type StageTexture,
+} from '~/lib/site/stage/StageCanvas';
 import { lathe } from '~/lib/site/stage/StageGeometry';
 
 import { type TurntableMaterials } from './TurntableMaterials';
@@ -26,8 +31,8 @@ const SPINDLE = 34;
 export const RECORD_THICKNESS = 0.05;
 
 export class VinylRecord {
-    private readonly labelTexture: CanvasTexture;
-    readonly group = new Group();
+    private readonly labelTexture: StageTexture;
+    readonly group = new MovingPart();
 
     constructor(materials: TurntableMaterials) {
         const top = RECORD_THICKNESS;
@@ -70,12 +75,12 @@ export class VinylRecord {
     }
 }
 
-function drawCircle(context: CanvasRenderingContext2D, radius: number): void {
+function drawCircle(context: StageContext, radius: number): void {
     context.beginPath();
     context.arc(HALF, HALF, radius, 0, Math.PI * 2);
 }
 
-function engraveLabel(): CanvasTexture {
+function engraveLabel(): StageTexture {
     const canvas = squareCanvas(LABEL_SIZE);
     const context = context2d(canvas);
     context.fillStyle = PAPER;

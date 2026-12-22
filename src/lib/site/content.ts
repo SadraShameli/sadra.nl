@@ -104,7 +104,6 @@ type HomepageData = {
     };
     readonly hero: {
         readonly modes: Readonly<Record<HeroMode, HeroModeCopy>>;
-        readonly toolsLabel: string;
     };
     readonly live: {
         readonly body: string;
@@ -115,19 +114,16 @@ type HomepageData = {
         readonly heading: EmphasisHeading;
     };
     readonly recordings: {
-        readonly body: string;
         readonly decorVideo: LoopingVideo;
         readonly heading: EmphasisHeading;
     };
     readonly sensorHub: {
         readonly body: string;
         readonly heading: EmphasisHeading;
-        readonly linkLabel: string;
         readonly metrics: readonly SensorMetricCopy[];
         readonly video: LoopingVideo;
     };
     readonly tools: {
-        readonly body: string;
         readonly heading: EmphasisHeading;
     };
 };
@@ -326,7 +322,6 @@ export const homepageContent: HomepageData = {
                 word: 'Trader',
             },
         },
-        toolsLabel: 'See the tools',
     },
     live: {
         body: 'Ever been curious about the temperature, humidity and loudness at different spots measured by Sensor Hub in real time?',
@@ -337,7 +332,6 @@ export const homepageContent: HomepageData = {
         heading: { before: 'Selected', emphasis: 'projects.' },
     },
     recordings: {
-        body: 'Recorded by Sensor Hub devices placed at locations across the Netherlands. Put your headphones on.',
         decorVideo: {
             poster: '/headphone-poster.webp',
             src: '/headphone.mp4',
@@ -346,8 +340,7 @@ export const homepageContent: HomepageData = {
     },
     sensorHub: {
         body: 'Devices made by me, designed to record and register climate telemetry and noise pollution data.',
-        heading: { before: 'This is', emphasis: 'Sensor Hub.', stacked: true },
-        linkLabel: 'See the live readings',
+        heading: { before: 'Sensor', emphasis: 'Hub.' },
         metrics: [
             {
                 label: 'Temperature',
@@ -363,7 +356,6 @@ export const homepageContent: HomepageData = {
         },
     },
     tools: {
-        body: 'Tools I built because I needed them: for the trading day and for the gym.',
         heading: { before: 'The', emphasis: 'toolkit' },
     },
 };

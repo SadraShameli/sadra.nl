@@ -1,10 +1,22 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 
 import { DecorativeSeries } from '~/lib/site/DecorativeSeries';
-import { context2d } from '~/lib/site/stage/StageCanvas';
+import { context2d, createCanvas } from '~/lib/site/stage/StageCanvas';
 
-const WIDTH = 512;
-const HEIGHT = 288;
+import { pixelTextWidth, plotPixelText } from './PixelFont';
+
+const COLUMNS = 128;
+const ROWS = 64;
+const PIXEL = 8;
+const LIT = PIXEL - 1.5;
+const MARGIN = 3;
+const TEXT_TOP = 4;
+const TRACE_MIDDLE = 40;
+const TRACE_REACH = 20;
+const BAR_PITCH = 3;
+const BAR_WIDTH = 2;
+const STEPS_PER_SECOND = 9;
+const BAR_COUNT = Math.floor((COLUMNS - MARGIN * 2 + 1) / BAR_PITCH);
 const TRACE = new DecorativeSeries(17).waveform(64);
 
 export interface SensorDisplayLine {
@@ -13,13 +25,13 @@ export interface SensorDisplayLine {
 }
 
 export class SensorDisplay {
-    private readonly canvas = document.createElement('canvas');
+    private readonly canvas = createCanvas(COLUMNS * PIXEL, ROWS * PIXEL);
+    private drawn = '';
     readonly texture = new CanvasTexture(this.canvas);
 
-    constructor(private readonly font: string) {
-        this.canvas.width = WIDTH;
-        this.canvas.height = HEIGHT;
+    constructor() {
         this.texture.colorSpace = SRGBColorSpace;
+        this.texture.anisotropy = 8;
     }
 
     dispose(): void {
@@ -27,27 +39,30 @@ export class SensorDisplay {
     }
 
     draw({ label, unit }: SensorDisplayLine, elapsedSeconds: number): void {
+        const shift = Math.floor(elapsedSeconds * STEPS_PER_SECOND);
+        const frame = `${label}|${unit}|${String(shift)}`;
+        if (frame === this.drawn) return;
+        this.drawn = frame;
         const context = context2d(this.canvas);
-        context.fillStyle = '#05070a';
-        context.fillRect(0, 0, WIDTH, HEIGHT);
-        context.fillStyle = '#f2ead9';
-        context.textBaseline = 'top';
-        context.textAlign = 'left';
-        context.font = `500 44px ${this.font}`;
-        context.fillText(label.toUpperCase(), 30, 34);
-        context.textAlign = 'right';
-        context.fillText(unit, WIDTH - 30, 34);
-        const step = (WIDTH - 60) / TRACE.length;
-        const shift = Math.floor(elapsedSeconds * 9);
-        for (let index = 0; index < TRACE.length; index++) {
-            const height =
-                ((TRACE[(index + shift) % TRACE.length] ?? 0) / 100) * 130;
-            context.fillRect(
-                30 + index * step,
-                200 - height / 2,
-                step * 0.5,
-                height,
-            );
+        context.fillStyle = '#060504';
+        context.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        context.fillStyle = '#f0e4cd';
+        const plot = (x: number, y: number): void => {
+            context.fillRect(x * PIXEL, y * PIXEL, LIT, LIT);
+        };
+        plotPixelText(label.toUpperCase(), MARGIN, TEXT_TOP, plot);
+        plotPixelText(
+            unit,
+            COLUMNS - MARGIN - pixelTextWidth(unit),
+            TEXT_TOP,
+            plot,
+        );
+        for (let bar = 0; bar < BAR_COUNT; bar++) {
+            const level = TRACE[(bar + shift) % TRACE.length] ?? 0;
+            const reach = Math.max(1, Math.round((level / 100) * TRACE_REACH));
+            for (let x = 0; x < BAR_WIDTH; x++)
+                for (let y = -reach; y < reach; y++)
+                    plot(MARGIN + bar * BAR_PITCH + x, TRACE_MIDDLE + y);
         }
         this.texture.needsUpdate = true;
     }

@@ -1,18 +1,14 @@
-import { DirectionalLight, Group, MathUtils, PointLight } from 'three';
+import { DirectionalLight, MathUtils, PointLight } from 'three';
 
 import { ColorMode } from '~/lib/theme';
 
 import { Headphone } from './headphone/Headphone';
 import { MotionTrack } from './MotionTrack';
+import { MovingPart } from './MovingPart';
 import { StageFloor } from './StageFloor';
+import { StageMotion, type StageOptions } from './StageOptions';
 import { type StagePalette } from './StagePalette';
-import {
-    isTallStage,
-    type StageFrame,
-    StageMotion,
-    type StageOptions,
-    StageScene,
-} from './StageScene';
+import { isTallStage, type StageFrame, StageScene } from './StageScene';
 
 const FIELD_OF_VIEW = 26;
 const CAMERA_DISTANCE = 11;
@@ -21,7 +17,7 @@ const FLOOR_DROP = 1.5;
 const COLUMNS_FROM_WIDTH = 1024;
 const COLUMN_CENTER_PX = 322;
 const HEADER_PX = 92;
-const WORDS_PX = 210;
+const WORDS_PX = 110;
 const LARGEST_SCALE = 1.1;
 const COLUMN_FIT = 0.6;
 const HEIGHT_FIT = 0.24;
@@ -76,11 +72,11 @@ const TRACK = new MotionTrack<HeadphoneChannel>(
 export class HeadphoneScene extends StageScene {
     private readonly floor = new StageFloor();
     private readonly headphone = new Headphone();
-    private readonly headphoneTurn = new Group();
+    private readonly headphoneTurn = new MovingPart();
     private readonly key = new DirectionalLight(0xff_f3_e2, 3);
     private readonly rim = new PointLight(0xff_e2_bd, 26, 0, 2);
     private unitScale = 1;
-    private readonly world = new Group();
+    private readonly world = new MovingPart();
 
     constructor(options: StageOptions) {
         super(options, FIELD_OF_VIEW);
@@ -91,7 +87,6 @@ export class HeadphoneScene extends StageScene {
         this.floor.group.position.y = -FLOOR_DROP;
         this.world.add(this.floor.group, this.headphoneTurn);
         this.scene.add(this.world);
-        this.setPalette(options.palette);
     }
 
     private addLights(): void {

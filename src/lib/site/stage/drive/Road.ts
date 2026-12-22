@@ -10,7 +10,7 @@ import {
     Vector3,
 } from 'three';
 
-import { context2d } from '~/lib/site/stage/StageCanvas';
+import { context2d, createCanvas } from '~/lib/site/stage/StageCanvas';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 import { ColorMode } from '~/lib/theme';
 
@@ -31,7 +31,7 @@ export interface RoadSpot {
 }
 
 export class Road {
-    private readonly canvas = document.createElement('canvas');
+    private readonly canvas = createCanvas(MAP_WIDTH, MAP_LENGTH);
     private readonly curve: CatmullRomCurve3;
     private readonly map = new CanvasTexture(this.canvas);
     readonly length: number;
@@ -43,8 +43,6 @@ export class Road {
         );
         this.curve.arcLengthDivisions = STEPS;
         this.length = this.curve.getLength();
-        this.canvas.width = MAP_WIDTH;
-        this.canvas.height = MAP_LENGTH;
         this.map.colorSpace = SRGBColorSpace;
         this.map.wrapT = RepeatWrapping;
         this.map.anisotropy = 16;

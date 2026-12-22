@@ -146,6 +146,44 @@ test('scrolling down moves the photos sideways from the first to the last', asyn
     await expect(photos.first()).not.toBeInViewport();
 });
 
+test('on a phone the browser itself ties the photos to the scroll', async ({
+    baseURL,
+    browser,
+}) => {
+    const page = await browser.newPage({
+        baseURL,
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: 'no-preference',
+        viewport: { height: 781, width: 428 },
+    });
+    try {
+        await page.goto('/');
+        const strip = page.locator('.photo-strip');
+        const row = strip.locator('.photo-strip__row');
+        const photos = strip.getByRole('listitem');
+        await expect
+            .poll(() =>
+                row.evaluate((element) =>
+                    element
+                        .getAnimations()
+                        .some(
+                            ({ timeline }) => timeline instanceof ViewTimeline,
+                        ),
+                ),
+            )
+            .toBe(true);
+        await scrollThrough(strip, 0);
+        await expect(photos.first()).toBeInViewport({ ratio: 0.6 });
+        await expect(photos.last()).not.toBeInViewport();
+        await scrollThrough(strip, 1);
+        await expect(photos.last()).toBeInViewport({ ratio: 0.6 });
+        await expect(photos.first()).not.toBeInViewport();
+    } finally {
+        await page.close();
+    }
+});
+
 test('the photos already move sideways while the page still scrolls down to them', async ({
     page,
 }) => {
@@ -153,8 +191,8 @@ test('the photos already move sideways while the page still scrolls down to them
     await page.goto('/');
     const strip = page.locator('.photo-strip');
     const row = strip.locator('.photo-strip__row');
-    const leftWhenBelowTopBy = (share: number) =>
-        strip.evaluate(async (element, below) => {
+    const placeBelowTopBy = (share: number) =>
+        strip.evaluate((element, below) => {
             window.scrollTo({
                 behavior: 'instant',
                 top:
@@ -162,18 +200,230 @@ test('the photos already move sideways while the page still scrolls down to them
                     element.getBoundingClientRect().top -
                     below * window.innerHeight,
             });
-            for (let frame = 0; frame < 3; frame++)
-                await new Promise(requestAnimationFrame);
-            const photo = element.querySelector('.photo-strip__photo');
-            if (photo === null) throw new Error('No photo in the strip');
-            return photo.getBoundingClientRect().left;
         }, share);
     await expect(row).toHaveAttribute('style', /translate3d/, {
         timeout: 10_000,
     });
-    const early = await leftWhenBelowTopBy(0.6);
-    const late = await leftWhenBelowTopBy(0.2);
-    expect(late).toBeLessThan(early - 60);
+    await placeBelowTopBy(0.6);
+    const early = await restingLeft(row);
+    await placeBelowTopBy(0.2);
+    await expect.poll(() => leftOf(row)).toBeLessThan(early - 60);
+});
+
+test('a mouse wheel tick eases the page along instead of jumping it', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    await page.mouse.move(700, 450);
+    const steps = page.evaluate(async () => {
+        const seen: number[] = [];
+        while (seen.at(-1) !== 300) {
+            await new Promise(requestAnimationFrame);
+            seen.push(Math.round(window.scrollY));
+        }
+        return seen;
+    });
+    await page.mouse.wheel(0, 300);
+    const inBetween = new Set(await steps);
+    expect(inBetween.size).toBeGreaterThan(10);
+});
+
+test('the wheel leaves the page alone while a dialog holds it still', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    await page.evaluate(() => {
+        document.body.dataset.scrollLocked = '1';
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('wheel', (event) => event.preventDefault(), {
+            passive: false,
+        });
+    });
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(0, 300);
+    await page.evaluate(
+        () => new Promise((resolve) => setTimeout(resolve, 400)),
+    );
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('dragging the scroll bar eases the page towards the pointer', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    const thumb = page.locator('.page-scrollbar__thumb');
+    const box = await thumb.boundingBox();
+    if (box === null) throw new Error('No scroll bar on the page');
+    const x = box.x + box.width / 2;
+    await page.mouse.move(x, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + 210);
+    const early = await page.evaluate(() => window.scrollY);
+    await expect
+        .poll(async () => {
+            const moved = await thumb.boundingBox();
+            return moved?.y ?? 0;
+        })
+        .toBeCloseTo(box.y + 200, 0);
+    await page.mouse.up();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(
+        early + 500,
+    );
+});
+
+test('the section rail names, reaches and scrubs the sections', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 900, width: 1440 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    const rail = page.getByRole('navigation', { name: 'Page sections' });
+    const current = rail.locator('[aria-current]');
+    await expect(page.locator('.page-scrollbar')).toBeHidden();
+    await expect(current).toHaveText('Home');
+
+    await rail.getByRole('link', { name: 'Sensor Hub' }).click();
+    await expect(current).toHaveText('Sensor Hub');
+
+    const line = rail
+        .getByRole('link', { name: 'Tools' })
+        .locator('.section-rail__line');
+    const box = await line.boundingBox();
+    if (box === null) throw new Error('No line for the tools on the rail');
+    await page.mouse.move(box.x, box.y + box.height + 40);
+    await page.mouse.down();
+    await page.mouse.move(box.x, box.y + box.height / 2, { steps: 5 });
+    await expect(current).toHaveText('Tools');
+    await expect
+        .poll(() =>
+            line.evaluate((element) =>
+                Number(element.style.getPropertyValue('--filled')),
+            ),
+        )
+        .toBeCloseTo(0.5, 1);
+    await page.mouse.up();
+});
+
+test('a press that slips off the section rail is forgotten', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 900, width: 1440 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    const rail = page.getByRole('navigation', { name: 'Page sections' });
+    const line = rail
+        .getByRole('link', { name: 'Recordings' })
+        .locator('.section-rail__line');
+    const box = await line.boundingBox();
+    if (box === null) throw new Error('No line for the recordings');
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x, y);
+    await page.mouse.down();
+    await page.mouse.move(400, y);
+    await page.mouse.up();
+    await page.mouse.move(box.x, y + 20, { steps: 10 });
+    await expect(rail).toHaveAttribute('data-held', 'false');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('every page keeps one scroll bar after a visit to the homepage', async ({
+    page,
+}) => {
+    await page.setViewportSize({ height: 900, width: 1440 });
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('.page-scrollbar')).toBeHidden();
+    await page
+        .getByRole('contentinfo')
+        .getByRole('link', { name: 'Contact' })
+        .first()
+        .click();
+    await expect(page).toHaveURL(/\/contact$/);
+    await expect(page.locator('.page-scrollbar')).toHaveCSS('display', 'block');
+
+    await page
+        .getByRole('link', { name: /sign in|log in/i })
+        .first()
+        .click();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.locator('html')).toHaveCSS('scrollbar-width', 'auto');
+});
+
+test('clicking a photo without dragging leaves the page where it is', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const strip = page.locator('.photo-strip');
+    await strip.evaluate((element) => {
+        window.scrollTo({
+            behavior: 'instant',
+            top:
+                window.scrollY +
+                element.getBoundingClientRect().top -
+                window.innerHeight / 3,
+        });
+    });
+    const photo = strip.getByRole('listitem').first();
+    await restingLeft(photo);
+    const before = await page.evaluate(() => window.scrollY);
+    const box = await photo.boundingBox();
+    if (box === null) throw new Error('No photo on the page');
+    await page.mouse.click(box.x + 80, box.y + 40);
+    await page.waitForTimeout(700);
+    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, -1);
+});
+
+test('reduced motion keeps the plain mouse wheel', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('.page-scrollbar')).toBeHidden();
+    await expect(page.locator('html')).not.toHaveClass(/lenis/);
+});
+
+test('the photos glide on after the page stops and then come to rest', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const strip = page.locator('.photo-strip');
+    const row = strip.locator('.photo-strip__row');
+    await scrollThrough(strip, 0.3);
+    const before = await restingLeft(row);
+    const justAfter = await row.evaluate(async (element) => {
+        window.scrollBy({ behavior: 'instant', top: 400 });
+        for (let frame = 0; frame < 3; frame++)
+            await new Promise(requestAnimationFrame);
+        return element.getBoundingClientRect().left;
+    });
+    expect(justAfter).toBeGreaterThan(before - 300);
+    await expect
+        .poll(async () => Math.abs((await leftOf(row)) - (before - 400)))
+        .toBeLessThan(5);
+});
+
+test('letting go of a fast drag lets the photos coast to a stop', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await scrollThrough(page.locator('.photo-strip'), 0.3);
+    const before = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(900, 450);
+    await page.mouse.down();
+    await page.mouse.move(600, 450, { steps: 6 });
+    await page.mouse.up();
+    await expect
+        .poll(() => page.evaluate(() => window.scrollY))
+        .toBeGreaterThan(before + 350);
 });
 
 test('chapter titles play again when they come back into view', async ({
@@ -399,6 +649,30 @@ test('nothing on the page is wider than a phone screen, so the hero stays pinned
     }
 });
 
+test('every pinned scene reaches the bottom when a phone browser hides its toolbar', async ({
+    page,
+}) => {
+    const screen = { height: 760, width: 440 };
+    const toolbar = 100;
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.setViewportSize(screen);
+    await page.goto('/');
+    await page.addStyleTag({
+        content: `.app-home, .app-home__hero { --stage-overhang: ${toolbar}px !important; }`,
+    });
+    await expect(page.locator('.hero-words')).toBeInViewport({ ratio: 1 });
+    await page.locator('.recordings').scrollIntoViewIfNeeded();
+    const canvases = page.locator('.app-home canvas');
+    await expect(canvases).toHaveCount(5);
+    await expect
+        .poll(() =>
+            canvases.evaluateAll((elements) =>
+                elements.map((element) => element.clientHeight),
+            ),
+        )
+        .toEqual(Array.from({ length: 5 }, () => screen.height + toolbar));
+});
+
 test('the hero turns the watch over between its two halves', async ({
     page,
 }) => {
@@ -419,46 +693,19 @@ for (const viewport of [
     { height: 667, width: 375 },
     { height: 900, width: 1440 },
 ]) {
-    test(`the hero shows both roles and its button at once at ${viewport.width}x${viewport.height}`, async ({
+    test(`the hero shows both roles at once at ${viewport.width}x${viewport.height}`, async ({
         page,
     }) => {
         await page.setViewportSize(viewport);
         await page.goto('/');
         const hero = page.locator('.app-home__hero');
-        await expect(hero.getByRole('link')).toHaveCount(1);
         for (const element of [
             hero.getByRole('button', { name: /^trader/i }),
             hero.getByRole('button', { name: /^engineer/i }),
-            hero.getByRole('link', { name: 'See the tools' }),
         ])
             await expect(element).toBeInViewport({ ratio: 1 });
     });
 }
-
-test('the hero shows a rendered watch before any script has run', async ({
-    baseURL,
-    browser,
-    request,
-}) => {
-    const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
-    try {
-        await page.goto('/');
-        const image = await page
-            .locator('.hero-watch-poster')
-            .evaluate(
-                (poster) =>
-                    getComputedStyle(poster, '::before').backgroundImage,
-            );
-        const source = /url\("(?<source>[^"]+)"\)/.exec(image)?.groups?.source;
-        if (source === undefined)
-            throw new Error('The hero has no watch image');
-        const response = await request.get(source);
-        expect(response.status()).toBe(200);
-        expect(response.headers()['content-type']).toBe('image/webp');
-    } finally {
-        await page.close();
-    }
-});
 
 test('the homepage keeps a drawn watch and every section without WebGL', async ({
     page,
@@ -473,7 +720,7 @@ test('the homepage keeps a drawn watch and every section without WebGL', async (
         page.locator('.app-home__hero').getByText(/^NYSE (OPEN|CLOSED)$/),
     ).toBeVisible();
     await expect(
-        page.getByRole('heading', { name: 'This is Sensor Hub.' }),
+        page.getByRole('heading', { name: 'Sensor Hub.' }),
     ).toBeVisible();
     expect(errors).toEqual([]);
 });
@@ -484,18 +731,20 @@ for (const viewport of [
     { height: 790, width: 1440 },
     { height: 667, width: 375 },
 ]) {
-    test(`the pinned Sensor Hub keeps its link on screen at ${viewport.width}x${viewport.height}`, async ({
+    test(`the pinned Sensor Hub keeps its words on screen at ${viewport.width}x${viewport.height}`, async ({
         page,
     }) => {
         await page.setViewportSize(viewport);
         await page.goto('/');
         const section = page.locator('#sensor-hub');
-        const link = section.getByRole('link', {
-            name: 'See the live readings',
-        });
+        const words = [
+            section.getByRole('heading', { name: 'Sensor Hub.' }),
+            section.getByText(/^Devices made by me/),
+        ];
         for (const share of [0.05, 0.5, 0.95]) {
             await scrollThrough(section, share);
-            await expect(link).toBeInViewport({ ratio: 1 });
+            for (const element of words)
+                await expect(element).toBeInViewport({ ratio: 1 });
         }
     });
 }
@@ -597,6 +846,20 @@ test('reduced motion removes the pinned scrolling and still shows both halves', 
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
+async function leftOf(row: Locator): Promise<number> {
+    return row.evaluate((element) => element.getBoundingClientRect().left);
+}
+
+async function restingLeft(row: Locator): Promise<number> {
+    let left = NaN;
+    await expect(async () => {
+        const previous = left;
+        left = await leftOf(row);
+        expect(Math.abs(left - previous)).toBeLessThan(0.5);
+    }).toPass({ intervals: [150], timeout: 10_000 });
+    return left;
+}
+
 async function scrollThrough(section: Locator, share: number): Promise<void> {
     await section.evaluate((element, progress) => {
         const { height, top } = element.getBoundingClientRect();
@@ -610,17 +873,22 @@ async function scrollThrough(section: Locator, share: number): Promise<void> {
 
 async function withoutWebGl(page: Page): Promise<void> {
     await page.addInitScript(() => {
-        const original = Object.getOwnPropertyDescriptor(
-            HTMLCanvasElement.prototype,
-            'getContext',
-        );
-        Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
-            value(this: HTMLCanvasElement, kind: string, options: unknown) {
-                if (kind === 'webgl2') return null;
-                const open: unknown = original?.value;
-                if (typeof open !== 'function') return null;
-                return Reflect.apply(open, this, [kind, options]) as unknown;
-            },
-        });
+        for (const { prototype } of [HTMLCanvasElement, OffscreenCanvas]) {
+            const original = Object.getOwnPropertyDescriptor(
+                prototype,
+                'getContext',
+            );
+            Object.defineProperty(prototype, 'getContext', {
+                value(this: unknown, kind: string, options: unknown) {
+                    if (kind === 'webgl2') return null;
+                    const open: unknown = original?.value;
+                    if (typeof open !== 'function') return null;
+                    return Reflect.apply(open, this, [
+                        kind,
+                        options,
+                    ]) as unknown;
+                },
+            });
+        }
     });
 }

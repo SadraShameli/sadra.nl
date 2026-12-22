@@ -3,13 +3,14 @@
 import { type ReactNode, useRef } from 'react';
 
 import {
-    type StageLoader,
+    drawnInBackground,
     StageStatus,
     useStage,
 } from '~/app/(app)/_components/home/stage/useStage';
 import { useStageProgress } from '~/app/(app)/_components/home/stage/useStageProgress';
 import { AutoplayVideo } from '~/components/AutoplayVideo';
 import { type LoopingVideo } from '~/lib/site/content';
+import { StageKind } from '~/lib/site/stage/StageRecipe';
 import { cn } from '~/lib/utilities';
 
 import {
@@ -21,14 +22,10 @@ import {
 const RESTING_AT = 0.5;
 const STARTS_AT = 0.6;
 
-const loadHeadphone: StageLoader = async () => {
-    const { HeadphoneScene } = await import('~/lib/site/stage/HeadphoneScene');
-    return async (options) => {
-        const scene = new HeadphoneScene(options);
-        await scene.compile();
-        return scene;
-    };
-};
+const loadHeadphone = drawnInBackground(() => ({
+    fonts: [],
+    kind: StageKind.Headphone,
+}));
 
 export function HeadphoneStage({
     children,
@@ -40,7 +37,7 @@ export function HeadphoneStage({
     const track = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
     const { exact } = useStageProgress(track, RESTING_AT, STARTS_AT);
-    const status = useStage(canvas, loadHeadphone, exact);
+    const { canvasKey, status } = useStage(canvas, loadHeadphone, exact);
     const hasStage = status !== StageStatus.Unavailable;
 
     return (
@@ -61,7 +58,7 @@ export function HeadphoneStage({
                 ref={track}
             >
                 {hasStage ? (
-                    <div className="sticky top-0 h-svh motion-reduce:absolute motion-reduce:inset-0 motion-reduce:h-auto">
+                    <div className="sticky top-0 box-content h-svh pb-(--stage-overhang) motion-reduce:absolute motion-reduce:inset-0 motion-reduce:h-auto">
                         <canvas
                             aria-hidden
                             className={cn(
@@ -70,6 +67,7 @@ export function HeadphoneStage({
                                     ? 'opacity-100'
                                     : 'opacity-0',
                             )}
+                            key={canvasKey}
                             ref={canvas}
                         />
                     </div>

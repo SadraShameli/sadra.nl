@@ -4,23 +4,38 @@ import {
     Color,
     CylinderGeometry,
     Group,
+    LatheGeometry,
     Mesh,
     MeshBasicMaterial,
     MeshPhysicalMaterial,
-    PlaneGeometry,
     RepeatWrapping,
     Shape,
-    SphereGeometry,
+    Vector2,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
-import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
+import {
+    context2d,
+    squareCanvas,
+    type StageTexture,
+} from '~/lib/site/stage/StageCanvas';
 import { circlePath, extrude } from '~/lib/site/stage/StageGeometry';
-import { metal } from '~/lib/site/stage/StageMaterials';
 
+import { block } from './Block';
+import { createDevBoard } from './DevBoard';
+import { createOledModule, OLED_VIEW } from './OledModule';
+import {
+    createPanelButton,
+    PANEL_HOLE_RADIUS,
+    panelNutGeometry,
+} from './PanelButton';
 import { type SensorDisplay } from './SensorDisplay';
+import { SensorMaterials } from './SensorMaterials';
+import { createClimateSensor, createMicrophone } from './SensorModules';
+import { Silkscreen } from './Silkscreen';
 
 const HALF_WIDTH = 1.05;
 const HALF_DEPTH = 0.78;
@@ -39,107 +54,90 @@ const SCREEN_SCREWS = [
 ] as const;
 const SCREEN_CENTER = [-0.45, -0.02] as const;
 const BUTTONS = [
-    { color: '#9c2f22', y: 0.27 },
-    { color: '#2f4a7a', y: -0.27 },
+    { color: '#7d5526', y: 0.27 },
+    { color: '#e4d6bd', y: -0.27 },
 ] as const;
 const BUTTON_X = 0.32;
-const LIGHTS = ['#ff5a3c', '#ffc23d', '#58c06a'] as const;
+const LIGHTS = ['#c9832a', '#dba047', '#f2d08f'] as const;
 const LIGHT_X = 0.72;
 const LIGHT_PITCH = 0.2;
-const PIN_ROWS = 15;
+const LENS_RADIUS = 0.052;
+const LENS_BASE = 0.02;
+const LENS_HEIGHT = 0.18;
+const DEV_BOARD_PLACE = [0, 0.27, 0] as const;
+const DEV_BOARD_SCALE = 1.4;
+const CLIMATE_PLACE = [0.3, -0.42, 0] as const;
+const MICROPHONE_PLACE = [-0.28, -0.42, 0] as const;
+const LEAD_GAP = 0.022;
+const LEAD_LENGTHS = [0.27, 0.2] as const;
+
+export enum SensorUnitBuild {
+    Openable = 'openable',
+    Sealed = 'sealed',
+}
 
 export class SensorUnit {
-    private readonly body = metal('#0b0a09', 0.1, 0.55);
-    private readonly copper = metal('#b98a55', 1, 0.3);
+    private readonly boards: ExplodedLayer | null;
+    private readonly materials = new SensorMaterials();
+    private readonly body = this.materials.metal('#0b0a09', 0.1, 0.55);
     private readonly layers: readonly ExplodedLayer[];
     private readonly lights: readonly MeshPhysicalMaterial[];
-    private readonly steel = metal('#cfc6b6', 1, 0.24);
+    private readonly silkscreen: Silkscreen;
     private readonly weave = createCarbonWeave();
-    readonly group = new Group();
+    readonly group = new MovingPart();
 
-    constructor(display: SensorDisplay) {
+    constructor(display: SensorDisplay, font: string, build: SensorUnitBuild) {
+        this.silkscreen = new Silkscreen(font);
         this.lights = LIGHTS.map(
             (color) =>
                 new MeshPhysicalMaterial({
                     clearcoat: 1,
-                    color: new Color(color).multiplyScalar(0.35),
+                    color: new Color(color).multiplyScalar(0.6),
                     emissive: new Color(color),
                     emissiveIntensity: 0,
-                    roughness: 0.25,
+                    opacity: 0.88,
+                    roughness: 0.22,
+                    transparent: true,
                 }),
         );
         this.group.add(this.createEnclosure());
+        this.boards =
+            build === SensorUnitBuild.Openable
+                ? this.layer(this.createBoard(), 0.08, 0.72)
+                : null;
         this.layers = [
-            this.layer(this.createBoard(), 0.22, 0.95),
-            this.layer(this.createControls(display), 0.51, 1.62),
-            this.layer(this.createLid(), BODY_HEIGHT / 2 + 0.03, 2.15),
+            ...(this.boards === null ? [] : [this.boards]),
+            this.layer(this.createControls(display), 0.51, 1.56),
+            this.layer(this.createLid(), BODY_HEIGHT / 2 + 0.03, 2.24),
             this.layer(this.createScrews(), BODY_HEIGHT / 2 + 0.06, 2.85),
         ];
     }
 
     private createBoard(): Group {
-        const board = new Group();
-        const laminate = metal('#12201d', 0.2, 0.5);
-        const chip = metal('#0c0b0a', 0.2, 0.45);
-        board.add(
-            block(1.5, 0.92, 0.05, [0, 0, 0], laminate),
-            block(0.98, 0.52, 0.045, [-0.12, 0, 0.13], laminate),
-            block(0.42, 0.36, 0.075, [0.1, 0, 0.19], this.steel),
-            block(0.16, 0.18, 0.075, [-0.58, 0, 0.18], this.steel),
-            block(0.14, 0.14, 0.035, [-0.3, 0.06, 0.17], chip),
-            block(0.08, 0.05, 0.03, [-0.32, -0.13, 0.165], chip),
-            block(0.2, 0.18, 0.09, [0.56, 0.22, 0.07], this.steel),
-            block(0.26, 0.24, 0.13, [0.54, -0.2, 0.09], this.body),
-        );
-        const pins: BufferGeometry[] = [];
-        for (let index = 0; index < PIN_ROWS; index++) {
-            for (const side of [-0.235, 0.235]) {
-                const pin = new CylinderGeometry(0.011, 0.011, 0.24, 6);
-                pin.rotateX(Math.PI / 2);
-                pin.translate(-0.56 + index * 0.063, side, 0.1);
-                pins.push(pin);
-            }
-        }
-        board.add(new Mesh(mergeGeometries(pins), this.copper));
-        return board;
+        const boards = new Group();
+        const devBoard = createDevBoard(this.silkscreen, this.materials);
+        devBoard.position.set(...DEV_BOARD_PLACE);
+        devBoard.scale.setScalar(DEV_BOARD_SCALE);
+        const climate = createClimateSensor(this.silkscreen, this.materials);
+        climate.position.set(...CLIMATE_PLACE);
+        const microphone = createMicrophone(this.silkscreen, this.materials);
+        microphone.position.set(...MICROPHONE_PLACE);
+        boards.add(devBoard, climate, microphone);
+        return boards;
     }
 
     private createControls(display: SensorDisplay): Group {
         const controls = new Group();
-        const [x, y] = SCREEN_CENTER;
-        const screen = new Mesh(
-            new PlaneGeometry(0.56, 0.315),
-            new MeshBasicMaterial({ map: display.texture }),
-        );
-        screen.position.set(x, y, 0.046);
-        controls.add(
-            block(0.7, 0.72, 0.03, [x, y, 0], metal('#1b2530', 0.2, 0.5)),
-            block(0.62, 0.44, 0.035, [x, y, 0.025], metal('#050505', 0.3, 0.1)),
-            screen,
-        );
+        const oled = createOledModule(display, this.silkscreen, this.materials);
+        oled.position.set(...SCREEN_CENTER, 0);
+        controls.add(oled);
         for (const { color, y: buttonY } of BUTTONS) {
-            const base = new Mesh(
-                new CylinderGeometry(0.15, 0.15, 0.05, 40),
-                this.body,
-            );
-            const cap = new Mesh(
-                new CylinderGeometry(0.105, 0.115, 0.13, 40),
-                metal(color, 0.05, 0.35),
-            );
-            for (const mesh of [base, cap]) {
-                mesh.rotation.x = Math.PI / 2;
-                mesh.castShadow = true;
-            }
-            base.position.set(BUTTON_X, buttonY, 0);
-            cap.position.set(BUTTON_X, buttonY, 0.085);
-            controls.add(base, cap);
+            const button = createPanelButton(color, this.materials);
+            button.position.set(BUTTON_X, buttonY, 0);
+            controls.add(button);
         }
-        for (const [index, material] of this.lights.entries()) {
-            const lens = new Mesh(new SphereGeometry(0.052, 24, 16), material);
-            lens.scale.z = 1.35;
-            lens.position.set(LIGHT_X, (1 - index) * LIGHT_PITCH, 0.08);
-            controls.add(lens);
-        }
+        for (const [index, material] of this.lights.entries())
+            controls.add(this.createLight(material, (1 - index) * LIGHT_PITCH));
         return controls;
     }
 
@@ -190,10 +188,18 @@ export class SensorUnit {
         const lid = new Group();
         const outline = roundedRectangle(HALF_WIDTH, HALF_DEPTH, 0.07);
         const [x, y] = SCREEN_CENTER;
-        const screenWindow = roundedRectangle(0.3, 0.19, 0.015, x, y);
+        const screenWindow = roundedRectangle(
+            OLED_VIEW.width / 2 + 0.02,
+            OLED_VIEW.height / 2 + 0.02,
+            0.012,
+            x,
+            y + OLED_VIEW.y,
+        );
         outline.holes.push(
             screenWindow,
-            ...BUTTONS.map((button) => circlePath(BUTTON_X, button.y, 0.13)),
+            ...BUTTONS.map((button) =>
+                circlePath(BUTTON_X, button.y, PANEL_HOLE_RADIUS),
+            ),
             ...LIGHTS.map((_, index) =>
                 circlePath(LIGHT_X, (1 - index) * LIGHT_PITCH, 0.06),
             ),
@@ -216,15 +222,50 @@ export class SensorUnit {
         return lid;
     }
 
+    private createLight(material: MeshPhysicalMaterial, y: number): Group {
+        const light = new Group();
+        const lens = new Mesh(lensGeometry(), material);
+        lens.castShadow = true;
+        const leads = LEAD_LENGTHS.flatMap((length, index) => {
+            const x = (index === 0 ? -1 : 1) * LEAD_GAP;
+            const post = index === 0 ? 0.05 : 0.07;
+            return [
+                block(
+                    0.013,
+                    0.013,
+                    length,
+                    [x, 0, LENS_BASE - length / 2],
+                    this.materials.steel,
+                ),
+                block(
+                    index === 0 ? 0.018 : 0.034,
+                    0.02,
+                    post,
+                    [x * 0.75, 0, LENS_BASE + post / 2],
+                    this.materials.steel,
+                ),
+            ];
+        });
+        light.add(...leads, lens);
+        light.position.set(LIGHT_X, y, 0);
+        return light;
+    }
+
     private createScrews(): Group {
         const screws = new Group();
         const heads = [
             ...CORNERS.map(([x, y]) => screwGeometry(x, y, 0.062, 0.4)),
             ...SCREEN_SCREWS.map(([x, y]) => screwGeometry(x, y, 0.036, 0.24)),
         ];
-        const mesh = new Mesh(mergeGeometries(heads), this.steel);
-        mesh.castShadow = true;
-        screws.add(mesh);
+        const nuts = BUTTONS.map(({ y }) => panelNutGeometry(BUTTON_X, y));
+        for (const geometry of [heads, nuts]) {
+            const mesh = new Mesh(
+                mergeGeometries(geometry),
+                this.materials.steel,
+            );
+            mesh.castShadow = true;
+            screws.add(mesh);
+        }
         return screws;
     }
 
@@ -236,6 +277,7 @@ export class SensorUnit {
     }
 
     dispose(): void {
+        this.silkscreen.dispose();
         this.weave.dispose();
     }
 
@@ -243,39 +285,17 @@ export class SensorUnit {
         for (const [index, material] of this.lights.entries())
             material.emissiveIntensity =
                 index === active
-                    ? 2.6 + Math.sin(elapsedSeconds * 5) * 0.7
+                    ? 1.15 + Math.sin(elapsedSeconds * 5) * 0.3
                     : 0.08;
     }
 
     open(share: number): void {
         for (const layer of this.layers) layer.spread(share);
+        if (this.boards !== null) this.boards.group.visible = share > 0;
     }
 }
 
-function block(
-    width: number,
-    height: number,
-    depth: number,
-    position: readonly [number, number, number],
-    material: MeshPhysicalMaterial,
-): Mesh {
-    const mesh = new Mesh(
-        new RoundedBoxGeometry(
-            width,
-            height,
-            depth,
-            2,
-            Math.min(0.012, depth / 3),
-        ),
-        material,
-    );
-    mesh.position.set(...position);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    return mesh;
-}
-
-function createCarbonWeave(): CanvasTexture {
+function createCarbonWeave(): StageTexture {
     const size = 128;
     const canvas = squareCanvas(size);
     const context = context2d(canvas);
@@ -310,6 +330,30 @@ function createCarbonWeave(): CanvasTexture {
     texture.repeat.set(5, 5);
     texture.anisotropy = 8;
     return texture;
+}
+
+function lensGeometry(): BufferGeometry {
+    const shoulder = LENS_HEIGHT - LENS_RADIUS;
+    const dome = Array.from({ length: 11 }, (_, step) => {
+        const angle = (step / 10) * (Math.PI / 2);
+        return new Vector2(
+            Math.cos(angle) * LENS_RADIUS,
+            shoulder + Math.sin(angle) * LENS_RADIUS,
+        );
+    });
+    const rim = LENS_RADIUS * 1.22;
+    return new LatheGeometry(
+        [
+            new Vector2(0, 0),
+            new Vector2(rim, 0),
+            new Vector2(rim, 0.018),
+            new Vector2(LENS_RADIUS, 0.018),
+            ...dome,
+        ],
+        32,
+    )
+        .rotateX(Math.PI / 2)
+        .translate(0, 0, LENS_BASE);
 }
 
 function roundedRectangle(

@@ -54,7 +54,8 @@ export function useTitleReveal(
             cancelFrame(followText);
             screen.disconnect();
             readingArea.disconnect();
-            delete element.dataset.reveal;
+            if (element.dataset.reveal === RevealState.Armed)
+                delete element.dataset.reveal;
         };
     }, [share, text, title]);
 }

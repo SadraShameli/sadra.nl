@@ -1,7 +1,7 @@
-import { Group } from 'three';
+import { MovingPart } from './MovingPart';
 
 export class ExplodedLayer {
-    readonly group = new Group();
+    readonly group = new MovingPart();
 
     constructor(
         private readonly restDepth: number,

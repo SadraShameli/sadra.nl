@@ -15,8 +15,8 @@ import {
     DeferredRecordings,
 } from './_components/home/DeferredSensors';
 import { HeroStage } from './_components/home/hero/HeroStage';
-import { NoiseHeading } from './_components/home/NoiseHeading';
 import { PortfolioDrive } from './_components/home/portfolio/PortfolioDrive';
+import { SectionRail } from './_components/home/rail/SectionRail';
 import { SensorHubSection } from './_components/home/SensorHubSection';
 import { ToolBoard } from './_components/home/tools/ToolBoard';
 
@@ -41,12 +41,10 @@ export default function HomePage() {
                     id={HomeSectionId.Tools}
                 >
                     <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                        <div className="mb-12 flex flex-col gap-8 lg:mb-16 lg:flex-row lg:items-end lg:justify-between">
-                            <ChapterHeading heading={tools.heading} />
-                            <p className="m-0 max-w-88 type-body text-ink-soft">
-                                {tools.body}
-                            </p>
-                        </div>
+                        <ChapterHeading
+                            className="mb-12 lg:mb-16"
+                            heading={tools.heading}
+                        />
                     </ChapterBody>
                     <ToolBoard />
                 </Chapter>
@@ -83,11 +81,8 @@ export default function HomePage() {
                 >
                     <ChapterBody className="recordings flex flex-col gap-14 lg:gap-20">
                         <div className="recordings__intro">
-                            <div className="recordings__words flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-                                <NoiseHeading heading={recordings.heading} />
-                                <p className="m-0 max-w-88 type-body text-ink-soft">
-                                    {recordings.body}
-                                </p>
+                            <div className="recordings__words">
+                                <ChapterHeading heading={recordings.heading} />
                             </div>
                         </div>
                         <DeferredRecordings
@@ -98,6 +93,7 @@ export default function HomePage() {
 
                 <AboutSection />
             </main>
+            <SectionRail />
         </PageTransition>
     );
 }

@@ -23,7 +23,7 @@ export function AboutSection() {
                 <PhotoStrip photos={gallery}>
                     <ChapterBody>
                         <ChapterHeading
-                            className="lg:whitespace-nowrap"
+                            className="text-[clamp(44px,4.8vw,70px)] lg:whitespace-nowrap"
                             heading={heading}
                         />
                     </ChapterBody>

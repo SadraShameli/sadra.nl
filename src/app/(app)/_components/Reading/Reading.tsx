@@ -3,7 +3,7 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { addDays } from 'date-fns';
 import { AreaChart as ChartIcon } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
 import type { location } from '~/server/db/schemas/iot';
@@ -17,6 +17,7 @@ import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
+import { useIsNearViewport } from '~/components/useIsNearViewport';
 import { formatNumber } from '~/lib/format';
 import {
     finestGranularityForRange,
@@ -33,7 +34,9 @@ import {
     GRANULARITIES,
     SENSOR_READING_FRACTION_DIGITS,
 } from './helpers';
-import { ReadingBodySkeleton } from './ReadingSkeleton';
+import { ReadingBodySkeleton, ReadingChartSkeleton } from './ReadingSkeleton';
+
+const CHART_EARLY_PX = 6000;
 
 export default function ReadingSection() {
     const api = useTRPC();
@@ -63,6 +66,13 @@ export default function ReadingSection() {
             { placeholderData: keepPreviousData },
         ),
     );
+
+    const body = useRef<HTMLDivElement>(null);
+    const isChartNear = useIsNearViewport(body, {
+        early: CHART_EARLY_PX,
+        isWaiting: currentReading.data !== undefined,
+        margin: 0,
+    });
 
     const sensors = useMemo(
         () => currentReading.data?.data?.map((reading) => reading.sensor),
@@ -226,6 +236,7 @@ export default function ReadingSection() {
                 <div
                     className="shimmer"
                     data-loading={currentReading.isRefetching}
+                    ref={body}
                 >
                     {currentReading.data?.data?.map((reading) => (
                         <TabsContent
@@ -272,43 +283,47 @@ export default function ReadingSection() {
                                 size={StatStripSize.Large}
                             />
 
-                            <AreaChartNew
-                                area={{
-                                    dataKey: 'value',
-                                }}
-                                className={cn(
-                                    'app-reading__chart',
-                                    'm-6 w-auto',
-                                )}
-                                config={{
-                                    location: {
-                                        label: activeLocation?.location_name,
-                                    },
-                                    sensor: {
-                                        label: activeSensor,
-                                    },
-                                }}
-                                data={reading.readings}
-                                tooltip={{
-                                    labelKey: 'location',
-                                    nameKey: 'sensor',
-                                    valueFormatter: (value) =>
-                                        `${formatNumber(value, SENSOR_READING_FRACTION_DIGITS)} ${reading.sensor.unit}`,
-                                }}
-                                xAxis={{
-                                    dataKey: 'at',
-                                    time:
-                                        timeAxisOf(
-                                            reading.readings.map(
-                                                (point) => point.at,
-                                            ),
-                                        ) ?? undefined,
-                                }}
-                                yAxis={{
-                                    tickFormatter: (value: number) =>
-                                        `${value} ${unit ?? ''}`,
-                                }}
-                            />
+                            {isChartNear ? (
+                                <AreaChartNew
+                                    area={{
+                                        dataKey: 'value',
+                                    }}
+                                    className={cn(
+                                        'app-reading__chart',
+                                        'm-6 w-auto',
+                                    )}
+                                    config={{
+                                        location: {
+                                            label: activeLocation?.location_name,
+                                        },
+                                        sensor: {
+                                            label: activeSensor,
+                                        },
+                                    }}
+                                    data={reading.readings}
+                                    tooltip={{
+                                        labelKey: 'location',
+                                        nameKey: 'sensor',
+                                        valueFormatter: (value) =>
+                                            `${formatNumber(value, SENSOR_READING_FRACTION_DIGITS)} ${reading.sensor.unit}`,
+                                    }}
+                                    xAxis={{
+                                        dataKey: 'at',
+                                        time:
+                                            timeAxisOf(
+                                                reading.readings.map(
+                                                    (point) => point.at,
+                                                ),
+                                            ) ?? undefined,
+                                    }}
+                                    yAxis={{
+                                        tickFormatter: (value: number) =>
+                                            `${value} ${unit ?? ''}`,
+                                    }}
+                                />
+                            ) : (
+                                <ReadingChartSkeleton />
+                            )}
                         </TabsContent>
                     ))}
                 </div>

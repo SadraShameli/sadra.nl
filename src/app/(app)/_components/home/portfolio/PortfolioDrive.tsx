@@ -5,6 +5,7 @@ import { type CSSProperties, useRef, useState } from 'react';
 
 import { ChapterHeading } from '~/app/(app)/_components/home/chapter/ChapterHeading';
 import {
+    drawnInBackground,
     type StageLoader,
     StageStatus,
     useStage,
@@ -21,6 +22,7 @@ import {
     LAST_STOP_HEIGHT,
     STOP_HEIGHT,
 } from '~/lib/site/drive/driveTimeline';
+import { StageKind } from '~/lib/site/stage/StageRecipe';
 import { cn } from '~/lib/utilities';
 
 import { ProjectStop } from './ProjectStop';
@@ -41,7 +43,7 @@ export function PortfolioDrive() {
     const { heading } = homepageContent.portfolio;
     const [loadDrive] = useState(() => driveLoader(heading));
     const { exact } = useStageProgress(track, RESTING_AT, STARTS_AT);
-    const stage = useStage(canvas, loadDrive, exact);
+    const { canvasKey, status: stage } = useStage(canvas, loadDrive, exact);
     const scrim = useTransform(exact, (progress) => TIMELINE.scrim(progress));
 
     return (
@@ -61,6 +63,7 @@ export function PortfolioDrive() {
                                     ? 'opacity-100'
                                     : 'opacity-0',
                             )}
+                            key={canvasKey}
                             ref={canvas}
                         />
                     )}
@@ -90,27 +93,25 @@ export function PortfolioDrive() {
 }
 
 function driveLoader({ before = '', emphasis }: EmphasisHeading): StageLoader {
-    return async () => {
-        const { DriveScene } = await import('~/lib/site/stage/DriveScene');
+    return drawnInBackground(() => {
         const style = getComputedStyle(document.body);
         const font = style.getPropertyValue('--font-serif').trim();
         const monoFont = style.getPropertyValue('--font-mono').trim();
-        await Promise.all([
-            document.fonts.load(`500 224px ${font}`),
-            document.fonts.load(`italic 500 224px ${font}`),
-            document.fonts.load(`500 44px ${monoFont}`),
-        ]);
-        return async (options) => {
-            const scene = new DriveScene(options, {
+        return {
+            content: {
                 font,
                 monoFont,
                 reading: { label: 'Loudness', unit: 'dB' },
                 shopName: SHOP_NAME,
-                timeline: TIMELINE,
+                stops: TIMELINE.stops,
                 title: { before, emphasis },
-            });
-            await scene.compile();
-            return scene;
+            },
+            fonts: [
+                `500 224px ${font}`,
+                `italic 500 224px ${font}`,
+                `600 44px ${monoFont}`,
+            ],
+            kind: StageKind.Drive,
         };
-    };
+    });
 }

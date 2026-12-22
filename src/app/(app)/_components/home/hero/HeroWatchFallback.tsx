@@ -5,6 +5,7 @@ import {
     type MotionValue,
     useMotionValue,
     useMotionValueEvent,
+    useSpring,
     useTransform,
 } from 'framer-motion';
 import { useRef, useState } from 'react';
@@ -21,14 +22,16 @@ import {
 
 const TRAIN = createMovementTrain();
 const DEGREES_PER_RADIAN = 180 / Math.PI;
+const SCROLL_SPRING = { damping: 34, mass: 0.6, stiffness: 160 };
 const FACE_CLASS = 'absolute inset-0 backface-hidden';
 
 export function HeroWatchFallback({
-    progress,
+    progress: exact,
 }: {
     readonly progress: MotionValue<number>;
 }) {
     const watch = useRef<HTMLDivElement>(null);
+    const progress = useSpring(exact, SCROLL_SPRING);
     const bell = useNyseBell(watch);
     const turn = useTransform(progress, [0, 0.14, 0.8, 1], [-16, 0, 180, 184]);
     return (

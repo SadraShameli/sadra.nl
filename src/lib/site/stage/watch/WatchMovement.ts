@@ -25,6 +25,7 @@ import {
     type OutlinePoint,
     pitchRadius,
 } from '~/lib/site/stage/GearTrain';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
 import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
 import {
     circlePath,
@@ -53,11 +54,11 @@ interface MovingArbor {
 
 export class WatchMovement {
     private readonly arbors: readonly MovingArbor[];
-    private readonly balance = new Group();
+    private readonly balance = new MovingPart();
     private readonly canvas = squareCanvas(ROTOR_PRINT_SIZE);
-    private readonly hairspring: Mesh;
+    private readonly hairspring = new MovingPart();
     private readonly print = new CanvasTexture(this.canvas);
-    private readonly rotor = new Group();
+    private readonly rotor = new MovingPart();
     private readonly train = createMovementTrain();
     private readonly drive = new GearDrive(this.train);
     readonly balanceLayer = new ExplodedLayer(-0.13, -1.45);
@@ -75,11 +76,11 @@ export class WatchMovement {
         this.addPlate(materials);
         this.arbors = this.addTrain(materials);
         this.addBridges(materials);
-        this.hairspring = this.addBalance(materials);
+        this.addBalance(materials);
         this.addRotor(materials);
     }
 
-    private addBalance(materials: WatchMaterials): Mesh {
+    private addBalance(materials: WatchMaterials): void {
         const [x, y] = BALANCE_CENTER;
         const rim = new Shape();
         rim.absarc(0, 0, BALANCE_RADIUS, 0, Math.PI * 2, false);
@@ -110,7 +111,8 @@ export class WatchMovement {
         spring.position.z = -0.035;
         const pivot = new Group();
         pivot.position.set(x, y, 0);
-        pivot.add(this.balance, spring);
+        this.hairspring.add(spring);
+        pivot.add(this.balance, this.hairspring);
         const cock = shaded(
             new Mesh(createBalanceCock(), [
                 materials.bridge,
@@ -124,7 +126,6 @@ export class WatchMovement {
             ...jewelSetting(materials, x, y, -0.112, 0.042),
             slottedScrew(materials, 0.795, -0.36, -0.112),
         );
-        return spring;
     }
 
     private addBridges(materials: WatchMaterials): void {
@@ -224,7 +225,7 @@ export class WatchMovement {
             new MeshBasicMaterial({
                 depthWrite: false,
                 map: this.print,
-                opacity: 0.75,
+                opacity: 0.92,
                 polygonOffset: true,
                 polygonOffsetFactor: -2,
                 transparent: true,
@@ -238,7 +239,7 @@ export class WatchMovement {
 
     private addTrain(materials: WatchMaterials): MovingArbor[] {
         return this.train.arbors.map((arbor, index) => {
-            const group = new Group();
+            const group = new MovingPart();
             group.position.set(
                 arbor.x,
                 arbor.y,

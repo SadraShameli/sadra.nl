@@ -1,6 +1,10 @@
 import { CanvasTexture, DoubleSide, RepeatWrapping } from 'three';
 
-import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
+import {
+    context2d,
+    squareCanvas,
+    type StageTexture,
+} from '~/lib/site/stage/StageCanvas';
 import { metal } from '~/lib/site/stage/StageMaterials';
 
 const TEXTURE_SIZE = 64;
@@ -27,7 +31,7 @@ export class HeadphoneMaterials {
     }
 }
 
-function createPores(): CanvasTexture {
+function createPores(): StageTexture {
     const canvas = squareCanvas(TEXTURE_SIZE);
     const context = context2d(canvas);
     context.fillStyle = '#ffffff';

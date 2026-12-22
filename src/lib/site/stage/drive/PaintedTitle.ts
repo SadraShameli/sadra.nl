@@ -9,7 +9,11 @@ import {
 } from 'three';
 
 import { clampUnit, easeOutExpo } from '~/lib/site/stage/MotionTrack';
-import { context2d } from '~/lib/site/stage/StageCanvas';
+import {
+    context2d,
+    createCanvas,
+    type StageContext,
+} from '~/lib/site/stage/StageCanvas';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 
 const WIDTH = 2048;
@@ -46,7 +50,7 @@ interface WordPlace {
 }
 
 export class PaintedTitle {
-    private readonly canvas = document.createElement('canvas');
+    private readonly canvas = createCanvas(WIDTH, HEIGHT);
     private elapsed = 0;
     private isPlaying = false;
     private isStacked = false;
@@ -69,8 +73,6 @@ export class PaintedTitle {
                 text: emphasis,
             },
         ];
-        this.canvas.width = WIDTH;
-        this.canvas.height = HEIGHT;
         this.map.colorSpace = SRGBColorSpace;
         this.map.anisotropy = 16;
         const depth = (width / WIDTH) * FORESHORTENING;
@@ -118,7 +120,7 @@ export class PaintedTitle {
     }
 
     private drawWord(
-        context: CanvasRenderingContext2D,
+        context: StageContext,
         { font, isEmphasis, text }: PaintedWord,
         { baseline, left, width }: WordPlace,
         elapsed: number,

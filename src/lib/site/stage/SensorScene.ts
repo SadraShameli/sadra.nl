@@ -1,23 +1,24 @@
-import { DirectionalLight, Group, MathUtils, PointLight } from 'three';
+import { DirectionalLight, MathUtils, PointLight } from 'three';
 
 import { ColorMode } from '~/lib/theme';
 
 import { MotionTrack } from './MotionTrack';
-import { SensorDisplay, type SensorDisplayLine } from './sensor/SensorDisplay';
-import { SensorUnit } from './sensor/SensorUnit';
+import { MovingPart } from './MovingPart';
+import { SensorDisplay } from './sensor/SensorDisplay';
+import { activeMetricAt } from './sensor/sensorProgress';
+import { SensorUnit, SensorUnitBuild } from './sensor/SensorUnit';
 import { StageFloor } from './StageFloor';
+import { type StageOptions } from './StageOptions';
 import { type StagePalette } from './StagePalette';
-import {
-    isTallStage,
-    type StageFrame,
-    type StageOptions,
-    StageScene,
-} from './StageScene';
+import { type SensorContent } from './StageRecipe';
+import { isTallStage, type StageFrame, StageScene } from './StageScene';
 
 const FIELD_OF_VIEW = 26;
 const CAMERA_DISTANCE = 11;
-const SHORT_STAGE_HEIGHT = 740;
-const NARROW_LIST_FROM_WIDTH = 768;
+const HEADER_PX = 92;
+const WORDS_PX = 170;
+const HEIGHT_FIT = 0.22;
+const WIDTH_FIT = 0.58;
 
 enum SensorChannel {
     Lift = 'lift',
@@ -35,11 +36,6 @@ const TRACK = new MotionTrack<SensorChannel>(Object.values(SensorChannel), [
     { at: 1, lift: 0, open: 0, pitch: 0.9, scale: 1, turn: Math.PI * 2 - 0.45 },
 ]);
 
-export interface SensorSceneMetrics {
-    readonly activeAt: (progress: number) => number;
-    readonly lines: readonly SensorDisplayLine[];
-}
-
 export class SensorScene extends StageScene {
     private readonly display: SensorDisplay;
     private readonly floor = new StageFloor();
@@ -47,24 +43,26 @@ export class SensorScene extends StageScene {
     private readonly rim = new PointLight(0xff_e2_bd, 30, 0, 2);
     private readonly unit: SensorUnit;
     private unitScale = 1;
-    private readonly unitTurn = new Group();
-    private readonly world = new Group();
+    private readonly unitTurn = new MovingPart();
+    private readonly world = new MovingPart();
 
     constructor(
         options: StageOptions,
-        private readonly metrics: SensorSceneMetrics,
-        font: string,
+        private readonly content: SensorContent,
     ) {
         super(options, FIELD_OF_VIEW);
-        this.display = new SensorDisplay(font);
-        this.unit = new SensorUnit(this.display);
+        this.display = new SensorDisplay();
+        this.unit = new SensorUnit(
+            this.display,
+            content.font,
+            SensorUnitBuild.Openable,
+        );
         this.unit.group.rotation.x = -Math.PI / 2;
         this.unitTurn.add(this.unit.group);
         this.addLights();
         this.world.add(this.floor.group, this.unitTurn);
         this.scene.add(this.world);
         this.camera.position.z = CAMERA_DISTANCE;
-        this.setPalette(options.palette);
     }
 
     private addLights(): void {
@@ -95,25 +93,20 @@ export class SensorScene extends StageScene {
     }
 
     protected layout(width: number, height: number): void {
-        const isTall = isTallStage(width, height);
-        const isShort = isTall && height < SHORT_STAGE_HEIGHT;
         const halfHeight =
             CAMERA_DISTANCE * Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
         const halfWidth = (halfHeight * width) / height;
-        if (!isTall) {
+        if (!isTallStage(width, height)) {
             this.world.position.set(halfWidth * 0.36, 0, 0);
             this.unitScale = Math.min(1.12, halfWidth * 0.32);
             return;
         }
-        if (width >= NARROW_LIST_FROM_WIDTH) {
-            this.world.position.set(halfWidth * 0.38, halfHeight * 0.02, 0);
-            this.unitScale = Math.min(halfWidth * 0.32, halfHeight * 0.25);
-            return;
-        }
-        this.world.position.set(0, halfHeight * (isShort ? -0.13 : -0.08), 0);
+        const unitsPerPixel = (halfHeight * 2) / height;
+        const topPx = HEADER_PX + WORDS_PX;
+        this.world.position.set(0, (-topPx / 2) * unitsPerPixel, 0);
         this.unitScale = Math.min(
-            halfWidth * (isShort ? 0.31 : 0.38),
-            halfHeight * 0.18,
+            halfWidth * WIDTH_FIT,
+            (height - topPx) * unitsPerPixel * HEIGHT_FIT,
         );
     }
 
@@ -128,9 +121,9 @@ export class SensorScene extends StageScene {
         this.floor.group.rotation.y = pose.turn * 0.35 + frame.pointerX * 0.08;
         this.floor.group.position.y = pose.lift - 0.62;
         this.unit.open(pose.open);
-        const active = this.metrics.activeAt(progress);
+        const active = activeMetricAt(progress);
         this.unit.light(active, frame.elapsedSeconds);
-        const line = this.metrics.lines[active] ?? this.metrics.lines[0];
+        const line = this.content.lines[active] ?? this.content.lines[0];
         if (line !== undefined) this.display.draw(line, frame.elapsedSeconds);
         this.scene.environmentRotation.set(0, frame.pointerX * 0.4, 0);
     }

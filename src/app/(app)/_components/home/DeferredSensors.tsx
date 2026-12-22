@@ -11,9 +11,11 @@ const Recordings = lazy(
     () => import('~/app/(app)/_components/Recording/Recording'),
 );
 
+const EARLY_PX = 6000;
+
 export function DeferredReadings() {
     return (
-        <NearViewport fallback={<ReadingSkeleton />}>
+        <NearViewport early={EARLY_PX} fallback={<ReadingSkeleton />}>
             <Readings />
         </NearViewport>
     );
@@ -23,7 +25,7 @@ export function DeferredRecordings(
     properties: ComponentProps<typeof Recordings>,
 ) {
     return (
-        <NearViewport fallback={<RecordingSkeleton />}>
+        <NearViewport early={EARLY_PX} fallback={<RecordingSkeleton />}>
             <Recordings {...properties} />
         </NearViewport>
     );

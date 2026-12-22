@@ -18,7 +18,11 @@ import {
 } from '~/lib/site/DecorativeSeries';
 import { MarketStatus } from '~/lib/site/NyseBell';
 import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
-import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
+import {
+    context2d,
+    squareCanvas,
+    type StageContext,
+} from '~/lib/site/stage/StageCanvas';
 import { circlePath, extrude, lathe } from '~/lib/site/stage/StageGeometry';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 
@@ -70,6 +74,7 @@ export class WatchDial {
     private addPlate(materials: WatchMaterials): void {
         const face = new Mesh(
             lathe([
+                [0.0001, -0.012],
                 [1, -0.012],
                 [1, 0],
                 [0.9, 0.004],
@@ -132,7 +137,7 @@ export class WatchDial {
     }
 
     private paintStatus(
-        context: CanvasRenderingContext2D,
+        context: StageContext,
         unit: number,
         ink: string,
     ): void {

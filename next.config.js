@@ -1,5 +1,6 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
 
+import { developmentHosts } from './src/developmentHosts.js';
 import './src/environment.js';
 
 const isAotBuild = process.env.SITE_AOT === '1';
@@ -49,6 +50,7 @@ const config = {
         images: { maximumDiskCacheSize: 0 },
         output: 'standalone',
     }),
+    allowedDevOrigins: isProduction ? undefined : developmentHosts(),
     cacheComponents: true,
     experimental: {
         exposeTestingApiInProductionBuild:

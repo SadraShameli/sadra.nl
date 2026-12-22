@@ -1,15 +1,11 @@
-import {
-    CylinderGeometry,
-    Group,
-    Mesh,
-    type MeshPhysicalMaterial,
-} from 'three';
+import { CylinderGeometry, Mesh, type MeshPhysicalMaterial } from 'three';
 import {
     mergeGeometries,
     toCreasedNormals,
 } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { type OutlinePoint } from '~/lib/site/stage/GearTrain';
+import { MovingPart } from '~/lib/site/stage/MovingPart';
 import {
     circlePath,
     extrude,
@@ -31,12 +27,12 @@ const CREASE_RADIANS = 0.6;
 const SIDES = [-1, 1] as const;
 
 export class Headphone {
-    private readonly band: Mesh;
+    private readonly band: MovingPart;
     private readonly cups: readonly EarCup[];
-    private readonly lining: Mesh;
+    private readonly lining: MovingPart;
     private readonly materials = new HeadphoneMaterials();
-    private readonly posts = new Group();
-    readonly group = new Group();
+    private readonly posts = new MovingPart();
+    readonly group = new MovingPart();
 
     constructor() {
         this.band = this.arc({
@@ -80,7 +76,7 @@ export class Headphone {
         readonly inner: number;
         readonly material: MeshPhysicalMaterial;
         readonly outer: number;
-    }): Mesh {
+    }): MovingPart {
         const along = (radius: number) =>
             Array.from({ length: ARC_POINTS + 1 }, (_, index): OutlinePoint => {
                 const angle =
@@ -97,10 +93,11 @@ export class Headphone {
             toCreasedNormals(geometry, CREASE_RADIANS),
             material,
         );
-        mesh.position.y = BAND_CENTER_Y;
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        return mesh;
+        const part = new MovingPart(mesh);
+        part.position.y = BAND_CENTER_Y;
+        return part;
     }
 
     private createPost(side: number): Mesh {
