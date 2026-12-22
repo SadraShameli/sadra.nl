@@ -410,7 +410,7 @@ test('every pinned scene reaches the bottom when a phone browser hides its toolb
     await page.addStyleTag({
         content: `.app-home, .app-home__hero { --stage-overhang: ${toolbar}px !important; }`,
     });
-    await expect(page.locator('.hero-action')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('.hero-words')).toBeInViewport({ ratio: 1 });
     await page.locator('.recordings').scrollIntoViewIfNeeded();
     const canvases = page.locator('.app-home canvas');
     await expect(canvases).toHaveCount(5);
@@ -443,46 +443,19 @@ for (const viewport of [
     { height: 667, width: 375 },
     { height: 900, width: 1440 },
 ]) {
-    test(`the hero shows both roles and its button at once at ${viewport.width}x${viewport.height}`, async ({
+    test(`the hero shows both roles at once at ${viewport.width}x${viewport.height}`, async ({
         page,
     }) => {
         await page.setViewportSize(viewport);
         await page.goto('/');
         const hero = page.locator('.app-home__hero');
-        await expect(hero.getByRole('link')).toHaveCount(1);
         for (const element of [
             hero.getByRole('button', { name: /^trader/i }),
             hero.getByRole('button', { name: /^engineer/i }),
-            hero.getByRole('link', { name: 'See the tools' }),
         ])
             await expect(element).toBeInViewport({ ratio: 1 });
     });
 }
-
-test('the hero shows a rendered watch before any script has run', async ({
-    baseURL,
-    browser,
-    request,
-}) => {
-    const page = await browser.newPage({ baseURL, javaScriptEnabled: false });
-    try {
-        await page.goto('/');
-        const image = await page
-            .locator('.hero-watch-poster')
-            .evaluate(
-                (poster) =>
-                    getComputedStyle(poster, '::before').backgroundImage,
-            );
-        const source = /url\("(?<source>[^"]+)"\)/.exec(image)?.groups?.source;
-        if (source === undefined)
-            throw new Error('The hero has no watch image');
-        const response = await request.get(source);
-        expect(response.status()).toBe(200);
-        expect(response.headers()['content-type']).toBe('image/webp');
-    } finally {
-        await page.close();
-    }
-});
 
 test('the homepage keeps a drawn watch and every section without WebGL', async ({
     page,
@@ -497,7 +470,7 @@ test('the homepage keeps a drawn watch and every section without WebGL', async (
         page.locator('.app-home__hero').getByText(/^NYSE (OPEN|CLOSED)$/),
     ).toBeVisible();
     await expect(
-        page.getByRole('heading', { name: 'This is Sensor Hub.' }),
+        page.getByRole('heading', { name: 'Sensor Hub.' }),
     ).toBeVisible();
     expect(errors).toEqual([]);
 });
@@ -508,18 +481,20 @@ for (const viewport of [
     { height: 790, width: 1440 },
     { height: 667, width: 375 },
 ]) {
-    test(`the pinned Sensor Hub keeps its link on screen at ${viewport.width}x${viewport.height}`, async ({
+    test(`the pinned Sensor Hub keeps its words on screen at ${viewport.width}x${viewport.height}`, async ({
         page,
     }) => {
         await page.setViewportSize(viewport);
         await page.goto('/');
         const section = page.locator('#sensor-hub');
-        const link = section.getByRole('link', {
-            name: 'See the live readings',
-        });
+        const words = [
+            section.getByRole('heading', { name: 'Sensor Hub.' }),
+            section.getByText(/^Devices made by me/),
+        ];
         for (const share of [0.05, 0.5, 0.95]) {
             await scrollThrough(section, share);
-            await expect(link).toBeInViewport({ ratio: 1 });
+            for (const element of words)
+                await expect(element).toBeInViewport({ ratio: 1 });
         }
     });
 }

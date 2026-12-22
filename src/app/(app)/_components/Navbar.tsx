@@ -150,31 +150,7 @@ function NavbarView({
                                     className="pointer-events-none absolute top-0 left-0 rounded-full bg-surface-high opacity-0 transition-[transform,width,height,opacity] duration-300 ease-out motion-reduce:transition-none"
                                     ref={indicatorReference}
                                 />
-                                <Button
-                                    asChild
-                                    className={cn(
-                                        'app-shell__home',
-                                        'relative aria-[current=location]:text-ink',
-                                    )}
-                                    size="icon-tap"
-                                    variant="capsule"
-                                >
-                                    <Link
-                                        aria-current={
-                                            activeItem === HomeNavTarget.Top
-                                                ? 'location'
-                                                : undefined
-                                        }
-                                        aria-label="Home"
-                                        href={routes.home}
-                                        {...homePrefetch}
-                                        onClick={() => pin(HomeNavTarget.Top)}
-                                        ref={registerItem(HomeNavTarget.Top)}
-                                    >
-                                        <House aria-hidden strokeWidth={1.6} />
-                                    </Link>
-                                </Button>
-                                <span className="pr-2 pl-1 font-serif text-xl leading-none text-ink md:hidden">
+                                <span className="px-4 font-serif text-xl leading-none text-ink md:hidden">
                                     {siteContent.manifest.shortName}
                                 </span>
                                 <NavigationMenuList className="hidden md:flex">
@@ -213,6 +189,26 @@ function NavbarView({
                             </div>
 
                             <div className="flex items-center gap-1">
+                                <Button
+                                    asChild
+                                    className="app-shell__home"
+                                    size="icon-tap"
+                                    variant="capsule"
+                                >
+                                    <Link
+                                        aria-current={
+                                            activeItem === HomeNavTarget.Top
+                                                ? 'location'
+                                                : undefined
+                                        }
+                                        aria-label="Home"
+                                        href={routes.home}
+                                        {...homePrefetch}
+                                        onClick={() => pin(HomeNavTarget.Top)}
+                                    >
+                                        <House aria-hidden strokeWidth={1.6} />
+                                    </Link>
+                                </Button>
                                 <div className="hidden items-center gap-1 md:flex">
                                     <SocialLinkButtons className="app-shell__social-link" />
                                 </div>

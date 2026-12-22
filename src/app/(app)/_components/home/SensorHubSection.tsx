@@ -10,7 +10,7 @@ export function SensorHubSection() {
     return (
         <Chapter className="scroll-mt-0" id={HomeSectionId.SensorHub}>
             <SensorStage>
-                <div className="flex flex-col gap-5 md:gap-8 short-stage:gap-3 low-stage:gap-4">
+                <div className="flex flex-col gap-8">
                     <ChapterHeading
                         className="text-[clamp(44px,min(6.2vw,11svh),92px)]"
                         heading={heading}

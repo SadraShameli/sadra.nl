@@ -6,23 +6,18 @@
 
 @layer components {
     .app-home {
-        --band-bottom: 100%;
-        --band-push: 0;
-        --band-top: 0%;
         --bar-height: 0;
         --bar-index: 0;
         --drive-intro: 80svh;
         --drive-last-stop: 165svh;
-        --drive-linger: 36svh;
+        --drive-linger: 60svh;
         --drive-stop: 130svh;
         --flap-index: 0;
+        --flap-lower: var(--surface-raised);
+        --flap-upper: var(--surface-high);
         --headphone-rise: -24svh;
         --headphone-track: 240svh;
         --landing: 0rem;
-        --letter-index: 0;
-        --metric-index: 0;
-        --metric-position: 0;
-        --noise: 0em;
         --photo-drift: 0%;
         --playhead: 0;
         --stage-overhang: 0px;
@@ -32,6 +27,10 @@
         --turn: 0svh;
         --wide-photos: 0;
         --word-index: 0;
+    }
+
+    .dark .app-home {
+        --flap-lower: var(--line-strong);
     }
 
     @media (prefers-reduced-motion: no-preference) {
@@ -78,15 +77,12 @@
         }
     }
 
-    .hero-watch {
-        animation: hero-watch 900ms ease-out backwards;
-    }
-
     .hero-watch-place {
         --watch-room: calc(
             100svh - var(--spacing-header) - 132px - 2 * min(16.5vw, 10svh)
         );
 
+        animation: hero-watch 900ms ease-out backwards;
         aspect-ratio: 1;
         left: 50%;
         position: absolute;
@@ -99,59 +95,14 @@
         .hero-watch-place {
             left: 70%;
             top: calc(50% - var(--stage-overhang) / 2);
-            width: min(67.7svh, 47.4vw);
+            width: min(58.7svh, 41.2vw);
         }
-    }
-
-    .hero-watch-poster {
-        --watch-poster: url("/watch-tall-day.webp");
-
-        &::before {
-            background: var(--watch-poster) center / 100% 100% no-repeat;
-            content: '';
-            inset: -8% -36%;
-            position: absolute;
-        }
-
-        .dark & {
-            --watch-poster: url("/watch-tall-night.webp");
-        }
-
-        @media (width >= 560px) and (aspect-ratio >= 9 / 10) {
-            --watch-poster: url("/watch-wide-day.webp");
-
-            .dark & {
-                --watch-poster: url("/watch-wide-night.webp");
-            }
-        }
-    }
-
-    .hero-watch-poster--replaced {
-        transition: visibility 0s 20ms;
-        visibility: hidden;
     }
 
     .hero-word {
         display: block;
         font-weight: inherit;
         transition: color 600ms ease;
-    }
-
-    .hero-letters {
-        display: inline-flex;
-        white-space: pre;
-    }
-
-    .hero-letter {
-        clip-path: inset(-0.1em -0.4em -0.28em);
-        display: inline-block;
-    }
-
-    .hero-letter__glyph {
-        animation: hero-letter 1.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-        animation-delay: calc(var(--letter-index) * 45ms);
-        display: inline-block;
-        transform-origin: 0 100%;
     }
 
     .hero-glow {
@@ -161,32 +112,11 @@
             transparent
         );
     }
-
-    .hero-action {
-        animation: hero-settle 1.4s cubic-bezier(0.16, 1, 0.3, 1) 500ms
-            backwards;
-    }
-}
-
-@keyframes hero-letter {
-    from {
-        transform: translateY(125%) rotate(14deg) skewX(-10deg);
-    }
 }
 
 @keyframes hero-watch {
     from {
         opacity: 0;
-    }
-}
-
-@keyframes hero-settle {
-    from {
-        clip-path: inset(0 100% 0 0);
-    }
-
-    to {
-        clip-path: inset(0);
     }
 }
 
@@ -247,9 +177,9 @@
     .ticker-flap {
         backface-visibility: hidden;
         background: linear-gradient(
-            var(--surface-high) 0 49%,
+            var(--flap-upper) 0 49%,
             var(--ground) 49% 51%,
-            var(--surface-raised) 51%
+            var(--flap-lower) 51%
         );
         display: inline-grid;
         height: 1.9em;
@@ -263,61 +193,6 @@
         animation-delay: calc(240ms + var(--flap-index) * 95ms);
     }
 
-    .sensor-metrics {
-        --metric-size: clamp(32px, 3vw, 44px);
-        --metric-rest: 0.64;
-
-        color: var(--ink-muted);
-        font-family: var(--font-serif);
-        font-size: var(--metric-size);
-        font-weight: 500;
-        letter-spacing: -0.03em;
-        line-height: 1;
-        list-style: none;
-        margin: 0;
-        padding: 0;
-    }
-
-    .sensor-metric {
-        --away: calc(var(--metric-index) - var(--metric-position));
-        --emphasis: max(0, 1 - max(var(--away), -1 * var(--away)));
-        --metric-scale: calc(
-            var(--metric-rest) + (1 - var(--metric-rest)) * var(--emphasis)
-        );
-
-        align-items: center;
-        color: color-mix(
-            in oklab,
-            var(--ink) calc(var(--emphasis) * 100%),
-            var(--ink-muted)
-        );
-        display: flex;
-        height: calc((var(--metric-scale) + 0.34) * 1em);
-    }
-
-    .sensor-metric__word {
-        transform: scale(var(--metric-scale));
-        transform-origin: 0 50%;
-        white-space: nowrap;
-    }
-
-    .sensor-metric__unit {
-        color: var(--camel);
-        font-family: var(--font-mono);
-        font-size: 0.38em;
-        font-weight: 400;
-        letter-spacing: 0;
-        margin-left: 0.1em;
-        opacity: var(--emphasis);
-    }
-
-    @media (prefers-reduced-motion: reduce), (height < 560px) {
-        .sensor-metric {
-            --emphasis: 1;
-            --metric-scale: 0.7;
-        }
-    }
-
     .console-rise {
         perspective: 1500px;
     }
@@ -329,15 +204,6 @@
     [data-reveal='playing'] .console-rise__panel {
         animation: console-rise 1.7s cubic-bezier(0.16, 1, 0.3, 1) backwards;
         transform-origin: 50% 100%;
-    }
-
-    .noise-band {
-        clip-path: inset(
-            calc(var(--band-top) - 0.4px) -20vw calc(var(--band-bottom) - 0.4px)
-        );
-        grid-area: 1 / 1;
-        padding-bottom: 0.2em;
-        transform: translateX(calc(var(--band-push) * var(--noise)));
     }
 
     .about-chapter {
@@ -660,7 +526,7 @@
         }
 
         @media (width >= 560px) and (aspect-ratio >= 9 / 10) {
-            --record-size: min(38vw, 62svh);
+            --record-size: min(33vw, 54svh);
 
             left: 68%;
             top: 53%;

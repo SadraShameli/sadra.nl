@@ -83,12 +83,10 @@ function homeLink(): HTMLAnchorElement {
 }
 
 function indicator(): HTMLElement {
-    const span = homeLink().parentElement?.querySelector<HTMLElement>(
-        ':scope > span[aria-hidden]',
+    const span = document.querySelector<HTMLElement>(
+        'nav[aria-label="Main"] div > span[aria-hidden]',
     );
-    if (span === null || span === undefined) {
-        throw new Error('no sliding indicator');
-    }
+    if (span === null) throw new Error('no sliding indicator');
     return span;
 }
 
