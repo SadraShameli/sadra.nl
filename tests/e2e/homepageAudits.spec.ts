@@ -6,86 +6,124 @@ const MAX_POSTER_HEIGHT = 900;
 
 const SPOTIFY_API = 'https://open.spotify.com/embed/iframe-api/v1';
 
-test('the Sensor Hub menu opens its portfolio tab across pages and after another selection', async ({
+test('the Sensor Hub menu drives to its project across pages and after scrolling on', async ({
     page,
 }) => {
     await page.goto('/portfolio');
     const menu = page.getByRole('navigation', { exact: true, name: 'Main' });
-    const portfolio = page.locator('#portfolio');
+    const sensorHub = page.locator('#project-sensor-hub');
+    const market = page.locator('#project-mino-markt');
     for (let navigation = 0; navigation < 2; navigation++) {
         await menu
             .getByRole('button', { exact: true, name: 'Sensor Hub' })
             .click();
         await menu.getByRole('link', { name: /^sensor hub$/i }).click();
-        await expect(page).toHaveURL(/\?project=sensor-hub#portfolio$/);
+        await expect(page).toHaveURL(/\/#project-sensor-hub$/);
         await expect(
-            portfolio.getByRole('tab', { exact: true, name: 'Sensor Hub' }),
-        ).toHaveAttribute('aria-selected', 'true');
-        await portfolio
-            .getByRole('tab', { exact: true, name: 'Mino Markt' })
-            .click();
-        await expect(page).toHaveURL(/\?project=mino-markt#portfolio$/);
+            sensorHub.getByRole('heading', { name: 'Sensor Hub' }),
+        ).toBeInViewport();
+        await market
+            .getByRole('link', { name: 'Explore the portfolio' })
+            .scrollIntoViewIfNeeded();
+        await expect(
+            sensorHub.getByRole('heading', { name: 'Sensor Hub' }),
+        ).not.toBeInViewport();
     }
-    await page.reload();
-    await expect(
-        portfolio.getByRole('tab', { exact: true, name: 'Mino Markt' }),
-    ).toHaveAttribute('aria-selected', 'true');
 });
 
-test('the portfolio showcase supports project selection and keyboard navigation', async ({
+test('the test drive passes all four projects with their links in reach of the keyboard', async ({
     page,
 }) => {
-    await page.goto('/');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/#portfolio');
     const portfolio = page.locator('#portfolio');
     await expect(
-        portfolio.getByRole('tablist', { name: 'Selected projects' }),
-    ).toBeVisible();
-    await expect(
-        portfolio.getByRole('tabpanel', { exact: true, name: 'TradingBot' }),
-    ).toBeVisible();
-    await expect(portfolio.getByRole('tab')).toHaveText([
+        portfolio.getByRole('heading', { level: 2, name: 'Selected work.' }),
+    ).toHaveCount(1);
+    await expect(portfolio.getByRole('heading', { level: 3 })).toHaveText([
         'TradingBot',
         'Sensor Hub',
         'Project A.I.',
         'Mino Markt',
     ]);
-    await portfolio
-        .getByRole('tab', { exact: true, name: 'TradingBot' })
-        .press('ArrowRight');
-    await expect(
-        portfolio.getByRole('tabpanel', { exact: true, name: 'Sensor Hub' }),
-    ).toBeVisible();
-    await portfolio
-        .getByRole('tab', { exact: true, name: 'Sensor Hub' })
-        .press('ArrowRight');
-    const robot = portfolio.getByRole('tabpanel', {
-        exact: true,
-        name: 'Project A.I.',
+    await expect(portfolio.locator('.drive')).toHaveAttribute(
+        'data-stage',
+        'ready',
+        { timeout: 10_000 },
+    );
+    const robot = portfolio.getByRole('link', {
+        name: 'View project: Project A.I.',
     });
-    await expect(robot).toBeVisible();
+    await expect(robot).toHaveAttribute(
+        'href',
+        'https://github.com/SadraShameli/ProjectAI',
+    );
+    await robot.focus();
+    await expect(robot).toBeInViewport();
+    await expect(page.locator('#project-project-ai .drive__text')).toHaveCSS(
+        'opacity',
+        '1',
+    );
+    await page.keyboard.press('Tab');
     await expect(
-        robot.getByRole('link', { name: 'View project' }),
-    ).toHaveAttribute('href', 'https://github.com/SadraShameli/ProjectAI');
-    await portfolio
-        .getByRole('tab', { exact: true, name: 'Mino Markt' })
-        .click();
-    const market = portfolio.getByRole('tabpanel', {
-        exact: true,
-        name: 'Mino Markt',
+        portfolio.getByRole('link', { name: 'View project: Mino Markt' }),
+    ).toBeFocused();
+    await page.keyboard.press('Tab');
+    const explore = portfolio.getByRole('link', {
+        name: 'Explore the portfolio',
     });
-    await expect(market).toBeVisible();
-    await expect(market.getByRole('list')).toHaveCount(0);
-    await expect(
-        portfolio.getByRole('link', { name: 'Explore the portfolio' }),
-    ).toHaveAttribute('href', '/portfolio');
+    await expect(explore).toBeFocused();
+    await expect(explore).toHaveAttribute('href', '/portfolio');
+    await expect(page.locator('#project-mino-markt .drive__text')).toHaveCSS(
+        'opacity',
+        '1',
+    );
     await expect(
         page
             .getByRole('navigation', { exact: true, name: 'Index' })
-            .getByRole('link', {
-                exact: true,
-                name: 'Portfolio',
-            }),
+            .getByRole('link', { exact: true, name: 'Portfolio' }),
     ).toHaveAttribute('href', '/#portfolio');
+});
+
+test('the test drive never shows behind the section after it', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const drive = page.locator('.drive');
+    const view = page.locator('.drive__view');
+    for (const past of [0, 0.5, 1]) {
+        await drive.evaluate((track, share) => {
+            const end = track.getBoundingClientRect().bottom + window.scrollY;
+            window.scrollTo({
+                behavior: 'instant',
+                top: end - window.innerHeight * (1 - share),
+            });
+        }, past);
+        const section = await drive.boundingBox();
+        const world = await view.boundingBox();
+        if (section === null || world === null)
+            throw new Error('The test drive is not laid out');
+        expect(world.y + world.height).toBeLessThanOrEqual(
+            section.y + section.height + 1,
+        );
+    }
+});
+
+test('the projects read as a plain list with reduced motion', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#portfolio');
+    const texts = page.locator('.drive__text');
+    await expect(texts).toHaveCount(4);
+    const shown = await texts.all();
+    for (const text of shown) await expect(text).toHaveCSS('opacity', '1');
+    await expect(page.locator('.drive__intro')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.drive__view')).toHaveCSS(
+        'position',
+        'relative',
+    );
 });
 
 test('scrolling down moves the photos sideways from the first to the last', async ({

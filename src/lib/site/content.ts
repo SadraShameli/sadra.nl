@@ -19,7 +19,7 @@ import TradingBotPreviewImage from '~/assets/images/portfolio/trading-bot.webp';
 import ProjectAIImage from '~/assets/images/projectai.jpg';
 import SensorHubImage from '~/assets/images/units.jpg';
 
-import { FeaturedProjectId } from './PortfolioProjectNavigation';
+import { FeaturedProjectId } from './featuredProject';
 import { routes } from './routes';
 import { SITE_NAME } from './siteName';
 import { getPublicSiteOrigin, type PublicSiteOrigin } from './url';
@@ -66,7 +66,8 @@ export type ExternalUrl = `https://${string}`;
 
 export interface FeaturedPortfolioProject {
     readonly id: FeaturedProjectId;
-    readonly photo: CaptionedPhoto;
+    readonly line: string;
+    readonly photo: Pick<CaptionedPhoto, 'alt' | 'image'>;
     readonly project: PortfolioSectionView;
 }
 
@@ -147,11 +148,9 @@ type HomepageData = {
     };
     readonly metaTitle: string;
     readonly portfolio: {
-        readonly body: string;
         readonly heading: EmphasisHeading;
         readonly linkLabel: string;
         readonly projectLinkLabel: string;
-        readonly selectorLabel: string;
     };
     readonly recordings: {
         readonly body: string;
@@ -397,11 +396,9 @@ export const homepageContent: HomepageData = {
     },
     metaTitle: `${SITE_OWNER_NAME} | Trader & Engineer`,
     portfolio: {
-        body: 'From trading systems and connected hardware to a self-driving robot and an online storefront. A few things I’ve built along the way.',
         heading: { before: 'Selected', emphasis: 'work.' },
         linkLabel: 'Explore the portfolio',
         projectLinkLabel: 'View project',
-        selectorLabel: 'Selected projects',
     },
     recordings: {
         body: 'Recorded by Sensor Hub devices placed at locations across the Netherlands. Put your headphones on.',
@@ -650,41 +647,37 @@ export const featuredPortfolioProjects: readonly [
 ] = [
     {
         id: FeaturedProjectId.TradingBot,
+        line: 'Researches strategies and trades them live, with real capital.',
         photo: {
             alt: projectTradingBot.imageAlt,
-            caption: 'The system',
             image: TradingBotPreviewImage,
-            tag: 'Trading systems',
         },
         project: projectTradingBot,
     },
     {
         id: FeaturedProjectId.SensorHub,
+        line: 'Three devices across the Netherlands, streaming day and night.',
         photo: {
             alt: 'Sensor Hub environmental telemetry devices in their custom enclosures',
-            caption: 'The hardware',
             image: SensorHubImage,
-            tag: 'Connected devices',
         },
         project: projectSensorHub,
     },
     {
         id: FeaturedProjectId.ProjectAI,
+        line: 'Follows a course and avoids obstacles, entirely on its own.',
         photo: {
             alt: 'Project A.I. self-driving robot on its custom chassis',
-            caption: 'The prototype',
             image: ProjectAIImage,
-            tag: 'Robotics',
         },
         project: projectProjectAI,
     },
     {
         id: FeaturedProjectId.MinoMarkt,
+        line: 'The online shop I built for my brother’s business in Alkmaar.',
         photo: {
             alt: projectMinoMarkt.imageAlt,
-            caption: 'The market',
             image: MinoMarktPreviewImage,
-            tag: 'Commerce',
         },
         project: projectMinoMarkt,
     },

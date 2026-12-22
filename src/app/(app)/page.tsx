@@ -17,7 +17,7 @@ import {
 } from './_components/home/DeferredSensors';
 import { HeroStage } from './_components/home/hero/HeroStage';
 import { NoiseHeading } from './_components/home/NoiseHeading';
-import { PortfolioShowcaseSection } from './_components/home/PortfolioShowcaseSection';
+import { PortfolioDrive } from './_components/home/portfolio/PortfolioDrive';
 import { SensorHubSection } from './_components/home/SensorHubSection';
 import { ToolBoard } from './_components/home/tools/ToolBoard';
 
@@ -53,7 +53,9 @@ export default function HomePage() {
                     <ToolBoard />
                 </Chapter>
 
-                <PortfolioShowcaseSection />
+                <Chapter id={HomeSectionId.Portfolio} tone={SectionTone.Ground}>
+                    <PortfolioDrive />
+                </Chapter>
 
                 <SensorHubSection />
 

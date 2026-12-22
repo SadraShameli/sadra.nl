@@ -84,7 +84,7 @@ describe('the navbar items', () => {
         expect(navItem(NavMenuId.SensorHub)).toMatchObject({
             groups: [
                 {
-                    href: '/?project=sensor-hub#portfolio',
+                    href: '/#project-sensor-hub',
                     links: [
                         {
                             href: {

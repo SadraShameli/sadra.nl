@@ -17,14 +17,14 @@ import {
     ToolTicker,
 } from '~/lib/site/content';
 import {
+    featuredProjectHref,
+    FeaturedProjectId,
+} from '~/lib/site/featuredProject';
+import {
     homeSection,
     homeSectionHref,
     HomeSectionId,
 } from '~/lib/site/homeSections';
-import {
-    FeaturedProjectId,
-    PortfolioProjectNavigation,
-} from '~/lib/site/PortfolioProjectNavigation';
 import { routes, sameOriginRoute } from '~/lib/site/routes';
 
 export enum NavItemKind {
@@ -185,9 +185,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     {
         groups: [
             {
-                href: new PortfolioProjectNavigation().href(
-                    FeaturedProjectId.SensorHub,
-                ),
+                href: featuredProjectHref(FeaturedProjectId.SensorHub),
                 label: homeSection(HomeSectionId.SensorHub).indexLabel,
                 links: [
                     {
