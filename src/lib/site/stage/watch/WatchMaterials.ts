@@ -11,13 +11,17 @@ import {
 } from 'three';
 
 import { SeededRandom } from '~/lib/site/DecorativeSeries';
+import { mix } from '~/lib/site/stage/MotionTrack';
 import { context2d, squareCanvas } from '~/lib/site/stage/StageCanvas';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
 import { ColorMode } from '~/lib/theme';
 
 const TEXTURE_SIZE = 512;
 
+const LIFTED_SHINE = 0.18;
+
 export class WatchMaterials {
+    private crystalShine = 1;
     private readonly textures: readonly Texture[];
     readonly bridge: MeshPhysicalMaterial;
     readonly brushed: MeshPhysicalMaterial;
@@ -106,12 +110,16 @@ export class WatchMaterials {
         this.dial.color.copy(new Color(isNight ? '#241c13' : '#e9e1d4'));
         this.dial.metalness = isNight ? 0.8 : 0.2;
         this.jewel.color.copy(new Color('#8a3f1d')).lerp(palette.camel, 0.12);
-        this.crystal.envMapIntensity = isNight ? 0.2 : 0.02;
-        this.crystal.specularIntensity = isNight ? 1 : 0.3;
+        this.crystalShine = isNight ? 0.6 : 0.3;
     }
 
     dispose(): void {
         for (const texture of this.textures) texture.dispose();
+    }
+
+    liftCrystal(spread: number): void {
+        this.crystal.specularIntensity =
+            this.crystalShine * mix(1, LIFTED_SHINE, Math.min(1, spread * 4));
     }
 }
 

@@ -56,13 +56,16 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
     const { video } = homepageContent.sensorHub;
 
     return (
-        <div className="h-[320svh] motion-reduce:h-auto" ref={track}>
-            <div className="sticky top-0 h-svh min-h-160 overflow-clip motion-reduce:relative">
+        <div
+            className="h-[320svh] motion-reduce:h-auto flat-stage:h-auto"
+            ref={track}
+        >
+            <div className="sticky top-0 h-svh min-h-160 overflow-clip motion-reduce:relative flat-stage:relative">
                 {status === StageStatus.Unavailable ? (
-                    <div className="absolute inset-0 mx-auto flex max-w-site items-end justify-end px-6 pb-62 wide-stage:items-center wide-stage:pb-0 short-stage:hidden">
+                    <div className="absolute inset-0 mx-auto flex max-w-site items-end justify-end px-6 pb-62 md:pb-72 wide-stage:items-center wide-stage:pb-0 short-stage:hidden">
                         <MediaFrame
                             aspect={MediaAspect.Video}
-                            className="w-4/5 wide-stage:w-[56%]"
+                            className="w-4/5 md:w-1/2 wide-stage:w-[56%]"
                         >
                             <AutoplayVideo
                                 className="size-full bg-media-black object-cover"
@@ -81,7 +84,7 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
                     )}
                     ref={canvas}
                 />
-                <div className="relative mx-auto flex h-full max-w-site flex-col justify-between gap-10 px-6 pt-28 pb-6 md:pt-30 md:pb-10 short-stage:gap-4 short-stage:pt-24 short-stage:pb-4">
+                <div className="relative mx-auto flex h-full max-w-site flex-col justify-between gap-10 px-6 pt-28 pb-6 md:pt-30 md:pb-10 short-stage:gap-4 short-stage:pt-24 short-stage:pb-4 low-stage:gap-4 low-stage:pt-24 low-stage:pb-5">
                     <motion.div style={isStill ? undefined : { y: textShift }}>
                         {children}
                     </motion.div>

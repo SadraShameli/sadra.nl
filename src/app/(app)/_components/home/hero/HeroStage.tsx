@@ -100,7 +100,7 @@ export function HeroStage({
             )}
             ref={section}
         >
-            <div className="sticky top-0 h-svh min-h-150 overflow-clip wide-stage:min-h-90">
+            <div className="sticky top-0 h-svh min-h-150 overflow-clip wide-stage:min-h-80">
                 <HeroBackdrop progress={progress} />
                 <HeroWords
                     isFront={false}
@@ -174,7 +174,12 @@ function HeroWord({
 }) {
     if (isFront)
         return (
-            <span className="hero-word hero-word--outline">
+            <span
+                className={cn(
+                    'hero-word',
+                    isActive ? 'hero-word--traced' : 'hero-word--outline',
+                )}
+            >
                 <HeroLetters mode={mode} />
             </span>
         );

@@ -40,6 +40,11 @@
         -webkit-text-stroke: 1px var(--line-hover);
     }
 
+    .hero-word--traced {
+        color: transparent;
+        -webkit-text-stroke: 1px color-mix(in srgb, var(--ink) 45%, transparent);
+    }
+
     .hero-letters {
         display: inline-flex;
         white-space: pre;

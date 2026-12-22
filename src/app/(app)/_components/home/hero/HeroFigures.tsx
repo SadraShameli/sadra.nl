@@ -28,7 +28,7 @@ export function HeroFigures({
     return (
         <div className="hero-figures mx-auto flex max-w-site items-center gap-4 px-6 pb-5 md:gap-8">
             <DetailList
-                className="flex-1 grid-cols-2 gap-x-4 border-t border-line pt-4 md:grid-cols-4 md:gap-x-8 [&_dt]:text-xs [&_dt]:whitespace-nowrap md:[&_dt]:text-sm [&>div]:flex-row [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-3 md:[&>div]:justify-start"
+                className="flex-1 grid-cols-2 gap-x-4 border-t border-line pt-4 md:grid-cols-4 md:gap-x-8 wide-stage:grid-cols-4 [&_dt]:text-xs [&_dt]:whitespace-nowrap md:[&_dt]:text-sm [&>div]:flex-row [&>div]:items-baseline [&>div]:justify-between [&>div]:gap-3 md:[&>div]:justify-start"
                 items={figures.map(({ label, value }) => ({
                     id: label,
                     label,

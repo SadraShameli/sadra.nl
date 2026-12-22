@@ -19,13 +19,13 @@ const METRIC_ICON: Readonly<Record<SensorMetric, LucideIcon>> = {
 export function SensorMetrics({ active }: { readonly active: number }) {
     const { linkLabel, metrics } = homepageContent.sensorHub;
     return (
-        <div className="flex flex-col gap-4 md:max-w-105 short-stage:gap-2">
+        <div className="flex flex-col gap-4 md:max-w-105 wide-stage:max-w-[min(26rem,45vw)] short-stage:gap-2 low-stage:gap-3">
             <ul className="m-0 flex list-none flex-col p-0">
                 {metrics.map(({ label, metric, unit }, index) => {
                     const Icon = METRIC_ICON[metric];
                     return (
                         <li
-                            className="sensor-metric flex items-center gap-4 border-b border-line py-2.5 md:py-[min(1rem,1.5svh)] short-stage:py-1.5"
+                            className="sensor-metric flex items-center gap-4 border-b border-line py-2.5 md:py-[min(1rem,1.5svh)] short-stage:py-1.5 low-stage:py-1.5"
                             data-active={index === active}
                             key={metric}
                         >

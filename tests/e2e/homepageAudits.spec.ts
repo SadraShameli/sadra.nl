@@ -277,6 +277,37 @@ test('the homepage keeps a drawn watch and every section without WebGL', async (
     expect(errors).toEqual([]);
 });
 
+for (const viewport of [
+    { height: 650, width: 1366 },
+    { height: 720, width: 1280 },
+    { height: 790, width: 1440 },
+    { height: 667, width: 375 },
+]) {
+    test(`the pinned Sensor Hub keeps its link on screen at ${viewport.width}x${viewport.height}`, async ({
+        page,
+    }) => {
+        await page.setViewportSize(viewport);
+        await page.goto('/');
+        const section = page.locator('#sensor-hub');
+        const link = section.getByRole('link', {
+            name: 'See the live readings',
+        });
+        for (const share of [0.05, 0.5, 0.95]) {
+            await section.evaluate((element, progress) => {
+                const { height, top } = element.getBoundingClientRect();
+                window.scrollTo({
+                    behavior: 'instant',
+                    top:
+                        window.scrollY +
+                        top +
+                        (height - window.innerHeight) * progress,
+                });
+            }, share);
+            await expect(link).toBeInViewport({ ratio: 1 });
+        }
+    });
+}
+
 test('reduced motion removes the pinned scrolling and still shows both halves', async ({
     page,
 }) => {

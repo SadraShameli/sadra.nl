@@ -263,6 +263,7 @@ export class WatchScene extends StageScene {
         );
         const spread = Math.max(pose.spread, unsettled * 0.75);
         for (const layer of this.layers) layer.spread(spread);
+        this.materials.liftCrystal(spread);
         this.scene.environmentRotation.set(
             frame.pointerY * 0.25,
             frame.pointerX * 0.45 + unsettled * 2.4,

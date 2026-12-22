@@ -18,12 +18,19 @@ describe('FrameBudget', () => {
         expect(budget.resolutionShare).toBe(1);
     });
 
-    it('lowers the resolution step by step and stops at the minimum', () => {
+    it('stays at the lower resolution when that makes a slow device faster', () => {
         const budget = new FrameBudget(0.5);
         record(budget, 40, SLOW_FRAME);
         expect(budget.resolutionShare).toBeCloseTo(0.8);
-        record(budget, 4000, SLOW_FRAME);
+        for (let frame = 0; frame < 4000; frame++)
+            budget.record(SLOW_FRAME * budget.resolutionShare + 0.01);
         expect(budget.resolutionShare).toBe(0.5);
+    });
+
+    it('returns to full resolution when the browser caps the frame rate', () => {
+        const budget = new FrameBudget(0.5);
+        record(budget, 4000, SLOW_FRAME);
+        expect(budget.resolutionShare).toBe(1);
     });
 
     it('ignores the long gap after a paused tab', () => {

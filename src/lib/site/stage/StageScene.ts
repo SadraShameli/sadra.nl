@@ -27,7 +27,7 @@ const MINIMUM_RESOLUTION_SHARE = 0.55;
 const STILL_FRAME_MS = 1000;
 const MS_PER_SECOND = 1000;
 const WIDE_STAGE_ASPECT = 0.9;
-const WIDE_STAGE_WIDTH = 768;
+const WIDE_STAGE_WIDTH = 560;
 
 export enum StageMotion {
     Full = 'full',
