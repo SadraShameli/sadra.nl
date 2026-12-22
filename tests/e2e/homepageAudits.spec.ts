@@ -377,7 +377,7 @@ for (const viewport of [
     { height: 667, width: 375 },
     { height: 900, width: 1440 },
 ]) {
-    test(`the hero shows both roles, its text and its button at once at ${viewport.width}x${viewport.height}`, async ({
+    test(`the hero shows both roles and its button at once at ${viewport.width}x${viewport.height}`, async ({
         page,
     }) => {
         await page.setViewportSize(viewport);
@@ -387,7 +387,6 @@ for (const viewport of [
         for (const element of [
             hero.getByRole('button', { name: /^daytrader/i }),
             hero.getByRole('button', { name: /^engineer/i }),
-            hero.getByText(/^Futures daytrader and software engineer/),
             hero.getByRole('link', { name: 'See the tools' }),
         ])
             await expect(element).toBeInViewport({ ratio: 1 });
@@ -550,11 +549,9 @@ test('reduced motion removes the pinned scrolling and still shows both halves', 
     const bounds = await hero.boundingBox();
     expect(bounds?.height).toBe(viewport?.height);
     const before = await page.evaluate(() => window.scrollY);
-    await hero.getByRole('button', { name: /^engineer/i }).click();
-    await expect(hero.getByText(/^Turn the watch over/)).toHaveCSS(
-        'opacity',
-        '1',
-    );
+    const engineer = hero.getByRole('button', { name: /^engineer/i });
+    await engineer.click();
+    await expect(engineer).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 

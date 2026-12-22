@@ -1,19 +1,23 @@
 'use client';
 
 import { useMotionValueEvent } from 'framer-motion';
+import { ArrowDown } from 'lucide-react';
+import Link from 'next/link';
 import { useRef, useState } from 'react';
 
+import { Magnetic } from '~/app/(app)/_components/home/chapter/Magnetic';
 import {
     type StageLoader,
     StageStatus,
     useStage,
 } from '~/app/(app)/_components/home/stage/useStage';
 import { useStageProgress } from '~/app/(app)/_components/home/stage/useStageProgress';
+import { Button } from '~/components/ui/button';
 import { Toggle } from '~/components/ui/toggle';
 import { HeroMode, homepageContent, siteContent } from '~/lib/site/content';
+import { homeSectionHref, HomeSectionId } from '~/lib/site/homeSections';
 import { cn } from '~/lib/utilities';
 
-import { HeroLead } from './HeroLead';
 import { HeroWatchFallback } from './HeroWatchFallback';
 import { HeroWatchPoster } from './HeroWatchPoster';
 import { HeroLetters } from './HeroWord';
@@ -113,7 +117,14 @@ export function HeroStage() {
                             onPick={show}
                         />
                     </h1>
-                    <HeroLead progress={progress} />
+                    <Magnetic className="hero-action self-start">
+                        <Button asChild>
+                            <Link href={homeSectionHref(HomeSectionId.Tools)}>
+                                {homepageContent.hero.toolsLabel}
+                                <ArrowDown aria-hidden data-icon="inline-end" />
+                            </Link>
+                        </Button>
+                    </Magnetic>
                 </div>
             </div>
         </section>

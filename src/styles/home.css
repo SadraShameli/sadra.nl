@@ -60,7 +60,7 @@
 
     .hero-watch-place {
         --watch-room: calc(
-            100svh - var(--spacing-header) - 228px - 2 * min(16.5vw, 10svh)
+            100svh - var(--spacing-header) - 132px - 2 * min(16.5vw, 10svh)
         );
 
         aspect-ratio: 1;
@@ -138,7 +138,7 @@
         );
     }
 
-    .hero-lead {
+    .hero-action {
         animation: hero-settle 1.4s cubic-bezier(0.16, 1, 0.3, 1) 500ms
             backwards;
     }
@@ -287,8 +287,8 @@
     }
 
     .sensor-metrics {
-        --metric-size: clamp(46px, 5vw, 76px);
-        --metric-rest: 0.48;
+        --metric-size: clamp(32px, 3vw, 44px);
+        --metric-rest: 0.64;
 
         color: var(--ink-muted);
         font-family: var(--font-serif);
@@ -315,7 +315,7 @@
             var(--ink-muted)
         );
         display: flex;
-        height: calc((var(--metric-scale) + 0.26) * 1em);
+        height: calc((var(--metric-scale) + 0.34) * 1em);
     }
 
     .sensor-metric__word {
@@ -327,7 +327,7 @@
     .sensor-metric__unit {
         color: var(--camel);
         font-family: var(--font-mono);
-        font-size: 0.3em;
+        font-size: 0.38em;
         font-weight: 400;
         letter-spacing: 0;
         margin-left: 0.1em;
@@ -337,7 +337,7 @@
     @media (prefers-reduced-motion: reduce), (height < 560px) {
         .sensor-metric {
             --emphasis: 1;
-            --metric-scale: 0.62;
+            --metric-scale: 0.7;
         }
     }
 
@@ -586,16 +586,5 @@
 @keyframes word-slide {
     from {
         transform: translateX(104%) skewX(-24deg);
-    }
-}
-
-@media (height <= 480px) {
-    .hero-lead {
-        gap: 0.75rem;
-    }
-
-    .hero-lead > p {
-        font-size: 0.875rem;
-        line-height: 1.35;
     }
 }

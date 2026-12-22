@@ -138,9 +138,7 @@ type HomepageData = {
         readonly marquee: readonly string[];
     };
     readonly hero: {
-        readonly lead: string;
         readonly modes: Readonly<Record<HeroMode, HeroModeCopy>>;
-        readonly reverse: string;
         readonly toolsLabel: string;
     };
     readonly live: {
@@ -312,9 +310,6 @@ export const siteTools: readonly SiteTool[] = [
     },
 ];
 
-const PORTFOLIO_HEADLINE =
-    'Futures daytrader and software engineer, focused on the markets and building tools for trading, strategy analysis and risk management.';
-
 export const homepageContent: HomepageData = {
     about: {
         gallery: [
@@ -385,7 +380,6 @@ export const homepageContent: HomepageData = {
         marquee: ['Daytrader', 'Engineer'],
     },
     hero: {
-        lead: PORTFOLIO_HEADLINE,
         modes: {
             [HeroMode.Engineer]: {
                 punctuation: '.',
@@ -396,8 +390,6 @@ export const homepageContent: HomepageData = {
                 word: 'Daytrader',
             },
         },
-        reverse:
-            'Turn the watch over and you get the other half: the software, the hardware and the tools I build.',
         toolsLabel: 'See the tools',
     },
     live: {
@@ -704,7 +696,8 @@ export const portfolioContent: PortfolioData = {
     education: portfolioEducation,
     experience: portfolioExperience,
     heroHeading: { before: 'Selected', emphasis: 'work' },
-    heroHeadline: PORTFOLIO_HEADLINE,
+    heroHeadline:
+        'Futures daytrader and software engineer, focused on the markets and building tools for trading, strategy analysis and risk management.',
     metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and software engineer. Explore his trading frameworks, prop firm calculators and tools for analysis and risk management.`,
     metaTitle: 'Portfolio',
     projects: portfolioProjects,

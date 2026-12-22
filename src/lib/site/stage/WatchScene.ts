@@ -27,7 +27,7 @@ const MS_PER_SECOND = 1000;
 const POINTER_TURN = 0.16;
 const ARRIVAL_RUSH = 1.5;
 const HEADER_PX = 92;
-const PORTRAIT_LEAD_PX = 228;
+const PORTRAIT_LEAD_PX = 132;
 const HEADLINE_LINES = 2;
 const WATCH_LENGTH = 3.3;
 
