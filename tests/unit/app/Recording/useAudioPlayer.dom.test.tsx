@@ -1,4 +1,4 @@
-import { act, Activity } from 'react';
+import { act, Activity, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import {
     afterEach,
@@ -40,12 +40,20 @@ describe('useAudioPlayer', () => {
     let pause: MockInstance<() => void>;
 
     function Harness() {
-        const player = useAudioPlayer({ recordings: RECORDINGS });
+        const controls = useRef<HTMLDivElement>(null);
+        const player = useAudioPlayer({ controls, recordings: RECORDINGS });
         latest = player;
         return (
-            <audio ref={player.audioRef}>
-                <track kind="captions" />
-            </audio>
+            <>
+                <a href="#elsewhere">Elsewhere</a>
+                <div ref={controls}>
+                    <button type="button">Next</button>
+                    <span aria-valuenow={0} role="slider" tabIndex={0} />
+                    <audio ref={player.audioRef}>
+                        <track kind="captions" />
+                    </audio>
+                </div>
+            </>
         );
     }
 
@@ -68,6 +76,20 @@ describe('useAudioPlayer', () => {
                 </Activity>,
             );
         });
+    }
+
+    function isTakenOver(selector: string, code: string): boolean {
+        const target = container.querySelector(selector);
+        if (target === null) throw new Error(`nothing matches ${selector}`);
+        const event = new KeyboardEvent('keydown', {
+            bubbles: true,
+            cancelable: true,
+            code,
+        });
+        act(() => {
+            target.dispatchEvent(event);
+        });
+        return event.defaultPrevented;
     }
 
     beforeEach(() => {
@@ -112,5 +134,27 @@ describe('useAudioPlayer', () => {
         renderIn('visible');
         expect(player().isPlaying).toBe(false);
         expect(audio().src).toBe(source);
+    });
+
+    it.each(['ArrowDown', 'ArrowUp', 'Space'])(
+        'leaves %s to the page while the focus is outside the player',
+        (code) => {
+            renderIn('visible');
+            expect(isTakenOver('a', code)).toBe(false);
+            expect(player().volume).toBe(1);
+        },
+    );
+
+    it('changes the volume with the arrows from inside the player', () => {
+        renderIn('visible');
+        expect(isTakenOver('button', 'ArrowDown')).toBe(true);
+        expect(player().volume).toBe(0.9);
+    });
+
+    it('lets a button and a slider in the player keep their own keys', () => {
+        renderIn('visible');
+        expect(isTakenOver('button', 'Space')).toBe(false);
+        expect(isTakenOver('[role="slider"]', 'ArrowDown')).toBe(false);
+        expect(player().volume).toBe(1);
     });
 });

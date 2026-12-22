@@ -4,7 +4,20 @@ const MAX_POSTER_BYTES = 64 * 1024;
 const MAX_POSTER_WIDTH = 1200;
 const MAX_POSTER_HEIGHT = 900;
 
+const STAGE_COUNT = 5;
+
 const SPOTIFY_API = 'https://open.spotify.com/embed/iframe-api/v1';
+const SPOTIFY_STAND_IN = `globalThis.onSpotifyIframeApiReady({
+    createController(element, options, onCreated) {
+        element.textContent = options.url;
+        onCreated({
+            addListener(event, listener) {
+                if (event === 'ready') listener({});
+            },
+            destroy() {},
+        });
+    },
+});`;
 
 test('the Sensor Hub menu drives to its project across pages and after scrolling on', async ({
     page,
@@ -382,6 +395,124 @@ test('clicking a photo without dragging leaves the page where it is', async ({
     expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, -1);
 });
 
+test('a footer link returns to its section every time it is clicked', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const footer = page.getByRole('contentinfo');
+    const link = footer.getByRole('link', { exact: true, name: 'Tools' });
+    for (let visit = 0; visit < 2; visit++) {
+        await footer.scrollIntoViewIfNeeded();
+        await link.first().click();
+        await expect(page).toHaveURL(/#tools$/);
+        await expect(page.locator('#tools')).toBeInViewport();
+        await expect(footer).not.toBeInViewport();
+    }
+});
+
+test('opening a section in a new tab leaves this page where it is', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/#portfolio');
+    const footer = page.getByRole('contentinfo');
+    await footer.scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('button', { name: 'Portfolio' })
+        .click();
+    await page
+        .getByRole('navigation', { name: 'Main' })
+        .getByRole('link', { name: 'Selected projects' })
+        .click({ modifiers: ['ControlOrMeta'] });
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, -1);
+});
+
+test('a printed page shows the titles that were not scrolled to yet', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    const waiting = page.locator('[data-reveal="armed"]');
+    await expect(waiting.first()).toBeAttached();
+    await page.emulateMedia({ media: 'print' });
+    const hidden = await waiting.evaluateAll((elements) =>
+        elements
+            .flatMap((element) => [
+                ...element.querySelectorAll(
+                    ':scope .heading-word__ink, :scope .console-rise__panel, :scope.tool-row > *',
+                ),
+            ])
+            .map((element) => getComputedStyle(element))
+            .filter(
+                ({ opacity, transform }) =>
+                    opacity === '0' || transform !== 'none',
+            ),
+    );
+    expect(hidden).toHaveLength(0);
+});
+
+test('without WebGL and motion the drawn watch turns over at once', async ({
+    page,
+}) => {
+    await withoutWebGl(page);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const watch = page.locator('.hero-watch-place > *');
+    await expect(watch).toBeAttached();
+    const turns = await page.evaluate(async () => {
+        const face = document.querySelector('.hero-watch-place > *');
+        const word = [
+            ...document.querySelectorAll<HTMLElement>('.hero-word'),
+        ].at(-1);
+        if (face === null || word === undefined) return [];
+        const seen = [getComputedStyle(face).transform];
+        word.click();
+        for (let frame = 0; frame < 60; frame++) {
+            await new Promise(requestAnimationFrame);
+            seen.push(getComputedStyle(face).transform);
+        }
+        return seen;
+    });
+    expect(new Set(turns).size).toBe(2);
+});
+
+test('with reduced motion the record player answers a click at once', async ({
+    page,
+}) => {
+    await page.addInitScript(() => {
+        const { prototype } = WebGL2RenderingContext;
+        const clear = Object.getOwnPropertyDescriptor(prototype, 'clear');
+        Object.defineProperty(prototype, 'clear', {
+            value(this: unknown, ...mask: unknown[]) {
+                performance.mark('drawn');
+                const draw: unknown = clear?.value;
+                if (typeof draw === 'function') Reflect.apply(draw, this, mask);
+            },
+        });
+    });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const canvas = page.locator('.record-stage canvas');
+    await canvas.scrollIntoViewIfNeeded();
+    await expect(canvas).toHaveCSS('opacity', '1', { timeout: 10_000 });
+    const box = await canvas.boundingBox();
+    if (box === null) throw new Error('No record player on the page');
+    const button = await findButton(page, canvas, box);
+    const drawings = () =>
+        page.evaluate(() => performance.getEntriesByName('drawn').length);
+    const idle = await drawings();
+    await expect.poll(drawings, { intervals: [20] }).toBeGreaterThan(idle);
+    const ticked = await drawings();
+    await page.mouse.click(button.x, button.y);
+    await expect
+        .poll(drawings, { intervals: [20], timeout: 500 })
+        .toBeGreaterThan(ticked);
+});
+
 test('reduced motion keeps the plain mouse wheel', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');
@@ -494,22 +625,55 @@ test('reduced motion leaves the photos in a row that scrolls by itself', async (
     expect(canScroll).toBe(true);
 });
 
+for (const isInBackground of [true, false]) {
+    test(`every 3D scene draws again after a visit to another page with drawing ${isInBackground ? 'in the background' : 'on the page'}`, async ({
+        page,
+    }) => {
+        test.slow();
+        if (!isInBackground)
+            await page.addInitScript(() => {
+                Reflect.deleteProperty(globalThis, 'OffscreenCanvas');
+            });
+        const problems: string[] = [];
+        page.on('pageerror', ({ message }) => {
+            problems.push(message);
+        });
+        page.on('console', (message) => {
+            if (message.text().includes('3D stage'))
+                problems.push(message.text());
+        });
+        await page.route(SPOTIFY_API, (route) =>
+            route.fulfill({
+                body: SPOTIFY_STAND_IN,
+                contentType: 'text/javascript',
+            }),
+        );
+        await page.setViewportSize({ height: 900, width: 1440 });
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        await page.goto('/');
+        await expectEveryStageDrawn(page);
+        for (let visit = 0; visit < 2; visit++) {
+            await page
+                .getByRole('contentinfo')
+                .getByRole('link', { name: 'Contact' })
+                .first()
+                .click();
+            await expect(page).toHaveURL(/\/contact$/);
+            await expect(page.locator('.record-stage')).toBeHidden();
+            await page.goBack();
+            await expect(page.locator('.record-stage')).toBeVisible();
+            await expectEveryStageDrawn(page);
+        }
+        expect(problems).toEqual([]);
+    });
+}
+
 test('the record player loads the song into its Spotify card', async ({
     page,
 }) => {
     await page.route(SPOTIFY_API, (route) =>
         route.fulfill({
-            body: `globalThis.onSpotifyIframeApiReady({
-                createController(element, options, onCreated) {
-                    element.textContent = options.url;
-                    onCreated({
-                        addListener(event, listener) {
-                            if (event === 'ready') listener({});
-                        },
-                        destroy() {},
-                    });
-                },
-            });`,
+            body: SPOTIFY_STAND_IN,
             contentType: 'text/javascript',
         }),
     );
@@ -846,8 +1010,82 @@ test('reduced motion removes the pinned scrolling and still shows both halves', 
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
+async function expectEveryStageDrawn(page: Page): Promise<void> {
+    const canvases = page.locator('canvas');
+    await page.locator('#recordings').scrollIntoViewIfNeeded();
+    await expect(canvases).toHaveCount(STAGE_COUNT, { timeout: 10_000 });
+    for (let index = 0; index < STAGE_COUNT; index++) {
+        const canvas = canvases.nth(index);
+        await canvas.scrollIntoViewIfNeeded();
+        await expect(canvas).toHaveCSS('opacity', '1', {
+            timeout: 10_000,
+        });
+        await expect
+            .poll(() => paintedShare(canvas), {
+                message: `3D scene ${index + 1} is drawn`,
+                timeout: 10_000,
+            })
+            .toBeGreaterThan(0.01);
+    }
+    await expect(page.locator('.drive')).toHaveAttribute('data-stage', 'ready');
+    await expect(
+        page
+            .locator('.record-stage')
+            .getByText('https://open.spotify.com/track/'),
+    ).toBeVisible({ timeout: 10_000 });
+}
+
+async function findButton(
+    page: Page,
+    canvas: Locator,
+    { height, width, x, y }: Record<'height' | 'width' | 'x' | 'y', number>,
+): Promise<Record<'x' | 'y', number>> {
+    const spot = await canvas.evaluate(
+        (element, area) => {
+            if (!(element instanceof HTMLCanvasElement)) return null;
+            const step = 8;
+            for (let down = area.y; down < area.y + area.height; down += step)
+                for (
+                    let across = area.x;
+                    across < area.x + area.width;
+                    across += step
+                ) {
+                    element.dispatchEvent(
+                        new PointerEvent('pointermove', {
+                            clientX: across,
+                            clientY: down,
+                        }),
+                    );
+                    if (element.style.cursor === 'pointer')
+                        return { x: across, y: down };
+                }
+            return null;
+        },
+        { height, width, x, y },
+    );
+    if (spot === null) throw new Error('No button on the record player');
+    await page.mouse.move(spot.x, spot.y);
+    return spot;
+}
+
 async function leftOf(row: Locator): Promise<number> {
     return row.evaluate((element) => element.getBoundingClientRect().left);
+}
+
+async function paintedShare(canvas: Locator): Promise<number> {
+    return canvas.evaluate(async (element) => {
+        if (!(element instanceof HTMLCanvasElement)) return 0;
+        await new Promise(requestAnimationFrame);
+        const copy = document.createElement('canvas');
+        copy.width = 64;
+        copy.height = 64;
+        const pen = copy.getContext('2d');
+        if (pen === null) return 0;
+        pen.drawImage(element, 0, 0, copy.width, copy.height);
+        const { data } = pen.getImageData(0, 0, copy.width, copy.height);
+        const alphas = data.filter((_value, index) => index % 4 === 3);
+        return alphas.filter((alpha) => alpha > 0).length / alphas.length;
+    });
 }
 
 async function restingLeft(row: Locator): Promise<number> {

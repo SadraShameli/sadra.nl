@@ -12,6 +12,7 @@ import { useRef, useState } from 'react';
 
 import { useNyseBell } from '~/app/(app)/_components/home/useNyseBell';
 import { WatchFace } from '~/app/(app)/_components/home/WatchFace';
+import { useIsReducedMotion } from '~/components/useIsReducedMotion';
 import { GearDrive } from '~/lib/site/stage/GearDrive';
 import {
     createMovementTrain,
@@ -31,7 +32,9 @@ export function HeroWatchFallback({
     readonly progress: MotionValue<number>;
 }) {
     const watch = useRef<HTMLDivElement>(null);
-    const progress = useSpring(exact, SCROLL_SPRING);
+    const isStill = useIsReducedMotion();
+    const eased = useSpring(exact, SCROLL_SPRING);
+    const progress = isStill ? exact : eased;
     const bell = useNyseBell(watch);
     const turn = useTransform(progress, [0, 0.14, 0.8, 1], [-16, 0, 180, 184]);
     return (

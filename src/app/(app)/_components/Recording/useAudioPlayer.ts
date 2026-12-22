@@ -1,4 +1,5 @@
 import {
+    type RefObject,
     useCallback,
     useEffect,
     useLayoutEffect,
@@ -10,11 +11,18 @@ import type { PlaybackSpeed, RecordingSummary } from './types';
 
 import { GetRandom, GetRecordingURL } from './helpers';
 
+const PRESSED_BY_SPACE = 'a, button';
+const MOVED_BY_ARROWS = '[role="slider"]';
+
 interface UseAudioPlayerProperties {
+    readonly controls: RefObject<HTMLElement | null>;
     recordings: RecordingSummary[] | undefined;
 }
 
-export function useAudioPlayer({ recordings }: UseAudioPlayerProperties) {
+export function useAudioPlayer({
+    controls,
+    recordings,
+}: UseAudioPlayerProperties) {
     const audio = useRef<HTMLAudioElement>(null);
     const [time, setTime] = useState(0);
     const [duration, setDuration] = useState(0);
@@ -214,9 +222,14 @@ export function useAudioPlayer({ recordings }: UseAudioPlayerProperties) {
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
+            const { target } = event;
+            const ownKeys =
+                event.code === 'Space' ? PRESSED_BY_SPACE : MOVED_BY_ARROWS;
             if (
-                event.target instanceof HTMLInputElement ||
-                event.target instanceof HTMLTextAreaElement
+                !(target instanceof Element) ||
+                target instanceof HTMLInputElement ||
+                controls.current?.contains(target) !== true ||
+                target.closest(ownKeys) !== null
             )
                 return;
             const {
@@ -263,7 +276,7 @@ export function useAudioPlayer({ recordings }: UseAudioPlayerProperties) {
         }
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, []);
+    }, [controls]);
 
     const currentRecording = recordings?.[safeCurrentIndex];
 

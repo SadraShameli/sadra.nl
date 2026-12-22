@@ -92,6 +92,7 @@ export abstract class StageScene implements Stage {
     private progress = 0;
     private progressTarget = 0;
     private readonly pulse: StagePulse;
+    private redraw = 0;
     private readonly renderer: WebGLRenderer;
     private running = false;
     private readonly slice = new WorkSlice();
@@ -138,6 +139,17 @@ export abstract class StageScene implements Stage {
         const ratio = Math.min(this.pixelRatio, PIXEL_RATIO_CAP[this.quality]);
         this.renderer.setPixelRatio(ratio * this.budget.resolutionShare);
         this.renderer.setSize(this.width, this.height, false);
+    }
+
+    private async assemble(): Promise<void> {
+        await this.slice.breathe();
+        mergeStillParts(this.scene);
+        await this.slice.breathe();
+        this.refreshPalette();
+        await this.slice.breathe();
+        await this.renderer.compileAsync(this.scene, this.camera);
+        await this.warmUp();
+        this.isPrepared = true;
     }
 
     private createEnvironment(palette: StagePalette): WebGLRenderTarget {
@@ -258,6 +270,19 @@ export abstract class StageScene implements Stage {
 
     protected abstract layout(width: number, height: number): void;
 
+    protected redrawStill(): void {
+        if (
+            !this.running ||
+            this.motion !== StageMotion.Still ||
+            this.redraw !== 0
+        )
+            return;
+        this.redraw = requestAnimationFrame(() => {
+            this.redraw = 0;
+            this.render(0);
+        });
+    }
+
     protected abstract update(frame: StageFrame): void;
 
     dispose(): void {
@@ -267,6 +292,7 @@ export abstract class StageScene implements Stage {
         this.environment?.dispose();
         this.environments.dispose();
         this.renderer.dispose();
+        this.renderer.forceContextLoss();
     }
 
     resize({ height, overhang, pixelRatio, width }: StageSize): void {
@@ -283,14 +309,12 @@ export abstract class StageScene implements Stage {
     }
 
     async prepare(): Promise<void> {
-        await this.slice.breathe();
-        mergeStillParts(this.scene);
-        await this.slice.breathe();
-        this.refreshPalette();
-        await this.slice.breathe();
-        await this.renderer.compileAsync(this.scene, this.camera);
-        await this.warmUp();
-        this.isPrepared = true;
+        try {
+            await this.assemble();
+        } catch (error) {
+            this.dispose();
+            throw error;
+        }
     }
 
     rest(): void {
@@ -333,6 +357,8 @@ export abstract class StageScene implements Stage {
         this.running = false;
         clearInterval(this.stillTimer);
         this.pulse.stop();
+        cancelAnimationFrame(this.redraw);
+        this.redraw = 0;
     }
 }
 

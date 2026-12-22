@@ -4,17 +4,14 @@ import Link from 'next/link';
 
 import { SocialIcon } from '~/components/ui/social-icon';
 import { homepageContent, siteContent, siteTools } from '~/lib/site/content';
-import {
-    FOOTER_SECTION_NUMBER,
-    HOME_SECTIONS,
-    homeSectionHref,
-} from '~/lib/site/homeSections';
+import { FOOTER_SECTION_NUMBER, HOME_SECTIONS } from '~/lib/site/homeSections';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
 import { ChapterHeading } from './home/chapter/ChapterHeading';
 import { Marquee } from './home/Marquee';
 import { NumberedEyebrow } from './home/NumberedEyebrow';
+import { HomeSectionLink } from './navigation/HomeSectionLink';
 
 const FINE_PRINT = [
     { href: routes.legal.privacy, label: 'Privacy' },
@@ -108,16 +105,16 @@ export default async function Footer() {
                     >
                         <FooterHeading>{FooterNavLabel.Index}</FooterHeading>
                         {HOME_SECTIONS.map((section) => (
-                            <Link
+                            <HomeSectionLink
                                 className={cn(
                                     INDEX_LINK_CLASS,
                                     'type-display-item',
                                 )}
-                                href={homeSectionHref(section.id)}
                                 key={section.id}
+                                section={section.id}
                             >
                                 {section.indexLabel}
-                            </Link>
+                            </HomeSectionLink>
                         ))}
                     </nav>
 

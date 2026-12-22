@@ -26,11 +26,13 @@ export function useSpotifyRecord(
         const host = card.current;
         if (host === null) return;
         const lifetime = new AbortController();
-        const { signal } = lifetime;
+        const patience = new AbortController();
+        const signal = AbortSignal.any([lifetime.signal, patience.signal]);
         let controller: null | SpotifyController = null;
         let readyTimer: ReturnType<typeof setTimeout> | undefined;
 
         const giveUp = () => {
+            patience.abort();
             controller?.destroy();
             controller = null;
             host.replaceChildren();
@@ -51,6 +53,10 @@ export function useSpotifyRecord(
                         width: '100%',
                     },
                     (created) => {
+                        if (signal.aborted) {
+                            created.destroy();
+                            return;
+                        }
                         controller = created;
                         created.addListener(SpotifyEvent.Ready, () => {
                             clearTimeout(readyTimer);

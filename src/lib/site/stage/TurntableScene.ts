@@ -61,6 +61,7 @@ export class TurntableScene extends StageScene {
     private readonly rim = new PointLight(0xff_e2_bd, 26, 0, 2);
     private spin = 0;
     private spinSpeed = 0;
+    private readonly stopFollowingDeck: () => void;
     private readonly turntable: Turntable;
     private unitScale = 1;
     private readonly world = new MovingPart();
@@ -77,7 +78,9 @@ export class TurntableScene extends StageScene {
             this.camera,
             this.turntable,
             deck,
+            () => this.redrawStill(),
         );
+        this.stopFollowingDeck = deck.subscribe(() => this.redrawStill());
         this.addLights();
         this.floor.group.position.y = -TURNTABLE_DROP;
         this.world.add(this.floor.group, this.turntable.group);
@@ -218,6 +221,7 @@ export class TurntableScene extends StageScene {
 
     override dispose(): void {
         super.dispose();
+        this.stopFollowingDeck();
         this.pointer3d.dispose();
         this.turntable.dispose();
         this.key.dispose();
