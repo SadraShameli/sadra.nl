@@ -7,7 +7,7 @@ import { ChapterHeading } from './chapter/ChapterHeading';
 import { SensorStage } from './sensor/SensorStage';
 
 export function SensorHubSection() {
-    const { body, heading, videoChip } = homepageContent.sensorHub;
+    const { body, heading } = homepageContent.sensorHub;
     return (
         <Chapter
             className="scroll-mt-0"
@@ -20,12 +20,9 @@ export function SensorHubSection() {
                         className="text-[clamp(44px,min(6.2vw,11svh),92px)]"
                         heading={heading}
                     />
-                    <div className="flex max-w-90 flex-col gap-3 wide-stage:max-w-[min(22.5rem,45vw)]">
-                        <p className="m-0 type-body text-ink-soft">{body}</p>
-                        <p className="m-0 text-sm text-ink-muted motion-reduce:max-md:hidden short-stage:hidden low-stage:hidden">
-                            {videoChip}
-                        </p>
-                    </div>
+                    <p className="m-0 max-w-90 type-body text-ink-soft wide-stage:max-w-[min(22.5rem,45vw)]">
+                        {body}
+                    </p>
                 </div>
             </SensorStage>
         </Chapter>

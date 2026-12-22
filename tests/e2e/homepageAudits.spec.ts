@@ -362,7 +362,7 @@ test('the hero turns the watch over between its two halves', async ({
 }) => {
     await page.goto('/');
     const hero = page.locator('.app-home__hero');
-    const trader = hero.getByRole('button', { name: /^daytrader/i });
+    const trader = hero.getByRole('button', { name: /^trader/i });
     const engineer = hero.getByRole('button', { name: /^engineer/i });
     await expect(trader).toHaveAttribute('aria-pressed', 'true');
     await engineer.click();
@@ -385,7 +385,7 @@ for (const viewport of [
         const hero = page.locator('.app-home__hero');
         await expect(hero.getByRole('link')).toHaveCount(1);
         for (const element of [
-            hero.getByRole('button', { name: /^daytrader/i }),
+            hero.getByRole('button', { name: /^trader/i }),
             hero.getByRole('button', { name: /^engineer/i }),
             hero.getByRole('link', { name: 'See the tools' }),
         ])

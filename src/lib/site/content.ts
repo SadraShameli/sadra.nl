@@ -164,7 +164,6 @@ type HomepageData = {
         readonly linkLabel: string;
         readonly metrics: readonly SensorMetricCopy[];
         readonly video: LoopingVideo;
-        readonly videoChip: string;
     };
     readonly tools: {
         readonly body: string;
@@ -218,11 +217,11 @@ const SITE_OWNER_NAME = 'Sadra Shameli';
 export const siteContent: SiteData = {
     email: 'sadra.shameli1@gmail.com',
     manifest: {
-        description: 'Daytrader, engineer',
+        description: 'Trader, engineer',
         name: SITE_OWNER_NAME,
         shortName: 'Sadra',
     },
-    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and software engineer in the Netherlands. Explore his trading tools, prop firm calculators and personal projects.`,
+    metaDescription: `${SITE_OWNER_NAME} is a futures trader and software engineer in the Netherlands. Explore his trading tools, prop firm calculators and personal projects.`,
     metaTitle: SITE_OWNER_NAME,
     profiles: [
         {
@@ -377,7 +376,7 @@ export const homepageContent: HomepageData = {
         eyebrow: 'After the bell',
         heading: { before: 'Let’s', emphasis: 'talk.' },
         madeBy: 'Designed and built by me in the Netherlands',
-        marquee: ['Daytrader', 'Engineer'],
+        marquee: ['Trader', 'Engineer'],
     },
     hero: {
         modes: {
@@ -387,7 +386,7 @@ export const homepageContent: HomepageData = {
             },
             [HeroMode.Trader]: {
                 punctuation: ',',
-                word: 'Daytrader',
+                word: 'Trader',
             },
         },
         toolsLabel: 'See the tools',
@@ -396,7 +395,7 @@ export const homepageContent: HomepageData = {
         body: 'Ever been curious about the temperature, humidity and loudness at different spots measured by Sensor Hub in real time?',
         heading: { before: 'Live', emphasis: 'readings' },
     },
-    metaTitle: `${SITE_OWNER_NAME} | Daytrader & Engineer`,
+    metaTitle: `${SITE_OWNER_NAME} | Trader & Engineer`,
     portfolio: {
         body: 'From trading systems and connected hardware to a self-driving robot and an online storefront. A few things I’ve built along the way.',
         heading: { before: 'Selected', emphasis: 'work.' },
@@ -429,7 +428,6 @@ export const homepageContent: HomepageData = {
             poster: '/sensorUnit-poster.webp',
             src: '/sensorUnit.mp4',
         },
-        videoChip: 'Unit 01 · Handmade',
     },
     tools: {
         body: 'Tools I built because I needed them: for the trading day, the gym and the portfolio.',
@@ -535,7 +533,7 @@ export const experienceTrading: PortfolioSectionView = {
     imageAlt: projectTradingBot.imageAlt,
     imageUrl: projectTradingBot.imageUrl,
     location: { title: 'Rijswijk, The Netherlands' },
-    role: 'Futures daytrader',
+    role: 'Futures trader',
     skills: ['NQ futures', 'Risk management', 'Strategy research', 'Python'],
     summary:
         'Trade NQ futures with my own capital and through futures prop firms. I passed prop-firm evaluations, earned multiple payouts on funded accounts and progressed to live accounts through consistent performance.',
@@ -697,8 +695,8 @@ export const portfolioContent: PortfolioData = {
     experience: portfolioExperience,
     heroHeading: { before: 'Selected', emphasis: 'work' },
     heroHeadline:
-        'Futures daytrader and software engineer, focused on the markets and building tools for trading, strategy analysis and risk management.',
-    metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and software engineer. Explore his trading frameworks, prop firm calculators and tools for analysis and risk management.`,
+        'Futures trader and software engineer, focused on the markets and building tools for trading, strategy analysis and risk management.',
+    metaDescription: `${SITE_OWNER_NAME} is a futures trader and software engineer. Explore his trading frameworks, prop firm calculators and tools for analysis and risk management.`,
     metaTitle: 'Portfolio',
     projects: portfolioProjects,
     sections: [

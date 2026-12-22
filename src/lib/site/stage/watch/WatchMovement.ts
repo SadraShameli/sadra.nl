@@ -282,7 +282,7 @@ export class WatchMovement {
     applyPalette(palette: StagePalette): void {
         const context = context2d(this.canvas);
         const middle = ROTOR_PRINT_SIZE / 2;
-        const text = 'SADRA SHAMELI   ·   DAYTRADER   ·   ENGINEER';
+        const text = 'SADRA SHAMELI   ·   TRADER   ·   ENGINEER';
         context.setTransform(1, 0, 0, 1, 0, 0);
         context.clearRect(0, 0, ROTOR_PRINT_SIZE, ROTOR_PRINT_SIZE);
         context.translate(middle, middle);
