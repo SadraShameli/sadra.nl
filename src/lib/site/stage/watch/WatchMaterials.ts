@@ -85,17 +85,17 @@ export class WatchMaterials {
         this.polished.color.copy(
             isNight
                 ? palette.metalEdge.clone().lerp(palette.camel, 0.35)
-                : new Color('#cbb69f'),
+                : new Color('#85745f'),
         );
         this.brushed.color.copy(
             isNight
                 ? palette.metalHigh.clone().lerp(palette.camel, 0.3)
-                : new Color('#d3c4b0'),
+                : new Color('#786856'),
         );
         this.gilt.color.copy(
             isNight
                 ? new Color('#c8ab7d').lerp(palette.camel, 0.45)
-                : new Color('#9a7c61'),
+                : new Color('#705d49'),
         );
         this.hand.color.copy(isNight ? palette.ink : palette.camel);
         this.dark.color

@@ -186,8 +186,8 @@ export class DriveScene extends StageScene {
             content.shopName,
             content.font,
         );
-        this.display = new SensorDisplay(content.monoFont);
-        this.unit = new SensorUnit(this.display);
+        this.display = new SensorDisplay();
+        this.unit = new SensorUnit(this.display, content.monoFont);
         this.lights = new GroundLights([SKYLINE, SENSOR, [35.6, 0], SHOP]);
         this.title = new PaintedTitle(content.title, content.font, 9.6);
         this.ground = new Mesh(new PlaneGeometry(60, 40), this.shade);

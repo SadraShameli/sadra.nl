@@ -36,6 +36,7 @@ const PAD_PROFILE: readonly OutlinePoint[] = [
     [0.495, -0.15],
     [0.515, -0.08],
     [0.505, 0],
+    [0.24, 0],
 ];
 const HOUSING_PROFILE: readonly OutlinePoint[] = [
     [0.46, 0.14],

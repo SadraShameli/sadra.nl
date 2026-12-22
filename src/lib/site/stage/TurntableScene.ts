@@ -198,7 +198,7 @@ export class TurntableScene extends StageScene {
             (-HEADER_PX * unitsPerPixel) / 4,
             0,
         );
-        this.unitScale = Math.min(halfWidth * 0.195, halfHeight * 0.36);
+        this.unitScale = Math.min(halfWidth * 0.17, halfHeight * 0.313);
     }
 
     protected update(frame: StageFrame): void {

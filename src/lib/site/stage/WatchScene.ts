@@ -252,7 +252,7 @@ export class WatchScene extends StageScene {
             : 0;
         this.unit = isTall
             ? Math.min(roomAboveText / WATCH_LENGTH, this.halfWidth * 0.62)
-            : Math.min(this.halfHeight * 0.6, this.halfWidth * 0.42);
+            : Math.min(this.halfHeight * 0.52, this.halfWidth * 0.365);
     }
 
     protected update(frame: StageFrame): void {

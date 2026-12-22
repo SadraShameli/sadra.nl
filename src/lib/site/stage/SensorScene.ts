@@ -16,8 +16,10 @@ import {
 
 const FIELD_OF_VIEW = 26;
 const CAMERA_DISTANCE = 11;
-const SHORT_STAGE_HEIGHT = 740;
-const NARROW_LIST_FROM_WIDTH = 768;
+const HEADER_PX = 92;
+const WORDS_PX = 170;
+const HEIGHT_FIT = 0.22;
+const WIDTH_FIT = 0.58;
 
 enum SensorChannel {
     Lift = 'lift',
@@ -56,8 +58,8 @@ export class SensorScene extends StageScene {
         font: string,
     ) {
         super(options, FIELD_OF_VIEW);
-        this.display = new SensorDisplay(font);
-        this.unit = new SensorUnit(this.display);
+        this.display = new SensorDisplay();
+        this.unit = new SensorUnit(this.display, font);
         this.unit.group.rotation.x = -Math.PI / 2;
         this.unitTurn.add(this.unit.group);
         this.addLights();
@@ -95,25 +97,20 @@ export class SensorScene extends StageScene {
     }
 
     protected layout(width: number, height: number): void {
-        const isTall = isTallStage(width, height);
-        const isShort = isTall && height < SHORT_STAGE_HEIGHT;
         const halfHeight =
             CAMERA_DISTANCE * Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
         const halfWidth = (halfHeight * width) / height;
-        if (!isTall) {
+        if (!isTallStage(width, height)) {
             this.world.position.set(halfWidth * 0.36, 0, 0);
             this.unitScale = Math.min(1.12, halfWidth * 0.32);
             return;
         }
-        if (width >= NARROW_LIST_FROM_WIDTH) {
-            this.world.position.set(halfWidth * 0.38, halfHeight * 0.02, 0);
-            this.unitScale = Math.min(halfWidth * 0.32, halfHeight * 0.25);
-            return;
-        }
-        this.world.position.set(0, halfHeight * (isShort ? -0.13 : -0.08), 0);
+        const unitsPerPixel = (halfHeight * 2) / height;
+        const topPx = HEADER_PX + WORDS_PX;
+        this.world.position.set(0, (-topPx / 2) * unitsPerPixel, 0);
         this.unitScale = Math.min(
-            halfWidth * (isShort ? 0.31 : 0.38),
-            halfHeight * 0.18,
+            halfWidth * WIDTH_FIT,
+            (height - topPx) * unitsPerPixel * HEIGHT_FIT,
         );
     }
 

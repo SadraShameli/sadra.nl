@@ -224,7 +224,7 @@ export class WatchMovement {
             new MeshBasicMaterial({
                 depthWrite: false,
                 map: this.print,
-                opacity: 0.75,
+                opacity: 0.92,
                 polygonOffset: true,
                 polygonOffsetFactor: -2,
                 transparent: true,

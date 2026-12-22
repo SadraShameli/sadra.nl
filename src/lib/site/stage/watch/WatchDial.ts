@@ -70,6 +70,7 @@ export class WatchDial {
     private addPlate(materials: WatchMaterials): void {
         const face = new Mesh(
             lathe([
+                [0.0001, -0.012],
                 [1, -0.012],
                 [1, 0],
                 [0.9, 0.004],
