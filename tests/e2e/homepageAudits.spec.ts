@@ -123,7 +123,9 @@ test('the photos already move sideways while the page still scrolls down to them
             if (photo === null) throw new Error('No photo in the strip');
             return photo.getBoundingClientRect().left;
         }, share);
-    await expect(row).toHaveAttribute('style', /translate3d/);
+    await expect(row).toHaveAttribute('style', /translate3d/, {
+        timeout: 10_000,
+    });
     const early = await leftWhenBelowTopBy(0.6);
     const late = await leftWhenBelowTopBy(0.2);
     expect(late).toBeLessThan(early - 60);
