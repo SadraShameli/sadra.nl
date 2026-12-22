@@ -80,6 +80,13 @@ export interface LoopingVideo {
     readonly src: string;
 }
 
+export interface OnRepeatRecord {
+    readonly artist: string;
+    readonly heading: EmphasisHeading;
+    readonly spotifyTrackId: string;
+    readonly title: string;
+}
+
 export interface PortfolioSection {
     readonly entries: readonly PortfolioSectionView[];
     readonly eyebrow: string;
@@ -118,14 +125,8 @@ export interface SiteTool {
 type HomepageData = {
     readonly about: {
         readonly gallery: readonly CaptionedPhoto[];
-        readonly garage: {
-            readonly alt: string;
-            readonly caption: string;
-            readonly tag: string;
-        };
         readonly heading: EmphasisHeading;
-        readonly spotifyEmbedUrl: ExternalUrl;
-        readonly spotifyLabel: string;
+        readonly record: OnRepeatRecord;
     };
     readonly closing: {
         readonly body: string;
@@ -366,15 +367,13 @@ export const homepageContent: HomepageData = {
                 tag: 'Desk',
             },
         ],
-        garage: {
-            alt: 'A line drawing of a modern hypercar under a spotlight',
-            caption: 'The garage',
-            tag: 'No. 01',
-        },
         heading: { before: 'Who I am,', emphasis: 'and some photography' },
-        spotifyEmbedUrl:
-            'https://open.spotify.com/embed/track/0BxE4FqsDD1Ot4YuBXwAPp?theme=0',
-        spotifyLabel: 'On repeat',
+        record: {
+            artist: 'Arctic Monkeys',
+            heading: { before: 'On', emphasis: 'repeat.' },
+            spotifyTrackId: '0BxE4FqsDD1Ot4YuBXwAPp',
+            title: '505',
+        },
     },
     closing: {
         body: 'Markets keep hours. I don’t. A question about a tool, a spot for a Sensor Hub, or just something to say.',

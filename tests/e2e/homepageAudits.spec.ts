@@ -4,6 +4,8 @@ const MAX_POSTER_BYTES = 64 * 1024;
 const MAX_POSTER_WIDTH = 1200;
 const MAX_POSTER_HEIGHT = 900;
 
+const SPOTIFY_API = 'https://open.spotify.com/embed/iframe-api/v1';
+
 test('the Sensor Hub menu opens its portfolio tab across pages and after another selection', async ({
     page,
 }) => {
@@ -172,7 +174,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     }) => {
         await page.emulateMedia({ reducedMotion });
         await page.goto('/#about');
-        const title = page.locator('#about h2');
+        const title = page.locator('#about h2').first();
         const header = page.getByRole('banner');
         await expect(title).toBeInViewport({ ratio: 1, timeout: 10_000 });
         await expect
@@ -197,6 +199,48 @@ test('reduced motion leaves the photos in a row that scrolls by itself', async (
             element.scrollWidth > element.clientWidth,
     );
     expect(canScroll).toBe(true);
+});
+
+test('the record player loads the song into its Spotify card', async ({
+    page,
+}) => {
+    await page.route(SPOTIFY_API, (route) =>
+        route.fulfill({
+            body: `globalThis.onSpotifyIframeApiReady({
+                createController(element, options, onCreated) {
+                    element.textContent = options.url;
+                    onCreated({
+                        addListener(event, listener) {
+                            if (event === 'ready') listener({});
+                        },
+                        destroy() {},
+                    });
+                },
+            });`,
+            contentType: 'text/javascript',
+        }),
+    );
+    await page.goto('/');
+    const stage = page.locator('.record-stage');
+    await scrollThrough(stage, 1);
+    await expect(
+        stage.getByRole('heading', { name: 'On repeat.' }),
+    ).toBeInViewport();
+    await expect(
+        stage.getByText('https://open.spotify.com/track/'),
+    ).toBeInViewport({ timeout: 10_000 });
+});
+
+test('the record player keeps a plain Spotify card when its script is blocked', async ({
+    page,
+}) => {
+    await page.route(SPOTIFY_API, (route) => route.abort());
+    await page.goto('/');
+    const stage = page.locator('.record-stage');
+    await scrollThrough(stage, 1);
+    await expect(
+        stage.getByTitle('505 by Arctic Monkeys on Spotify'),
+    ).toBeInViewport({ timeout: 10_000 });
 });
 
 test('recording controls expose distinct accessible slider names', async ({

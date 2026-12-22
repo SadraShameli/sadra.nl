@@ -42,7 +42,7 @@ export function NoiseHeading({
             className="app-home__heading relative m-0 type-display-chapter text-ink"
             ref={reference}
         >
-            <span className={isReducedMotion ? undefined : 'sr-only'}>
+            <span className={isReducedMotion ? 'block pb-[0.2em]' : 'sr-only'}>
                 <EmphasisTitle heading={heading} />
             </span>
             {isReducedMotion ? null : (

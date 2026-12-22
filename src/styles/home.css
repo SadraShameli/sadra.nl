@@ -475,18 +475,36 @@
         }
     }
 
-    .garage-drawing {
-        --garage-drawn: 1;
-        --garage-remaining: 0;
-    }
+    .flat-record {
+        --record-size: min(64vw, 40svh);
 
-    .garage-line {
-        stroke-dasharray: 1;
-        stroke-dashoffset: var(--garage-remaining);
-    }
+        animation: record-turn 1.8s linear infinite paused;
+        aspect-ratio: 1;
+        background:
+            radial-gradient(
+                circle,
+                #171310 0 2.4%,
+                #c8ab80 2.6% 33%,
+                transparent 33.5%
+            ),
+            repeating-radial-gradient(circle, #0b0a0a 0 2px, #1c1917 2px 3px);
+        border-radius: 50%;
+        left: 50%;
+        position: absolute;
+        top: 42%;
+        translate: -50% -50%;
+        width: var(--record-size);
 
-    .garage-fill {
-        fill-opacity: var(--garage-drawn);
+        &[data-playing='true'] {
+            animation-play-state: running;
+        }
+
+        @media (width >= 560px) and (aspect-ratio >= 9 / 10) {
+            --record-size: min(38vw, 62svh);
+
+            left: 68%;
+            top: 53%;
+        }
     }
 }
 
@@ -518,6 +536,12 @@
     from {
         opacity: 0;
         transform: translateY(120px) rotateX(-42deg) scale(0.9);
+    }
+}
+
+@keyframes record-turn {
+    to {
+        rotate: 1turn;
     }
 }
 
