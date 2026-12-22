@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useMotionValueEvent, useTransform } from 'framer-motion';
+import { useMotionValueEvent } from 'framer-motion';
 import { type ReactNode, useRef, useState } from 'react';
 
 import {
@@ -45,11 +45,10 @@ const loadSensor: StageLoader = async () => {
 export function SensorStage({ children }: { readonly children: ReactNode }) {
     const track = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const { exact, isStill, smooth } = useStageProgress(track, RESTING_AT);
+    const { exact, isStill } = useStageProgress(track, RESTING_AT);
     const [scrolledTo, setScrolledTo] = useState(0);
     const active = isStill ? activeMetricAt(RESTING_AT) : scrolledTo;
     const status = useStage(canvas, loadSensor, exact);
-    const textShift = useTransform(smooth, [0, 1], ['0svh', '-9svh']);
     useMotionValueEvent(exact, 'change', (value) =>
         setScrolledTo(activeMetricAt(value)),
     );
@@ -84,10 +83,8 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
                     )}
                     ref={canvas}
                 />
-                <div className="relative mx-auto flex h-full max-w-site flex-col justify-between gap-10 px-6 pt-28 pb-6 md:pt-30 md:pb-10 short-stage:gap-4 short-stage:pt-24 short-stage:pb-4 low-stage:gap-4 low-stage:pt-24 low-stage:pb-5">
-                    <motion.div style={isStill ? undefined : { y: textShift }}>
-                        {children}
-                    </motion.div>
+                <div className="relative mx-auto flex h-full max-w-site flex-col justify-between gap-10 px-6 pt-28 pb-16 md:pt-30 md:pb-24 wide-stage:justify-center wide-stage:gap-14 wide-stage:pb-14 short-stage:gap-4 short-stage:pt-24 short-stage:pb-4 low-stage:gap-4 low-stage:pt-24 low-stage:pb-5">
+                    {children}
                     <SensorMetrics active={active} />
                 </div>
             </div>

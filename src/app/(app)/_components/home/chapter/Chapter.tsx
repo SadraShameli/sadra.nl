@@ -2,10 +2,8 @@ import { type ReactNode } from 'react';
 
 import { HEADER_SCROLL_MARGIN } from '~/app/(app)/_components/headerHeight';
 import { SectionTone } from '~/app/(app)/_components/SectionShell';
-import { homeSection, type HomeSectionId } from '~/lib/site/homeSections';
+import { type HomeSectionId } from '~/lib/site/homeSections';
 import { cn } from '~/lib/utilities';
-
-import { SessionRule } from './SessionRule';
 
 export function Chapter({
     children,
@@ -45,22 +43,5 @@ export function ChapterBody({
         <div className={cn('mx-auto w-full max-w-site px-6', className)}>
             {children}
         </div>
-    );
-}
-
-export function ChapterRule({
-    className,
-    id,
-}: {
-    readonly className?: string;
-    readonly id: HomeSectionId;
-}) {
-    const { eyebrow, sessionMinute } = homeSection(id);
-    return (
-        <SessionRule
-            className={className}
-            label={eyebrow}
-            startMinute={sessionMinute}
-        />
     );
 }

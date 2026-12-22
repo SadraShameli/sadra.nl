@@ -2,24 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import { activeMetricAt } from '~/app/(app)/_components/home/sensor/sensorProgress';
 import { CandleShutter } from '~/lib/site/CandleShutter';
-import {
-    CLOSING_MINUTE,
-    OPENING_MINUTE,
-    sessionTime,
-} from '~/lib/site/SessionClock';
-
-describe('sessionTime', () => {
-    it('prints New York session times', () => {
-        expect(sessionTime(OPENING_MINUTE)).toBe('09:30');
-        expect(sessionTime(OPENING_MINUTE + 65)).toBe('10:35');
-        expect(sessionTime(CLOSING_MINUTE)).toBe('16:00');
-    });
-
-    it('never leaves the trading session', () => {
-        expect(sessionTime(0)).toBe('09:30');
-        expect(sessionTime(CLOSING_MINUTE + 30)).toBe('16:00');
-    });
-});
 
 describe('CandleShutter', () => {
     it('draws the same strips for the same seed, so server and browser agree', () => {

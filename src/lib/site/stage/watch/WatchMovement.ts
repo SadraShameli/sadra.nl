@@ -16,6 +16,7 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 import { ExplodedLayer } from '~/lib/site/stage/ExplodedLayer';
+import { GearDrive } from '~/lib/site/stage/GearDrive';
 import {
     createMovementTrain,
     type GearArbor,
@@ -40,10 +41,10 @@ import { type WatchMaterials } from './WatchMaterials';
 const SPOKES = 5;
 const BALANCE_CENTER: OutlinePoint = [0.47, -0.45];
 const BALANCE_RADIUS = 0.285;
-const BALANCE_SWING = 2.4;
-const BALANCE_HERTZ = 1.6;
+const BALANCE_SPEED = 2.4;
+const ROTOR_SPEED = 0.45;
+const ROTOR_TRAVEL = 4;
 const ROTOR_PRINT_SIZE = 1024;
-const TRAIN_SPEED = 0.05;
 
 interface MovingArbor {
     readonly baseline: number;
@@ -58,6 +59,7 @@ export class WatchMovement {
     private readonly print = new CanvasTexture(this.canvas);
     private readonly rotor = new Group();
     private readonly train = createMovementTrain();
+    private readonly drive = new GearDrive(this.train);
     readonly balanceLayer = new ExplodedLayer(-0.13, -1.45);
     readonly bridgeLayer = new ExplodedLayer(-0.165, -1.05);
     readonly plateLayer = new ExplodedLayer(-0.02, -0.4);
@@ -303,15 +305,13 @@ export class WatchMovement {
         this.print.dispose();
     }
 
-    run(elapsedSeconds: number, drive: number, rotorAngle: number): void {
-        const angles = this.train.angles(elapsedSeconds * TRAIN_SPEED + drive);
+    advance(seconds: number, travel: number): void {
+        this.balance.rotation.z += seconds * BALANCE_SPEED;
+        this.hairspring.rotation.z = this.balance.rotation.z;
+        this.rotor.rotation.z += seconds * ROTOR_SPEED + travel * ROTOR_TRAVEL;
+        const angles = this.drive.advance(seconds, travel);
         for (const [index, arbor] of this.arbors.entries())
             arbor.group.rotation.z = arbor.baseline + (angles[index] ?? 0);
-        const swing = Math.sin(elapsedSeconds * BALANCE_HERTZ * Math.PI * 2);
-        this.balance.rotation.z = swing * BALANCE_SWING;
-        this.hairspring.rotation.z = swing * 0.35;
-        this.hairspring.scale.setScalar(1 + swing * 0.05);
-        this.rotor.rotation.z = rotorAngle;
     }
 }
 

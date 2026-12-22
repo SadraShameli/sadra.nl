@@ -25,7 +25,7 @@ const CAMERA_DISTANCE = 9;
 const ARRIVAL_SECONDS = 2.8;
 const MS_PER_SECOND = 1000;
 const POINTER_TURN = 0.16;
-const DRIVE_TURNS = 5;
+const ARRIVAL_RUSH = 1.5;
 const HEADER_PX = 92;
 const PORTRAIT_LEAD_PX = 228;
 const HEADLINE_LINES = 2;
@@ -176,6 +176,7 @@ export class WatchScene extends StageScene {
     private halfHeight = 1;
     private halfWidth = 1;
     private readonly key = new DirectionalLight(0xff_ff_ff, 2.4);
+    private lastProgress = 0;
     private readonly layers: readonly ExplodedLayer[];
     private readonly materials = new WatchMaterials();
     private readonly movement: WatchMovement;
@@ -292,10 +293,11 @@ export class WatchScene extends StageScene {
         const bell = new NyseBell(new Date(now));
         this.dial.showStatus(bell.status);
         this.hands.show(bell, (now % MS_PER_SECOND) / MS_PER_SECOND, arrival);
-        this.movement.run(
-            frame.elapsedSeconds,
-            frame.progress * DRIVE_TURNS + arrival * 2,
-            frame.progress * Math.PI * 3 + frame.pointerX * 0.7 + arrival * 2,
+        const travel = Math.abs(frame.progress - this.lastProgress);
+        this.lastProgress = frame.progress;
+        this.movement.advance(
+            frame.deltaSeconds * (1 + unsettled * ARRIVAL_RUSH),
+            travel,
         );
     }
 

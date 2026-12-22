@@ -3,12 +3,34 @@
         --band-bottom: 100%;
         --band-push: 0;
         --band-top: 0%;
+        --bar-height: 0;
+        --bar-index: 0;
         --flap-index: 0;
         --letter-index: 0;
         --noise: 0em;
+        --playhead: 0;
         --strip-delay: 0;
         --strip-split: 0.5;
+        --swell: 0;
         --word-index: 0;
+    }
+
+    .waveform__bar {
+        --ahead: calc(var(--bar-index) + 0.5 - var(--playhead));
+        --near: max(0, 1 - max(var(--ahead), -1 * var(--ahead)) / 7);
+        --crest: calc(
+            var(--near) * var(--near) * (3 - 2 * var(--near)) * var(--swell)
+        );
+        --played: clamp(0, 0.5 - var(--ahead) / 6, 1);
+
+        background: color-mix(
+            in oklab,
+            var(--camel) calc(var(--played) * 100%),
+            var(--line-strong)
+        );
+        border-radius: 2px;
+        flex: 1;
+        height: calc((var(--bar-height) * 0.62 + var(--crest) * 0.38) * 100%);
     }
 
     .hero-words {
@@ -144,14 +166,6 @@
 }
 
 @layer components {
-    .session-ticks {
-        background: repeating-linear-gradient(
-            90deg,
-            currentColor 0 1px,
-            transparent 1px 11px
-        );
-    }
-
     .heading-word {
         clip-path: inset(-0.12em -0.4em -0.3em);
         display: inline-block;
@@ -181,28 +195,8 @@
     }
 
     .tool-row {
-        --crosshair-x: 50%;
-        --crosshair-y: 50%;
-
         perspective: 1100px;
         transition: opacity 500ms ease;
-    }
-
-    .tool-row__chart {
-        opacity: 0.34;
-        transition: opacity 500ms ease;
-    }
-
-    .tool-row__crosshair,
-    .tool-row__dot {
-        left: var(--crosshair-x);
-        opacity: 0;
-        transition: opacity 250ms ease;
-    }
-
-    .tool-row__dot {
-        top: var(--crosshair-y);
-        translate: -50% -50%;
     }
 
     .tool-row__title {
@@ -355,16 +349,12 @@
         opacity: 0.42;
     }
 
-    .tool-row:is(:hover, :focus-visible) .tool-row__chart {
-        opacity: 0.85;
-    }
-
-    .tool-row:hover :is(.tool-row__crosshair, .tool-row__dot) {
-        opacity: 1;
-    }
-
     .tool-row:is(:hover, :focus-visible) .tool-row__title > * {
         transform: translateY(-100%);
+    }
+
+    .tool-row:is(:hover, :focus-visible) .tool-row__title > :first-child {
+        transform: translateY(-115%);
     }
 }
 

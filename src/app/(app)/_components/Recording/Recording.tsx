@@ -6,19 +6,16 @@ import { Download } from 'lucide-react';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import { type LoopingVideo } from '~/lib/site/content';
-import { DecorativeSeries } from '~/lib/site/DecorativeSeries';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
 import { HeadphoneStage } from './HeadphoneStage';
 import { GetRecordingURL } from './helpers';
 import { PlaybackControls } from './PlaybackControls';
-import { ProgressBar } from './ProgressBar';
+import { PlaybackTimeline } from './PlaybackTimeline';
 import { RecordingList } from './RecordingList';
 import { useAudioPlayer } from './useAudioPlayer';
 import { VolumeControls } from './VolumeControls';
-
-const WAVEFORM = new DecorativeSeries(3).waveform(72);
 
 export default function RecordingSection({
     decorVideo,
@@ -63,8 +60,6 @@ export default function RecordingSection({
     const canGoPrevious = currentRecordingIdx > 0;
     const canGoNext = currentRecordingIdx < (recordings.data?.length ?? 0) - 1;
 
-    const progress = duration > 0 ? time / duration : 0;
-
     return (
         <HeadphoneStage video={decorVideo}>
             <div className="flex w-full min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 sm:p-7">
@@ -105,24 +100,11 @@ export default function RecordingSection({
                     </Button>
                 </div>
 
-                <div aria-hidden className="flex h-16 items-center gap-0.5">
-                    {WAVEFORM.map((height, index) => (
-                        <span
-                            className={cn(
-                                'flex-1 rounded-[2px] transition-colors',
-                                index / WAVEFORM.length < progress
-                                    ? 'bg-camel'
-                                    : 'bg-line-strong',
-                            )}
-                            key={index}
-                            style={{ height: `${String(height)}%` }}
-                        />
-                    ))}
-                </div>
-
-                <ProgressBar
+                <PlaybackTimeline
+                    audio={audioRef}
                     duration={duration}
                     hasRecordings={hasRecordings}
+                    isPlaying={isPlaying}
                     onTimeChange={handleTimeChange}
                     time={time}
                 />

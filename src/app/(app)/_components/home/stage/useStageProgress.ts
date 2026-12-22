@@ -21,11 +21,12 @@ export interface StageProgress {
 export function useStageProgress(
     target: RefObject<HTMLElement | null>,
     restingAt: number,
+    startsAt = 0,
 ): StageProgress {
     const isStill = useIsReducedMotion();
     const resting = useMotionValue(restingAt);
     const { scrollYProgress } = useScroll({
-        offset: ['start start', 'end end'],
+        offset: [`start ${startsAt}`, 'end end'],
         target,
     });
     const smooth = useSpring(scrollYProgress, SCROLL_SPRING);

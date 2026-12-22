@@ -40,15 +40,7 @@ const TRACK = new MotionTrack<HeadphoneChannel>(
             turn: 0,
         },
         {
-            at: 0.14,
-            lift: 0,
-            open: 0,
-            pitch: 0.24,
-            scale: 1.04,
-            turn: 0,
-        },
-        {
-            at: 0.44,
+            at: 0.42,
             lift: 0.1,
             open: 1,
             pitch: 0.34,
@@ -56,7 +48,7 @@ const TRACK = new MotionTrack<HeadphoneChannel>(
             turn: 0.95,
         },
         {
-            at: 0.82,
+            at: 0.86,
             lift: 0.1,
             open: 1,
             pitch: 0.38,

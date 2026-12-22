@@ -19,6 +19,7 @@ import {
 } from './recordingLayout';
 
 const RESTING_AT = 0.5;
+const STARTS_AT = 0.6;
 
 const loadHeadphone: StageLoader = async () => {
     const { HeadphoneScene } = await import('~/lib/site/stage/HeadphoneScene');
@@ -38,7 +39,7 @@ export function HeadphoneStage({
 }) {
     const track = useRef<HTMLDivElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
-    const { exact } = useStageProgress(track, RESTING_AT);
+    const { exact } = useStageProgress(track, RESTING_AT, STARTS_AT);
     const status = useStage(canvas, loadHeadphone, exact);
     const hasStage = status !== StageStatus.Unavailable;
 

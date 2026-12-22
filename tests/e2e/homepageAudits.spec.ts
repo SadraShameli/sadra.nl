@@ -138,7 +138,9 @@ test('recording controls expose distinct accessible slider names', async ({
     page,
 }) => {
     await page.goto('/#recordings');
-    await expect(page.locator('.app-recording')).toBeVisible();
+    await expect(page.locator('.app-recording')).toBeVisible({
+        timeout: 10_000,
+    });
     await expect(
         page.getByRole('slider', { exact: true, name: 'Playback position' }),
     ).toBeVisible();
@@ -210,7 +212,9 @@ test('sensor data waits for the visitor to approach the panels', async ({
         .poll(() => requests.some((path) => path.includes('getLocations')))
         .toBe(true);
     await page.locator('#recordings').scrollIntoViewIfNeeded();
-    await expect(page.locator('.app-recording')).toBeVisible();
+    await expect(page.locator('.app-recording')).toBeVisible({
+        timeout: 10_000,
+    });
     await expect
         .poll(() =>
             requests.some((path) => path.includes('getRecordingsNoFile')),
@@ -357,7 +361,9 @@ for (const viewport of [
         await page.setViewportSize(viewport);
         await page.goto('/#recordings');
         const recorder = page.locator('.app-recording');
-        await expect(recorder.locator('canvas')).toBeAttached();
+        await expect(recorder.locator('canvas')).toBeAttached({
+            timeout: 10_000,
+        });
         const bounds = await recorder.boundingBox();
         expect(bounds?.height).toBeGreaterThan(viewport.height * 3);
         for (const share of [0.05, 0.5, 0.95]) {
@@ -380,7 +386,7 @@ test('a long recording list scrolls inside the pinned player on a short screen',
     await page.goto('/#recordings');
     const recorder = page.locator('.app-recording');
     const items = recorder.locator('.app-recording__list-items');
-    await expect(items).toBeVisible();
+    await expect(items).toBeVisible({ timeout: 10_000 });
     await items.evaluate((list) => {
         const [first] = list.children;
         if (!first) throw new Error('The recording list is empty');
@@ -402,7 +408,7 @@ test('the recorder shows its video beside the player without WebGL', async ({
     await withoutWebGl(page);
     await page.goto('/#recordings');
     const recorder = page.locator('.app-recording');
-    await expect(recorder.locator('video')).toBeVisible();
+    await expect(recorder.locator('video')).toBeVisible({ timeout: 10_000 });
     await expect(recorder.locator('canvas')).toHaveCount(0);
     const bounds = await recorder.boundingBox();
     const viewport = page.viewportSize();

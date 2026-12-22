@@ -1,6 +1,7 @@
 const FULL_TURN = Math.PI * 2;
 const ADDENDUM = 1;
 const DEDENDUM = 1.2;
+const READABLE_TOOTH_SHARE = 0.4;
 
 export const MOVEMENT_GEAR_MODULE = 0.0126;
 
@@ -70,6 +71,18 @@ export class GearTrain {
             wheelTeeth = link.wheelTeeth;
         }
         return angles;
+    }
+
+    longestReadableStep(): number {
+        let ratio = 1;
+        let teeth = this.arbors[0]?.wheelTeeth ?? 0;
+        let fastest = teeth;
+        for (const link of this.links) {
+            ratio *= teeth / link.pinionTeeth;
+            teeth = link.wheelTeeth;
+            fastest = Math.max(fastest, ratio * teeth);
+        }
+        return (READABLE_TOOTH_SHARE * FULL_TURN) / fastest;
     }
 }
 

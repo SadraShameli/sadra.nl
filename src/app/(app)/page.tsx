@@ -8,11 +8,7 @@ import { buildPublicPageMetadata } from '~/lib/site/metadata';
 import { routes } from '~/lib/site/routes';
 
 import { AboutSection } from './_components/home/about/AboutSection';
-import {
-    Chapter,
-    ChapterBody,
-    ChapterRule,
-} from './_components/home/chapter/Chapter';
+import { Chapter, ChapterBody } from './_components/home/chapter/Chapter';
 import { ChapterHeading } from './_components/home/chapter/ChapterHeading';
 import { ConsoleRise } from './_components/home/ConsoleRise';
 import {
@@ -47,7 +43,6 @@ export default function HomePage() {
                     tone={SectionTone.Alternate}
                 >
                     <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                        <ChapterRule id={HomeSectionId.Tools} />
                         <div className="mb-12 flex flex-col gap-8 lg:mb-16 lg:flex-row lg:items-end lg:justify-between">
                             <ChapterHeading heading={tools.heading} />
                             <p className="m-0 max-w-88 type-body text-ink-soft">
@@ -68,7 +63,6 @@ export default function HomePage() {
                     tone={SectionTone.Ground}
                 >
                     <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                        <ChapterRule id={HomeSectionId.Readings} />
                         <div className="grid gap-8 lg:grid-cols-[22rem_1fr] lg:items-end">
                             <p className="m-0 type-body text-ink-soft max-lg:row-start-2">
                                 {live.body}
@@ -90,7 +84,6 @@ export default function HomePage() {
                     tone={SectionTone.Alternate}
                 >
                     <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                        <ChapterRule id={HomeSectionId.Recordings} />
                         <NoiseHeading heading={recordings.heading} />
                         <p className="m-0 max-w-100 type-body text-ink-soft lg:ml-auto">
                             {recordings.body}

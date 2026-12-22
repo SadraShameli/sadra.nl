@@ -1,94 +1,23 @@
 'use client';
 
-import {
-    motion,
-    useMotionTemplate,
-    useScroll,
-    useTransform,
-} from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import Link from 'next/link';
-import {
-    type CSSProperties,
-    type PointerEvent,
-    useId,
-    useMemo,
-    useRef,
-} from 'react';
+import { type CSSProperties, useRef } from 'react';
 
 import { ChapterBody } from '~/app/(app)/_components/home/chapter/Chapter';
 import { useReveal } from '~/app/(app)/_components/home/chapter/useReveal';
-import { ChartAreaGradient } from '~/components/ui/chart/chart-area-gradient';
-import { useIsReducedMotion } from '~/components/useIsReducedMotion';
 import { type SiteTool } from '~/lib/site/content';
-import { Sparkline } from '~/lib/site/Sparkline';
-
-const CHART_WIDTH = 160;
-const CHART_HEIGHT = 48;
 
 export function ToolBoardRow({ tool }: { readonly tool: SiteTool }) {
     const row = useRef<HTMLAnchorElement>(null);
-    const gradientId = useId();
-    const isReducedMotion = useIsReducedMotion();
-    const chart = useMemo(
-        () => new Sparkline(tool.sparkline, CHART_WIDTH, CHART_HEIGHT),
-        [tool.sparkline],
-    );
     useReveal(row);
-    const { scrollYProgress } = useScroll({
-        offset: ['start 0.92', 'start 0.35'],
-        target: row,
-    });
-    const hidden = useTransform(scrollYProgress, [0, 1], [100, 0]);
-    const clipPath = useMotionTemplate`inset(-10% ${hidden}% -10% 0)`;
-
-    const trackPointer = (event: PointerEvent<HTMLElement>) => {
-        const bounds = event.currentTarget.getBoundingClientRect();
-        const share = (event.clientX - bounds.left) / bounds.width;
-        const { style } = event.currentTarget;
-        style.setProperty('--crosshair-x', `${String(share * 100)}%`);
-        style.setProperty(
-            '--crosshair-y',
-            `${String(chart.heightShareAt(share) * 100)}%`,
-        );
-    };
 
     return (
         <Link
             className="tool-row group relative block overflow-clip border-t border-line text-ink focus-camel focus-visible:-outline-offset-2"
             href={tool.href}
-            onPointerMove={trackPointer}
             ref={row}
         >
-            <motion.span
-                aria-hidden
-                className="absolute inset-x-0 top-[46%] bottom-0"
-                style={isReducedMotion ? undefined : { clipPath }}
-            >
-                <svg
-                    className="tool-row__chart size-full overflow-visible"
-                    preserveAspectRatio="none"
-                    viewBox={`0 0 ${String(CHART_WIDTH)} ${String(CHART_HEIGHT)}`}
-                >
-                    <defs>
-                        <ChartAreaGradient id={gradientId} />
-                    </defs>
-                    <polygon
-                        fill={`url(#${gradientId})`}
-                        points={chart.areaPoints}
-                    />
-                    <polyline
-                        className="fill-none stroke-camel"
-                        points={chart.source}
-                        strokeLinejoin="round"
-                        strokeWidth={1.5}
-                        vectorEffect="non-scaling-stroke"
-                    />
-                </svg>
-                <span className="tool-row__crosshair absolute inset-y-0 w-px bg-camel" />
-                <span className="tool-row__dot absolute size-2.5 rounded-full bg-camel ring-4 ring-ground-alt" />
-            </motion.span>
-
             <ChapterBody className="relative grid items-center gap-x-8 gap-y-3 py-9 md:grid-cols-[minmax(0,1fr)_auto] md:py-12 lg:grid-cols-[6rem_minmax(0,1fr)_17rem_auto]">
                 <TickerFlaps ticker={tool.ticker} />
                 <span className="tool-row__title type-display-board">

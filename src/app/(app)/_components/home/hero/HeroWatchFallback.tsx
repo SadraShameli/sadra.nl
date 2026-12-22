@@ -1,10 +1,17 @@
 'use client';
 
-import { motion, type MotionValue, useTransform } from 'framer-motion';
-import { useRef } from 'react';
+import {
+    motion,
+    type MotionValue,
+    useMotionValue,
+    useMotionValueEvent,
+    useTransform,
+} from 'framer-motion';
+import { useRef, useState } from 'react';
 
 import { useNyseBell } from '~/app/(app)/_components/home/useNyseBell';
 import { WatchFace } from '~/app/(app)/_components/home/WatchFace';
+import { GearDrive } from '~/lib/site/stage/GearDrive';
 import {
     createMovementTrain,
     type GearArbor,
@@ -13,7 +20,6 @@ import {
 } from '~/lib/site/stage/GearTrain';
 
 const TRAIN = createMovementTrain();
-const DRIVE_RADIANS = 6;
 const DEGREES_PER_RADIAN = 180 / Math.PI;
 const FACE_CLASS = 'absolute inset-0 backface-hidden';
 
@@ -48,16 +54,22 @@ export function HeroWatchFallback({
 }
 
 function Movement({ progress }: { readonly progress: MotionValue<number> }) {
+    const [drive] = useState(() => new GearDrive(TRAIN));
+    const angles = useMotionValue(drive.angles());
+    useMotionValueEvent(progress, 'change', (latest) => {
+        const travel = latest - (progress.getPrevious() ?? latest);
+        angles.set(drive.advance(0, travel));
+    });
     return (
         <svg className="size-full" viewBox="-1.2 -1.2 2.4 2.4">
             <circle className="fill-metal-mid" r={1.2} />
             <circle className="fill-metal-lo" r={1.13} />
             {TRAIN.arbors.map((arbor, index) => (
                 <Wheel
+                    angles={angles}
                     arbor={arbor}
                     index={index}
                     key={index}
-                    progress={progress}
                 />
             ))}
         </svg>
@@ -65,19 +77,17 @@ function Movement({ progress }: { readonly progress: MotionValue<number> }) {
 }
 
 function Wheel({
+    angles,
     arbor,
     index,
-    progress,
 }: {
+    readonly angles: MotionValue<readonly number[]>;
     readonly arbor: GearArbor;
     readonly index: number;
-    readonly progress: MotionValue<number>;
 }) {
     const rotate = useTransform(
-        progress,
-        (value) =>
-            (TRAIN.angles(value * DRIVE_RADIANS)[index] ?? 0) *
-            DEGREES_PER_RADIAN,
+        angles,
+        (latest) => (latest[index] ?? 0) * DEGREES_PER_RADIAN,
     );
     const points = gearOutline(MOVEMENT_GEAR_MODULE, arbor.wheelTeeth)
         .map(([x, y]) => `${x.toFixed(4)},${y.toFixed(4)}`)

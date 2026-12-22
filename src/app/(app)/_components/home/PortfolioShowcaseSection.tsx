@@ -12,7 +12,7 @@ import { HomeSectionId } from '~/lib/site/homeSections';
 import { routes } from '~/lib/site/routes';
 
 import { CandleCovers } from './chapter/CandleCovers';
-import { Chapter, ChapterBody, ChapterRule } from './chapter/Chapter';
+import { Chapter, ChapterBody } from './chapter/Chapter';
 import { ChapterHeading } from './chapter/ChapterHeading';
 import { Magnetic } from './chapter/Magnetic';
 import { PortfolioProjectTabs } from './PortfolioProjectTabs';
@@ -29,7 +29,6 @@ export function PortfolioShowcaseSection() {
             tone={SectionTone.Ground}
         >
             <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                <ChapterRule id={HomeSectionId.Portfolio} />
                 <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:items-end">
                     <ChapterHeading heading={heading} />
                     <div className="flex flex-col gap-6">

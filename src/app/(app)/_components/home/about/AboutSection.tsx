@@ -1,7 +1,6 @@
 import {
     Chapter,
     ChapterBody,
-    ChapterRule,
 } from '~/app/(app)/_components/home/chapter/Chapter';
 import { ChapterHeading } from '~/app/(app)/_components/home/chapter/ChapterHeading';
 import { SectionTone } from '~/app/(app)/_components/SectionShell';
@@ -21,7 +20,6 @@ export function AboutSection() {
             tone={SectionTone.Ground}
         >
             <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                <ChapterRule id={HomeSectionId.About} />
                 <ChapterHeading className="max-w-5xl" heading={heading} />
             </ChapterBody>
 

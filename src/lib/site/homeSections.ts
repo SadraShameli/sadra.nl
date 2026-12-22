@@ -1,7 +1,6 @@
 import { type UrlObject } from 'node:url';
 
 import { routes } from './routes';
-import { CHAPTER_MINUTES, OPENING_MINUTE } from './SessionClock';
 
 export enum HomeSectionId {
     About = 'about',
@@ -18,7 +17,6 @@ export interface HomeSection {
     readonly indexLabel: string;
     readonly navLabel: string;
     readonly number: string;
-    readonly sessionMinute: number;
 }
 
 export const HOME_SECTIONS: readonly HomeSection[] = [
@@ -28,7 +26,6 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
         indexLabel: 'Tools',
         navLabel: 'Tools',
         number: '01',
-        sessionMinute: OPENING_MINUTE,
     },
     {
         eyebrow: 'Portfolio',
@@ -36,7 +33,6 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
         indexLabel: 'Portfolio',
         navLabel: 'Portfolio',
         number: '02',
-        sessionMinute: OPENING_MINUTE + 1 * CHAPTER_MINUTES,
     },
     {
         eyebrow: 'Hardware',
@@ -44,7 +40,6 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
         indexLabel: 'Sensor Hub',
         navLabel: 'Sensor Hub',
         number: '03',
-        sessionMinute: OPENING_MINUTE + 2 * CHAPTER_MINUTES,
     },
     {
         eyebrow: 'Data',
@@ -52,7 +47,6 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
         indexLabel: 'Live readings',
         navLabel: 'Readings',
         number: '04',
-        sessionMinute: OPENING_MINUTE + 3 * CHAPTER_MINUTES,
     },
     {
         eyebrow: 'Audio',
@@ -60,7 +54,6 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
         indexLabel: 'Recordings',
         navLabel: 'Recordings',
         number: '05',
-        sessionMinute: OPENING_MINUTE + 4 * CHAPTER_MINUTES,
     },
     {
         eyebrow: 'Off the clock',
@@ -68,7 +61,6 @@ export const HOME_SECTIONS: readonly HomeSection[] = [
         indexLabel: 'About',
         navLabel: 'About',
         number: '06',
-        sessionMinute: OPENING_MINUTE + 5 * CHAPTER_MINUTES,
     },
 ];
 

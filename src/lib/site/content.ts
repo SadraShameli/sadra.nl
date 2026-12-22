@@ -111,7 +111,6 @@ export interface SiteTool {
     readonly description: string;
     readonly href: Route;
     readonly shortTitle: string;
-    readonly sparkline: string;
     readonly ticker: ToolTicker;
     readonly title: string;
 }
@@ -284,7 +283,6 @@ export const siteTools: readonly SiteTool[] = [
         description: 'Run the numbers on a challenge before you pay for it.',
         href: routes.propCalculator.index,
         shortTitle: 'Prop calculator',
-        sparkline: '0,38 20,34 40,36 60,26 80,30 100,18 120,22 140,12 160,8',
         ticker: ToolTicker.PropCalculator,
         title: 'Prop firm calculator',
     },
@@ -293,7 +291,6 @@ export const siteTools: readonly SiteTool[] = [
             'Every rule ticked off before an entry. No checklist, no trade.',
         href: routes.tradeChecklist.index,
         shortTitle: 'Trade checklist',
-        sparkline: '0,30 20,28 40,30 60,24 80,24 100,20 120,18 140,16 160,14',
         ticker: ToolTicker.Checklist,
         title: 'Trade checklist',
     },
@@ -302,7 +299,6 @@ export const siteTools: readonly SiteTool[] = [
             'Sets, reps and progress from the gym, logged in one place.',
         href: routes.lifting.index,
         shortTitle: 'Lifting tracker',
-        sparkline: '0,42 20,40 40,36 60,36 80,28 100,26 120,18 140,16 160,6',
         ticker: ToolTicker.Lifting,
         title: 'Lifting tracker',
     },
@@ -310,7 +306,6 @@ export const siteTools: readonly SiteTool[] = [
         description: 'My trading portfolio, laid out in the open.',
         href: routes.portfolio,
         shortTitle: 'Portfolio',
-        sparkline: '0,20 20,30 40,24 60,34 80,22 100,26 120,14 140,20 160,10',
         ticker: ToolTicker.Portfolio,
         title: 'Portfolio',
     },
