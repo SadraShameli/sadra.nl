@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 const MAX_POSTER_BYTES = 64 * 1024;
 const MAX_POSTER_WIDTH = 1200;
@@ -151,7 +151,11 @@ test('video posters stay within the homepage image delivery budget', async ({
     page,
     request,
 }) => {
-    await page.goto('/#recordings');
+    await withoutWebGl(page);
+    await page.goto('/');
+    await page.locator('#sensor-hub').scrollIntoViewIfNeeded();
+    await expect(page.locator('#sensor-hub video[poster]')).toBeVisible();
+    await page.locator('#recordings').scrollIntoViewIfNeeded();
     await expect(page.locator('.app-recording')).toBeVisible();
     const posters = await page
         .locator('video[poster]')
@@ -239,3 +243,71 @@ test('portfolio images use responsive cached variants and entries stay readable 
         await page.close();
     }
 });
+
+test('the hero turns the watch over between its two halves', async ({
+    page,
+}) => {
+    await page.goto('/');
+    const hero = page.locator('.app-home__hero');
+    const trader = hero.getByRole('button', { name: /^daytrader/i });
+    const engineer = hero.getByRole('button', { name: /^engineer/i });
+    await expect(trader).toHaveAttribute('aria-pressed', 'true');
+    await engineer.click();
+    await expect(engineer).toHaveAttribute('aria-pressed', 'true');
+    await expect(trader).toHaveAttribute('aria-pressed', 'false');
+    await trader.click();
+    await expect(trader).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the homepage keeps a drawn watch and every section without WebGL', async ({
+    page,
+}) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => {
+        errors.push(error.message);
+    });
+    await withoutWebGl(page);
+    await page.goto('/');
+    await expect(
+        page.locator('.app-home__hero').getByText(/^NYSE (OPEN|CLOSED)$/),
+    ).toBeVisible();
+    await expect(
+        page.getByRole('heading', { name: 'This is Sensor Hub.' }),
+    ).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+test('reduced motion removes the pinned scrolling and still shows both halves', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    const hero = page.locator('.app-home__hero');
+    const viewport = page.viewportSize();
+    const bounds = await hero.boundingBox();
+    expect(bounds?.height).toBe(viewport?.height);
+    const before = await page.evaluate(() => window.scrollY);
+    await hero.getByRole('button', { name: /^engineer/i }).click();
+    await expect(hero.getByText(/^Turn the watch over/)).toHaveCSS(
+        'opacity',
+        '1',
+    );
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
+});
+
+async function withoutWebGl(page: Page): Promise<void> {
+    await page.addInitScript(() => {
+        const original = Object.getOwnPropertyDescriptor(
+            HTMLCanvasElement.prototype,
+            'getContext',
+        );
+        Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+            value(this: HTMLCanvasElement, kind: string, options: unknown) {
+                if (kind === 'webgl2') return null;
+                const open: unknown = original?.value;
+                if (typeof open !== 'function') return null;
+                return Reflect.apply(open, this, [kind, options]) as unknown;
+            },
+        });
+    });
+}

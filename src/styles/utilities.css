@@ -156,6 +156,26 @@
     line-height: 0.86;
 }
 
+@utility type-display-chapter {
+    font-family: var(--font-serif);
+    font-size: clamp(58px, 10.4vw, 176px);
+    font-weight: 500;
+    letter-spacing: -0.035em;
+    line-height: 0.94;
+}
+
+@utility type-display-board {
+    font-family: var(--font-serif);
+    font-size: clamp(32px, 9vw, 40px);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+
+    @media (min-width: 768px) {
+        font-size: clamp(40px, 4.8vw, 76px);
+    }
+}
+
 @utility type-display-section {
     font-family: var(--font-serif);
     font-size: clamp(48px, 6.2vw, 92px);
@@ -271,11 +291,6 @@
 
 @utility money-hidden {
     filter: var(--money-blur);
-}
-
-@utility outline-word {
-    color: transparent;
-    -webkit-text-stroke: 1px var(--line-hover);
 }
 
 @utility focus-camel {

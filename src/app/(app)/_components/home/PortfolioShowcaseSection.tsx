@@ -1,3 +1,4 @@
+import * as TabsPrimitive from '@radix-ui/react-tabs';
 import parse from 'html-react-parser';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import Image from 'next/image';
@@ -5,125 +6,131 @@ import Link from 'next/link';
 
 import { SectionTone } from '~/app/(app)/_components/SectionShell';
 import { Button } from '~/components/ui/button';
-import { TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
+import { TabsContent, TabsList } from '~/components/ui/tabs';
 import { featuredPortfolioProjects, homepageContent } from '~/lib/site/content';
 import { HomeSectionId } from '~/lib/site/homeSections';
 import { routes } from '~/lib/site/routes';
 
-import { HomeSectionShell } from './HomeSectionShell';
+import { CandleCovers } from './chapter/CandleCovers';
+import { Chapter, ChapterBody, ChapterRule } from './chapter/Chapter';
+import { ChapterHeading } from './chapter/ChapterHeading';
+import { Magnetic } from './chapter/Magnetic';
 import { PortfolioProjectTabs } from './PortfolioProjectTabs';
-import { SectionIntro } from './SectionIntro';
+import { PortfolioStage } from './PortfolioStage';
 
 export function PortfolioShowcaseSection() {
     const { body, heading, linkLabel, projectLinkLabel, selectorLabel } =
         homepageContent.portfolio;
 
     return (
-        <HomeSectionShell
+        <Chapter
+            className="overflow-clip py-24 lg:py-32"
             id={HomeSectionId.Portfolio}
             tone={SectionTone.Ground}
         >
-            <SectionIntro body={body} heading={heading} />
+            <ChapterBody className="flex flex-col gap-14 lg:gap-20">
+                <ChapterRule id={HomeSectionId.Portfolio} />
+                <div className="grid gap-8 lg:grid-cols-[1fr_22rem] lg:items-end">
+                    <ChapterHeading heading={heading} />
+                    <div className="flex flex-col gap-6">
+                        <p className="m-0 type-body text-ink-soft">{body}</p>
+                        <Magnetic>
+                            <Button asChild variant="outline">
+                                <Link href={routes.portfolio}>
+                                    {linkLabel}
+                                    <ArrowRight
+                                        aria-hidden
+                                        data-icon="inline-end"
+                                    />
+                                </Link>
+                            </Button>
+                        </Magnetic>
+                    </div>
+                </div>
 
-            <PortfolioProjectTabs>
-                <div className="flex flex-wrap items-center justify-between gap-6">
+                <PortfolioProjectTabs>
                     <TabsList
                         aria-label={selectorLabel}
-                        className="grid h-auto w-full grid-cols-2 gap-1 md:w-fit md:grid-cols-4"
+                        className="flex w-full flex-wrap justify-start gap-x-8 gap-y-1 md:gap-x-12"
+                        variant="line"
                     >
                         {featuredPortfolioProjects.map(({ id, project }) => (
-                            <TabsTrigger
-                                className="min-h-11 min-w-0 px-3 md:px-6"
+                            <TabsPrimitive.Trigger
+                                className="project-tab min-h-11 type-display-title text-ink-muted focus-camel hover:text-ink data-[state=active]:text-camel data-[state=active]:italic"
                                 key={id}
                                 value={id}
                             >
                                 {project.title}
-                            </TabsTrigger>
+                            </TabsPrimitive.Trigger>
                         ))}
                     </TabsList>
-                    <Button asChild className="ml-auto w-fit" variant="outline">
-                        <Link href={routes.portfolio}>
-                            {linkLabel}
-                            <ArrowRight aria-hidden data-icon="inline-end" />
-                        </Link>
-                    </Button>
-                </div>
 
-                {featuredPortfolioProjects.map(({ id, photo, project }) => (
-                    <TabsContent
-                        className="group mt-0 overflow-hidden rounded-xl border border-line bg-surface motion-reduce:animate-none"
-                        key={id}
-                        value={id}
-                    >
-                        <div className="grid lg:grid-cols-[1.2fr_1fr]">
-                            <div className="relative flex min-w-0 items-center overflow-hidden bg-surface-raised p-7 md:p-12">
-                                <div
-                                    aria-hidden
-                                    className="pointer-events-none absolute inset-0 mesh-dots"
+                    {featuredPortfolioProjects.map(({ id, photo, project }) => (
+                        <TabsContent
+                            className="project-panel relative mt-0 data-[state=active]:animate-none"
+                            key={id}
+                            value={id}
+                        >
+                            <PortfolioStage>
+                                <Image
+                                    alt={photo.alt}
+                                    className="scale-118 object-cover"
+                                    fill
+                                    placeholder="blur"
+                                    sizes="(min-width: 1400px) 1272px, 95vw"
+                                    src={photo.image}
                                 />
-                                <figure className="relative m-0 flex w-full flex-col gap-6">
-                                    <div className="relative aspect-16/10 -rotate-3 overflow-hidden rounded-lg border border-line-strong bg-ground transition-transform duration-500 group-focus-within:rotate-0 group-hover:rotate-0 motion-reduce:transform-none motion-reduce:transition-none">
-                                        <Image
-                                            alt={photo.alt}
-                                            className="object-cover object-top"
-                                            fill
-                                            placeholder="blur"
-                                            sizes="(min-width: 1400px) 650px, (min-width: 1024px) 50vw, 90vw"
-                                            src={photo.image}
-                                        />
-                                    </div>
-                                    <figcaption className="flex items-center justify-between gap-4 type-micro text-ink-muted">
-                                        <span>{photo.caption}</span>
-                                        <span className="text-camel">
-                                            {photo.tag}
-                                        </span>
-                                    </figcaption>
-                                </figure>
-                            </div>
-
-                            <div className="flex min-w-0 flex-col justify-center gap-6 p-6 md:p-10 lg:min-h-110">
-                                <div className="flex flex-col gap-3">
-                                    <span className="type-micro text-ink-muted">
-                                        {project.date}
-                                    </span>
-                                    <h3 className="m-0 type-display-page text-ink">
+                                <CandleCovers className="bg-surface-raised" />
+                            </PortfolioStage>
+                            <div className="relative grid gap-x-12 gap-y-6 bg-ground pt-8 md:-mt-24 md:w-[78%] md:grid-cols-[auto_1fr] md:pt-10 md:pr-14 lg:-mt-32 lg:w-[68%]">
+                                <div className="flex flex-col gap-2 md:max-w-70">
+                                    <h3 className="project-panel__title m-0 type-display-page text-ink">
                                         {project.title}
                                     </h3>
                                     {project.role ? (
-                                        <p className="m-0 type-small text-camel">
+                                        <p className="m-0 text-base text-camel">
                                             {project.role}
                                         </p>
                                     ) : null}
-                                </div>
-                                {project.summary ? (
-                                    <p className="m-0 type-body text-ink-soft">
-                                        {parse(project.summary)}
+                                    <p className="m-0 text-sm text-ink-muted">
+                                        {project.date}
                                     </p>
-                                ) : null}
-                                {project.url ? (
-                                    <Button
-                                        asChild
-                                        className="w-fit"
-                                        variant="outline"
-                                    >
-                                        <Link
-                                            href={project.url}
-                                            rel="noreferrer"
-                                            target="_blank"
-                                        >
-                                            {projectLinkLabel}
-                                            <ArrowUpRight
-                                                aria-hidden
-                                                data-icon="inline-end"
-                                            />
-                                        </Link>
-                                    </Button>
-                                ) : null}
+                                </div>
+                                <div className="flex flex-col gap-6">
+                                    {project.summary ? (
+                                        <p className="m-0 type-body text-ink-soft">
+                                            {parse(project.summary)}
+                                        </p>
+                                    ) : null}
+                                    {project.url ? (
+                                        <Magnetic>
+                                            <Button asChild variant="outline">
+                                                <Link
+                                                    href={project.url}
+                                                    rel="noreferrer"
+                                                    target="_blank"
+                                                >
+                                                    {projectLinkLabel}
+                                                    <ArrowUpRight
+                                                        aria-hidden
+                                                        data-icon="inline-end"
+                                                    />
+                                                </Link>
+                                            </Button>
+                                        </Magnetic>
+                                    ) : null}
+                                </div>
                             </div>
-                        </div>
-                    </TabsContent>
-                ))}
-            </PortfolioProjectTabs>
-        </HomeSectionShell>
+                            <p className="m-0 mt-6 flex justify-between gap-6 text-sm text-ink-muted md:absolute md:right-0 md:bottom-0 md:mt-0 md:w-[20%] md:flex-col md:items-end md:gap-1 md:text-right">
+                                <span className="type-display-caption text-ink">
+                                    {photo.caption}
+                                </span>
+                                <span>{photo.tag}</span>
+                            </p>
+                        </TabsContent>
+                    ))}
+                </PortfolioProjectTabs>
+            </ChapterBody>
+        </Chapter>
     );
 }

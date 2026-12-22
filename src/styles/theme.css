@@ -2,6 +2,18 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+@custom-variant wide-stage {
+    @media (width >= 768px) and (aspect-ratio >= 9 / 10) {
+        @slot;
+    }
+}
+
+@custom-variant short-stage {
+    @media (width < 768px) and (height < 740px) {
+        @slot;
+    }
+}
+
 @custom-variant table-cards {
     @media (width < 48rem) {
         @slot;

@@ -119,6 +119,11 @@ export interface SiteTool {
 type HomepageData = {
     readonly about: {
         readonly gallery: readonly CaptionedPhoto[];
+        readonly garage: {
+            readonly alt: string;
+            readonly caption: string;
+            readonly tag: string;
+        };
         readonly heading: EmphasisHeading;
         readonly spotifyEmbedUrl: ExternalUrl;
         readonly spotifyLabel: string;
@@ -133,19 +138,15 @@ type HomepageData = {
         readonly marquee: readonly string[];
     };
     readonly hero: {
-        readonly garage: {
-            readonly alt: string;
-            readonly caption: string;
-            readonly tag: string;
-        };
+        readonly averageLabel: string;
+        readonly lead: string;
         readonly modes: Readonly<Record<HeroMode, HeroModeCopy>>;
-        readonly payout: {
-            readonly date: string;
-            readonly firm: string;
-        };
-        readonly profitAndLoss: {
-            readonly label: string;
-        };
+        readonly payoutLabel: string;
+        readonly portfolioLabel: string;
+        readonly profitAndLossLabel: string;
+        readonly reverse: string;
+        readonly toolsLabel: string;
+        readonly winRateLabel: string;
     };
     readonly live: {
         readonly body: string;
@@ -321,6 +322,9 @@ export const siteTools: readonly SiteTool[] = [
     },
 ];
 
+const PORTFOLIO_HEADLINE =
+    'Futures daytrader and software engineer, focused on the markets and building tools for trading, strategy analysis and risk management.';
+
 export const homepageContent: HomepageData = {
     about: {
         gallery: [
@@ -373,7 +377,12 @@ export const homepageContent: HomepageData = {
                 tag: 'Desk',
             },
         ],
-        heading: { before: 'Who I am', emphasis: ', and some photography' },
+        garage: {
+            alt: 'A line drawing of a modern hypercar under a spotlight',
+            caption: 'The garage',
+            tag: 'No. 01',
+        },
+        heading: { before: 'Who I am,', emphasis: 'and some photography' },
         spotifyEmbedUrl:
             'https://open.spotify.com/embed/track/0BxE4FqsDD1Ot4YuBXwAPp?theme=0',
         spotifyLabel: 'On repeat',
@@ -388,11 +397,8 @@ export const homepageContent: HomepageData = {
         marquee: ['Daytrader', 'Engineer'],
     },
     hero: {
-        garage: {
-            alt: 'A line drawing of a modern hypercar under a spotlight',
-            caption: 'The garage',
-            tag: 'No. 01',
-        },
+        averageLabel: 'Average',
+        lead: PORTFOLIO_HEADLINE,
         modes: {
             [HeroMode.Engineer]: {
                 punctuation: '.',
@@ -403,13 +409,13 @@ export const homepageContent: HomepageData = {
                 word: 'Daytrader',
             },
         },
-        payout: {
-            date: '[ Date ]',
-            firm: '[ Prop firm ]',
-        },
-        profitAndLoss: {
-            label: 'Today’s P&L',
-        },
+        payoutLabel: 'Paid out',
+        portfolioLabel: 'Portfolio',
+        profitAndLossLabel: 'Today’s P&L',
+        reverse:
+            'Turn the watch over and you get the other half: the software, the hardware and the tools I build.',
+        toolsLabel: 'See the tools',
+        winRateLabel: 'Win rate',
     },
     live: {
         body: 'Ever been curious about the temperature, humidity and loudness at different spots measured by Sensor Hub in real time?',
@@ -716,8 +722,7 @@ export const portfolioContent: PortfolioData = {
     education: portfolioEducation,
     experience: portfolioExperience,
     heroHeading: { before: 'Selected', emphasis: 'work' },
-    heroHeadline:
-        'Futures daytrader and software engineer, focused on the markets and building tools for trading, strategy analysis and risk management.',
+    heroHeadline: PORTFOLIO_HEADLINE,
     metaDescription: `${SITE_OWNER_NAME} is a futures daytrader and software engineer. Explore his trading frameworks, prop firm calculators and tools for analysis and risk management.`,
     metaTitle: 'Portfolio',
     projects: portfolioProjects,

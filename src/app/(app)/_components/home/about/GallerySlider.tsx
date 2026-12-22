@@ -5,6 +5,10 @@ import { ArrowLeft, ArrowRight, Pause, Play } from 'lucide-react';
 import Image from 'next/image';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import {
+    MediaAspect,
+    MediaFrame,
+} from '~/app/(app)/_components/home/MediaFrame';
 import { Button } from '~/components/ui/button';
 import {
     Carousel,
@@ -16,8 +20,6 @@ import {
 import { useIsReducedMotion } from '~/components/useIsReducedMotion';
 import { type CaptionedPhoto } from '~/lib/site/content';
 import { cn } from '~/lib/utilities';
-
-import { MediaAspect, MediaFrame } from './MediaFrame';
 
 const AUTO_SCROLL_START_DELAY_MS = 150;
 const AUTO_SCROLL_SPEED_PX_PER_FRAME = 1.2;
@@ -75,10 +77,22 @@ export function GallerySlider({
         };
     }, [api, autoScroll, isPlaying]);
 
+    useEffect(() => {
+        if (!api || isReducedMotion) return;
+        const bend = () => bendSlides(api);
+        bend();
+        api.on('scroll', bend);
+        api.on('reInit', bend);
+        return () => {
+            api.off('scroll', bend);
+            api.off('reInit', bend);
+        };
+    }, [api, isReducedMotion]);
+
     return (
         <Carousel
             aria-label="Personal photo gallery"
-            className={cn('app-home__gallery', 'w-full')}
+            className={cn('app-home__gallery', 'mt-14 w-full lg:mt-20')}
             opts={{
                 align: 'start',
                 dragFree: true,
@@ -88,20 +102,22 @@ export function GallerySlider({
             ref={galleryRef}
             setApi={setApi}
         >
-            <CarouselContent>
+            <CarouselContent className="mx-0 px-[max(1.5rem,calc((100vw-var(--container-site))/2+1.5rem))] py-10">
                 {photos.map((photo) => (
                     <CarouselItem
-                        className="basis-[85%] sm:basis-1/2 lg:basis-[31%]"
+                        className="basis-[78%] pr-5 pl-0 md:basis-[42%] lg:basis-[27%] lg:pr-8"
                         key={photo.caption}
                     >
                         <MediaFrame
                             aspect={MediaAspect.Photo}
                             caption={photo.caption}
+                            className="gallery-slide"
+                            frameClassName="rounded-none border-0"
                             tag={photo.tag}
                         >
                             <Image
                                 alt={photo.alt}
-                                className="object-cover"
+                                className="gallery-slide__photo object-cover"
                                 fill
                                 placeholder="blur"
                                 sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 85vw"
@@ -111,7 +127,7 @@ export function GallerySlider({
                     </CarouselItem>
                 ))}
             </CarouselContent>
-            <div className="mt-6 flex justify-end">
+            <div className="mx-auto mt-6 flex w-full max-w-site justify-end px-6">
                 <SliderControls
                     isPlaying={isPlaying}
                     onStopPlayback={() => setChoice(PlaybackChoice.Pause)}
@@ -126,6 +142,20 @@ export function GallerySlider({
             </div>
         </Carousel>
     );
+}
+
+function bendSlides(api: NonNullable<CarouselApi>): void {
+    const view = api.rootNode().getBoundingClientRect();
+    const middle = view.left + view.width / 2;
+    const offsets = api.slideNodes().map((slide) => {
+        const bounds = slide.getBoundingClientRect();
+        return (bounds.left + bounds.width / 2 - middle) / (view.width / 2);
+    });
+    for (const [index, slide] of api.slideNodes().entries())
+        slide.style.setProperty(
+            '--slide-offset',
+            (offsets[index] ?? 0).toFixed(4),
+        );
 }
 
 function SliderControls({
