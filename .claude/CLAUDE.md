@@ -97,7 +97,7 @@ line.
   credential id — see `loadRuleSet`'s `and(eq(credentialId), eq(userId))` in
   `lib/accounting/rules/load.ts`. A query keyed only on credential id can leak
   another user's data.
-- **Deletes and updates always carry a `where` clause** — ESLint enforces
+- **Deletes and updates always carry a `where` clause** — `bun lint` enforces
   this (`drizzle/enforce-delete-with-where`, `drizzle/enforce-update-with-where`)
   for `db`/`ctx.db`. Don't work around it.
 - **New accounting rules/booking logic are DB-editable seed data**, added to

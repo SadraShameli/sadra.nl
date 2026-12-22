@@ -15,7 +15,7 @@ export class ProgressCoalescer<TProgress> {
         worker: Worker,
         coalescing: ProgressCoalescing<TProgress>,
     ): Worker {
-        return new ProgressCoalescer(worker, coalescing).listen();
+        return new ProgressCoalescer(worker, coalescing).worker;
     }
 
     private flushedAt = -Infinity;
@@ -62,16 +62,13 @@ export class ProgressCoalescer<TProgress> {
     private constructor(
         private readonly worker: Worker,
         private readonly coalescing: ProgressCoalescing<TProgress>,
-    ) {}
+    ) {
+        worker.addEventListener('message', this.intercept);
+    }
 
     private cancelFlush(): void {
         if (this.pendingFlush === null) return;
         clearTimeout(this.pendingFlush);
         this.pendingFlush = null;
-    }
-
-    listen(): Worker {
-        this.worker.addEventListener('message', this.intercept);
-        return this.worker;
     }
 }
