@@ -71,7 +71,10 @@ export function PortfolioDrive() {
                 </div>
             </div>
             <div className="drive__intro">
-                <ChapterHeading heading={heading} />
+                <ChapterHeading
+                    className="text-[clamp(40px,5.4vw,80px)]"
+                    heading={heading}
+                />
             </div>
             {featuredPortfolioProjects.map((featured, stop) => (
                 <ProjectStop
@@ -93,8 +96,8 @@ function driveLoader({ before = '', emphasis }: EmphasisHeading): StageLoader {
         const font = style.getPropertyValue('--font-serif').trim();
         const monoFont = style.getPropertyValue('--font-mono').trim();
         await Promise.all([
-            document.fonts.load(`500 300px ${font}`),
-            document.fonts.load(`italic 500 300px ${font}`),
+            document.fonts.load(`500 224px ${font}`),
+            document.fonts.load(`italic 500 224px ${font}`),
             document.fonts.load(`500 44px ${monoFont}`),
         ]);
         return async (options) => {

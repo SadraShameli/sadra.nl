@@ -55,7 +55,7 @@ describe('isPrivatePath', () => {
 
     it('leaves public pages alone', () => {
         expect(isPrivatePath('/')).toBe(false);
-        expect(isPrivatePath('/portfolio')).toBe(false);
+        expect(isPrivatePath('/contact')).toBe(false);
         expect(isPrivatePath('/login')).toBe(false);
     });
 

@@ -18,7 +18,7 @@ test('sitemap route exposes static paths', async ({ request }) => {
     const response = await request.get('/sitemap.xml');
     expect(response.status()).toBe(200);
     const body = await response.text();
-    expect(body).toContain('/portfolio');
+    expect(body).not.toContain('/portfolio');
     expect(body).toContain('/prop-calculator');
 });
 

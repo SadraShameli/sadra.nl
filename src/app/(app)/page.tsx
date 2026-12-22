@@ -1,6 +1,5 @@
 import { type Metadata } from 'next';
 
-import { SectionTone } from '~/app/(app)/_components/SectionShell';
 import { PageTransition } from '~/components/PageTransition';
 import { homepageContent, siteContent } from '~/lib/site/content';
 import { HomeSectionId } from '~/lib/site/homeSections';
@@ -34,13 +33,12 @@ export default function HomePage() {
     const { live, recordings, tools } = homepageContent;
     return (
         <PageTransition>
-            <main className={'app-home'}>
+            <main className="app-home overflow-x-clip">
                 <HeroStage />
 
                 <Chapter
                     className="overflow-clip pt-24 lg:pt-32"
                     id={HomeSectionId.Tools}
-                    tone={SectionTone.Alternate}
                 >
                     <ChapterBody className="flex flex-col gap-14 lg:gap-20">
                         <div className="mb-12 flex flex-col gap-8 lg:mb-16 lg:flex-row lg:items-end lg:justify-between">
@@ -53,16 +51,15 @@ export default function HomePage() {
                     <ToolBoard />
                 </Chapter>
 
-                <Chapter id={HomeSectionId.Portfolio} tone={SectionTone.Ground}>
+                <Chapter id={HomeSectionId.Portfolio}>
                     <PortfolioDrive />
                 </Chapter>
 
                 <SensorHubSection />
 
                 <Chapter
-                    className="overflow-clip py-24 lg:py-32"
+                    className="overflow-clip pt-24 lg:pt-32"
                     id={HomeSectionId.Readings}
-                    tone={SectionTone.Ground}
                 >
                     <ChapterBody className="flex flex-col gap-14 lg:gap-20">
                         <div className="grid gap-8 lg:grid-cols-[22rem_1fr] lg:items-end">
@@ -81,16 +78,17 @@ export default function HomePage() {
                 </Chapter>
 
                 <Chapter
-                    className="overflow-clip py-24 lg:py-32"
+                    className="overflow-clip pt-24 max-lg:scroll-mt-0 lg:pt-32"
                     id={HomeSectionId.Recordings}
-                    tone={SectionTone.Alternate}
                 >
-                    <ChapterBody className="flex flex-col gap-14 lg:gap-20">
-                        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
-                            <NoiseHeading heading={recordings.heading} />
-                            <p className="m-0 max-w-88 type-body text-ink-soft">
-                                {recordings.body}
-                            </p>
+                    <ChapterBody className="recordings flex flex-col gap-14 lg:gap-20">
+                        <div className="recordings__intro">
+                            <div className="recordings__words flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+                                <NoiseHeading heading={recordings.heading} />
+                                <p className="m-0 max-w-88 type-body text-ink-soft">
+                                    {recordings.body}
+                                </p>
+                            </div>
                         </div>
                         <DeferredRecordings
                             decorVideo={recordings.decorVideo}

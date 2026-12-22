@@ -6,7 +6,13 @@ import { Headphone } from './headphone/Headphone';
 import { MotionTrack } from './MotionTrack';
 import { StageFloor } from './StageFloor';
 import { type StagePalette } from './StagePalette';
-import { type StageFrame, type StageOptions, StageScene } from './StageScene';
+import {
+    isTallStage,
+    type StageFrame,
+    StageMotion,
+    type StageOptions,
+    StageScene,
+} from './StageScene';
 
 const FIELD_OF_VIEW = 26;
 const CAMERA_DISTANCE = 11;
@@ -15,6 +21,7 @@ const FLOOR_DROP = 1.5;
 const COLUMNS_FROM_WIDTH = 1024;
 const COLUMN_CENTER_PX = 322;
 const HEADER_PX = 92;
+const WORDS_PX = 210;
 const LARGEST_SCALE = 1.1;
 const COLUMN_FIT = 0.6;
 const HEIGHT_FIT = 0.24;
@@ -119,16 +126,21 @@ export class HeadphoneScene extends StageScene {
             CAMERA_DISTANCE * Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2));
         const unitsPerPixel = (halfHeight * 2) / height;
         const hasColumns = width >= COLUMNS_FROM_WIDTH;
+        const hasWordsAbove =
+            !hasColumns &&
+            this.motion === StageMotion.Full &&
+            isTallStage(width, height);
+        const topPx = HEADER_PX + (hasWordsAbove ? WORDS_PX : 0);
         const columnCenter =
             Math.min(COLUMN_CENTER_PX, width / 4) * unitsPerPixel;
         this.world.position.set(
             hasColumns ? columnCenter : 0,
-            (-HEADER_PX / 2) * unitsPerPixel,
+            (-topPx / 2) * unitsPerPixel,
             0,
         );
         this.unitScale = Math.min(
             LARGEST_SCALE,
-            (height - HEADER_PX) * unitsPerPixel * HEIGHT_FIT,
+            (height - topPx) * unitsPerPixel * HEIGHT_FIT,
             hasColumns
                 ? columnCenter * COLUMN_FIT
                 : (width / 2) * unitsPerPixel * WIDTH_FIT,

@@ -1,10 +1,11 @@
 'use client';
 
-import { type CSSProperties, Fragment, useRef } from 'react';
+import { Fragment, useRef } from 'react';
 
 import { type EmphasisHeading } from '~/lib/site/content';
 import { cn } from '~/lib/utilities';
 
+import { RevealWord } from './RevealWord';
 import { useTitleReveal } from './useTitleReveal';
 
 interface HeadingWord {
@@ -47,21 +48,9 @@ function ChapterHeadingWords({
         return (
             <Fragment key={index}>
                 {index === 0 ? null : startsEmphasis && stacked ? <br /> : ' '}
-                <span
-                    className={cn(
-                        'heading-word',
-                        isEmphasis && 'heading-word--emphasis',
-                    )}
-                    style={{ '--word-index': index } as CSSProperties}
-                >
-                    <span className="heading-word__ink">
-                        {isEmphasis ? (
-                            <em className="text-camel">{text}</em>
-                        ) : (
-                            text
-                        )}
-                    </span>
-                </span>
+                <RevealWord index={index} isEmphasis={isEmphasis}>
+                    {isEmphasis ? <em className="text-camel">{text}</em> : text}
+                </RevealWord>
             </Fragment>
         );
     });

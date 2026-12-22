@@ -21,7 +21,7 @@ import { type StagePalette } from '~/lib/site/stage/StagePalette';
 
 import { ToneArm } from './ToneArm';
 import { TurntableMaterials } from './TurntableMaterials';
-import { RECORD_THICKNESS, type RecordLabel, VinylRecord } from './VinylRecord';
+import { RECORD_THICKNESS, VinylRecord } from './VinylRecord';
 
 const HALF_WIDTH = 2.6;
 const HALF_DEPTH = 1.95;
@@ -66,9 +66,9 @@ export class Turntable {
     private readonly repeatKnob: Mesh;
     readonly group = new Group();
 
-    constructor(label: RecordLabel) {
+    constructor() {
         this.group.rotation.x = -Math.PI / 2;
-        this.record = new VinylRecord(this.materials, label);
+        this.record = new VinylRecord(this.materials);
         this.arm = new ToneArm(this.materials, ARM_HEIGHT - RECORD_TOP);
         this.addPlinth();
         this.addPlatter();

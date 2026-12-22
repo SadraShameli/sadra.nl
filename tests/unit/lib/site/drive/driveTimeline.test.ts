@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { DriveTimeline } from '~/lib/site/drive/driveTimeline';
+import { DriveTimeline, TitlePresence } from '~/lib/site/drive/driveTimeline';
 
 const STEPS = 2000;
 const timeline = new DriveTimeline(4);
@@ -52,5 +52,22 @@ describe('DriveTimeline', () => {
         expect(timeline.scrim(title)).toBe(0);
         expect(timeline.textAt(0, title)).toBe(0);
         expect(timeline.textAt(3, 1)).toBe(1);
+    });
+
+    it('replays the title only after it has left the screen', () => {
+        const seen = Array.from({ length: STEPS + 1 }, (_, step) =>
+            timeline.titleAt(step / STEPS),
+        );
+        const stretches = seen.filter(
+            (presence, step) => presence !== seen[step - 1],
+        );
+        expect(stretches).toEqual([
+            TitlePresence.Away,
+            TitlePresence.Near,
+            TitlePresence.Readable,
+            TitlePresence.Near,
+            TitlePresence.Away,
+        ]);
+        expect(timeline.titleAt(108 / 635)).toBe(TitlePresence.Readable);
     });
 });

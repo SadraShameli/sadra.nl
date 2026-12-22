@@ -1,4 +1,3 @@
-import { SectionTone } from '~/app/(app)/_components/SectionShell';
 import { homepageContent } from '~/lib/site/content';
 import { HomeSectionId } from '~/lib/site/homeSections';
 
@@ -9,11 +8,7 @@ import { SensorStage } from './sensor/SensorStage';
 export function SensorHubSection() {
     const { body, heading } = homepageContent.sensorHub;
     return (
-        <Chapter
-            className="scroll-mt-0"
-            id={HomeSectionId.SensorHub}
-            tone={SectionTone.Alternate}
-        >
+        <Chapter className="scroll-mt-0" id={HomeSectionId.SensorHub}>
             <SensorStage>
                 <div className="flex flex-col gap-5 md:gap-8 short-stage:gap-3 low-stage:gap-4">
                     <ChapterHeading

@@ -10,10 +10,8 @@ import { LINKED_TOOL_CATALOG } from '~/app/(app)/prop-calculator/_components/too
 import { ACCOUNTS_NAV_ITEMS } from '~/app/(app)/prop-calculator/accounts/_components/accountsNavItems';
 import { TRADE_CHECKLIST_NAV } from '~/app/(app)/trade-checklist/_components/tradeChecklistNav';
 import {
-    portfolioContent,
-    portfolioSectionHref,
+    featuredPortfolioProjects,
     siteTool,
-    siteToolTitle,
     ToolTicker,
 } from '~/lib/site/content';
 import {
@@ -164,18 +162,12 @@ export const NAV_ITEMS: readonly NavItem[] = [
     {
         groups: [
             {
-                href: sameOriginRoute(routes.portfolio, ''),
-                label: siteToolTitle(ToolTicker.Portfolio),
-                links: [
-                    {
-                        href: homeSectionHref(HomeSectionId.Portfolio),
-                        label: 'Selected work',
-                    },
-                    ...portfolioContent.sections.map((section) => ({
-                        href: portfolioSectionHref(section.id),
-                        label: section.eyebrow,
-                    })),
-                ],
+                href: homeSectionHref(HomeSectionId.Portfolio),
+                label: 'Selected projects',
+                links: featuredPortfolioProjects.map(({ id, title }) => ({
+                    href: featuredProjectHref(id),
+                    label: title,
+                })),
             },
         ],
         id: NavMenuId.Portfolio,
@@ -250,7 +242,6 @@ const PATH_MENUS: readonly (readonly [string, NavMenuId])[] = [
     [routes.tradeChecklist.index, NavMenuId.Tools],
     [routes.lifting.index, NavMenuId.Tools],
     [routes.accounting.index, NavMenuId.Tools],
-    [routes.portfolio, NavMenuId.Portfolio],
     [routes.resume.index, NavMenuId.Portfolio],
     [routes.contact, NavMenuId.About],
     [routes.legal.privacy, NavMenuId.About],

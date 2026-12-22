@@ -28,7 +28,7 @@ export function RecordStage({ record }: { readonly record: OnRepeatRecord }) {
     const canvas = useRef<HTMLCanvasElement>(null);
     const card = useRef<HTMLDivElement>(null);
     const [deck] = useState(() => new RecordDeck());
-    const [loadTurntable] = useState(() => turntableLoader(deck, record));
+    const [loadTurntable] = useState(() => turntableLoader(deck));
     const { exact } = useStageProgress(track, RESTING_AT, STARTS_AT);
     const stage = useStage(canvas, loadTurntable, exact);
     const snapshot = useSyncExternalStore(
@@ -37,7 +37,6 @@ export function RecordStage({ record }: { readonly record: OnRepeatRecord }) {
         initialDeck,
     );
     useSpotifyRecord(card, deck, record.spotifyTrackId);
-    const { artist, heading, title } = record;
     const hasMusic = snapshot.status !== DeckStatus.Unavailable;
     const hasStage = stage !== StageStatus.Unavailable;
 
@@ -65,9 +64,9 @@ export function RecordStage({ record }: { readonly record: OnRepeatRecord }) {
                         data-playing={snapshot.isPlaying}
                     />
                 )}
-                <div className="pointer-events-none relative mx-auto flex h-full max-w-site flex-col justify-between px-6 pt-28 pb-24 *:pointer-events-auto wide-stage:justify-center wide-stage:gap-9 wide-stage:pb-0 low-stage:gap-6">
+                <div className="pointer-events-none relative mx-auto flex h-full max-w-site flex-col justify-between px-6 pt-28 pb-18 *:pointer-events-auto wide-stage:justify-center wide-stage:gap-9 wide-stage:pb-0 low-stage:gap-6">
                     <div className="w-fit">
-                        <ChapterHeading heading={heading} />
+                        <ChapterHeading heading={record.heading} />
                     </div>
                     <div className="w-full scheme-light md:max-w-100 wide-stage:w-[clamp(17rem,30vw,22rem)]">
                         <div
@@ -81,7 +80,7 @@ export function RecordStage({ record }: { readonly record: OnRepeatRecord }) {
                                 height={SPOTIFY_CARD_HEIGHT}
                                 loading="lazy"
                                 src={spotifyEmbedUrl(record.spotifyTrackId)}
-                                title={`${title} by ${artist} on Spotify`}
+                                title="The song on repeat, on Spotify"
                                 width="100%"
                             />
                         )}
@@ -96,26 +95,12 @@ function initialDeck() {
     return INITIAL_DECK;
 }
 
-function turntableLoader(
-    deck: RecordDeck,
-    { artist, title }: OnRepeatRecord,
-): StageLoader {
+function turntableLoader(deck: RecordDeck): StageLoader {
     return async () => {
         const { TurntableScene } =
             await import('~/lib/site/stage/TurntableScene');
-        const font = getComputedStyle(document.body)
-            .getPropertyValue('--font-serif')
-            .trim();
-        await Promise.all([
-            document.fonts.load(`500 210px ${font}`),
-            document.fonts.load(`italic 500 92px ${font}`),
-        ]);
         return async (options) => {
-            const scene = new TurntableScene(options, deck, {
-                artist,
-                font,
-                title,
-            });
+            const scene = new TurntableScene(options, deck);
             await scene.compile();
             return scene;
         };

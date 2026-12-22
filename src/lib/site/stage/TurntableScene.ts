@@ -21,7 +21,6 @@ import {
 } from './StageScene';
 import { DeckPointer } from './turntable/DeckPointer';
 import { Turntable, TURNTABLE_DROP } from './turntable/Turntable';
-import { type RecordLabel } from './turntable/VinylRecord';
 
 const FIELD_OF_VIEW = 26;
 const CAMERA_DISTANCE = 11;
@@ -33,7 +32,7 @@ const SPIN_UP_RATE = 2.2;
 const HEADER_PX = 92;
 const DECK_SPAN = 4.9;
 const TALL_ABOVE_PX = 170;
-const TALL_BELOW_PX = 248;
+const TALL_BELOW_PX = 224;
 const WIDEST_LAYOUT_PX = 1680;
 
 enum TurntableChannel {
@@ -73,11 +72,10 @@ export class TurntableScene extends StageScene {
     constructor(
         options: StageOptions,
         private readonly deck: RecordDeck,
-        label: RecordLabel,
     ) {
         super(options, FIELD_OF_VIEW);
         this.camera.position.z = CAMERA_DISTANCE;
-        this.turntable = new Turntable(label);
+        this.turntable = new Turntable();
         this.pointer3d = new DeckPointer(
             options.canvas,
             this.camera,

@@ -9,7 +9,7 @@ const SPOTIFY_API = 'https://open.spotify.com/embed/iframe-api/v1';
 test('the Sensor Hub menu drives to its project across pages and after scrolling on', async ({
     page,
 }) => {
-    await page.goto('/portfolio');
+    await page.goto('/contact');
     const menu = page.getByRole('navigation', { exact: true, name: 'Main' });
     const sensorHub = page.locator('#project-sensor-hub');
     const market = page.locator('#project-mino-markt');
@@ -38,7 +38,10 @@ test('the test drive passes all four projects with one text in sight at a time',
     await page.goto('/#portfolio');
     const portfolio = page.locator('#portfolio');
     await expect(
-        portfolio.getByRole('heading', { level: 2, name: 'Selected work.' }),
+        portfolio.getByRole('heading', {
+            level: 2,
+            name: 'Selected projects.',
+        }),
     ).toHaveCount(1);
     await expect(portfolio.getByRole('heading', { level: 3 })).toHaveText([
         'TradingBot',
@@ -46,13 +49,14 @@ test('the test drive passes all four projects with one text in sight at a time',
         'Project A.I.',
         'Mino Markt',
     ]);
+    const market = page.locator('#project-mino-markt');
+    await page.goto('about:blank');
+    await page.goto('/#project-mino-markt');
     await expect(portfolio.locator('.drive')).toHaveAttribute(
         'data-stage',
         'ready',
         { timeout: 10_000 },
     );
-    const market = page.locator('#project-mino-markt');
-    await page.goto('/#project-mino-markt');
     await expect(market.locator('.drive__text')).toHaveCSS('opacity', '1');
     await expect(page.locator('#project-project-ai .drive__text')).toHaveCSS(
         'opacity',
@@ -104,6 +108,27 @@ test('the projects read as a plain list with reduced motion', async ({
         'position',
         'relative',
     );
+});
+
+test('the photos close the page after the record player and every section shares one background', async ({
+    page,
+}) => {
+    await page.goto('/');
+    const tops = await page
+        .locator('#recordings, .record-stage, .photo-strip, footer')
+        .evaluateAll((blocks) =>
+            blocks.map((block) => block.getBoundingClientRect().top),
+        );
+    expect(tops).toHaveLength(4);
+    expect(tops).toEqual(tops.toSorted((left, right) => left - right));
+    const backgrounds = await page
+        .locator('main section')
+        .evaluateAll((sections) =>
+            sections.map(
+                (section) => getComputedStyle(section).backgroundColor,
+            ),
+        );
+    expect(new Set(backgrounds).size).toBe(1);
 });
 
 test('scrolling down moves the photos sideways from the first to the last', async ({
@@ -257,7 +282,7 @@ test('the record player keeps a plain Spotify card when its script is blocked', 
     const stage = page.locator('.record-stage');
     await scrollThrough(stage, 1);
     await expect(
-        stage.getByTitle('505 by Arctic Monkeys on Spotify'),
+        stage.getByTitle('The song on repeat, on Spotify'),
     ).toBeInViewport({ timeout: 10_000 });
 });
 
@@ -349,27 +374,26 @@ test('sensor data waits for the visitor to approach the panels', async ({
         .toBe(true);
 });
 
-test('portfolio images use responsive cached variants and entries stay readable without scripts', async ({
+test('nothing on the page is wider than a phone screen, so the hero stays pinned', async ({
     baseURL,
     browser,
 }) => {
     const page = await browser.newPage({
         baseURL,
-        javaScriptEnabled: false,
-        viewport: { height: 900, width: 1440 },
+        hasTouch: true,
+        isMobile: true,
+        viewport: { height: 847, width: 390 },
     });
     try {
-        await page.goto('/portfolio');
-        const entry = page.locator('.app-portfolio__entry').first();
-        const image = entry.locator('img');
-        await expect(entry.locator('..')).toHaveCSS('opacity', '1');
-        await expect(image).toHaveAttribute('srcset', /\/_next\/image\?/u);
-        await expect(image).toHaveAttribute('loading', 'lazy');
-        const width = await image.evaluate(
-            (element: HTMLImageElement) => element.naturalWidth,
-        );
-        expect(width).toBeGreaterThan(0);
-        expect(width).toBeLessThanOrEqual(640);
+        await page.goto('/');
+        await expect(
+            page.locator('.drive [data-reveal]').first(),
+        ).toBeAttached();
+        const widths = await page.evaluate(() => [
+            document.documentElement.scrollWidth,
+            window.innerWidth,
+        ]);
+        expect(widths).toEqual([390, 390]);
     } finally {
         await page.close();
     }

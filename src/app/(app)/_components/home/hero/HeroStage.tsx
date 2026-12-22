@@ -100,7 +100,7 @@ export function HeroStage() {
                         <HeroWatchFallback progress={progress} />
                     ) : null}
                 </div>
-                <div className="absolute inset-0 mx-auto flex max-w-site flex-col justify-end gap-6 px-6 pb-10 wide-stage:justify-center wide-stage:gap-8 wide-stage:pt-header wide-stage:pb-0 flat-stage:gap-4">
+                <div className="absolute inset-0 mx-auto flex max-w-site flex-col justify-end gap-6 px-6 pb-[11svh] wide-stage:justify-center wide-stage:gap-8 wide-stage:pt-header wide-stage:pb-0 short-stage:pb-[9svh] flat-stage:gap-4">
                     <h1 className="hero-words m-0 flex flex-col items-start">
                         <span className="sr-only">
                             {siteContent.manifest.name}:{' '}

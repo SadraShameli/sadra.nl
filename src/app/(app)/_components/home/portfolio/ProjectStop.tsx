@@ -7,13 +7,16 @@ import {
     useTransform,
 } from 'framer-motion';
 import Image from 'next/image';
+import { Fragment, useRef } from 'react';
 
+import { RevealWord } from '~/app/(app)/_components/home/chapter/RevealWord';
+import { useTitleReveal } from '~/app/(app)/_components/home/chapter/useTitleReveal';
 import { type FeaturedPortfolioProject } from '~/lib/site/content';
 import { type DriveTimeline } from '~/lib/site/drive/driveTimeline';
 import { featuredProjectAnchor } from '~/lib/site/featuredProject';
 
 export function ProjectStop({
-    featured: { id, line, photo, project },
+    featured: { id, line, photo, role, title },
     progress,
     stop,
     timeline,
@@ -26,6 +29,10 @@ export function ProjectStop({
     const textShare = useTransform(progress, (value) =>
         timeline.textAt(stop, value),
     );
+    const text = useRef<HTMLDivElement>(null);
+    const heading = useRef<HTMLDivElement>(null);
+    useTitleReveal(heading, { share: textShare, text });
+    const titleWords = title.split(' ');
 
     return (
         <article
@@ -36,6 +43,7 @@ export function ProjectStop({
             <div className="drive__pin">
                 <motion.div
                     className="drive__text"
+                    ref={text}
                     style={{ '--stop-text': textShare } as MotionStyle}
                 >
                     <Image
@@ -46,14 +54,18 @@ export function ProjectStop({
                         src={photo.image}
                     />
                     <div className="flex flex-col gap-4">
-                        <h3 className="m-0 type-display-page text-ink">
-                            {project.title}
-                        </h3>
-                        {project.role ? (
+                        <div className="flex flex-col gap-4" ref={heading}>
+                            <h3 className="m-0 type-display-page text-ink">
+                                <StopWords words={titleWords} />
+                            </h3>
                             <p className="m-0 text-base text-camel">
-                                {project.role}
+                                <StopWords
+                                    firstIndex={titleWords.length}
+                                    isEmphasis
+                                    words={role.split(' ')}
+                                />
                             </p>
-                        ) : null}
+                        </div>
                         <p className="m-0 max-w-80 type-body text-ink-soft wide-stage:max-w-72">
                             {line}
                         </p>
@@ -62,4 +74,23 @@ export function ProjectStop({
             </div>
         </article>
     );
+}
+
+function StopWords({
+    firstIndex = 0,
+    isEmphasis = false,
+    words,
+}: {
+    readonly firstIndex?: number;
+    readonly isEmphasis?: boolean;
+    readonly words: readonly string[];
+}) {
+    return words.map((word, index) => (
+        <Fragment key={index}>
+            {index === 0 ? null : ' '}
+            <RevealWord index={firstIndex + index} isEmphasis={isEmphasis}>
+                {word}
+            </RevealWord>
+        </Fragment>
+    ));
 }

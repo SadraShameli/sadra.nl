@@ -7,8 +7,11 @@
         --bar-index: 0;
         --drive-intro: 80svh;
         --drive-last-stop: 165svh;
+        --drive-linger: 36svh;
         --drive-stop: 130svh;
         --flap-index: 0;
+        --headphone-rise: -24svh;
+        --headphone-track: 240svh;
         --landing: 0rem;
         --letter-index: 0;
         --metric-index: 0;
@@ -381,6 +384,7 @@
     }
 
     .photo-strip__frame {
+        border-radius: var(--radius-3xl);
         height: var(--photo-height);
         overflow: hidden;
         position: relative;
@@ -418,7 +422,7 @@
 
         .photo-strip__view {
             height: auto;
-            padding-block: 6rem 0;
+            padding-block: 6rem 4rem;
             position: relative;
         }
 
@@ -519,7 +523,7 @@
             }
 
             .drive__scrim {
-                background: linear-gradient(var(--ground) 28%, transparent 42%);
+                background: linear-gradient(var(--ground) 33%, transparent 46%);
                 display: block;
                 inset: 0;
                 position: absolute;
@@ -534,20 +538,22 @@
             }
 
             .drive__stop {
-                height: var(--drive-stop);
+                height: calc(var(--drive-stop) + var(--drive-linger));
+                margin-bottom: calc(-1 * var(--drive-linger));
                 position: relative;
                 scroll-margin-top: -14svh;
             }
 
             .drive__stop[data-last='true'] {
                 height: var(--drive-last-stop);
+                margin-bottom: 0;
             }
 
             .drive__pin {
                 display: flex;
                 flex-direction: column;
                 height: 100svh;
-                padding-top: calc(var(--spacing-header) + 1.25rem);
+                padding-top: calc(var(--spacing-header) + 6svh);
                 position: sticky;
                 top: 0;
             }
@@ -579,6 +585,29 @@
 
             .drive__text {
                 opacity: var(--stop-text);
+            }
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) and (width < 1024px) and (aspect-ratio < 9 / 10) {
+        .recordings:not(:has(.app-recording__video)) {
+            --headphone-rise: 0svh;
+
+            margin-top: -6rem;
+
+            .recordings__intro {
+                height: var(--headphone-track);
+                margin-bottom: calc(-1 * var(--headphone-track) - 3.5rem);
+                pointer-events: none;
+                position: relative;
+                z-index: 1;
+            }
+
+            .recordings__words {
+                height: 100svh;
+                padding-top: 7rem;
+                position: sticky;
+                top: 0;
             }
         }
     }

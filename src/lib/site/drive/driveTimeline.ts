@@ -5,9 +5,17 @@ const FULL_TURN = Math.PI * 2;
 const SCREEN = 100;
 const TITLE_AT = 8;
 const SETTLE = 14;
-const TEXT_ENTERS = [-34, -4] as const;
+const TEXT_ENTERS = [-20, -2] as const;
 const TEXT_LEAVES = [36, 66] as const;
 const SCRIM_ENTERS = [12, 44] as const;
+const TITLE_IN_SIGHT = [-48, 44] as const;
+const TITLE_READABLE = [-16, 34] as const;
+
+export enum TitlePresence {
+    Away = 'away',
+    Near = 'near',
+    Readable = 'readable',
+}
 
 export const INTRO_HEIGHT = 80;
 export const STOP_HEIGHT = 130;
@@ -64,6 +72,14 @@ export class DriveTimeline {
         return shareOf(this.scrolledAt(progress), SCRIM_ENTERS);
     }
 
+    titleAt(progress: number): TitlePresence {
+        const scrolled = this.scrolledAt(progress);
+        if (isWithin(scrolled, TITLE_READABLE)) return TitlePresence.Readable;
+        return isWithin(scrolled, TITLE_IN_SIGHT)
+            ? TitlePresence.Near
+            : TitlePresence.Away;
+    }
+
     textAt(stop: number, progress: number): number {
         const scrolled =
             this.scrolledAt(progress) - INTRO_HEIGHT - stop * STOP_HEIGHT;
@@ -73,6 +89,13 @@ export class DriveTimeline {
             isLast ? 1 : 1 - shareOf(scrolled, TEXT_LEAVES),
         );
     }
+}
+
+function isWithin(
+    value: number,
+    [start, end]: readonly [number, number],
+): boolean {
+    return value >= start && value <= end;
 }
 
 function shareOf(

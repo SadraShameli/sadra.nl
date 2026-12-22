@@ -10,7 +10,10 @@ import {
     Vector3,
 } from 'three';
 
-import { type DriveTimeline } from '~/lib/site/drive/driveTimeline';
+import {
+    type DriveTimeline,
+    TitlePresence,
+} from '~/lib/site/drive/driveTimeline';
 import { ColorMode } from '~/lib/theme';
 
 import { CandleSkyline } from './drive/CandleSkyline';
@@ -42,7 +45,8 @@ const LIGHT_OFFSET = new Vector3(-6, 13, 8);
 const SHADOW_REACH = 12;
 const SIGHT = 12.6;
 const STEERING = 1.9;
-const TALL_CROP = 0.86;
+const TALL_FOCUS = 0.68;
+const TALL_CROP = 0.76;
 const DRIVING_HEIGHT = 440;
 const LEAN = 0.5;
 
@@ -68,6 +72,7 @@ const CONES: readonly GroundSpot[] = [
     [35.2, 1.1],
     [38.7, -1.3],
 ];
+const TALL_START = -8.4;
 const PARKING = [-16, -5.4, 2.6, 17, 35.4, 48.2] as const;
 const SKYLINE: GroundSpot = [5, -5.4];
 const SENSOR: GroundSpot = [18.9, -4.1];
@@ -79,6 +84,7 @@ interface View {
     readonly focus: readonly [number, number, number];
     readonly height: number;
     readonly pitch: number;
+    readonly tall?: { readonly width: number; readonly y: number };
     readonly width: number;
     readonly yaw: number;
 }
@@ -88,18 +94,20 @@ const TITLE_VIEW: View = {
     focus: [-4.6, 0.3, 1.9],
     height: 6.4,
     pitch: 0.62,
+    tall: { width: 6.4, y: 0.47 },
     width: 12,
     yaw: 0.06,
 };
 
 const VIEWS: readonly View[] = [
-    { ...TITLE_VIEW, pitch: 0.72 },
+    { ...TITLE_VIEW, pitch: 0.72, tall: { width: 6.4, y: 0.24 } },
     TITLE_VIEW,
     {
         centered: 0,
         focus: [4.2, 1.3, -1.4],
         height: 6.6,
         pitch: 0.36,
+        tall: { width: 10, y: TALL_FOCUS },
         width: 9.4,
         yaw: -0.2,
     },
@@ -108,6 +116,7 @@ const VIEWS: readonly View[] = [
         focus: [18, 0.8, -1.7],
         height: 5.8,
         pitch: 0.66,
+        tall: { width: 8.6, y: TALL_FOCUS },
         width: 7.4,
         yaw: 0.24,
     },
@@ -150,6 +159,7 @@ export class DriveScene extends StageScene {
     private readonly lights: GroundLights;
     private readonly materials = new DriveMaterials();
     private readonly parking: readonly number[];
+    private readonly tallStart: number;
     private readonly rim = new PointLight(0xff_e2_bd, 30, 0, 2);
     private readonly road = new Road(ROAD);
     private readonly robot: Robot;
@@ -169,6 +179,7 @@ export class DriveScene extends StageScene {
         this.camera.near = NEAR;
         this.camera.far = FAR;
         this.parking = PARKING.map((x) => this.road.distanceAt(x));
+        this.tallStart = this.road.distanceAt(TALL_START);
         this.robot = new Robot(this.materials);
         this.skyline = new CandleSkyline();
         this.course = new ConeCourse(this.materials, CONES);
@@ -180,7 +191,7 @@ export class DriveScene extends StageScene {
         this.display = new SensorDisplay(content.monoFont);
         this.unit = new SensorUnit(this.display);
         this.lights = new GroundLights([SKYLINE, SENSOR, [35.6, 0], SHOP]);
-        this.title = new PaintedTitle(content.title, content.font, 11);
+        this.title = new PaintedTitle(content.title, content.font, 9.6);
         this.ground = new Mesh(new PlaneGeometry(60, 40), this.shade);
         this.arrange();
         this.addLights();
@@ -219,7 +230,10 @@ export class DriveScene extends StageScene {
                   height: 0.56,
                   width: 0.92,
                   x: 0.5,
-                  y: mix(0.63, 0.52, centered),
+                  y: between(
+                      ({ tall }) =>
+                          tall?.y ?? (this.isBare ? 0.52 : TALL_FOCUS),
+                  ),
               }
             : {
                   height: mix(0.82, 0.8, centered),
@@ -229,7 +243,9 @@ export class DriveScene extends StageScene {
               };
         const tangent = Math.tan(MathUtils.degToRad(FIELD_OF_VIEW / 2)) * 2;
         const distance = Math.max(
-            (between((view) => view.width) *
+            (between(({ tall, width }) =>
+                tall && this.isTall ? tall.width : width,
+            ) *
                 (this.isTall ? mix(TALL_CROP, 1, centered) : 1)) /
                 (tangent * this.camera.aspect * room.width),
             between((view) => view.height) / (tangent * room.height),
@@ -319,13 +335,17 @@ export class DriveScene extends StageScene {
         this.viewWidth = width;
         this.viewHeight = height;
         this.isTall = isTallStage(width, height);
+        this.title.stack(this.isTall);
         this.isBare =
             this.motion === StageMotion.Still || height < DRIVING_HEIGHT;
     }
 
     protected update(frame: StageFrame): void {
         const { from, travel, view } = this.content.timeline.at(frame.progress);
-        const start = this.parking[from] ?? 0;
+        const start =
+            from === 0 && this.isTall
+                ? this.tallStart
+                : (this.parking[from] ?? 0);
         const end = this.parking[from + 1] ?? start;
         const distance = mix(start, end, travel);
         const spot = this.road.at(distance);
@@ -347,6 +367,10 @@ export class DriveScene extends StageScene {
                 : clampUnit(from - 1 + view * 1.25),
             frame.elapsedSeconds,
         );
+        const presence = this.content.timeline.titleAt(frame.progress);
+        if (presence === TitlePresence.Readable) this.title.play();
+        if (presence === TitlePresence.Away) this.title.arm();
+        this.title.advance(frame.deltaSeconds);
         this.title.fade(
             this.isBare ? 0 : 1 - this.content.timeline.scrim(frame.progress),
         );

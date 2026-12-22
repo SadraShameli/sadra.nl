@@ -1,10 +1,6 @@
 import type { Route } from 'next';
 import type { StaticImageData } from 'next/image';
 
-import { type UrlObject } from 'node:url';
-
-import BSPImage from '~/assets/images/bsp.jpeg';
-import DiplomaImage from '~/assets/images/diploma.jpg';
 import CoastalSunsetImage from '~/assets/images/gallery/coastal-sunset.jpg';
 import EveningLoungeImage from '~/assets/images/gallery/evening-lounge.jpg';
 import PorscheImage from '~/assets/images/gallery/porsche.jpg';
@@ -13,7 +9,6 @@ import SetupImage from '~/assets/images/gallery/setup.jpg';
 import SpainChurchImage from '~/assets/images/gallery/spain-church.jpg';
 import SpainPoolImage from '~/assets/images/gallery/spain-pool.jpg';
 import SunnyBenchImage from '~/assets/images/gallery/sunny-bench.jpg';
-import NobearsImage from '~/assets/images/nobears.jpg';
 import MinoMarktPreviewImage from '~/assets/images/portfolio/mino-markt.webp';
 import TradingBotPreviewImage from '~/assets/images/portfolio/trading-bot.webp';
 import ProjectAIImage from '~/assets/images/projectai.jpg';
@@ -21,18 +16,10 @@ import SensorHubImage from '~/assets/images/units.jpg';
 
 import { FeaturedProjectId } from './featuredProject';
 import { routes } from './routes';
-import { SITE_NAME } from './siteName';
-import { getPublicSiteOrigin, type PublicSiteOrigin } from './url';
 
 export enum HeroMode {
     Engineer = 'engineer',
     Trader = 'trader',
-}
-
-export enum PortfolioSectionId {
-    Education = 'education',
-    Experience = 'experience',
-    Projects = 'projects',
 }
 
 export enum SensorMetric {
@@ -44,7 +31,6 @@ export enum SensorMetric {
 export enum ToolTicker {
     Checklist = '$CHKL',
     Lifting = '$LIFT',
-    Portfolio = '$PORT',
     PropCalculator = '$PROP',
 }
 
@@ -68,7 +54,8 @@ export interface FeaturedPortfolioProject {
     readonly id: FeaturedProjectId;
     readonly line: string;
     readonly photo: Pick<CaptionedPhoto, 'alt' | 'image'>;
-    readonly project: PortfolioSectionView;
+    readonly role: string;
+    readonly title: string;
 }
 
 export interface HeroModeCopy {
@@ -82,32 +69,9 @@ export interface LoopingVideo {
 }
 
 export interface OnRepeatRecord {
-    readonly artist: string;
     readonly heading: EmphasisHeading;
     readonly spotifyTrackId: string;
-    readonly title: string;
 }
-
-export interface PortfolioSection {
-    readonly entries: readonly PortfolioSectionView[];
-    readonly eyebrow: string;
-    readonly heading: EmphasisHeading;
-    readonly id: PortfolioSectionId;
-    readonly number: string;
-}
-
-export type PortfolioSectionView = {
-    date: string;
-    highlights?: string[];
-    imageAlt?: string;
-    imageUrl?: string;
-    location?: { title: string; url?: ExternalUrl | null };
-    role?: null | string;
-    skills?: string[];
-    summary?: null | string;
-    title: string;
-    url?: ExternalUrl | null | PublicSiteOrigin;
-};
 
 export interface SensorMetricCopy {
     readonly label: string;
@@ -168,17 +132,6 @@ type HomepageData = {
     };
 };
 
-type PortfolioData = {
-    education: PortfolioSectionView[];
-    experience: PortfolioSectionView[];
-    heroHeading: EmphasisHeading;
-    heroHeadline: string;
-    metaDescription: string;
-    metaTitle: string;
-    projects: PortfolioSectionView[];
-    sections: readonly PortfolioSection[];
-};
-
 type SiteData = {
     email: string;
     manifest: SiteManifest;
@@ -203,10 +156,6 @@ type SocialProfile = {
     title: string;
     url: ExternalUrl;
 };
-
-export function portfolioSectionHref(id: PortfolioSectionId): UrlObject {
-    return { hash: id, pathname: routes.portfolio };
-}
 
 export const GITHUB_PROFILE_URL = 'https://github.com/SadraShameli';
 const SITE_OWNER_NAME = 'Sadra Shameli';
@@ -297,13 +246,6 @@ export const siteTools: readonly SiteTool[] = [
         ticker: ToolTicker.Lifting,
         title: 'Lifting tracker',
     },
-    {
-        description: 'My trading portfolio, laid out in the open.',
-        href: routes.portfolio,
-        shortTitle: 'Portfolio',
-        ticker: ToolTicker.Portfolio,
-        title: 'Portfolio',
-    },
 ];
 
 export const homepageContent: HomepageData = {
@@ -360,10 +302,8 @@ export const homepageContent: HomepageData = {
         ],
         heading: { before: 'Who I am,', emphasis: 'and some photography' },
         record: {
-            artist: 'Arctic Monkeys',
             heading: { before: 'On', emphasis: 'repeat.' },
             spotifyTrackId: '0BxE4FqsDD1Ot4YuBXwAPp',
-            title: '505',
         },
     },
     closing: {
@@ -394,7 +334,7 @@ export const homepageContent: HomepageData = {
     },
     metaTitle: `${SITE_OWNER_NAME} | Trader & Engineer`,
     portfolio: {
-        heading: { before: 'Selected', emphasis: 'work.' },
+        heading: { before: 'Selected', emphasis: 'projects.' },
     },
     recordings: {
         body: 'Recorded by Sensor Hub devices placed at locations across the Netherlands. Put your headphones on.',
@@ -423,219 +363,10 @@ export const homepageContent: HomepageData = {
         },
     },
     tools: {
-        body: 'Tools I built because I needed them: for the trading day, the gym and the portfolio.',
+        body: 'Tools I built because I needed them: for the trading day and for the gym.',
         heading: { before: 'The', emphasis: 'toolkit' },
     },
 };
-
-export const experienceNobears: PortfolioSectionView = {
-    date: 'Jun 2024 - Present',
-    highlights: [
-        'Serve as a client’s lead developer, translating business requirements into technical solutions and working on-site one day per week.',
-        'Develop and maintain 15+ client websites and platforms from planning to production, achieving 93% billability.',
-        'Designed and built an integrated development platform combining ticket management, AI-assisted coding, pull request reviews and software delivery in a single workflow.',
-        'Built AI-powered applications for communications, customer assistance and marketing, integrating LLM APIs with backend services and web interfaces.',
-        'Developed specialized AI agents to automate service desk tasks, software upgrades, accessibility improvements (WCAG) and SEO.',
-    ],
-    imageUrl: NobearsImage.src,
-    location: {
-        title: 'Rotterdam, The Netherlands',
-        url: 'https://www.google.com/maps?um=1&ie=UTF-8&fb=1&gl=nl&sa=X&geocode=Kc3CLHCYNMRHMSJcUppE2IGX&daddr=Goudsesingel+164,+3011+KD+Rotterdam',
-    },
-    role: 'Solutions Developer',
-    skills: [
-        'TypeScript',
-        'React',
-        'Next.js',
-        'Python',
-        'PHP',
-        'Twig',
-        'FastAPI',
-        'MySQL',
-        'PostgreSQL',
-        'Docker',
-    ],
-    summary:
-        'Develop and maintain production applications and AI solutions for clients including Cotap, Tony’s Chocolonely, TNO, Bram Ladage, Geleidehonden, Topbrands, Van der Lelie and Platform ACCT.',
-    title: 'NOBEARS',
-    url: 'https://www.nobears.com',
-};
-
-export const experienceBSP = {
-    date: 'Dec 2021 - Jun 2023',
-    highlights: [
-        'Designed sensor devices and developed a full-stack application to collect, process and visualize sensor data, integrating hardware and software into a complete monitoring system.',
-        "Implemented a CI/CD pipeline in Azure DevOps, automating the team's build and deployment processes.",
-    ],
-    imageUrl: BSPImage.src,
-    location: {
-        title: 'Rotterdam, The Netherlands',
-        url: 'https://goo.gl/maps/v9asMxGqgKwcvwQw5',
-    },
-    role: 'Full-Stack Developer',
-    skills: [
-        'React',
-        'TypeScript',
-        'Next.js',
-        'ASP.NET',
-        'SQL',
-        'C++',
-        'Azure DevOps',
-    ],
-    summary:
-        'Developed connected devices and the software used to process and visualise their sensor data.',
-    title: 'Blue Star Planning',
-    url: 'https://bluestarplanning.com',
-} satisfies PortfolioSectionView;
-
-export const projectTradingBot = {
-    date: 'Sep 2025 - Present',
-    highlights: [
-        'Developed and currently operate a modular Python trading platform that executes live trades with real capital and supports historical backtesting.',
-        'Implemented broker integrations, automated risk controls and resilient order recovery.',
-        'Built automated regression tests and replay tools to validate system behavior and execution reliability.',
-        'Developed research workflows for statistical analysis, strategy optimization and AI-assisted development.',
-    ],
-    imageAlt:
-        'TradingBot illustration connecting market data, a strategy engine and risk-controlled execution',
-    imageUrl: TradingBotPreviewImage.src,
-    location: {
-        title: 'Rijswijk, The Netherlands',
-    },
-    role: 'Automated trading platform',
-    skills: [
-        'Python',
-        'NautilusTrader',
-        'NumPy',
-        'pandas',
-        'SciPy',
-        'Optuna',
-        'SQLAlchemy',
-        'Pydantic',
-        'Redis',
-        'pytest',
-        'Docker',
-    ],
-    summary:
-        'A systematic trading framework used to research strategies and operate live trading across assets and timeframes.',
-    title: 'TradingBot',
-} satisfies PortfolioSectionView;
-
-export const experienceTrading: PortfolioSectionView = {
-    date: 'Mar 2023 - Present',
-    imageAlt: projectTradingBot.imageAlt,
-    imageUrl: projectTradingBot.imageUrl,
-    location: { title: 'Rijswijk, The Netherlands' },
-    role: 'Futures trader',
-    skills: ['NQ futures', 'Risk management', 'Strategy research', 'Python'],
-    summary:
-        'Trade NQ futures with my own capital and through futures prop firms. I passed prop-firm evaluations, earned multiple payouts on funded accounts and progressed to live accounts through consistent performance.',
-    title: 'Independent trading',
-};
-
-export const projectSadraNl: PortfolioSectionView = {
-    date: 'Mar 2024 - Present',
-    highlights: [
-        'Designed and developed a full-stack application with authentication, role-based access control, database management and secure third-party API integrations.',
-        'Implemented automated testing and production error monitoring.',
-    ],
-    location: { title: 'Rijswijk, The Netherlands' },
-    role: 'Full-stack web application',
-    skills: [
-        'TypeScript',
-        'Node.js',
-        'Next.js',
-        'tRPC',
-        'PostgreSQL',
-        'Playwright',
-        'Sentry',
-    ],
-    summary:
-        'Personal site and trading toolkit hosting my portfolio, resume generator, prop-firm calculator, trade checklist and accounting importer. Also serves as the platform for <strong>Sensor Hub</strong> IoT devices.',
-    title: SITE_NAME,
-    url: getPublicSiteOrigin(),
-};
-
-export const projectMinoMarkt = {
-    date: 'Nov 2024 - Present',
-    highlights: [
-        'Developed a WooCommerce e-commerce platform supporting online orders for more than 100 products.',
-        'Implemented a loyalty program, subscriptions, refund functionality and a store locator with live store availability.',
-    ],
-    imageAlt:
-        'Minimal Mino Markt & Grill wordmark artwork in warm copper and cream',
-    imageUrl: MinoMarktPreviewImage.src,
-    location: {
-        title: 'Alkmaar, The Netherlands',
-        url: 'https://www.google.com/maps/search/?api=1&query=Mino%20Markt%20%26%20Grill%20Alkmaar',
-    },
-    role: 'E-commerce platform',
-    skills: ['WooCommerce', 'PHP', 'Twig', 'TypeScript', 'MySQL'],
-    summary:
-        'I built this WooCommerce storefront for my brother’s business, <strong>Mino Markt & Grill</strong> in Alkmaar. It supports online ordering, scheduled pickup, loyalty and refunds.',
-    title: 'Mino Markt',
-    url: 'https://minomarkt.nl',
-} satisfies PortfolioSectionView;
-
-export const projectSensorHub: PortfolioSectionView = {
-    date: 'Feb 2024 - Present',
-    highlights: [
-        'Designed, built and deployed three ESP32-based sensor devices with custom C++ firmware across the Netherlands, streaming temperature, humidity and noise measurements in real time.',
-        'Developed the backend API, database and web interface for collecting, storing and visualizing sensor data.',
-    ],
-    imageUrl: SensorHubImage.src,
-    location: { title: 'Rotterdam, The Netherlands' },
-    role: 'IoT environmental monitoring system',
-    skills: ['C++', 'ESP32', 'REST APIs', 'PostgreSQL'],
-    summary: `Self-designed IoT telemetry devices, 3 currently deployed across the Netherlands, continuously streaming temperature, humidity and noise data back to ${SITE_NAME}.`,
-    title: 'Sensor Hub',
-    url: 'https://github.com/SadraShameli/SensorHub',
-};
-
-export const projectProjectAI: PortfolioSectionView = {
-    date: 'Sep 2022 - Dec 2022',
-    highlights: [
-        'Autonomous driving via TensorFlow on-device inference, navigating a course and avoiding obstacles with no cloud dependency',
-        'Multithreaded C++ firmware running sensing, inference and motor control on separate threads to keep the control loop inside real-time budgets',
-        'Custom 3D-printed chassis tuned for the sensor and motor layout',
-        'Manual override via PS4 / PS5 controller as a safety fallback',
-    ],
-    imageUrl: ProjectAIImage.src,
-    location: { title: 'Delft, The Netherlands' },
-    role: 'Self-driving robot',
-    skills: ['Python', 'C++', 'Machine Learning', '3D Printing'],
-    summary:
-        'A self-driving robot on custom 3D-printed hardware, able to follow a course and avoid obstacles on its own.',
-    title: 'Project A.I.',
-    url: 'https://github.com/SadraShameli/ProjectAI',
-};
-
-export const educationGrotius: PortfolioSectionView = {
-    date: 'Sep 2020 - Aug 2023',
-    imageUrl: DiplomaImage.src,
-    location: {
-        title: 'Delft, The Netherlands',
-    },
-    role: 'VWO - Science & Technology (Natuur & Techniek)',
-    title: 'Grotius College',
-    url: 'https://www.grotiuscollege.nl',
-};
-
-const portfolioEducation: PortfolioSectionView[] = [educationGrotius];
-
-const portfolioExperience: PortfolioSectionView[] = [
-    experienceTrading,
-    experienceNobears,
-    experienceBSP,
-];
-
-const portfolioProjects: PortfolioSectionView[] = [
-    projectTradingBot,
-    projectSadraNl,
-    projectMinoMarkt,
-    projectSensorHub,
-    projectProjectAI,
-];
 
 export const featuredPortfolioProjects: readonly [
     FeaturedPortfolioProject,
@@ -645,10 +376,11 @@ export const featuredPortfolioProjects: readonly [
         id: FeaturedProjectId.TradingBot,
         line: 'Researches strategies and trades them live, with real capital.',
         photo: {
-            alt: projectTradingBot.imageAlt,
+            alt: 'TradingBot illustration connecting market data, a strategy engine and risk-controlled execution',
             image: TradingBotPreviewImage,
         },
-        project: projectTradingBot,
+        role: 'Automated trading platform',
+        title: 'TradingBot',
     },
     {
         id: FeaturedProjectId.SensorHub,
@@ -657,7 +389,8 @@ export const featuredPortfolioProjects: readonly [
             alt: 'Sensor Hub environmental telemetry devices in their custom enclosures',
             image: SensorHubImage,
         },
-        project: projectSensorHub,
+        role: 'IoT environmental monitoring system',
+        title: 'Sensor Hub',
     },
     {
         id: FeaturedProjectId.ProjectAI,
@@ -666,49 +399,17 @@ export const featuredPortfolioProjects: readonly [
             alt: 'Project A.I. self-driving robot on its custom chassis',
             image: ProjectAIImage,
         },
-        project: projectProjectAI,
+        role: 'Self-driving robot',
+        title: 'Project A.I.',
     },
     {
         id: FeaturedProjectId.MinoMarkt,
         line: 'The online shop I built for my brother’s business in Alkmaar.',
         photo: {
-            alt: projectMinoMarkt.imageAlt,
+            alt: 'Minimal Mino Markt & Grill wordmark artwork in warm copper and cream',
             image: MinoMarktPreviewImage,
         },
-        project: projectMinoMarkt,
+        role: 'E-commerce platform',
+        title: 'Mino Markt',
     },
 ];
-
-export const portfolioContent: PortfolioData = {
-    education: portfolioEducation,
-    experience: portfolioExperience,
-    heroHeading: { before: 'Selected', emphasis: 'work' },
-    heroHeadline:
-        'Futures trader and software engineer, focused on the markets and building tools for trading, strategy analysis and risk management.',
-    metaDescription: `${SITE_OWNER_NAME} is a futures trader and software engineer. Explore his trading frameworks, prop firm calculators and tools for analysis and risk management.`,
-    metaTitle: 'Portfolio',
-    projects: portfolioProjects,
-    sections: [
-        {
-            entries: portfolioExperience,
-            eyebrow: 'Experience',
-            heading: { before: 'Work', emphasis: 'experience' },
-            id: PortfolioSectionId.Experience,
-            number: '01',
-        },
-        {
-            entries: portfolioProjects,
-            eyebrow: 'Projects',
-            heading: { before: 'Recent', emphasis: 'projects' },
-            id: PortfolioSectionId.Projects,
-            number: '02',
-        },
-        {
-            entries: portfolioEducation,
-            eyebrow: 'Education',
-            heading: { emphasis: 'Education' },
-            id: PortfolioSectionId.Education,
-            number: '03',
-        },
-    ],
-};
