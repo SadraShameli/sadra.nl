@@ -418,7 +418,7 @@ test('opening a section in a new tab leaves this page where it is', async ({
     await page.goto('/#portfolio');
     const footer = page.getByRole('contentinfo');
     await footer.scrollIntoViewIfNeeded();
-    const before = await page.evaluate(() => window.scrollY);
+    const before = await topOf(footer);
     await page
         .getByRole('navigation', { name: 'Main' })
         .getByRole('button', { name: 'Portfolio' })
@@ -428,7 +428,7 @@ test('opening a section in a new tab leaves this page where it is', async ({
         .getByRole('link', { name: 'Selected projects' })
         .click({ modifiers: ['ControlOrMeta'] });
     await page.waitForTimeout(300);
-    expect(await page.evaluate(() => window.scrollY)).toBeCloseTo(before, -1);
+    expect(await topOf(footer)).toBeCloseTo(before, -1);
 });
 
 test('a printed page shows the titles that were not scrolled to yet', async ({
@@ -1107,6 +1107,10 @@ async function scrollThrough(section: Locator, share: number): Promise<void> {
                 window.scrollY + top + (height - window.innerHeight) * progress,
         });
     }, share);
+}
+
+async function topOf(element: Locator): Promise<number> {
+    return element.evaluate((node) => node.getBoundingClientRect().top);
 }
 
 async function withoutWebGl(page: Page): Promise<void> {
