@@ -1,3 +1,4 @@
+import { type StagePulse } from './StagePulse';
 import { type StageTokens } from './stageTokens';
 
 export enum StageMotion {
@@ -33,6 +34,7 @@ export interface StageOptions<
 > extends StageLook {
     readonly canvas: Canvas;
     readonly onLost: () => void;
+    readonly pulse?: StagePulse;
 }
 
 export interface StageSize {

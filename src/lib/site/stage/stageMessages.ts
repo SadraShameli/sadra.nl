@@ -4,6 +4,7 @@ import { type StageRecipe } from './StageRecipe';
 import { type StageTokens } from './stageTokens';
 
 export enum StageOrder {
+    Beat = 'beat',
     Open = 'open',
     Point = 'point',
     Progress = 'progress',
@@ -20,9 +21,15 @@ export enum StageReport {
     Ready = 'ready',
 }
 
+export interface BeatOrder {
+    readonly order: StageOrder.Beat;
+    readonly time: number;
+}
+
 export interface OpenOrder {
     readonly canvas: OffscreenCanvas;
     readonly faces: readonly StageFontFace[];
+    readonly isDoubled: boolean;
     readonly look: StageLook;
     readonly order: StageOrder.Open;
     readonly recipe: StageRecipe;
@@ -40,6 +47,8 @@ export type PlayOrder =
     | {
           readonly order: StageOrder.Rest | StageOrder.Start | StageOrder.Stop;
       };
+
+export type StageCommand = BeatOrder | OpenOrder | PlayOrder;
 
 export type StageMessage =
     | { readonly reason: string; readonly report: StageReport.Failed }

@@ -28,6 +28,7 @@ import {
     type StageSize,
 } from './StageOptions';
 import { createStagePalette, type StagePalette } from './StagePalette';
+import { ScreenPulse, type StagePulse } from './StagePulse';
 import { type StageTokens } from './stageTokens';
 import { WorkSlice } from './WorkSlice';
 
@@ -76,8 +77,8 @@ const ROOM_LIGHT: Readonly<Record<ColorMode, number>> = {
 export abstract class StageScene implements Stage {
     private readonly budget = new FrameBudget(MINIMUM_RESOLUTION_SHARE);
     private environment: null | WebGLRenderTarget = null;
+    private readonly context: WebGL2RenderingContext;
     private readonly environments: PMREMGenerator;
-    private frameRequest = 0;
     private framedHeight = 1;
     private height = 1;
     private isPrepared = false;
@@ -90,6 +91,7 @@ export abstract class StageScene implements Stage {
     private pointerTarget = { x: 0, y: 0 };
     private progress = 0;
     private progressTarget = 0;
+    private readonly pulse: StagePulse;
     private readonly renderer: WebGLRenderer;
     private running = false;
     private readonly slice = new WorkSlice();
@@ -97,7 +99,6 @@ export abstract class StageScene implements Stage {
     private width = 1;
     private readonly tick = (timestamp: number): void => {
         if (!this.running) return;
-        this.frameRequest = requestAnimationFrame(this.tick);
         const elapsed =
             this.lastTimestamp === null
                 ? 0
@@ -116,9 +117,11 @@ export abstract class StageScene implements Stage {
         this.motion = options.motion;
         this.palette = createStagePalette(options.tokens);
         this.quality = options.quality;
+        this.pulse = options.pulse ?? new ScreenPulse();
+        this.context = openContext(options.canvas);
         this.renderer = new WebGLRenderer({
             canvas: options.canvas,
-            context: openContext(options.canvas),
+            context: this.context,
         });
         this.renderer.debug.checkShaderErrors =
             process.env.NODE_ENV !== 'production';
@@ -323,13 +326,13 @@ export abstract class StageScene implements Stage {
             return;
         }
         this.lastTimestamp = null;
-        this.frameRequest = requestAnimationFrame(this.tick);
+        this.pulse.start(this.context, this.tick);
     }
 
     stop(): void {
         this.running = false;
         clearInterval(this.stillTimer);
-        cancelAnimationFrame(this.frameRequest);
+        this.pulse.stop();
     }
 }
 

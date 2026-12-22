@@ -1,8 +1,10 @@
 import { createStageScene } from './createStageScene';
+import { DoublePulse } from './DoublePulse';
 import { addStageFonts } from './stageFonts';
 import {
     type OpenOrder,
     type PlayOrder,
+    type StageCommand,
     type StageMessage,
     StageOrder,
     StageReport,
@@ -15,12 +17,14 @@ export interface StageHostScope {
 }
 
 export class StageHost {
+    private pulse: DoublePulse | null = null;
     private stage: null | Stage = null;
 
     constructor(private readonly scope: StageHostScope) {}
 
-    private async open({ canvas, faces, look, recipe }: OpenOrder) {
+    private async open({ canvas, faces, isDoubled, look, recipe }: OpenOrder) {
         const { fonts } = this.scope;
+        if (isDoubled) this.pulse = new DoublePulse();
         try {
             addStageFonts(fonts, faces);
             await Promise.all(recipe.fonts.map((font) => fonts.load(font)));
@@ -29,6 +33,7 @@ export class StageHost {
                 canvas,
                 onLost: () =>
                     this.scope.postMessage({ report: StageReport.Lost }),
+                ...(this.pulse !== null && { pulse: this.pulse }),
             });
             this.scope.postMessage({ report: StageReport.Ready });
         } catch (error) {
@@ -39,8 +44,10 @@ export class StageHost {
         }
     }
 
-    obey(message: OpenOrder | PlayOrder): void {
-        if (message.order === StageOrder.Open) void this.open(message);
+    obey(message: StageCommand): void {
+        if (message.order === StageOrder.Beat)
+            this.pulse?.beat(message.time - performance.timeOrigin);
+        else if (message.order === StageOrder.Open) void this.open(message);
         else if (this.stage !== null) play(this.stage, message);
     }
 }

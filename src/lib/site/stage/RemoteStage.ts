@@ -1,23 +1,41 @@
+import { isPageHeldAtSixty, PageBeat } from './PageBeat';
 import { readStageFonts } from './stageFonts';
 import {
     type OpenOrder,
-    type PlayOrder,
+    type StageCommand,
     type StageMessage,
     StageOrder,
     StageReport,
 } from './stageMessages';
-import { type Stage, type StageOptions, type StageSize } from './StageOptions';
+import {
+    type Stage,
+    StageMotion,
+    type StageOptions,
+    type StageSize,
+} from './StageOptions';
 import { type StageRecipe } from './StageRecipe';
 import { type StageTokens } from './stageTokens';
 
 export class RemoteStage implements Stage {
-    constructor(private readonly worker: Worker) {}
+    private readonly beat: null | PageBeat;
 
-    private send(order: PlayOrder): void {
+    constructor(
+        private readonly worker: Worker,
+        isDoubled: boolean,
+    ) {
+        this.beat = isDoubled
+            ? new PageBeat((time) =>
+                  this.send({ order: StageOrder.Beat, time }),
+              )
+            : null;
+    }
+
+    private send(order: StageCommand): void {
         this.worker.postMessage(order);
     }
 
     dispose(): void {
+        this.beat?.stop();
         this.worker.terminate();
     }
 
@@ -43,9 +61,11 @@ export class RemoteStage implements Stage {
 
     start(): void {
         this.send({ order: StageOrder.Start });
+        this.beat?.start();
     }
 
     stop(): void {
+        this.beat?.stop();
         this.send({ order: StageOrder.Stop });
     }
 }
@@ -73,6 +93,7 @@ export function openRemoteStage(
     const worker = new Worker(new URL('stageWorker.ts', import.meta.url), {
         type: 'module',
     });
+    const isDoubled = look.motion === StageMotion.Full && isPageHeldAtSixty();
     return new Promise((resolve, reject) => {
         const fail = (reason: string) => {
             worker.terminate();
@@ -83,7 +104,7 @@ export function openRemoteStage(
             ({ data }: MessageEvent<StageMessage>) => {
                 if (data.report === StageReport.Failed) fail(data.reason);
                 else if (data.report === StageReport.Lost) onLost();
-                else resolve(new RemoteStage(worker));
+                else resolve(new RemoteStage(worker, isDoubled));
             },
         );
         worker.addEventListener('error', ({ message }) => fail(message));
@@ -91,6 +112,7 @@ export function openRemoteStage(
         const order: OpenOrder = {
             canvas: offscreen,
             faces: readStageFonts(recipe.fonts),
+            isDoubled,
             look,
             order: StageOrder.Open,
             recipe,

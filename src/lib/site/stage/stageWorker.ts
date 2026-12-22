@@ -1,11 +1,10 @@
 import { StageHost, type StageHostScope } from './StageHost';
+import { type StageCommand } from './stageMessages';
 
 declare const self: StageHostScope & {
     addEventListener: (
         type: 'message',
-        listener: (
-            event: MessageEvent<Parameters<StageHost['obey']>[0]>,
-        ) => void,
+        listener: (event: MessageEvent<StageCommand>) => void,
     ) => void;
 };
 

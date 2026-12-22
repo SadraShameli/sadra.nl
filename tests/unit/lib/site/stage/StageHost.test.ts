@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createStageScene } from '~/lib/site/stage/createStageScene';
+import { DoublePulse } from '~/lib/site/stage/DoublePulse';
 import { StageHost } from '~/lib/site/stage/StageHost';
 import {
     type OpenOrder,
@@ -35,6 +36,7 @@ const TOKENS = {
 const OPEN: OpenOrder = {
     canvas: new OffscreenCanvas(1, 1),
     faces: [],
+    isDoubled: false,
     look: {
         motion: StageMotion.Full,
         quality: StageQuality.Compact,
@@ -102,5 +104,19 @@ describe('StageHost', () => {
                 report: StageReport.Failed,
             }),
         );
+    });
+
+    it('hands the scene a doubled pulse only when asked to', async () => {
+        vi.mocked(createStageScene).mockResolvedValue(createStage());
+        createHost().host.obey(OPEN);
+        createHost().host.obey({ ...OPEN, isDoubled: true });
+        await vi.waitFor(() =>
+            expect(createStageScene).toHaveBeenCalledTimes(2),
+        );
+        const [plain, doubled] = vi
+            .mocked(createStageScene)
+            .mock.calls.map(([, options]) => options.pulse);
+        expect(plain).toBeUndefined();
+        expect(doubled).toBeInstanceOf(DoublePulse);
     });
 });
