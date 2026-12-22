@@ -1,3 +1,5 @@
+import { hasFinePointer } from '~/lib/site/finePointer';
+
 const NUDGE_STYLE: Partial<CSSStyleDeclaration> = {
     height: '2px',
     left: '0',
@@ -49,5 +51,5 @@ export class PageBeat {
 }
 
 export function isPageHeldAtSixty(): boolean {
-    return 'GestureEvent' in window;
+    return 'GestureEvent' in window && !hasFinePointer();
 }
