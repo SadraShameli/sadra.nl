@@ -13,15 +13,16 @@ import { useIsReducedMotion } from '~/components/useIsReducedMotion';
 import { photoDrift } from '~/lib/site/photoDrift';
 import { TurningScroll } from '~/lib/site/TurningScroll';
 
+import {
+    canFollowScroll,
+    followScroll,
+    type PlacedPhoto,
+} from './followScroll';
+
 const GLIDE = { damping: 20, restDelta: 0.05, stiffness: 100 };
 const THROW_TIME_MS = 420;
 const THROW_POWER = 0.5;
 const THROW_STOPPERS = ['keydown', 'pointerdown', 'wheel'] as const;
-
-interface PlacedPhoto {
-    readonly center: number;
-    readonly photo: HTMLElement;
-}
 
 export function usePhotoStrip(
     track: RefObject<HTMLElement | null>,
@@ -51,7 +52,12 @@ export function usePhotoStrip(
 
     const follow = useCallback((): null | number => {
         const [section, pinned] = [track.current, view.current];
-        if (section === null || pinned === null || placed.current === null)
+        if (
+            section === null ||
+            pinned === null ||
+            placed.current === null ||
+            canFollowScroll()
+        )
             return null;
         const { bottom, top } = section.getBoundingClientRect();
         const reach = window.innerHeight;
@@ -75,7 +81,10 @@ export function usePhotoStrip(
     useEffect(() => {
         const strip = row.current;
         if (strip === null) return;
+        let stopFollowing: (() => void) | null = null;
         const measure = () => {
+            stopFollowing?.();
+            stopFollowing = null;
             if (isStill || !isPinned(strip)) {
                 placed.current = null;
                 view.current?.style.removeProperty('transform');
@@ -86,6 +95,16 @@ export function usePhotoStrip(
                 center: photo.offsetLeft + photo.offsetWidth / 2,
                 photo,
             }));
+            const [section, pinned] = [track.current, view.current];
+            if (section !== null && pinned !== null && canFollowScroll()) {
+                stopFollowing = followScroll({
+                    photos: placed.current,
+                    pinned,
+                    section,
+                    strip,
+                });
+                return;
+            }
             const shift = follow() ?? glide.get();
             glide.jump(shift);
             slide(shift);
@@ -159,6 +178,7 @@ export function usePhotoStrip(
         );
         return () => {
             resize.disconnect();
+            stopFollowing?.();
             stopCoasting();
             listening.abort();
         };

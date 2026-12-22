@@ -146,6 +146,44 @@ test('scrolling down moves the photos sideways from the first to the last', asyn
     await expect(photos.first()).not.toBeInViewport();
 });
 
+test('on a phone the browser itself ties the photos to the scroll', async ({
+    baseURL,
+    browser,
+}) => {
+    const page = await browser.newPage({
+        baseURL,
+        hasTouch: true,
+        isMobile: true,
+        reducedMotion: 'no-preference',
+        viewport: { height: 781, width: 428 },
+    });
+    try {
+        await page.goto('/');
+        const strip = page.locator('.photo-strip');
+        const row = strip.locator('.photo-strip__row');
+        const photos = strip.getByRole('listitem');
+        await expect
+            .poll(() =>
+                row.evaluate((element) =>
+                    element
+                        .getAnimations()
+                        .some(
+                            ({ timeline }) => timeline instanceof ViewTimeline,
+                        ),
+                ),
+            )
+            .toBe(true);
+        await scrollThrough(strip, 0);
+        await expect(photos.first()).toBeInViewport({ ratio: 0.6 });
+        await expect(photos.last()).not.toBeInViewport();
+        await scrollThrough(strip, 1);
+        await expect(photos.last()).toBeInViewport({ ratio: 0.6 });
+        await expect(photos.first()).not.toBeInViewport();
+    } finally {
+        await page.close();
+    }
+});
+
 test('the photos already move sideways while the page still scrolls down to them', async ({
     page,
 }) => {
@@ -764,17 +802,22 @@ async function scrollThrough(section: Locator, share: number): Promise<void> {
 
 async function withoutWebGl(page: Page): Promise<void> {
     await page.addInitScript(() => {
-        const original = Object.getOwnPropertyDescriptor(
-            HTMLCanvasElement.prototype,
-            'getContext',
-        );
-        Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
-            value(this: HTMLCanvasElement, kind: string, options: unknown) {
-                if (kind === 'webgl2') return null;
-                const open: unknown = original?.value;
-                if (typeof open !== 'function') return null;
-                return Reflect.apply(open, this, [kind, options]) as unknown;
-            },
-        });
+        for (const { prototype } of [HTMLCanvasElement, OffscreenCanvas]) {
+            const original = Object.getOwnPropertyDescriptor(
+                prototype,
+                'getContext',
+            );
+            Object.defineProperty(prototype, 'getContext', {
+                value(this: unknown, kind: string, options: unknown) {
+                    if (kind === 'webgl2') return null;
+                    const open: unknown = original?.value;
+                    if (typeof open !== 'function') return null;
+                    return Reflect.apply(open, this, [
+                        kind,
+                        options,
+                    ]) as unknown;
+                },
+            });
+        }
     });
 }
