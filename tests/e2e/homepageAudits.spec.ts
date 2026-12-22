@@ -169,7 +169,81 @@ test('the photos already move sideways while the page still scrolls down to them
     await placeBelowTopBy(0.6);
     const early = await restingLeft(row);
     await placeBelowTopBy(0.2);
-    expect(await restingLeft(row)).toBeLessThan(early - 60);
+    await expect.poll(() => leftOf(row)).toBeLessThan(early - 60);
+});
+
+test('a mouse wheel tick eases the page along instead of jumping it', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    await page.mouse.move(700, 450);
+    const steps = page.evaluate(async () => {
+        const seen: number[] = [];
+        while (seen.at(-1) !== 300) {
+            await new Promise(requestAnimationFrame);
+            seen.push(Math.round(window.scrollY));
+        }
+        return seen;
+    });
+    await page.mouse.wheel(0, 300);
+    const inBetween = new Set(await steps);
+    expect(inBetween.size).toBeGreaterThan(10);
+});
+
+test('the wheel leaves the page alone while a dialog holds it still', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    await page.evaluate(() => {
+        document.body.dataset.scrollLocked = '1';
+        document.body.style.overflow = 'hidden';
+        window.addEventListener('wheel', (event) => event.preventDefault(), {
+            passive: false,
+        });
+    });
+    await page.mouse.move(700, 450);
+    await page.mouse.wheel(0, 300);
+    await page.evaluate(
+        () => new Promise((resolve) => setTimeout(resolve, 400)),
+    );
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
+
+test('dragging the scroll bar eases the page towards the pointer', async ({
+    page,
+}) => {
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveClass(/lenis/);
+    const thumb = page.locator('.page-scrollbar__thumb');
+    const box = await thumb.boundingBox();
+    if (box === null) throw new Error('No scroll bar on the page');
+    const x = box.x + box.width / 2;
+    await page.mouse.move(x, box.y + 10);
+    await page.mouse.down();
+    await page.mouse.move(x, box.y + 210);
+    const early = await page.evaluate(() => window.scrollY);
+    await expect
+        .poll(async () => {
+            const moved = await thumb.boundingBox();
+            return moved?.y ?? 0;
+        })
+        .toBeCloseTo(box.y + 200, 0);
+    await page.mouse.up();
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(
+        early + 500,
+    );
+});
+
+test('reduced motion keeps the plain mouse wheel', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/');
+    await expect(page.locator('.page-scrollbar')).toBeHidden();
+    await expect(page.locator('html')).not.toHaveClass(/lenis/);
 });
 
 test('the photos glide on after the page stops and then come to rest', async ({
@@ -188,7 +262,9 @@ test('the photos glide on after the page stops and then come to rest', async ({
         return element.getBoundingClientRect().left;
     });
     expect(justAfter).toBeGreaterThan(before - 300);
-    expect(await restingLeft(row)).toBeCloseTo(before - 400, -1);
+    await expect
+        .poll(async () => Math.abs((await leftOf(row)) - (before - 400)))
+        .toBeLessThan(5);
 });
 
 test('letting go of a fast drag lets the photos coast to a stop', async ({
@@ -197,14 +273,14 @@ test('letting go of a fast drag lets the photos coast to a stop', async ({
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
     await scrollThrough(page.locator('.photo-strip'), 0.3);
+    const before = await page.evaluate(() => window.scrollY);
     await page.mouse.move(900, 450);
     await page.mouse.down();
     await page.mouse.move(600, 450, { steps: 6 });
-    const letGo = await page.evaluate(() => window.scrollY);
     await page.mouse.up();
     await expect
         .poll(() => page.evaluate(() => window.scrollY))
-        .toBeGreaterThan(letGo + 50);
+        .toBeGreaterThan(before + 350);
 });
 
 test('chapter titles play again when they come back into view', async ({
@@ -627,13 +703,15 @@ test('reduced motion removes the pinned scrolling and still shows both halves', 
     expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 
+async function leftOf(row: Locator): Promise<number> {
+    return row.evaluate((element) => element.getBoundingClientRect().left);
+}
+
 async function restingLeft(row: Locator): Promise<number> {
     let left = NaN;
     await expect(async () => {
         const previous = left;
-        left = await row.evaluate(
-            (element) => element.getBoundingClientRect().left,
-        );
+        left = await leftOf(row);
         expect(Math.abs(left - previous)).toBeLessThan(0.5);
     }).toPass({ intervals: [150], timeout: 10_000 });
     return left;

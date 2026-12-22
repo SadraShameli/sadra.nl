@@ -4,6 +4,7 @@ import { type MotionValue } from 'framer-motion';
 import { type RefObject, useEffect, useState } from 'react';
 
 import { useIsReducedMotion } from '~/components/useIsReducedMotion';
+import { hasFinePointer } from '~/lib/site/finePointer';
 import { openStage } from '~/lib/site/stage/openStage';
 import { PreparationLine } from '~/lib/site/stage/PreparationLine';
 import {
@@ -14,9 +15,9 @@ import {
 } from '~/lib/site/stage/StageOptions';
 import { type StageRecipe } from '~/lib/site/stage/StageRecipe';
 import { readStageTokens } from '~/lib/site/stage/stageTokens';
+import { ColorMode } from '~/lib/theme';
 
 const COMPACT_VIEWPORT_QUERY = '(max-width: 767px)';
-const FINE_POINTER_QUERY = '(hover: hover) and (pointer: fine)';
 const NEAR_STAGE_MARGIN = '150% 0px';
 const AWAKE_MARGIN = '75% 0px';
 const SETTLED_PAGE_MS = 1500;
@@ -168,9 +169,12 @@ function connect(
     );
     nearby.observe(canvas);
 
-    const theme = new MutationObserver(() =>
-        stage.setTokens(readStageTokens(document.documentElement)),
-    );
+    let isDark = isDarkPage();
+    const theme = new MutationObserver(() => {
+        if (isDark === isDarkPage()) return;
+        isDark = !isDark;
+        stage.setTokens(readStageTokens(document.documentElement));
+    });
     theme.observe(document.documentElement, { attributeFilter: ['class'] });
 
     stage.setProgress(progress.get());
@@ -183,8 +187,7 @@ function connect(
             (event.clientX / window.innerWidth) * 2 - 1,
             1 - (event.clientY / window.innerHeight) * 2,
         );
-    const hasFinePointer = window.matchMedia(FINE_POINTER_QUERY).matches;
-    if (hasFinePointer)
+    if (hasFinePointer())
         window.addEventListener('pointermove', onPointerMove, {
             passive: true,
         });
@@ -198,6 +201,10 @@ function connect(
         stopProgress,
         () => window.removeEventListener('pointermove', onPointerMove),
     ];
+}
+
+function isDarkPage(): boolean {
+    return document.documentElement.classList.contains(ColorMode.Dark);
 }
 
 function readOverhang(canvas: HTMLCanvasElement): number {

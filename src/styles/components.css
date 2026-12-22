@@ -25,3 +25,58 @@
     --tw-prose-th-borders: var(--border);
     --tw-prose-td-borders: var(--border);
 }
+
+@layer components {
+    .page-scrollbar {
+        display: none;
+    }
+
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+        :root:has(.page-scrollbar) {
+            scrollbar-width: none;
+        }
+
+        :root:has(.page-scrollbar)::-webkit-scrollbar {
+            display: none;
+        }
+
+        .page-scrollbar {
+            display: block;
+            inset: 2px 0 2px auto;
+            position: fixed;
+            touch-action: none;
+            user-select: none;
+            width: 15px;
+            z-index: 60;
+        }
+
+        .page-scrollbar__thumb {
+            padding-inline: 4px 3px;
+        }
+
+        .page-scrollbar__thumb::before {
+            background: color-mix(in oklab, var(--foreground) 28%, transparent);
+            border-radius: 999px;
+            content: '';
+            display: block;
+            height: 100%;
+            transition: background-color 0.2s;
+        }
+
+        .page-scrollbar:hover .page-scrollbar__thumb::before,
+        .page-scrollbar:active .page-scrollbar__thumb::before {
+            background: color-mix(in oklab, var(--foreground) 50%, transparent);
+        }
+
+        .page-scrollbar[data-needed='false'],
+        body[data-scroll-locked] .page-scrollbar {
+            visibility: hidden;
+        }
+    }
+
+    @media print {
+        .page-scrollbar {
+            display: none;
+        }
+    }
+}

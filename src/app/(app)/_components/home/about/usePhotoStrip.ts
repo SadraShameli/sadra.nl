@@ -152,6 +152,7 @@ export function usePhotoStrip(
                     Math.abs(event.deltaX) > Math.abs(event.deltaY);
                 if (!isSideways || placed.current === null) return;
                 event.preventDefault();
+                event.stopPropagation();
                 scrollPage(event.deltaX);
             },
             { passive: false, signal },
