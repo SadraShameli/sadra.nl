@@ -97,6 +97,15 @@ function trialOf(plans: readonly FarmPlan[], rules: FarmRules, trial = 0) {
     return runFarmTrial(plans, segmentsOf(rules.horizonDays), rules, trial);
 }
 
+function unspentShareOf(monthlyBudget: null | number): null | number {
+    return runFarm(
+        [farmPlan(everyDay(() => 0.01))],
+        segmentsOf(),
+        rulesOf({ monthlyBudget }),
+        3,
+    ).unspentShare;
+}
+
 describe('fees on their real days', () => {
     it('charges the month, each reset and the renewal in full on the day they fall due', () => {
         const { dailyNet, perPlan } = trialOf([farmPlan(losing)], rulesOf());
@@ -343,6 +352,11 @@ describe('the summary of all trials', () => {
         expect(result.noPayoutShare).toBe(1);
         expect(result.reserveP50).toBeCloseTo(result.spentPerMonth * 12, 6);
         expect(result.netPerMonth.value).toBeCloseTo(-result.spentPerMonth, 6);
+    });
+
+    it('reports the part of the budget that stays unspent', () => {
+        expect(unspentShareOf(400)).toBeCloseTo(0.75, 12);
+        expect(unspentShareOf(null)).toBeNull();
     });
 
     it('sizes to the room left when asked', () => {

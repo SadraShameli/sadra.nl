@@ -29,7 +29,7 @@ export function farmConductOf(plans: readonly FarmPlan[]): FarmConduct {
         notes.add(note);
         if (SEVERITY.indexOf(next) > SEVERITY.indexOf(verdict)) verdict = next;
     };
-    for (const { evaluation, funded, plan } of plans) {
+    for (const { evalsPerFreePlace, evaluation, funded, plan } of plans) {
         const conduct = botConductOf(plan);
         const { firm } = plan.id;
         const isRoomSized = [evaluation, funded].some(
@@ -56,6 +56,12 @@ export function farmConductOf(plans: readonly FarmPlan[]): FarmConduct {
             raise(
                 ConductVerdict.Forbidden,
                 `${firm}: giving funded accounts up on purpose is account rolling, which the firm bans`,
+            );
+        }
+        if (conduct.bansAccountRolling && evalsPerFreePlace > 1) {
+            raise(
+                ConductVerdict.Forbidden,
+                `${firm}: more than one evaluation for a funded place counts as account rolling, which the firm bans`,
             );
         }
         if (plan.availability === PlanAvailability.SaleUnconfirmed) {

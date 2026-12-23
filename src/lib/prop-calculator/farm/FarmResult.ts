@@ -37,6 +37,7 @@ export interface FarmResult {
     readonly signals: SignalShareResult;
     readonly spentPerMonth: number;
     readonly trials: number;
+    readonly unspentShare: null | number;
 }
 
 export interface LosingShares {
@@ -110,6 +111,9 @@ export function runFarm(
         ...Array.from({ length: never }, () => Infinity),
     ];
     const firstPayoutDayP50 = percentile(firstPayouts, 50);
+    const { monthlyBudget } = rules;
+    const spentPerMonth =
+        perPlan.reduce((sum, { spent }) => sum + spent, 0) / months;
     return {
         firstPayoutDayP50: Number.isFinite(firstPayoutDayP50)
             ? firstPayoutDayP50
@@ -144,9 +148,10 @@ export function runFarm(
             noRoom: shareOf(signals.noRoom),
             taken: shareOf(signals.taken),
         },
-        spentPerMonth:
-            perPlan.reduce((sum, { spent }) => sum + spent, 0) / months,
+        spentPerMonth,
         trials,
+        unspentShare:
+            monthlyBudget === null ? null : 1 - spentPerMonth / monthlyBudget,
     };
 }
 

@@ -251,7 +251,10 @@ function printFarm(
             'net a month, P10 / median / P90',
             `${[result.netPerMonthP10, result.netPerMonthP50, result.netPerMonthP90].map((net) => formatCurrency(net)).join(' / ')} ${taken}`,
         ],
-        ['fees a month', formatCurrency(result.spentPerMonth)],
+        [
+            'fees a month',
+            `${formatCurrency(result.spentPerMonth)}${result.unspentShare === null ? '' : `, ${formatPercent(result.unspentShare)} of the budget unspent`}`,
+        ],
         ['payouts a month', formatCurrency(result.paidPerMonth)],
         [
             'losing month / after month 3',
