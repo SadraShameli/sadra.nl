@@ -162,8 +162,8 @@ function rapidEodPlan() {
     return plan;
 }
 
-describe('prop bankroll group wires all six subcommands', () => {
-    it('lazily resolves batch, compare, curve, levers, project and risk', async () => {
+describe('prop bankroll group wires all seven subcommands', () => {
+    it('lazily resolves batch, compare, curve, farm, levers, project and risk', async () => {
         const subCommands = bankrollGroup.subCommands ?? {};
         const names = Object.keys(subCommands).toSorted((a, b) =>
             a.localeCompare(b),
@@ -172,6 +172,7 @@ describe('prop bankroll group wires all six subcommands', () => {
             'batch',
             'compare',
             'curve',
+            'farm',
             'levers',
             'project',
             'risk',

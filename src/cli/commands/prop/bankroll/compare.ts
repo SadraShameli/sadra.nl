@@ -30,6 +30,7 @@ import { simulateBankrollTimeline } from '~/lib/prop-calculator/portfolioTimelin
 
 import {
     bankrollCompareArguments,
+    BUDGET_FAULT_NOTE,
     readBankrollCompareInputs,
     toBankrollTimelineInputs,
 } from './bankrollFlags';
@@ -63,6 +64,7 @@ const command = defineCommand({
             const compare = readBankrollCompareInputs(context.args);
 
             ui.heading(`${plan.label}: bankroll compare`);
+            ui.muted(BUDGET_FAULT_NOTE);
 
             if (compare.multiples !== null) {
                 ui.muted(

@@ -1,0 +1,66 @@
+import { FirmId } from '~/lib/prop-calculator/core/FirmId';
+import { PlanAvailability } from '~/lib/prop-calculator/core/PlanAvailability';
+import {
+    botConductOf,
+    ConductVerdict,
+} from '~/lib/prop-calculator/firms/BotConduct';
+
+import { farmRiskKey, FarmRiskKind } from './FarmPolicy';
+import { type FarmPlan } from './FarmSimulation';
+
+export interface FarmConduct {
+    readonly notes: readonly string[];
+    readonly verdict: ConductVerdict;
+}
+
+const SEVERITY: readonly ConductVerdict[] = [
+    ConductVerdict.Allowed,
+    ConductVerdict.Unclear,
+    ConductVerdict.NotRead,
+    ConductVerdict.Forbidden,
+];
+
+export function farmConductOf(plans: readonly FarmPlan[]): FarmConduct {
+    const firms = new Set(plans.map(({ plan }) => plan.id.firm));
+    const notes = new Set<string>();
+    let verdict = ConductVerdict.Allowed;
+    const raise = (next: ConductVerdict, note: string): void => {
+        if (next === ConductVerdict.Allowed) return;
+        notes.add(note);
+        if (SEVERITY.indexOf(next) > SEVERITY.indexOf(verdict)) verdict = next;
+    };
+    for (const { evaluation, funded, plan } of plans) {
+        const conduct = botConductOf(plan);
+        const { firm } = plan.id;
+        const isRoomSized = [evaluation, funded].some(
+            ({ risk }) => risk.kind === FarmRiskKind.Room,
+        );
+        const isAloneAtTradeify =
+            firm === FirmId.Tradeify && firms.size === 1 && !isRoomSized;
+        if (!isAloneAtTradeify) {
+            raise(
+                isRoomSized ? conduct.roomSized : conduct.evenRisk,
+                `${firm}: ${conduct.note}`,
+            );
+        }
+        if (
+            firm === FirmId.FtmoFutures &&
+            farmRiskKey(evaluation.risk) !== farmRiskKey(funded.risk)
+        ) {
+            raise(
+                ConductVerdict.Unclear,
+                `${firm}: a different risk in the evaluation than when funded is named among the forbidden practices`,
+            );
+        }
+        if (conduct.bansAccountRolling && funded.giveUpBelowRoom > 0) {
+            raise(
+                ConductVerdict.Forbidden,
+                `${firm}: giving funded accounts up on purpose is account rolling, which the firm bans`,
+            );
+        }
+        if (plan.availability === PlanAvailability.SaleUnconfirmed) {
+            notes.add(`${plan.label}: sale not confirmed`);
+        }
+    }
+    return { notes: [...notes], verdict };
+}

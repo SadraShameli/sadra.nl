@@ -434,6 +434,7 @@ export {
     RoiBasis,
     totalRoiOnCost,
 } from './Roi';
+export { roomDayPolicy, type RoomDayPolicyOptions } from './RoomDayPolicy';
 export {
     NEW_YORK_FUTURES_RESET,
     type SessionReset,

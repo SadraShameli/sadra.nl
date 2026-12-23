@@ -113,6 +113,9 @@ const roundBudgetArgument = {
     },
 } satisfies ArgsDef;
 
+export const BUDGET_FAULT_NOTE =
+    '  do not set a budget on these figures: a fee that does not fit the money left on its day ends the account, also when it was part-paid, and evaluations take up funded places. Use prop bankroll farm (finding N-95)';
+
 export const bankrollBatchArguments = {
     attempts: {
         default: '100',
