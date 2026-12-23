@@ -19,6 +19,7 @@ import {
     type SetupChecklistCardModel,
 } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { SetupChecklistCompact } from '~/app/(app)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
@@ -89,7 +90,7 @@ export default function SignedInTeaser({
     );
 
     const failed = [accountsQuery, feesQuery, payoutsQuery].find(
-        (query) => query.isError,
+        (query) => query.isError && query.data === undefined,
     );
     const alertFailure =
         [
@@ -99,7 +100,8 @@ export default function SignedInTeaser({
             rulebookQuery,
             snapshotsQuery,
             transfersQuery,
-        ].find((query) => query.isError)?.error ?? null;
+        ].find((query) => query.isError && query.data === undefined)?.error ??
+        null;
     const isAlertCountUnavailable = alertFailure !== null;
 
     const accounts = accountsQuery.data;
@@ -189,6 +191,20 @@ export default function SignedInTeaser({
                 </Button>
             }
         >
+            <StaleDataNotice
+                queries={[
+                    accountsQuery,
+                    copyGroupsQuery,
+                    decisionsQuery,
+                    eventsQuery,
+                    feesQuery,
+                    payoutsQuery,
+                    rulebookQuery,
+                    snapshotsQuery,
+                    transfersQuery,
+                ]}
+                subject="account totals"
+            />
             <StatStrip
                 items={[
                     {

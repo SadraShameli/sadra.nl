@@ -1,4 +1,5 @@
 import { QueryErrorNotice } from '~/app/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { Badge } from '~/components/ui/badge';
 import { Card } from '~/components/ui/card';
 import { DataTable } from '~/components/ui/data-table';
@@ -33,7 +34,7 @@ const NO_DP_ADVICE_HINT =
     'To add one, run prop advise --dp --store from the command line.';
 
 export function DpAdviceSection({ query }: { readonly query: DpAdviceQuery }) {
-    if (query.isError) {
+    if (query.isError && query.data === undefined) {
         return (
             <QueryErrorNotice
                 message={query.error?.message ?? 'The request failed.'}
@@ -49,14 +50,19 @@ export function DpAdviceSection({ query }: { readonly query: DpAdviceQuery }) {
         );
     }
     const view = dpAdviceRowViewsOf(query.data);
-    return view.rows.length === 0 ? (
-        <EmptyState
-            className="border border-dashed py-6"
-            description={NO_DP_ADVICE_HINT}
-            title={NO_DP_ADVICE_TEXT}
-        />
-    ) : (
-        <DpAdviceRows view={view} />
+    return (
+        <>
+            <StaleDataNotice queries={[query]} subject="stored DP solves" />
+            {view.rows.length === 0 ? (
+                <EmptyState
+                    className="border border-dashed py-6"
+                    description={NO_DP_ADVICE_HINT}
+                    title={NO_DP_ADVICE_TEXT}
+                />
+            ) : (
+                <DpAdviceRows view={view} />
+            )}
+        </>
     );
 }
 
