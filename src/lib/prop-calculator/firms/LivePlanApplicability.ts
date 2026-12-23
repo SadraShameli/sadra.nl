@@ -379,6 +379,12 @@ export function isLiveModelApproximation(
 const LIVE_MODELED_ACCOUNT_SIZE = 50_000;
 
 export function livePlanApplicability(id: PlanId): LivePlanApplicability {
+    if (id.firm === FirmId.E8Markets) {
+        return notModeled(LiveNotModeledReason.NoStatedLivePath);
+    }
+    if (id.firm === FirmId.Ftmo) {
+        return notModeled(LiveNotModeledReason.FirmRunsNoLiveProgram);
+    }
     if (
         id.accountSize > LIVE_MODELED_ACCOUNT_SIZE &&
         id.firm !== FirmId.FtmoFutures

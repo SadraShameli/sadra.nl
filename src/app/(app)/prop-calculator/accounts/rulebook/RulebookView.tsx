@@ -39,7 +39,12 @@ import { errorMessage } from '~/lib/errorMessage';
 import { formatPercent } from '~/lib/format';
 import { formatUsdCents, usdCents } from '~/lib/prop-accounts';
 import { recordedAtLiveText } from '~/lib/prop-accounts/firms';
-import { DayStopRuleKind, FirmId, fraction } from '~/lib/prop-calculator';
+import {
+    DayStopRuleKind,
+    type FirmId,
+    fraction,
+    LISTED_FIRM_IDS,
+} from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
     documentedRuleLabel,
@@ -835,7 +840,7 @@ function LiveTransferCard({
                     message="Measured rates unavailable: your ledger could not be loaded, so no measured rate is suggested."
                 />
             )}
-            {Object.values(FirmId).map((firmId) => (
+            {LISTED_FIRM_IDS.map((firmId) => (
                 <HazardField
                     control={control}
                     firmId={firmId}

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
-import { keepingRoom, planResolver } from '~/cli/commands/prop/shared';
+import { keepingRoom, tradeFilePlanResolver } from '~/cli/commands/prop/shared';
 import {
     FirmId,
     type InstrumentSymbol,
@@ -121,7 +121,7 @@ export class FarmBatch {
         const key = planKeyOf(own);
         const known = this.plans.get(key);
         if (known !== undefined) return known;
-        const listed = planResolver.resolveOne({
+        const listed = tradeFilePlanResolver.resolveOne({
             firm: own.firm,
             variant: own.variant,
         });

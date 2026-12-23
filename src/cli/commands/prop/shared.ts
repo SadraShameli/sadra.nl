@@ -7,6 +7,7 @@ import { ui } from '~/cli/ui';
 import { formatCurrency, formatPercent, NOT_APPLICABLE } from '~/lib/format';
 import {
     ALL_FIRMS,
+    CFD_FIRMS,
     type CouponDiscounts,
     type DayPolicy,
     type DayStopRule,
@@ -227,9 +228,13 @@ class PlanResolver {
     constructor(private readonly firms: readonly TradingFirm[] = ALL_FIRMS) {}
 
     private requireFirm(firmId: FirmId): TradingFirm {
-        const firm = findFirm(firmId);
-        if (!firm) throw new Error(`Firm "${firmId}" is not registered.`);
-        return firm;
+        const firm = this.firms.find(({ id }) => id === firmId);
+        if (firm !== undefined) return firm;
+        throw new Error(
+            CFD_FIRMS.some(({ id }) => id === firmId)
+                ? `${firmId} sells CFD accounts, which only prop bankroll farm and prop trades follow can run`
+                : `Firm "${firmId}" is not registered.`,
+        );
     }
 
     resolveMany(selector: PlanSelectorArguments): Plan[] {
@@ -556,6 +561,11 @@ export class TradingInputs {
 }
 
 export const planResolver = new PlanResolver();
+
+export const tradeFilePlanResolver = new PlanResolver([
+    ...ALL_FIRMS,
+    ...CFD_FIRMS,
+]);
 
 export const monteCarloArguments = {
     instrument: {

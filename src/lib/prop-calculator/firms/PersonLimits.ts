@@ -7,6 +7,7 @@ export interface HeldAccounts {
 }
 
 const LUCID_MAX_ACCOUNTS = 10;
+const FTMO_MAX_TOTAL_CAPITAL = 400_000;
 const FUNDEDNEXT_MAX_EVALUATION_CAPITAL = 750_000;
 const MFFU_SIGNATURE_MAX_ACCOUNTS = 1;
 const SHARE_TOLERANCE = 1e-9;
@@ -22,12 +23,21 @@ export function hasEvaluationPlace(
         case FirmId.AlphaFutures:
         case FirmId.Apex:
         case FirmId.E8Futures:
+        case FirmId.E8Markets:
         case FirmId.FtmoFutures:
         case FirmId.TopStep:
         case FirmId.Tpt:
         case FirmId.Tradeify:
         case FirmId.Vest: {
             return true;
+        }
+        case FirmId.Ftmo: {
+            const capital = sumOf(
+                held,
+                (item) =>
+                    (item.evaluations + item.funded) * item.plan.accountSize,
+            );
+            return capital + plan.accountSize <= FTMO_MAX_TOTAL_CAPITAL;
         }
         case FirmId.FundedNext: {
             const capital = sumOf(

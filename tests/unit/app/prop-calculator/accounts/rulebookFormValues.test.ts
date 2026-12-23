@@ -30,7 +30,7 @@ import {
     recordedAtLiveText,
 } from '~/lib/prop-accounts/firms';
 import { sampledRate } from '~/lib/prop-accounts/metrics';
-import { FirmId } from '~/lib/prop-calculator';
+import { FirmId, LISTED_FIRM_IDS } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
     RiskDisplayUnit,
@@ -182,7 +182,7 @@ describe('rulebook form values for the v2 sections', () => {
             typicalMaxExpectancyR: '0.3',
         });
         expect(values.display.riskUnit).toBe(RiskDisplayUnit.AccountDollars);
-        for (const firmId of Object.values(FirmId)) {
+        for (const firmId of LISTED_FIRM_IDS) {
             expect(hazardFieldSpec(firmId).read(values)).toBe('');
         }
     });
@@ -305,16 +305,16 @@ describe('rulebook form values for the v2 sections', () => {
         const values = rulebookToFormValues(DEFAULT_RULEBOOK);
         expect(
             Object.keys(values.liveTransfer.hazardPerPaidPayoutByFirm),
-        ).toEqual(Object.values(FirmId));
+        ).toEqual(LISTED_FIRM_IDS);
         expect(
             issuePaths({
                 ...values,
                 liveTransfer: { hazardPerPaidPayoutByFirm: {} },
             }).toSorted((a, b) => a.localeCompare(b)),
         ).toEqual(
-            Object.values(FirmId)
-                .map((firmId) => hazardFieldName(firmId))
-                .toSorted((a, b) => a.localeCompare(b)),
+            LISTED_FIRM_IDS.map((firmId) => hazardFieldName(firmId)).toSorted(
+                (a, b) => a.localeCompare(b),
+            ),
         );
     });
 
@@ -442,7 +442,7 @@ describe('rulebook form values for the v2 sections', () => {
     it('writes no em dash in any field label or hint', () => {
         const specs = [
             ...Object.values(TEXT_FIELDS),
-            ...Object.values(FirmId).map((firmId) => hazardFieldSpec(firmId)),
+            ...LISTED_FIRM_IDS.map((firmId) => hazardFieldSpec(firmId)),
         ];
         for (const spec of specs) {
             expect(spec.label).not.toContain(EM_DASH);

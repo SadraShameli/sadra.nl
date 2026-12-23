@@ -19,9 +19,19 @@ export enum E8FuturesVariant {
     ZeroStarter100 = 'zero-starter-100',
 }
 
+export enum E8MarketsVariant {
+    Classic = 'classic',
+    ClassicDll = 'classic-dll',
+}
+
 export enum FtmoFuturesVariant {
     Growth = 'growth',
     Pro = 'pro',
+}
+
+export enum FtmoVariant {
+    OneStep = '1-step',
+    TwoStep = '2-step',
 }
 
 export enum FundedNextVariant {
@@ -102,6 +112,16 @@ export type PlanId =
           readonly variant: E8FuturesVariant;
       }
     | {
+          readonly accountSize: E8MarketsAccountSize;
+          readonly firm: FirmId.E8Markets;
+          readonly variant: E8MarketsVariant;
+      }
+    | {
+          readonly accountSize: FtmoAccountSize;
+          readonly firm: FirmId.Ftmo;
+          readonly variant: FtmoVariant;
+      }
+    | {
           readonly accountSize: FtmoFuturesAccountSize;
           readonly firm: FirmId.FtmoFutures;
           readonly variant: FtmoFuturesVariant;
@@ -141,6 +161,8 @@ export type PlanId =
 type AlphaFuturesAccountSize = 50_000;
 type ApexAccountSize = 50_000;
 type E8FuturesAccountSize = 50_000;
+type E8MarketsAccountSize = 25_000 | 50_000;
+type FtmoAccountSize = 50_000 | 100_000;
 type FtmoFuturesAccountSize = 50_000 | 100_000 | 150_000;
 type FundedNextAccountSize = 50_000 | 100_000 | 150_000;
 type LucidAccountSize = 50_000;

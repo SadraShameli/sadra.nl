@@ -43,6 +43,22 @@ const BOT_CONDUCT: Readonly<Record<FirmId, BotConduct>> = {
         roomSized: ConductVerdict.Forbidden,
         source: 'https://helpfutures.e8markets.com/en/articles/10209270-trading-policies-and-prohibited-trading-strategies',
     },
+    [FirmId.E8Markets]: {
+        bansAccountRolling: false,
+        evenRisk: ConductVerdict.Allowed,
+        note: 'risking a whole daily drawdown in one trade is banned for E8 One by name, and the general policy lets the firm withhold payouts for all-or-nothing trading; servers are not mentioned',
+        readOn: READ_ON,
+        roomSized: ConductVerdict.Unclear,
+        source: 'https://help.e8markets.com/en/articles/6929927-trading-policies-and-prohibited-trading-strategies',
+    },
+    [FirmId.Ftmo]: {
+        bansAccountRolling: true,
+        evenRisk: ConductVerdict.Allowed,
+        note: 'sizing to the whole room meets the bans on overleveraging, one-sided bets and account rolling',
+        readOn: READ_ON,
+        roomSized: ConductVerdict.Forbidden,
+        source: 'https://ftmo.com/en/forbidden-trading-practices/',
+    },
     [FirmId.FtmoFutures]: {
         bansAccountRolling: true,
         evenRisk: ConductVerdict.Allowed,

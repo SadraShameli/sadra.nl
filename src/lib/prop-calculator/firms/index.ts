@@ -11,7 +11,9 @@ import { buildAlphaFuturesLivePlan } from './alphafutures/AlphaFuturesLive';
 import { buildApexLivePlan } from './apex/ApexLive';
 import { ApexTraderFunding } from './apex/ApexTraderFunding';
 import { E8Futures } from './e8futures/E8Futures';
+import { E8Markets } from './e8markets/E8Markets';
 import { FtmoFutures } from './ftmo-futures/FtmoFutures';
+import { Ftmo } from './ftmo/Ftmo';
 import { FundedNext } from './fundednext/FundedNext';
 import { buildFundedNextLivePlan } from './fundednext/FundedNextLive';
 import { buildLucidDailyLivePlan, buildLucidLivePlan } from './lucid/LucidLive';
@@ -39,6 +41,8 @@ export const ALL_FIRMS: readonly TradingFirm[] = [
     new FtmoFutures(),
     new VestMarkets(),
 ];
+
+export const CFD_FIRMS: readonly TradingFirm[] = [new Ftmo(), new E8Markets()];
 
 export type LivePlanBuilder = (cushionPercent: LiveCushionPercent) => LivePlan;
 

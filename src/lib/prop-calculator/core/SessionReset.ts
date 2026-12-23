@@ -8,6 +8,11 @@ export const NEW_YORK_FUTURES_RESET: SessionReset = {
     timeZone: 'America/New_York',
 };
 
+export const PRAGUE_MIDNIGHT_RESET: SessionReset = {
+    hour: 0,
+    timeZone: 'Europe/Prague',
+};
+
 export function sessionResetKey(reset: SessionReset): string {
     return `${reset.timeZone}@${reset.hour}`;
 }

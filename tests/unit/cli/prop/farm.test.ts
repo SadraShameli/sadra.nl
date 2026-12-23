@@ -137,6 +137,59 @@ describe('prop bankroll farm', () => {
         expect(second?.result).toEqual(first?.result);
     });
 
+    it('runs a futures and a CFD plan on their own trade files in one farm', async () => {
+        writeFileSync(
+            path.join(folder, 'cfd.csv'),
+            [
+                'strategy,entry_time,exit_time,result_r,worst_open_r,best_open_r,stop_points,cost_r,instrument',
+                `gold,${dateOf(FIRST_DAY + 4)}T15:00:00Z,${dateOf(FIRST_DAY + 5)}T10:00:00Z,1,-0.5,1,2,0.05,XAUUSD`,
+            ].join('\n'),
+        );
+        const out = path.join(folder, 'out.jsonl');
+        const cells = cell({
+            plans: [
+                {
+                    evalRisk: { dollars: 300 },
+                    firm: 'ftmo-futures',
+                    fundedRisk: { dollars: 300 },
+                    trades: 'futures',
+                    variant: 'growth',
+                },
+                {
+                    evalRisk: { dollars: 500 },
+                    firm: 'ftmo',
+                    fundedRisk: { dollars: 500 },
+                    trades: 'cfd',
+                    variant: '2-step-100k',
+                },
+            ],
+        });
+        await farm(
+            cells,
+            '--out',
+            out,
+            '--trades',
+            `futures=${path.join(folder, 'trades.csv')},cfd=${path.join(folder, 'cfd.csv')}`,
+        );
+        expect(failures).toEqual([]);
+        const [header = '', line = ''] = readFileSync(out, 'utf8').split(
+            '\n',
+            2,
+        );
+        expect(JSON.parse(header)).toMatchObject({
+            files: [{ alias: 'futures' }, { alias: 'cfd' }],
+        });
+        expect(JSON.parse(line)).toMatchObject({
+            edges: [{ strategy: 'fixed_win_rate' }, { strategy: 'gold' }],
+            result: {
+                perPlan: [
+                    { plan: 'ftmo-futures-50000-growth' },
+                    { plan: 'ftmo-100000-2-step' },
+                ],
+            },
+        });
+    });
+
     it('refuses to add to the results of other settings', async () => {
         const out = path.join(folder, 'out.jsonl');
         await farm(cell(), '--out', out);

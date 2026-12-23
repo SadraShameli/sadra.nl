@@ -70,7 +70,7 @@ import {
     SnapshotCsvColumn,
     snapshotCsvWarnings,
 } from '~/lib/prop-accounts/csv';
-import { ALL_FIRMS, FirmId } from '~/lib/prop-calculator';
+import { ALL_FIRMS, type FirmId, LISTED_FIRM_IDS } from '~/lib/prop-calculator';
 import { MAX_IMPORT_ROWS } from '~/lib/schemas/propAccounts';
 import { useTRPC } from '~/trpc/react';
 
@@ -151,7 +151,7 @@ const ACCOUNT_COLUMN_HINTS: Readonly<Record<AccountCsvColumn, string>> = {
     [AccountCsvColumn.DashboardConvention]: `${Object.values(DashboardBalanceConvention).join(' or ')}; empty means ${DashboardBalanceConvention.Nominal}.`,
     [AccountCsvColumn.ExternalAlias]:
         'The account name the firm shows. Never paste a password or login.',
-    [AccountCsvColumn.Firm]: `One of: ${Object.values(FirmId).join(', ')}. On a ${AccountTracking.LedgerOnly} row it can also be the name of one of your own firms.`,
+    [AccountCsvColumn.Firm]: `One of: ${LISTED_FIRM_IDS.join(', ')}. On a ${AccountTracking.LedgerOnly} row it can also be the name of one of your own firms.`,
     [AccountCsvColumn.FirstFundedTradeOn]: DATE_HINT,
     [AccountCsvColumn.FundedOn]: DATE_HINT,
     [AccountCsvColumn.FundedReset]:

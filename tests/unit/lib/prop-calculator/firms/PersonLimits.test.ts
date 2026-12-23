@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
     FirmId,
     FundedNextVariant,
+    LISTED_FIRM_IDS,
     LucidVariant,
     MffuVariant,
     type Plan,
     type PlanId,
     serializePlanId,
 } from '~/lib/prop-calculator';
-import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
+import { ALL_FIRMS, CFD_FIRMS } from '~/lib/prop-calculator/firms';
 import {
     hasEvaluationPlace,
     hasFundedPlace,
@@ -95,5 +96,18 @@ describe('what one person may hold', () => {
         expect(
             hasFundedPlace([{ evaluations: 0, funded: max, plan }], plan),
         ).toBe(false);
+    });
+});
+
+describe('the CFD firms', () => {
+    it('stay off the lists of the web pages, which cannot run their plans', () => {
+        expect(LISTED_FIRM_IDS).toEqual(
+            Object.values(FirmId).filter((id) =>
+                CFD_FIRMS.every((firm) => firm.id !== id),
+            ),
+        );
+        expect(new Set(ALL_FIRMS.map(({ id }) => id))).toEqual(
+            new Set(LISTED_FIRM_IDS),
+        );
     });
 });

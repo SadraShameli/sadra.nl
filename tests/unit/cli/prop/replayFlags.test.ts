@@ -65,6 +65,22 @@ describe('trade replay flags', () => {
         expect(text).not.toContain('random-walk');
     });
 
+    it('refuses a CFD firm, whose evaluation of two phases only the farm knows', async () => {
+        await runCommand(simCommand, {
+            rawArgs: [
+                '--firm',
+                'ftmo',
+                '--variant',
+                '2-step',
+                '--trades',
+                file,
+            ],
+        });
+        expect(failures.join('\n')).toContain(
+            'only prop bankroll farm and prop trades follow can run',
+        );
+    });
+
     it('prints what accounts on the same dates lose together', async () => {
         await runSim('--trades', file, '--accounts', '3');
         expect(failures).toEqual([]);

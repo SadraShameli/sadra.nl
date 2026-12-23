@@ -15,7 +15,11 @@ import {
     resolvePlanKey,
     type UsdCents,
 } from '~/lib/prop-accounts/core';
-import { FirmId, type PlanOptIns } from '~/lib/prop-calculator';
+import {
+    FirmId,
+    LISTED_FIRM_IDS,
+    type PlanOptIns,
+} from '~/lib/prop-calculator';
 import {
     ACCOUNT_CREATE_CROSS_FIELD_SCHEMAS,
     accountCreateSchema,
@@ -307,7 +311,7 @@ function readLedgerOnlyFirm(
     const name = reader.text(AccountCsvColumn.Firm);
     if (name === undefined) return {};
     const lowered = name.toLowerCase();
-    const listed = Object.values(FirmId).find(
+    const listed = LISTED_FIRM_IDS.find(
         (firmId) => firmId.toLowerCase() === lowered,
     );
     if (listed !== undefined) return { firmId: listed };

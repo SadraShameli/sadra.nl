@@ -33,6 +33,21 @@ const FIRM_DATA_PROVENANCE: Readonly<Record<FirmId, FirmDataProvenanceEntry>> =
             source: '.claude/prop-firms/e8futures/README.md',
             verifiedOn: '2026-09-19',
         },
+        [FirmId.E8Markets]: {
+            openItems: [
+                'The hour at which the daily limit starts is not written; the model uses 17:00 in New York and the balance, while the firm takes the higher of balance and equity (.claude/prop-firms/e8markets/README.md)',
+            ],
+            source: '.claude/prop-firms/e8markets/README.md',
+            verifiedOn: '2026-12-23',
+        },
+        [FirmId.Ftmo]: {
+            openItems: [
+                'Whether the 400,000 limit counts evaluations is taken from the wording of one page; it halves what can be held (.claude/prop-firms/ftmo/README.md)',
+                'Fees are in euro; the model fixes the rate at 1.1136 (.claude/prop-firms/ftmo/README.md)',
+            ],
+            source: '.claude/prop-firms/ftmo/README.md',
+            verifiedOn: '2026-12-23',
+        },
         [FirmId.FtmoFutures]: {
             openItems: [
                 'The qualifying days before a payout may be gone: the rules page no longer lists them and the front page says No Qualifying Days, so modeled payouts may come too late (.claude/prop-firms/ftmo-futures/README.md, Read Again 2026-12-23)',

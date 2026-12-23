@@ -9,6 +9,7 @@ export {
     buildTopStepLivePlan,
     buildTptLivePlan,
     buildTradeifyLivePlan,
+    CFD_FIRMS,
     computeTopStepLiveStartingBalance,
     findFirm,
     findLivePlanBuilder,

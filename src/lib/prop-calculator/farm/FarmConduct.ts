@@ -43,13 +43,18 @@ export function farmConductOf(plans: readonly FarmPlan[]): FarmConduct {
                 `${firm}: ${conduct.note}`,
             );
         }
-        if (
-            firm === FirmId.FtmoFutures &&
-            farmRiskKey(evaluation.risk) !== farmRiskKey(funded.risk)
-        ) {
+        const isRiskChanged =
+            farmRiskKey(evaluation.risk) !== farmRiskKey(funded.risk);
+        if (isRiskChanged && firm === FirmId.FtmoFutures) {
             raise(
                 ConductVerdict.Unclear,
                 `${firm}: a different risk in the evaluation than when funded is named among the forbidden practices`,
+            );
+        }
+        if (isRiskChanged && firm === FirmId.Ftmo) {
+            raise(
+                ConductVerdict.Forbidden,
+                `${firm}: substantially larger positions than in your other trades are banned over all your accounts, so an evaluation and a funded account need the same risk`,
             );
         }
         if (conduct.bansAccountRolling && funded.giveUpBelowRoom > 0) {

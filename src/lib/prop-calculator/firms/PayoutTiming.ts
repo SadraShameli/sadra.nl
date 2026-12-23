@@ -16,6 +16,8 @@ const PAYOUT_TIMING: Readonly<Record<FirmId, PayoutTiming>> = {
     [FirmId.AlphaFutures]: NOT_WRITTEN,
     [FirmId.Apex]: NOT_WRITTEN,
     [FirmId.E8Futures]: NOT_WRITTEN,
+    [FirmId.E8Markets]: NOT_WRITTEN,
+    [FirmId.Ftmo]: NOT_WRITTEN,
     [FirmId.FtmoFutures]: {
         businessDays: 0,
         note: 'the firm gives no time, only that a payout is subject to approval',

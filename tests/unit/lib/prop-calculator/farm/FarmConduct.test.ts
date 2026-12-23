@@ -7,7 +7,7 @@ import {
     type FarmRisk,
     FarmRiskKind,
 } from '~/lib/prop-calculator/farm';
-import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
+import { ALL_FIRMS, CFD_FIRMS } from '~/lib/prop-calculator/firms';
 import { ConductVerdict } from '~/lib/prop-calculator/firms/BotConduct';
 
 import { replayOf, tradeOn } from '../replay/replayFixtures';
@@ -35,7 +35,8 @@ function farmPlan(
 }
 
 function planAt(firm: FirmId): Plan {
-    const plan = ALL_FIRMS.find(({ id }) => id === firm)?.plans[0];
+    const plan = [...ALL_FIRMS, ...CFD_FIRMS].find(({ id }) => id === firm)
+        ?.plans[0];
     if (plan === undefined) throw new Error(`no plan at ${firm}`);
     return plan;
 }
@@ -74,6 +75,20 @@ describe('what a firm says about a way of trading', () => {
         [
             'room sizing at Lucid',
             [farmPlan(FirmId.Lucid, { evaluation: ROOM })],
+            ConductVerdict.Unclear,
+        ],
+        [
+            'another risk when funded at FTMO',
+            [
+                farmPlan(FirmId.Ftmo, {
+                    funded: { dollars: 100, kind: FarmRiskKind.Even },
+                }),
+            ],
+            ConductVerdict.Forbidden,
+        ],
+        [
+            'room sizing at E8 Markets',
+            [farmPlan(FirmId.E8Markets, { evaluation: ROOM })],
             ConductVerdict.Unclear,
         ],
         ['Tradeify alone', [farmPlan(FirmId.Tradeify)], ConductVerdict.Allowed],

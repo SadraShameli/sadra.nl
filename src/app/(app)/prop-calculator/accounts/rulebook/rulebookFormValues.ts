@@ -12,7 +12,12 @@ import {
     usdCentsToText,
 } from '~/lib/prop-accounts';
 import { firmRosterOf, type LiveTransferRate } from '~/lib/prop-accounts/firms';
-import { DayStopRuleKind, findFirm, FirmId } from '~/lib/prop-calculator';
+import {
+    DayStopRuleKind,
+    findFirm,
+    FirmId,
+    LISTED_FIRM_IDS,
+} from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
     EvalSizingMode,
@@ -163,7 +168,7 @@ const bankrollFormTextSchema = z.object({
     sessionHoursPerDay: z.string(),
 });
 
-const FIRM_ID_TEXTS: readonly `${FirmId}`[] = Object.values(FirmId);
+const FIRM_ID_TEXTS: readonly `${FirmId}`[] = LISTED_FIRM_IDS;
 
 const hazardFormTextSchema = z.record(z.enum(FIRM_ID_TEXTS), z.string());
 
@@ -576,7 +581,7 @@ export const TEXT_FIELDS: Readonly<Record<TextFieldName, TextFieldSpec>> = {
 
 const FORM_FIELD_NAMES: readonly string[] = [
     ...Object.keys(TEXT_FIELDS),
-    ...Object.values(FirmId).map((firmId) => hazardFieldName(firmId)),
+    ...LISTED_FIRM_IDS.map((firmId) => hazardFieldName(firmId)),
     'display.riskUnit',
     'eval.ladderFractionSource',
     'eval.mode',
@@ -739,7 +744,7 @@ export function readRulebookDraft(values: RulebookFormValues): RulebookDraft {
     const optionalAt = (name: TextFieldName): null | number =>
         isBlank(TEXT_FIELDS[name].read(values)) ? null : numberAt(name);
     const hazards: Partial<Record<FirmId, number>> = {};
-    for (const firmId of Object.values(FirmId)) {
+    for (const firmId of LISTED_FIRM_IDS) {
         const spec = hazardFieldSpec(firmId);
         if (isBlank(spec.read(values))) continue;
         hazards[firmId] = numberOf(spec, hazardFieldName(firmId).split('.'));
@@ -991,7 +996,7 @@ export function rulebookToFormValues(
         liveTransfer: {
             hazardPerPaidPayoutByFirm: hazardFormTextSchema.parse(
                 Object.fromEntries(
-                    Object.values(FirmId).map((firmId) => [
+                    LISTED_FIRM_IDS.map((firmId) => [
                         firmId,
                         optionalText(
                             rulebook.liveTransfer.hazardPerPaidPayoutByFirm[
@@ -1114,7 +1119,7 @@ function percentText(fraction: number): string {
 
 function specAt(name: string): TextFieldSpec | undefined {
     if (isTextFieldName(name)) return TEXT_FIELDS[name];
-    const firmId = Object.values(FirmId).find(
+    const firmId = LISTED_FIRM_IDS.find(
         (candidate) => hazardFieldName(candidate) === name,
     );
     return firmId === undefined ? undefined : hazardFieldSpec(firmId);

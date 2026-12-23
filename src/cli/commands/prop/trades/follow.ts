@@ -10,7 +10,6 @@ import {
     keepingRoom,
     monteCarloArguments,
     planArguments,
-    planResolver,
     readFraction,
     readInteger,
     readNonNegativeInteger,
@@ -18,6 +17,7 @@ import {
     readPositiveInteger,
     readPositiveNumber,
     TablePrinter,
+    tradeFilePlanResolver,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
 import { formatWholeOrCentsCurrency } from '~/lib/format';
@@ -114,7 +114,7 @@ const command = defineCommand({
             const { args } = context;
             const { phase } = args;
             const plan = keepingRoom(
-                planResolver.resolveOne(args),
+                tradeFilePlanResolver.resolveOne(args),
                 args['keep-room'] === undefined
                     ? undefined
                     : readNonNegativeNumber(args['keep-room'], 'keep-room'),

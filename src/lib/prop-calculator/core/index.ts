@@ -136,7 +136,7 @@ export {
     subscriptionFee,
     totalFees,
 } from './FeeSchedule';
-export { FirmId, parseFirmId } from './FirmId';
+export { FirmId, LISTED_FIRM_IDS, parseFirmId } from './FirmId';
 export { FixedWinRateEdge } from './FixedWinRateEdge';
 export {
     type FundedDpModelGap,
@@ -382,7 +382,9 @@ export {
     ApexVariant,
     arePlanIdsEqual,
     E8FuturesVariant,
+    E8MarketsVariant,
     FtmoFuturesVariant,
+    FtmoVariant,
     FundedNextVariant,
     LucidVariant,
     MffuVariant,
@@ -438,6 +440,7 @@ export {
 export { roomDayPolicy, type RoomDayPolicyOptions } from './RoomDayPolicy';
 export {
     NEW_YORK_FUTURES_RESET,
+    PRAGUE_MIDNIGHT_RESET,
     type SessionReset,
     sessionResetKey,
 } from './SessionReset';
