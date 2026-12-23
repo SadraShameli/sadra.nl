@@ -6,6 +6,7 @@ import {
     NEW_YORK_FUTURES_RESET,
 } from '~/lib/prop-calculator';
 import {
+    EdgeShape,
     ReplayCalendar,
     SessionClock,
     TradeCostBasis,
@@ -103,7 +104,7 @@ describe('TradeReplay', () => {
                 tradeOn(MONDAY, 14, 1.9, { costR: 0.1 }),
                 tradeOn(MONDAY, 15, -1.1, { costR: 0.1 }),
             ],
-            { edgeShare: 0 },
+            { edgeShape: EdgeShape.EveryTrade, edgeShare: 0 },
         );
         const results = replay.trades.map(({ resultR }) => resultR);
         expect(results[0]).toBeCloseTo(1.4, 9);

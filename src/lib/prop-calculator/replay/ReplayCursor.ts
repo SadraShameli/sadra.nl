@@ -1,3 +1,4 @@
+import { isTurned, turnedToStop } from './EdgeCut';
 import { type ReplayCalendar } from './ReplayCalendar';
 import { type ReplayTally } from './ReplayTally';
 import { type SessionTrade } from './SessionTrades';
@@ -15,10 +16,13 @@ export interface OpenPosition {
 export interface ReplayCursorInit {
     readonly calendar: Pick<ReplayCalendar, 'sourceDayAt'>;
     readonly commissionPerContract: number;
+    readonly giveUpBelowRoom: number;
     readonly roundsUpToOneContract: boolean;
+    readonly seed: number;
     readonly sessions: readonly (readonly SessionTrade[])[];
     readonly startDay: number;
     readonly tally: ReplayTally;
+    readonly trial: number;
 }
 
 export class ReplayCursor {
@@ -27,6 +31,10 @@ export class ReplayCursor {
     private nextDay: number;
 
     readonly commissionPerContract: number;
+
+    readonly giveUpBelowRoom: number;
+
+    isGivenUp = false;
 
     readonly lostOn: number[] = [];
 
@@ -39,6 +47,7 @@ export class ReplayCursor {
     constructor(private readonly init: ReplayCursorInit) {
         this.nextDay = init.startDay;
         this.commissionPerContract = init.commissionPerContract;
+        this.giveUpBelowRoom = init.giveUpBelowRoom;
         this.roundsUpToOneContract = init.roundsUpToOneContract;
         this.tally = init.tally;
     }
@@ -64,7 +73,12 @@ export class ReplayCursor {
     nextSession(): readonly SessionTrade[] {
         const sourceDay = this.init.calendar.sourceDayAt(this.nextDay);
         this.nextDay += 1;
-        return this.init.sessions[sourceDay] ?? [];
+        const { seed, sessions, trial } = this.init;
+        return (sessions[sourceDay] ?? []).map((trade) =>
+            trade.turn !== undefined && isTurned(trade.turn, seed, trial)
+                ? turnedToStop(trade)
+                : trade,
+        );
     }
 
     startAccount(): void {

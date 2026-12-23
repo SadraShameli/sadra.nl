@@ -1,4 +1,13 @@
-import { mulberry32, type Rng } from '~/lib/prop-calculator/rng';
+import { deriveSubSeed, mulberry32, type Rng } from '~/lib/prop-calculator/rng';
+
+export interface ReplayCalendarKey {
+    readonly blockDays: number;
+    readonly historyDays: number;
+    readonly seed: number;
+    readonly trial: number;
+}
+
+const CALENDAR_SEED_OFFSET = 611_953;
 
 export class ReplayCalendar {
     private readonly rng: Rng;
@@ -25,5 +34,23 @@ export class ReplayCalendar {
             throw new RangeError(`ReplayCalendar has no day ${day}`);
         }
         return sourceDay;
+    }
+}
+
+export class ReplayCalendars {
+    private readonly known = new Map<string, ReplayCalendar>();
+
+    get(key: ReplayCalendarKey): ReplayCalendar {
+        const { blockDays, historyDays, seed, trial } = key;
+        const name = `${historyDays}:${blockDays}:${seed}:${trial}`;
+        const known = this.known.get(name);
+        if (known !== undefined) return known;
+        const calendar = new ReplayCalendar(
+            historyDays,
+            blockDays,
+            deriveSubSeed(seed + CALENDAR_SEED_OFFSET, trial, 0),
+        );
+        this.known.set(name, calendar);
+        return calendar;
     }
 }

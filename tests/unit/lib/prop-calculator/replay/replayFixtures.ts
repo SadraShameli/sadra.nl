@@ -81,6 +81,7 @@ export function trade(
         exitTime: Date.parse(exit),
         instrument: null,
         resultR,
+        stopLossR: 1,
         stopPoints: points(10),
         strategy: 'alpha',
         worstOpenR: Math.min(0, resultR),

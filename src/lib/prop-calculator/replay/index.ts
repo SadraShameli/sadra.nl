@@ -1,9 +1,15 @@
 export {
+    type EdgeReport,
+    edgeReportsOf,
+    EdgeShape,
+    turnedToStop,
+} from './EdgeCut';
+export {
     fixedWinRateTrades,
     type FixedWinRateTradesOptions,
     tradeFileText,
 } from './FixedWinRateTrades';
-export { ReplayCalendar } from './ReplayCalendar';
+export { ReplayCalendar, ReplayCalendars } from './ReplayCalendar';
 export {
     type OpenPosition,
     ReplayCursor,
@@ -28,6 +34,7 @@ export {
 } from './TradeFile';
 export {
     type CursorOptions,
+    historyRangeOf,
     strategiesOf,
     TradeReplay,
     type TradeReplayInit,

@@ -13,6 +13,7 @@ import {
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
 import { formatPercent } from '~/lib/format';
+import { edgeReportsOf } from '~/lib/prop-calculator/replay';
 
 const command = defineCommand({
     args: {
@@ -37,6 +38,8 @@ const command = defineCommand({
                 { align: 'left', label: 'strategy', width: 32 },
                 { label: 'trades', width: 8 },
                 { label: 'winners', width: 9 },
+                { label: 'mean win', width: 9 },
+                { label: 'mean loss', width: 9 },
                 { label: 'mean R', width: 8 },
                 { label: 'cost R', width: 8 },
                 { label: 'worst R', width: 9 },
@@ -54,27 +57,24 @@ const command = defineCommand({
 export default command;
 
 function tradeFileRows(run: ReplayRun): readonly string[][] {
-    const { replay } = run;
-    return replay.strategies.map((strategy) => {
-        const trades = replay.trades.filter(
-            (trade) => trade.strategy === strategy,
+    const { trades } = run.replay;
+    return edgeReportsOf(trades).map((report) => {
+        const own = trades.filter(
+            (trade) => trade.strategy === report.strategy,
         );
-        const count = trades.length;
-        const mean = (values: readonly number[]): number =>
-            values.reduce((sum, value) => sum + value, 0) / count;
-        const stops = trades
+        const stops = own
             .map((trade) => trade.stopPoints)
             .toSorted((a, b) => a - b);
         return [
-            strategy,
-            String(count),
-            formatPercent(
-                trades.filter((trade) => trade.resultR > 0).length / count,
-            ),
-            mean(trades.map((trade) => trade.resultR)).toFixed(3),
-            mean(trades.map((trade) => trade.costR)).toFixed(3),
-            Math.min(...trades.map((trade) => trade.worstOpenR)).toFixed(2),
-            (stops[Math.floor(count / 2)] ?? 0).toFixed(2),
+            report.strategy,
+            String(report.trades),
+            formatPercent(report.winRate),
+            report.meanWinnerR.toFixed(2),
+            report.meanLoserR.toFixed(2),
+            report.meanR.toFixed(3),
+            (report.meanGrossR - report.meanR).toFixed(3),
+            Math.min(...own.map((trade) => trade.worstOpenR)).toFixed(2),
+            (stops[Math.floor(own.length / 2)] ?? 0).toFixed(2),
         ];
     });
 }

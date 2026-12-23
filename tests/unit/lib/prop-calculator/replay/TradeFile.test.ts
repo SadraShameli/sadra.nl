@@ -28,6 +28,7 @@ describe('parseTradeFile', () => {
                 exitTime: Date.parse('2024-01-08T15:00:00Z'),
                 instrument: 'MNQ',
                 resultR: -1.05,
+                stopLossR: 1.05,
                 stopPoints: 25.5,
                 strategy: 'orb',
                 worstOpenR: -1.05,

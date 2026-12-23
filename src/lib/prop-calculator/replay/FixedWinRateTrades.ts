@@ -55,6 +55,7 @@ export function fixedWinRateTrades(
                 exitTime: entryTime + MINUTES_HELD * MS_PER_MINUTE,
                 instrument: null,
                 resultR,
+                stopLossR: 1,
                 stopPoints,
                 strategy: 'fixed_win_rate',
                 worstOpenR: Math.min(0, resultR),

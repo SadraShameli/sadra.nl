@@ -39,6 +39,7 @@ import { MONDAY, moneyPlan, replayOf, trade, tradeOn } from './replayFixtures';
 
 interface PlayOptions {
     readonly commission?: number;
+    readonly giveUpBelowRoom?: number;
     readonly risk?: number;
     readonly roundsUp?: boolean;
     readonly state?: AccountState;
@@ -66,7 +67,9 @@ function play(
     const cursor = new ReplayCursor({
         calendar: { sourceDayAt: (day) => day },
         commissionPerContract: options.commission ?? 0,
+        giveUpBelowRoom: options.giveUpBelowRoom ?? 0,
         roundsUpToOneContract: options.roundsUp ?? false,
+        seed: 0,
         sessions: sessionTradesOf({
             clock: new SessionClock(plan.sessionReset),
             fallbackInstrument: InstrumentSymbol.NQ,
@@ -78,6 +81,7 @@ function play(
         }),
         startDay: 0,
         tally,
+        trial: 0,
     });
     const state = options.state ?? plan.initialState();
     const totals = new TradeTotals();

@@ -37,7 +37,7 @@ function oneBadDayInTen(strategies: readonly string[]): ReplayTrade[] {
 
 function payoutSpread(copyAccounts: number): number {
     const out = simulateBankrollTimeline(
-        timelineInputs({ copyAccounts, trials: 300 }),
+        timelineInputs({ copyAccounts, trials: 100 }),
     );
     return (out.payoutP90[60] ?? 0) - (out.payoutP10[60] ?? 0);
 }

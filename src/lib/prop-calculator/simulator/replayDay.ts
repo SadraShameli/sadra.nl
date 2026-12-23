@@ -167,7 +167,7 @@ class ReplayDay {
                 : cursor.commissionPerContract *
                   Math.round(rewardRisk / oneContractRisk(positionSizing));
         cursor.open.push({
-            atRisk: rewardRisk * (1 + trade.costR) + commission,
+            atRisk: rewardRisk * trade.stopLossR + commission,
             bestPnL: trade.bestOpenR * rewardRisk - commission,
             exitDay: cursor.day + trade.sessionsHeld,
             exitTime: trade.exitTime,
@@ -308,6 +308,10 @@ export function runReplayDay(
         return { busted: true, closedForInactivity: false, traded: isTraded };
     }
     const result = endDay(options.plan, options.phase, options.state, isTraded);
-    if (result.busted) cursor.loseAccount();
-    return result;
+    const { balance, threshold } = options.state;
+    const isGivenUp =
+        !result.busted && balance - threshold < cursor.giveUpBelowRoom;
+    if (isGivenUp) cursor.isGivenUp = true;
+    if (isGivenUp || result.busted) cursor.loseAccount();
+    return isGivenUp ? { ...result, busted: true } : result;
 }

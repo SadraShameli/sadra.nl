@@ -10,6 +10,7 @@ import {
 import { points } from '~/lib/prop-calculator/core/lib/units';
 import { type PositionSizingConfig } from '~/lib/prop-calculator/core/PositionSizing';
 
+import { type TradeTurn } from './EdgeCut';
 import { type SessionClock } from './SessionClock';
 import { type ReplayTrade, TradeFileError } from './TradeFile';
 
@@ -26,7 +27,9 @@ export interface SessionTrade {
     readonly positionSizing: null | PositionSizingConfig;
     readonly resultR: number;
     readonly sessionsHeld: number;
+    readonly stopLossR: number;
     readonly strategy: string;
+    readonly turn: TradeTurn | undefined;
     readonly worstOpenR: number;
 }
 
@@ -82,7 +85,9 @@ export function sessionTradesOf(
                 : null,
             resultR: trade.resultR,
             sessionsHeld,
+            stopLossR: trade.stopLossR,
             strategy: trade.strategy,
+            turn: trade.turn,
             worstOpenR: trade.worstOpenR,
         });
     }

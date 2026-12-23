@@ -5,9 +5,9 @@ import {
     type SessionReset,
     sessionResetKey,
 } from '~/lib/prop-calculator/core/SessionReset';
-import { deriveSubSeed } from '~/lib/prop-calculator/rng';
 
-import { ReplayCalendar } from './ReplayCalendar';
+import { cutEdge, EdgeShape } from './EdgeCut';
+import { ReplayCalendars } from './ReplayCalendar';
 import { ReplayCursor } from './ReplayCursor';
 import { ReplayTally } from './ReplayTally';
 import { SessionClock } from './SessionClock';
@@ -27,6 +27,7 @@ export enum TradeSpread {
 }
 
 export interface CursorOptions {
+    readonly giveUpBelowRoom?: number;
     readonly plan: Plan;
     readonly seed: number;
     readonly startDay?: number;
@@ -37,8 +38,10 @@ export interface CursorOptions {
 
 export interface TradeReplayInit {
     readonly blockDays?: number;
+    readonly calendars?: ReplayCalendars;
     readonly commissionPerContract?: number;
     readonly costBasis?: TradeCostBasis;
+    readonly edgeShape?: EdgeShape;
     readonly edgeShare?: number;
     readonly extraCostR?: number;
     readonly fallbackInstrument: InstrumentSymbol;
@@ -50,10 +53,8 @@ export interface TradeReplayInit {
     readonly trades: readonly ReplayTrade[];
 }
 
-const CALENDAR_SEED_OFFSET = 611_953;
-
 export class TradeReplay {
-    private readonly calendars = new Map<string, ReplayCalendar>();
+    private readonly calendars: ReplayCalendars;
 
     private readonly clocks = new Map<string, SessionClock>();
 
@@ -77,6 +78,7 @@ export class TradeReplay {
 
     constructor(private readonly init: TradeReplayInit) {
         this.blockDays = init.blockDays ?? DEFAULT_BLOCK_DAYS;
+        this.calendars = init.calendars ?? new ReplayCalendars();
         this.commissionPerContract = init.commissionPerContract ?? 0;
         this.spread = init.spread ?? TradeSpread.Copy;
         this.streams = init.streams ?? 1;
@@ -89,26 +91,18 @@ export class TradeReplay {
             return session >= range.firstDay && session <= range.lastDay;
         });
         this.trades = adjustedTrades(kept, init);
-        this.range = range ?? rangeOf(this.trades, clock);
+        if (this.trades.length === 0) {
+            throw new TradeFileError(
+                'No trade is left after the strategy and date filters',
+            );
+        }
+        this.range = range ?? historyRangeOf(init.trades, clock);
         this.historyDays = historyDaysOf(this.range);
         this.streamTrades = splitStreams(
             this.trades,
             this.spread,
             this.streams,
         );
-    }
-
-    private calendarFor(seed: number, trial: number): ReplayCalendar {
-        const key = `${seed}:${trial}`;
-        const known = this.calendars.get(key);
-        if (known !== undefined) return known;
-        const calendar = new ReplayCalendar(
-            this.historyDays,
-            this.blockDays,
-            deriveSubSeed(seed + CALENDAR_SEED_OFFSET, trial, 0),
-        );
-        this.calendars.set(key, calendar);
-        return calendar;
     }
 
     private clockFor(reset: SessionReset): SessionClock {
@@ -148,6 +142,7 @@ export class TradeReplay {
 
     cursor(options: CursorOptions): ReplayCursor {
         const {
+            giveUpBelowRoom = 0,
             plan,
             seed,
             startDay = 0,
@@ -156,12 +151,20 @@ export class TradeReplay {
             trial,
         } = options;
         return new ReplayCursor({
-            calendar: this.calendarFor(seed, trial),
+            calendar: this.calendars.get({
+                blockDays: this.blockDays,
+                historyDays: this.historyDays,
+                seed,
+                trial,
+            }),
             commissionPerContract: this.commissionPerContract,
+            giveUpBelowRoom,
             roundsUpToOneContract: this.init.roundsUpToOneContract ?? false,
+            seed,
             sessions: this.sessionsFor(plan, stream % this.streams),
             startDay,
             tally,
+            trial,
         });
     }
 
@@ -176,6 +179,21 @@ export class TradeReplay {
     }
 }
 
+export function historyRangeOf(
+    trades: readonly ReplayTrade[],
+    clock: SessionClock,
+): HistoryRange {
+    const first = trades.at(0);
+    const last = trades.at(-1);
+    if (first === undefined || last === undefined) {
+        throw new TradeFileError('The trade file has no trades');
+    }
+    return {
+        firstDay: clock.sessionOf(first.entryTime),
+        lastDay: clock.sessionOf(last.entryTime),
+    };
+}
+
 export function strategiesOf(trades: readonly ReplayTrade[]): string[] {
     return [...new Set(trades.map((trade) => trade.strategy))].toSorted(
         (a, b) => a.localeCompare(b),
@@ -188,24 +206,27 @@ function adjustedTrades(
 ): readonly ReplayTrade[] {
     const {
         costBasis = TradeCostBasis.Measured,
+        edgeShape = EdgeShape.FewerWins,
         edgeShare = 1,
         extraCostR = 0,
     } = init;
-    const isUnchanged = edgeShare === 1 && extraCostR === 0;
-    if (isUnchanged && costBasis === TradeCostBasis.Measured) return trades;
-    const meanGross = meanGrossByStrategy(trades);
-    return trades.map((trade) => {
-        const costR = costOf(trade, costBasis) + extraCostR;
-        const haircut = (1 - edgeShare) * (meanGross.get(trade.strategy) ?? 0);
-        const shift = trade.costR - costR - haircut;
-        return {
-            ...trade,
-            bestOpenR: trade.bestOpenR + shift,
-            costR,
-            resultR: trade.resultR + shift,
-            worstOpenR: trade.worstOpenR + shift,
-        };
-    });
+    const isFileCost =
+        extraCostR === 0 && costBasis === TradeCostBasis.Measured;
+    const priced = isFileCost
+        ? trades
+        : trades.map((trade) => {
+              const costR = costOf(trade, costBasis) + extraCostR;
+              const shift = trade.costR - costR;
+              return {
+                  ...trade,
+                  bestOpenR: trade.bestOpenR + shift,
+                  costR,
+                  resultR: trade.resultR + shift,
+                  stopLossR: 1 + costR,
+                  worstOpenR: trade.worstOpenR + shift,
+              };
+          });
+    return cutEdge(priced, edgeShape, edgeShare);
 }
 
 function chosenStrategies(
@@ -237,38 +258,6 @@ function costOf(trade: ReplayTrade, basis: TradeCostBasis): number {
             return trade.costR;
         }
     }
-}
-
-function meanGrossByStrategy(
-    trades: readonly ReplayTrade[],
-): ReadonlyMap<string, number> {
-    const totals = new Map<string, { count: number; sum: number }>();
-    for (const trade of trades) {
-        const total = totals.get(trade.strategy) ?? { count: 0, sum: 0 };
-        total.count += 1;
-        total.sum += trade.resultR + trade.costR;
-        totals.set(trade.strategy, total);
-    }
-    return new Map(
-        [...totals].map(([name, { count, sum }]) => [name, sum / count]),
-    );
-}
-
-function rangeOf(
-    trades: readonly ReplayTrade[],
-    clock: SessionClock,
-): HistoryRange {
-    const first = trades.at(0);
-    const last = trades.at(-1);
-    if (first === undefined || last === undefined) {
-        throw new TradeFileError(
-            'No trade is left after the strategy and date filters',
-        );
-    }
-    return {
-        firstDay: clock.sessionOf(first.entryTime),
-        lastDay: clock.sessionOf(last.entryTime),
-    };
 }
 
 function splitStreams(

@@ -1,6 +1,8 @@
 import Papa from 'papaparse';
 import { z } from 'zod';
 
+import { type TradeTurn } from './EdgeCut';
+
 export enum TradeCostBasis {
     Alternative = 'alternative',
     Measured = 'measured',
@@ -14,8 +16,10 @@ export interface ReplayTrade {
     readonly exitTime: number;
     readonly instrument: null | string;
     readonly resultR: number;
+    readonly stopLossR: number;
     readonly stopPoints: number;
     readonly strategy: string;
+    readonly turn?: TradeTurn;
     readonly worstOpenR: number;
 }
 
@@ -89,6 +93,7 @@ const rowSchema = z
         exitTime: row.exit_time,
         instrument: row.instrument ?? null,
         resultR: row.result_r,
+        stopLossR: 1 + row.cost_r,
         stopPoints: row.stop_points,
         strategy: row.strategy,
         worstOpenR: Math.min(row.worst_open_r, row.result_r),

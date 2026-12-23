@@ -121,10 +121,14 @@ describe('trade replay flags', () => {
         await runCommand(checkCommand, { rawArgs: ['--trades', file] });
         expect(failures).toEqual([]);
         expect(
-            lines.some((line) => /^orb +1 +100\.0% +2\.000/.test(line)),
+            lines.some((line) =>
+                /^orb +1 +100\.0% +2\.00 +0\.00 +2\.000/.test(line),
+            ),
         ).toBe(true);
-        expect(lines.some((line) => /^gap +1 +0\.0% +-1\.100/.test(line))).toBe(
-            true,
-        );
+        expect(
+            lines.some((line) =>
+                /^gap +1 +0\.0% +0\.00 +-1\.10 +-1\.100/.test(line),
+            ),
+        ).toBe(true);
     });
 });

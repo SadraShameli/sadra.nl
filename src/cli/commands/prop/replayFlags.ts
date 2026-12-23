@@ -18,6 +18,9 @@ import {
 } from '~/lib/prop-calculator';
 import {
     DEFAULT_BLOCK_DAYS,
+    type EdgeReport,
+    edgeReportsOf,
+    EdgeShape,
     parseTradeFile,
     type ReplayTally,
     type ReplayTrade,
@@ -33,6 +36,7 @@ import {
 export interface ReplayArguments {
     'block-days': string;
     commission: string;
+    'edge-shape': string;
     'edge-share': string;
     'extra-cost-r': string;
     instrument: InstrumentSymbol;
@@ -45,6 +49,7 @@ export interface ReplayArguments {
 }
 
 export interface ReplayRun {
+    readonly edgeShare: number;
     readonly isLadderCapExplicit: boolean;
     readonly isStopExplicit: boolean;
     readonly replay: TradeReplay;
@@ -99,10 +104,16 @@ export const replayArguments = {
             'With --trades: length in trading days of the blocks of real history a run is put together from; days inside a block keep their order, so losing streaks survive',
         type: 'string',
     },
+    'edge-shape': {
+        default: EdgeShape.FewerWins,
+        description: `With --edge-share below 1, how the edge is cut; costs stay whole. ${EdgeShape.FewerWins} (default) turns winners into full stops, drawn anew in each trial and bound to the trade, so every account meets the same changed trade. ${EdgeShape.SmallerWins} shrinks every win by the same share. ${EdgeShape.EveryTrade} takes the same amount off every trade, so a stop loses more than its stop; for comparison only`,
+        options: Object.values(EdgeShape),
+        type: 'enum',
+    },
     'edge-share': {
         default: '1',
         description:
-            "With --trades: share [0,1] of each strategy's mean result before cost that is kept; the rest is taken off every trade, costs stay whole (0.5 is half the edge, 0 is none)",
+            "With --trades: share [0,1] of each strategy's mean result before cost that is kept, over the dates replayed (0.5 is half the edge, 0 is none); --edge-shape says how. A strategy whose mean is not above zero is left as it is",
         type: 'string',
     },
     'extra-cost-r': {
@@ -181,6 +192,7 @@ export function readReplayRun(
     const text = readFileSync(path, 'utf8');
     const trades = parseTradeFile(text, path);
     return {
+        edgeShare: readFraction(arguments_['edge-share'], 'edge-share'),
         isLadderCapExplicit: isFlagExplicit(rawArguments, 'tpd'),
         isStopExplicit: isFlagExplicit(rawArguments, 'stop'),
         replay: new TradeReplay({
@@ -193,6 +205,7 @@ export function readReplayRun(
                 'commission',
             ),
             costBasis: z.enum(TradeCostBasis).parse(arguments_['trade-cost']),
+            edgeShape: z.enum(EdgeShape).parse(arguments_['edge-shape']),
             edgeShare: readFraction(arguments_['edge-share'], 'edge-share'),
             extraCostR: readNonNegativeNumber(
                 arguments_['extra-cost-r'],
@@ -217,12 +230,19 @@ export function readReplayRun(
 export function replayHeaderLines(run: ReplayRun): readonly string[] {
     const { replay } = run;
     const count = replay.trades.length;
-    const wins = replay.trades.filter((trade) => trade.resultR > 0).length;
-    const meanR =
-        replay.trades.reduce((sum, trade) => sum + trade.resultR, 0) / count;
+    const reports = edgeReportsOf(replay.trades);
+    const meanOver = (valueOf: (report: EdgeReport) => number): number =>
+        reports.reduce(
+            (sum, report) => sum + valueOf(report) * report.trades,
+            0,
+        ) / count;
     const { firstDay, lastDay } = replay.range;
     return [
-        `  replay of ${count} trades by ${replay.strategies.length} strateg${replay.strategies.length === 1 ? 'y' : 'ies'}, ${isoDateOfDay(firstDay)} to ${isoDateOfDay(lastDay)} (${replay.historyDays} trading days), ${formatPercent(wins / count)} winners, mean ${meanR.toFixed(3)}R after cost`,
+        `  replay of ${count} trades by ${replay.strategies.length} strateg${replay.strategies.length === 1 ? 'y' : 'ies'}, ${isoDateOfDay(firstDay)} to ${isoDateOfDay(lastDay)} (${replay.historyDays} trading days), ${formatPercent(meanOver(({ winRate }) => winRate))} winners, mean ${meanOver(({ meanR }) => meanR).toFixed(3)}R after cost`,
+        ...(reports.some(({ winsTurned }) => winsTurned > 0) ||
+        run.edgeShare < 1
+            ? reports.map((report) => edgeLine(report))
+            : []),
         `  days drawn in blocks of ${replay.blockDays}; a standard error below is the error of the drawing, not of the ${(replay.historyDays / replay.blockDays).toFixed(0)} blocks of history behind it`,
         '  open losses of overlapping trades are counted at their worst together, because the file has no order inside a trade: this errs towards losing the account',
     ];
@@ -280,6 +300,11 @@ export const replayStreamArguments = {
         type: 'string',
     },
 } satisfies ArgsDef;
+
+export function edgeLine(report: EdgeReport): string {
+    const { isLeftAsItWas, meanGrossR, strategy, winsTurned } = report;
+    return `    ${strategy}: ${formatPercent(report.winRate)} winners, mean winner ${report.meanWinnerR.toFixed(2)}R, mean loser ${report.meanLoserR.toFixed(2)}R, mean ${meanGrossR.toFixed(3)}R before cost${winsTurned > 0 ? `, ${formatPercent(winsTurned)} of the wins turned into stops` : ''}${isLeftAsItWas ? ' (not above zero, left as it is)' : ''}`;
+}
 
 export function readTradeStreams(
     arguments_: { spread: string; streams: string },
