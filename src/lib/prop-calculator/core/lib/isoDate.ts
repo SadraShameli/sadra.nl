@@ -120,6 +120,17 @@ export function utcWeekdayOfDay(day: number): UtcWeekday {
     return weekday;
 }
 
+export function weekdayAfter(fromDay: number, weekdays: number): number {
+    let day =
+        fromDay +
+        Math.floor(weekdays / SESSION_DAYS_PER_CALENDAR_WEEK) *
+            CALENDAR_DAYS_PER_WEEK;
+    while (isWeekendDay(day) || weekdaysInRange(fromDay, day) < weekdays) {
+        day += 1;
+    }
+    return day;
+}
+
 export function weekdaysInRange(
     fromDay: number,
     toDayExclusive: number,

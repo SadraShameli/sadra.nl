@@ -37,6 +37,7 @@ export interface FarmPlan {
     readonly evalsPerFreePlace: number;
     readonly evaluation: FarmStage;
     readonly funded: FarmStage;
+    readonly payoutLagDays: number;
     readonly plan: Plan;
     readonly replay: TradeReplay;
     readonly replayKey: string;
@@ -201,7 +202,8 @@ class FarmTrial {
         );
         this.fundedStarted += 1;
         if (startDay >= horizonDays) return;
-        const { funded, plan, replay, replayKey } = this.planAt(item);
+        const { funded, payoutLagDays, plan, replay, replayKey } =
+            this.planAt(item);
         const life = this.segments.fundedLife({
             plan,
             replay,
@@ -219,7 +221,7 @@ class FarmTrial {
             const isRefused =
                 refusals.share > 0 && refusalRng() < refusals.share;
             if (!isRefused) {
-                this.receive(item, paidOn, payout.amount);
+                this.receive(item, paidOn + payoutLagDays, payout.amount);
                 continue;
             }
             money.refused += 1;
@@ -325,6 +327,20 @@ class FarmTrial {
         const money = this.perPlan[item];
         if (money === undefined) throw new RangeError(`No plan ${item}`);
         return money;
+    }
+
+    private nextEventAfter(day: number): number {
+        let next =
+            (Math.floor(day / TRADING_DAYS_PER_MONTH) + 1) *
+            TRADING_DAYS_PER_MONTH;
+        for (const account of this.accounts) {
+            if (account.stage === Stage.Waiting) continue;
+            if (account.endsOn > day) next = Math.min(next, account.endsOn);
+            if (account.stage === Stage.Evaluation) {
+                next = Math.min(next, account.nextRenewalDay);
+            }
+        }
+        return next;
     }
 
     private nextToBuy(day: number): null | number {
@@ -494,7 +510,7 @@ class FarmTrial {
 
     run(): TrialMoney {
         const { horizonDays } = this.rules;
-        for (let day = 0; day < horizonDays; day++) {
+        for (let day = 0; day < horizonDays; day = this.nextEventAfter(day)) {
             if (day % TRADING_DAYS_PER_MONTH === 0) this.openMonth();
             this.settle(day);
             this.renew(day);

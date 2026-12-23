@@ -17,6 +17,7 @@ import {
 } from './FarmSimulation';
 
 export interface FarmPlanResult extends PlanMoney {
+    readonly payoutLagDays: number;
     readonly plan: string;
 }
 
@@ -74,8 +75,9 @@ export function runFarm(
         monthAfterFirstQuarter: new LossCount(1, MONTHS_PER_QUARTER),
         quarter: new LossCount(MONTHS_PER_QUARTER),
     };
-    const perPlan = plans.map(({ plan }) => ({
+    const perPlan = plans.map(({ payoutLagDays, plan }) => ({
         ...NO_MONEY,
+        payoutLagDays,
         plan: serializePlanId(plan.id),
     }));
     const signals = { belowOneContract: 0, dayOver: 0, noRoom: 0, taken: 0 };

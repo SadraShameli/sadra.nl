@@ -60,6 +60,7 @@ function farmPlan(
         evalsPerFreePlace: 1,
         evaluation: stage,
         funded: stage,
+        payoutLagDays: 0,
         plan: feePlan(planOverrides),
         replay,
         replayKey: 'one',
@@ -289,6 +290,17 @@ describe('refused payouts', () => {
         expect(refused.firstPayoutDay).toBeNull();
         expect(refused.perPlan[0]?.refused).toBe(refused.perPlan[0]?.funded);
         expect(refused.perPlan[0]?.funded).toBeGreaterThan(1);
+    });
+
+    it('books the money of a payout after the lag', () => {
+        const plans = [farmPlan(winning, freePayouts)];
+        const atOnce = trialOf(plans, rulesOf());
+        const later = trialOf(
+            [farmPlan(winning, freePayouts, { payoutLagDays: 2 })],
+            rulesOf(),
+        );
+        expect(later.firstPayoutDay).toBe((atOnce.firstPayoutDay ?? 0) + 2);
+        expect(later.dailyPaid.slice(2)).toEqual(atOnce.dailyPaid.slice(0, 40));
     });
 
     it('keeps the account when a refusal does not close it', () => {

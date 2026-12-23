@@ -17,6 +17,7 @@ export {
     EvalEnd,
     type EvalSegment,
     FarmSegments,
+    type FollowedAccount,
     FundedEnd,
     type FundedSegment,
     type SegmentRequest,

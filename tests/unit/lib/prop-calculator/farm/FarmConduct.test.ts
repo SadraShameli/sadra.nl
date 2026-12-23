@@ -26,6 +26,7 @@ function farmPlan(
         evalsPerFreePlace: 1,
         evaluation: { giveUpBelowRoom: 0, risk: evaluation },
         funded: { giveUpBelowRoom: 0, risk: funded },
+        payoutLagDays: 0,
         plan: planAt(firm),
         replay: replayOf([tradeOn('2024-01-08', 14, 1)]),
         replayKey: 'one',

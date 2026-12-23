@@ -848,10 +848,10 @@ export abstract class Plan {
         state: AccountState,
         phase: TradingPhase,
     ): null | number {
-        return resolveDailyLossLimit(
-            this.dailyLossLimitFor(phase),
-            this.dailyLossLimitContext(state),
-        );
+        const config = this.dailyLossLimitFor(phase);
+        return config.kind === DailyLossLimitKind.None
+            ? null
+            : resolveDailyLossLimit(config, this.dailyLossLimitContext(state));
     }
 
     fundedContractTierBreakpoints(

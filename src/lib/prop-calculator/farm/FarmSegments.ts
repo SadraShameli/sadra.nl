@@ -4,6 +4,7 @@ import { type Plan } from '~/lib/prop-calculator/core/Plan';
 import { serializePlanId } from '~/lib/prop-calculator/core/PlanId';
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
 import {
+    ReplayDiary,
     ReplayTally,
     SignalOutcome,
     type TradeReplay,
@@ -38,6 +39,11 @@ export interface EvalSegment {
     readonly days: number;
     readonly end: EvalEnd;
     readonly signals: SignalCounts;
+}
+
+export interface FollowedAccount {
+    readonly diary: ReplayDiary;
+    readonly end: EvalEnd | FundedEnd;
 }
 
 export interface FundedPayout {
@@ -137,12 +143,16 @@ export class FarmSegments {
         );
     }
 
-    private runEvaluation(request: SegmentRequest): EvalSegment {
+    private runEvaluation(
+        request: SegmentRequest,
+        diary?: ReplayDiary,
+    ): EvalSegment {
         const { plan, replay, stage, startDay } = request;
         const { horizonDays, maxEvalDays } = this.run;
         const tally = new ReplayTally();
         const cursor = replay.cursor({
             ...request,
+            ...(diary !== undefined && { diary }),
             giveUpBelowRoom: stage.giveUpBelowRoom,
             seed: this.run.seed,
             tally,
@@ -179,11 +189,15 @@ export class FarmSegments {
         }
     }
 
-    private runFundedLife(request: SegmentRequest): FundedSegment {
+    private runFundedLife(
+        request: SegmentRequest,
+        diary?: ReplayDiary,
+    ): FundedSegment {
         const { plan, replay, stage, startDay } = request;
         const tally = new ReplayTally();
         const cursor = replay.cursor({
             ...request,
+            ...(diary !== undefined && { diary }),
             giveUpBelowRoom: stage.giveUpBelowRoom,
             seed: this.run.seed,
             tally,
@@ -225,6 +239,15 @@ export class FarmSegments {
         return this.evals.of(groupKeyOf(request), this.itemKeyOf(request), () =>
             this.runEvaluation(request),
         );
+    }
+
+    follow(phase: TradingPhase, request: SegmentRequest): FollowedAccount {
+        const diary = new ReplayDiary();
+        const { end } =
+            phase === TradingPhase.Funded
+                ? this.runFundedLife(request, diary)
+                : this.runEvaluation(request, diary);
+        return { diary, end };
     }
 
     fundedLife(request: SegmentRequest): FundedSegment {

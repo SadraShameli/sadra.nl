@@ -41,6 +41,7 @@ import {
     readFarmCells,
     readTradeFileInputs,
 } from './FarmBatch';
+import { farmShards } from './farmShards';
 
 const farmArguments = {
     'block-days': {
@@ -51,7 +52,7 @@ const farmArguments = {
     },
     cells: {
         description:
-            'File with one farm per line, as JSON: {"id":"a","monthlyBudget":1500,"edgeShare":0.5,"refusedShare":0.1,"plans":[{"firm":"lucid","variant":"flex","evalRisk":{"dollars":200},"fundedRisk":{"roomShare":0.35},"commission":1.74}]}. Optional per farm: edgeShape, tradeCost, extraCostR, refusalCloses, evalsPerFreePlace. Optional per plan: budgetShare, strategies, spread, streams, trades (file alias), evalGiveUpBelow, fundedGiveUpBelow, winningDays',
+            'File with one farm per line, as JSON: {"id":"a","monthlyBudget":1500,"edgeShare":0.5,"refusedShare":0.1,"plans":[{"firm":"lucid","variant":"flex","evalRisk":{"dollars":200},"fundedRisk":{"roomShare":0.35},"commission":1.74}]}. Optional per farm: edgeShape, tradeCost, extraCostR, refusalCloses, evalsPerFreePlace. Optional per plan: budgetShare, strategies, spread, streams, trades (file alias), evalGiveUpBelow, fundedGiveUpBelow, fundedKeepRoom (dollars above the floor that a payout leaves in the account; by default the plan of this engine keeps its whole drawdown, which no firm asks), payoutLagDays (trading days from the request of a payout to its money; by default what the firm writes, else 0), winningDays',
         required: true,
         type: 'string',
     },
@@ -79,10 +80,6 @@ const farmArguments = {
         type: 'string',
     },
     seed: monteCarloArguments.seed,
-    shard: {
-        description: 'Set by the command itself for its worker processes',
-        type: 'string',
-    },
     'start-lag-days': {
         default: '0',
         description:
@@ -106,6 +103,12 @@ const farmArguments = {
         type: 'string',
     },
     trials: monteCarloArguments.trials,
+    worker: {
+        default: false,
+        description:
+            'Set by the command itself for its worker processes, which read the ids of their farms from their input',
+        type: 'boolean',
+    },
 } satisfies ArgsDef;
 
 const command = defineCommand({
@@ -145,12 +148,17 @@ const command = defineCommand({
                 readFileSync(args.cells, 'utf8'),
                 args.cells,
             );
-            if (args.shard !== undefined) {
+            if (args.worker) {
+                const own = idsSchema.parse(
+                    JSON.parse(readFileSync(0, 'utf8')),
+                );
                 const batch = new FarmBatch(files, settings);
-                for (const cell of shardOf(cells, args.shard)) {
-                    process.stdout.write(
-                        `${JSON.stringify(batch.run(cell))}\n`,
-                    );
+                const byId = new Map(cells.map((cell) => [cell.id, cell]));
+                for (const id of own) {
+                    const cell = byId.get(id);
+                    if (cell === undefined) throw new Error(`no farm ${id}`);
+                    process.stdout.write(`${JSON.stringify(batch.run(cell))}
+`);
                 }
                 return;
             }
@@ -172,7 +180,11 @@ const command = defineCommand({
             }
             const startedAt = performance.now();
             const workers = Math.min(open.length, freeCores());
-            await runWorkers(context.rawArgs, workers, [...done], args.out);
+            await runWorkers(
+                context.rawArgs,
+                farmShards(open, workers),
+                args.out,
+            );
             const seconds = (performance.now() - startedAt) / 1000;
             ui.success(
                 `${open.length} farm(s) in ${seconds.toFixed(1)} s on ${workers} process(es), ${((seconds * workers) / Math.max(1, open.length)).toFixed(2)} core seconds each${done.size > 0 ? `; ${done.size} were already in ${args.out ?? ''}` : ''}`,
@@ -193,29 +205,7 @@ interface RunHeader {
 }
 
 const resultLineSchema = z.looseObject({ id: z.string() });
-const shardSchema = z
-    .string()
-    .regex(/^\d+\/\d+$/)
-    .transform((text) => {
-        const [index = 0, count = 1] = text.split('/').map(Number);
-        return { count, index };
-    });
-
-function cacheOrder(cell: FarmCell): string {
-    return JSON.stringify([
-        cell.edgeShare,
-        cell.edgeShape,
-        cell.plans.map((plan) => [
-            plan.firm,
-            plan.variant,
-            plan.strategies,
-            plan.spread,
-            plan.streams,
-            plan.evalRisk,
-            plan.evalGiveUpBelow,
-        ]),
-    ]);
-}
+const idsSchema = z.array(z.string());
 
 function freeCores(): number {
     const [busy = 0] = loadavg();
@@ -346,8 +336,7 @@ function readDoneIds(
 
 async function runWorkers(
     rawArguments: readonly string[],
-    workers: number,
-    done: readonly string[],
+    shards: readonly (readonly FarmCell[])[],
     out: string | undefined,
 ): Promise<void> {
     const [node, entry] = process.argv;
@@ -355,7 +344,7 @@ async function runWorkers(
         throw new Error('Cannot find the command to start worker processes');
     }
     await Promise.all(
-        Array.from({ length: workers }, async (_, index) => {
+        shards.map(async (cells, index) => {
             const child = spawn(
                 node,
                 [
@@ -365,14 +354,11 @@ async function runWorkers(
                     'bankroll',
                     'farm',
                     ...rawArguments,
-                    '--shard',
-                    `${index}/${workers}`,
+                    '--worker',
                 ],
-                {
-                    env: { ...process.env, PROP_FARM_DONE: done.join('\n') },
-                    stdio: ['ignore', 'pipe', 'inherit'],
-                },
+                { stdio: ['pipe', 'pipe', 'inherit'] },
             );
+            child.stdin.end(JSON.stringify(cells.map(({ id }) => id)));
             const exit = new Promise<number>((resolve, reject) => {
                 child.once('error', reject);
                 child.once('close', (code) => {
@@ -390,31 +376,6 @@ async function runWorkers(
             }
         }),
     );
-}
-
-function shardOf(cells: readonly FarmCell[], shard: string): FarmCell[] {
-    const { count, index } = shardSchema.parse(shard);
-    const done = new Set((process.env.PROP_FARM_DONE ?? '').split('\n'));
-    const groups = new Map<string, FarmCell[]>();
-    for (const cell of cells) {
-        if (done.has(cell.id)) continue;
-        const key = cacheOrder(cell);
-        const group = groups.get(key);
-        if (group === undefined) groups.set(key, [cell]);
-        else group.push(cell);
-    }
-    const loads = Array.from({ length: count }, () => 0);
-    const own: FarmCell[] = [];
-    const bySize = groups
-        .values()
-        .toArray()
-        .toSorted((a, b) => b.length - a.length);
-    for (const group of bySize) {
-        const lightest = loads.indexOf(Math.min(...loads));
-        loads[lightest] = (loads[lightest] ?? 0) + group.length;
-        if (lightest === index) own.push(...group);
-    }
-    return own;
 }
 
 function writeResult(out: string | undefined, line: string): void {

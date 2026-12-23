@@ -1,5 +1,6 @@
 import { isTurned, turnedToStop } from './EdgeCut';
 import { type ReplayCalendar } from './ReplayCalendar';
+import { type ReplayDiary } from './ReplayDiary';
 import { type ReplayTally } from './ReplayTally';
 import { type SessionTrade } from './SessionTrades';
 
@@ -16,6 +17,7 @@ export interface OpenPosition {
 export interface ReplayCursorInit {
     readonly calendar: Pick<ReplayCalendar, 'sourceDayAt'>;
     readonly commissionPerContract: number;
+    readonly diary: null | ReplayDiary;
     readonly giveUpBelowRoom: number;
     readonly roundsUpToOneContract: boolean;
     readonly seed: number;
@@ -30,7 +32,11 @@ export class ReplayCursor {
 
     private nextDay: number;
 
+    private sourceDayNow = 0;
+
     readonly commissionPerContract: number;
+
+    readonly diary: null | ReplayDiary;
 
     readonly giveUpBelowRoom: number;
 
@@ -47,6 +53,7 @@ export class ReplayCursor {
     constructor(private readonly init: ReplayCursorInit) {
         this.nextDay = init.startDay;
         this.commissionPerContract = init.commissionPerContract;
+        this.diary = init.diary;
         this.giveUpBelowRoom = init.giveUpBelowRoom;
         this.roundsUpToOneContract = init.roundsUpToOneContract;
         this.tally = init.tally;
@@ -54,6 +61,10 @@ export class ReplayCursor {
 
     get day(): number {
         return this.nextDay - 1;
+    }
+
+    get sourceDay(): number {
+        return this.sourceDayNow;
     }
 
     get takesEntries(): boolean {
@@ -72,6 +83,7 @@ export class ReplayCursor {
 
     nextSession(): readonly SessionTrade[] {
         const sourceDay = this.init.calendar.sourceDayAt(this.nextDay);
+        this.sourceDayNow = sourceDay;
         this.nextDay += 1;
         const { seed, sessions, trial } = this.init;
         return (sessions[sourceDay] ?? []).map((trade) =>

@@ -15,6 +15,12 @@ export {
     ReplayCursor,
     type ReplayCursorInit,
 } from './ReplayCursor';
+export {
+    type DiaryDay,
+    type DiaryPayout,
+    type DiarySignal,
+    ReplayDiary,
+} from './ReplayDiary';
 export { ReplayTally, SignalOutcome, type SignalShares } from './ReplayTally';
 export { SessionClock } from './SessionClock';
 export {

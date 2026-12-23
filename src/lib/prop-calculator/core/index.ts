@@ -251,6 +251,7 @@ export {
     todayIsoDate,
     UtcWeekday,
     utcWeekdayOfDay,
+    weekdayAfter,
     weekdaysInRange,
 } from './lib/isoDate';
 export {

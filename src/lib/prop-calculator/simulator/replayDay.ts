@@ -109,7 +109,7 @@ class ReplayDay {
         const { cursor, dayPolicy, options, phase, plan, state } = this;
         const index = this.entriesToday;
         if (index >= dayPolicy.ladder.length) {
-            cursor.tally.count(trade.strategy, SignalOutcome.DayOver);
+            this.record(trade, SignalOutcome.DayOver);
             return;
         }
         const { positionSizing } = trade;
@@ -149,7 +149,7 @@ class ReplayDay {
             );
         }
         if (risk <= 0) {
-            cursor.tally.count(trade.strategy, SignalOutcome.NoRoom);
+            this.record(trade, SignalOutcome.NoRoom);
             return;
         }
         const askedRisk = Math.min(intendedRisk, affordable);
@@ -158,8 +158,9 @@ class ReplayDay {
             !isAtOrBelowWithinCentTolerance(rewardRisk, askedRisk);
         if (isRoundedUp) {
             cursor.tally.recordRoundedUp(trade.strategy, askedRisk, rewardRisk);
+            this.note(trade, SignalOutcome.RoundedUp, rewardRisk);
         } else {
-            cursor.tally.count(trade.strategy, SignalOutcome.Placed);
+            this.record(trade, SignalOutcome.Placed, rewardRisk);
         }
         const commission =
             positionSizing === null
@@ -193,6 +194,7 @@ class ReplayDay {
             Math.max(0, position.bestPnL) + othersBest,
         );
         applyClosedTrade(state, plan, phase, position.pnl);
+        cursor.diary?.addClosed(position.pnl);
         const isWon = position.pnl > 0;
         this.stats.recordTrade(
             isWon,
@@ -231,8 +233,31 @@ class ReplayDay {
             const pnl =
                 worst === 0 ? 0 : (totalPnL * position.worstPnL) / worst;
             applyClosedTrade(state, plan, phase, pnl);
+            cursor.diary?.addClosed(pnl);
             this.stats.recordTrade(false, pnl, state.balance, position.risk);
         }
+    }
+
+    private note(
+        trade: SessionTrade,
+        outcome: SignalOutcome,
+        risk: number,
+    ): void {
+        const { cursor, phase, plan, state } = this;
+        if (cursor.diary === null) return;
+        const { positionSizing } = trade;
+        cursor.diary.addSignal({
+            entryTime: trade.entryTime,
+            oneContractRisk:
+                positionSizing === null
+                    ? null
+                    : oneContractRisk(positionSizing),
+            outcome,
+            risk,
+            room: plan.affordableRoom(state, phase, 0, this.openRisk).room,
+            stopPoints: positionSizing?.stopPoints ?? null,
+            strategy: trade.strategy,
+        });
     }
 
     private placeableRisk(
@@ -241,25 +266,35 @@ class ReplayDay {
         openRisk: number,
     ): null | number {
         const { cursor, phase, plan, state } = this;
-        const { positionSizing, strategy } = trade;
+        const { positionSizing } = trade;
         if (positionSizing === null || intendedRisk <= 0) return intendedRisk;
         if (cursor.roundsUpToOneContract) {
             return Math.max(intendedRisk, oneContractRisk(positionSizing));
         }
         if (isBelowOneContract(intendedRisk, positionSizing)) {
-            cursor.tally.count(strategy, SignalOutcome.BelowOneContract);
+            this.record(trade, SignalOutcome.BelowOneContract);
             return null;
         }
         const { room } = plan.affordableRoom(state, phase, 0, openRisk);
         if (room <= 0 || isBelowOneContract(room, positionSizing)) {
-            cursor.tally.count(strategy, SignalOutcome.NoRoom);
+            this.record(trade, SignalOutcome.NoRoom);
             return null;
         }
         return intendedRisk;
     }
 
+    private record(
+        trade: SessionTrade,
+        outcome: SignalOutcome,
+        risk = 0,
+    ): void {
+        this.cursor.tally.count(trade.strategy, outcome);
+        this.note(trade, outcome, risk);
+    }
+
     private settleDue(until: number): void {
         const { cursor } = this;
+        if (cursor.open.length === 0) return;
         const due = cursor.open
             .filter(
                 (position) =>
@@ -289,7 +324,7 @@ class ReplayDay {
             if (this.status === DayState.Open && cursor.takesEntries) {
                 this.enter(trade);
             } else {
-                cursor.tally.count(trade.strategy, SignalOutcome.DayOver);
+                this.record(trade, SignalOutcome.DayOver);
             }
         }
         if (!this.isBusted) this.settleDue(Infinity);
@@ -303,15 +338,27 @@ export function runReplayDay(
 ): DayRunResult {
     const day = new ReplayDay(options, cursor);
     const isTraded = day.run();
+    const { state } = options;
     if (day.isBusted) {
+        endDiaryDay(cursor, state);
         cursor.loseAccount();
         return { busted: true, closedForInactivity: false, traded: isTraded };
     }
-    const result = endDay(options.plan, options.phase, options.state, isTraded);
-    const { balance, threshold } = options.state;
+    const result = endDay(options.plan, options.phase, state, isTraded);
+    endDiaryDay(cursor, state);
+    const { balance, threshold } = state;
     const isGivenUp =
         !result.busted && balance - threshold < cursor.giveUpBelowRoom;
     if (isGivenUp) cursor.isGivenUp = true;
     if (isGivenUp || result.busted) cursor.loseAccount();
     return isGivenUp ? { ...result, busted: true } : result;
+}
+
+function endDiaryDay(cursor: ReplayCursor, state: AccountState): void {
+    cursor.diary?.endDay({
+        balance: state.balance,
+        floor: state.threshold,
+        qualifyingDays: state.qualifyingDays,
+        sourceDay: cursor.sourceDay,
+    });
 }

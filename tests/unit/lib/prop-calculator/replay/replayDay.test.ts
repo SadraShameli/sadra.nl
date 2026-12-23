@@ -67,6 +67,7 @@ function play(
     const cursor = new ReplayCursor({
         calendar: { sourceDayAt: (day) => day },
         commissionPerContract: options.commission ?? 0,
+        diary: null,
         giveUpBelowRoom: options.giveUpBelowRoom ?? 0,
         roundsUpToOneContract: options.roundsUp ?? false,
         seed: 0,

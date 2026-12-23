@@ -36,6 +36,18 @@ function dateOf(day: number): string {
     return new Date(day * 86_400_000).toISOString().slice(0, 10);
 }
 
+function firstPayoutDays(out: string): number[] {
+    return readFileSync(out, 'utf8')
+        .trim()
+        .split('\n')
+        .slice(1)
+        .map(
+            (line) =>
+                (JSON.parse(line) as { result: { firstPayoutDayP50: number } })
+                    .result.firstPayoutDayP50,
+        );
+}
+
 describe('prop bankroll farm', () => {
     const { exitCode } = process;
     let folder = '';
@@ -169,6 +181,42 @@ describe('prop bankroll farm', () => {
     ])('refuses %s', async (_, cells, message) => {
         await farm(cells);
         expect(failures.join('\n')).toContain(message);
+    });
+
+    it('asks for payouts earlier when less room has to stay in the account', async () => {
+        const out = path.join(folder, 'out.jsonl');
+        const plan = {
+            evalRisk: { dollars: 300 },
+            firm: 'lucid',
+            fundedRisk: { dollars: 300 },
+            variant: 'flex',
+        };
+        await farm(cell({ plans: [plan] }), '--out', out);
+        await farm(
+            cell({ id: 'b', plans: [{ ...plan, fundedKeepRoom: 0 }] }),
+            '--out',
+            out,
+        );
+        const [usual = 0, early = 0] = firstPayoutDays(out);
+        expect(early).toBeLessThan(usual);
+    });
+
+    it('books a payout as many days later as the firm writes', async () => {
+        const out = path.join(folder, 'out.jsonl');
+        const plan = {
+            evalRisk: { dollars: 300 },
+            firm: 'lucid',
+            fundedRisk: { dollars: 300 },
+            variant: 'flex',
+        };
+        await farm(cell({ plans: [plan] }), '--out', out);
+        await farm(
+            cell({ id: 'b', plans: [{ ...plan, payoutLagDays: 0 }] }),
+            '--out',
+            out,
+        );
+        const [written = 0, atOnce = 0] = firstPayoutDays(out);
+        expect(written).toBe(atOnce + 2);
     });
 
     it('takes the winning days off the FTMO Futures payout when asked', async () => {

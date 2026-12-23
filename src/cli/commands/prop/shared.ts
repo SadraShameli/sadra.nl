@@ -905,6 +905,12 @@ export function edgePlausibilityNote(
     return edgePlausibilityNoteText(inputs, thresholds);
 }
 
+export function keepingRoom(plan: Plan, room: number | undefined): Plan {
+    return room === undefined
+        ? plan
+        : plan.withOverrides({ minRetainedCushionOverride: dollars(room) });
+}
+
 export function liveTransferRunLines(
     hazard: number | undefined,
     out: Pick<

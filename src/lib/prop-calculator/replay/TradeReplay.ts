@@ -9,6 +9,7 @@ import {
 import { cutEdge, EdgeShape } from './EdgeCut';
 import { ReplayCalendars } from './ReplayCalendar';
 import { ReplayCursor } from './ReplayCursor';
+import { type ReplayDiary } from './ReplayDiary';
 import { ReplayTally } from './ReplayTally';
 import { SessionClock } from './SessionClock';
 import {
@@ -27,6 +28,7 @@ export enum TradeSpread {
 }
 
 export interface CursorOptions {
+    readonly diary?: ReplayDiary;
     readonly giveUpBelowRoom?: number;
     readonly plan: Plan;
     readonly seed: number;
@@ -57,6 +59,8 @@ export class TradeReplay {
     private readonly calendars: ReplayCalendars;
 
     private readonly clocks = new Map<string, SessionClock>();
+
+    private readonly mostEntries = new Map<SessionTrade[][], number>();
 
     private readonly sessions = new Map<string, SessionTrade[][]>();
 
@@ -114,6 +118,15 @@ export class TradeReplay {
         return clock;
     }
 
+    private mostEntriesOf(plan: Plan, stream: number): number {
+        const sessions = this.sessionsFor(plan, stream);
+        const known = this.mostEntries.get(sessions);
+        if (known !== undefined) return known;
+        const most = Math.max(0, ...sessions.map(({ length }) => length));
+        this.mostEntries.set(sessions, most);
+        return most;
+    }
+
     private sessionsFor(plan: Plan, stream: number): SessionTrade[][] {
         const key = [
             sessionResetKey(plan.sessionReset),
@@ -142,6 +155,7 @@ export class TradeReplay {
 
     cursor(options: CursorOptions): ReplayCursor {
         const {
+            diary = null,
             giveUpBelowRoom = 0,
             plan,
             seed,
@@ -158,6 +172,7 @@ export class TradeReplay {
                 trial,
             }),
             commissionPerContract: this.commissionPerContract,
+            diary,
             giveUpBelowRoom,
             roundsUpToOneContract: this.init.roundsUpToOneContract ?? false,
             seed,
@@ -171,9 +186,7 @@ export class TradeReplay {
     mostEntriesInOneDay(plan: Plan): number {
         let most = 1;
         for (let stream = 0; stream < this.streams; stream++) {
-            for (const session of this.sessionsFor(plan, stream)) {
-                most = Math.max(most, session.length);
-            }
+            most = Math.max(most, this.mostEntriesOf(plan, stream));
         }
         return most;
     }

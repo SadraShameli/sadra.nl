@@ -177,6 +177,12 @@ export function advanceFundedDay(
     if (payout === null) {
         return { kind: FundedDayOutcomeKind.Continued, payout };
     }
+    replay?.diary?.addPayout({
+        balance: state.balance,
+        debited: payout.debited,
+        floor: state.threshold,
+        received: payout.traderReceives,
+    });
     if (payout.causesHardBreach) {
         return {
             closedForInactivity: false,

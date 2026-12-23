@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
-import { planResolver } from '~/cli/commands/prop/shared';
+import { keepingRoom, planResolver } from '~/cli/commands/prop/shared';
 import {
     FirmId,
     type InstrumentSymbol,
@@ -20,6 +20,7 @@ import {
     runFarm,
     WinningDays,
 } from '~/lib/prop-calculator/farm';
+import { payoutTimingOf } from '~/lib/prop-calculator/firms/PayoutTiming';
 import {
     type EdgeReport,
     edgeReportsOf,
@@ -117,17 +118,18 @@ export class FarmBatch {
     }
 
     private planOf(own: FarmCellPlan): Plan {
-        const key = `${own.firm}|${own.variant}|${own.winningDays}`;
+        const key = planKeyOf(own);
         const known = this.plans.get(key);
         if (known !== undefined) return known;
         const listed = planResolver.resolveOne({
             firm: own.firm,
             variant: own.variant,
         });
-        const plan =
+        const dated =
             own.winningDays === WinningDays.Drop
                 ? withoutWinningDays(listed)
                 : listed;
+        const plan = keepingRoom(dated, own.fundedKeepRoom);
         this.plans.set(key, plan);
         return plan;
     }
@@ -166,11 +168,12 @@ export class FarmBatch {
             });
             this.replays.set(key, replay);
         }
-        return [`${key}|${own.winningDays}`, replay];
+        return [`${key}|${planKeyOf(own)}`, replay];
     }
 
     farmPlansOf(cell: FarmCell): FarmPlan[] {
         return cell.plans.map((own) => {
+            const plan = this.planOf(own);
             const [replayKey, replay] = this.replayOf(cell, own);
             return {
                 budgetShare: own.budgetShare,
@@ -184,7 +187,9 @@ export class FarmBatch {
                     giveUpBelowRoom: own.fundedGiveUpBelow,
                     risk: own.fundedRisk,
                 },
-                plan: this.planOf(own),
+                payoutLagDays:
+                    own.payoutLagDays ?? payoutTimingOf(plan).businessDays,
+                plan,
                 replay,
                 replayKey,
             };
@@ -261,6 +266,11 @@ export function readTradeFileInputs(raw: string): TradeFileInput[] {
                   path: part.slice(separator + 1).trim(),
               };
     });
+}
+
+function planKeyOf(own: FarmCellPlan): string {
+    const { firm, fundedKeepRoom, variant, winningDays } = own;
+    return [firm, variant, winningDays, fundedKeepRoom ?? 'plan'].join('|');
 }
 
 function withoutWinningDays(plan: Plan): Plan {
