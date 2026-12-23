@@ -5,12 +5,7 @@ import {
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
-import {
-    formatCurrency,
-    formatDisplayDate,
-    NOT_APPLICABLE,
-} from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
     type AccountStateEventRow,
     AccountStateKind,
@@ -39,7 +34,6 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import {
     CreditBasis,
-    EvalMilestoneGap,
     MilestoneKind,
     valueGap,
 } from '~/lib/prop-calculator/advisor/value';
@@ -47,39 +41,12 @@ import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 
 import { EngineSlotKind, engineSlotOf, type SlotEngine } from './engineSlot';
+import { type OverviewText } from './OverviewText';
 import {
     estimateCurrency,
     estimatePercent,
     formatTrials,
 } from './uncertainText';
-
-const CREDIT_BASIS_TEXT =
-    'Headline is credit-free (no end-of-horizon credit); the credit-inclusive figure, which books one capped payout request for each surviving account, is shown beside it.';
-
-const EVAL_GATE_TEXT: Readonly<Record<EvalMilestoneGap, string>> = {
-    [EvalMilestoneGap.ConsistencyNotMet]:
-        'The consistency rule is not met if the whole profit arrives in one closing day, so this milestone can be worth less than reaching the target over several days.',
-    [EvalMilestoneGap.MinTradingDaysNotMet]:
-        'The minimum trading days are not yet met at this milestone, so the pass still waits on days.',
-};
-
-const MILESTONE_LABEL: Readonly<
-    Record<MilestoneKind.Eval | MilestoneKind.Funded, string>
-> = {
-    [MilestoneKind.Eval]:
-        'At the evaluation target, modeled as reached in one closing day',
-    [MilestoneKind.Funded]:
-        'After the next payout request is taken, counting the cash you receive from it',
-};
-
-const MILESTONE_UNAVAILABLE_TEXT: Readonly<
-    Record<MilestoneKind.Eval | MilestoneKind.Funded, string>
-> = {
-    [MilestoneKind.Eval]:
-        'The account cannot be valued at the evaluation target',
-    [MilestoneKind.Funded]:
-        'The account cannot be valued after the next payout request',
-};
 
 export enum AccountFromStateViewKind {
     Failed = 'failed',
@@ -173,6 +140,7 @@ interface PreviousAccountInputs {
 }
 
 export function accountFromStateViewOf(
+    text: OverviewText,
     engineText: EngineText,
     engine: SlotEngine,
     request: OverviewRequest,
@@ -197,11 +165,11 @@ export function accountFromStateViewOf(
             return asOf === undefined
                 ? {
                       kind: AccountFromStateViewKind.Failed,
-                      reason: 'An account request has no account state.',
+                      reason: text.t('fromState.noAccountState'),
                   }
                 : {
                       kind: AccountFromStateViewKind.Ready,
-                      model: modelOf(engineText, slot.figures, asOf),
+                      model: modelOf(text, engineText, slot.figures, asOf),
                   };
         }
         case EngineSlotKind.Refused: {
@@ -304,6 +272,7 @@ function evalDayLossCandidateIdsOf(
 }
 
 function milestoneLiveTransferNotesOf(
+    { t }: OverviewText,
     engineText: EngineText,
     milestone: AccountFromStateFigures['milestone'],
 ): readonly string[] {
@@ -312,69 +281,79 @@ function milestoneLiveTransferNotesOf(
     return [
         ...labelledAssumptionLines(
             engineText,
-            'Value at the milestone',
+            t('fromState.milestone.valueLabel'),
             liveTransfer,
         ),
         ...labelledAssumptionLines(
             engineText,
-            'Value at the milestone',
+            t('fromState.milestone.valueLabel'),
             cumulativePayoutTrigger,
         ),
         ...(liveTransfer !== undefined &&
         milestone.kind === MilestoneKind.Funded
-            ? [PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT]
+            ? [t('fromState.milestone.requestNowTransfer')]
             : []),
     ];
 }
 
 function modelOf(
+    text: OverviewText,
     engineText: EngineText,
     figures: AccountFromStateFigures,
     asOf: string,
 ): AccountFromStateModel {
+    const { format, t } = text;
     const { milestone, valueNow } = figures;
     return {
         asOf,
-        creditBasis: CREDIT_BASIS_TEXT,
+        creditBasis: t('fromState.creditBasis'),
         liveTransferNotes: [
             ...labelledAssumptionLines(
                 engineText,
-                'Value from this state',
+                t('fromState.valueLabel'),
                 valueNow.liveTransfer,
             ),
             ...labelledAssumptionLines(
                 engineText,
-                'Value from this state',
+                t('fromState.valueLabel'),
                 valueNow.cumulativePayoutTrigger,
             ),
-            ...milestoneLiveTransferNotesOf(engineText, milestone),
+            ...milestoneLiveTransferNotesOf(text, engineText, milestone),
         ],
         milestone: {
             debited:
                 milestone.debited === null
                     ? null
-                    : formatCurrency(milestone.debited),
-            gates: milestone.unmetGates.map((gate) => EVAL_GATE_TEXT[gate]),
+                    : format.currency(milestone.debited),
+            gates: milestone.unmetGates.map((gate) =>
+                t(`fromState.gate.${gate}`),
+            ),
             kind: milestone.kind,
-            label: MILESTONE_LABEL[milestone.kind],
+            label: t(`fromState.milestone.label.${milestone.kind}`),
             received:
                 milestone.received === null
                     ? null
-                    : formatCurrency(milestone.received),
+                    : format.currency(milestone.received),
             value:
                 milestone.value.kind === ValueChainStepOutcomeKind.Unavailable
                     ? {
                           kind: MilestoneValueViewKind.Unavailable,
-                          text: `${MILESTONE_UNAVAILABLE_TEXT[milestone.kind]}: ${milestone.value.reason}`,
+                          text: t(
+                              `fromState.milestone.unavailable.${milestone.kind}`,
+                              { reason: milestone.value.reason },
+                          ),
                       }
                     : {
                           creditFree: estimateCurrency(
+                              format,
                               milestone.value.value.creditFree,
                           ),
                           creditInclusive: estimateCurrency(
+                              format,
                               milestone.value.value.creditInclusive,
                           ),
                           gain: signedEstimate(
+                              format,
                               valueGap(
                                   valueNow,
                                   milestone.value.value,
@@ -387,32 +366,41 @@ function modelOf(
         nextPayout:
             figures.nextPayout === null
                 ? null
-                : nextPayoutModelOf(engineText, figures.nextPayout),
+                : nextPayoutModelOf(text, engineText, figures.nextPayout),
         stage: figures.stage,
-        startBasis: `From the account state as of ${formatDisplayDate(asOf)}, not a fresh start`,
-        trials: formatTrials(figures.trials),
+        startBasis: t('fromState.startBasis', {
+            date: format.date(asOf),
+        }),
+        trials: formatTrials(text, figures.trials),
         value: {
-            creditFree: estimateCurrency(valueNow.creditFree),
-            creditInclusive: estimateCurrency(valueNow.creditInclusive),
+            creditFree: estimateCurrency(format, valueNow.creditFree),
+            creditInclusive: estimateCurrency(format, valueNow.creditInclusive),
         },
     };
 }
 
 function nextPayoutModelOf(
+    { format, t }: OverviewText,
     engineText: EngineText,
     projection: NextPayoutProjection,
 ): AccountFromStateNextPayoutModel {
     const timing = nextPayoutTimingOf(projection);
-    const timed = (estimate: UncertainValue, unit: string): string => {
+    const timed = (
+        estimate: UncertainValue,
+        unit: 'calendarDays' | 'sessionDays',
+    ): string => {
         switch (timing.kind) {
             case NextPayoutTimingKind.AlreadyEligible: {
                 return engineText.t('advisor.nextPayout.eligibleNow');
             }
             case NextPayoutTimingKind.InDays: {
-                const value = `${estimate.value.toFixed(1)} ${unit}`;
-                return estimate.standardError === null
-                    ? value
-                    : `${value} (SE ${estimate.standardError.toFixed(1)})`;
+                return t(`fromState.${unit}`, {
+                    error:
+                        estimate.standardError === null
+                            ? 'none'
+                            : format.fixed(estimate.standardError, 1),
+                    value: format.fixed(estimate.value, 1),
+                });
             }
             case NextPayoutTimingKind.NoTrialPaid: {
                 return engineText.t('advisor.nextPayout.noTrialPaid');
@@ -422,15 +410,15 @@ function nextPayoutModelOf(
     const breach =
         projection.firstPayoutCausedBreachProbability === null
             ? engineText.t('advisor.nextPayout.noTrialPaid')
-            : estimatePercent({
+            : estimatePercent(format, {
                   standardError:
                       projection.firstPayoutCausedBreachStandardError,
                   value: projection.firstPayoutCausedBreachProbability,
               });
     const lost =
         projection.accountLostBeforeFirstPayoutProbability === null
-            ? NOT_APPLICABLE
-            : estimatePercent({
+            ? format.notApplicable
+            : estimatePercent(format, {
                   standardError:
                       projection.accountLostBeforeFirstPayoutStandardError,
                   value: projection.accountLostBeforeFirstPayoutProbability,
@@ -440,23 +428,27 @@ function nextPayoutModelOf(
         breachAtFirstPayout: breach,
         calendarDays: timed(
             projection.expectedCalendarDaysToFirstPayout,
-            'calendar days',
+            'calendarDays',
         ),
         payingTrials: nextPayoutEvidenceText(engineText, projection),
         resetFee:
             timing.kind === NextPayoutTimingKind.NoTrialPaid
                 ? engineText.t('advisor.nextPayout.noTrialPaid')
                 : estimateCurrency(
+                      format,
                       projection.expectedResetFeeBeforeFirstPayout,
                   ),
         sessionDays: timed(
             projection.expectedSessionDaysToFirstPayout,
-            'sessions',
+            'sessionDays',
         ),
     };
 }
 
-function signedEstimate(estimate: UncertainValue): string {
+function signedEstimate(
+    format: LocaleFormat,
+    estimate: UncertainValue,
+): string {
     const sign = estimate.value >= 0 ? '+' : '';
-    return `${sign}${estimateCurrency(estimate)}`;
+    return `${sign}${estimateCurrency(format, estimate)}`;
 }

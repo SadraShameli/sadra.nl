@@ -1,4 +1,3 @@
-import { formatCurrency } from '~/lib/format';
 import {
     placedFundedRisk as enginePlacedFundedRisk,
     type InstrumentSymbol,
@@ -6,6 +5,8 @@ import {
     type Plan,
 } from '~/lib/prop-calculator';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
+
+import { type ToolsText } from './ToolsText';
 
 export interface PlacedFundedRiskInputs {
     instrument: InstrumentSymbol | undefined;
@@ -15,13 +16,22 @@ export interface PlacedFundedRiskInputs {
 }
 
 export function describePlacedFundedRisk(
+    { format, t }: ToolsText,
     engineText: EngineText,
     { contracts, isCapped, positionSizing, risk }: PlacedFundedRisk,
 ): string {
-    const capNote = isCapped
-        ? `, capped at ${engineText.t('core.fundedStartTierContractLimit')}`
-        : '';
-    return `Funded risk placed in whole contracts: ${contracts} ${positionSizing.instrument.symbol} at a ${positionSizing.stopPoints} point stop, ${formatCurrency(risk)} per trade${capNote}.`;
+    const placed = {
+        contracts: String(contracts),
+        risk: format.currency(risk),
+        stop: format.exact(positionSizing.stopPoints),
+        symbol: positionSizing.instrument.symbol,
+    };
+    return isCapped
+        ? t('placedFundedRisk.capped', {
+              ...placed,
+              limit: engineText.t('core.fundedStartTierContractLimit'),
+          })
+        : t('placedFundedRisk.placed', placed);
 }
 
 export function placedFundedRisk({

@@ -31,6 +31,8 @@ import {
     type ReconstructedFundedOrEvalAccount,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { COPY_GROUPS_TEXT } from '../../../../stubs/accountPagesText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import {
@@ -111,6 +113,7 @@ function sectionOf(
     members: readonly CopyGroupSizingMember[],
 ): CopyGroupSizingSection {
     return withPositionSizing(
+        COPY_GROUPS_TEXT,
         ENGINE_TEXT,
         {
             asOf: '2026-09-26',
@@ -145,7 +148,12 @@ describe('the copy group page names divergent members and every rung (PT-101, F-
         const accounts = section.inputs.members.map((member) =>
             accountRow(member.id, stage),
         );
-        const [row] = copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups;
+        const [row] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [GROUP],
+            accounts,
+        ).groups;
         if (row === undefined) throw new Error('no row for the group');
         act(() => {
             root.render(
@@ -310,7 +318,12 @@ describe('the group page shows the rule terms behind the ladder and never an emp
         const accounts = section.inputs.members.map((member) =>
             accountRow(member.id, stage),
         );
-        const [row] = copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups;
+        const [row] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [GROUP],
+            accounts,
+        ).groups;
         if (row === undefined) throw new Error('no row for the group');
         act(() => {
             root.render(
@@ -349,7 +362,11 @@ describe('the group page shows the rule terms behind the ladder and never an emp
             memberOf('b', evalAccount()),
         ]);
         const { sizing } = sizedOf(section);
-        const terms = copyGroupRuleTermsOf(ENGINE_TEXT, sizing);
+        const terms = copyGroupRuleTermsOf(
+            COPY_GROUPS_TEXT,
+            ENGINE_TEXT,
+            sizing,
+        );
 
         render(section, AccountStage.Eval);
 
@@ -368,6 +385,7 @@ describe('the group page shows the rule terms behind the ladder and never an emp
             memberOf('b', fundedWithCushion(5000)),
         ]);
         const terms = copyGroupRuleTermsOf(
+            COPY_GROUPS_TEXT,
             ENGINE_TEXT,
             sizedOf(section).sizing,
         );

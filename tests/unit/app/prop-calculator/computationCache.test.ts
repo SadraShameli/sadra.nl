@@ -6,6 +6,7 @@ import {
     initialFor,
 } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
 import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
+import { StressScenarioKind } from '~/app/[locale]/(app)/prop-calculator/_components/ruleStressScenarios';
 import { type ScenarioRow } from '~/app/[locale]/(app)/prop-calculator/_components/RuleStressTestPanel';
 import { type Cell } from '~/app/[locale]/(app)/prop-calculator/_components/SensitivityHeatmap';
 import { simInputsCacheKey } from '~/app/[locale]/(app)/prop-calculator/_components/simInputsCacheKey';
@@ -41,7 +42,7 @@ function inputs(): SimInputs {
 
 const base: SimOutputs = simulate(inputs());
 const stressRows: ScenarioRow[] = [
-    { isNoOp: true, label: 'Baseline', out: base },
+    { isNoOp: true, kind: StressScenarioKind.Baseline, out: base },
 ];
 const cell: Cell = {
     evalPass: 0.5,

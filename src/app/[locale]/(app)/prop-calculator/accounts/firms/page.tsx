@@ -2,6 +2,7 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { FirmsSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
@@ -10,6 +11,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
+import { serverText } from '~/lib/i18n/serverText';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
@@ -18,34 +20,31 @@ import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 import { FirmsView } from './FirmsView';
 
-export const metadata: Metadata = {
-    description:
-        'Your firm roster with status, measured live-transfer rates and scale readiness.',
-    title: 'Firms',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propAccountPages.firms');
+    return { description: t('metaDescription'), title: t('metaTitle') };
+}
 
-export default function PropAccountsFirmsPage() {
+export default async function PropAccountsFirmsPage() {
+    const { t } = await serverText('propAccountPages.firms');
     return (
         <PageTransition>
-            <main
-                className={cn(
-                    'app-prop-accounts__firms',
-                    'container pt-spacing pb-24',
-                )}
-            >
-                <AccountsPageHeader
-                    description={
-                        <>
-                            Your firm roster with status, measured live-transfer
-                            rates and scale readiness.
-                        </>
-                    }
-                    title="Firms"
-                />
-                <Suspense fallback={<FirmsSkeleton />}>
-                    <PropAccountsFirmsContent />
-                </Suspense>
-            </main>
+            <AccountPageMessages page="firms">
+                <main
+                    className={cn(
+                        'app-prop-accounts__firms',
+                        'container pt-spacing pb-24',
+                    )}
+                >
+                    <AccountsPageHeader
+                        description={t('lead')}
+                        title={t('title')}
+                    />
+                    <Suspense fallback={<FirmsSkeleton />}>
+                        <PropAccountsFirmsContent />
+                    </Suspense>
+                </main>
+            </AccountPageMessages>
         </PageTransition>
     );
 }

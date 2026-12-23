@@ -1,3 +1,4 @@
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import { CopySplitFundedSource } from '~/lib/prop-calculator/advisor/policy';
 
 export enum RulebookSource {
@@ -22,31 +23,6 @@ export interface RulebookSourceNoticeContent {
     readonly text: string;
 }
 
-const DEFAULT_RULEBOOK_OWNER_TEXT = 'the default rulebook';
-
-const RULEBOOK_SOURCE_NOTICE: Readonly<
-    Record<RulebookSource, null | RulebookSourceNoticeContent>
-> = {
-    [RulebookSource.DefaultFailed]: {
-        isFailure: true,
-        text: `Your rulebook could not be loaded, so ${DEFAULT_RULEBOOK_OWNER_TEXT} is used here.`,
-    },
-    [RulebookSource.DefaultLoading]: {
-        isFailure: false,
-        text: `Loading your rulebook: ${DEFAULT_RULEBOOK_OWNER_TEXT} is used until it loads.`,
-    },
-    [RulebookSource.DefaultSessionFailed]: {
-        isFailure: true,
-        text: `Your sign-in could not be checked, so ${DEFAULT_RULEBOOK_OWNER_TEXT} is used here.`,
-    },
-    [RulebookSource.DefaultSessionPending]: {
-        isFailure: false,
-        text: `Checking your sign-in: ${DEFAULT_RULEBOOK_OWNER_TEXT} is used until it finishes.`,
-    },
-    [RulebookSource.DefaultSignedOut]: null,
-    [RulebookSource.User]: null,
-};
-
 export function copySplitFundedSourceOf(
     source: RulebookSource,
 ): CopySplitFundedSource {
@@ -55,16 +31,41 @@ export function copySplitFundedSourceOf(
         : CopySplitFundedSource.DefaultRulebook;
 }
 
-export function rulebookOwnerText(source: RulebookSource): string {
-    return source === RulebookSource.User
-        ? 'your rulebook'
-        : DEFAULT_RULEBOOK_OWNER_TEXT;
+export function rulebookOwnerText(
+    { t }: ToolPagesText,
+    source: RulebookSource,
+): string {
+    return t(
+        source === RulebookSource.User
+            ? 'bankroll.rulebook.owner.user'
+            : 'bankroll.rulebook.owner.default',
+    );
 }
 
 export function rulebookSourceNotice(
+    { t }: ToolPagesText,
     source: RulebookSource,
 ): null | RulebookSourceNoticeContent {
-    return RULEBOOK_SOURCE_NOTICE[source];
+    switch (source) {
+        case RulebookSource.DefaultFailed:
+        case RulebookSource.DefaultSessionFailed: {
+            return {
+                isFailure: true,
+                text: t(`bankroll.rulebook.notice.${source}`),
+            };
+        }
+        case RulebookSource.DefaultLoading:
+        case RulebookSource.DefaultSessionPending: {
+            return {
+                isFailure: false,
+                text: t(`bankroll.rulebook.notice.${source}`),
+            };
+        }
+        case RulebookSource.DefaultSignedOut:
+        case RulebookSource.User: {
+            return null;
+        }
+    }
 }
 
 export function rulebookSourceOf(inputs: RulebookSourceInputs): RulebookSource {

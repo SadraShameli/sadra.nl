@@ -44,20 +44,19 @@ import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { FieldError } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
-import { formatDisplayDate } from '~/lib/format';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
     type AccountStage,
     AccountTracking,
     compareText,
-    formatUsdCents,
     ruleViolationKindLabel,
     SnapshotField,
     type SnapshotFieldRule,
     snapshotFieldRules,
     SnapshotInputKind,
     usdCents,
+    usdCentsText,
     usdCentsToText,
 } from '~/lib/prop-accounts';
 import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
@@ -71,7 +70,6 @@ import {
     buildWeeklyReview,
     DecisionAdherenceKind,
     planOf,
-    RECORD_UNCHANGED_LABEL,
     reviewSubmitPayload,
     ViolationOfferKind,
     violationsFromOf,
@@ -83,6 +81,7 @@ import {
     WeeklyReviewSizingKind,
     type WeeklyReviewSnapshotRow,
     type WeeklyReviewSnapshotValues,
+    type WeeklyReviewText,
     type WeeklyReviewViolationOffer,
     type WeeklyReviewViolationRow,
     weeklyReviewWindowOf,
@@ -93,29 +92,6 @@ const EMPTY_IDS: ReadonlySet<string> = new Set();
 const EMPTY_MAP = new Map();
 const EMPTY_STAGES: { accountId: string; stage: AccountStage }[] = [];
 const EMPTY_VIOLATIONS: WeeklyReviewViolationRow[] = [];
-
-const ADHERENCE_LABEL: Readonly<Record<DecisionAdherenceKind, string>> = {
-    [DecisionAdherenceKind.Followed]: 'followed',
-    [DecisionAdherenceKind.NotFollowed]: 'not followed',
-    [DecisionAdherenceKind.NotRecorded]: 'actual risk not recorded',
-};
-
-const SIZING_ASSUMPTIONS =
-    'Assumes no payout is pending and does not check the live triggers or plan rule changes.';
-
-type NotReadySizingKind = Exclude<
-    WeeklyReviewSizingKind,
-    WeeklyReviewSizingKind.Ready
->;
-
-const SIZING_LABEL: Readonly<Record<NotReadySizingKind, string>> = {
-    [WeeklyReviewSizingKind.NoEvalAdvice]:
-        'No eval advice on an instant-funded plan',
-    [WeeklyReviewSizingKind.NotModeled]: 'Complete the entry above to size it',
-    [WeeklyReviewSizingKind.ReconstructionFailed]:
-        'Could not size this account from the entry',
-    [WeeklyReviewSizingKind.Stale]: 'Stale; no amount suggested',
-};
 
 enum ReviewRowStatus {
     NeedsFixes = 'needs-fixes',
@@ -129,6 +105,8 @@ type WeeklyReviewAccountRow = ReturnType<
 >['rows'][number];
 
 export function WeeklyReviewView() {
+    const text = useText('propAccountPages.review');
+    const { format, t } = text;
     const engineText = useText('propEngine');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
@@ -326,7 +304,7 @@ export function WeeklyReviewView() {
 
     const result = useMemo(() => {
         if (rulebook === undefined || !hasEveryStage) return null;
-        return buildWeeklyReview(accountsText, engineText, {
+        return buildWeeklyReview(text, accountsText, engineText, {
             accounts,
             confirmedUnchanged,
             drafts,
@@ -339,6 +317,7 @@ export function WeeklyReviewView() {
             violations,
         });
     }, [
+        text,
         accountsText,
         engineText,
         accounts,
@@ -369,8 +348,8 @@ export function WeeklyReviewView() {
     if (hasUnloadedError) {
         return (
             <QueryErrorNotice
-                message="The review needs your accounts, the stage each had on the review date, latest snapshots, latest decisions, violations and rulebook together. It is not shown from partial data, so no adherence rate or size change is built from missing records. Reload the page to try again."
-                title="Could not load the weekly review"
+                message={t('loadFailedDetail')}
+                title={t('loadFailed')}
             />
         );
     }
@@ -447,16 +426,21 @@ export function WeeklyReviewView() {
                     snapshots: [...payload.snapshots],
                 });
                 isSaved = true;
-                toast.success(`Recorded ${payload.snapshots.length} snapshots`);
+                toast.success(
+                    t('recorded', {
+                        count: payload.snapshots.length,
+                        snapshots: String(payload.snapshots.length),
+                    }),
+                );
             } catch (error) {
-                toast.error(errorTextOf(error));
+                toast.error(errorTextOf(t, error));
             }
             try {
                 await queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
                 );
             } catch (error) {
-                toast.error(errorTextOf(error));
+                toast.error(errorTextOf(t, error));
             }
             if (!isSaved) return;
             setValuesByAccount(
@@ -491,8 +475,8 @@ export function WeeklyReviewView() {
         <div className="flex flex-col gap-6">
             {hasRefreshError && (
                 <StatusRow
-                    detail="Some data could not be reloaded, so what you see may be out of date. Your entries are kept. Reload the page to try again."
-                    title="Could not refresh"
+                    detail={t('refreshFailedDetail')}
+                    title={t('refreshFailed')}
                     tone={StatusTone.Warn}
                 />
             )}
@@ -503,7 +487,10 @@ export function WeeklyReviewView() {
             />
             {result.ledgerOnlyExcludedCount > 0 && (
                 <InfoNote>
-                    {ledgerOnlyText(result.ledgerOnlyExcludedCount)}
+                    {t('ledgerOnly', {
+                        accounts: String(result.ledgerOnlyExcludedCount),
+                        count: result.ledgerOnlyExcludedCount,
+                    })}
                 </InfoNote>
             )}
             {result.notUpdatedNotice !== null && (
@@ -518,7 +505,10 @@ export function WeeklyReviewView() {
                         key: row.accountId,
                         text: `${row.label}: ${row.reasons.join('; ')}`,
                     }))}
-                    title={`${String(result.corruptRows.length)} account${result.corruptRows.length === 1 ? '' : 's'} skipped`}
+                    title={t('skipped', {
+                        accounts: String(result.corruptRows.length),
+                        count: result.corruptRows.length,
+                    })}
                 />
             )}
             {activeRow === undefined ? (
@@ -526,13 +516,13 @@ export function WeeklyReviewView() {
                     action={
                         <Button asChild>
                             <Link href={routes.propCalculator.accounts.new}>
-                                Add account
+                                {t('emptyAction')}
                             </Link>
                         </Button>
                     }
-                    description="The review covers active accounts on a modeled plan."
+                    description={t('emptyDescription')}
                     icon={ClipboardList}
-                    title="No account to review"
+                    title={t('emptyTitle')}
                 />
             ) : (
                 <div className="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
@@ -570,7 +560,12 @@ export function WeeklyReviewView() {
                                 <ToolPanel
                                     actions={
                                         <span className="text-xs text-muted-foreground tabular-nums">
-                                            {index + 1} of {result.rows.length}
+                                            {t('navigation.position', {
+                                                position: String(index + 1),
+                                                total: String(
+                                                    result.rows.length,
+                                                ),
+                                            })}
                                         </span>
                                     }
                                     className={cn(!isActive && 'hidden')}
@@ -632,8 +627,9 @@ export function WeeklyReviewView() {
                                     {row.entryKind ===
                                         WeeklyReviewEntryKind.AlreadyRecorded && (
                                         <p className="text-sm text-muted-foreground">
-                                            Already recorded for{' '}
-                                            {formatDisplayDate(result.asOf)}
+                                            {t('alreadyRecorded', {
+                                                date: format.date(result.asOf),
+                                            })}
                                         </p>
                                     )}
                                     <MissingFieldsLine
@@ -676,7 +672,7 @@ export function WeeklyReviewView() {
                                             <CheckboxCard
                                                 checked={isAccepted}
                                                 id={`accept-${row.accountId}`}
-                                                label="Accept this size into the decision log"
+                                                label={t('accept')}
                                                 onCheckedChange={(
                                                     isChecked,
                                                 ) => {
@@ -715,7 +711,7 @@ export function WeeklyReviewView() {
                                             variant="ghost"
                                         >
                                             <ChevronLeft />
-                                            Previous account
+                                            {t('navigation.previous')}
                                         </Button>
                                         <Button
                                             disabled={next === undefined}
@@ -730,7 +726,7 @@ export function WeeklyReviewView() {
                                             type="button"
                                             variant="outline"
                                         >
-                                            Next account
+                                            {t('navigation.next')}
                                             <ChevronRight />
                                         </Button>
                                     </div>
@@ -750,13 +746,16 @@ export function WeeklyReviewView() {
                         void submit();
                     }}
                 >
-                    Submit this week&rsquo;s review
+                    {t('submit')}
                 </Button>
                 <p className="text-sm text-muted-foreground" role="status">
-                    {readyText(
-                        result.rows.filter((row) => row.isRecorded).length,
-                        result.rows.length,
-                    )}
+                    {t('ready', {
+                        count: result.rows.length,
+                        ready: String(
+                            result.rows.filter((row) => row.isRecorded).length,
+                        ),
+                        total: String(result.rows.length),
+                    })}
                 </p>
             </div>
         </div>
@@ -787,34 +786,43 @@ function AdherenceSummary({
     readonly asOf: string;
     readonly stepCents: number;
 }) {
+    const { format, t } = useText('propAccountPages.review');
     const accountsText = useText('propAccounts');
     return (
         <ToolPanel
-            description={`Reviewing as of ${formatDisplayDate(asOf)}.`}
+            description={t('adherence.description', {
+                date: format.date(asOf),
+            })}
             info={
                 <p>
-                    Based on each account latest decision, whatever its date.
-                    Followed means the actual risk is within{' '}
-                    {formatUsdCents(usdCents(stepCents))} of the accepted risk (
-                    {accountsPartText(
-                        accountsText,
-                        accountsMessage('metricNote.adherenceStep'),
-                    )}
-                    ), the same rule as the overview.
+                    {t('adherence.info', {
+                        note: accountsPartText(
+                            accountsText,
+                            accountsMessage('metricNote.adherenceStep'),
+                        ),
+                        step: usdCentsText(format, usdCents(stepCents)),
+                    })}
                 </p>
             }
-            title="Adherence"
+            title={t('adherence.title')}
         >
             <StatusRow
                 detail={
                     adherence.notRecorded > 0
-                        ? `${adherence.notRecorded === 1 ? '1 decision has no recorded actual risk' : `${String(adherence.notRecorded)} decisions have no recorded actual risk`}; record it in the decision log on the account page.`
+                        ? t('adherence.notRecorded', {
+                              count: adherence.notRecorded,
+                              decisions: String(adherence.notRecorded),
+                          })
                         : undefined
                 }
                 title={
                     adherence.rate === null
-                        ? 'Adherence: no decision has a recorded actual risk yet'
-                        : `Adherence: ${(adherence.rate * 100).toFixed(0)}% (${String(adherence.followed)} of ${String(adherence.measured)} latest decisions with a recorded actual risk followed)`
+                        ? t('adherence.rateMissing')
+                        : t('adherence.rate', {
+                              followed: String(adherence.followed),
+                              measured: String(adherence.measured),
+                              rate: `${format.fixed(adherence.rate * 100, 0)}%`,
+                          })
                 }
                 tone={StatusTone.Neutral}
             />
@@ -822,10 +830,8 @@ function AdherenceSummary({
     );
 }
 
-function errorTextOf(error: unknown): string {
-    return error instanceof Error
-        ? error.message
-        : 'Could not save this review';
+function errorTextOf(t: WeeklyReviewText['t'], error: unknown): string {
+    return error instanceof Error ? error.message : t('saveFailed');
 }
 
 function fieldTextOf(input: SnapshotInputKind, value: number | string): string {
@@ -854,38 +860,35 @@ function LastDecisionLine({
 }: {
     readonly decision: null | WeeklyReviewLastDecision;
 }) {
+    const { format, t } = useText('propAccountPages.review');
     if (decision === null) return null;
-    const accepted = formatUsdCents(usdCents(decision.acceptedRiskCents));
-    const actual =
-        decision.actualRiskCents === null
-            ? ''
-            : `, actual ${formatUsdCents(usdCents(decision.actualRiskCents))}`;
+    const accepted = usdCentsText(format, usdCents(decision.acceptedRiskCents));
+    const line = {
+        adherence: t(`lastDecision.adherence.${decision.adherence}`),
+        date: format.date(decision.decidedOn),
+    };
     return (
         <p className="text-sm">
-            Last decision on {formatDisplayDate(decision.decidedOn)}:{' '}
-            {ADHERENCE_LABEL[decision.adherence]}
-            {decision.adherence === DecisionAdherenceKind.NotFollowed &&
-                !decision.isAboveAccepted &&
-                ' (traded below the accepted risk)'}
+            {t(
+                decision.adherence === DecisionAdherenceKind.NotFollowed &&
+                    !decision.isAboveAccepted
+                    ? 'lastDecision.lineBelow'
+                    : 'lastDecision.line',
+                line,
+            )}
             <span className="ml-2 text-muted-foreground">
-                (accepted {accepted}
-                {actual})
+                {decision.actualRiskCents === null
+                    ? t('lastDecision.accepted', { accepted })
+                    : t('lastDecision.acceptedAndActual', {
+                          accepted,
+                          actual: usdCentsText(
+                              format,
+                              usdCents(decision.actualRiskCents),
+                          ),
+                      })}
             </span>
         </p>
     );
-}
-
-function ledgerOnlyText(count: number): string {
-    const reason =
-        'They carry a balance only, so there is no plan to size a row against.';
-    if (count === 0) {
-        return `Ledger-only accounts are not part of this review. ${reason}`;
-    }
-    const subject =
-        count === 1
-            ? '1 ledger-only account is'
-            : `${String(count)} ledger-only accounts are`;
-    return `${subject} left out of this review. ${reason}`;
 }
 
 function LogViolationSection({
@@ -903,6 +906,7 @@ function LogViolationSection({
     readonly onClose: () => void;
     readonly onOpen: () => void;
 }) {
+    const { t } = useText('propAccountPages.review');
     const buttonRef = useRef<HTMLButtonElement>(null);
     const noticeRef = useRef<HTMLParagraphElement>(null);
     const wasOpenRef = useRef(false);
@@ -928,7 +932,7 @@ function LogViolationSection({
                     role="status"
                     tabIndex={-1}
                 >
-                    Violation already logged for this decision.
+                    {t('violations.alreadyLogged')}
                 </p>
             );
         }
@@ -936,13 +940,13 @@ function LogViolationSection({
             return (
                 <div>
                     <Button
-                        aria-label={`Log violation for ${label}`}
+                        aria-label={t('violations.logFor', { account: label })}
                         onClick={onOpen}
                         ref={buttonRef}
                         type="button"
                         variant="outline"
                     >
-                        Log violation
+                        {t('violations.log')}
                     </Button>
                     <Dialog
                         onOpenChange={(open) => {
@@ -958,7 +962,7 @@ function LogViolationSection({
                                 isDecisionLocked
                                 onDone={onClose}
                                 onFailure={(error) => {
-                                    toast.error(errorTextOf(error));
+                                    toast.error(errorTextOf(t, error));
                                 }}
                             />
                         )}
@@ -979,8 +983,9 @@ function MissingFieldsLine({
     readonly isEntered: boolean;
     readonly labels: readonly string[];
 }) {
+    const { t } = useText('propAccountPages.review');
     if (labels.length === 0) return null;
-    const text = `Needs: ${labels.join('; ')}`;
+    const text = t('missingFields', { fields: labels.join('; ') });
     return isEntered ? (
         <FieldError>{text}</FieldError>
     ) : (
@@ -995,10 +1000,11 @@ function SizingSummary({
     readonly diffCents: null | number;
     readonly sizing: WeeklyReviewAccountRow['sizing'];
 }) {
+    const { format, t } = useText('propAccountPages.review');
     if (sizing.kind !== WeeklyReviewSizingKind.Ready) {
         return (
             <p className="text-sm text-muted-foreground">
-                {SIZING_LABEL[sizing.kind]}
+                {t(`sizing.notReady.${sizing.kind}`)}
             </p>
         );
     }
@@ -1007,16 +1013,17 @@ function SizingSummary({
             <p className="flex flex-wrap items-center gap-x-2 text-sm">
                 <span>
                     {sizing.headlineLabel}:{' '}
-                    {formatUsdCents(usdCents(sizing.headlineRiskCents))}
+                    {usdCentsText(format, usdCents(sizing.headlineRiskCents))}
                 </span>
                 {diffCents !== null && (
                     <span className="text-muted-foreground">
-                        ({diffCents >= 0 ? '+' : ''}
-                        {formatUsdCents(usdCents(diffCents))} vs last week)
+                        {t('sizing.change', {
+                            amount: `${diffCents >= 0 ? '+' : ''}${usdCentsText(format, usdCents(diffCents))}`,
+                        })}
                     </span>
                 )}
-                <InfoPopover title="Sizing assumptions">
-                    {SIZING_ASSUMPTIONS}
+                <InfoPopover title={t('sizing.assumptionsTitle')}>
+                    {t('sizing.assumptions')}
                 </InfoPopover>
             </p>
         </div>
@@ -1036,18 +1043,19 @@ function UnchangedControl({
     readonly rowId: string;
     readonly since: null | string;
 }) {
+    const { format, t } = useText('propAccountPages.review');
     return (
         <div className="flex flex-col gap-2 text-sm">
             {since !== null && (
                 <p className="text-muted-foreground">
-                    Unchanged since {formatDisplayDate(since)}
+                    {t('unchangedSince', { date: format.date(since) })}
                 </p>
             )}
             {!isBlocked && (
                 <CheckboxCard
                     checked={isConfirmed}
                     id={`unchanged-${rowId}`}
-                    label={RECORD_UNCHANGED_LABEL}
+                    label={t('recordUnchanged')}
                     onCheckedChange={onToggle}
                 />
             )}
@@ -1098,31 +1106,32 @@ function WeekViolations({
     readonly weekStart: string;
     readonly windowEnd: string;
 }) {
+    const { format, t } = useText('propAccountPages.review');
     const accountsText = useText('propAccounts');
+    const period = {
+        from: format.date(weekStart),
+        to: format.date(windowEnd),
+    };
     if (violations.length === 0) {
         return (
             <p className="text-sm text-muted-foreground">
-                No violations recorded from {formatDisplayDate(weekStart)} to{' '}
-                {formatDisplayDate(windowEnd)}.
+                {t('violations.none', period)}
             </p>
         );
     }
     return (
         <div className="flex flex-col gap-1 text-sm">
-            <p>
-                Violations from {formatDisplayDate(weekStart)} to{' '}
-                {formatDisplayDate(windowEnd)}:
-            </p>
+            <p>{t('violations.period', period)}</p>
             <ul className="flex flex-col gap-1">
                 {violations.map((violation) => (
                     <li key={violation.id}>
                         <span className="tabular-nums">
-                            {formatDisplayDate(violation.occurredOn)}
+                            {format.date(violation.occurredOn)}
                         </span>
                         : {ruleViolationKindLabel(accountsText, violation.kind)}
                         {violation.costCents === null
                             ? ''
-                            : ` (cost ${formatUsdCents(usdCents(violation.costCents))})`}
+                            : ` ${t('violations.cost', { amount: usdCentsText(format, usdCents(violation.costCents)) })}`}
                         {violation.note === null ? '' : `: ${violation.note}`}
                     </li>
                 ))}
@@ -1130,13 +1139,6 @@ function WeekViolations({
         </div>
     );
 }
-
-const REVIEW_ROW_STATUS_LABEL: Readonly<Record<ReviewRowStatus, string>> = {
-    [ReviewRowStatus.NeedsFixes]: 'Needs fixes',
-    [ReviewRowStatus.NotUpdated]: 'Not updated',
-    [ReviewRowStatus.Ready]: 'Ready to record',
-    [ReviewRowStatus.Recorded]: 'Already recorded',
-};
 
 const REVIEW_ROW_STATUS_ICON: Readonly<Record<ReviewRowStatus, ReactNode>> = {
     [ReviewRowStatus.NeedsFixes]: (
@@ -1146,10 +1148,6 @@ const REVIEW_ROW_STATUS_ICON: Readonly<Record<ReviewRowStatus, ReactNode>> = {
     [ReviewRowStatus.Ready]: <Check aria-hidden className="size-4" />,
     [ReviewRowStatus.Recorded]: <Check aria-hidden className="size-4" />,
 };
-
-function readyText(ready: number, total: number): string {
-    return `${String(ready)} of ${String(total)} ${total === 1 ? 'account' : 'accounts'} ready to record`;
-}
 
 function ReviewAccountNav({
     activeAccountId,
@@ -1162,20 +1160,21 @@ function ReviewAccountNav({
     readonly rows: readonly WeeklyReviewAccountRow[];
     readonly typedAccountIds: ReadonlyMap<string, SnapshotFormValues>;
 }) {
+    const { t } = useText('propAccountPages.review');
     return (
         <>
             <div className="md:hidden">
                 <ToolbarSelect
-                    label="Account to review"
+                    label={t('navigation.select')}
                     onValueChange={onSelect}
                     options={rows.map((row) => ({
-                        label: `${row.label}: ${REVIEW_ROW_STATUS_LABEL[reviewRowStatusOf(row, typedAccountIds)]}`,
+                        label: `${row.label}: ${t(`navigation.status.${reviewRowStatusOf(row, typedAccountIds)}`)}`,
                         value: row.accountId,
                     }))}
                     value={activeAccountId}
                 />
             </div>
-            <nav aria-label="Accounts in this review" className="max-md:hidden">
+            <nav aria-label={t('navigation.label')} className="max-md:hidden">
                 <ol className="flex flex-col gap-1">
                     {rows.map((row) => {
                         const status = reviewRowStatusOf(row, typedAccountIds);
@@ -1202,7 +1201,7 @@ function ReviewAccountNav({
                                             {row.label}
                                         </span>
                                         <span className="text-xs font-normal text-muted-foreground">
-                                            {REVIEW_ROW_STATUS_LABEL[status]}
+                                            {t(`navigation.status.${status}`)}
                                         </span>
                                     </span>
                                 </Button>

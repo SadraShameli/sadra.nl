@@ -35,6 +35,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
 import { ToolId } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import {
     type CachedWorkerJob,
     useCachedWorkerTask,
@@ -68,13 +69,13 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import { DataTable } from '~/components/ui/data-table';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
 import { Input } from '~/components/ui/input';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
-import { useText } from '~/lib/i18n/useText';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
     ALL_FIRMS,
     CENTS_PER_DOLLAR,
@@ -109,7 +110,6 @@ import {
     type PayoutStakeComparisonOutcome,
     type ValueNotModeledResult,
     ValueResultKind,
-    ValueUnavailableReason,
 } from '~/lib/prop-calculator/advisor/value';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { noiseVerdict, NoiseVerdict } from '~/lib/prop-calculator/stats';
@@ -120,7 +120,6 @@ const OUTLOOK_HEADING_ID = 'payout-planner-outlook-heading';
 const READINESS_HEADING_ID = 'payout-planner-readiness-heading';
 const SWEEP_HEADING_ID = 'payout-planner-sweep-heading';
 const ASSUMPTIONS_HEADING_ID = 'payout-planner-assumptions-heading';
-const FIX_FIELD_TEXT = 'Fix the highlighted field to see the readiness.';
 const MID_SIZE_BAND_MIN = 1000;
 const MID_SIZE_BAND_MAX = 2000;
 const SWEEP_SEED = 42;
@@ -133,47 +132,10 @@ enum SweepColumn {
     SentLive = 'sent-live',
 }
 
-const SENT_LIVE_COLUMN: DataTableColumn<PayoutSizeSweepRow> = {
-    cell: ({ row: { original: row } }) => (
-        <span className="tabular-nums">
-            {formatPercent(row.out.liveTransferProbability)}
-        </span>
-    ),
-    header: 'Sent live',
-    id: SweepColumn.SentLive,
-};
-
-const SWEEP_TABLE_CAPTION =
-    'Payout-size sweep: simulated request sizes with their monthly net and bust probability';
-const SWEEP_HAZARD_RANKING_TEXT =
-    "The engine optimum row is chosen at this hazard: a smaller request size means more paid payouts and so more transfer chances. The share of runs sent live above is the engine optimum row's.";
-const SWEEP_TRIGGER_RANKING_TEXT =
-    "The engine optimum row is chosen with this trigger in force: the request size changes how fast payouts add up to the cumulative amount, so each size sends a different share of runs live. The sent-live column shows each size's share.";
-const SWEEP_BASIS_TEXT =
-    'Simulated from a fresh account at your rulebook strategy; it does not use the balance, peak or payouts taken entered above.';
-const SWEEP_RANKING_TEXT =
-    'Engine optimum, not advice: ranked on credit-inclusive expected monthly net (the horizon credit is one bounded end-of-horizon payout, T32); the credit-free realized monthly net is shown alongside.';
-const SWEEP_WITHIN_NOISE_TEXT =
-    'The engine optimum is within simulation noise of the documented size: treat the two as the same size.';
-const PEAK_ASSUMED_VIEW: AssumptionView = {
-    bias: AssumptionBias.Optimistic,
-    text: 'No peak balance was entered, so the current balance is assumed to be the peak, the most generous trailing-drawdown state.',
-};
-
-const RULEBOOK_FAILED_TEXT =
-    'Your rulebook could not be loaded, so no payout figures are shown.';
-
-const NOISE_VERDICT_TEXT: Readonly<Record<NoiseVerdict, string>> = {
-    [NoiseVerdict.BeyondNoise]: 'beyond simulation noise',
-    [NoiseVerdict.Unknown]: 'noise level unknown',
-    [NoiseVerdict.WithinNoise]:
-        'within simulation noise: not a verdict on whether to request now',
-};
-
-const NOT_MODELED_TEXT: Readonly<Record<ValueUnavailableReason, string>> = {
-    [ValueUnavailableReason.LiveNotModeled]:
-        'Request now vs continue trading is not modeled for a live account.',
-};
+enum SweepTag {
+    Documented = 'documented',
+    Optimum = 'optimum',
+}
 
 type FieldValidityChange = (
     field: PayoutPlannerUrlParameter,
@@ -187,8 +149,15 @@ interface PayoutPolicy {
 
 type PayoutReadinessResult = ReturnType<typeof planPayoutReadiness>;
 
+interface SweepNote {
+    readonly id: string;
+    readonly text: string;
+}
+
 export function PayoutPlannerView() {
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const { t } = toolText;
     const searchParameters = useSearchParams();
     const [initialParameters] = useState(
         () => new URLSearchParams(searchParameters.toString()),
@@ -244,10 +213,11 @@ export function PayoutPlannerView() {
             rulebook === null
                 ? null
                 : planPayoutReadiness(
+                      toolText,
                       engineText,
                       accountInputFor(state, rulebook, asOf),
                   ),
-        [state, rulebook, asOf],
+        [toolText, engineText, state, rulebook, asOf],
     );
 
     const sweepJob = useMemo((): CachedWorkerJob<PayoutSweepRequest> | null => {
@@ -320,7 +290,10 @@ export function PayoutPlannerView() {
                 className="app-prop-calculator__payout-planner mb-10"
                 inputs={
                     <section aria-labelledby={INPUTS_HEADING_ID}>
-                        <ToolPanel title="Account" titleId={INPUTS_HEADING_ID}>
+                        <ToolPanel
+                            title={t('payoutPlanner.input.title')}
+                            titleId={INPUTS_HEADING_ID}
+                        >
                             <PayoutPlannerInputs
                                 onChange={change}
                                 onValidityChange={changeValidity}
@@ -337,10 +310,10 @@ export function PayoutPlannerView() {
                                 info={
                                     result === null || !isInputValid
                                         ? undefined
-                                        : payoutReadinessNotes(result)
+                                        : payoutReadinessNotes(toolText, result)
                                 }
                                 isComputing={isRulebookLoading}
-                                title="Readiness"
+                                title={t('payoutPlanner.readiness.title')}
                                 titleId={READINESS_HEADING_ID}
                             >
                                 {rulebook === null || result === null ? (
@@ -354,7 +327,7 @@ export function PayoutPlannerView() {
                                     />
                                 ) : (
                                     <StatusRow
-                                        title={FIX_FIELD_TEXT}
+                                        title={t('payoutPlanner.fixField')}
                                         tone={StatusTone.Warn}
                                     />
                                 )}
@@ -366,6 +339,7 @@ export function PayoutPlannerView() {
                                     result === null || !isInputValid
                                         ? undefined
                                         : payoutOutlookNotes(
+                                              toolText,
                                               engineText,
                                               outlookTask,
                                           )
@@ -377,7 +351,7 @@ export function PayoutPlannerView() {
                                         isPlanned(result) &&
                                         isAwaitingTaskResult(outlookTask))
                                 }
-                                title="Path to payout"
+                                title={t('payoutPlanner.outlook.title')}
                                 titleId={OUTLOOK_HEADING_ID}
                             >
                                 {result === null ? (
@@ -391,7 +365,7 @@ export function PayoutPlannerView() {
                                     />
                                 ) : (
                                     <StatusRow
-                                        title={FIX_FIELD_TEXT}
+                                        title={t('payoutPlanner.fixField')}
                                         tone={StatusTone.Warn}
                                     />
                                 )}
@@ -399,7 +373,7 @@ export function PayoutPlannerView() {
                         </section>
                         <section aria-labelledby={SWEEP_HEADING_ID}>
                             <ToolPanel
-                                description={SWEEP_BASIS_TEXT}
+                                description={t('payoutPlanner.sweep.basis')}
                                 info={
                                     rulebook === null ||
                                     !isRequestSizeValid ? undefined : (
@@ -412,7 +386,7 @@ export function PayoutPlannerView() {
                                         isRequestSizeValid &&
                                         isAwaitingTaskResult(sweepTask))
                                 }
-                                title="Payout-size sweep"
+                                title={t('payoutPlanner.sweep.title')}
                                 titleId={SWEEP_HEADING_ID}
                             >
                                 {rulebook === null ? (
@@ -431,7 +405,7 @@ export function PayoutPlannerView() {
                                     />
                                 ) : (
                                     <StatusRow
-                                        title={FIX_FIELD_TEXT}
+                                        title={t('payoutPlanner.fixField')}
                                         tone={StatusTone.Warn}
                                     />
                                 )}
@@ -501,10 +475,11 @@ function creditFreeStandardErrorOf(row: PayoutSizeSweepRow): null | number {
         : row.out.estimates.fromStateExpectedRealizedCash.standardError;
 }
 
-function creditInclusiveFigureText(row: PayoutSizeSweepRow): string {
-    return `${formatWholeOrCentsCurrency(creditInclusiveOf(row))}${standardErrorText(
-        creditInclusiveStandardErrorOf(row),
-    )}`;
+function creditInclusiveFigureText(
+    format: LocaleFormat,
+    row: PayoutSizeSweepRow,
+): string {
+    return `${format.wholeOrCentsCurrency(creditInclusiveOf(row))}${standardErrorText(creditInclusiveStandardErrorOf(row), format.wholeOrCentsCurrency)}`;
 }
 
 function creditInclusiveOf(row: PayoutSizeSweepRow): number {
@@ -524,13 +499,14 @@ function creditInclusiveStandardErrorOf(
 function FirmMinimumNotice({
     notice,
 }: {
-    notice: Parameters<typeof payoutFirmMinimumMessage>[0];
+    notice: Parameters<typeof payoutFirmMinimumMessage>[1];
 }) {
+    const text = useText('propToolPages');
     return (
         <StatusRow
             title={
                 <span className="block first-letter:uppercase">
-                    {payoutFirmMinimumMessage(notice)}
+                    {payoutFirmMinimumMessage(text, notice)}
                 </span>
             }
             tone={StatusTone.Warn}
@@ -601,20 +577,28 @@ function isWithinSimulationNoise(
 }
 
 function midSizeNotes(
+    { format, t }: ToolPagesText,
     documented: PayoutSizeSweepRow,
     winner: PayoutSizeSweepRow,
-): string[] {
+): SweepNote[] {
     const isMidSize = (row: PayoutSizeSweepRow) =>
         row.requestSize >= MID_SIZE_BAND_MIN &&
         row.requestSize <= MID_SIZE_BAND_MAX;
     return isMidSize(documented) || isMidSize(winner)
         ? [
-              `Mid-size requests (${formatWholeOrCentsCurrency(MID_SIZE_BAND_MIN)} to ${formatWholeOrCentsCurrency(MID_SIZE_BAND_MAX)}) keep the balance pinned near the retained cushion and carried very high bust rates in the historical sweep.`,
+              {
+                  id: 'mid-size',
+                  text: t('payoutPlanner.sweep.midSize', {
+                      from: format.wholeOrCentsCurrency(MID_SIZE_BAND_MIN),
+                      to: format.wholeOrCentsCurrency(MID_SIZE_BAND_MAX),
+                  }),
+              },
           ]
         : [];
 }
 
 function nextPayoutDaysText(
+    { format, t }: ToolPagesText,
     engineText: EngineText,
     projection: NextPayoutProjection,
 ): string {
@@ -625,9 +609,7 @@ function nextPayoutDaysText(
         }
         case NextPayoutTimingKind.InDays: {
             const { standardError, value } = timing.calendarDays;
-            return `${value.toFixed(1)} days${
-                standardError === null ? '' : ` (±${standardError.toFixed(1)})`
-            }`;
+            return `${t('payoutPlanner.outlook.inDays', { days: format.fixed(value, 1) })}${standardErrorText(standardError, (error) => format.fixed(error, 1))}`;
         }
         case NextPayoutTimingKind.NoTrialPaid: {
             return engineText.t('advisor.nextPayout.noTrialPaid');
@@ -658,27 +640,21 @@ function outlookRequestFor(
 }
 
 function payoutOutlookNotes(
+    { t }: ToolPagesText,
     engineText: EngineText,
     task: WorkerTaskState<never, PayoutOutlookResult>,
 ): ReactNode {
     if (task.phase !== WorkerTaskPhase.Done) return undefined;
-    const { cumulativePayoutTrigger, pastPayoutsNote, stakeComparison } =
-        task.result;
+    const { cumulativePayoutTrigger, stakeComparison } = task.result;
+    if (cumulativePayoutTrigger === undefined) return undefined;
     const isTriggerInStake =
         stakeComparison !== null && !isNotModeled(stakeComparison);
-    if (
-        pastPayoutsNote === undefined &&
-        (cumulativePayoutTrigger === undefined || isTriggerInStake)
-    ) {
-        return undefined;
-    }
     return (
         <>
-            {cumulativePayoutTrigger === undefined ||
-            isTriggerInStake ? null : (
+            {isTriggerInStake ? null : (
                 <p>{assumptionText(engineText, cumulativePayoutTrigger)}</p>
             )}
-            {pastPayoutsNote === undefined ? null : <p>{pastPayoutsNote}</p>}
+            <p>{t('payoutPlanner.outlook.pastPayoutsNotCounted')}</p>
         </>
     );
 }
@@ -693,38 +669,38 @@ function PayoutPlannerAssumptions({
     policy: PayoutPolicy;
 }) {
     const engineText = useText('propEngine');
+    const { format, t } = useText('propToolPages.payoutPlanner');
     const { funded, payout, strategy } = policy.spec.rulebook;
     const { fundedHorizonDays } = policy.spec.enginePolicy;
     const { seed, trials } = policy.spec.run;
     const views = [
-        ...(isPeakAssumedForState ? [PEAK_ASSUMED_VIEW] : []),
+        ...(isPeakAssumedForState
+            ? [{ bias: AssumptionBias.Optimistic, text: t('peakAssumed') }]
+            : []),
         ...policy.assumptions.map((assumption) =>
             assumptionViewOf(engineText, assumption),
         ),
     ];
     return (
         <ToolPanel
-            description={
-                <>
-                    Behind the readiness, the path and the sweep: funded risk{' '}
-                    {formatWholeOrCentsCurrency(
-                        funded.riskCents / CENTS_PER_DOLLAR,
-                    )}{' '}
-                    and take profit{' '}
-                    {formatWholeOrCentsCurrency(
-                        funded.takeProfitCents / CENTS_PER_DOLLAR,
-                    )}{' '}
-                    per trade, win rate {formatPercent(strategy.winrate)},
-                    reward-to-risk {strategy.rr}, up to {funded.tradesPerDayMax}{' '}
-                    trades a day, retained cushion{' '}
-                    {formatWholeOrCentsCurrency(
-                        payout.retainedCushionCents / CENTS_PER_DOLLAR,
-                    )}
-                    , {trials} trials, seed {seed}, {fundedHorizonDays}-day
-                    funded horizon.
-                </>
-            }
-            title="Assumptions"
+            description={t('assumptions.lead', {
+                cushion: format.wholeOrCentsCurrency(
+                    payout.retainedCushionCents / CENTS_PER_DOLLAR,
+                ),
+                horizon: String(fundedHorizonDays),
+                ratio: format.exact(strategy.rr),
+                risk: format.wholeOrCentsCurrency(
+                    funded.riskCents / CENTS_PER_DOLLAR,
+                ),
+                seed: String(seed),
+                takeProfit: format.wholeOrCentsCurrency(
+                    funded.takeProfitCents / CENTS_PER_DOLLAR,
+                ),
+                trades: String(funded.tradesPerDayMax),
+                trials: String(trials),
+                winrate: format.percent(strategy.winrate),
+            })}
+            title={t('assumptions.title')}
             titleId={headingId}
         >
             <AssumptionsList assumptions={views} />
@@ -845,6 +821,7 @@ function PayoutPlannerInputs({
     requestFieldKey: string;
     state: PayoutPlannerUrlState;
 }) {
+    const { t } = useText('propToolPages.payoutPlanner.input');
     const firm = ALL_FIRMS.find((candidate) =>
         candidate.plans.includes(state.plan),
     );
@@ -867,8 +844,8 @@ function PayoutPlannerInputs({
             <PayoutPlannerDollarField
                 field={PayoutPlannerUrlParameter.Balance}
                 id="payout-planner-balance"
-                invalidText="Enter a positive balance in dollars."
-                label="Balance ($)"
+                invalidText={t('balanceInvalid')}
+                label={t('balance')}
                 onValid={(balance) => {
                     if (balance !== null) onChange({ balance });
                 }}
@@ -880,8 +857,8 @@ function PayoutPlannerInputs({
                 allowEmpty
                 field={PayoutPlannerUrlParameter.Peak}
                 id="payout-planner-peak"
-                invalidText="Enter a positive peak balance in dollars, or leave it blank."
-                label="Peak balance ($, optional)"
+                invalidText={t('peakInvalid')}
+                label={t('peak')}
                 onValid={(peak) => {
                     onChange({ peak });
                 }}
@@ -892,9 +869,9 @@ function PayoutPlannerInputs({
             <PayoutPlannerDollarField
                 field={PayoutPlannerUrlParameter.RequestSize}
                 id="payout-planner-request"
-                invalidText="Enter a positive requested payout size in dollars."
+                invalidText={t('requestSizeInvalid')}
                 key={requestFieldKey}
-                label="Requested payout size ($)"
+                label={t('requestSize')}
                 onValid={(requestSize) => {
                     if (requestSize !== null) onChange({ requestSize });
                 }}
@@ -906,8 +883,8 @@ function PayoutPlannerInputs({
                 <PayoutPlannerCountField
                     field={PayoutPlannerUrlParameter.Payouts}
                     id="payout-planner-payouts-taken"
-                    invalidText="Enter a whole number of payouts taken."
-                    label="Payouts taken"
+                    invalidText={t('payoutsTakenInvalid')}
+                    label={t('payoutsTaken')}
                     onValid={(payoutsTaken) => {
                         onChange({ payoutsTaken });
                     }}
@@ -917,9 +894,9 @@ function PayoutPlannerInputs({
                 <PayoutPlannerCountField
                     field={PayoutPlannerUrlParameter.QualifyingDays}
                     id="payout-planner-qualifying-days"
-                    info="Qualifying days since your last payout, counted toward the plan's payout day gate."
-                    invalidText="Enter a whole number of qualifying days."
-                    label="Qualifying days"
+                    info={t('qualifyingDaysInfo')}
+                    invalidText={t('qualifyingDaysInvalid')}
+                    label={t('qualifyingDays')}
                     onValid={(qualifyingDaysSinceLastPayout) => {
                         onChange({ qualifyingDaysSinceLastPayout });
                     }}
@@ -931,8 +908,8 @@ function PayoutPlannerInputs({
                 allowEmpty
                 field={PayoutPlannerUrlParameter.FloorAtLastPayout}
                 id="payout-planner-floor-at-last-payout"
-                invalidText="Enter a positive floor balance in dollars, or leave it blank."
-                label="Floor at the last payout ($, optional)"
+                invalidText={t('floorInvalid')}
+                label={t('floor')}
                 onValid={(floorAtLastPayout) => {
                     onChange({ floorAtLastPayout });
                 }}
@@ -942,7 +919,7 @@ function PayoutPlannerInputs({
             />
             <Field>
                 <FieldLabel htmlFor="payout-planner-last-payout-on">
-                    Last payout date (optional)
+                    {t('lastPayoutOn')}
                 </FieldLabel>
                 <IsoDatePicker
                     id="payout-planner-last-payout-on"
@@ -963,11 +940,14 @@ function PayoutPlannerOutlookOffThread({
 }: {
     task: WorkerTaskState<never, PayoutOutlookResult>;
 }) {
+    const writeError = useErrorText();
     const engineText = useText('propEngine');
+    const text = useText('propToolPages');
+    const { format, t } = text;
     if (task.phase === WorkerTaskPhase.Failed) {
         return (
             <Alert variant="destructive">
-                <AlertDescription>{task.reason}</AlertDescription>
+                <AlertDescription>{writeError(task.reason)}</AlertDescription>
             </Alert>
         );
     }
@@ -978,12 +958,14 @@ function PayoutPlannerOutlookOffThread({
     const timingKind = nextPayoutTimingOf(projection).kind;
     const lostProbabilityText =
         projection.accountLostBeforeFirstPayoutProbability === null
-            ? 'not applicable'
-            : formatPercent(projection.accountLostBeforeFirstPayoutProbability);
-    const lostStandardErrorText =
-        projection.accountLostBeforeFirstPayoutStandardError === null
-            ? ''
-            : ` (±${formatPercent(projection.accountLostBeforeFirstPayoutStandardError)})`;
+            ? t('payoutPlanner.outlook.notApplicable')
+            : format.percent(
+                  projection.accountLostBeforeFirstPayoutProbability,
+              );
+    const lostStandardErrorText = standardErrorText(
+        projection.accountLostBeforeFirstPayoutStandardError,
+        format.percent,
+    );
     return (
         <div className="flex flex-col gap-3">
             <StatStrip
@@ -993,16 +975,25 @@ function PayoutPlannerOutlookOffThread({
                         id: 'days-to-next-payout',
                         label:
                             timingKind === NextPayoutTimingKind.InDays
-                                ? `Expected days to the next payout ${engineText.t('advisor.nextPayout.amongPaying')}`
-                                : 'Expected days to the next payout',
-                        value: nextPayoutDaysText(engineText, projection),
+                                ? t(
+                                      'payoutPlanner.outlook.daysToPayoutAmongPaying',
+                                      {
+                                          amongPaying: engineText.t(
+                                              'advisor.nextPayout.amongPaying',
+                                          ),
+                                      },
+                                  )
+                                : t('payoutPlanner.outlook.daysToPayout'),
+                        value: nextPayoutDaysText(text, engineText, projection),
                     },
                     ...(timingKind === NextPayoutTimingKind.AlreadyEligible
                         ? []
                         : [
                               {
                                   id: 'lost-before-next-payout',
-                                  label: 'P(account lost before the next payout)',
+                                  label: t(
+                                      'payoutPlanner.outlook.lostBeforePayout',
+                                  ),
                                   value: `${lostProbabilityText}${lostStandardErrorText}`,
                               },
                           ]),
@@ -1024,11 +1015,10 @@ function PayoutPlannerOutlookSection({
     outlookTask: WorkerTaskState<never, PayoutOutlookResult>;
     result: PayoutReadinessResult;
 }) {
+    const text = useText('propToolPages');
     if (!isPlanned(result)) {
         return (
-            <InfoNote>
-                Fix the snapshot above to see the path to payout.
-            </InfoNote>
+            <InfoNote>{text.t('payoutPlanner.outlook.snapshotFirst')}</InfoNote>
         );
     }
     return (
@@ -1051,7 +1041,7 @@ function PayoutPlannerOutlookSection({
                             />
                         )}
                         <span className="first-letter:uppercase">
-                            {payoutPathStepText(step)}
+                            {payoutPathStepText(text, step)}
                         </span>
                     </li>
                 ))}
@@ -1069,6 +1059,8 @@ function PayoutPlannerReadinessSummary({
     result: PayoutReadinessResult;
 }) {
     const engineText = useText('propEngine');
+    const text = useText('propToolPages');
+    const { format, t, writeError } = text;
     switch (result.kind) {
         case PayoutPlannerResultKind.Blocked: {
             return (
@@ -1082,6 +1074,7 @@ function PayoutPlannerReadinessSummary({
                         title={
                             <span className="block first-letter:uppercase">
                                 {payoutBlockReasonText(
+                                    text,
                                     engineText,
                                     result.readiness.reason,
                                 )}
@@ -1101,7 +1094,7 @@ function PayoutPlannerReadinessSummary({
                     {result.issues.map((issue) => (
                         <StatusRow
                             key={issue.field}
-                            title={issue.message}
+                            title={writeError(issue.message)}
                             tone={StatusTone.Warn}
                         />
                     ))}
@@ -1109,7 +1102,7 @@ function PayoutPlannerReadinessSummary({
             );
         }
         case PayoutPlannerResultKind.Ready: {
-            const requested = formatWholeOrCentsCurrency(
+            const requested = format.wholeOrCentsCurrency(
                 result.readiness.requestedAmount,
             );
             const cushion = result.retainedCushion;
@@ -1119,36 +1112,48 @@ function PayoutPlannerReadinessSummary({
                         items={[
                             {
                                 id: 'payout-request',
-                                label: 'Payout request',
+                                label: t(
+                                    'payoutPlanner.readiness.payoutRequest',
+                                ),
                                 value: requested,
                             },
                             {
                                 id: 'net-after-split',
-                                label: `Net after the payout split on ${requested}`,
-                                value: formatWholeOrCentsCurrency(
+                                label: t(
+                                    'payoutPlanner.readiness.netAfterSplit',
+                                    {
+                                        amount: requested,
+                                    },
+                                ),
+                                value: format.wholeOrCentsCurrency(
                                     result.netAfterSplit,
                                 ),
                             },
                         ]}
                     />
                     <p className="m-0 text-muted-foreground">
-                        Minimum cushion kept:{' '}
-                        {formatWholeOrCentsCurrency(cushion.amount)} (
-                        {engineText.t(
-                            `advisor.sizing.retainedCushionBasis.${cushion.basis}`,
-                        )}
-                        )
+                        {t('payoutPlanner.readiness.cushionKept', {
+                            amount: format.wholeOrCentsCurrency(cushion.amount),
+                            basis: engineText.t(
+                                `advisor.sizing.retainedCushionBasis.${cushion.basis}`,
+                            ),
+                        })}
                     </p>
                     {cushion.amount <
                         HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS && (
                         <StatusRow
-                            title={`This is below ${minRetainedCushionText(engineText)}: your rulebook waives it.`}
+                            title={t(
+                                'payoutPlanner.readiness.belowCushionRule',
+                                {
+                                    minimum: minRetainedCushionText(engineText),
+                                },
+                            )}
                             tone={StatusTone.Warn}
                         />
                     )}
                     {isPeakAssumedForState && (
                         <StatusRow
-                            title={PEAK_ASSUMED_VIEW.text}
+                            title={t('payoutPlanner.peakAssumed')}
                             tone={StatusTone.Warn}
                         />
                     )}
@@ -1156,13 +1161,14 @@ function PayoutPlannerReadinessSummary({
                         <FirmMinimumNotice notice={result.firmMinimumNotice} />
                     )}
                     <InfoNote
-                        info="A ceiling, not a recommendation: draining it is the mid-size danger zone."
-                        infoTitle="Maximum withdrawable"
+                        info={t('payoutPlanner.readiness.maximumInfo')}
+                        infoTitle={t('payoutPlanner.readiness.maximumTitle')}
                     >
-                        Maximum withdrawable above the cushion:{' '}
-                        {formatWholeOrCentsCurrency(
-                            result.ruleCappedWithdrawable,
-                        )}
+                        {t('payoutPlanner.readiness.maximum', {
+                            amount: format.wholeOrCentsCurrency(
+                                result.ruleCappedWithdrawable,
+                            ),
+                        })}
                     </InfoNote>
                 </div>
             );
@@ -1170,7 +1176,9 @@ function PayoutPlannerReadinessSummary({
         case PayoutPlannerResultKind.Unreadable: {
             return (
                 <StatusRow
-                    title={`The snapshot could not be rebuilt: ${result.reason}`}
+                    title={t('payoutPlanner.readiness.unreadable', {
+                        reason: writeError(result.reason),
+                    })}
                     tone={StatusTone.Fail}
                 />
             );
@@ -1178,7 +1186,10 @@ function PayoutPlannerReadinessSummary({
     }
 }
 
-function payoutReadinessNotes(result: PayoutReadinessResult): ReactNode {
+function payoutReadinessNotes(
+    text: ToolPagesText,
+    result: PayoutReadinessResult,
+): ReactNode {
     if (!isPlanned(result)) return undefined;
     if (result.simStayCeiling === null && result.liveTriggerNote === null) {
         return undefined;
@@ -1186,7 +1197,7 @@ function payoutReadinessNotes(result: PayoutReadinessResult): ReactNode {
     return (
         <>
             {result.simStayCeiling === null ? null : (
-                <p>{simStayCeilingText(result.simStayCeiling)}</p>
+                <p>{simStayCeilingText(text, result.simStayCeiling)}</p>
             )}
             {result.liveTriggerNote === null ? null : (
                 <p>{result.liveTriggerNote}</p>
@@ -1201,16 +1212,21 @@ function PayoutStakeComparisonSummary({
     stakeComparison: PayoutStakeComparisonOutcome;
 }) {
     const engineText = useText('propEngine');
+    const { format, t } = useText('propToolPages.payoutPlanner.stake');
+    const detailText = useText('propAccountDetail');
     if (isNotModeled(stakeComparison)) {
         return (
             <StatusRow
-                title={NOT_MODELED_TEXT[stakeComparison.reason]}
+                title={t(`notModeled.${stakeComparison.reason}`)}
                 tone={StatusTone.Neutral}
             />
         );
     }
+    const standardError = (value: null | number) =>
+        standardErrorText(value, format.wholeOrCentsCurrency);
     const requestNow = stakeComparison.requestNow.creditInclusive;
     const { liveTransferNotes } = payoutStakeViewOf(
+        detailText,
         engineText,
         stakeComparison,
     );
@@ -1222,47 +1238,44 @@ function PayoutStakeComparisonSummary({
     return (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
             <div className="flex items-center gap-1.5">
-                <PanelSubheading>
-                    Request now vs continue trading (credit-inclusive)
-                </PanelSubheading>
+                <PanelSubheading>{t('titleWithCredit')}</PanelSubheading>
                 {liveTransferNotes.length === 0 ? null : (
-                    <InfoPopover title="Request now vs continue trading">
-                        {liveTransferNotes.map((note) => (
-                            <p key={note}>{note}</p>
+                    <InfoPopover title={t('title')}>
+                        {liveTransferNotes.map((note, index) => (
+                            <p key={String(index)}>{note}</p>
                         ))}
                     </InfoPopover>
                 )}
             </div>
             <div className="text-sm">
-                Requested now:{' '}
-                {formatWholeOrCentsCurrency(stakeComparison.requestedAmount)}{' '}
-                (you receive{' '}
-                {formatWholeOrCentsCurrency(stakeComparison.traderReceivesNow)}{' '}
-                after the split)
+                {t('requestedNow', {
+                    received: format.wholeOrCentsCurrency(
+                        stakeComparison.traderReceivesNow,
+                    ),
+                    requested: format.wholeOrCentsCurrency(
+                        stakeComparison.requestedAmount,
+                    ),
+                })}
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums">
                 <span>
-                    Request now: {formatWholeOrCentsCurrency(requestNow.value)}
-                    {standardErrorText(requestNow.standardError)}
+                    {t('requestNow', {
+                        amount: `${format.wholeOrCentsCurrency(requestNow.value)}${standardError(requestNow.standardError)}`,
+                    })}
                 </span>
                 <span>
-                    Continue: {formatWholeOrCentsCurrency(continueNow.value)}
-                    {standardErrorText(continueNow.standardError)}
+                    {t('continueNow', {
+                        amount: `${format.wholeOrCentsCurrency(continueNow.value)}${standardError(continueNow.standardError)}`,
+                    })}
                 </span>
             </div>
             <div className="text-sm tabular-nums">
-                Difference (request now minus continue):{' '}
-                {formatWholeOrCentsCurrency(
-                    requestNow.value - continueNow.value,
-                )}
-                {standardErrorText(gapStandardError)},{' '}
-                {
-                    NOISE_VERDICT_TEXT[
-                        noiseVerdict(requestNow, continueNow, {
-                            sharedSeed: false,
-                        })
-                    ]
-                }
+                {t('difference', {
+                    amount: `${format.wholeOrCentsCurrency(requestNow.value - continueNow.value)}${standardError(gapStandardError)}`,
+                    verdict: t(
+                        `noise.${noiseVerdict(requestNow, continueNow, { sharedSeed: false })}`,
+                    ),
+                })}
             </div>
         </div>
     );
@@ -1274,6 +1287,7 @@ function PayoutSweepNotes({
     task: WorkerTaskState<never, PayoutSweepResult>;
 }) {
     const engineText = useText('propEngine');
+    const { t } = useText('propToolPages.payoutPlanner.sweep');
     const optimum =
         task.phase === WorkerTaskPhase.Done &&
         task.result.kind !== PayoutSizeSweepResultKind.NoOptimum
@@ -1281,11 +1295,11 @@ function PayoutSweepNotes({
             : null;
     return (
         <>
-            <p>{SWEEP_RANKING_TEXT}</p>
+            <p>{t('ranking')}</p>
             {optimum?.liveTransfer === undefined ? null : (
                 <>
                     <p>{assumptionText(engineText, optimum.liveTransfer)}</p>
-                    <p>{SWEEP_HAZARD_RANKING_TEXT}</p>
+                    <p>{t('hazardRanking')}</p>
                 </>
             )}
             {optimum?.cumulativePayoutTrigger === undefined ? null : (
@@ -1296,7 +1310,7 @@ function PayoutSweepNotes({
                             optimum.cumulativePayoutTrigger,
                         )}
                     </p>
-                    <p>{SWEEP_TRIGGER_RANKING_TEXT}</p>
+                    <p>{t('triggerRanking')}</p>
                 </>
             )}
         </>
@@ -1314,10 +1328,14 @@ function PayoutSweepOutcome({
     plan: Plan;
     task: WorkerTaskState<never, PayoutSweepResult>;
 }) {
+    const writeError = useErrorText();
+    const text = useText('propToolPages');
+    const { format } = text;
+    const { t } = useText('propToolPages.payoutPlanner.sweep');
     if (task.phase === WorkerTaskPhase.Failed) {
         return (
             <Alert variant="destructive">
-                <AlertDescription>{task.reason}</AlertDescription>
+                <AlertDescription>{writeError(task.reason)}</AlertDescription>
             </Alert>
         );
     }
@@ -1326,7 +1344,12 @@ function PayoutSweepOutcome({
     }
     const { result } = task;
     if (result.kind === PayoutSizeSweepResultKind.NoOptimum) {
-        return <StatusRow title={result.issue} tone={StatusTone.Warn} />;
+        return (
+            <StatusRow
+                title={writeError(result.issue)}
+                tone={StatusTone.Warn}
+            />
+        );
     }
     const { optimum } = result;
     const documentedSize = effectivePayoutRequest(
@@ -1339,13 +1362,13 @@ function PayoutSweepOutcome({
     return (
         <div className="flex flex-col gap-2">
             <DataTable
-                caption={SWEEP_TABLE_CAPTION}
+                caption={t('caption')}
                 columns={[
                     {
                         cell: ({ row: { original: row } }) => (
                             <>
                                 <span className="flex flex-wrap items-center gap-2">
-                                    {formatWholeOrCentsCurrency(
+                                    {format.wholeOrCentsCurrency(
                                         row.requestSize,
                                     )}
                                     {sweepRowTags(
@@ -1353,82 +1376,107 @@ function PayoutSweepOutcome({
                                         optimum,
                                         documentedSize,
                                     ).map((tag) => (
-                                        <Badge key={tag}>{tag}</Badge>
+                                        <Badge key={tag}>
+                                            {t(`tag.${tag}`)}
+                                        </Badge>
                                     ))}
                                 </span>
                                 {row.firmMinimumAboveRequest === null ? null : (
                                     <div className="text-xs font-normal">
-                                        firm minimum{' '}
-                                        {formatWholeOrCentsCurrency(
-                                            row.firmMinimumAboveRequest.minimum,
-                                        )}{' '}
-                                        is above the{' '}
-                                        {formatWholeOrCentsCurrency(
-                                            row.firmMinimumAboveRequest
-                                                .requested,
-                                        )}{' '}
-                                        size
+                                        {t('firmMinimum', {
+                                            minimum:
+                                                format.wholeOrCentsCurrency(
+                                                    row.firmMinimumAboveRequest
+                                                        .minimum,
+                                                ),
+                                            requested:
+                                                format.wholeOrCentsCurrency(
+                                                    row.firmMinimumAboveRequest
+                                                        .requested,
+                                                ),
+                                        })}
                                     </div>
                                 )}
                                 {row.requestedSizes.length > 1 ? (
                                     <div className="text-xs font-normal">
-                                        covers{' '}
-                                        {row.requestedSizes
-                                            .map((size) =>
-                                                formatWholeOrCentsCurrency(
-                                                    size,
-                                                ),
-                                            )
-                                            .join(', ')}
+                                        {t('covers', {
+                                            sizes: row.requestedSizes
+                                                .map((size) =>
+                                                    format.wholeOrCentsCurrency(
+                                                        size,
+                                                    ),
+                                                )
+                                                .join(', '),
+                                        })}
                                     </div>
                                 ) : null}
                             </>
                         ),
-                        header: 'Request size',
+                        header: t('requestSize'),
                         id: SweepColumn.RequestSize,
                         meta: { isRowHeader: true },
                     },
                     {
                         cell: ({ row: { original: row } }) => (
                             <span className="tabular-nums">
-                                {formatWholeOrCentsCurrency(
+                                {format.wholeOrCentsCurrency(
                                     creditInclusiveOf(row),
                                 )}
                                 {standardErrorText(
                                     creditInclusiveStandardErrorOf(row),
+                                    format.wholeOrCentsCurrency,
                                 )}
                             </span>
                         ),
-                        header: 'Credit-inclusive net/mo (± SE)',
+                        header: t('creditInclusive'),
                         id: SweepColumn.CreditInclusive,
                     },
                     {
                         cell: ({ row: { original: row } }) => (
                             <span className="tabular-nums">
-                                {formatWholeOrCentsCurrency(creditFreeOf(row))}
+                                {format.wholeOrCentsCurrency(creditFreeOf(row))}
                                 {standardErrorText(
                                     creditFreeStandardErrorOf(row),
+                                    format.wholeOrCentsCurrency,
                                 )}
                             </span>
                         ),
-                        header: 'Credit-free net/mo (± SE)',
+                        header: t('creditFree'),
                         id: SweepColumn.CreditFree,
                     },
                     {
                         cell: ({ row: { original: row } }) => (
                             <span className="tabular-nums">
-                                {formatPercent(row.out.fundedBustProbability)}
+                                {format.percent(row.out.fundedBustProbability)}
                                 {standardErrorText(
                                     row.out.estimates.fundedBustProbability
                                         .standardError,
-                                    formatPercent,
+                                    format.percent,
                                 )}
                             </span>
                         ),
-                        header: 'Bust probability (± SE)',
+                        header: t('bustProbability'),
                         id: SweepColumn.BustProbability,
                     },
-                    ...(isTransferPriced ? [SENT_LIVE_COLUMN] : []),
+                    ...(isTransferPriced
+                        ? [
+                              {
+                                  cell: ({
+                                      row: { original: row },
+                                  }: {
+                                      row: { original: PayoutSizeSweepRow };
+                                  }) => (
+                                      <span className="tabular-nums">
+                                          {format.percent(
+                                              row.out.liveTransferProbability,
+                                          )}
+                                      </span>
+                                  ),
+                                  header: t('sentLive'),
+                                  id: SweepColumn.SentLive,
+                              },
+                          ]
+                        : []),
                 ]}
                 data={[...optimum.rows]}
                 isSortable={false}
@@ -1436,9 +1484,11 @@ function PayoutSweepOutcome({
                 rowId={(row) => String(row.requestSize)}
             />
             <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
-                {sweepOptimumNotes(optimum, documentedSize).map((note) => (
-                    <li key={note}>{note}</li>
-                ))}
+                {sweepOptimumNotes(text, optimum, documentedSize).map(
+                    (note) => (
+                        <li key={note.id}>{note.text}</li>
+                    ),
+                )}
             </ul>
             {enteredRequest === documentedRequestDollars ||
             optimum.personalOverride === null ? null : (
@@ -1459,28 +1509,33 @@ function PersonalPayoutOverrideNote({
     override: NonNullable<PayoutSizeSweepOptimum['personalOverride']>;
 }) {
     const engineText = useText('propEngine');
+    const { format, t } = useText('propToolPages.payoutPlanner.sweep');
+    const size = format.wholeOrCentsCurrency(enteredRequest);
     const { firmMinimumAboveRequest } = override.row;
     return (
         <div className="flex flex-col gap-1 border-t border-border pt-2 text-xs">
             <p className="text-muted-foreground">
-                Your entered size: {formatWholeOrCentsCurrency(enteredRequest)}
                 {override.row.requestSize === enteredRequest
-                    ? ''
-                    : ` (effective ${formatWholeOrCentsCurrency(override.row.requestSize)})`}
+                    ? t('yourSize', { size })
+                    : t('yourSizeEffective', {
+                          effective: format.wholeOrCentsCurrency(
+                              override.row.requestSize,
+                          ),
+                          size,
+                      })}
             </p>
             {firmMinimumAboveRequest === null ? null : (
                 <StatusRow
                     title={
                         <span className="block first-letter:uppercase">
-                            firm minimum{' '}
-                            {formatWholeOrCentsCurrency(
-                                firmMinimumAboveRequest.minimum,
-                            )}{' '}
-                            is above your{' '}
-                            {formatWholeOrCentsCurrency(
-                                firmMinimumAboveRequest.requested,
-                            )}{' '}
-                            entry
+                            {t('firmMinimumEntry', {
+                                minimum: format.wholeOrCentsCurrency(
+                                    firmMinimumAboveRequest.minimum,
+                                ),
+                                requested: format.wholeOrCentsCurrency(
+                                    firmMinimumAboveRequest.requested,
+                                ),
+                            })}
                         </span>
                     }
                     tone={StatusTone.Warn}
@@ -1492,7 +1547,7 @@ function PersonalPayoutOverrideNote({
                         engineText,
                         override.warning,
                     )}
-                    title="Outside the safe band"
+                    title={t('outsideSafeBand')}
                     tone={StatusTone.Warn}
                 />
             )}
@@ -1521,9 +1576,10 @@ function policyFor(plan: Plan, rulebook: RulebookParameters): PayoutPolicy {
 }
 
 function RulebookStatusNotice({ isFailed }: { isFailed: boolean }) {
+    const { t } = useText('propToolPages.payoutPlanner');
     return isFailed ? (
         <Alert variant="destructive">
-            <AlertDescription>{RULEBOOK_FAILED_TEXT}</AlertDescription>
+            <AlertDescription>{t('rulebookFailed')}</AlertDescription>
         </Alert>
     ) : (
         <PanelSkeleton size={PanelSkeletonSize.Bar} />
@@ -1532,49 +1588,78 @@ function RulebookStatusNotice({ isFailed }: { isFailed: boolean }) {
 
 function standardErrorText(
     standardError: null | number,
-    format: (value: number) => string = formatWholeOrCentsCurrency,
+    format: (value: number) => string,
 ): string {
     return standardError === null ? '' : ` (±${format(standardError)})`;
 }
 
 function sweepOptimumNotes(
+    text: ToolPagesText,
     optimum: PayoutSizeSweepOptimum,
     documentedSize: number,
-): string[] {
+): SweepNote[] {
+    const { format, t } = text;
     const { winner } = optimum;
     const documented = optimum.rows.find(
         (row) => row.requestSize === documentedSize,
     );
     if (documented === undefined) {
         return [
-            `The documented request size of ${formatWholeOrCentsCurrency(documentedSize)} is not on the sweep grid.`,
+            {
+                id: 'off-grid',
+                text: t('payoutPlanner.sweep.offGrid', {
+                    size: format.wholeOrCentsCurrency(documentedSize),
+                }),
+            },
         ];
     }
     if (winner.requestSize === documented.requestSize) {
         return [
-            'The engine optimum is the documented request size.',
-            ...midSizeNotes(documented, winner),
+            {
+                id: 'optimum',
+                text: t('payoutPlanner.sweep.optimumIsDocumented'),
+            },
+            ...midSizeNotes(text, documented, winner),
         ];
     }
-    const notes = [
-        `Engine optimum: ${formatWholeOrCentsCurrency(winner.requestSize)} at ${creditInclusiveFigureText(winner)} a month credit-inclusive and ${formatPercent(winner.out.fundedBustProbability)} bust probability, against ${formatWholeOrCentsCurrency(documented.requestSize)} at ${creditInclusiveFigureText(documented)} a month credit-inclusive and ${formatPercent(documented.out.fundedBustProbability)} bust probability at the documented size.`,
+    const notes: SweepNote[] = [
+        {
+            id: 'optimum',
+            text: t('payoutPlanner.sweep.optimum', {
+                bust: format.percent(winner.out.fundedBustProbability),
+                documentedBust: format.percent(
+                    documented.out.fundedBustProbability,
+                ),
+                documentedNet: creditInclusiveFigureText(format, documented),
+                documentedSize: format.wholeOrCentsCurrency(
+                    documented.requestSize,
+                ),
+                net: creditInclusiveFigureText(format, winner),
+                size: format.wholeOrCentsCurrency(winner.requestSize),
+            }),
+        },
     ];
     if (isWithinSimulationNoise(winner, documented)) {
-        notes.push(SWEEP_WITHIN_NOISE_TEXT);
+        notes.push({
+            id: 'within-noise',
+            text: t('payoutPlanner.sweep.withinNoise'),
+        });
     }
     if (optimum.creditSensitive) {
-        notes.push(
-            'The credit-free ranking prefers a different size, so this optimum depends on the end-of-horizon credit.',
-        );
+        notes.push({
+            id: 'credit-sensitive',
+            text: t('payoutPlanner.sweep.creditSensitive'),
+        });
     }
     if (
         winner.out.fundedBustProbability > documented.out.fundedBustProbability
     ) {
-        notes.push(
-            'The engine optimum has a higher bust probability than the documented rule: a higher monthly mean is not a recommendation.',
-        );
+        notes.push({
+            id: 'higher-bust',
+            text: t('payoutPlanner.sweep.higherBust'),
+        });
     }
-    return [...notes, ...midSizeNotes(documented, winner)];
+    return [...notes, ...midSizeNotes(text, documented, winner)];
 }
 
 function sweepRequestFor(
@@ -1594,11 +1679,11 @@ function sweepRowTags(
     row: PayoutSizeSweepRow,
     optimum: PayoutSizeSweepOptimum,
     documentedSize: number,
-): string[] {
+): SweepTag[] {
     return [
-        ...(row.requestSize === documentedSize ? ['Documented rule'] : []),
+        ...(row.requestSize === documentedSize ? [SweepTag.Documented] : []),
         ...(row.requestSize === optimum.winner.requestSize
-            ? ['Engine optimum']
+            ? [SweepTag.Optimum]
             : []),
     ];
 }

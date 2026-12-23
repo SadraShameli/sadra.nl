@@ -2,6 +2,7 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
 import { AccountsDataSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
     EVENT_LIST_INPUT,
@@ -9,6 +10,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
+import { serverText } from '~/lib/i18n/serverText';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
@@ -16,25 +18,29 @@ import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 import { CopyGroupsView } from './CopyGroupsView';
 
-export const metadata: Metadata = {
-    description:
-        'Group the prop accounts your trade copier trades together, one stage per group.',
-    title: 'Copy groups',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propAccountPages.copyGroups');
+    return { description: t('metaDescription'), title: t('metaTitle') };
+}
 
 export default function PropAccountsCopyGroupsPage() {
     return (
         <PageTransition>
-            <main
-                className={cn(
-                    'app-prop-accounts__copy-groups',
-                    'container pt-spacing pb-24',
-                )}
+            <AccountPageMessages
+                namespaces={['propTools', 'propToolPages']}
+                page="copyGroups"
             >
-                <Suspense fallback={<AccountsDataSkeleton />}>
-                    <PropAccountsCopyGroupsContent />
-                </Suspense>
-            </main>
+                <main
+                    className={cn(
+                        'app-prop-accounts__copy-groups',
+                        'container pt-spacing pb-24',
+                    )}
+                >
+                    <Suspense fallback={<AccountsDataSkeleton />}>
+                        <PropAccountsCopyGroupsContent />
+                    </Suspense>
+                </main>
+            </AccountPageMessages>
         </PageTransition>
     );
 }

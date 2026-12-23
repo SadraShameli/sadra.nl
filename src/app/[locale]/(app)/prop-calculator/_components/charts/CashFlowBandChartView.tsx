@@ -19,7 +19,7 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
-import { formatCompactCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator';
 import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -36,17 +36,17 @@ interface Properties {
     result: PortfolioTimelineResult;
 }
 
-const chartConfig: ChartConfig = {
-    band: {
-        color: 'color-mix(in oklab, var(--chart-1) 18%, transparent)',
-        label: 'P10–P90',
-    },
-    median: { color: 'var(--chart-1)', label: 'Median net' },
-};
-
 export default function CashFlowBandChartView({ result }: Properties) {
+    const { format, t } = useText('propToolPages.chart');
+    const chartConfig: ChartConfig = {
+        band: {
+            color: 'color-mix(in oklab, var(--chart-1) 18%, transparent)',
+            label: t('series.netBand'),
+        },
+        median: { color: 'var(--chart-1)', label: t('series.medianNet') },
+    };
     if (result.days.length === 0) {
-        return <ChartEmptyState title="No simulation data yet" />;
+        return <ChartEmptyState title={t('empty.noData')} />;
     }
 
     const data = buildChartData(result);
@@ -68,20 +68,22 @@ export default function CashFlowBandChartView({ result }: Properties) {
                         fontSize: 11,
                         offset: 12,
                         position: 'bottom',
-                        value: 'Months',
+                        value: t('axis.months'),
                     }}
-                    tickFormatter={(v: number) => `${v}mo`}
+                    tickFormatter={(v: number) =>
+                        t('axis.monthTick', { months: format.exact(v) })
+                    }
                 />
                 <YAxis
                     {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={(v: number) => formatCompactCurrency(v)}
+                    tickFormatter={format.compactCurrency}
                 />
                 <ReferenceLine
                     {...CHART_REFERENCE_LINE_PROPS}
                     label={{
                         ...CHART_REFERENCE_LABEL_PROPS,
                         position: 'insideBottomLeft',
-                        value: 'Break-even',
+                        value: t('line.breakEven'),
                     }}
                     stroke="var(--muted-foreground)"
                     y={0}

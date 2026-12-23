@@ -38,6 +38,7 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { typeInto } from '../../../components/formDialog';
 import {
@@ -587,7 +588,10 @@ describe('a stored ledger-only account', () => {
             ['Firm', FIFTY_K.firm.displayName],
             ['Plan', 'Rapid 150K'],
             ['Stage', accountStageLabel(ACCOUNTS_TEXT, AccountStage.Funded)],
-            ['Status', accountStatusLabel(AccountStatus.Active)],
+            [
+                'Status',
+                accountStatusLabel(ACCOUNT_DETAIL_TEXT, AccountStatus.Active),
+            ],
             ['Purchased on', '3 Aug 2026'],
             ['Live start balance', '$152,500'],
         ]);

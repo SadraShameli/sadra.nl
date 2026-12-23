@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import { type ReplacementCardModel } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
@@ -24,13 +25,14 @@ export const ReplacementCard = memo(function ReplacementCard({
 }: {
     readonly model: ReplacementCardModel;
 }) {
+    const { t } = useText('propOverview');
     return (
         <OverviewPanel section={OverviewSectionId.Replacement}>
             {model.rows.length === 0 ? (
                 <EmptyState
                     icon={RefreshCw}
                     size={EmptyStateSize.Compact}
-                    title="No account with a modeled plan yet"
+                    title={t('shared.noModeledAccount')}
                 />
             ) : (
                 <DataTable
@@ -39,7 +41,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.plan} />
                             ),
-                            header: 'Plan',
+                            header: t('columns.plan'),
                             id: ReplacementCardColumn.Plan,
                             meta: { isRowHeader: true },
                         },
@@ -56,7 +58,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                                     </span>
                                 </>
                             ),
-                            header: 'Attempts',
+                            header: t('columns.attempts'),
                             id: ReplacementCardColumn.Attempts,
                             meta: { align: DataTableAlign.End },
                         },
@@ -66,7 +68,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                                     text={row.original.attemptsPerFunded}
                                 />
                             ),
-                            header: 'Attempts per funded',
+                            header: t('replacement.attemptsPerFunded'),
                             id: ReplacementCardColumn.AttemptsPerFunded,
                             meta: { align: DataTableAlign.End },
                         },
@@ -74,7 +76,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.lag} />
                             ),
-                            header: 'Rebuy lag',
+                            header: t('replacement.lagHeader'),
                             id: ReplacementCardColumn.RebuyLag,
                             meta: { align: DataTableAlign.End },
                         },
@@ -82,7 +84,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.rebuyLag} />
                             ),
-                            header: 'Rebuy lag used by default',
+                            header: t('replacement.lagDefault'),
                             id: ReplacementCardColumn.RebuyLagUsedByDefault,
                             meta: { align: DataTableAlign.End },
                         },
@@ -90,7 +92,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.unmeasured} />
                             ),
-                            header: 'Replacements not measured',
+                            header: t('replacement.unmeasured'),
                             id: ReplacementCardColumn.ReplacementsNotMeasured,
                             meta: { align: DataTableAlign.End },
                         },

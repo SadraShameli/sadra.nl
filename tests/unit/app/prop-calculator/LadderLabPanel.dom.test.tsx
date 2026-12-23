@@ -31,10 +31,6 @@ import {
     type LadderSearchState,
 } from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
 import {
-    RUNG_SIZING_LABELS,
-    UNAFFORDABLE_RUNG_LABEL,
-} from '~/app/[locale]/(app)/prop-calculator/_components/rungSizingLabels';
-import {
     ApexVariant,
     type DayPolicy,
     DayStopRuleKind,
@@ -49,6 +45,7 @@ import {
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     isRowActionDisabled,
     openRowActions,
@@ -335,11 +332,13 @@ describe('LadderLabPanel', () => {
         'seeds the unaffordable rung choice from the calculator inputs (%s)',
         (rungSizing) => {
             render(baseInputsWith(rungSizing), null);
-            expect(
-                selectedText(
-                    labelledSelect(container, UNAFFORDABLE_RUNG_LABEL),
-                ),
-            ).toBe(RUNG_SIZING_LABELS[rungSizing]);
+            const select = labelledSelect(
+                container,
+                TOOLS_TEXT.t('rungSizing.title'),
+            );
+            expect(selectedText(select)).toBe(
+                TOOLS_TEXT.t(`rungSizing.label.${rungSizing}`),
+            );
         },
     );
 

@@ -13,7 +13,7 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
 import { DataTable } from '~/components/ui/data-table';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { stableJson } from '~/lib/stableJson';
 
 import {
@@ -33,6 +33,8 @@ enum TakeProfitColumn {
 }
 
 export default function TakeProfitWhatIf() {
+    const toolsText = useText('propTools');
+    const { format, t } = toolsText;
     const { state: calculatorState } = useCalculatorInputs();
     const { variant } = useBankrollVariant();
     const cardInputs = useMemo(
@@ -52,6 +54,7 @@ export default function TakeProfitWhatIf() {
         worker.state.phase === ToolsWorkerPhase.Succeeded &&
         worker.state.result.kind === ToolsResponseKind.TakeProfitRows
             ? takeProfitWhatIfRowViews(
+                  toolsText,
                   worker.state.result.rows,
                   cardInputs.anchorRrRatio,
               )
@@ -67,9 +70,9 @@ export default function TakeProfitWhatIf() {
     return (
         <section aria-labelledby="take-profit-what-if-heading">
             <ToolPanel
-                description="What-if only: the win rate at each reward multiple is derived from your stated point, never used by the headline, the rulebook or advice."
+                description={t('takeProfit.description')}
                 isComputing={isComputing}
-                title="Take-profit what-if"
+                title={t('takeProfit.title')}
                 titleId="take-profit-what-if-heading"
             >
                 {rows === null && failureReason !== null ? (
@@ -82,62 +85,62 @@ export default function TakeProfitWhatIf() {
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        {row.rrRatio.toFixed(2)}
+                                        {format.fixed(row.rrRatio, 2)}
                                     </span>
                                 ),
-                                header: 'RR',
+                                header: t('takeProfit.rr'),
                                 id: TakeProfitColumn.Rr,
                                 meta: { isRowHeader: true },
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        {formatPercent(row.winrate)}
+                                        {format.percent(row.winrate)}
                                     </span>
                                 ),
-                                header: 'Win rate',
+                                header: t('takeProfit.winRate'),
                                 id: TakeProfitColumn.WinRate,
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        {formatPercent(
+                                        {format.percent(
                                             row.attemptPassProbability,
                                         )}
                                     </span>
                                 ),
-                                header: 'P(pass)',
+                                header: t('takeProfit.passProbability'),
                                 id: TakeProfitColumn.PassProbability,
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        {row.daysToPassP50.toFixed(0)}
+                                        {format.fixed(row.daysToPassP50, 0)}
                                     </span>
                                 ),
-                                header: 'Days to pass',
+                                header: t('takeProfit.daysToPass'),
                                 id: TakeProfitColumn.DaysToPass,
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        {formatWholeOrCentsCurrency(
+                                        {format.wholeOrCentsCurrency(
                                             row.expectedMonthlyNet,
                                         )}
                                     </span>
                                 ),
-                                header: 'Monthly net',
+                                header: t('column.monthlyNet'),
                                 id: TakeProfitColumn.MonthlyNet,
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        {formatWholeOrCentsCurrency(
+                                        {format.wholeOrCentsCurrency(
                                             row.expectedNet,
                                         )}
                                     </span>
                                 ),
-                                header: 'Cycle net',
+                                header: t('takeProfit.cycleNet'),
                                 id: TakeProfitColumn.CycleNet,
                             },
                             {
@@ -146,7 +149,7 @@ export default function TakeProfitWhatIf() {
                                         {row.label}
                                     </Badge>
                                 ),
-                                header: 'Note',
+                                header: t('takeProfit.note'),
                                 id: TakeProfitColumn.Note,
                             },
                         ]}

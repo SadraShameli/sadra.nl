@@ -2,7 +2,6 @@ import type { PropSavedScenarioRow } from '~/server/db/schemas/prop';
 
 import { type KeyValueStorage, localStorageOrNull } from '~/lib/browserStorage';
 import { errorMessage } from '~/lib/errorMessage';
-import { formatCount } from '~/lib/format';
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     MAX_SAVED_SCENARIOS,
@@ -17,6 +16,8 @@ import {
 } from '~/lib/schemas/propAccounts';
 
 import type { SavedScenarioRecord } from './urlState';
+
+import { type ToolsText } from './ToolsText';
 
 export { errorMessage } from '~/lib/errorMessage';
 
@@ -145,15 +146,6 @@ export class ScenarioImportRuns {
 
 const IMPORT_FLAG_KEY_PREFIX = 'propCalc.scenarios.imported.v1:';
 const IMPORT_FLAG_VALUE = '1';
-const QUERY_LIMIT_LABEL = formatCount(MAX_SCENARIO_QUERY_LENGTH);
-
-const SKIP_REASON_LABELS: Readonly<Record<ScenarioSkipReason, string>> = {
-    [ScenarioSkipReason.AccountLimit]: 'account limit reached',
-    [ScenarioSkipReason.InvalidName]: 'invalid name',
-    [ScenarioSkipReason.InvalidQuery]: 'invalid link',
-    [ScenarioSkipReason.NameTaken]: 'name already saved to your account',
-    [ScenarioSkipReason.QueryTooLong]: `over ${QUERY_LIMIT_LABEL} characters`,
-};
 
 const graphemes = new Intl.Segmenter('en', { granularity: 'grapheme' });
 
@@ -267,6 +259,7 @@ export function planScenarioImport(
 }
 
 export function scenarioImportNotice(
+    toolsText: ToolsText,
     outcome: ScenarioImportOutcome,
 ): null | string {
     switch (outcome.status) {
@@ -276,25 +269,29 @@ export function scenarioImportNotice(
         }
         case ScenarioImportStatus.Failed: {
             return joinSentences([
-                `Could not import every saved scenario from this browser: ${outcome.error}. Imported ${String(outcome.imported)} so far; the rest will retry next time you open saved scenarios.`,
-                skippedSentence(outcome.skipped),
+                toolsText.t('savedScenarios.importIncomplete', {
+                    error: outcome.error,
+                    imported: String(outcome.imported),
+                }),
+                skippedSentence(toolsText, outcome.skipped),
             ]);
         }
         case ScenarioImportStatus.Imported: {
             return joinSentences([
-                importedSentence(outcome.imported),
-                skippedSentence(outcome.skipped),
+                importedSentence(toolsText, outcome.imported),
+                skippedSentence(toolsText, outcome.skipped),
             ]);
         }
     }
 }
 
 export function scenarioRemovalNotice(
+    { t }: ToolsText,
     outcome: ScenarioRemovalOutcome,
 ): null | string {
     return outcome.error === null
         ? null
-        : `Could not clear your saved scenarios: ${outcome.error}. Use Clear all again if any are still listed.`;
+        : t('savedScenarios.clearFailed', { error: outcome.error });
 }
 
 export function scenarioStoreFor(session: {
@@ -315,14 +312,18 @@ export function validateAccountScenario(
 ): AccountScenarioValidation {
     if (query.length > MAX_SCENARIO_QUERY_LENGTH) {
         return {
-            error: `This scenario's link is over ${QUERY_LIMIT_LABEL} characters, so it cannot be saved to your account.`,
+            error: errorText('propTools.scenario.queryTooLong', {
+                limit: MAX_SCENARIO_QUERY_LENGTH,
+            }),
             ok: false,
         };
     }
     const trimmed = name.trim();
     if (trimmed.length > MAX_SCENARIO_NAME_LENGTH) {
         return {
-            error: `Names can be at most ${String(MAX_SCENARIO_NAME_LENGTH)} characters.`,
+            error: errorText('propTools.scenario.nameTooLong', {
+                max: String(MAX_SCENARIO_NAME_LENGTH),
+            }),
             ok: false,
         };
     }
@@ -379,10 +380,9 @@ function fitToLength(text: string, maxLength: number): string {
     return fitted.trimEnd();
 }
 
-function importedSentence(imported: number): null | string {
+function importedSentence({ t }: ToolsText, imported: number): null | string {
     if (imported === 0) return null;
-    const noun = imported === 1 ? 'saved scenario' : 'saved scenarios';
-    return `Imported ${String(imported)} ${noun} from this browser to your account.`;
+    return t('savedScenarios.imported', { count: imported });
 }
 
 async function importFitting(
@@ -473,11 +473,19 @@ function scenarioQuotaLimit(error: unknown): null | number {
 }
 
 function skippedSentence(
+    { format, t }: ToolsText,
     skipped: readonly ScenarioImportSkip[],
 ): null | string {
     if (skipped.length === 0) return null;
     const items = skipped
-        .map((skip) => `${skip.name} (${SKIP_REASON_LABELS[skip.reason]})`)
+        .map((skip) =>
+            t('savedScenarios.skippedItem', {
+                name: skip.name,
+                reason: t(`savedScenarios.skipReason.${skip.reason}`, {
+                    limit: format.count(MAX_SCENARIO_QUERY_LENGTH),
+                }),
+            }),
+        )
         .join(', ');
-    return `Not imported, kept in this browser: ${items}.`;
+    return t('savedScenarios.skipped', { items });
 }

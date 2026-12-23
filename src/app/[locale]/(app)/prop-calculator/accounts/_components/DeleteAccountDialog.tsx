@@ -4,12 +4,9 @@ import { Trash2 } from 'lucide-react';
 
 import { Button } from '~/components/ui/button';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
+import { useText } from '~/lib/i18n/useText';
 
-import {
-    ACCOUNT_DELETE_DESCRIPTION,
-    accountDeleteTitle,
-    useAccountRemoval,
-} from './useAccountLifecycle';
+import { useAccountRemoval } from './useAccountLifecycle';
 
 interface DeleteAccountDialogProperties {
     accountId: string;
@@ -22,19 +19,23 @@ export function DeleteAccountDialog({
     label,
     onDeleted,
 }: DeleteAccountDialogProperties) {
+    const { t } = useText('propAccountDetail');
+    const commonText = useText('common');
     const removal = useAccountRemoval(onDeleted);
 
     return (
         <ConfirmDialog
-            confirmLabel="Delete"
-            description={ACCOUNT_DELETE_DESCRIPTION}
+            confirmLabel={commonText.t('actions.delete')}
+            description={t('accounts.actions.deleteDescription')}
             onConfirm={() => {
                 removal.remove({ id: accountId, label });
             }}
-            title={accountDeleteTitle(label)}
+            title={t('accounts.actions.deleteTitle', { account: label })}
         >
             <Button
-                aria-label={`Delete ${label}`}
+                aria-label={t('accounts.actions.deleteNamed', {
+                    account: label,
+                })}
                 disabled={removal.isPendingFor(accountId)}
                 size="icon"
                 variant="ghost"

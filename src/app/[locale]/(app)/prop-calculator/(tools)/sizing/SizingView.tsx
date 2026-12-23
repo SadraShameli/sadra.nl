@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { lazy } from 'react';
 
@@ -34,6 +35,7 @@ const TakeProfitWhatIf = lazy(
 );
 
 export function SizingView() {
+    const t = useTranslations('propToolPages.section.sizing');
     const { simInputs, state } = useCalculatorInputs();
     const { rulebook } = useBankrollVariant();
     const roundBudgetCents = rulebook.bankroll.defaultRoundBudgetCents;
@@ -47,7 +49,7 @@ export function SizingView() {
                 <ToolSection
                     id={ToolSectionId.OptimalRisk}
                     isPanel
-                    title="Optimal risk"
+                    title={t('optimalRisk')}
                 >
                     <OptimalRiskTable
                         bankroll={
@@ -68,7 +70,10 @@ export function SizingView() {
                     />
                 </ToolSection>
 
-                <ToolSection id={ToolSectionId.Sensitivity} title="Sensitivity">
+                <ToolSection
+                    id={ToolSectionId.Sensitivity}
+                    title={t('sensitivity')}
+                >
                     <DeferredPanel>
                         <SensitivityHeatmap
                             baseInputs={simInputs}
@@ -82,7 +87,7 @@ export function SizingView() {
                     heading={{
                         as: 'h2',
                         id: 'take-profit-what-if-heading',
-                        title: 'Take-profit what-if',
+                        title: t('takeProfitWhatIf'),
                     }}
                 >
                     <TakeProfitWhatIf />

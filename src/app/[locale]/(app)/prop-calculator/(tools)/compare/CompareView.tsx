@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { lazy } from 'react';
 
@@ -48,7 +49,9 @@ const FirmComparisonTable = dynamic(
 );
 
 export function CompareView() {
+    const t = useTranslations('propToolPages.section.compare');
     const engineText = useText('propEngine');
+    const toolsText = useText('propTools');
     const { firms, planOptIns, simInputs, state } = useCalculatorInputs();
     const { dispatch } = useCalculatorActions();
     const choice = useObjectiveChoice();
@@ -61,7 +64,7 @@ export function CompareView() {
             <div className="app-prop-calculator__compare mb-10 flex flex-col gap-6">
                 <InputsSummary />
                 <Card className="app-prop-calculator__compare-toolbar gap-3 px-5 py-4">
-                    <FilterToolbar label="Comparison ranking and filters">
+                    <FilterToolbar label={t('toolbar')}>
                         <ObjectiveSelect
                             objective={state.objective}
                             onChange={(objective) =>
@@ -78,6 +81,7 @@ export function CompareView() {
                     </FilterToolbar>
                     <ObjectiveNotes
                         choiceNotes={objectiveChoiceNotes(
+                            toolsText,
                             engineText,
                             choice,
                             state.objective,
@@ -86,10 +90,12 @@ export function CompareView() {
                     />
                 </Card>
                 <ToolSection
-                    description={`Plans within ${state.firm.displayName}`}
+                    description={t('plansWithin', {
+                        firm: state.firm.displayName,
+                    })}
                     id={ToolSectionId.PlanComparison}
                     isPanel
-                    title="Plan comparison"
+                    title={t('plans')}
                 >
                     <PlanComparisonTable
                         activePlan={state.plan}
@@ -105,7 +111,7 @@ export function CompareView() {
                 <ToolSection
                     id={ToolSectionId.FirmComparison}
                     isPanel
-                    title="Firm comparison"
+                    title={t('firms')}
                 >
                     <DeferredPanel>
                         <FirmComparisonTable
@@ -125,7 +131,7 @@ export function CompareView() {
                     heading={{
                         as: 'h2',
                         id: 'copy-split-heading',
-                        title: 'Split vs concentrate',
+                        title: t('copySplit'),
                     }}
                 >
                     <CopySplitSection />

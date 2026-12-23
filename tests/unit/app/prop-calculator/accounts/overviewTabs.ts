@@ -1,9 +1,8 @@
 import { act, useSyncExternalStore } from 'react';
 
-import {
-    OVERVIEW_TAB_LABEL,
-    type OverviewTab,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+import { type OverviewTab } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+
+import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
 
 const PAGE_ORIGIN = 'http://localhost';
 
@@ -40,7 +39,9 @@ export const overviewNavigation = new FakeSearchNavigation();
 export function openOverviewTab(container: HTMLElement, tab: OverviewTab) {
     const trigger = [
         ...container.querySelectorAll<HTMLElement>('[role="tab"]'),
-    ].find((candidate) => candidate.textContent === OVERVIEW_TAB_LABEL[tab]);
+    ].find(
+        (candidate) => candidate.textContent === OVERVIEW_TEXT.t(`tab.${tab}`),
+    );
     if (trigger === undefined) throw new Error(`no ${tab} tab`);
     act(() => {
         trigger.dispatchEvent(

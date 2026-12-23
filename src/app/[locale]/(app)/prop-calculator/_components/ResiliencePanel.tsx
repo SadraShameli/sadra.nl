@@ -4,15 +4,10 @@ import { useMemo } from 'react';
 
 import { StatStrip } from '~/components/StatStrip';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
-import {
-    formatCurrency,
-    formatPercent,
-    formatWholeOrCentsCurrency,
-} from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
 import { cn } from '~/lib/utilities';
 
-import { NO_PASS_REASON } from './missingReasons';
 import { resilienceFigures, type ResilienceRow } from './resilienceModel';
 import { ValueOrMissing } from './ValueOrMissing';
 
@@ -25,6 +20,7 @@ export default function ResiliencePanel({
     baseInputs,
     result,
 }: ResiliencePanelProperties) {
+    const { format, t } = useText('propTools');
     const data = useMemo(
         () => resilienceFigures(baseInputs, result),
         [baseInputs, result],
@@ -37,21 +33,25 @@ export default function ResiliencePanel({
             <StatStrip
                 items={[
                     {
-                        caption: 'consecutive losses before bust',
+                        caption: t('resilience.lossToleranceCaption'),
                         id: 'loss-tolerance',
-                        label: 'Loss tolerance',
+                        label: t('resilience.lossTolerance'),
                         value: data.lossToler,
                     },
                     {
-                        caption: 'from simulation',
+                        caption: t('resilience.worstStreakCaption'),
                         id: 'p95-worst-streak',
-                        label: 'P95 worst streak',
+                        label: t('resilience.worstStreak'),
                         value: data.p95,
                     },
                     {
-                        caption: buffer >= 0 ? 'safe margin' : 'at risk',
+                        caption: t(
+                            buffer >= 0
+                                ? 'resilience.safeMargin'
+                                : 'resilience.atRisk',
+                        ),
                         id: 'buffer',
-                        label: 'Buffer',
+                        label: t('resilience.buffer'),
                         value: buffer >= 0 ? `+${buffer}` : buffer,
                     },
                 ]}
@@ -61,12 +61,16 @@ export default function ResiliencePanel({
 
             {data.p95 > 0 && (
                 <p className="m-0 text-xs text-muted-foreground">
-                    To survive your P95 worst streak ({data.p95} losses), max
-                    safe risk is{' '}
-                    <span className="font-mono font-semibold text-foreground">
-                        {formatWholeOrCentsCurrency(data.safeRisk)}
-                    </span>{' '}
-                    ({data.safeRiskPct.toFixed(2)}% of account).
+                    {t.rich('resilience.safeRisk', {
+                        losses: String(data.p95),
+                        percent: format.percent(data.safeRiskPct / 100, 2),
+                        risk: format.wholeOrCentsCurrency(data.safeRisk),
+                        strong: (chunks) => (
+                            <span className="font-mono font-semibold text-foreground">
+                                {chunks}
+                            </span>
+                        ),
+                    })}
                 </p>
             )}
         </div>
@@ -74,6 +78,7 @@ export default function ResiliencePanel({
 }
 
 function ResilienceTable({ rows }: { rows: readonly ResilienceRow[] }) {
+    const { format, t } = useText('propTools');
     const hasProbability = rows.some((row) => row.prob !== null);
     const columns = useMemo<DataTableColumn<ResilienceRow>[]>(
         () => [
@@ -81,15 +86,17 @@ function ResilienceTable({ rows }: { rows: readonly ResilienceRow[] }) {
                 accessorFn: (r) => r.n,
                 cell: ({ row }) => (
                     <span>
-                        {row.original.n} in a row
+                        {t('resilience.inARow', {
+                            count: String(row.original.n),
+                        })}
                         {row.original.isTolerance && (
                             <span className="ml-1 text-xs text-muted-foreground">
-                                (bust limit)
+                                {t('resilience.bustLimit')}
                             </span>
                         )}
                     </span>
                 ),
-                header: 'Streak',
+                header: t('resilience.streak'),
                 id: 'streak',
                 meta: { isRowHeader: true },
             },
@@ -99,15 +106,15 @@ function ResilienceTable({ rows }: { rows: readonly ResilienceRow[] }) {
                           accessorFn: (r) => r.prob ?? undefined,
                           cell: ({ row }) => (
                               <ValueOrMissing
-                                  reason={NO_PASS_REASON}
+                                  reason={t('missingReason.noPass')}
                                   value={
                                       row.original.prob === null
                                           ? null
-                                          : formatPercent(row.original.prob)
+                                          : format.percent(row.original.prob)
                                   }
                               />
                           ),
-                          header: 'P(occurs in eval)',
+                          header: t('resilience.occurs'),
                           id: 'prob',
                           sortUndefined: 'last',
                       } satisfies DataTableColumn<ResilienceRow>,
@@ -115,18 +122,23 @@ function ResilienceTable({ rows }: { rows: readonly ResilienceRow[] }) {
                 : []),
             {
                 accessorFn: (r) => r.damage,
-                cell: ({ row }) => formatCurrency(row.original.damage),
-                header: 'Damage',
+                cell: ({ row }) => format.currency(row.original.damage),
+                header: t('resilience.damage'),
                 id: 'damage',
             },
             {
                 accessorFn: (r) => (r.survives ? 1 : 0),
-                cell: ({ row }) => (row.original.survives ? 'Yes' : 'Bust'),
-                header: 'Survive?',
+                cell: ({ row }) =>
+                    t(
+                        row.original.survives
+                            ? 'resilience.yes'
+                            : 'resilience.bust',
+                    ),
+                header: t('resilience.survives'),
                 id: 'survives',
             },
         ],
-        [hasProbability],
+        [format, hasProbability, t],
     );
     return (
         <DataTable<ResilienceRow>

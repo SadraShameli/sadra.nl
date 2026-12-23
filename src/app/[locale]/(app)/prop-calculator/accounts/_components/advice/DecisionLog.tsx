@@ -8,6 +8,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { FormDialog } from '~/components/FormDialog';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { Button } from '~/components/ui/button';
@@ -21,7 +22,8 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { errorMessage } from '~/lib/errorMessage';
-import { formatCurrency, formatDisplayDate } from '~/lib/format';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { useText } from '~/lib/i18n/useText';
 import {
     type AccountStage,
     usdCents,
@@ -54,7 +56,7 @@ const actualRiskSchema = actualRiskFormShape.transform((values, context) => {
     ) {
         context.addIssue({
             code: 'custom',
-            message: 'Enter a valid risk amount',
+            message: errorText('propAccounts.form.actualRisk'),
             path: ['dollars'],
         });
         return z.NEVER;
@@ -87,6 +89,8 @@ export function DecisionLog({
     readonly stepCents: number;
     readonly suggestion: DecisionSuggestion | null;
 }) {
+    const text = useText('propAccountDetail');
+    const { format, t } = text;
     const api = useTRPC();
     const queryClient = useQueryClient();
     const create = useMutation(
@@ -95,7 +99,7 @@ export function DecisionLog({
                 toast.error(errorMessage(error));
             },
             onSuccess: () => {
-                toast.success('Suggestion accepted');
+                toast.success(t('advicePanel.decisions.accepted'));
                 return queryClient.invalidateQueries(
                     api.propAccounts.decision.pathFilter(),
                 );
@@ -110,7 +114,7 @@ export function DecisionLog({
                 toast.error(errorMessage(error));
             },
             onSuccess: () => {
-                toast.success('Actual risk recorded');
+                toast.success(t('advicePanel.decisions.actualRecorded'));
                 setRecording(null);
                 return queryClient.invalidateQueries(
                     api.propAccounts.decision.pathFilter(),
@@ -120,6 +124,7 @@ export function DecisionLog({
     );
 
     const adherence = decisionAdherenceOf(decisions, stepCents);
+    const stepDollars = usdCentsToDollars(usdCents(stepCents));
     const isAlreadyAccepted =
         suggestion !== null && isSuggestionAccepted(suggestion, decisions);
 
@@ -145,27 +150,31 @@ export function DecisionLog({
                 }}
                 variant="outline"
             >
-                {isAlreadyAccepted ? 'Already accepted' : 'Accept size'}
+                {t(
+                    isAlreadyAccepted
+                        ? 'advicePanel.decisions.alreadyAccepted'
+                        : 'advicePanel.decisions.accept',
+                )}
             </Button>
             {adherence.rate !== null && (
                 <p className="text-sm">
-                    Followed {String(adherence.followed)} of{' '}
-                    {String(adherence.measured)} decisions with an actual risk
-                    recorded, within{' '}
-                    {formatCurrency(usdCentsToDollars(usdCents(stepCents)), 2)}{' '}
-                    of the accepted size.
+                    {t('advicePanel.decisions.followed', {
+                        followed: String(adherence.followed),
+                        measured: String(adherence.measured),
+                        step: format.currency(stepDollars, CURRENCY_DECIMALS),
+                    })}
                 </p>
             )}
             {decisions.length === 0 ? (
                 <EmptyState
                     icon={NotebookPen}
                     size={EmptyStateSize.Compact}
-                    title="No sizing decisions logged yet"
+                    title={t('advicePanel.decisions.empty')}
                 />
             ) : (
                 <DataTable
                     columns={[
-                        ...decisionColumns(stepCents),
+                        ...decisionColumns(text, stepCents),
                         rowActionsColumn<DecisionRow>({
                             actionsOf: (decision) =>
                                 decision.actualRiskCents === null
@@ -173,7 +182,9 @@ export function DecisionLog({
                                           {
                                               icon: PencilLine,
                                               kind: RowActionKind.Select,
-                                              label: 'Record actual risk',
+                                              label: t(
+                                                  'advicePanel.decisions.recordActual',
+                                              ),
                                               onSelect: () => {
                                                   setRecording(decision);
                                               },
@@ -184,7 +195,9 @@ export function DecisionLog({
                                 recordActual.isPending &&
                                 recordActual.variables.id === decision.id,
                             labelOf: (decision) =>
-                                `the decision of ${formatDisplayDate(decision.decidedOn)}`,
+                                t('advicePanel.decisions.row', {
+                                    date: format.date(decision.decidedOn),
+                                }),
                         }),
                     ]}
                     data={[...decisions]}
@@ -219,13 +232,31 @@ export function DecisionLog({
     );
 }
 
-function adherenceText(decision: DecisionRow, stepCents: number): string {
+function adherenceText(
+    { format, t }: AccountDetailText,
+    decision: DecisionRow,
+    stepCents: number,
+): string {
     const followed = isDecisionFollowed(decision, stepCents);
     if (followed === null || decision.actualRiskCents === null) return '';
-    const verdict = followed ? 'followed' : 'not followed';
-    if (decision.acceptedRiskCents === 0) return verdict;
-    const ratio = decision.actualRiskCents / decision.acceptedRiskCents;
-    return `${(ratio * 100).toFixed(0)}% of the accepted size, ${verdict}`;
+    if (decision.acceptedRiskCents === 0) {
+        return t(
+            followed
+                ? 'advicePanel.decisions.adherence.followed'
+                : 'advicePanel.decisions.adherence.notFollowed',
+        );
+    }
+    return t(
+        followed
+            ? 'advicePanel.decisions.adherence.followedRatio'
+            : 'advicePanel.decisions.adherence.notFollowedRatio',
+        {
+            share: format.percent(
+                decision.actualRiskCents / decision.acceptedRiskCents,
+                0,
+            ),
+        },
+    );
 }
 
 const CURRENCY_DECIMALS = 2;
@@ -241,6 +272,7 @@ function ActualRiskForm({
     readonly onCancel: () => void;
     readonly onRecord: (actualRiskCents: number) => void;
 }) {
+    const { format, t } = useText('propAccountDetail');
     const inputId = useId();
     const form = useForm({
         defaultValues: { dollars: '' },
@@ -254,15 +286,19 @@ function ActualRiskForm({
             onSubmit={onRecord}
             pending={isPending}
             submitDisabled={dollars === ''}
-            submitLabel="Record actual"
-            title={`Actual risk for the decision of ${formatDisplayDate(decision.decidedOn)}`}
+            submitLabel={t('advicePanel.decisions.record')}
+            title={t('advicePanel.decisions.actualFor', {
+                date: format.date(decision.decidedOn),
+            })}
         >
             <Controller
                 control={form.control}
                 name="dollars"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={inputId}>Actual risk</FieldLabel>
+                        <FieldLabel htmlFor={inputId}>
+                            {t('advicePanel.decisions.actualRisk')}
+                        </FieldLabel>
                         <Input
                             aria-invalid={fieldState.invalid}
                             id={inputId}
@@ -279,42 +315,49 @@ function ActualRiskForm({
 }
 
 function ActualRiskText({ decision }: { readonly decision: DecisionRow }) {
+    const { format, t } = useText('propAccountDetail');
     return decision.actualRiskCents === null ? (
-        <span className="text-muted-foreground">Not recorded</span>
+        <span className="text-muted-foreground">
+            {t('advicePanel.decisions.notRecorded')}
+        </span>
     ) : (
-        formatCurrency(
+        format.currency(
             usdCentsToDollars(decision.actualRiskCents),
             CURRENCY_DECIMALS,
         )
     );
 }
 
-function decisionColumns(stepCents: number): DataTableColumn<DecisionRow>[] {
+function decisionColumns(
+    text: AccountDetailText,
+    stepCents: number,
+): DataTableColumn<DecisionRow>[] {
+    const { format, t } = text;
     return [
         {
             cell: ({ row: { original: decision } }) =>
-                formatDisplayDate(decision.decidedOn),
-            header: 'Decided on',
+                format.date(decision.decidedOn),
+            header: t('advicePanel.decisions.column.decidedOn'),
             id: DecisionColumn.DecidedOn,
             meta: { isRowHeader: true },
         },
         {
             cell: ({ row: { original: decision } }) =>
-                formatCurrency(
+                format.currency(
                     usdCentsToDollars(decision.headlineRiskCents),
                     CURRENCY_DECIMALS,
                 ),
-            header: 'Headline',
+            header: t('advicePanel.decisions.column.headline'),
             id: DecisionColumn.Headline,
             meta: { align: DataTableAlign.End },
         },
         {
             cell: ({ row: { original: decision } }) =>
-                formatCurrency(
+                format.currency(
                     usdCentsToDollars(decision.acceptedRiskCents),
                     CURRENCY_DECIMALS,
                 ),
-            header: 'Accepted',
+            header: t('advicePanel.decisions.column.accepted'),
             id: DecisionColumn.Accepted,
             meta: { align: DataTableAlign.End },
         },
@@ -322,14 +365,14 @@ function decisionColumns(stepCents: number): DataTableColumn<DecisionRow>[] {
             cell: ({ row: { original: decision } }) => (
                 <ActualRiskText decision={decision} />
             ),
-            header: 'Actual',
+            header: t('advicePanel.decisions.column.actual'),
             id: DecisionColumn.Actual,
             meta: { align: DataTableAlign.End },
         },
         {
             cell: ({ row: { original: decision } }) =>
-                adherenceText(decision, stepCents),
-            header: 'Adherence',
+                adherenceText(text, decision, stepCents),
+            header: t('advicePanel.decisions.column.adherence'),
             id: DecisionColumn.Adherence,
         },
     ];

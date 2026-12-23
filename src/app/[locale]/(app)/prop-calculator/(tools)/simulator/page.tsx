@@ -6,7 +6,9 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { SimulatorView } from './SimulatorView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.Simulator);
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.Simulator);
+}
 
 export default function SimulatorPage() {
     return (

@@ -14,6 +14,7 @@ import {
     type LadderSearchState,
 } from './ladderSearchTypes';
 import { simInputsCacheKey, SimInputsKeyField } from './simInputsCacheKey';
+import { type ToolsText } from './ToolsText';
 
 export enum LadderSlotEvent {
     Cancelled = 'cancelled',
@@ -77,11 +78,16 @@ export function applyPolicy(
     };
 }
 
-export function describeLadderSlot(slot: LadderResultSlot): null | string {
+export function describeLadderSlot(
+    { t }: ToolsText,
+    slot: LadderResultSlot,
+): null | string {
     if (slot.result.phase !== LadderRunPhase.Cancelled) return null;
-    return slot.cancelledByNavigation
-        ? 'Search cancelled by navigation'
-        : 'Search cancelled';
+    return t(
+        slot.cancelledByNavigation
+            ? 'ladderLab.cancelledByNavigation'
+            : 'ladderLab.cancelled',
+    );
 }
 
 export function isSlotApplicable(

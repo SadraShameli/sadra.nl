@@ -1,6 +1,7 @@
 'use client';
 
 import { ChartSize } from '~/components/ChartSkeleton';
+import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
 import HistogramChartView from './HistogramChartView';
@@ -12,17 +13,18 @@ interface Properties {
 const BIN_COUNT = 20;
 
 export default function DaysToPassHistogramView({ result }: Properties) {
+    const { format, t } = useText('propToolPages.chart');
     return (
         <HistogramChartView
             barColor="var(--chart-1)"
-            barLabel="Passing trials"
+            barLabel={t('series.passingTrials')}
             binCount={wholeDayBinCount(result.daysToPassValues)}
-            emptyMessage="No passing trials yet"
+            emptyMessage={t('empty.noPassingTrials')}
             size={ChartSize.Tall}
             values={result.daysToPassValues}
             wrapperClassName="app-prop-calculator__days-to-pass-histogram"
-            xAxisLabel="Days to pass"
-            xAxisTickFormatter={(v) => v.toFixed(0)}
+            xAxisLabel={t('axis.daysToPass')}
+            xAxisTickFormatter={(v) => format.fixed(v, 0)}
         />
     );
 }

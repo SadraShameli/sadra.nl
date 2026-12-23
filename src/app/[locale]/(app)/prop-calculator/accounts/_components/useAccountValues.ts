@@ -15,6 +15,7 @@ import {
     type PlanValuesFigures,
     withPreviousAccount,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { type AccountListBoards } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import { accountStateUnavailableText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountStateReasonText';
 import {
@@ -39,7 +40,6 @@ import {
     SizingAdvisorBuildKind,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import {
-    FROM_STATE_NOT_MODELED_TEXT,
     type FromStateDetail,
     FromStateDetailKind,
     type FromStateDetailRequests,
@@ -185,31 +185,6 @@ interface PreparedRequests {
 
 const NO_REQUESTS: readonly OverviewRequest[] = [];
 
-const FROM_STATE_UNAVAILABLE_PREFIX =
-    'The figures from this state cannot be computed: ';
-
-const FIRM_COUNT_UNKNOWN_TEXT =
-    'The firm payout count is unknown, so no figures from this state are computed.';
-
-const LIVE_NOT_VALUED_TEXT = 'A live account has no from-state value model.';
-
-const MISSING_ACCOUNT_TEXT =
-    'This account is not among the accounts that were loaded, so no figures from its state can be computed.';
-
-const MISSING_STATE_TEXT = 'its state could not be built';
-
-const SUSPENDED_ACTION_TEXT =
-    'Suspended: no sizing until the account is Active again';
-
-const SUSPENDED_NOT_VALUED_TEXT =
-    'A suspended account is neither sized nor valued.';
-
-const MIXED_USERS_TEXT =
-    'The accounts belong to more than one user, so no values are shown.';
-
-const UNAVAILABLE_TEXT =
-    'Expected payouts and next actions are unavailable because your accounts, ledger or rulebook could not be loaded.';
-
 export function expectedValuesOf(
     values: AccountValues,
 ): ReadonlyMap<string, null | number> {
@@ -260,6 +235,7 @@ export function useAccountValuesWithEngine(input: AccountValuesInput = {}): {
 }
 
 function accountValuesOf(
+    text: AccountDetailText,
     engineText: EngineText,
     preparation: AccountValuesPreparation,
     engine: SlotEngine,
@@ -274,6 +250,7 @@ function accountValuesOf(
             preparation.accounts.map((prepared) => [
                 prepared.accountId,
                 accountValueColumnsOf(
+                    text,
                     engineText,
                     inputOf(prepared, engine),
                     options,
@@ -285,6 +262,7 @@ function accountValuesOf(
 }
 
 function actionOf(
+    text: AccountDetailText,
     engineText: EngineText,
     {
         asOf,
@@ -322,13 +300,13 @@ function actionOf(
     );
     switch (build.kind) {
         case SizingAdvisorBuildKind.NotModeled: {
-            return nextActionOf(engineText, {
+            return nextActionOf(text, engineText, {
                 kind: NextActionSourceKind.NotModeled,
-                reason: build.reason,
+                reason: text.writeError(build.reason),
             });
         }
         case SizingAdvisorBuildKind.Ready: {
-            return nextActionOf(engineText, {
+            return nextActionOf(text, engineText, {
                 advice: build.advisor.assemble([]),
                 kind: NextActionSourceKind.Advice,
             });
@@ -381,6 +359,7 @@ function emptyPreparation(load: PortfolioLoad): AccountValuesPreparation {
 }
 
 function fromStateDetailOf(
+    { t }: AccountDetailText,
     preparation: AccountValuesPreparation,
     accountId: string | undefined,
     engine: SlotEngine,
@@ -398,7 +377,7 @@ function fromStateDetailOf(
         return preparation.isSettled
             ? {
                   kind: FromStateDetailKind.Unavailable,
-                  reason: MISSING_ACCOUNT_TEXT,
+                  reason: t('values.missingAccount'),
               }
             : { kind: FromStateDetailKind.Pending };
     }
@@ -406,7 +385,9 @@ function fromStateDetailOf(
         case PreparedKind.Final: {
             return {
                 kind: FromStateDetailKind.Unavailable,
-                reason: `${FROM_STATE_UNAVAILABLE_PREFIX}${prepared.input.reason}`,
+                reason: t('values.figuresUnavailable', {
+                    reason: prepared.input.reason,
+                }),
             };
         }
         case PreparedKind.Modeled: {
@@ -414,7 +395,7 @@ function fromStateDetailOf(
             return detail === null
                 ? {
                       kind: FromStateDetailKind.Unavailable,
-                      reason: FROM_STATE_NOT_MODELED_TEXT,
+                      reason: t('fromState.notModeled'),
                   }
                 : { engine, kind: FromStateDetailKind.Ready, requests: detail };
         }
@@ -500,6 +481,7 @@ function ledgerOnlyPrepared(
 }
 
 function modeledPrepared(
+    text: AccountDetailText,
     accountsText: AccountsText,
     engineText: EngineText,
     inputs: ModeledPreparationInputs,
@@ -507,14 +489,16 @@ function modeledPrepared(
     const { accountId, row, state } = inputs;
     if (state === undefined) {
         return unavailablePrepared(
+            text,
             engineText,
             accountId,
             NextActionSourceKind.NotModeled,
-            MISSING_STATE_TEXT,
+            text.t('values.missingState'),
         );
     }
     if (state.state.kind === AccountStateKind.Unavailable) {
         return unavailablePrepared(
+            text,
             engineText,
             accountId,
             unavailableActionKind(state.state.reason),
@@ -527,7 +511,7 @@ function modeledPrepared(
         inputs.stats,
         planSerial,
     );
-    const action = actionOf(engineText, {
+    const action = actionOf(text, engineText, {
         asOf: latest.asOf,
         measuredRebuyLag,
         paidPayoutsSinceLastLiveAccount: paidPayoutsSinceLastLiveAccountFor(
@@ -546,7 +530,7 @@ function modeledPrepared(
             input: {
                 action,
                 kind: AccountValueInputKind.NotValued,
-                reason: LIVE_NOT_VALUED_TEXT,
+                reason: text.t('values.liveNotValued'),
             },
             kind: PreparedKind.Final,
         };
@@ -557,11 +541,11 @@ function modeledPrepared(
             input: {
                 action: {
                     action: AccountAction.NotModeled,
-                    reason: SUSPENDED_NOT_VALUED_TEXT,
-                    text: SUSPENDED_ACTION_TEXT,
+                    reason: text.t('values.suspendedNotValued'),
+                    text: text.t('values.suspendedAction'),
                 },
                 kind: AccountValueInputKind.NotValued,
-                reason: SUSPENDED_NOT_VALUED_TEXT,
+                reason: text.t('values.suspendedNotValued'),
             },
             kind: PreparedKind.Final,
         };
@@ -573,7 +557,7 @@ function modeledPrepared(
             input: {
                 action,
                 kind: AccountValueInputKind.NotValued,
-                reason: FIRM_COUNT_UNKNOWN_TEXT,
+                reason: text.t('values.firmCountUnknown'),
             },
             kind: PreparedKind.Final,
         };
@@ -672,6 +656,7 @@ function planValuesSlotOf(
 }
 
 function preparationOf(
+    text: AccountDetailText,
     accountsText: AccountsText,
     engineText: EngineText,
     {
@@ -738,7 +723,7 @@ function preparationOf(
             continue;
         }
         prepared.push(
-            modeledPrepared(accountsText, engineText, {
+            modeledPrepared(text, accountsText, engineText, {
                 accountId: row.id,
                 events: section.rows.events.filter(
                     (event) =>
@@ -782,6 +767,7 @@ function preparationOf(
 }
 
 function prepareAccountValues(
+    text: AccountDetailText,
     accountsText: AccountsText,
     engineText: EngineText,
     {
@@ -804,7 +790,11 @@ function prepareAccountValues(
         alerts.status === OverviewSectionStatus.Failed ||
         section.status === OverviewSectionStatus.Failed
     ) {
-        return { ...empty, isSettled: true, notice: UNAVAILABLE_TEXT };
+        return {
+            ...empty,
+            isSettled: true,
+            notice: text.t('values.portfolioUnavailable'),
+        };
     }
     if (
         rulebook === null ||
@@ -817,10 +807,14 @@ function prepareAccountValues(
     if (owner === null) {
         return alerts.rows.accounts.length === 0
             ? empty
-            : { ...empty, isSettled: true, notice: MIXED_USERS_TEXT };
+            : {
+                  ...empty,
+                  isSettled: true,
+                  notice: text.t('values.mixedUsers'),
+              };
     }
     const computed = ledgerOrDateFailure(() =>
-        preparationOf(accountsText, engineText, {
+        preparationOf(text, accountsText, engineText, {
             accountId,
             includeFromStateDetail,
             load,
@@ -831,7 +825,11 @@ function prepareAccountValues(
     );
     return computed.kind === OverviewSectionStatus.Ready
         ? computed.value
-        : { ...empty, isSettled: true, notice: computed.message };
+        : {
+              ...empty,
+              isSettled: true,
+              notice: text.writeError(computed.message),
+          };
 }
 
 function realizedFiguresOf(
@@ -903,6 +901,7 @@ function unavailableActionKind(
 }
 
 function unavailablePrepared(
+    text: AccountDetailText,
     engineText: EngineText,
     accountId: string,
     kind: NextActionSourceKind.EnterSnapshot | NextActionSourceKind.NotModeled,
@@ -911,7 +910,7 @@ function unavailablePrepared(
     return {
         accountId,
         input: {
-            action: nextActionOf(engineText, { kind, reason }),
+            action: nextActionOf(text, engineText, { kind, reason }),
             kind: AccountValueInputKind.NotValued,
             reason,
         },
@@ -940,13 +939,14 @@ function useAccountValuesCore({
     readonly engine: SlotEngine;
     readonly values: AccountValues;
 } {
+    const text = useText('propAccountDetail');
     const engineText = useText('propEngine');
     const accountsText = useText('propAccounts');
     const load = usePortfolioData();
     const today = useTodayIsoDate();
     const preparation = useMemo(
         () =>
-            prepareAccountValues(accountsText, engineText, {
+            prepareAccountValues(text, accountsText, engineText, {
                 accountId,
                 includeFromStateDetail,
                 load,
@@ -959,6 +959,7 @@ function useAccountValuesCore({
             accountId,
             includeFromStateDetail,
             load,
+            text,
             today,
             userId,
         ],
@@ -969,12 +970,12 @@ function useAccountValuesCore({
     );
     const engine = useOverviewWorker(requests);
     const values = useMemo(
-        () => accountValuesOf(engineText, preparation, engine),
-        [engineText, engine, preparation],
+        () => accountValuesOf(text, engineText, preparation, engine),
+        [engineText, engine, preparation, text],
     );
     const detail = useMemo(
-        () => fromStateDetailOf(preparation, accountId, engine),
-        [accountId, engine, preparation],
+        () => fromStateDetailOf(text, preparation, accountId, engine),
+        [accountId, engine, preparation, text],
     );
     return { detail, engine, values };
 }

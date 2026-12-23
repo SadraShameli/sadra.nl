@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 
 import {
@@ -20,6 +21,7 @@ const PortfolioPanel = dynamic(
 );
 
 export function PlannerView() {
+    const t = useTranslations('propToolPages.section.planner');
     const { firms, planOptIns, simInputs, state } = useCalculatorInputs();
     const { setPortfolio } = useCalculatorActions();
     return (
@@ -30,7 +32,7 @@ export function PlannerView() {
                 <ToolSection
                     id={ToolSectionId.Portfolio}
                     srOnlyHeading
-                    title="Planner"
+                    title={t('portfolio')}
                 >
                     <PortfolioPanel
                         baseInputs={simInputs}

@@ -37,11 +37,12 @@ export function ToolEntryHeader({
     readonly tabs?: ReactNode;
 }) {
     const text = useText('navigation');
+    const { t } = useText('propToolPages');
     return (
         <PageHeader
             actions={actions}
             eyebrow={siteToolTitle(text, ToolTicker.PropCalculator)}
-            lead={entry.blurb}
+            lead={t(`toolBlurbs.${entry.id}`)}
             tabs={tabs}
             title={text.t(entry.labelKey)}
         />

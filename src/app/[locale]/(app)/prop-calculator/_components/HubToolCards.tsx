@@ -24,6 +24,7 @@ export function hubCardHref(entry: ToolCatalogEntry, query = ''): AppRoute {
 
 export function HubToolCards() {
     const t = useTranslations('navigation');
+    const pagesT = useTranslations('propToolPages');
     const [lastQuery, setLastQuery] = useState<null | string>(null);
 
     useEffect(() => {
@@ -73,7 +74,9 @@ export function HubToolCards() {
                                             titleAs="h3"
                                         >
                                             <p className="m-0 text-sm text-ink-muted">
-                                                {entry.blurb}
+                                                {pagesT(
+                                                    `toolBlurbs.${entry.id}`,
+                                                )}
                                             </p>
                                         </ToolPanel>
                                     </Link>

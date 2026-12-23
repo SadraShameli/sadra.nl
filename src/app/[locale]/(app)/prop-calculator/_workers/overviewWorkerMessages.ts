@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { describeSimulationFailure } from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type AccountPersonalPolicy,
     NO_PERSONAL_POLICY,
@@ -977,7 +978,11 @@ function planOf(request: OverviewRequest): Plan {
     const plan = resolvedPlanOf(request);
     if (plan === null) {
         throw new Error(
-            `overviewWorker: no plan for firm "${request.firmId}" serial "${request.planSerial}"`,
+            errorText('propTools.worker.planNotFound', {
+                firm: request.firmId,
+                serial: request.planSerial,
+                worker: 'overviewWorker',
+            }),
         );
     }
     return plan;

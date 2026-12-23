@@ -15,6 +15,8 @@ import {
 import { Button } from '~/components/ui/button';
 import { FieldDescription, FieldLegend, FieldSet } from '~/components/ui/field';
 import { Toggle } from '~/components/ui/toggle';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { useText } from '~/lib/i18n/useText';
 import {
     ALL_INSTRUMENTS,
     FirmId,
@@ -42,15 +44,6 @@ import { type PortfolioEntry } from './types';
 const GLOBAL_SIZING_KEY = 'global';
 const STOP_POINTS_BOUNDS = CALCULATOR_SCALAR_BOUNDS.sp;
 const wireEntry = portfolioEntrySchema.shape;
-
-const INSTRUMENT_OPTIONS: readonly FormSelectOption<InstrumentSymbol | null>[] =
-    [
-        { label: 'Use global setting', value: null },
-        ...ALL_INSTRUMENTS.map((spec) => ({
-            label: spec.symbol,
-            value: spec.symbol,
-        })),
-    ];
 
 export function hasCouponDiscount(
     entry: Pick<
@@ -90,6 +83,16 @@ export function PortfolioEntryDialog({
     submitLabel: string;
     title: string;
 }) {
+    const toolsText = useText('propTools');
+    const { t } = toolsText;
+    const instrumentOptions: readonly FormSelectOption<InstrumentSymbol | null>[] =
+        [
+            { label: t('portfolio.globalSizing'), value: null },
+            ...ALL_INSTRUMENTS.map((spec) => ({
+                label: spec.symbol,
+                value: spec.symbol,
+            })),
+        ];
     const schema = useMemo(() => portfolioEntryFormSchema(firms), [firms]);
     const form = useForm({
         defaultValues: initial,
@@ -175,7 +178,7 @@ export function PortfolioEntryDialog({
                 <FormSelectField
                     control={form.control}
                     keyOf={(value) => value}
-                    label="Firm"
+                    label={t('column.firm')}
                     name="firmId"
                     onValueChange={(value) => {
                         const next = firms.find(
@@ -191,7 +194,7 @@ export function PortfolioEntryDialog({
                 <FormSelectField
                     control={form.control}
                     keyOf={serializePlanId}
-                    label="Plan"
+                    label={t('column.plan')}
                     name="planId"
                     onValueChange={(value) => {
                         const next = firm.findPlan(value);
@@ -203,17 +206,22 @@ export function PortfolioEntryDialog({
             <FormNumberField
                 control={form.control}
                 isInteger
-                label={`Accounts (${firm.displayName} caps at ${maxAccounts})`}
+                label={t('portfolio.accountsCapped', {
+                    firm: firm.displayName,
+                    max: String(maxAccounts),
+                })}
                 max={maxAccounts}
                 min={1}
                 name="count"
             />
             <FieldSet className="gap-4">
-                <FieldLegend variant="label">Coupon discounts</FieldLegend>
+                <FieldLegend variant="label">
+                    {t('portfolio.couponDiscounts')}
+                </FieldLegend>
                 <FormControlField
                     control={form.control}
                     isDisabled={plan.fees.oneTimeEval === 0}
-                    label="Eval fee discount"
+                    label={t('discount.eval')}
                     name="evalDiscountPercent"
                 >
                     {({ field, id }) => (
@@ -225,7 +233,11 @@ export function PortfolioEntryDialog({
                                 value={field.value}
                             />
                             <FieldDescription>
-                                {describeEvalFee(plan.fees, purchaseDiscounts)}
+                                {describeEvalFee(
+                                    toolsText,
+                                    plan.fees,
+                                    purchaseDiscounts,
+                                )}
                             </FieldDescription>
                         </>
                     )}
@@ -235,7 +247,7 @@ export function PortfolioEntryDialog({
                     isDisabled={
                         plan.fees.activation === 0 || isActivationLinked
                     }
-                    label="Activation fee discount"
+                    label={t('discount.activation')}
                     name="activationDiscountPercent"
                 >
                     {({ field, id }) => (
@@ -267,11 +279,12 @@ export function PortfolioEntryDialog({
                                     size="sm"
                                     variant="outline"
                                 >
-                                    Match eval
+                                    {t('discount.matchEval')}
                                 </Toggle>
                             </div>
                             <FieldDescription>
                                 {describeActivationFee(
+                                    toolsText,
                                     plan.fees,
                                     purchaseDiscounts,
                                 )}
@@ -282,7 +295,7 @@ export function PortfolioEntryDialog({
                 <FormControlField
                     control={form.control}
                     isDisabled={plan.fees.monthlySubscription === 0}
-                    label="Monthly subscription discount"
+                    label={t('discount.monthlySubscription')}
                     name="monthlySubscriptionDiscountPercent"
                 >
                     {({ field, id }) => (
@@ -295,6 +308,7 @@ export function PortfolioEntryDialog({
                             />
                             <FieldDescription>
                                 {describeMonthlySubscriptionFee(
+                                    toolsText,
                                     plan.fees,
                                     purchaseDiscounts,
                                 )}
@@ -305,7 +319,7 @@ export function PortfolioEntryDialog({
                 <FormControlField
                     control={form.control}
                     isDisabled={!hasResetOption(plan.fees)}
-                    label="Reset fee discount"
+                    label={t('discount.reset')}
                     name="resetDiscountPercent"
                 >
                     {({ field, id }) => (
@@ -317,7 +331,11 @@ export function PortfolioEntryDialog({
                                 value={field.value}
                             />
                             <FieldDescription>
-                                {describeResetFee(plan.fees, purchaseDiscounts)}
+                                {describeResetFee(
+                                    toolsText,
+                                    plan.fees,
+                                    purchaseDiscounts,
+                                )}
                             </FieldDescription>
                         </>
                     )}
@@ -339,17 +357,19 @@ export function PortfolioEntryDialog({
                         type="button"
                         variant="link"
                     >
-                        Reset discounts
+                        {t('portfolio.resetDiscounts')}
                     </Button>
                 )}
             </FieldSet>
             <FieldSet className="gap-4">
-                <FieldLegend variant="label">Contract-limit sizing</FieldLegend>
+                <FieldLegend variant="label">
+                    {t('portfolio.contractSizing')}
+                </FieldLegend>
                 <div className="grid gap-4 md:grid-cols-2">
                     <FormSelectField
                         control={form.control}
                         keyOf={(value) => value ?? GLOBAL_SIZING_KEY}
-                        label="Instrument"
+                        label={t('column.instrument')}
                         name="instrument"
                         onValueChange={(value) => {
                             if (value === null) {
@@ -363,12 +383,12 @@ export function PortfolioEntryDialog({
                                 );
                             }
                         }}
-                        options={INSTRUMENT_OPTIONS}
+                        options={instrumentOptions}
                     />
                     <FormNumberField
                         control={form.control}
                         isDisabled={instrument === null}
-                        label="Stop distance (points)"
+                        label={t('fieldLabel.stopPoints')}
                         max={STOP_POINTS_BOUNDS.max}
                         min={STOP_POINTS_BOUNDS.min}
                         name="stopPoints"
@@ -403,7 +423,7 @@ function portfolioEntryFormSchema(firms: readonly TradingFirm[]) {
             if (firm === undefined || plan === undefined) {
                 context.addIssue({
                     code: 'custom',
-                    message: 'Pick a plan this firm offers.',
+                    message: errorText('propTools.portfolio.pickPlan'),
                     path: ['planId'],
                 });
                 return;
@@ -412,7 +432,10 @@ function portfolioEntryFormSchema(firms: readonly TradingFirm[]) {
             if (entry.count > maxAccounts) {
                 context.addIssue({
                     code: 'custom',
-                    message: `${firm.displayName} caps at ${maxAccounts}.`,
+                    message: errorText('propTools.portfolio.accountsCapped', {
+                        firm: firm.displayName,
+                        max: String(maxAccounts),
+                    }),
                     path: ['count'],
                 });
             }

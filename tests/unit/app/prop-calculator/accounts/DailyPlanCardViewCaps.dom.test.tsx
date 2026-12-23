@@ -29,7 +29,7 @@ import {
     SizingConstraint,
 } from '~/lib/prop-calculator/advisor';
 
-import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 function baseAdvice() {
@@ -291,7 +291,7 @@ function cardViewOf(card: DailyPlanCard) {
         ...baseAdvice(),
         dailyPlanCard: card,
     };
-    const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
+    const view = adviceViewModel(ADVICE_TEXTS, advice, NO_PERSONAL_LIMITS);
     if (view.kind !== AdviceDisplayKind.Ready || view.dailyPlanCard === null) {
         throw new Error('expected a ready card');
     }

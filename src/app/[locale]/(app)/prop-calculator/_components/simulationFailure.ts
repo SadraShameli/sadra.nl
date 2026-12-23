@@ -1,6 +1,7 @@
 import { ZodError } from 'zod';
 
 import { errorMessage } from '~/lib/errorMessage';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     SIM_INPUTS_REFUSAL_PREFIX,
     type SimInputsSizingInputs,
@@ -19,8 +20,7 @@ export interface SizingRefusal<T> {
     item: T;
 }
 
-const BASE_SIMULATION_FAILED =
-    'The simulation could not run for these inputs, so there is no result to show. Change an input to run it again.';
+const BASE_SIMULATION_FAILED = errorText('propTools.simulation.failed');
 
 export function baseSimulationFailure(
     inputs: SimInputsSizingInputs,

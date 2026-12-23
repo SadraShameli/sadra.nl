@@ -1,15 +1,12 @@
 import { Gauge } from 'lucide-react';
 
-import { NO_DASHBOARD_FLOOR_REASON } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountStateReasonText';
 import { EnterBalancesButton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/EnterBalancesButton';
 import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { MissingValue } from '~/components/MissingValue';
 import { StatStrip } from '~/components/StatStrip';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { WarningNote } from '~/components/WarningNote';
-import { formatCurrency, formatDisplayDate } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
-import { useErrorText } from '~/lib/i18n/useText';
 import {
     AssumptionKind,
     assumptionText,
@@ -19,20 +16,19 @@ import {
 
 import { StateCardKind, type StateCardView } from './detailState';
 
-const LIVE_NOT_MODELED_REASON =
-    'No live stage is modeled for this plan, so the floor and lock are not reconstructed.';
-
 export function StateCard({ view }: { readonly view: StateCardView }) {
+    const { format, t } = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
     const engineText = useText('propEngine');
     switch (view.kind) {
         case StateCardKind.NoSnapshot: {
             return (
                 <EmptyState
                     action={<EnterBalancesButton />}
-                    description="The floor, lock and cushion are reconstructed from the latest balance."
+                    description={t('state.empty.description')}
                     icon={Gauge}
                     size={EmptyStateSize.Compact}
-                    title="Enter a balance to see the account state"
+                    title={t('state.empty.title')}
                 />
             );
         }
@@ -50,46 +46,50 @@ export function StateCard({ view }: { readonly view: StateCardView }) {
             return (
                 <div className="flex flex-col gap-4">
                     <p className="text-sm text-muted-foreground">
-                        As of {formatDisplayDate(view.asOf)}
+                        {t('state.asOf', { date: format.date(view.asOf) })}
                     </p>
                     <StatStrip
                         items={[
                             {
                                 id: 'floor',
-                                label: 'Floor',
+                                label: t('state.floor'),
                                 value:
                                     floorLock === null ? (
                                         <MissingValue
-                                            reason={LIVE_NOT_MODELED_REASON}
+                                            reason={t('state.liveNotModeled')}
                                         />
                                     ) : (
-                                        formatCurrency(floorLock.floor)
+                                        format.currency(floorLock.floor)
                                     ),
                             },
                             {
                                 id: 'lock',
-                                label: 'Lock',
+                                label: t('state.lock'),
                                 value:
                                     floorLock === null ? (
                                         <MissingValue
-                                            reason={LIVE_NOT_MODELED_REASON}
+                                            reason={t('state.liveNotModeled')}
                                         />
-                                    ) : floorLock.locked ? (
-                                        'locked'
                                     ) : (
-                                        'not locked'
+                                        t(
+                                            floorLock.locked
+                                                ? 'state.locked'
+                                                : 'state.notLocked',
+                                        )
                                     ),
                             },
                             {
                                 id: 'cushion',
-                                label: 'Cushion',
+                                label: t('state.cushion'),
                                 value:
                                     cushion === null ? (
                                         <MissingValue
-                                            reason={NO_DASHBOARD_FLOOR_REASON}
+                                            reason={accountsText.t(
+                                                'accountState.noDashboardFloor',
+                                            )}
                                         />
                                     ) : (
-                                        formatCurrency(cushion)
+                                        format.currency(cushion)
                                     ),
                             },
                         ]}
@@ -139,7 +139,7 @@ function IssueList({
 }: {
     readonly issues: readonly SnapshotPlausibilityIssue[];
 }) {
-    const writeError = useErrorText();
+    const { writeError } = useText('propAccountDetail');
     if (issues.length === 0) return null;
     return (
         <ul className="flex flex-col gap-1 text-sm">

@@ -6,12 +6,14 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { AnalysisView } from './AnalysisView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.Analysis);
-
 export default function AnalysisPage() {
     return (
         <PageTransition>
             <AnalysisView />
         </PageTransition>
     );
+}
+
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.Analysis);
 }

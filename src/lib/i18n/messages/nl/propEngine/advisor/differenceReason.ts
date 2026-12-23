@@ -108,7 +108,7 @@ export const dutchPropEngineAdvisorDifferenceReasonMessages: Translated<
         staleAdvice:
             'Dit advies is van de snapshot van {date} en is verouderd; rungbedragen worden niet getoond.',
         suspended:
-            'Dit account is geschorst, dus er is geen advies over sizing, dagplan of payout.',
+            'Dit account is opgeschort, dus er is geen advies over sizing, dagplan of payout.',
         wholeContractPlacement:
             'Geplaatst als {contracts, plural, one {# heel contract} other {# hele contracten}}, naar beneden afgerond vanaf het gedocumenteerde risico.',
         withinNoise:

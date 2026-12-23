@@ -34,13 +34,14 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { Textarea } from '~/components/ui/textarea';
-import { formatDisplayDate } from '~/lib/format';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { useText } from '~/lib/i18n/useText';
 import {
     EntryTextKind,
-    formatUsdCents,
     parseMoneyText,
     PayoutStatus,
     summarizeCash,
+    usdCentsText,
     usdCentsToText,
 } from '~/lib/prop-accounts';
 import { payoutCreateSchema } from '~/lib/schemas/propAccounts';
@@ -89,6 +90,8 @@ export function PayoutsSection({
     readonly onFailure: (error: unknown) => void;
     readonly query: ListQuery<PayoutRow>;
 }) {
+    const { format, t } = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
     const api = useTRPC();
     const dialog = useRecordDialog<PayoutRow>();
     const queryClient = useQueryClient();
@@ -96,7 +99,7 @@ export function PayoutsSection({
         api.propAccounts.payout.remove.mutationOptions({
             onError: onFailure,
             onSuccess: () => {
-                toast.success('Payout deleted');
+                toast.success(t('ledgerRecords.payouts.deleted'));
                 return queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
                 );
@@ -111,7 +114,7 @@ export function PayoutsSection({
                 <EmptyState
                     icon={Banknote}
                     size={EmptyStateSize.Compact}
-                    title="No payouts recorded yet"
+                    title={t('ledgerRecords.payouts.empty')}
                 />
             )}
             {rows !== undefined && rows.length > 0 && (
@@ -121,25 +124,30 @@ export function PayoutsSection({
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <div className="tabular-nums">
-                                        {formatDisplayDate(row.requestedOn)}
+                                        {format.date(row.requestedOn)}
                                     </div>
                                 ),
-                                header: 'Requested',
+                                header: t('ledgerRecords.payouts.requested'),
                                 id: PayoutsSectionColumn.Requested,
                                 meta: { isRowHeader: true },
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <>{payoutStatusLabel(row.status)}</>
+                                    <>
+                                        {payoutStatusLabel(
+                                            accountsText,
+                                            row.status,
+                                        )}
+                                    </>
                                 ),
-                                header: 'Status',
+                                header: t('ledgerRecords.status'),
                                 id: PayoutsSectionColumn.Status,
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <>{formatUsdCents(row.grossCents)}</>
+                                    <>{usdCentsText(format, row.grossCents)}</>
                                 ),
-                                header: 'Gross',
+                                header: t('ledgerRecords.payouts.gross'),
                                 id: PayoutsSectionColumn.Gross,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -147,11 +155,16 @@ export function PayoutsSection({
                                 cell: ({ row: { original: row } }) => (
                                     <>
                                         {row.netCents === null
-                                            ? 'net not entered'
-                                            : formatUsdCents(row.netCents)}
+                                            ? t(
+                                                  'ledgerRecords.payouts.netMissing',
+                                              )
+                                            : usdCentsText(
+                                                  format,
+                                                  row.netCents,
+                                              )}
                                     </>
                                 ),
-                                header: 'Received',
+                                header: t('ledgerRecords.payouts.received'),
                                 id: PayoutsSectionColumn.Received,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -160,10 +173,10 @@ export function PayoutsSection({
                                     <div className="tabular-nums">
                                         {row.approvedOn === null
                                             ? ''
-                                            : formatDisplayDate(row.approvedOn)}
+                                            : format.date(row.approvedOn)}
                                     </div>
                                 ),
-                                header: 'Approved on',
+                                header: t('ledgerRecords.payouts.approvedOn'),
                                 id: PayoutsSectionColumn.ApprovedOn,
                             },
                             {
@@ -171,10 +184,10 @@ export function PayoutsSection({
                                     <div className="tabular-nums">
                                         {row.paidOn === null
                                             ? ''
-                                            : formatDisplayDate(row.paidOn)}
+                                            : format.date(row.paidOn)}
                                     </div>
                                 ),
-                                header: 'Paid on',
+                                header: t('ledgerRecords.paidOn'),
                                 id: PayoutsSectionColumn.PaidOn,
                             },
                             {
@@ -183,7 +196,7 @@ export function PayoutsSection({
                                         {row.note ?? ''}
                                     </div>
                                 ),
-                                header: 'Note',
+                                header: t('ledgerRecords.note'),
                                 id: PayoutsSectionColumn.Note,
                             },
                             rowActionsColumn<PayoutRow>({
@@ -196,19 +209,24 @@ export function PayoutsSection({
                                           ]
                                         : []),
                                     deleteRowAction({
-                                        description:
-                                            'This permanently removes the payout from this account and from your totals.',
+                                        description: t(
+                                            'ledgerRecords.payouts.deleteDescription',
+                                        ),
                                         onDelete: () => {
                                             remove.mutate({ id: row.id });
                                         },
-                                        title: 'Delete this payout?',
+                                        title: t(
+                                            'ledgerRecords.payouts.deleteTitle',
+                                        ),
                                     }),
                                 ],
                                 isPendingOf: (row) =>
                                     remove.isPending &&
                                     remove.variables.id === row.id,
                                 labelOf: (row) =>
-                                    `the payout requested on ${formatDisplayDate(row.requestedOn)}`,
+                                    t('ledgerRecords.payouts.row', {
+                                        date: format.date(row.requestedOn),
+                                    }),
                             }),
                         ]}
                         data={[...rows]}
@@ -223,7 +241,7 @@ export function PayoutsSection({
             )}
             {canRecord && (
                 <AddRecordButton
-                    label="Add payout"
+                    label={t('ledgerRecords.payouts.add')}
                     onAdd={dialog.startAdding}
                 />
             )}
@@ -328,6 +346,8 @@ function PayoutForm({
     readonly onDone: () => void;
     readonly onFailure: (error: unknown) => void;
 }) {
+    const { t } = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const create = useMutation(
@@ -363,7 +383,7 @@ function PayoutForm({
         try {
             if (editing === null) {
                 await create.mutateAsync(draft);
-                toast.success('Payout recorded');
+                toast.success(t('ledgerRecords.payouts.recorded'));
             } else {
                 await update.mutateAsync({
                     approvedOn: draft.approvedOn,
@@ -375,7 +395,7 @@ function PayoutForm({
                     requestedOn: draft.requestedOn,
                     status: draft.status,
                 });
-                toast.success('Payout saved');
+                toast.success(t('ledgerRecords.payouts.saved'));
             }
             onDone();
         } catch (error) {
@@ -391,12 +411,20 @@ function PayoutForm({
             onCancel={onDone}
             onSubmit={save}
             pending={create.isPending || update.isPending}
-            submitLabel={editing === null ? 'Add payout' : 'Save payout'}
-            title={editing === null ? 'Add a payout' : 'Edit payout'}
+            submitLabel={t(
+                editing === null
+                    ? 'ledgerRecords.payouts.add'
+                    : 'ledgerRecords.payouts.save',
+            )}
+            title={t(
+                editing === null
+                    ? 'ledgerRecords.payouts.addTitle'
+                    : 'ledgerRecords.payouts.editTitle',
+            )}
         >
             <DateField
                 control={form.control}
-                label="Requested on"
+                label={t('ledgerRecords.payouts.requestedOn')}
                 name="requestedOn"
             />
             <Controller
@@ -405,7 +433,7 @@ function PayoutForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-status`}>
-                            Status
+                            {t('ledgerRecords.status')}
                         </FieldLabel>
                         <Select
                             onValueChange={field.onChange}
@@ -416,13 +444,19 @@ function PayoutForm({
                                 id={`${formId}-status`}
                             >
                                 <SelectValue>
-                                    {payoutStatusLabel(field.value)}
+                                    {payoutStatusLabel(
+                                        accountsText,
+                                        field.value,
+                                    )}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(PayoutStatus).map((status) => (
                                     <SelectItem key={status} value={status}>
-                                        {payoutStatusLabel(status)}
+                                        {payoutStatusLabel(
+                                            accountsText,
+                                            status,
+                                        )}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -433,18 +467,22 @@ function PayoutForm({
             />
             <DateField
                 control={form.control}
-                label="Approved on"
+                label={t('ledgerRecords.payouts.approvedOn')}
                 name="approvedOn"
             />
-            <DateField control={form.control} label="Paid on" name="paidOn" />
+            <DateField
+                control={form.control}
+                label={t('ledgerRecords.paidOn')}
+                name="paidOn"
+            />
             <MoneyField
                 control={form.control}
-                label="Gross amount"
+                label={t('ledgerRecords.payouts.grossAmount')}
                 name="grossCents"
             />
             <MoneyField
                 control={form.control}
-                label="Net received"
+                label={t('ledgerRecords.payouts.netReceived')}
                 name="netCents"
             />
             <Controller
@@ -452,7 +490,9 @@ function PayoutForm({
                 name="note"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-note`}>Note</FieldLabel>
+                        <FieldLabel htmlFor={`${formId}-note`}>
+                            {t('ledgerRecords.note')}
+                        </FieldLabel>
                         <Textarea
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-note`}
@@ -481,7 +521,7 @@ function payoutFormSchema(accountId: string) {
         if (gross.kind === EntryTextKind.Empty) {
             context.addIssue({
                 code: 'custom',
-                message: 'Enter the gross amount',
+                message: errorText('propAccounts.form.grossAmount'),
                 path: ['grossCents'],
             });
         }

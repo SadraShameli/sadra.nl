@@ -15,7 +15,6 @@ import {
 import {
     ChainPositionViewKind,
     chainPositionViewOf,
-    FROM_STATE_PERSONAL_RULES_NOTE,
     fromStateDetailRequestsOf,
     payoutPathLinesOf,
     RetireViewKind,
@@ -62,7 +61,12 @@ import {
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../../stubs/accountDetailText';
 import { ENGINE_TEXT } from '../../../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../../../stubs/toolPagesText';
+
+const FROM_STATE_PERSONAL_RULES_NOTE =
+    'These figures simulate your personal payout request, retained cushion, max risk per trade, max trades per day, daily loss limit and daily profit cap.';
 
 function topStep(): Plan {
     const plan = findFirm(FirmId.TopStep)?.findPlan({
@@ -197,6 +201,7 @@ function chainPositionViewFor(chain: null | string | ValueChainFigures) {
               ],
     );
     return chainPositionViewOf(
+        TOOL_PAGES_TEXT,
         ENGINE_TEXT,
         { ...uniformSlotEngine(null), outcomes },
         requests,
@@ -551,9 +556,11 @@ describe('payoutPathLinesOf (PT-37)', () => {
                 spec.enginePolicy,
                 spec.rulebook.payout,
             ),
-        ).map((step) => payoutPathStepText(step));
+        ).map((step) => payoutPathStepText(TOOL_PAGES_TEXT, step));
         expect(expected.length).toBeGreaterThan(0);
-        expect(payoutPathLinesOf(account, spec)).toEqual(expected);
+        expect(payoutPathLinesOf(TOOL_PAGES_TEXT, account, spec)).toEqual(
+            expected,
+        );
     });
 
     it('has no payout path for an eval account', () => {
@@ -573,19 +580,27 @@ describe('payoutPathLinesOf (PT-37)', () => {
             NO_PENDING_PAYOUT_COUNTS,
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
-        expect(payoutPathLinesOf(account, requests.account.spec)).toBeNull();
+        expect(
+            payoutPathLinesOf(TOOL_PAGES_TEXT, account, requests.account.spec),
+        ).toBeNull();
     });
 });
 
 describe('retireViewOf (PT-37, QV-19 information)', () => {
     it('is pending until the engine answers, and failed when the engine failed', () => {
         expect(
-            retireViewOf(ENGINE_TEXT, engineWith(undefined), retireRequest()),
+            retireViewOf(
+                ACCOUNT_DETAIL_TEXT,
+                ENGINE_TEXT,
+                engineWith(undefined),
+                retireRequest(),
+            ),
         ).toEqual({
             kind: RetireViewKind.Pending,
         });
         expect(
             retireViewOf(
+                ACCOUNT_DETAIL_TEXT,
                 ENGINE_TEXT,
                 engineWith(undefined, 'workers are down'),
                 retireRequest(),
@@ -600,12 +615,17 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
             kind: OverviewOutcomeKind.Failed,
             reason: 'the stop is too wide',
         };
-        expect(retireViewOf(ENGINE_TEXT, engineWith(outcome), request)).toEqual(
-            {
-                kind: RetireViewKind.Refused,
-                reason: 'the stop is too wide',
-            },
-        );
+        expect(
+            retireViewOf(
+                ACCOUNT_DETAIL_TEXT,
+                ENGINE_TEXT,
+                engineWith(outcome),
+                request,
+            ),
+        ).toEqual({
+            kind: RetireViewKind.Refused,
+            reason: 'the stop is too wide',
+        });
     });
 
     it('states the comparison as information with both rates, the switch cost, the basis and the reason', () => {
@@ -618,7 +638,12 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
                 kind: OverviewRequestKind.RetireComparison,
             },
         };
-        const view = retireViewOf(ENGINE_TEXT, engineWith(outcome), request);
+        const view = retireViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            engineWith(outcome),
+            request,
+        );
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
         expect(view.model.keepRate).toBe('$12.35 per day (SE $0.40)');
@@ -626,9 +651,11 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
         expect(view.model.switchCost).toBe('$150');
         expect(view.model.remainingDays).toBe('200 days');
         expect(view.model.verdict.toLowerCase()).toContain('keep');
-        expect(view.model.basis.toLowerCase()).toContain('simulat');
+        expect(view.model.comparedWith.toLowerCase()).toContain('simulat');
         expect(view.model.reason).not.toBeNull();
-        expect(view.model.note.toLowerCase()).toContain('information only');
+        expect(view.model.comparedWith.toLowerCase()).toContain(
+            'information only',
+        );
     });
 
     it('does not claim account slots are not scarce or that keeping costs nothing: capacity is not tracked, so the text says the comparison cannot recommend switching', () => {
@@ -641,7 +668,12 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
                 kind: OverviewRequestKind.RetireComparison,
             },
         };
-        const view = retireViewOf(ENGINE_TEXT, engineWith(outcome), request);
+        const view = retireViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            engineWith(outcome),
+            request,
+        );
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
         expect(view.model.reason).toBe(
@@ -664,7 +696,12 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
                 kind: OverviewRequestKind.RetireComparison,
             },
         };
-        const view = retireViewOf(ENGINE_TEXT, engineWith(outcome), request);
+        const view = retireViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            engineWith(outcome),
+            request,
+        );
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
         expect(view.model.verdict.toLowerCase()).toContain('beat');
@@ -699,6 +736,7 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
 
     it('places the account between the chain steps it is worth more and less than, by credit-free value', () => {
         const position = valueChainPositionOf(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             valueOf(1800),
             chain,
@@ -713,6 +751,7 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
 
     it('puts an account worth more than every step above all of them', () => {
         const position = valueChainPositionOf(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             valueOf(5000),
             chain,
@@ -722,22 +761,30 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
     });
 
     it('lists a step the engine could not start from as unavailable with its reason, never as above or below', () => {
-        const position = valueChainPositionOf(ENGINE_TEXT, valueOf(1800), {
-            ...chain,
-            steps: [
-                ...chain.steps.slice(0, 3),
-                {
-                    assumptions: [],
-                    kind: ValueChainStepKind.PostFirstPayout,
-                    outcome: {
-                        kind: ValueChainStepOutcomeKind.Unavailable,
-                        reason: 'the funded account is already busted',
+        const position = valueChainPositionOf(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            valueOf(1800),
+            {
+                ...chain,
+                steps: [
+                    ...chain.steps.slice(0, 3),
+                    {
+                        assumptions: [],
+                        kind: ValueChainStepKind.PostFirstPayout,
+                        outcome: {
+                            kind: ValueChainStepOutcomeKind.Unavailable,
+                            reason: 'the funded account is already busted',
+                        },
                     },
-                },
-            ],
-        });
+                ],
+            },
+        );
         expect(position.unavailable).toEqual([
-            'Post first payout: the funded account is already busted',
+            {
+                reason: 'the funded account is already busted',
+                step: 'Post first payout',
+            },
         ]);
         expect(position.above).not.toContain('Post first payout');
         expect(position.below).not.toContain('Post first payout');
@@ -771,6 +818,7 @@ describe('the first payout eligible assumptions on the chain position (PT-67e, F
 
     it('lists the eligible step assumptions under the step label, as the tools card does', () => {
         const position = valueChainPositionOf(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             valueOf(1800),
             chainWith({
@@ -794,6 +842,7 @@ describe('the first payout eligible assumptions on the chain position (PT-67e, F
     it('shows no assumptions for the eligible step when it failed, and none for the other steps', () => {
         expect(
             valueChainPositionOf(
+                TOOL_PAGES_TEXT,
                 ENGINE_TEXT,
                 valueOf(1800),
                 chainWith({
@@ -807,8 +856,12 @@ describe('the first payout eligible assumptions on the chain position (PT-67e, F
             ).eligibleAssumptions,
         ).toBeNull();
         expect(
-            valueChainPositionOf(ENGINE_TEXT, valueOf(1800), chainWith(null))
-                .eligibleAssumptions,
+            valueChainPositionOf(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
+                valueOf(1800),
+                chainWith(null),
+            ).eligibleAssumptions,
         ).toBeNull();
     });
 });

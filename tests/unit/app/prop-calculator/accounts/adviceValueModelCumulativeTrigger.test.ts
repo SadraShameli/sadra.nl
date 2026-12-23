@@ -26,7 +26,9 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../../stubs/toolsText';
 
 function topStep50k(): Plan {
     const found = findFirm(FirmId.TopStep)?.findPlan({
@@ -90,18 +92,22 @@ function valueOf(creditFree: number, isPriced: boolean) {
 describe('the advice values name the cumulative trigger they priced (PT-36r, F-145)', () => {
     it('lists the trigger behind the payout stake comparison, with no hazard entered', () => {
         expect(
-            payoutStakeViewOf(ENGINE_TEXT, stakeOf(true)).liveTransferNotes,
+            payoutStakeViewOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, stakeOf(true))
+                .liveTransferNotes,
         ).toStrictEqual([assumptionText(ENGINE_TEXT, TRIGGER)]);
     });
 
     it('lists none for a payout stake that priced no trigger', () => {
         expect(
-            payoutStakeViewOf(ENGINE_TEXT, stakeOf(false)).liveTransferNotes,
+            payoutStakeViewOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, stakeOf(false))
+                .liveTransferNotes,
         ).toStrictEqual([]);
     });
 
     it('lists the trigger behind the risk candidates', () => {
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf(true),
             null,
@@ -118,6 +124,8 @@ describe('the advice values name the cumulative trigger they priced (PT-36r, F-1
 
     it('lists none for risk candidates that priced no trigger', () => {
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf(false),
             null,

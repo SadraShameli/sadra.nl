@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
@@ -14,16 +15,6 @@ import {
 
 const TOP_LIMIT_ALL = 'all';
 const TOP_LIMIT_CHOICES: readonly number[] = [3, 5, 10];
-const TOP_LIMIT_OPTIONS: readonly { label: string; value: string }[] = [
-    ...TOP_LIMIT_CHOICES.map((choice) => ({
-        label: `Top ${String(choice)}`,
-        value: String(choice),
-    })),
-    { label: 'All', value: TOP_LIMIT_ALL },
-];
-const TOP_LIMIT_DISABLED_HINT =
-    'Set hours per day and accounts per session first';
-
 export interface ScreenHourFilters {
     readonly accountsPerSessionInput: string;
     readonly hoursPerDayInput: string;
@@ -63,6 +54,14 @@ export function ScreenHourInputs({
     onTopLimitChange,
     topLimitInput,
 }: ScreenHourInputsProperties) {
+    const t = useTranslations('propTools.screenHour');
+    const topLimitOptions = [
+        ...TOP_LIMIT_CHOICES.map((choice) => ({
+            label: t('top', { count: String(choice) }),
+            value: String(choice),
+        })),
+        { label: t('all'), value: TOP_LIMIT_ALL },
+    ];
     const isTopLimitEnabled =
         parsePositiveNumber(hoursPerDayInput) !== null &&
         parseAccountsPerSession(accountsPerSessionInput) !== null;
@@ -83,7 +82,7 @@ export function ScreenHourInputs({
                 orientation="horizontal"
             >
                 <FieldLabel htmlFor={`${idPrefix}-hours-per-day`}>
-                    Hours per day
+                    {t('hoursPerDay')}
                 </FieldLabel>
                 <Input
                     aria-describedby={isHoursInvalid ? hoursHintId : undefined}
@@ -94,15 +93,13 @@ export function ScreenHourInputs({
                     onChange={(event) =>
                         onHoursPerDayChange(event.target.value)
                     }
-                    placeholder="off"
+                    placeholder={t('off')}
                     step={0.5}
                     type="number"
                     value={hoursPerDayInput}
                 />
                 {isHoursInvalid ? (
-                    <FieldError id={hoursHintId}>
-                        A number of hours above 0
-                    </FieldError>
+                    <FieldError id={hoursHintId}>{t('hoursHint')}</FieldError>
                 ) : null}
             </Field>
             <Field
@@ -111,7 +108,7 @@ export function ScreenHourInputs({
                 orientation="horizontal"
             >
                 <FieldLabel htmlFor={`${idPrefix}-accounts-per-session`}>
-                    Accounts per session
+                    {t('accountsPerSession')}
                 </FieldLabel>
                 <Input
                     aria-describedby={
@@ -124,14 +121,14 @@ export function ScreenHourInputs({
                     onChange={(event) =>
                         onAccountsPerSessionChange(event.target.value)
                     }
-                    placeholder="off"
+                    placeholder={t('off')}
                     step={1}
                     type="number"
                     value={accountsPerSessionInput}
                 />
                 {isAccountsInvalid ? (
                     <FieldError id={accountsHintId}>
-                        Whole number, at least 1
+                        {t('accountsHint')}
                     </FieldError>
                 ) : null}
             </Field>
@@ -141,7 +138,7 @@ export function ScreenHourInputs({
                 orientation="horizontal"
             >
                 <FieldLabel htmlFor={`${idPrefix}-top-limit`}>
-                    Show top
+                    {t('showTop')}
                 </FieldLabel>
                 <Select
                     disabled={!isTopLimitEnabled}
@@ -157,14 +154,14 @@ export function ScreenHourInputs({
                     >
                         <SelectValue>
                             {
-                                TOP_LIMIT_OPTIONS.find(
+                                topLimitOptions.find(
                                     (option) => option.value === topLimitInput,
                                 )?.label
                             }
                         </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
-                        {TOP_LIMIT_OPTIONS.map((option) => (
+                        {topLimitOptions.map((option) => (
                             <SelectItem key={option.value} value={option.value}>
                                 {option.label}
                             </SelectItem>
@@ -173,7 +170,7 @@ export function ScreenHourInputs({
                 </Select>
                 {isTopLimitEnabled ? null : (
                     <span className="sr-only" id={topLimitHintId}>
-                        {TOP_LIMIT_DISABLED_HINT}
+                        {t('topDisabled')}
                     </span>
                 )}
             </Field>

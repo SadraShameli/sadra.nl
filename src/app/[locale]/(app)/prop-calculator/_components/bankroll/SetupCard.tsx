@@ -8,6 +8,7 @@ import {
     useBaseResult,
     useCalculatorInputs,
 } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 import { ValueOrMissing } from '~/app/[locale]/(app)/prop-calculator/_components/ValueOrMissing';
 import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
@@ -22,7 +23,6 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { useSession } from '~/lib/auth/client';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import { type RealizedLossRisk } from '~/lib/prop-accounts/bankroll';
 import {
@@ -52,7 +52,6 @@ import {
     BankrollSetupStatus,
     type BankrollSetupSummary,
     bankrollSetupSummary,
-    NO_POSITIVE_EDGE_TEXT,
 } from './bankrollModel';
 import {
     BankrollEmptyResult,
@@ -73,8 +72,6 @@ import {
 } from './useRealizedBankrollRisk';
 import { useToolsRequest } from './useToolsRequest';
 
-const REALIZED_HEADING = 'Realized, from your ledger';
-const THRESHOLD_NOT_SET_TEXT = 'Threshold not set';
 const UNKNOWN_ATTEMPTS = 'N';
 
 interface RealizedRiskSectionProperties {
@@ -91,6 +88,8 @@ interface SetupCardProperties {
 
 export function SetupCard({ onChange, state }: SetupCardProperties) {
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const { format, t } = useText('propToolPages.bankroll.setup');
     const api = useTRPC();
     const { rulebook } = useBankrollVariant();
     const baseResult = useBaseResult();
@@ -170,14 +169,14 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
     return (
         <BankrollSection
             headingId="bankroll-setup-heading"
-            info="Enter what you can spend on attempts. The cards price how likely that batch ends net negative and the budget your loss-risk threshold needs."
+            info={t('info')}
             inputs={
                 <>
                     <Field>
                         <LabelWithInfo
                             htmlFor="bankroll-budget"
-                            info="What you can spend on attempts, in dollars."
-                            label="Budget"
+                            info={t('budgetInfo')}
+                            label={t('budget')}
                         />
                         <Input
                             id="bankroll-budget"
@@ -189,7 +188,7 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
                                     ),
                                 });
                             }}
-                            placeholder="Enter your budget"
+                            placeholder={t('budgetPlaceholder')}
                             type="number"
                             value={
                                 state.budget === null
@@ -212,26 +211,26 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
                                 type="button"
                                 variant="link"
                             >
-                                Use your available bankroll (
-                                {formatWholeOrCentsCurrency(
-                                    availableCents / 100,
-                                )}
-                                )
+                                {t('useAvailable', {
+                                    amount: format.wholeOrCentsCurrency(
+                                        availableCents / 100,
+                                    ),
+                                })}
                             </Button>
                         )}
                     </Field>
                     <BankrollField
                         id="bankroll-loss-threshold"
-                        info="Optional. The highest chance you accept of the batch ending net negative, from 0 to 0.5. Empty uses your rulebook threshold when it sets one."
+                        info={t('lossThresholdInfo')}
                         initial={state.lossThreshold}
-                        label="Loss-risk threshold"
+                        label={t('lossThreshold')}
                         onChange={(raw) =>
                             onChange({
                                 lossThreshold:
                                     parseBankrollLossThresholdField(raw),
                             })
                         }
-                        placeholder="e.g. 0.1"
+                        placeholder={t('lossThresholdPlaceholder')}
                     />
                 </>
             }
@@ -240,43 +239,52 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
                 <>
                     {calculatorState.maxAttempts > 1 ? (
                         <StatusRow
-                            title={`The calculator's max attempts is ${String(calculatorState.maxAttempts)}, but the figures below treat each trial as one attempt. Set it to 1 for per-attempt pricing.`}
+                            title={t('maxAttempts', {
+                                attempts: String(calculatorState.maxAttempts),
+                            })}
                             tone={StatusTone.Warn}
                         />
                     ) : null}
                     {summary === null ? (
                         isBasePending ? (
-                            <StatStrip isLoading items={attemptItems(null)} />
+                            <StatStrip
+                                isLoading
+                                items={attemptItems(toolText, null)}
+                            />
                         ) : null
                     ) : summary.status ===
                       BankrollSetupStatus.NoPositiveEdge ? (
                         <StatusRow
-                            title={NO_POSITIVE_EDGE_TEXT}
+                            title={t('noPositiveEdge')}
                             tone={StatusTone.Warn}
                         />
                     ) : (
                         <>
                             <StatStrip
-                                items={attemptItems(summary)}
-                                label="Per attempt"
+                                items={attemptItems(toolText, summary)}
+                                label={t('perAttempt')}
                             />
                             {pricing === null ? (
-                                <BankrollEmptyResult text="Enter a budget to price the batch it buys." />
+                                <BankrollEmptyResult text={t('empty')} />
                             ) : (
                                 <StatStrip
                                     items={budgetItems(
+                                        toolText,
                                         engineText,
                                         pricing,
                                         isBatchPending,
                                     )}
-                                    label="Your budget"
+                                    label={t('yourBudget')}
                                 />
                             )}
                         </>
                     )}
                     {budgetCheck?.kind === BankrollBudgetCheckKind.Short ? (
                         <StatusRow
-                            title={bankrollBudgetShortText(budgetCheck)}
+                            title={bankrollBudgetShortText(
+                                toolText,
+                                budgetCheck,
+                            )}
                             tone={StatusTone.Fail}
                         />
                     ) : null}
@@ -291,42 +299,48 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
                     )}
                 </>
             }
-            title="Setup"
+            title={t('title')}
         />
     );
 }
 
 function attemptItems(
+    { format, t }: ToolPagesText,
     summary: BankrollSetupSummary | null,
 ): readonly StatStripItem[] {
     return [
         {
             id: 'attempt-cost',
-            label: 'Attempt cost',
+            label: t('bankroll.setup.attemptCost'),
             value: readyValue(summary, (ready) =>
-                formatWholeOrCentsCurrency(ready.attemptCost),
+                format.wholeOrCentsCurrency(ready.attemptCost),
             ),
         },
         {
             id: 'attempt-pays',
-            label: 'P(attempt pays)',
+            label: t('bankroll.setup.attemptPays'),
             value: readyValue(summary, (ready) =>
-                formatPercent(ready.attemptPaysProbability.value),
+                format.percent(ready.attemptPaysProbability.value),
             ),
         },
         {
             id: 'minimum-budget',
-            label: 'Minimum budget for your threshold',
+            label: t('bankroll.setup.minimumBudget'),
             value: readyValue(summary, (ready) =>
                 ready.minimumBudget.value === null ? (
                     ready.minimumBudget.reason ===
                     EconomicsReason.ThresholdNotSet ? (
-                        THRESHOLD_NOT_SET_TEXT
+                        t('bankroll.setup.thresholdNotSet')
                     ) : (
                         <MissingValue />
                     )
                 ) : (
-                    `${formatWholeOrCentsCurrency(ready.minimumBudget.value.budget)} (${String(ready.minimumBudget.value.attempts)} attempts)`
+                    t('bankroll.setup.budgetWithAttempts', {
+                        attempts: String(ready.minimumBudget.value.attempts),
+                        budget: format.wholeOrCentsCurrency(
+                            ready.minimumBudget.value.budget,
+                        ),
+                    })
                 ),
             ),
         },
@@ -334,14 +348,16 @@ function attemptItems(
 }
 
 function budgetItems(
+    text: ToolPagesText,
     engineText: EngineText,
     pricing: BankrollBudgetPricing,
     isBatchPending: boolean,
 ): readonly StatStripItem[] {
+    const { format, t } = text;
     return [
         {
             id: 'attempts-affordable',
-            label: 'Attempts affordable',
+            label: t('bankroll.setup.attemptsAffordable'),
             value:
                 pricing.attempts === null ? (
                     <MissingValue />
@@ -350,10 +366,10 @@ function budgetItems(
                 ),
         },
         {
-            caption: 'headline',
+            caption: t('bankroll.setup.headline'),
             id: 'batch-net-negative',
             isLoading: isBatchPending,
-            label: 'P(batch net < 0)',
+            label: t('bankroll.setup.batchNetNegative'),
             value:
                 pricing.batchNetNegativeProbability === null ? (
                     pricing.batchNetNegativeReason === null ? (
@@ -365,25 +381,23 @@ function budgetItems(
                         )
                     )
                 ) : (
-                    formatPercent(pricing.batchNetNegativeProbability)
+                    format.percent(pricing.batchNetNegativeProbability)
                 ),
         },
         {
-            caption: 'ignores payout size',
+            caption: t('bankroll.setup.ignoresPayoutSize'),
             id: 'no-payout',
-            label: noPayoutLabel(pricing.attempts ?? 0),
+            label: t('bankroll.setup.noPayout', {
+                attempts: String(pricing.attempts ?? 0),
+            }),
             value:
                 pricing.noPayoutProbability === null ? (
                     <MissingValue />
                 ) : (
-                    formatPercent(pricing.noPayoutProbability, 3)
+                    format.percent(pricing.noPayoutProbability, 3)
                 ),
         },
     ];
-}
-
-function noPayoutLabel(attempts: null | number): string {
-    return `P(no payout from ${attempts === null ? UNKNOWN_ATTEMPTS : String(attempts)} attempts)`;
 }
 
 function RealizedFigures({
@@ -395,69 +409,83 @@ function RealizedFigures({
     readonly costPerAttempt: number;
     readonly risk: null | RealizedLossRisk;
 }) {
+    const text = useText('propToolPages');
+    const { t } = text;
     return (
         <div className="flex flex-col gap-3">
-            <PanelSubheading>{REALIZED_HEADING}</PanelSubheading>
+            <PanelSubheading>
+                {t('bankroll.setupRealized.heading')}
+            </PanelSubheading>
             {children}
             <StatStrip
                 isLoading={risk === null}
-                items={realizedItems(risk, costPerAttempt)}
-                label="Realized"
+                items={realizedItems(text, risk, costPerAttempt)}
+                label={t('bankroll.setupRealized.label')}
             />
         </div>
     );
 }
 
 function realizedItems(
+    text: ToolPagesText,
     risk: null | RealizedLossRisk,
     costPerAttempt: number,
 ): readonly StatStripItem[] {
+    const { format, t } = text;
     return [
         {
             caption: readyValue(risk, (ready) =>
                 ready.attemptPaysRate === null
                     ? undefined
-                    : `n = ${String(ready.attemptPaysRate.n)}`,
+                    : t('bankroll.setupRealized.sampleSize', {
+                          count: String(ready.attemptPaysRate.n),
+                      }),
             ),
             id: 'realized-attempt-pays',
-            label: 'Realized P(attempt pays)',
+            label: t('bankroll.setupRealized.attemptPays'),
             value: readyValue(risk, (ready) =>
                 ready.attemptPaysRate === null ? (
                     <MissingValue />
                 ) : (
-                    formatPercent(ready.attemptPaysRate.value)
+                    format.percent(ready.attemptPaysRate.value)
                 ),
             ),
         },
         {
             id: 'realized-batch-net-negative',
-            label: 'Realized P(batch net < 0)',
+            label: t('bankroll.setupRealized.batchNetNegative'),
             value: readyValue(risk, (ready) =>
                 ready.batchLossProbability === null ? (
                     <MissingValue />
                 ) : (
-                    formatPercent(ready.batchLossProbability.value)
+                    format.percent(ready.batchLossProbability.value)
                 ),
             ),
         },
         {
-            caption: 'ignores payout size',
+            caption: t('bankroll.setup.ignoresPayoutSize'),
             id: 'realized-no-payout',
-            label: `Realized ${noPayoutLabel(risk === null ? null : (risk.attempts ?? 0))}`,
+            label: t('bankroll.setupRealized.noPayout', {
+                attempts:
+                    risk === null
+                        ? UNKNOWN_ATTEMPTS
+                        : String(risk.attempts ?? 0),
+            }),
             value: readyValue(risk, (ready) =>
                 ready.noPayoutProbability === null ? (
                     <MissingValue />
                 ) : (
-                    formatPercent(ready.noPayoutProbability, 3)
+                    format.percent(ready.noPayoutProbability, 3)
                 ),
             ),
         },
         {
             id: 'realized-minimum-budget',
-            label: 'Realized minimum budget',
+            label: t('bankroll.setupRealized.minimumBudget'),
             value: readyValue(risk, (ready) => (
                 <ValueOrMissing
                     value={realizedMinimumBudgetText(
+                        text,
                         ready.minimumBudget,
                         costPerAttempt,
                     )}
@@ -468,14 +496,18 @@ function realizedItems(
 }
 
 function realizedMinimumBudgetText(
+    { format, t }: ToolPagesText,
     minimumBudget: Quantity<Dollars>,
     costPerAttempt: number,
 ): null | string {
     if (minimumBudget.value !== null) {
-        return `${formatWholeOrCentsCurrency(minimumBudget.value)} (${String(Math.round(minimumBudget.value / costPerAttempt))} attempts)`;
+        return t('bankroll.setup.budgetWithAttempts', {
+            attempts: String(Math.round(minimumBudget.value / costPerAttempt)),
+            budget: format.wholeOrCentsCurrency(minimumBudget.value),
+        });
     }
     return minimumBudget.reason === EconomicsReason.ThresholdNotSet
-        ? THRESHOLD_NOT_SET_TEXT
+        ? t('bankroll.setup.thresholdNotSet')
         : null;
 }
 
@@ -485,6 +517,7 @@ function RealizedRiskSection({
     lossThreshold,
     userId,
 }: RealizedRiskSectionProperties) {
+    const { t } = useText('propToolPages');
     const realized = useRealizedBankrollRisk({
         budget,
         costPerAttempt,
@@ -497,7 +530,7 @@ function RealizedRiskSection({
             return (
                 <Alert variant="destructive">
                     <AlertDescription>
-                        Your realized figures could not be loaded.
+                        {t('bankroll.setupRealized.failure')}
                     </AlertDescription>
                 </Alert>
             );
@@ -512,12 +545,14 @@ function RealizedRiskSection({
             if (risk.sampleCount === 0) {
                 return (
                     <div className="flex flex-col gap-3">
-                        <PanelSubheading>{REALIZED_HEADING}</PanelSubheading>
+                        <PanelSubheading>
+                            {t('bankroll.setupRealized.heading')}
+                        </PanelSubheading>
                         <EmptyState
-                            description="Realized figures appear once your ledger has an ended attempt."
+                            description={t('bankroll.setupRealized.emptyLead')}
                             icon={BookOpen}
                             size={EmptyStateSize.Compact}
-                            title="No ended attempts yet"
+                            title={t('bankroll.setupRealized.emptyTitle')}
                         />
                     </div>
                 );
@@ -525,11 +560,13 @@ function RealizedRiskSection({
             return (
                 <RealizedFigures costPerAttempt={costPerAttempt} risk={risk}>
                     <p className="text-xs text-muted-foreground">
-                        {`Based on ${String(risk.sampleCount)} ended attempts, priced at this plan's attempt cost.`}
+                        {t('bankroll.setupRealized.source', {
+                            count: String(risk.sampleCount),
+                        })}
                     </p>
                     {risk.reason === EconomicsReason.NoPositiveEdge ? (
                         <StatusRow
-                            title="Realized: no positive edge in your ended attempts, so no budget makes this safe."
+                            title={t('bankroll.setupRealized.noPositiveEdge')}
                             tone={StatusTone.Warn}
                         />
                     ) : null}

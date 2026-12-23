@@ -22,7 +22,6 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
-import { formatCount, formatCurrency } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import { assumptionText } from '~/lib/prop-calculator/advisor';
 import { CopyGroupSimulationRejectionKind } from '~/lib/prop-calculator/simulator';
@@ -39,15 +38,12 @@ type ReadyPlan = Extract<
     { kind: CopyGroupSimulationPlanKind.Ready }
 >;
 
-const HEADING = 'Correlated bust risk and payouts';
-
-const SIMULATION_FAILED_TITLE = 'The simulation could not run';
-
 export function CopyGroupSimulationCard({
     plan,
 }: {
     readonly plan: CopyGroupSimulationPlan;
 }) {
+    const { t, writeError } = useText('propAccountPages.copyGroups');
     switch (plan.kind) {
         case CopyGroupSimulationPlanKind.Ready: {
             return <ReadyCard plan={plan} />;
@@ -55,7 +51,11 @@ export function CopyGroupSimulationCard({
         case CopyGroupSimulationPlanKind.Unavailable: {
             return (
                 <CardFrame>
-                    <InfoNote>Not simulated: {plan.reason}</InfoNote>
+                    <InfoNote>
+                        {t('simulation.notSimulatedReason', {
+                            reason: writeError(plan.reason),
+                        })}
+                    </InfoNote>
                 </CardFrame>
             );
         }
@@ -69,9 +69,12 @@ function CardFrame({
     readonly children: ReactNode;
     readonly info?: ReactNode;
 }) {
+    const { t } = useText('propAccountPages.copyGroups');
     return (
         <div className="flex flex-col gap-3 border-t pt-4 text-sm">
-            <PanelSubheading info={info}>{HEADING}</PanelSubheading>
+            <PanelSubheading info={info}>
+                {t('simulation.heading')}
+            </PanelSubheading>
             {children}
         </div>
     );
@@ -98,12 +101,14 @@ function Outcome({
     readonly outcome: CopyGroupWorkerOutcome;
     readonly plan: ReadyPlan;
 }) {
+    const text = useText('propAccountPages.copyGroups');
+    const { t } = text;
     switch (outcome.kind) {
         case CopyGroupWorkerOutcomeKind.Failed: {
             return (
                 <QueryErrorNotice
                     message={outcome.reason}
-                    title={SIMULATION_FAILED_TITLE}
+                    title={t('simulation.failed')}
                 />
             );
         }
@@ -117,7 +122,7 @@ function Outcome({
                             ? `${labelOf(plan.members, rejection.memberId)}: ${rejection.message}`
                             : rejection.message
                     }
-                    title="Not simulated"
+                    title={t('simulation.notSimulated')}
                 />
             );
         }
@@ -125,6 +130,7 @@ function Outcome({
             return (
                 <StatStrip
                     items={copyGroupFigureRowsOf(
+                        text,
                         outcome.result,
                         plan.horizonDays,
                     ).map((row) => ({
@@ -140,7 +146,9 @@ function Outcome({
 }
 
 function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
+    const { format, t } = useText('propAccountPages.copyGroups');
     const engineText = useText('propEngine');
+    const toolsText = useText('propTools');
     const task = useWorkerTask<
         CopyGroupWorkerRequest,
         never,
@@ -154,8 +162,8 @@ function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
         [plan.request],
     );
     const unpricedTriggerNote = useMemo(
-        () => copyGroupUnpricedTriggerNoteOf(plan.request),
-        [plan.request],
+        () => copyGroupUnpricedTriggerNoteOf(toolsText, plan.request),
+        [plan.request, toolsText],
     );
     const isStale = ranKey !== null && ranKey !== key;
     const state: WorkerTaskState<never, CopyGroupWorkerOutcome> = isStale
@@ -169,19 +177,17 @@ function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
             info={
                 <>
                     <p>
-                        Every copy trades {formatCurrency(plan.groupRisk, 2)}{' '}
-                        per trade, placed within its own plan&apos;s rules, over
-                        a {plan.horizonDays}-day funded horizon and{' '}
-                        {formatCount(plan.request.trials)} trials. The accounts
-                        take the same trades, the same wins and losses on each
-                        one, so accounts on different plans bust together when
-                        one loss reaches their different cushions.
+                        {t('simulation.method', {
+                            days: String(plan.horizonDays),
+                            risk: format.currency(plan.groupRisk, 2),
+                            trials: format.count(plan.request.trials),
+                        })}
                     </p>
                     {unpricedTriggerNote !== null && (
                         <p>{unpricedTriggerNote}</p>
                     )}
-                    {plan.assumptions.map((assumption) => (
-                        <p key={assumptionText(engineText, assumption)}>
+                    {plan.assumptions.map((assumption, index) => (
+                        <p key={index}>
                             {assumptionText(engineText, assumption)}
                         </p>
                     ))}
@@ -190,8 +196,9 @@ function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
         >
             {plan.leftOutLabels.length > 0 && (
                 <InfoNote>
-                    Left out because they could not be sized:{' '}
-                    {plan.leftOutLabels.join(', ')}.
+                    {t('simulation.leftOut', {
+                        accounts: plan.leftOutLabels.join(', '),
+                    })}
                 </InfoNote>
             )}
             <div>
@@ -206,14 +213,13 @@ function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
                     size="sm"
                     variant="outline"
                 >
-                    {hasRun ? 'Run again' : 'Simulate group'}
+                    {t(hasRun ? 'simulation.runAgain' : 'simulation.run')}
                 </Button>
             </div>
             <div role="status">
                 {isStale && (
                     <p className="text-muted-foreground">
-                        The group changed since the last run. Run it again for
-                        current figures.
+                        {t('simulation.changed')}
                     </p>
                 )}
                 {isRunning && (
@@ -231,7 +237,7 @@ function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
             {state.phase === WorkerTaskPhase.Failed && (
                 <QueryErrorNotice
                     message={state.reason}
-                    title={SIMULATION_FAILED_TITLE}
+                    title={t('simulation.failed')}
                 />
             )}
             {state.phase === WorkerTaskPhase.Done &&

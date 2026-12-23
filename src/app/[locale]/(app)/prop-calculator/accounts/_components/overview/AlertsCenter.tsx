@@ -3,29 +3,25 @@ import { BellOff, CircleAlert, Info, TriangleAlert } from 'lucide-react';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { Badge } from '~/components/ui/badge';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 import { AlertSeverity } from '~/lib/prop-accounts';
 
 import { type AlertGroup, groupAlertsByKind } from './AlertGroups';
 import { AlertSubjectLabel, AlertSubjectsTable } from './AlertSubjectsTable';
 import { type OverviewAlert } from './overviewModel';
 
-const SEVERITY_WORD: Readonly<Record<AlertSeverity, string>> = {
-    [AlertSeverity.Critical]: 'critical',
-    [AlertSeverity.Info]: 'info',
-    [AlertSeverity.Warning]: 'warning',
-};
-
 export function AlertsCenter({
     alerts,
 }: {
     readonly alerts: readonly OverviewAlert[];
 }) {
+    const { t } = useText('propOverview');
     if (alerts.length === 0) {
         return (
             <EmptyState
                 icon={BellOff}
                 size={EmptyStateSize.Compact}
-                title="No alerts right now"
+                title={t('alerts.emptyTitle')}
             />
         );
     }
@@ -41,6 +37,7 @@ export function AlertsCenter({
 }
 
 function AlertGroupItem({ group }: { readonly group: AlertGroup }) {
+    const { t } = useText('propOverview');
     const [single] = group.alerts;
     return (
         <section className="flex flex-col gap-3 p-3">
@@ -50,8 +47,9 @@ function AlertGroupItem({ group }: { readonly group: AlertGroup }) {
                     {group.kindLabel}
                 </PanelSubheading>
                 <Badge className="tabular-nums">
-                    {String(group.alerts.length)}{' '}
-                    {SEVERITY_WORD[group.severity]}
+                    {t(`alerts.severityCount.${group.severity}`, {
+                        count: group.alerts.length,
+                    })}
                 </Badge>
             </header>
             {single !== undefined && group.alerts.length === 1 ? (

@@ -5,6 +5,7 @@ import {
     type WorkerTaskMessage,
     type WorkerTaskRequest,
 } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { findFirm, withPlanOptIns } from '~/lib/prop-calculator';
 
 import {
@@ -35,7 +36,11 @@ self.addEventListener(
             if (basePlan === null) {
                 fail(
                     runId,
-                    `advisorWorker: no plan for firm "${request.firmId}" serial "${request.planSerial}"`,
+                    errorText('propTools.worker.planNotFound', {
+                        firm: request.firmId,
+                        serial: request.planSerial,
+                        worker: 'advisorWorker',
+                    }),
                 );
                 return;
             }

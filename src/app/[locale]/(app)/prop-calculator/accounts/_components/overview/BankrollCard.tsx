@@ -7,6 +7,7 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
+import { useText } from '~/lib/i18n/useText';
 import { ScaleAtMultipleKind } from '~/lib/prop-accounts/bankroll';
 
 import {
@@ -19,13 +20,12 @@ import { InfoStack, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 import { SampleBadge } from './SampleBadge';
 
-const CANDIDATE_BUDGET_LABEL = 'Candidate monthly budget (dollars)';
-
 export const BankrollCard = memo(function BankrollCard({
     model,
 }: {
     readonly model: BankrollCardModel;
 }) {
+    const { t } = useText('propOverview');
     return (
         <OverviewPanel
             info={bankrollInfoOf(model)}
@@ -35,22 +35,22 @@ export const BankrollCard = memo(function BankrollCard({
                 items={[
                     {
                         id: 'available',
-                        label: 'Available bankroll',
+                        label: t('bankroll.available'),
                         value: model.available,
                     },
                     {
                         id: 'deposits',
-                        label: 'Injected capital',
+                        label: t('bankroll.injected'),
                         value: model.deposits,
                     },
                     {
                         id: 'reinvested-payouts',
-                        label: 'Reinvested payouts',
+                        label: t('bankroll.reinvested'),
                         value: model.reinvestedPayouts,
                     },
                     {
                         id: 'withdrawals',
-                        label: 'Withdrawals',
+                        label: t('bankroll.withdrawals'),
                         value: model.withdrawals,
                     },
                 ]}
@@ -60,7 +60,9 @@ export const BankrollCard = memo(function BankrollCard({
             )}
             {hasFigure(model.moneyWeightedReturn) && (
                 <p className="text-sm text-muted-foreground">
-                    Money-weighted return: {model.moneyWeightedReturn}
+                    {t('bankroll.moneyWeightedReturn', {
+                        value: model.moneyWeightedReturn,
+                    })}
                 </p>
             )}
             <LossRiskBlock lossRisk={model.lossRisk} />
@@ -96,6 +98,7 @@ function LossRiskBlock({
 }: {
     readonly lossRisk: BankrollCardModel['lossRisk'];
 }) {
+    const { t } = useText('propOverview');
     if (lossRisk.kind === BankrollLossRiskKind.Unavailable) {
         return (
             <p className="text-sm text-muted-foreground">{lossRisk.reason}</p>
@@ -103,30 +106,32 @@ function LossRiskBlock({
     }
     return (
         <div className="flex flex-col gap-2">
-            <PanelSubheading>Realized loss risk</PanelSubheading>
+            <PanelSubheading>{t('bankroll.lossRisk.title')}</PanelSubheading>
             <StatStrip
                 items={[
                     {
                         id: 'attempt-pays',
-                        label: 'Realized P(an attempt pays)',
+                        label: t('bankroll.lossRisk.attemptPays'),
                         value: lossRisk.attemptPays,
                     },
                     {
                         id: 'batch-loss',
                         label:
                             lossRisk.attemptsAtBankroll === null
-                                ? 'Realized P(net below zero)'
-                                : `Realized P(net below zero) at ${lossRisk.attemptsAtBankroll}`,
+                                ? t('bankroll.lossRisk.batchLoss')
+                                : t('bankroll.lossRisk.batchLossAt', {
+                                      attempts: lossRisk.attemptsAtBankroll,
+                                  }),
                         value: lossRisk.batchLoss,
                     },
                     {
                         id: 'no-payout',
-                        label: 'Realized P(no payout)',
+                        label: t('bankroll.lossRisk.noPayout'),
                         value: lossRisk.noPayout,
                     },
                     {
                         id: 'minimum-budget',
-                        label: 'Realized minimum budget',
+                        label: t('bankroll.lossRisk.minimumBudget'),
                         value: lossRisk.minimumBudget,
                     },
                 ].filter((item) => hasFigure(item.value))}
@@ -147,26 +152,32 @@ function ScaleAtMultipleLine({
     readonly initial: BankrollCardModel['scale'];
     readonly inputs: BankrollCardModel['scaleInputs'];
 }) {
+    const overviewText = useText('propOverview');
+    const { t } = overviewText;
     const [text, setText] = useState('');
     const canEnterBudget = inputs.cohortMultiple?.value != null;
     const scale = canEnterBudget
-        ? scaleModelAtBudget(inputs, enteredMonthlyBudgetCentsOf(text))
+        ? scaleModelAtBudget(
+              overviewText,
+              inputs,
+              enteredMonthlyBudgetCentsOf(text),
+          )
         : initial;
     return (
         <div className="flex flex-col gap-2">
             {canEnterBudget && (
                 <Field className="max-w-xs">
                     <FieldLabel htmlFor="prop-overview-candidate-budget">
-                        {CANDIDATE_BUDGET_LABEL}
+                        {t('bankroll.candidateBudget')}
                     </FieldLabel>
                     <Input
-                        aria-label={CANDIDATE_BUDGET_LABEL}
+                        aria-label={t('bankroll.candidateBudget')}
                         id="prop-overview-candidate-budget"
                         inputMode="decimal"
                         onChange={(event) => {
                             setText(event.target.value);
                         }}
-                        placeholder="Optional"
+                        placeholder={t('bankroll.optional')}
                         value={text}
                     />
                 </Field>
@@ -177,20 +188,26 @@ function ScaleAtMultipleLine({
 }
 
 function ScaleLine({ scale }: { readonly scale: BankrollCardModel['scale'] }) {
+    const { t } = useText('propOverview');
     if (scale.kind === ScaleAtMultipleKind.Unavailable) {
         return <p className="text-sm text-muted-foreground">{scale.reason}</p>;
     }
     return (
         <div className="flex flex-col gap-1">
             <p className="text-sm">
-                Scale at your measured multiple: {scale.multiple} (95% band{' '}
-                {scale.intervalLower} to {scale.intervalUpper}, n = {scale.n}){' '}
-                <SampleBadge level={scale.sampleLevel} />{' '}
-                {scale.projectionLabel} {scale.projected} on a budget of{' '}
-                {scale.budget}.
+                {t.rich('bankroll.scale.line', {
+                    budget: scale.budget,
+                    label: scale.projectionLabel,
+                    level: () => <SampleBadge level={scale.sampleLevel} />,
+                    lower: scale.intervalLower,
+                    multiple: scale.multiple,
+                    n: String(scale.n),
+                    projected: scale.projected,
+                    upper: scale.intervalUpper,
+                })}
             </p>
             <p className="text-xs text-muted-foreground">
-                Budget basis: {scale.budgetLabel}.
+                {t('bankroll.scale.basisLine', { basis: scale.budgetLabel })}
             </p>
             {scale.cappedNote !== null && (
                 <p className="text-xs text-muted-foreground">

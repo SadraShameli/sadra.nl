@@ -1,7 +1,9 @@
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import {
     ledgerOrDateFailure,
     OverviewSectionStatus,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { type Messages } from '~/lib/i18n/messages';
 import {
     type ConsistencyStatus,
     ConsistencyStatusKind,
@@ -133,15 +135,21 @@ export type StateCardView =
       }
     | { readonly kind: StateCardKind.NoSnapshot };
 
-export function firmPayoutCountOutcomeOf(args: {
-    readonly accounts: PortfolioLedgerRows['accounts'] | undefined;
-    readonly events: PortfolioLedgerRows['events'] | undefined;
-    readonly failure: null | string;
-    readonly firmId: null | StoredFirmId;
-    readonly payouts: PortfolioLedgerRows['payouts'] | undefined;
-    readonly today: string;
-    readonly userId: string | undefined;
-}): FirmPayoutCountOutcome {
+type LedgerQuerySubject =
+    keyof Messages['propAccountDetail']['records']['loadFailedWithReason'];
+
+export function firmPayoutCountOutcomeOf(
+    { t }: AccountDetailText,
+    args: {
+        readonly accounts: PortfolioLedgerRows['accounts'] | undefined;
+        readonly events: PortfolioLedgerRows['events'] | undefined;
+        readonly failure: null | string;
+        readonly firmId: null | StoredFirmId;
+        readonly payouts: PortfolioLedgerRows['payouts'] | undefined;
+        readonly today: string;
+        readonly userId: string | undefined;
+    },
+): FirmPayoutCountOutcome {
     const { accounts, events, failure, firmId, payouts, today, userId } = args;
     if (failure !== null) {
         return { kind: FirmPayoutCountKind.Failed, message: failure };
@@ -172,17 +180,17 @@ export function firmPayoutCountOutcomeOf(args: {
     return computed.value === undefined
         ? {
               kind: FirmPayoutCountKind.Failed,
-              message:
-                  'The accounts list holds no account of this firm, so its payout count could not be computed.',
+              message: t('state.noFirmAccount'),
           }
         : { count: computed.value, kind: FirmPayoutCountKind.Ready };
 }
 
 export function ledgerQueryFailureOf(
+    { t }: AccountDetailText,
     queries: readonly {
         readonly data: unknown;
         readonly error: null | { readonly message: string };
-        readonly label: string;
+        readonly subject: LedgerQuerySubject;
     }[],
 ): null | string {
     const failed = queries.find(
@@ -190,7 +198,9 @@ export function ledgerQueryFailureOf(
     );
     return failed?.error == null
         ? null
-        : `The ${failed.label} could not be loaded: ${failed.error.message}`;
+        : t(`records.loadFailedWithReason.${failed.subject}`, {
+              reason: failed.error.message,
+          });
 }
 
 export function liveAccountOf(

@@ -8,7 +8,7 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatCompactCurrency, formatPercent } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { percentile } from '~/lib/prop-calculator/stats';
 import { cn } from '~/lib/utilities';
@@ -21,21 +21,19 @@ import {
     tailRatioBench,
 } from './tailRiskBench';
 
-const NO_GAIN_SCENARIO_REASON =
-    'The gain side is only measured at 10% and 25% of capital.';
-
 interface TailRiskPanelProperties {
     result: SimOutputs;
 }
 
 interface TailRiskRow {
+    fractionOfCapital: number;
     gainP: null | number;
-    label: string;
     lossP: number;
     threshold: number;
 }
 
 export default function TailRiskPanel({ result }: TailRiskPanelProperties) {
+    const { format, t } = useText('propTools');
     const m = useMemo(() => {
         const { accountSize, finalBalances } = result;
         if (finalBalances.length === 0) return null;
@@ -90,16 +88,16 @@ export default function TailRiskPanel({ result }: TailRiskPanelProperties) {
     if (!m) {
         return (
             <EmptyState
-                description="The run kept no final balances, so there is no tail to measure."
+                description={t('tailRisk.emptyDescription')}
                 icon={ChartNoAxesColumn}
                 size={EmptyStateSize.Compact}
-                title="No final balances"
+                title={t('tailRisk.emptyTitle')}
             />
         );
     }
 
     const tailRatioString = Number.isFinite(m.tailRatio)
-        ? m.tailRatio.toFixed(2)
+        ? format.fixed(m.tailRatio, 2)
         : '∞';
 
     return (
@@ -107,60 +105,64 @@ export default function TailRiskPanel({ result }: TailRiskPanelProperties) {
             <StatStrip
                 items={[
                     {
-                        caption: 'loss in 1-of-20 trials',
+                        caption: t('tailRisk.var95Caption'),
                         id: 'var-95',
-                        label: 'VaR 95%',
-                        value: formatCompactCurrency(m.var95),
+                        label: t('tailRisk.var95'),
+                        value: format.compactCurrency(m.var95),
                     },
                     {
-                        caption: 'avg loss in worst 5%',
+                        caption: t('tailRisk.cvar95Caption'),
                         id: 'cvar-95',
-                        label: 'CVaR 95% (ES)',
-                        value: formatCompactCurrency(m.cvar95),
+                        label: t('tailRisk.cvar95'),
+                        value: format.compactCurrency(m.cvar95),
                     },
                     {
-                        caption: 'loss in 1-of-100 trials',
+                        caption: t('tailRisk.var99Caption'),
                         id: 'var-99',
-                        label: 'VaR 99%',
-                        value: formatCompactCurrency(m.var99),
+                        label: t('tailRisk.var99'),
+                        value: format.compactCurrency(m.var99),
                     },
                     {
-                        caption: 'avg loss in worst 1%',
+                        caption: t('tailRisk.cvar99Caption'),
                         id: 'cvar-99',
-                        label: 'CVaR 99% (ES)',
-                        value: formatCompactCurrency(m.cvar99),
+                        label: t('tailRisk.cvar99'),
+                        value: format.compactCurrency(m.cvar99),
                     },
                     {
                         caption: benchCaption(
-                            'upside / downside tail',
-                            tailRatioBench(m.tailRatio),
+                            t('tailRisk.tailRatioCaption'),
+                            t(
+                                `tailRisk.ratioBench.${tailRatioBench(m.tailRatio)}`,
+                            ),
                         ),
                         id: 'tail-ratio',
-                        label: 'Tail ratio',
+                        label: t('tailRisk.tailRatio'),
                         value: tailRatioString,
                     },
                 ]}
             />
 
             <div className="flex flex-col gap-2">
-                <PanelSubheading>Loss probability</PanelSubheading>
+                <PanelSubheading>
+                    {t('tailRisk.lossProbability')}
+                </PanelSubheading>
                 <TailRiskTable
                     rows={[
                         {
+                            fractionOfCapital: 0.1,
                             gainP: m.gainProb10,
-                            label: 'Lose 10% of capital',
                             lossP: m.lossProb10,
                             threshold: m.accountSize * 0.1,
                         },
                         {
+                            fractionOfCapital: 0.25,
                             gainP: m.gainProb25,
-                            label: 'Lose 25% of capital',
                             lossP: m.lossProb25,
                             threshold: m.accountSize * 0.25,
                         },
                         {
+                            fractionOfCapital: 0.5,
                             gainP: null,
-                            label: 'Lose 50% of capital',
                             lossP: m.lossProb50,
                             threshold: m.accountSize * 0.5,
                         },
@@ -172,16 +174,25 @@ export default function TailRiskPanel({ result }: TailRiskPanelProperties) {
 }
 
 function TailRiskTable({ rows }: { rows: TailRiskRow[] }) {
+    const { format, t } = useText('propTools');
     const columns = useMemo<DataTableColumn<TailRiskRow>[]>(
         () => [
             {
-                accessorFn: (r) => r.label,
+                accessorFn: (r) =>
+                    t('tailRisk.lose', {
+                        percent: format.percent(r.fractionOfCapital, 0),
+                    }),
                 cell: ({ row }) => (
                     <span className="text-foreground">
-                        {row.original.label}
+                        {t('tailRisk.lose', {
+                            percent: format.percent(
+                                row.original.fractionOfCapital,
+                                0,
+                            ),
+                        })}
                     </span>
                 ),
-                header: 'Scenario',
+                header: t('column.scenario'),
                 id: 'scenario',
                 meta: { isRowHeader: true },
             },
@@ -189,21 +200,23 @@ function TailRiskTable({ rows }: { rows: TailRiskRow[] }) {
                 accessorFn: (r) => r.threshold,
                 cell: ({ row }) => (
                     <span className="text-muted-foreground">
-                        {formatCompactCurrency(row.original.threshold)}
+                        {format.compactCurrency(row.original.threshold)}
                     </span>
                 ),
-                header: 'Threshold',
+                header: t('tailRisk.threshold'),
                 id: 'threshold',
             },
             {
                 accessorFn: (r) => r.lossP,
                 cell: ({ row }) => (
                     <CaptionedFigure
-                        caption={lossChanceBench(row.original.lossP)}
-                        figure={formatPercent(row.original.lossP)}
+                        caption={t(
+                            `tailRisk.lossBench.${lossChanceBench(row.original.lossP)}`,
+                        )}
+                        figure={format.percent(row.original.lossP)}
                     />
                 ),
-                header: 'P(loss ≥ threshold)',
+                header: t('tailRisk.loss'),
                 id: 'lossP',
             },
             {
@@ -211,26 +224,28 @@ function TailRiskTable({ rows }: { rows: TailRiskRow[] }) {
                 cell: ({ row }) => {
                     const g = row.original.gainP;
                     return g === null ? (
-                        <MissingValue reason={NO_GAIN_SCENARIO_REASON} />
+                        <MissingValue reason={t('tailRisk.noGainReason')} />
                     ) : (
                         <CaptionedFigure
-                            caption={gainChanceBench(g)}
-                            figure={formatPercent(g)}
+                            caption={t(
+                                `tailRisk.gainBench.${gainChanceBench(g)}`,
+                            )}
+                            figure={format.percent(g)}
                         />
                     );
                 },
-                header: 'P(gain ≥ threshold)',
+                header: t('tailRisk.gain'),
                 id: 'gainP',
             },
         ],
-        [],
+        [format, t],
     );
     return (
         <DataTable<TailRiskRow>
             columns={columns}
             data={rows}
             pageSize={null}
-            rowId={(r) => r.label}
+            rowId={(r) => String(r.fractionOfCapital)}
             tableClassName={cn(
                 'app-prop-calculator__tail-risk-table',
                 'text-xs tabular-nums',

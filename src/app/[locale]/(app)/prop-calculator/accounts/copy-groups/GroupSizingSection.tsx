@@ -15,12 +15,6 @@ import { ruleSourceListText } from '~/app/[locale]/(app)/prop-calculator/account
 import { InfoNote } from '~/components/InfoNote';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
-import {
-    formatConjunctionList,
-    formatCurrency,
-    formatDisplayDate,
-    formatPercent,
-} from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import { TradingPhase } from '~/lib/prop-calculator';
 import {
@@ -34,20 +28,14 @@ import {
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import { CopyGroupSimulationCard } from './CopyGroupSimulationCard';
+import { type CopyGroupsText } from './copyGroupSimulationModel';
 import {
     bindingMemberIdsOf,
-    COPY_GROUP_LIVE_TRIGGERS_ENFORCED_TEXT,
-    COPY_GROUP_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
-    COPY_GROUP_PAYOUT_COUNT_CONCURRENT_TEXT,
-    COPY_GROUP_PAYOUT_COUNT_NOT_CHECKED_TEXT,
     copyGroupPayoutCountBlockText,
     copyGroupRuleTermsOf,
     type CopyGroupSizingSection,
     withPositionSizing,
 } from './copyGroupSizingModel';
-
-const NO_GROUP_SIZE_TEXT =
-    "No rung fits the group's room today, so the group has no size.";
 
 export enum GroupSizingViewKind {
     Failed = 'failed',
@@ -71,10 +59,11 @@ export function GroupSizingSection({
     readonly row: CopyGroupRow;
     readonly sizing: GroupSizingView;
 }) {
+    const { t } = useText('propAccountPages.copyGroups');
     if (sizing.kind === GroupSizingViewKind.Pending) {
         return (
             <InfoNote aria-busy="true" role="status">
-                Sizing and exposure are still loading.
+                {t('sizing.loading')}
             </InfoNote>
         );
     }
@@ -82,7 +71,7 @@ export function GroupSizingSection({
         return (
             <QueryErrorNotice
                 message={sizing.message}
-                title="Sizing and exposure could not be checked"
+                title={t('sizing.failed')}
             />
         );
     }
@@ -104,6 +93,9 @@ function ReadyGroupSizing({
     readonly row: CopyGroupRow;
     readonly section: CopyGroupSizingSection;
 }) {
+    const text = useText('propAccountPages.copyGroups');
+    const { format, t } = text;
+    const toolText = useText('propToolPages');
     const engineText = useText('propEngine');
     const [instrument, setInstrument] = useState(DEFAULT_ENTRY_INSTRUMENT);
     const [stopInput, setStopInput] = useState('');
@@ -112,11 +104,11 @@ function ReadyGroupSizing({
         () =>
             stopPoints === null
                 ? section
-                : withPositionSizing(engineText, section, {
+                : withPositionSizing(text, engineText, section, {
                       instrument,
                       stopPoints,
                   }),
-        [section, instrument, stopPoints],
+        [engineText, section, instrument, stopPoints, text],
     );
     const { asOf, exposure, result, simulation, staleMembers, unsizedMembers } =
         sized;
@@ -127,9 +119,11 @@ function ReadyGroupSizing({
         );
     const labelOf = (memberId: string) =>
         row.members.find((member) => member.id === memberId)?.label ?? memberId;
+    const namesOf = (memberIds: readonly string[]) =>
+        format.conjunctionList(memberIds.map(labelOf));
     const memberLine =
         result.kind === CopyGroupSizingResultKind.Rejected
-            ? rejectionMemberLineOf(result.rejection, labelOf)
+            ? rejectionMemberLineOf(text, result.rejection, namesOf)
             : null;
     const [firstRung] =
         result.kind === CopyGroupSizingResultKind.Sized
@@ -141,9 +135,14 @@ function ReadyGroupSizing({
                 <RefreshFailure message={refreshFailure} />
                 {staleMembers.map((member) => (
                     <StatusRow
-                        detail={`Enter today's balance for ${member.label} to see the group size.`}
+                        detail={t('sizing.enterBalance', {
+                            account: member.label,
+                        })}
                         key={member.memberId}
-                        title={`The balance for ${member.label} is from ${formatDisplayDate(member.asOf)}, too old to size from`}
+                        title={t('sizing.staleTitle', {
+                            account: member.label,
+                            date: format.date(member.asOf),
+                        })}
                         tone={StatusTone.Warn}
                     />
                 ))}
@@ -156,12 +155,16 @@ function ReadyGroupSizing({
         firstRung !== undefined &&
         result.kind === CopyGroupSizingResultKind.Sized
     ) {
+        const sizedBy = namesOf(bindingMemberIdsOf(result));
         figures.push({
-            caption: `Set by ${formatConjunctionList(bindingMemberIdsOf(result).map(labelOf))} on ${formatDisplayDate(asOf)}`,
+            caption: t('sizing.groupSizeCaption', {
+                accounts: sizedBy,
+                date: format.date(asOf),
+            }),
             id: 'size',
             info: <SizingNotes result={result} />,
-            label: 'Documented size for every copy',
-            value: formatCurrency(firstRung.risk, 2),
+            label: t('sizing.groupSize'),
+            value: format.currency(firstRung.risk, 2),
         });
     }
     if (exposure !== null) {
@@ -169,33 +172,28 @@ function ReadyGroupSizing({
             caption:
                 exposure.shareOfCushionAtRisk === null
                     ? undefined
-                    : `${formatPercent(exposure.shareOfCushionAtRisk)} of the combined cushion`,
+                    : t('sizing.shareOfCushion', {
+                          share: format.percent(exposure.shareOfCushionAtRisk),
+                      }),
             id: 'exposure',
             info: (
                 <>
-                    <p>
-                        Combined exposure: the sum of each account&apos;s own
-                        documented rung. It is an upper bound on the group worst
-                        case, because the shared copy size is never larger than
-                        any member&apos;s own.
-                    </p>
+                    <p>{t('sizing.exposureInfo')}</p>
                     {exposure.leftOutAccountIds.length > 0 && (
                         <p>
-                            {exposure.leftOutAccountIds.length}{' '}
-                            {exposure.leftOutAccountIds.length === 1
-                                ? 'member'
-                                : 'members'}{' '}
-                            not included:{' '}
-                            {formatConjunctionList(
-                                exposure.leftOutAccountIds.map(labelOf),
-                            )}
-                            .
+                            {t('sizing.leftOut', {
+                                accounts: namesOf(exposure.leftOutAccountIds),
+                                count: exposure.leftOutAccountIds.length,
+                                members: String(
+                                    exposure.leftOutAccountIds.length,
+                                ),
+                            })}
                         </p>
                     )}
                 </>
             ),
-            label: 'Worst-case daily loss',
-            value: formatCurrency(exposure.maxDailyLoss, 2),
+            label: t('sizing.maxDailyLoss'),
+            value: format.currency(exposure.maxDailyLoss, 2),
         });
     }
     const placement =
@@ -204,9 +202,11 @@ function ReadyGroupSizing({
             : null;
     if (placement !== null && !placement.isRefused) {
         figures.push({
-            caption: `${formatCurrency(placement.riskPerContract, 2)} risk each at this stop`,
+            caption: t('sizing.contractsCaption', {
+                risk: format.currency(placement.riskPerContract, 2),
+            }),
             id: 'contracts',
-            label: 'Contracts per copy',
+            label: t('sizing.contracts'),
             value: String(placement.contracts),
         });
     }
@@ -223,21 +223,23 @@ function ReadyGroupSizing({
             {result.kind === CopyGroupSizingResultKind.Sized &&
                 firstRung === undefined && (
                     <StatusRow
-                        title={NO_GROUP_SIZE_TEXT}
+                        title={t('sizing.noGroupSize')}
                         tone={StatusTone.Warn}
                     />
                 )}
             {figures.length > 0 && (
                 <StatStrip
                     items={figures}
-                    label={`Sizing for ${row.group.name}`}
+                    label={t('sizing.label', { group: row.group.name })}
                 />
             )}
             {result.kind === CopyGroupSizingResultKind.Sized &&
                 firstRung !== undefined && (
                     <>
                         <RungTable
-                            label={`Documented ladder for ${row.group.name}`}
+                            label={t('sizing.ladderLabel', {
+                                group: row.group.name,
+                            })}
                             rungs={rungTableRowsOf(
                                 engineText,
                                 result.sizing.rungs,
@@ -245,10 +247,11 @@ function ReadyGroupSizing({
                         />
                         <div className="flex flex-col gap-1 text-sm text-ink">
                             {copyGroupRuleTermsOf(
+                                text,
                                 engineText,
                                 result.sizing,
-                            ).map((term) => (
-                                <p className="m-0" key={term}>
+                            ).map((term, index) => (
+                                <p className="m-0" key={index}>
                                     {term}
                                 </p>
                             ))}
@@ -260,6 +263,8 @@ function ReadyGroupSizing({
                     <StatusRow
                         key={block.firm}
                         title={copyGroupPayoutCountBlockText(
+                            text,
+                            toolText,
                             engineText,
                             block,
                             labelOf,
@@ -269,8 +274,10 @@ function ReadyGroupSizing({
                 ))}
             {placement?.isRefused === true && (
                 <StatusRow
-                    detail={`It is below one contract, which risks ${formatCurrency(placement.riskPerContract, 2)}.`}
-                    title="The group size cannot be placed at this stop"
+                    detail={t('sizing.refusedDetail', {
+                        risk: format.currency(placement.riskPerContract, 2),
+                    })}
+                    title={t('sizing.refused')}
                     tone={StatusTone.Warn}
                 />
             )}
@@ -291,23 +298,27 @@ function ReadyGroupSizing({
 }
 
 function RefreshFailure({ message }: { readonly message: null | string }) {
+    const { t } = useText('propAccountPages.copyGroups');
     if (message === null) return null;
     return (
         <QueryErrorNotice
-            consequence="The sizing and exposure shown may be out of date."
+            consequence={t('sizing.refreshConsequence')}
             message={message}
-            title="Sizing and exposure could not be refreshed"
+            title={t('sizing.refreshFailed')}
         />
     );
 }
 
 function rejectionMemberLineOf(
+    { t }: CopyGroupsText,
     rejection: CopyGroupSizingRejection,
-    labelOf: (memberId: string) => string,
+    namesOf: (memberIds: readonly string[]) => string,
 ): null | string {
     switch (rejection.kind) {
         case CopyGroupSizingRejectionKind.BelowOneContractAtStop: {
-            return `One contract at this stop risks more than the size allowed for ${formatConjunctionList(rejection.memberIds.map(labelOf))}.`;
+            return t('sizing.belowOneContract', {
+                accounts: namesOf(rejection.memberIds),
+            });
         }
         case CopyGroupSizingRejectionKind.LiveNotModeled:
         case CopyGroupSizingRejectionKind.MixedStage:
@@ -315,7 +326,9 @@ function rejectionMemberLineOf(
             return null;
         }
         case CopyGroupSizingRejectionKind.NoCushionRoom: {
-            return `No cushion room left for ${formatConjunctionList(rejection.memberIds.map(labelOf))}.`;
+            return t('sizing.noCushion', {
+                accounts: namesOf(rejection.memberIds),
+            });
         }
     }
 }
@@ -342,16 +355,18 @@ function SizingNotes({
         { kind: CopyGroupSizingResultKind.Sized }
     >;
 }) {
+    const { format, t } = useText('propAccountPages.copyGroups');
     const engineText = useText('propEngine');
     return (
         <>
             {result.divergences.map((divergence) => (
                 <p key={divergence.memberId}>
-                    {divergence.memberLabel} would size trade{' '}
-                    {divergence.rungIndex + 1} at{' '}
-                    {formatCurrency(divergence.ownRisk, 2)}, above the
-                    group&apos;s {formatCurrency(divergence.groupRisk, 2)} (the
-                    group takes the smaller)
+                    {t('sizing.divergence', {
+                        account: divergence.memberLabel,
+                        groupRisk: format.currency(divergence.groupRisk, 2),
+                        ownRisk: format.currency(divergence.ownRisk, 2),
+                        trade: String(divergence.rungIndex + 1),
+                    })}
                 </p>
             ))}
             {result.sizing.assumptions.length > 0 && (
@@ -367,22 +382,29 @@ function SizingNotes({
             )}
             {result.sizing.sources.length > 0 && (
                 <p>
-                    Source:{' '}
-                    {ruleSourceListText(engineText, result.sizing.sources)}.
+                    {t('sizing.source', {
+                        sources: ruleSourceListText(
+                            engineText,
+                            result.sizing.sources,
+                        ),
+                    })}
                 </p>
             )}
             {result.liveTriggerCoverage !== null && (
                 <p>
-                    {result.liveTriggerCoverage === LiveTriggerCoverage.Enforced
-                        ? COPY_GROUP_LIVE_TRIGGERS_ENFORCED_TEXT
-                        : COPY_GROUP_LIVE_TRIGGERS_NOT_CHECKED_TEXT}
+                    {t(
+                        result.liveTriggerCoverage ===
+                            LiveTriggerCoverage.Enforced
+                            ? 'sizing.liveTriggersEnforced'
+                            : 'sizing.liveTriggersNotChecked',
+                    )}
                 </p>
             )}
             {result.payoutCountBlocks.length > 0 && (
-                <p>{COPY_GROUP_PAYOUT_COUNT_CONCURRENT_TEXT}</p>
+                <p>{t('sizing.payoutCountConcurrent')}</p>
             )}
             {result.payoutCountNotChecked.length > 0 && (
-                <p>{COPY_GROUP_PAYOUT_COUNT_NOT_CHECKED_TEXT}</p>
+                <p>{t('sizing.payoutCountNotChecked')}</p>
             )}
         </>
     );
@@ -393,6 +415,7 @@ function UnsizedMembers({
 }: {
     readonly members: CopyGroupSizingSection['unsizedMembers'];
 }) {
+    const { t } = useText('propAccountPages.copyGroups');
     if (members.length === 0) return null;
     return (
         <>
@@ -400,7 +423,7 @@ function UnsizedMembers({
                 <StatusRow
                     detail={`${member.reason}.`}
                     key={member.memberId}
-                    title={`${member.label} could not be sized`}
+                    title={t('sizing.unsizedTitle', { account: member.label })}
                     tone={StatusTone.Neutral}
                 />
             ))}

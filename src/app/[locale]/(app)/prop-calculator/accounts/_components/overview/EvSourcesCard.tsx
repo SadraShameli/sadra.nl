@@ -8,10 +8,12 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import { type EvSourcesCardModel } from './overviewModel';
 import { InfoLines, InfoStack, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 
 enum ConversionEvColumn {
     AttemptCost = 'attempt-cost',
@@ -32,51 +34,56 @@ enum FundedProgressColumn {
 
 type EvSourcePlanRow = EvSourcesCardModel['plans'][number];
 
-const EV_PLAN_COLUMNS: readonly FigureColumn<EvSourcePlanRow>[] = [
-    {
-        header: 'Plan',
-        id: ConversionEvColumn.Plan,
-        isRowHeader: true,
-        textOf: (row) => row.plan,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Attempt cost',
-        id: ConversionEvColumn.AttemptCost,
-        textOf: (row) => row.attemptCost,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Pass rate',
-        id: ConversionEvColumn.PassRate,
-        textOf: (row) => row.passRate,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Value of a fresh funded account',
-        id: ConversionEvColumn.ValueOfAFreshFundedAccount,
-        textOf: (row) => row.freshFundedValue,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Conversion EV per attempt (modeled)',
-        id: ConversionEvColumn.ConversionEVPerAttemptModeled,
-        textOf: (row) => row.modeledConversionEv,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Conversion EV per attempt (realized)',
-        id: ConversionEvColumn.ConversionEVPerAttemptRealized,
-        textOf: (row) => row.realizedConversionEv,
-    },
-];
+function evPlanColumns(
+    t: OverviewText['t'],
+): readonly FigureColumn<EvSourcePlanRow>[] {
+    return [
+        {
+            header: t('columns.plan'),
+            id: ConversionEvColumn.Plan,
+            isRowHeader: true,
+            textOf: (row) => row.plan,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('columns.attemptCost'),
+            id: ConversionEvColumn.AttemptCost,
+            textOf: (row) => row.attemptCost,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('columns.passRate'),
+            id: ConversionEvColumn.PassRate,
+            textOf: (row) => row.passRate,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('evSources.freshFundedValue'),
+            id: ConversionEvColumn.ValueOfAFreshFundedAccount,
+            textOf: (row) => row.freshFundedValue,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('evSources.conversionModeled'),
+            id: ConversionEvColumn.ConversionEVPerAttemptModeled,
+            textOf: (row) => row.modeledConversionEv,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('evSources.conversionRealized'),
+            id: ConversionEvColumn.ConversionEVPerAttemptRealized,
+            textOf: (row) => row.realizedConversionEv,
+        },
+    ];
+}
 
 export const EvSourcesCard = memo(function EvSourcesCard({
     model,
 }: {
     readonly model: EvSourcesCardModel;
 }) {
-    const planColumns = figureColumns(EV_PLAN_COLUMNS, model.plans);
+    const { t } = useText('propOverview');
+    const planColumns = figureColumns(evPlanColumns(t), model.plans);
     const hasPlanFigures = planColumns.some(
         (column) => column.id !== ConversionEvColumn.Plan,
     );
@@ -86,7 +93,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                 <InfoStack>
                     {model.liveTransferNotes.length > 0 && (
                         <ul
-                            aria-label="Live-transfer and payout-trigger assumptions behind the values"
+                            aria-label={t('evSources.assumptionsLabel')}
                             className="flex flex-col gap-1"
                         >
                             {model.liveTransferNotes.map((note) => (
@@ -103,15 +110,15 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                 <EmptyState
                     icon={Sigma}
                     size={EmptyStateSize.Compact}
-                    title={
+                    title={t(
                         model.plans.length === 0
-                            ? 'No plan you hold yet'
-                            : 'No EV figure to show yet'
-                    }
+                            ? 'evSources.noPlan'
+                            : 'evSources.noFigure',
+                    )}
                 />
             ) : (
                 <DataTable
-                    aria-label="Conversion EV per attempt by plan"
+                    aria-label={t('evSources.plansLabel')}
                     columns={planColumns}
                     data={[...model.plans]}
                     isSortable={false}
@@ -121,13 +128,13 @@ export const EvSourcesCard = memo(function EvSourcesCard({
             )}
             {model.accounts.length > 0 && (
                 <DataTable
-                    aria-label="Value held in funded progress by account"
+                    aria-label={t('evSources.accountsLabel')}
                     columns={[
                         {
                             cell: ({ row: { original: row } }) => (
                                 <FigureText text={row.account} />
                             ),
-                            header: 'Funded account',
+                            header: t('evSources.fundedAccount'),
                             id: FundedProgressColumn.FundedAccount,
                             meta: { isRowHeader: true },
                         },
@@ -135,14 +142,14 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                             cell: ({ row: { original: row } }) => (
                                 <FigureText text={row.plan} />
                             ),
-                            header: 'Plan',
+                            header: t('columns.plan'),
                             id: FundedProgressColumn.Plan,
                         },
                         {
                             cell: ({ row: { original: row } }) => (
                                 <FigureText text={row.valueNow} />
                             ),
-                            header: 'Value from its own state',
+                            header: t('evSources.valueFromState'),
                             id: FundedProgressColumn.ValueFromItsOwnState,
                             meta: { align: DataTableAlign.End },
                         },
@@ -150,7 +157,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                             cell: ({ row: { original: row } }) => (
                                 <FigureText text={row.freshFundedValue} />
                             ),
-                            header: 'Value of a fresh funded account',
+                            header: t('evSources.freshFundedValue'),
                             id: FundedProgressColumn.ValueOfAFreshFundedAccount,
                             meta: { align: DataTableAlign.End },
                         },
@@ -158,7 +165,9 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                             cell: ({ row: { original: row } }) => (
                                 <FigureText text={row.heldInFundedProgress} />
                             ),
-                            header: `Held in funded progress (${model.heldLabel})`,
+                            header: t('evSources.held', {
+                                label: model.heldLabel,
+                            }),
                             id: FundedProgressColumn.HeldInFundedProgress,
                             meta: { align: DataTableAlign.End },
                         },

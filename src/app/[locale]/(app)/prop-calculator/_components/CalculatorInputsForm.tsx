@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
 import { InputsBesideResults } from '~/components/InputsBesideResults';
@@ -14,7 +15,6 @@ import {
     AppliedEvalLadderNotice,
     EvalLadderScope,
 } from './AppliedEvalLadderNotice';
-import { CALCULATOR_FIELD_LABELS } from './calculatorFieldLabels';
 import {
     useCalculatorActions,
     useCalculatorInputs,
@@ -35,6 +35,7 @@ export function CalculatorInputsForm({
     aside,
     evalLadderScope = EvalLadderScope.Applied,
 }: CalculatorInputsFormProperties) {
+    const t = useTranslations('propTools');
     const { firms, state } = useCalculatorInputs();
     const actions = useCalculatorActions();
     const bounds = tradingInputBounds();
@@ -113,8 +114,8 @@ export function CalculatorInputsForm({
                 <Field>
                     <LabelWithInfo
                         htmlFor="funded-horizon-days"
-                        info="Funded trading days simulated after a pass. Funded survival, payouts and the horizon credit in monthly net are measured over this window."
-                        label={CALCULATOR_FIELD_LABELS.fundedHorizonDays}
+                        info={t('inputs.fundedHorizonInfo')}
+                        label={t('fieldLabel.fundedHorizonDays')}
                     />
                     <Input
                         id="funded-horizon-days"
@@ -133,8 +134,8 @@ export function CalculatorInputsForm({
                 <Field>
                     <LabelWithInfo
                         htmlFor="rebuy-lag-days"
-                        info="Trading days an account slot sits empty before each eval attempt, the first included: rebuy, credential delivery, activation review. Zero is the engine default; the account page offers the lag measured from your own replacements."
-                        label={CALCULATOR_FIELD_LABELS.rebuyLagDays}
+                        info={t('inputs.rebuyLagInfo')}
+                        label={t('fieldLabel.rebuyLagDays')}
                     />
                     <Input
                         id="rebuy-lag-days"

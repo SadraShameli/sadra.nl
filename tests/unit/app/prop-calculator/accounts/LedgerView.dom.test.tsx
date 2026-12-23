@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LedgerView } from '~/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView';
+import { Locale } from '~/lib/i18n/Locale';
 import {
     AccountStage,
     AccountStatus,
@@ -18,6 +19,7 @@ import {
     serializePlanId,
 } from '~/lib/prop-calculator';
 
+import { withMessages } from '../../../../stubs/withMessages';
 import { dialogTitled, typeInto } from '../../../components/formDialog';
 import {
     chooseRowAction,
@@ -314,6 +316,27 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         render();
         expect(container.textContent).toContain('Deposit');
         expect(container.textContent).toContain('$5,000');
+    });
+
+    it('writes the ledger in Dutch, with Dutch amounts and labels', () => {
+        const transfer = {
+            amountCents: 500_050,
+            id: TRANSFER_ID,
+            kind: BankrollTransferKind.Deposit,
+            note: null,
+            occurredOn: '2026-05-01',
+            userId: USER_ID,
+        };
+        harness.queries.set('bankroll.list', answer([transfer]));
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <LedgerView />));
+        });
+        expect(container.textContent).toContain('Payouts en kosten');
+        expect(container.textContent).toContain('Stortingen en opnames');
+        expect(container.textContent).toContain('1 mei 2026');
+        expect(container.textContent).toContain('$\u{A0}5.000,50');
+        expect(container.textContent).toContain('Overboeking toevoegen');
+        expect(container.textContent).not.toContain('Deposit');
     });
 
     it('records a deposit through bankroll.create with exact cents', async () => {

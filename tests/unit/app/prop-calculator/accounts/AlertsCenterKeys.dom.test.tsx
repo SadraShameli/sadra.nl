@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 function overviewAlertOf(alert: AccountAlert): OverviewAlert {
-    const subject = alertSubjectView(alert);
+    const subject = alertSubjectView(ACCOUNTS_TEXT, alert);
     return {
         disclosures: [],
         href: null,

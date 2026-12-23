@@ -1,10 +1,8 @@
-import { formatCompactCurrency, formatCurrency } from '~/lib/format';
 import {
     AccountStage,
     accountStageLabel,
     describePlanOptIn,
     EntryTextKind,
-    formatUsdCents,
     offeredPlanOptIns,
     parseCountText,
     parseMoneyText,
@@ -13,6 +11,7 @@ import {
     type PlanOptIn,
     planOptInField,
     type UsdCents,
+    usdCentsText,
     usdCentsToDollars,
     usdCentsToText,
     validateStageForPlan,
@@ -31,7 +30,9 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
-export { formatUsdCents, usdCentsToText } from '~/lib/prop-accounts';
+import { type AccountDetailText } from './AccountDetailText';
+
+export { usdCentsToText } from '~/lib/prop-accounts';
 
 export enum AccountPlanIntent {
     ExistingAccount = 'existing-account',
@@ -54,17 +55,6 @@ export const DISPLAYED_ACCOUNT_SIZES: readonly number[] = [
 ];
 
 const CENTS_FRACTION_DIGITS = 2;
-
-const UNMODELED_SIZE_NOTE: Readonly<Record<AccountPlanMode, string>> = {
-    [AccountPlanMode.LedgerOnly]: 'ledger only',
-    [AccountPlanMode.Modeled]: 'not modeled',
-};
-
-const PLAN_TAG_LABEL: Readonly<Record<AccountPlanTag, string>> = {
-    [AccountPlanTag.CallUpOnly]: 'call-up only',
-    [AccountPlanTag.Discontinued]: 'no longer sold',
-    [AccountPlanTag.InstantFunded]: 'instant funded',
-};
 
 export interface AccountFirmOption {
     readonly firmId: FirmId;
@@ -109,10 +99,8 @@ export interface ParsedPersonalRules {
 }
 
 export interface PersonalRuleField {
-    readonly hint: string;
     readonly isMoney: boolean;
     readonly key: PersonalRuleKey;
-    readonly label: string;
 }
 
 export type PersonalRuleKey = keyof PersonalRules;
@@ -122,45 +110,15 @@ export type PersonalRulesText = Readonly<Record<PersonalRuleKey, string>>;
 type IsMoneyRule<K extends PersonalRuleKey> =
     NonNullable<PersonalRules[K]> extends UsdCents ? true : false;
 
-interface PersonalRuleText<K extends PersonalRuleKey> {
-    readonly hint: string;
-    readonly isMoney: IsMoneyRule<K>;
-    readonly label: string;
-}
-
-const PERSONAL_RULE_TEXT: {
-    readonly [K in PersonalRuleKey]-?: PersonalRuleText<K>;
+const MONEY_RULE_FLAGS: {
+    readonly [K in PersonalRuleKey]-?: IsMoneyRule<K>;
 } = {
-    dailyLossLimitCents: {
-        hint: 'Your own daily loss limit, tighter than the firm’s.',
-        isMoney: true,
-        label: 'Daily loss limit',
-    },
-    dailyProfitCapCents: {
-        hint: 'Stop trading for the day once this profit is reached.',
-        isMoney: true,
-        label: 'Daily profit cap',
-    },
-    maxRiskPerTradeCents: {
-        hint: 'Your own cap on the dollar risk of one trade. Only ever tightens the documented rule.',
-        isMoney: true,
-        label: 'Max risk per trade',
-    },
-    maxTradesPerDay: {
-        hint: 'At most this many trades in one day.',
-        isMoney: false,
-        label: 'Trades per day',
-    },
-    payoutRequestOverrideCents: {
-        hint: 'Replaces the rulebook payout size for this account. The firm minimum still applies.',
-        isMoney: true,
-        label: 'Payout request size',
-    },
-    retainedCushionCents: {
-        hint: 'Cushion you keep above the floor after any payout. Only a larger value than the rulebook tightens it.',
-        isMoney: true,
-        label: 'Retained cushion',
-    },
+    dailyLossLimitCents: true,
+    dailyProfitCapCents: true,
+    maxRiskPerTradeCents: true,
+    maxTradesPerDay: false,
+    payoutRequestOverrideCents: true,
+    retainedCushionCents: true,
 };
 
 const PERSONAL_RULE_ORDER: readonly PersonalRuleKey[] = [
@@ -175,7 +133,7 @@ const PERSONAL_RULE_ORDER: readonly PersonalRuleKey[] = [
 const PERSONAL_RULE_KEY_SCHEMA = personalRulesSchema.keyof();
 
 export const PERSONAL_RULE_FIELDS: readonly PersonalRuleField[] =
-    PERSONAL_RULE_ORDER.map((key) => ({ ...PERSONAL_RULE_TEXT[key], key }));
+    PERSONAL_RULE_ORDER.map((key) => ({ isMoney: MONEY_RULE_FLAGS[key], key }));
 
 export const EMPTY_PERSONAL_RULES_TEXT: PersonalRulesText = {
     dailyLossLimitCents: '',
@@ -185,9 +143,6 @@ export const EMPTY_PERSONAL_RULES_TEXT: PersonalRulesText = {
     payoutRequestOverrideCents: '',
     retainedCushionCents: '',
 };
-
-export const LEDGER_ONLY_STATUS_NOTE =
-    'Record a bust, a closure or the end of the account in its Events section on the account page; a funded reset needs a modeled plan.';
 
 export function accountFirmOptions(): readonly AccountFirmOption[] {
     return ALL_FIRMS.map((firm) => ({
@@ -221,6 +176,7 @@ export function accountPlanOptions(
 }
 
 export function accountSizeOptions(
+    { format, t }: AccountDetailText,
     firm: TradingFirm,
     plan: Plan,
     mode = AccountPlanMode.Modeled,
@@ -237,13 +193,15 @@ export function accountSizeOptions(
         .toSorted((a, b) => a - b)
         .map((accountSize) => {
             const sibling = siblings.get(accountSize);
-            const sizeLabel = formatCompactCurrency(accountSize);
+            const sizeLabel = format.compactCurrency(accountSize);
             return sibling === undefined
                 ? {
                       accountSize,
                       isModeled: false,
                       isSelectable: mode === AccountPlanMode.LedgerOnly,
-                      label: `${sizeLabel} (${UNMODELED_SIZE_NOTE[mode]})`,
+                      label: t(`form.plan.unmodeledSize.${mode}`, {
+                          size: sizeLabel,
+                      }),
                       planSerial: null,
                   }
                 : {
@@ -340,16 +298,23 @@ export function parsePersonalRulesText(
 }
 
 export function personalPayoutOverrideNotice(
+    { format, t }: AccountDetailText,
     plan: Plan,
     overrideCents: undefined | UsdCents,
 ): null | string {
     if (overrideCents === undefined) return null;
     const minimum = minimumPayoutRequest(plan);
-    const override = usdCentsToDollars(overrideCents);
-    if (override < minimum) {
-        return `The firm minimum ${formatCurrency(minimum, Number.isSafeInteger(minimum) ? 0 : CENTS_FRACTION_DIGITS)} is above your ${formatUsdCents(overrideCents)}, so every request uses the firm minimum instead.`;
+    const override = usdCentsText(format, overrideCents);
+    if (usdCentsToDollars(overrideCents) < minimum) {
+        return t('form.payoutNotice.belowMinimum', {
+            minimum: format.currency(
+                minimum,
+                Number.isSafeInteger(minimum) ? 0 : CENTS_FRACTION_DIGITS,
+            ),
+            override,
+        });
     }
-    return `Your payout request of ${formatUsdCents(overrideCents)} replaces the rulebook size for this account. It is not a tighter cap: a different payout size changes both survival and income, so check it against the payout-size results before you rely on it.`;
+    return t('form.payoutNotice.replaces', { override });
 }
 
 export function personalRulesToText(rules: PersonalRules): PersonalRulesText {
@@ -368,8 +333,11 @@ export function personalRulesToText(rules: PersonalRules): PersonalRulesText {
     };
 }
 
-export function planTagLabel(tag: AccountPlanTag): string {
-    return PLAN_TAG_LABEL[tag];
+export function planTagLabel(
+    { t }: AccountDetailText,
+    tag: AccountPlanTag,
+): string {
+    return t(`form.plan.tag.${tag}`);
 }
 
 export function upgradePlanSelection(

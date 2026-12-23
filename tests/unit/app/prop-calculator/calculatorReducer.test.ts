@@ -3,10 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 
 import {
+    buildDefaultLabScenarios,
     type CalculatorAction,
     CalculatorActionType,
     calculatorReducer,
-    defaultCalculatorState,
     nextLabScenario,
 } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorSimInputs';
@@ -22,6 +22,9 @@ import {
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
+
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function apex() {
     const firm = ALL_FIRMS.find((f) => f.id === FirmId.Apex);
@@ -66,7 +69,7 @@ function reduce(
 
 describe('calculatorReducer scalar setters', () => {
     it('clamps winrate to the shared schema bounds', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         const clampedHigh = reduce(state, {
             type: CalculatorActionType.SetWinrate,
             value: 5,
@@ -81,7 +84,7 @@ describe('calculatorReducer scalar setters', () => {
     });
 
     it('falls back to the current value on non-finite input, not a hardcoded default', () => {
-        const state = { ...defaultCalculatorState(), trials: 3000 };
+        const state = { ...namedCalculatorState(), trials: 3000 };
         const next = reduce(state, {
             type: CalculatorActionType.SetTrials,
             value: NaN,
@@ -92,11 +95,11 @@ describe('calculatorReducer scalar setters', () => {
 
 describe('calculatorReducer rebuy lag (PT-111, F-76)', () => {
     it('starts at zero trading days, the engine default', () => {
-        expect(defaultCalculatorState().rebuyLagDays).toBe(0);
+        expect(namedCalculatorState().rebuyLagDays).toBe(0);
     });
 
     it('SET_REBUY_LAG_DAYS keeps a fractional lag of 2.5 days', () => {
-        const next = reduce(defaultCalculatorState(), {
+        const next = reduce(namedCalculatorState(), {
             type: CalculatorActionType.SetRebuyLagDays,
             value: 2.5,
         });
@@ -104,7 +107,7 @@ describe('calculatorReducer rebuy lag (PT-111, F-76)', () => {
     });
 
     it('SET_REBUY_LAG_DAYS clamps to the shared schema bounds and falls back to the current value on invalid input', () => {
-        const state = { ...defaultCalculatorState(), rebuyLagDays: 4 };
+        const state = { ...namedCalculatorState(), rebuyLagDays: 4 };
         const negative = reduce(state, {
             type: CalculatorActionType.SetRebuyLagDays,
             value: -3,
@@ -125,18 +128,18 @@ describe('calculatorReducer rebuy lag (PT-111, F-76)', () => {
     });
 
     it('reaches the simulation inputs, and a zero lag stays the engine default', () => {
-        const state = reduce(defaultCalculatorState(), {
+        const state = reduce(namedCalculatorState(), {
             type: CalculatorActionType.SetRebuyLagDays,
             value: 2.5,
         });
         expect(buildSimInputs(state).rebuyLagDays).toBe(2.5);
-        expect(buildSimInputs(defaultCalculatorState()).rebuyLagDays).toBe(0);
+        expect(buildSimInputs(namedCalculatorState()).rebuyLagDays).toBe(0);
     });
 
     it('RESET returns the lag to zero', () => {
         const next = reduce(
-            { ...defaultCalculatorState(), rebuyLagDays: 5 },
-            { type: CalculatorActionType.Reset },
+            { ...namedCalculatorState(), rebuyLagDays: 5 },
+            { labScenarios: [], type: CalculatorActionType.Reset },
         );
         expect(next.rebuyLagDays).toBe(0);
     });
@@ -145,7 +148,7 @@ describe('calculatorReducer rebuy lag (PT-111, F-76)', () => {
 describe('calculatorReducer plan-dependent copyAccounts clamping', () => {
     it('SET_COPY_ACCOUNTS clamps to the current plan/firm cap', () => {
         const state: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             firm: mffu(),
             plan: mffuPlan(MffuVariant.Builder),
         };
@@ -165,7 +168,7 @@ describe('calculatorReducer plan-dependent copyAccounts clamping', () => {
         );
 
         const state: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             copyAccounts: mffu().maxFundedAccounts(proPlan),
             firm: mffu(),
             plan: proPlan,
@@ -184,7 +187,7 @@ describe('calculatorReducer plan-dependent copyAccounts clamping', () => {
     it('SET_FIRM restores a remembered plan/copyAccounts, clamped to that plan cap', () => {
         const proPlan = mffuPlan(MffuVariant.Pro);
         const state: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             firm: apex(),
             firmMemory: {
                 [FirmId.Mffu]: {
@@ -204,7 +207,7 @@ describe('calculatorReducer plan-dependent copyAccounts clamping', () => {
 
     it('SET_FIRM defaults to the first plan and copyAccounts 1 when nothing is remembered', () => {
         const state: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             firm: apex(),
             plan: apexEodPlan(),
         };
@@ -221,13 +224,13 @@ describe('calculatorReducer APPLY_STATE closes the unclamped-overwrite gap', () 
     it('clamps riskDollars and copyAccounts on a raw whole-state overwrite', () => {
         const builderPlan = mffuPlan(MffuVariant.Builder);
         const incoming: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             copyAccounts: 999,
             firm: mffu(),
             plan: builderPlan,
             riskDollars: 999_999_999,
         };
-        const next = reduce(defaultCalculatorState(), {
+        const next = reduce(namedCalculatorState(), {
             state: incoming,
             type: CalculatorActionType.ApplyState,
         });
@@ -237,11 +240,11 @@ describe('calculatorReducer APPLY_STATE closes the unclamped-overwrite gap', () 
 
     it('leaves in-range values untouched', () => {
         const incoming: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             copyAccounts: 1,
             riskDollars: 500,
         };
-        const next = reduce(defaultCalculatorState(), {
+        const next = reduce(namedCalculatorState(), {
             state: incoming,
             type: CalculatorActionType.ApplyState,
         });
@@ -252,9 +255,9 @@ describe('calculatorReducer APPLY_STATE closes the unclamped-overwrite gap', () 
 
 describe('calculatorReducer lab scenario actions', () => {
     it('ADD_LAB_SCENARIO copies the last scenario with a fresh id and label suffix', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         const next = reduce(state, {
-            scenario: nextLabScenario(state.labScenarios),
+            scenario: nextLabScenario(TOOLS_TEXT, state.labScenarios),
             type: CalculatorActionType.AddLabScenario,
         });
         const last = next.labScenarios.at(-1);
@@ -265,9 +268,9 @@ describe('calculatorReducer lab scenario actions', () => {
     });
 
     it('ADD_LAB_SCENARIO appends the scenario as the add dialog saved it', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         const edited = {
-            ...nextLabScenario(state.labScenarios),
+            ...nextLabScenario(TOOLS_TEXT, state.labScenarios),
             label: 'Edited before adding',
             rrRatio: 3,
         };
@@ -279,13 +282,13 @@ describe('calculatorReducer lab scenario actions', () => {
     });
 
     it('offers a default scenario to add when the lab is empty', () => {
-        const scenario = nextLabScenario([]);
+        const scenario = nextLabScenario(TOOLS_TEXT, []);
         expect(scenario.label).toBe('New scenario');
         expect(scenario.id).not.toBe('');
     });
 
     it('REMOVE_LAB_SCENARIO removes only the targeted scenario', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         const targetId = state.labScenarios[0]?.id;
         if (!targetId) throw new Error('expected a seeded lab scenario');
         const next = reduce(state, {
@@ -297,7 +300,7 @@ describe('calculatorReducer lab scenario actions', () => {
     });
 
     it('UPDATE_LAB_SCENARIO merges the patch into the matching scenario only', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         const target = state.labScenarios[0];
         if (!target) throw new Error('expected a seeded lab scenario');
         const next = reduce(state, {
@@ -314,7 +317,7 @@ describe('calculatorReducer lab scenario actions', () => {
 describe('calculatorReducer reset actions', () => {
     it('RESET_COUPON clears all four discount fields without touching the rest of state', () => {
         const state: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             activationDiscountPercent: 50,
             evalDiscountPercent: 25,
             linkActivationDiscount: true,
@@ -335,13 +338,16 @@ describe('calculatorReducer reset actions', () => {
 
     it('RESET restores default scalar and mode fields', () => {
         const state: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             sizingMode: SizingMode.Percent,
             trials: 4000,
             winrate: 0.9,
         };
-        const next = reduce(state, { type: CalculatorActionType.Reset });
-        const fresh = defaultCalculatorState();
+        const next = reduce(state, {
+            labScenarios: [],
+            type: CalculatorActionType.Reset,
+        });
+        const fresh = namedCalculatorState();
         expect(next.sizingMode).toBe(fresh.sizingMode);
         expect(next.trials).toBe(fresh.trials);
         expect(next.winrate).toBe(fresh.winrate);
@@ -351,10 +357,11 @@ describe('calculatorReducer reset actions', () => {
 
     it('RESET_LAB_SCENARIOS restores the default 3-scenario set', () => {
         const state: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             labScenarios: [],
         };
         const next = reduce(state, {
+            labScenarios: buildDefaultLabScenarios(TOOLS_TEXT),
             type: CalculatorActionType.ResetLabScenarios,
         });
         expect(next.labScenarios).toHaveLength(3);
@@ -363,7 +370,7 @@ describe('calculatorReducer reset actions', () => {
 
 describe('calculatorReducer day stop rule', () => {
     it('SET_DAY_STOP replaces the rule verbatim', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         const next = reduce(state, {
             rule: { k: 3, kind: DayStopRuleKind.AfterKLosses },
             type: CalculatorActionType.SetDayStop,
@@ -377,7 +384,7 @@ describe('calculatorReducer day stop rule', () => {
 
 describe('calculatorReducer position sizing (contract-limit enforcement)', () => {
     it('SET_INSTRUMENT sets and clears the instrument independently of stopPoints', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         expect(state.instrument).toBeNull();
 
         const withInstrument = reduce(state, {
@@ -395,7 +402,7 @@ describe('calculatorReducer position sizing (contract-limit enforcement)', () =>
 
     it('SET_STOP_POINTS clamps to the shared schema bounds and falls back to the current value on invalid input', () => {
         const state = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             stopPoints: 15,
         };
         const tooLow = reduce(state, {
@@ -414,7 +421,7 @@ describe('calculatorReducer position sizing (contract-limit enforcement)', () =>
 
 describe('calculatorReducer retained cushion (E14 revisit)', () => {
     it('SET_RETAINED_CUSHION sets and clears independently, defaulting to null (plan default)', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         expect(state.retainedCushion).toBeNull();
 
         const withValue = reduce(state, {
@@ -432,7 +439,7 @@ describe('calculatorReducer retained cushion (E14 revisit)', () => {
 
     it('SET_RETAINED_CUSHION clamps to the shared schema bounds and falls back to the current value on invalid input', () => {
         const state = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             retainedCushion: 5000,
         };
         const tooHigh = reduce(state, {
@@ -452,7 +459,7 @@ describe('calculatorReducer retained cushion (E14 revisit)', () => {
 describe('calculatorReducer monthly subscription / reset discount (H2)', () => {
     it('SET_MONTHLY_SUBSCRIPTION_DISCOUNT_PERCENT clamps to the shared schema bounds and falls back to the current value on invalid input', () => {
         const state = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             monthlySubscriptionDiscountPercent: 40,
         };
         const tooHigh = reduce(state, {
@@ -470,7 +477,7 @@ describe('calculatorReducer monthly subscription / reset discount (H2)', () => {
 
     it('SET_RESET_DISCOUNT_PERCENT clamps to the shared schema bounds and falls back to the current value on invalid input', () => {
         const state = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             resetDiscountPercent: 25,
         };
         const tooLow = reduce(state, {
@@ -489,7 +496,7 @@ describe('calculatorReducer monthly subscription / reset discount (H2)', () => {
 
 describe('calculatorReducer payoutRequestSize (H3)', () => {
     it('SET_PAYOUT_REQUEST_SIZE sets and clears independently, defaulting to null ("withdraw everything")', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         expect(state.payoutRequestSize).toBeNull();
 
         const withValue = reduce(state, {
@@ -507,7 +514,7 @@ describe('calculatorReducer payoutRequestSize (H3)', () => {
 
     it('SET_PAYOUT_REQUEST_SIZE clamps to the shared schema bounds and falls back to the current value on invalid input', () => {
         const state = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             payoutRequestSize: 5000,
         };
         const tooHigh = reduce(state, {
@@ -526,7 +533,7 @@ describe('calculatorReducer payoutRequestSize (H3)', () => {
 
 describe('calculatorReducer rungSizing (H4)', () => {
     it('SET_RUNG_SIZING replaces the mode verbatim, defaulting to CapToCushion', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         expect(state.rungSizing).toBe(RungSizing.CapToCushion);
 
         const next = reduce(state, {
@@ -539,28 +546,31 @@ describe('calculatorReducer rungSizing (H4)', () => {
 
 describe('calculatorReducer objective (PT-63, F-V15)', () => {
     it('starts on MonthlyNet (Q1)', () => {
-        expect(defaultCalculatorState().objective).toBe(
+        expect(namedCalculatorState().objective).toBe(
             SizingObjective.MonthlyNet,
         );
     });
 
     it('keeps the chosen objective through an applied state and drops it on reset', () => {
         const chosen = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             objective: SizingObjective.CycleCash,
         };
-        const applied = reduce(defaultCalculatorState(), {
+        const applied = reduce(namedCalculatorState(), {
             state: chosen,
             type: CalculatorActionType.ApplyState,
         });
         expect(applied.objective).toBe(SizingObjective.CycleCash);
         expect(
-            reduce(applied, { type: CalculatorActionType.Reset }).objective,
+            reduce(applied, {
+                labScenarios: [],
+                type: CalculatorActionType.Reset,
+            }).objective,
         ).toBe(SizingObjective.MonthlyNet);
     });
 
     it('sets only the objective on the current state, so a newer edit is never overwritten (SetObjective)', () => {
-        const edited = reduce(defaultCalculatorState(), {
+        const edited = reduce(namedCalculatorState(), {
             type: CalculatorActionType.SetRiskDollars,
             value: 321,
         });
@@ -576,7 +586,7 @@ describe('calculatorReducer objective (PT-63, F-V15)', () => {
     });
 
     it('does not clamp or reset anything else for SetObjective', () => {
-        const state = defaultCalculatorState();
+        const state = namedCalculatorState();
         const next = reduce(state, {
             objective: SizingObjective.RuinFirst,
             type: CalculatorActionType.SetObjective,

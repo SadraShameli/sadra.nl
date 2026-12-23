@@ -5,7 +5,8 @@ import {
     rulebookOwnerText,
     type RulebookSource,
 } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { CALCULATOR_FIELD_LABELS } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorFieldLabels';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     ToolsWorkerPhase,
@@ -17,7 +18,8 @@ import {
     ToolsRequestKind,
     type ValueChainToolsRequest,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { type MessageKey } from '~/lib/i18n/Translator';
 import {
     CENTS_PER_DOLLAR,
     findFirm,
@@ -98,29 +100,47 @@ export interface ValueChainCardStep {
     readonly liveTransfer: LiveTransferHazardAssumption | undefined;
 }
 
+interface StrategyFigures {
+    readonly isMaximum: boolean;
+    readonly rewardToRisk: number;
+    readonly tradesPerDay: number;
+    readonly winrate: number;
+}
+
+const labelledFieldSchema = z.enum([
+    'fundedHorizonDays',
+    'instrument',
+    'payoutRequestOverride',
+    'rebuyLagDays',
+    'retainedCushionRequest',
+    'stopPoints',
+] satisfies readonly MessageKey<'propTools.fieldLabel'>[]);
+
 const positiveIntSchema = z.coerce.number().int().positive();
 
-const TOO_FEW_FUNDED_TRIALS_TEXT = 'too few funded trials for a standard error';
-
-const COMPUTATION_CANCELLED_TEXT = 'Computation cancelled.';
-
-const UNLABELLED_FIELD_TEXT = 'Engine policy';
-
-export function calculatorFieldLabelOf(path: readonly PropertyKey[]): string {
+export function calculatorFieldLabelOf(
+    { t }: ToolPagesText,
+    toolsText: ToolsText,
+    path: readonly PropertyKey[],
+): string {
     const [key] = path;
-    if (key === undefined) return UNLABELLED_FIELD_TEXT;
-    const labelled = Object.entries(CALCULATOR_FIELD_LABELS).find(
-        ([field]) => field === key,
-    );
-    return labelled?.[1] ?? path.map(String).join('.');
+    if (key === undefined) return t('value.unlabelledField');
+    const labelled = labelledFieldSchema.safeParse(key);
+    return labelled.success
+        ? toolsText.t(`fieldLabel.${labelled.data}`)
+        : path.map(String).join('.');
 }
 
 export function dollarRangeText(
+    { format, t }: ToolPagesText,
     range: FundedValueSampleRange | null | undefined,
 ): null | string {
     return range === null || range === undefined
         ? null
-        : `${formatWholeOrCentsCurrency(range.lower)} to ${formatWholeOrCentsCurrency(range.upper)}`;
+        : t('fundedValue.range', {
+              lower: format.wholeOrCentsCurrency(range.lower),
+              upper: format.wholeOrCentsCurrency(range.upper),
+          });
 }
 
 export function fundedValueEstimateToolsRequest(
@@ -154,31 +174,43 @@ export function parseFundedValueSampleSizeField(raw: string): null | number {
 }
 
 export function sampleRangeCaption(
+    { t }: ToolPagesText,
     engineText: EngineText,
     range: FundedValueSampleRange | null | undefined,
 ): string {
     return range === null || range === undefined
-        ? TOO_FEW_FUNDED_TRIALS_TEXT
-        : `${engineText.t('advisor.value.sampleRange')}, n = ${String(range.sampleSize)}`;
+        ? t('fundedValue.tooFewTrials')
+        : t('fundedValue.rangeCaption', {
+              caption: engineText.t('advisor.value.sampleRange'),
+              count: String(range.sampleSize),
+          });
 }
 
 export function sampleRangeText(
+    { format, t }: ToolPagesText,
     range: FundedValueSampleRange | null,
 ): null | string {
     return range === null
         ? null
-        : `${range.lower.toFixed(2)} to ${range.upper.toFixed(2)}`;
+        : t('fundedValue.range', {
+              lower: format.fixed(range.lower, 2),
+              upper: format.fixed(range.upper, 2),
+          });
 }
 
-export function signedCurrencyText(amount: number): string {
-    return `${amount >= 0 ? '+' : ''}${formatWholeOrCentsCurrency(amount)}`;
+export function signedCurrencyText(
+    format: LocaleFormat,
+    amount: number,
+): string {
+    return `${amount >= 0 ? '+' : ''}${format.wholeOrCentsCurrency(amount)}`;
 }
 
 export function toolsWorkerCancelledText(
+    { t }: ToolPagesText,
     state: ToolsWorkerState,
 ): null | string {
     return state.phase === ToolsWorkerPhase.Cancelled
-        ? COMPUTATION_CANCELLED_TEXT
+        ? t('value.cancelled')
         : null;
 }
 
@@ -188,28 +220,51 @@ export function toolsWorkerFailureReason(
     return state.phase === ToolsWorkerPhase.Failed ? state.reason : null;
 }
 
-export function uncertainCountText(value: UncertainValue): string {
+export function uncertainCountText(
+    format: LocaleFormat,
+    value: UncertainValue,
+): string {
     return value.standardError === null
-        ? value.value.toFixed(2)
-        : `${value.value.toFixed(2)} ± ${value.standardError.toFixed(2)}`;
+        ? format.fixed(value.value, 2)
+        : `${format.fixed(value.value, 2)} ± ${format.fixed(value.standardError, 2)}`;
 }
 
-export function uncertainCurrencyText(value: UncertainValue): string {
+export function uncertainCurrencyText(
+    format: LocaleFormat,
+    value: UncertainValue,
+): string {
     return value.standardError === null
-        ? formatWholeOrCentsCurrency(value.value)
-        : `${formatWholeOrCentsCurrency(value.value)} ± ${formatWholeOrCentsCurrency(value.standardError)}`;
+        ? format.wholeOrCentsCurrency(value.value)
+        : `${format.wholeOrCentsCurrency(value.value)} ± ${format.wholeOrCentsCurrency(value.standardError)}`;
 }
 
 export function valueBasisText(
+    text: ToolPagesText,
     inputs: ValueBasisInputs,
     rulebook: Pick<RulebookParameters, 'strategy'>,
     source: RulebookSource,
 ): string {
     const { strategy } = rulebook;
-    return `These values use the strategy in ${rulebookOwnerText(source)} (${strategyText(strategy.winrate, strategy.rr, strategy.tradesPerDayMax, 'up to ')}) and its documented sizing. EV per attempt in the results panel uses the page inputs instead (${strategyText(inputs.winrate, inputs.rrRatio, inputs.tradesPerDay, '')}, with the risk per trade you entered), so the two figures differ whenever these differ.`;
+    return text.t('value.basis', {
+        owner: rulebookOwnerText(text, source),
+        pageStrategy: strategyText(text, {
+            isMaximum: false,
+            rewardToRisk: inputs.rrRatio,
+            tradesPerDay: inputs.tradesPerDay,
+            winrate: inputs.winrate,
+        }),
+        rulebookStrategy: strategyText(text, {
+            isMaximum: true,
+            rewardToRisk: strategy.rr,
+            tradesPerDay: strategy.tradesPerDayMax,
+            winrate: strategy.winrate,
+        }),
+    });
 }
 
 export function valueCardsInputFor(
+    text: ToolPagesText,
+    toolsText: ToolsText,
     inputs: ValueCardsCalculatorInputs,
     rulebook: RulebookParameters,
 ): ValueCardsInput {
@@ -246,7 +301,7 @@ export function valueCardsInputFor(
             reason: parsedPolicy.error.issues
                 .map(
                     (issue) =>
-                        `${calculatorFieldLabelOf(issue.path)}: ${issue.message}`,
+                        `${calculatorFieldLabelOf(text, toolsText, issue.path)}: ${issue.message}`,
                 )
                 .join('; '),
         };
@@ -329,10 +384,14 @@ export function valueChainToolsRequest(
 }
 
 function strategyText(
-    winrate: number,
-    rewardToRisk: number,
-    tradesPerDay: number,
-    tradesPrefix: string,
+    { format, t }: ToolPagesText,
+    strategy: StrategyFigures,
 ): string {
-    return `${formatPercent(winrate)} winrate, ${rewardToRisk.toFixed(2)}:1 reward to risk, ${tradesPrefix}${String(tradesPerDay)} ${tradesPerDay === 1 ? 'trade' : 'trades'} a day`;
+    return t('value.strategy', {
+        isMaximum: strategy.isMaximum ? 'yes' : 'no',
+        ratio: format.fixed(strategy.rewardToRisk, 2),
+        trades: strategy.tradesPerDay,
+        tradesText: format.exact(strategy.tradesPerDay),
+        winrate: format.percent(strategy.winrate),
+    });
 }

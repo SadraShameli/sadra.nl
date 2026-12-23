@@ -1,7 +1,6 @@
 /// <reference lib="webworker" />
 
 import { toCouponDiscounts } from '~/app/[locale]/(app)/prop-calculator/_components/couponDiscounts';
-import { formatCurrency } from '~/lib/format';
 import {
     CorrelationMode,
     dollars,
@@ -151,17 +150,17 @@ export function handleToolsMessage(data: unknown): ToolsWorkerResult {
     }
 }
 
-export function lifetimeCapPoolingGapNote(
+export function lifetimeCapPoolingGapOf(
     plan: Plan,
     accounts: number,
-): null | string {
+): null | number {
     const cap = plan.maxLifetimePayoutDollars;
     return cap === null ||
         accounts <= 1 ||
         plan.lifetimeConclusion.dollarCapScope !==
             LifetimeCapScope.PerUserAcrossVariant
         ? null
-        : `${plan.label}'s ${formatCurrency(cap)} lifetime cap is per user; this projection pools it across your accounts, so combined payouts here never exceed ${formatCurrency(cap)}.`;
+        : cap;
 }
 
 export function simulateLabScenario(
@@ -200,10 +199,7 @@ export function simulateLabScenario(
     return {
         ...result,
         ...labTheoreticalPass(plan, scenario),
-        lifetimeCapPoolingGap: lifetimeCapPoolingGapNote(
-            plan,
-            scenario.accounts,
-        ),
+        lifetimeCapPoolingGap: lifetimeCapPoolingGapOf(plan, scenario.accounts),
         noTransferMonthlyNet,
     };
 }

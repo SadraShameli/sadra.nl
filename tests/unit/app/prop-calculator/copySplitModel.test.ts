@@ -27,7 +27,9 @@ import {
     DEFAULT_COPY_SPLIT_FUNDED,
 } from '~/lib/prop-calculator/advisor/policy';
 
+import { englishOf } from '../../../stubs/engineText';
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const COPY_SPLIT_BASIS: CopySplitBasis = {
     evalStop: null,
@@ -163,7 +165,7 @@ describe('parseCopySplitInputs', () => {
     ])('rejects splits %j with total risk %j', (splits, totalRisk, issue) => {
         const parsed = parseCopySplitInputs({ splits, totalRisk });
         expect(parsed.inputs).toBeNull();
-        expect(parsed.issue).toMatch(issue);
+        expect(englishOf(parsed.issue)).toMatch(issue);
     });
 });
 
@@ -189,7 +191,7 @@ describe('copySplitRequest', () => {
 
 describe('copySplitHeader', () => {
     it('names the active objective and the trials per split', () => {
-        const header = copySplitHeader(ENGINE_TEXT, RESULT);
+        const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
         expect(header.title).toContain(
             ENGINE_TEXT.t(
                 `advisor.objective.label.${SizingObjective.MonthlyNet}`,
@@ -201,7 +203,7 @@ describe('copySplitHeader', () => {
     });
 
     it('carries the fallback note and the effective objective under RuinFirst', () => {
-        const header = copySplitHeader(ENGINE_TEXT, {
+        const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, {
             ...RESULT,
             isObjectiveNotApplicable: true,
             requestedObjective: SizingObjective.RuinFirst,
@@ -214,21 +216,21 @@ describe('copySplitHeader', () => {
     });
 
     it('carries the basis lines of the run, including the funded risk and the correlation of the copies', () => {
-        const header = copySplitHeader(ENGINE_TEXT, RESULT);
+        const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
         expect(header.basisLines).toStrictEqual(
             copySplitBasisLines(ENGINE_TEXT, RESULT.basis),
         );
     });
 
     it('explains the noise marks only when a row is within noise', () => {
-        expect(copySplitHeader(ENGINE_TEXT, RESULT).noiseNote).toContain(
-            'combined standard errors',
-        );
-        expect(copySplitHeader(ENGINE_TEXT, RESULT).noiseNote).toContain(
-            'do not read their order as a ranking',
-        );
         expect(
-            copySplitHeader(ENGINE_TEXT, {
+            copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
+        ).toContain('combined standard errors');
+        expect(
+            copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT).noiseNote,
+        ).toContain('do not read their order as a ranking');
+        expect(
+            copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, {
                 ...RESULT,
                 indistinguishableSplits: [],
             }).noiseNote,
@@ -236,7 +238,7 @@ describe('copySplitHeader', () => {
     });
 
     it('has no em dash', () => {
-        const header = copySplitHeader(ENGINE_TEXT, RESULT);
+        const header = copySplitHeader(TOOLS_TEXT, ENGINE_TEXT, RESULT);
         expect(header.noiseNote ?? '').not.toContain('\u{2014}');
         expect(header.title).not.toContain('\u{2014}');
         expect(header.trialsText).not.toContain('\u{2014}');
@@ -244,7 +246,7 @@ describe('copySplitHeader', () => {
 });
 
 describe('copySplitRowViews', () => {
-    const views = copySplitRowViews(RESULT);
+    const views = copySplitRowViews(TOOLS_TEXT, RESULT);
 
     it('keeps the ranked order and marks the refused row with its reason', () => {
         expect(views.map((view) => view.splitCount)).toStrictEqual([2, 1, 10]);

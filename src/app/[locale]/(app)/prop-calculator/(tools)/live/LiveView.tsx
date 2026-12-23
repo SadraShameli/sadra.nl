@@ -23,15 +23,14 @@ import { packInputs } from '~/app/[locale]/(app)/prop-calculator/_workers/simula
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatCurrency, formatDays, formatPercent } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type LiveOutputs } from '~/lib/prop-calculator';
 
 const LIVE_DEBOUNCE_MS = 550;
 const RESULT_HEADING_ID = 'live-result-heading';
-const NO_LIVE_BUST_REASON = 'No simulated live account busted.';
-const NO_LIVE_WITHDRAWAL_REASON = 'No simulated live account withdrew.';
 
 export function LiveView() {
+    const { t } = useText('propToolPages.live');
     const { state } = useCalculatorInputs();
     const { rulebook } = useToolRulebook();
 
@@ -50,8 +49,6 @@ export function LiveView() {
         model.status === LiveToolStatus.Modeled
             ? liveToolModelCacheKey(modelInputs, rulebook)
             : model.status;
-    const refusal =
-        model.status === LiveToolStatus.Modeled ? null : model.message;
 
     const { error, pending, result } = useDebouncedComputation(
         ComputationId.Live,
@@ -65,7 +62,7 @@ export function LiveView() {
                   })
                 : null,
         null,
-        refusal,
+        model.status === LiveToolStatus.Modeled ? null : model.status,
     );
 
     return (
@@ -77,22 +74,28 @@ export function LiveView() {
                     <ToolPanel
                         description={
                             model.status === LiveToolStatus.Modeled &&
-                            model.note !== null
-                                ? model.note
+                            model.notes.length > 0
+                                ? model.notes
+                                      .map((note) => t(`note.${note}`))
+                                      .join(' ')
                                 : undefined
                         }
                         isComputing={
                             model.status === LiveToolStatus.Modeled && pending
                         }
-                        title="Live stage results"
+                        title={t('title')}
                         titleId={RESULT_HEADING_ID}
                     >
                         {model.status === LiveToolStatus.NotModeled ? (
                             <EmptyState
-                                description={model.reason}
+                                description={t(`notModeled.${model.reason}`)}
                                 icon={Radio}
                                 size={EmptyStateSize.Compact}
-                                title="No live stage modeled"
+                                title={t('noStage')}
+                            />
+                        ) : model.status === LiveToolStatus.Refused ? (
+                            <SimulationFailureNotice
+                                message={t(`refusal.${model.refusal}`)}
                             />
                         ) : (
                             <LiveComputationResult
@@ -124,47 +127,48 @@ function LiveComputationResult({
 }
 
 function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
+    const { format, t } = useText('propToolPages.live');
     return (
         <StatStrip
             isLoading={out === null}
             items={[
                 {
                     id: 'bust-probability',
-                    label: 'Bust probability',
+                    label: t('bustProbability'),
                     value:
                         out === null
                             ? null
-                            : formatPercent(out.liveBustProbability),
+                            : format.percent(out.liveBustProbability),
                 },
                 {
                     id: 'inactivity-closure',
-                    label: 'Closed for inactivity',
+                    label: t('inactivityClosure'),
                     value:
                         out === null
                             ? null
-                            : formatPercent(
+                            : format.percent(
                                   out.liveInactivityClosureProbability,
                               ),
                 },
                 {
                     id: 'median-days-to-bust',
-                    label: 'Median days to bust',
+                    label: t('daysToBust'),
                     value:
                         out === null ? null : (
                             <ValueOrMissing
-                                reason={NO_LIVE_BUST_REASON}
-                                value={formatDays(out.medianDaysToBust)}
+                                reason={t('noBust')}
+                                value={format.days(out.medianDaysToBust)}
                             />
                         ),
                 },
                 {
                     id: 'median-days-to-first-withdrawal',
-                    label: 'Median days to first withdrawal',
+                    label: t('daysToFirstWithdrawal'),
                     value:
                         out === null ? null : (
                             <ValueOrMissing
-                                reason={NO_LIVE_WITHDRAWAL_REASON}
-                                value={formatDays(
+                                reason={t('noWithdrawal')}
+                                value={format.days(
                                     out.medianDaysToFirstWithdrawal,
                                 )}
                             />
@@ -172,19 +176,19 @@ function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
                 },
                 {
                     id: 'withdrawals-by-horizon',
-                    label: 'Withdrawals by the horizon (median)',
+                    label: t('withdrawalsByHorizon'),
                     value:
                         out === null
                             ? null
-                            : formatCurrency(out.cumulativeWithdrawalsP50),
+                            : format.currency(out.cumulativeWithdrawalsP50),
                 },
                 {
                     id: 'expected-annual-withdrawals',
-                    label: 'Expected withdrawals per year',
+                    label: t('expectedAnnualWithdrawals'),
                     value:
                         out === null
                             ? null
-                            : formatCurrency(out.expectedAnnualWithdrawalRate),
+                            : format.currency(out.expectedAnnualWithdrawalRate),
                 },
             ]}
         />

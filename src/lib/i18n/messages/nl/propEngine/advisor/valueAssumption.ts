@@ -13,7 +13,7 @@ export const dutchPropEngineAdvisorValueAssumptionMessages: Translated<
     firstPayoutTaken:
         'Gaat uit van de eerste payout vanuit de stand waarin de eerste payout is toegestaan: {debited} verlaat het account en jij ontvangt {received}, saldo daarna {balance}',
     horizon:
-        'Verwachte cash vanuit elke stand over {days} funded dagen, {trials} pogingen met seed {seed}, getoond met de standaardfout; de evalfase is beperkt tot {evalDays} dagen',
+        'Verwachte cash vanuit elke stand over {days} funded dagen, {trials} simulaties met seed {seed}, getoond met de standaardfout; de evalfase is beperkt tot {evalDays} dagen',
     oneTradePerSession:
         'Eén gesloten trade per sessie, elk afgesloten met hetzelfde dagslot als een gesimuleerde sessie; dit is een gestileerde stand, geen pad met de sizing van je regelboek',
     rebuyLagMeasured: 'Wachttijd tussen accounts gemeten op {days} dagen',

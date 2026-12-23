@@ -20,6 +20,7 @@ import {
     type RowAction,
     RowActionKind,
     rowActionsColumn,
+    StandardRowAction,
 } from '~/components/RowActionsMenu';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -40,7 +41,6 @@ import { Input } from '~/components/ui/input';
 import { Skeleton } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { WarningNote } from '~/components/WarningNote';
-import { formatDisplayDate } from '~/lib/format';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -50,12 +50,14 @@ import {
     type ExternalFirmName,
     firmKeyId,
     isActiveAccount,
+    usdCentsText,
 } from '~/lib/prop-accounts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import { routes } from '~/lib/site/routes';
 import { parseEnum } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
+import { type AccountDetailText } from './AccountDetailText';
 import {
     ACCOUNT_LIST_INPUT,
     accountFirmLabel,
@@ -71,11 +73,9 @@ import {
     DEFAULT_ACCOUNT_LIST_SORT,
     filterAccountRows,
     hasActiveAccountFilters,
-    readOnlyAlertTitle,
     sortAccountRows,
     SortDirection,
 } from './accountListFilters';
-import { formatUsdCents } from './accountPlanOptions';
 import {
     ExpectedPayoutsValue,
     NextActionFigure,
@@ -92,8 +92,6 @@ import { ComputingFigure } from './FigureText';
 import { ErrorNoticeTitle, QueryErrorNotice } from './QueryErrorNotice';
 import { messageWithConsequence } from './sentenceText';
 import {
-    ACCOUNT_DELETE_DESCRIPTION,
-    accountDeleteTitle,
     type LifecycleAccount,
     useAccountArchiving,
     useAccountRemoval,
@@ -106,16 +104,6 @@ import {
 
 const OPTION_PREFIX = 'option:';
 
-const SORT_LABEL: Readonly<Record<AccountSortKey, string>> = {
-    [AccountSortKey.Cushion]: 'Cushion',
-    [AccountSortKey.ExpectedValue]: 'Expected payouts',
-    [AccountSortKey.Label]: 'Label',
-    [AccountSortKey.Readiness]: 'Payout readiness',
-};
-
-const ARCHIVE_DESCRIPTION =
-    'It leaves the account list until you show archived accounts, and its history stays in your totals. You can restore it at any time.';
-
 enum AccountColumn {
     Account = 'account',
     Balance = 'balance',
@@ -127,6 +115,12 @@ enum AccountColumn {
     NextPayout = 'next-payout',
     Stage = 'stage',
     Status = 'status',
+}
+
+interface AccountColumnsInput {
+    readonly externalFirms: readonly ExternalFirmName[];
+    readonly groupNames: ReadonlyMap<string, string>;
+    readonly valueColumns: ReadonlyMap<string, AccountValueColumns>;
 }
 
 interface FilterOption {
@@ -147,6 +141,8 @@ export function AccountsTableWithValues({
 }: {
     readonly values: AccountValues;
 }) {
+    const text = useText('propAccountDetail');
+    const { format, t } = text;
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const accountsQuery = useQuery(
@@ -179,17 +175,18 @@ export function AccountsTableWithValues({
             accounts === undefined
                 ? []
                 : buildAccountListRows(
+                      text,
                       accountsText,
                       accounts,
                       snapshots ?? [],
                       values.boards,
                       expectedValuesOf(values),
                   ),
-        [accountsText, accounts, snapshots, values],
+        [accountsText, accounts, snapshots, text, values],
     );
     const visible = useMemo(
-        () => sortAccountRows(filterAccountRows(rows, filters), sort),
-        [rows, filters, sort],
+        () => sortAccountRows(format, filterAccountRows(rows, filters), sort),
+        [format, rows, filters, sort],
     );
     const groupNames = useMemo(
         () =>
@@ -202,7 +199,7 @@ export function AccountsTableWithValues({
     if (accountsQuery.isPending) {
         return (
             <Skeleton
-                aria-label="Loading your accounts"
+                aria-label={t('accounts.loading')}
                 className="h-64 w-full"
                 role="status"
             />
@@ -223,19 +220,19 @@ export function AccountsTableWithValues({
                 action={
                     <Button asChild>
                         <Link href={routes.propCalculator.accounts.new}>
-                            Add your first account
+                            {t('accounts.empty.action')}
                         </Link>
                     </Button>
                 }
-                description="Add an account to track its balance, stage and payouts."
+                description={t('accounts.empty.description')}
                 icon={Wallet}
-                title="No accounts yet"
+                title={t('accounts.empty.title')}
             />
         );
     }
 
     const filterOptions: FilterOptions = {
-        firms: ledgerOnlyFirmOptions(externalFirmsQuery.data ?? []),
+        firms: ledgerOnlyFirmOptions(format, externalFirmsQuery.data ?? []),
         groups: (groupsQuery.data ?? []).map((group) => ({
             label: group.name,
             value: group.id,
@@ -245,7 +242,7 @@ export function AccountsTableWithValues({
             value: stage,
         })),
         statuses: Object.values(AccountStatus).map((status) => ({
-            label: accountStatusLabel(status),
+            label: accountStatusLabel(text, status),
             value: status,
         })),
         tags: accountTagOptions(accounts).map((tag) => ({
@@ -261,28 +258,28 @@ export function AccountsTableWithValues({
         >
             <ToolPanel
                 isComputing={isComputing}
-                title="Accounts"
+                title={t('accounts.title')}
                 titleId="prop-accounts-list-heading"
             >
                 {accountsQuery.isError && (
                     <StatusRow
                         detail={messageWithConsequence(
                             accountsQuery.error.message,
-                            'The table shows the last loaded accounts.',
+                            t('accounts.loadedConsequence'),
                         )}
-                        title="The accounts could not be refreshed"
+                        title={t('accounts.refreshFailed')}
                         tone={StatusTone.Warn}
                     />
                 )}
                 {snapshotsQuery.isError && (
                     <QueryErrorNotice
                         message={snapshotsQuery.error.message}
-                        title="Balances could not be loaded"
+                        title={t('accounts.balancesFailed')}
                     />
                 )}
                 {externalFirmsQuery.isError && (
                     <QueryErrorNotice
-                        consequence="Accounts at a firm you added show it as an unlisted firm until your firms load."
+                        consequence={t('accounts.unlistedFirmConsequence')}
                         message={externalFirmsQuery.error.message}
                         title={ErrorNoticeTitle.Firms}
                     />
@@ -303,26 +300,25 @@ export function AccountsTableWithValues({
                 {sort.key === AccountSortKey.Readiness &&
                     values.boards === null && (
                         <InfoNote>
-                            Payout readiness is not computed yet, so this sort
-                            falls back to the label.
+                            {t('accounts.sort.readinessPending')}
                         </InfoNote>
                     )}
                 {visible.length === 0 ? (
                     <EmptyState
-                        description="No account matches these filters."
-                        title="Nothing to show"
+                        description={t('accounts.noMatch.description')}
+                        title={t('accounts.noMatch.title')}
                     />
                 ) : (
                     <DataTable
                         columns={[
-                            ...accountColumns(accountsText, {
+                            ...accountColumns(text, accountsText, {
                                 externalFirms: externalFirmsQuery.data ?? [],
                                 groupNames,
                                 valueColumns: values.columns,
                             }),
                             rowActionsColumn<AccountListRow>({
                                 actionsOf: (row) =>
-                                    accountRowActions(row, {
+                                    accountRowActions(text, row, {
                                         onArchiveToggle: () => {
                                             archiving.toggle(row.account);
                                         },
@@ -353,15 +349,19 @@ export function ArchiveAccountButton({
 }: {
     account: LifecycleAccount;
 }) {
+    const { t } = useText('propAccountDetail');
     const archiving = useAccountArchiving();
     const isArchived = account.archivedAt !== null;
     return (
         <Button
-            aria-label={
+            aria-label={t(
                 isArchived
-                    ? `Restore ${account.label}`
-                    : `Archive ${account.label}`
-            }
+                    ? 'accounts.actions.restoreNamed'
+                    : 'accounts.actions.archiveNamed',
+                {
+                    account: account.label,
+                },
+            )}
             disabled={archiving.isPendingFor(account.id)}
             onClick={() => {
                 archiving.toggle(account);
@@ -372,6 +372,200 @@ export function ArchiveAccountButton({
             {isArchived ? <ArchiveRestore /> : <Archive />}
         </Button>
     );
+}
+
+function accountColumns(
+    text: AccountDetailText,
+    accountsText: AccountsText,
+    { externalFirms, groupNames, valueColumns }: AccountColumnsInput,
+): DataTableColumn<AccountListRow>[] {
+    const { format, t } = text;
+    return [
+        {
+            cell: ({ row: { original: row } }) => {
+                const { account } = row;
+                return (
+                    <>
+                        <Link
+                            className="font-medium underline-offset-4 hover:underline"
+                            href={routes.propCalculator.accounts.detail(
+                                account.id,
+                            )}
+                            prefetch
+                        >
+                            {account.label}
+                        </Link>
+                        {account.tags.length > 0 && (
+                            <div className="mt-1 flex flex-wrap gap-1">
+                                {account.tags.map((tag) => (
+                                    <Badge key={tag}>{tag}</Badge>
+                                ))}
+                            </div>
+                        )}
+                        {account.notes !== null && account.notes !== '' && (
+                            <p className="mt-1 line-clamp-2 max-w-xs text-xs whitespace-pre-line text-muted-foreground">
+                                {account.notes}
+                            </p>
+                        )}
+                        {account.archivedAt !== null && (
+                            <Badge className="mt-1">
+                                {t('accounts.archived')}
+                            </Badge>
+                        )}
+                    </>
+                );
+            },
+            header: t('accounts.column.account'),
+            id: AccountColumn.Account,
+            meta: { isRowHeader: true },
+        },
+        {
+            cell: ({ row: { original: row } }) => (
+                <>
+                    <div>
+                        {accountFirmLabel(
+                            accountsText,
+                            row.account,
+                            externalFirms,
+                        )}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                        {accountPlanLabel(row.account)}
+                    </div>
+                    {row.isLedgerOnly && (
+                        <Badge className="mt-1">
+                            {t('accounts.ledgerOnly')}
+                        </Badge>
+                    )}
+                    {row.planIssue !== null && (
+                        <div className="mt-1 flex items-start gap-1.5 text-xs">
+                            <WarningNote>
+                                {t('accounts.readOnly.badge', {
+                                    issue: row.planIssue,
+                                })}
+                            </WarningNote>
+                            {row.readOnlyNotice !== null && (
+                                <InfoPopover
+                                    title={t('accounts.readOnly.title', {
+                                        account: row.account.label,
+                                    })}
+                                >
+                                    <p>{row.readOnlyNotice}</p>
+                                </InfoPopover>
+                            )}
+                        </div>
+                    )}
+                </>
+            ),
+            header: t('accounts.column.firmAndPlan'),
+            id: AccountColumn.FirmAndPlan,
+        },
+        {
+            cell: ({ row: { original: row } }) =>
+                accountStageLabel(accountsText, row.account.stage),
+            header: t('accounts.column.stage'),
+            id: AccountColumn.Stage,
+        },
+        {
+            cell: ({ row: { original: row } }) =>
+                accountStatusLabel(text, row.account.status),
+            header: t('accounts.column.status'),
+            id: AccountColumn.Status,
+        },
+        {
+            cell: valueCell(
+                valueColumns,
+                (account) => inactiveReason(text, account),
+                <ComputingFigure />,
+                (columns) => <NextActionFigure action={columns.action} />,
+            ),
+            header: t('accounts.column.nextAction'),
+            id: AccountColumn.NextAction,
+        },
+        {
+            cell: valueCell(
+                valueColumns,
+                () => t('accounts.notValued'),
+                null,
+                (columns) => (
+                    <>
+                        <ExpectedPayoutsValue
+                            expectedPayouts={columns.expectedPayouts}
+                        />
+                        <ValueDetailLines columns={columns} />
+                    </>
+                ),
+            ),
+            header: t('accounts.column.expectedPayouts'),
+            id: AccountColumn.ExpectedPayouts,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: valueCell(
+                valueColumns,
+                () => t('accounts.noNextPayout'),
+                null,
+                (columns) => (
+                    <NextPayoutFigure
+                        isNoteCollapsed
+                        nextPayout={columns.nextPayout}
+                    />
+                ),
+            ),
+            header: t('accounts.column.nextPayout'),
+            id: AccountColumn.NextPayout,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: row } }) =>
+                row.latestSnapshot === null ? (
+                    <MissingValue reason={t('accounts.noBalance')} />
+                ) : (
+                    <>
+                        <div>
+                            {usdCentsText(
+                                format,
+                                row.latestSnapshot.balanceCents,
+                            )}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                            {t('accounts.asOf', {
+                                date: format.date(row.latestSnapshot.asOf),
+                            })}
+                        </div>
+                    </>
+                ),
+            header: t('accounts.column.balance'),
+            id: AccountColumn.Balance,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: row } }) =>
+                row.cushionCents === null ? (
+                    <MissingValue
+                        reason={
+                            row.latestSnapshot === null
+                                ? t('accounts.noBalance')
+                                : (row.cushionMissingReason ?? undefined)
+                        }
+                    />
+                ) : (
+                    usdCentsText(format, row.cushionCents)
+                ),
+            header: t('accounts.column.cushion'),
+            id: AccountColumn.Cushion,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: row } }) =>
+                row.account.copyGroupId === null
+                    ? t('accounts.noCopyGroup')
+                    : (groupNames.get(row.account.copyGroupId) ??
+                      t('accounts.noCopyGroup')),
+            header: t('accounts.column.copyGroup'),
+            id: AccountColumn.CopyGroup,
+        },
+    ];
 }
 
 function AccountFilterSelect({
@@ -420,10 +614,11 @@ function AccountListFilterBar({
     options: FilterOptions;
     sort: AccountListSort;
 }) {
+    const { t } = useText('propAccountDetail');
     return (
-        <FilterToolbar label="Account filters">
+        <FilterToolbar label={t('accounts.filter.toolbar')}>
             <AccountFilterSelect
-                label="Firm"
+                label={t('accounts.filter.firm')}
                 onChange={(value) => {
                     onFiltersChange({
                         ...filters,
@@ -434,13 +629,13 @@ function AccountListFilterBar({
                     });
                 }}
                 options={options.firms}
-                placeholder="All firms"
+                placeholder={t('accounts.filter.all.firms')}
                 value={
                     filters.firmKey === null ? null : firmKeyId(filters.firmKey)
                 }
             />
             <AccountFilterSelect
-                label="Stage"
+                label={t('accounts.filter.stage')}
                 onChange={(value) => {
                     onFiltersChange({
                         ...filters,
@@ -448,11 +643,11 @@ function AccountListFilterBar({
                     });
                 }}
                 options={options.stages}
-                placeholder="All stages"
+                placeholder={t('accounts.filter.all.stages')}
                 value={filters.stage}
             />
             <AccountFilterSelect
-                label="Status"
+                label={t('accounts.filter.status')}
                 onChange={(value) => {
                     onFiltersChange({
                         ...filters,
@@ -460,52 +655,52 @@ function AccountListFilterBar({
                     });
                 }}
                 options={options.statuses}
-                placeholder="All statuses"
+                placeholder={t('accounts.filter.all.statuses')}
                 value={filters.status}
             />
             <AccountFilterSelect
-                label="Copy group"
+                label={t('accounts.filter.copyGroup')}
                 onChange={(value) => {
                     onFiltersChange({ ...filters, copyGroupId: value });
                 }}
                 options={options.groups}
-                placeholder="All copy groups"
+                placeholder={t('accounts.filter.all.copyGroups')}
                 value={filters.copyGroupId}
             />
             <AccountFilterSelect
-                label="Tag"
+                label={t('accounts.filter.tag')}
                 onChange={(value) => {
                     onFiltersChange({ ...filters, tag: value });
                 }}
                 options={options.tags}
-                placeholder="All tags"
+                placeholder={t('accounts.filter.all.tags')}
                 value={filters.tag}
             />
             <FilterToggle
                 isPressed={filters.includeArchived}
-                label="Show archived accounts"
+                label={t('accounts.filter.showArchived')}
                 onPressedChange={(pressed) => {
                     onFiltersChange({ ...filters, includeArchived: pressed });
                 }}
             />
             <ToolbarSelect
-                label="Sort by"
+                label={t('accounts.sort.by')}
                 onValueChange={(value) => {
                     const key = parseEnum(AccountSortKey, value);
                     if (key !== null) onSortChange({ ...sort, key });
                 }}
                 options={Object.values(AccountSortKey).map((key) => ({
-                    label: SORT_LABEL[key],
+                    label: t(`accounts.sort.key.${key}`),
                     value: key,
                 }))}
                 value={sort.key}
             />
             <Button
-                aria-label={
+                aria-label={t(
                     sort.direction === SortDirection.Ascending
-                        ? 'Sorted ascending, switch to descending'
-                        : 'Sorted descending, switch to ascending'
-                }
+                        ? 'accounts.sort.ascending'
+                        : 'accounts.sort.descending',
+                )}
                 onClick={() => {
                     onSortChange({
                         ...sort,
@@ -522,12 +717,12 @@ function AccountListFilterBar({
                 <ArrowDownUp />
             </Button>
             <Input
-                aria-label="Search accounts"
+                aria-label={t('accounts.filter.search')}
                 className={SEARCH_FIELD_CLASS}
                 onChange={(event) => {
                     onFiltersChange({ ...filters, search: event.target.value });
                 }}
-                placeholder="Search accounts"
+                placeholder={t('accounts.filter.search')}
                 value={filters.search}
             />
             <ClearFiltersButton
@@ -540,203 +735,8 @@ function AccountListFilterBar({
     );
 }
 
-function encodeOption(value: string): string {
-    return `${OPTION_PREFIX}${value}`;
-}
-
-const NO_COPY_GROUP = 'None';
-
-const NO_BALANCE_REASON =
-    'No balance snapshot is recorded for this account yet.';
-
-interface AccountColumnsInput {
-    readonly externalFirms: readonly ExternalFirmName[];
-    readonly groupNames: ReadonlyMap<string, string>;
-    readonly valueColumns: ReadonlyMap<string, AccountValueColumns>;
-}
-
-function accountColumns(
-    accountsText: AccountsText,
-    { externalFirms, groupNames, valueColumns }: AccountColumnsInput,
-): DataTableColumn<AccountListRow>[] {
-    return [
-        {
-            cell: ({ row: { original: row } }) => {
-                const { account } = row;
-                return (
-                    <>
-                        <Link
-                            className="font-medium underline-offset-4 hover:underline"
-                            href={routes.propCalculator.accounts.detail(
-                                account.id,
-                            )}
-                            prefetch
-                        >
-                            {account.label}
-                        </Link>
-                        {account.tags.length > 0 && (
-                            <div className="mt-1 flex flex-wrap gap-1">
-                                {account.tags.map((tag) => (
-                                    <Badge key={tag}>{tag}</Badge>
-                                ))}
-                            </div>
-                        )}
-                        {account.notes !== null && account.notes !== '' && (
-                            <p className="mt-1 line-clamp-2 max-w-xs text-xs whitespace-pre-line text-muted-foreground">
-                                {account.notes}
-                            </p>
-                        )}
-                        {account.archivedAt !== null && (
-                            <Badge className="mt-1">Archived</Badge>
-                        )}
-                    </>
-                );
-            },
-            header: 'Account',
-            id: AccountColumn.Account,
-            meta: { isRowHeader: true },
-        },
-        {
-            cell: ({ row: { original: row } }) => (
-                <>
-                    <div>
-                        {accountFirmLabel(
-                            accountsText,
-                            row.account,
-                            externalFirms,
-                        )}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                        {accountPlanLabel(row.account)}
-                    </div>
-                    {row.isLedgerOnly && (
-                        <Badge className="mt-1">Ledger only</Badge>
-                    )}
-                    {row.planIssue !== null && (
-                        <div className="mt-1 flex items-start gap-1.5 text-xs">
-                            <WarningNote>
-                                {row.planIssue}. Read-only.
-                            </WarningNote>
-                            {row.readOnlyNotice !== null && (
-                                <InfoPopover
-                                    title={readOnlyAlertTitle(
-                                        row.account.label,
-                                    )}
-                                >
-                                    <p>{row.readOnlyNotice}</p>
-                                </InfoPopover>
-                            )}
-                        </div>
-                    )}
-                </>
-            ),
-            header: 'Firm and plan',
-            id: AccountColumn.FirmAndPlan,
-        },
-        {
-            cell: ({ row: { original: row } }) =>
-                accountStageLabel(accountsText, row.account.stage),
-            header: 'Stage',
-            id: AccountColumn.Stage,
-        },
-        {
-            cell: ({ row: { original: row } }) =>
-                accountStatusLabel(row.account.status),
-            header: 'Status',
-            id: AccountColumn.Status,
-        },
-        {
-            cell: valueCell(
-                valueColumns,
-                inactiveReason,
-                <ComputingFigure />,
-                (columns) => <NextActionFigure action={columns.action} />,
-            ),
-            header: 'Next action',
-            id: AccountColumn.NextAction,
-        },
-        {
-            cell: valueCell(
-                valueColumns,
-                () => 'Not valued',
-                null,
-                (columns) => (
-                    <>
-                        <ExpectedPayoutsValue
-                            expectedPayouts={columns.expectedPayouts}
-                        />
-                        <ValueDetailLines columns={columns} />
-                    </>
-                ),
-            ),
-            header: 'Expected payouts',
-            id: AccountColumn.ExpectedPayouts,
-            meta: { align: DataTableAlign.End },
-        },
-        {
-            cell: valueCell(
-                valueColumns,
-                () => 'None',
-                null,
-                (columns) => (
-                    <NextPayoutFigure
-                        isNoteCollapsed
-                        nextPayout={columns.nextPayout}
-                    />
-                ),
-            ),
-            header: 'Next payout',
-            id: AccountColumn.NextPayout,
-            meta: { align: DataTableAlign.End },
-        },
-        {
-            cell: ({ row: { original: row } }) =>
-                row.latestSnapshot === null ? (
-                    <MissingValue reason={NO_BALANCE_REASON} />
-                ) : (
-                    <>
-                        <div>
-                            {formatUsdCents(row.latestSnapshot.balanceCents)}
-                        </div>
-                        <div className="text-xs text-muted-foreground">
-                            as of {formatDisplayDate(row.latestSnapshot.asOf)}
-                        </div>
-                    </>
-                ),
-            header: 'Balance',
-            id: AccountColumn.Balance,
-            meta: { align: DataTableAlign.End },
-        },
-        {
-            cell: ({ row: { original: row } }) =>
-                row.cushionCents === null ? (
-                    <MissingValue
-                        reason={
-                            row.latestSnapshot === null
-                                ? NO_BALANCE_REASON
-                                : (row.cushionMissingReason ?? undefined)
-                        }
-                    />
-                ) : (
-                    formatUsdCents(row.cushionCents)
-                ),
-            header: 'Cushion',
-            id: AccountColumn.Cushion,
-            meta: { align: DataTableAlign.End },
-        },
-        {
-            cell: ({ row: { original: row } }) =>
-                row.account.copyGroupId === null
-                    ? NO_COPY_GROUP
-                    : (groupNames.get(row.account.copyGroupId) ??
-                      NO_COPY_GROUP),
-            header: 'Copy group',
-            id: AccountColumn.CopyGroup,
-        },
-    ];
-}
-
 function accountRowActions(
+    { t }: AccountDetailText,
     { account, isReadOnly }: AccountListRow,
     {
         onArchiveToggle,
@@ -750,44 +750,55 @@ function accountRowActions(
         linkRowAction({
             href: routes.propCalculator.accounts.detail(account.id),
             icon: ExternalLink,
-            label: 'Open',
+            label: t('accounts.actions.open'),
         }),
         linkRowAction({
             href: routes.propCalculator.accounts.edit(account.id),
             icon: Pencil,
             isDisabled: isReadOnly,
-            label: 'Edit',
+            label: { standard: StandardRowAction.Edit },
         }),
         account.archivedAt === null
             ? {
                   confirm: {
-                      confirmLabel: 'Archive',
-                      description: ARCHIVE_DESCRIPTION,
-                      title: `Archive “${account.label}”?`,
+                      confirmLabel: t('accounts.actions.archive'),
+                      description: t('accounts.actions.archiveDescription'),
+                      title: t('accounts.actions.archiveTitle', {
+                          account: account.label,
+                      }),
                   },
                   icon: Archive,
                   kind: RowActionKind.Select,
-                  label: 'Archive',
+                  label: t('accounts.actions.archive'),
                   onSelect: onArchiveToggle,
               }
             : {
                   icon: ArchiveRestore,
                   kind: RowActionKind.Select,
-                  label: 'Restore',
+                  label: t('accounts.actions.restore'),
                   onSelect: onArchiveToggle,
               },
         deleteRowAction({
-            description: ACCOUNT_DELETE_DESCRIPTION,
+            description: t('accounts.actions.deleteDescription'),
             onDelete,
-            title: accountDeleteTitle(account.label),
+            title: t('accounts.actions.deleteTitle', {
+                account: account.label,
+            }),
         }),
     ];
 }
 
-function inactiveReason(account: AccountListRow['account']): string {
+function encodeOption(value: string): string {
+    return `${OPTION_PREFIX}${value}`;
+}
+
+function inactiveReason(
+    text: AccountDetailText,
+    account: AccountListRow['account'],
+): string {
     return account.archivedAt === null
-        ? accountStatusLabel(account.status)
-        : 'Archived';
+        ? accountStatusLabel(text, account.status)
+        : text.t('accounts.archived');
 }
 
 function valueCell(

@@ -8,6 +8,15 @@ import { SampleLevel } from '~/lib/prop-accounts';
 
 type FirmReturnRow = FirmReturnsCardModel['rows'][number];
 
+const NO_CASH: FirmReturnRow['sortValues'] = {
+    attempts: 1,
+    fundedAccounts: 0,
+    multiple: -Infinity,
+    net: 0,
+    payouts: 0,
+    spend: 0,
+};
+
 function row(
     overrides: Partial<FirmReturnRow> &
         Pick<FirmReturnRow, 'firm' | 'key' | 'multiple'>,
@@ -24,6 +33,7 @@ function row(
         lastPayoutOn: 'n/a',
         net: '$0.00',
         payouts: '$0.00',
+        sortValues: NO_CASH,
         spend: '$0.00',
         verdict: 'Unknown (not enough data)',
         ...overrides,
@@ -57,8 +67,14 @@ describe('FirmReturnsCard', () => {
                     firm: 'Real zero firm',
                     key: 'realzero',
                     multiple: '0.00x',
+                    sortValues: { ...NO_CASH, multiple: 0 },
                 }),
-                row({ firm: 'Winner firm', key: 'winner', multiple: '2.00x' }),
+                row({
+                    firm: 'Winner firm',
+                    key: 'winner',
+                    multiple: '2.00x',
+                    sortValues: { ...NO_CASH, multiple: 2 },
+                }),
             ],
         };
         act(() => {

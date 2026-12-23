@@ -1,4 +1,5 @@
 import { riskPercentToDollars } from '~/app/[locale]/(app)/prop-calculator/_components/riskConversion';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import { SizingMode } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
@@ -50,11 +51,6 @@ import {
 } from '~/lib/prop-calculator/portfolioTimeline';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 import { mean } from '~/lib/prop-calculator/stats';
-
-export const BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL =
-    'deterministic illustration, not a forecast';
-export const NO_POSITIVE_EDGE_TEXT =
-    'No positive edge: no budget makes this safe.';
 
 export enum BankrollSetupStatus {
     NoPositiveEdge = 'no-positive-edge',
@@ -161,8 +157,14 @@ export function bankrollBudgetPricing(
     };
 }
 
-export function bankrollCycleDescription(cycle: BankrollCycleInput): string {
-    return `${String(cycle.multiple)}x every ${String(cycle.cycleDays)} trading days`;
+export function bankrollCycleDescription(
+    { format, t }: ToolPagesText,
+    cycle: BankrollCycleInput,
+): string {
+    return t('bankroll.cycle.description', {
+        days: String(cycle.cycleDays),
+        multiple: format.exact(cycle.multiple),
+    });
 }
 
 export function bankrollCycleFigures(

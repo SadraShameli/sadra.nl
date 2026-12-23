@@ -186,7 +186,7 @@ describe('tradingEdgePlausibilityNote Kelly growth and pace (F-V22, PT-86)', () 
 
     it('keeps the compounding start card-local: an empty text field that is not stored', () => {
         const source = componentSource();
-        expect(source).toContain('Compounding start ($)');
+        expect(source).toContain("t('inputs.compoundingStart')");
         expect(source).toContain("useState('')");
         expect(source).toContain('tradesPerDay');
         expect(source).not.toContain('onCompoundStartChange');

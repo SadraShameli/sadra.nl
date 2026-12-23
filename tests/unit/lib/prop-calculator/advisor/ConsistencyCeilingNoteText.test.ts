@@ -23,6 +23,7 @@ import {
     NO_PERSONAL_CAPS,
 } from '~/lib/prop-calculator/advisor';
 
+import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const CONSISTENCY_CEILING_NOTE_TEXT =
@@ -102,7 +103,7 @@ describe('one consistency ceiling note text for every surface (PT-109b step 4, F
     it.each(Object.values(ConsistencyCeilingNote))(
         'is the daily card text of the web view for %s',
         (note) => {
-            const view = adviceViewModel(ENGINE_TEXT, adviceWithNote(note), {
+            const view = adviceViewModel(ADVICE_TEXTS, adviceWithNote(note), {
                 caps: NO_PERSONAL_CAPS,
                 dailyLossLimit: null,
             });

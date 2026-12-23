@@ -28,7 +28,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { type FundedCandidateLabel } from '~/lib/prop-calculator/optimize';
 
-import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import {
     flatLabel,
     percentLabel,
@@ -114,7 +114,7 @@ function rowFor(
     limits: PersonalLimits = NO_PERSONAL_LIMITS,
 ) {
     const view = adviceViewModel(
-        ENGINE_TEXT,
+        ADVICE_TEXTS,
         advisor().assemble([result]),
         limits,
     );

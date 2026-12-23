@@ -14,7 +14,14 @@ export default function PropCalculatorToolsLayout({
     children,
 }: LayoutProps<'/[locale]/prop-calculator'>) {
     return (
-        <ScopedMessages namespaces={['propAccounts', 'propEngine']}>
+        <ScopedMessages
+            namespaces={[
+                'propAccounts',
+                'propEngine',
+                'propToolPages',
+                'propTools',
+            ]}
+        >
             <Suspense fallback={<ToolsPageSkeleton />}>
                 <CalculatorProvider>
                     <RecentToolRecorder />

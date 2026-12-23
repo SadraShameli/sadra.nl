@@ -12,6 +12,8 @@ import {
     type Quantity,
 } from '~/lib/prop-calculator/economics';
 
+import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
+
 function minimum(
     budget: number,
     attempts: number,
@@ -36,7 +38,7 @@ describe('bankrollBudgetCheck (PT-81 step 1)', () => {
             minimumBudget: 1200,
         });
         if (check.kind !== BankrollBudgetCheckKind.Short) return;
-        expect(bankrollBudgetShortText(check)).toBe(
+        expect(bankrollBudgetShortText(TOOL_PAGES_TEXT, check)).toBe(
             'you need at least $1,200 (12 attempts) at this plan for your threshold',
         );
     });
@@ -45,7 +47,7 @@ describe('bankrollBudgetCheck (PT-81 step 1)', () => {
         const check = bankrollBudgetCheck(dollars(50), minimum(165, 1));
         expect(check.kind).toBe(BankrollBudgetCheckKind.Short);
         if (check.kind !== BankrollBudgetCheckKind.Short) return;
-        expect(bankrollBudgetShortText(check)).toBe(
+        expect(bankrollBudgetShortText(TOOL_PAGES_TEXT, check)).toBe(
             'you need at least $165 (1 attempt) at this plan for your threshold',
         );
     });

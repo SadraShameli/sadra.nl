@@ -14,7 +14,7 @@ export const dutchAlertKindMessages: Translated<typeof alertKindMessages> = {
     'conduct-pattern': 'Gedragspatroon',
     'consistency-near-breach': 'Consistency-regel bijna overtreden',
     'cooldown-active': 'Cooldown actief',
-    'dashboard-floor-mismatch': 'Floor op het dashboard wijkt af',
+    'dashboard-floor-mismatch': 'Ondergrens op het dashboard wijkt af',
     'eval-day-cap-near': 'Daglimiet van de eval',
     'firm-payout-total-mismatch': 'Payouttotaal van de firm wijkt af',
     'idle-session-limit': 'Limiet voor inactieve sessies',
@@ -25,7 +25,7 @@ export const dutchAlertKindMessages: Translated<typeof alertKindMessages> = {
     'live-exclusivity': 'Exclusiviteit van live',
     'live-trigger-near': 'Live trigger dichtbij',
     'mixed-stage-copy-group': 'Copy group met gemengde fases',
-    'near-floor': 'Dicht bij de floor',
+    'near-floor': 'Dicht bij de ondergrens',
     'payout-count-mismatch': 'Aantal payouts wijkt af',
     'payout-dollar-mismatch': 'Payoutbedrag wijkt af',
     'payout-eligible': 'Payout beschikbaar',
@@ -93,7 +93,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         over: 'cooldown voorbij: de geverifieerde cooldown nadat het live account op {bustedOn} verloren ging, is afgelopen',
     },
     dashboardFloorMismatch:
-        'De ingevoerde floor van {enteredFloor} van het dashboard ligt boven de zelf berekende floor van {engineFloor}; de ingevoerde floor wordt gebruikt omdat die voorzichtiger is',
+        'De ingevoerde ondergrens van {enteredFloor} van het dashboard ligt boven de zelf berekende ondergrens van {engineFloor}; de ingevoerde ondergrens wordt gebruikt omdat die voorzichtiger is',
     evalDayCap: {
         accessDaysLeft:
             'Nog {remaining} dagen toegang tot de eval van de {windowDays} kalenderdagen sinds de aankoop op {purchasedOn}',
@@ -153,7 +153,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
     mixedStages:
         'Copy group "{group}" mengt fases ({stages}); voor de omvang van de groep moet elk lid in dezelfde fase zitten',
     nearFloor:
-        'Cushion van {cushion} ligt dicht bij de floor: onder {basis, select, eval {de drawdown van de eval} funded {het gedocumenteerde funded risico} live {de behouden cushion voor live} other {je persoonlijke maximale risico per trade}} van {amount}',
+        'Cushion van {cushion} ligt dicht bij de ondergrens: onder {basis, select, eval {de drawdown van de eval} funded {het gedocumenteerde funded risico} live {de behouden cushion voor live} other {je persoonlijke maximale risico per trade}} van {amount}',
     payoutCountMismatch:
         'De snapshot van {asOf} vermeldt {taken} opgenomen payouts, het kasboek heeft {paid} uitbetaalde payouts op of voor die datum',
     payoutDollarMismatch:

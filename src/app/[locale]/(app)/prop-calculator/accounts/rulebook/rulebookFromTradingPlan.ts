@@ -1,9 +1,10 @@
-import { formatCurrency } from '~/lib/format';
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
-    formatUsdCents,
     roundCents,
     usdCents,
     usdCentsFromDollars,
+    usdCentsText,
     usdCentsToDollars,
 } from '~/lib/prop-accounts';
 import {
@@ -16,6 +17,8 @@ import {
     type TradingPlanConfig,
     tradingPlanConfigSchema,
 } from '~/lib/schemas/trading';
+
+import { type RulebookText } from './rulebookFormValues';
 
 export enum TradingPlanImportField {
     EvalRisk = 'eval-risk',
@@ -95,9 +98,12 @@ export type TradingPlanSource =
           readonly name: string;
       };
 
+type ImportRuleSource =
+    RuleSource.HardRule3 | RuleSource.HardRule5 | RuleSource.HardRule6;
+
 interface LinkedParameter {
-    readonly label: string;
     readonly path: readonly string[];
+    readonly rejectionOf: (problem: string) => string;
 }
 
 interface MappedField {
@@ -110,7 +116,7 @@ interface MappedField {
     readonly path: readonly string[];
     readonly planValue: (risk: TradingPlanRisk) => number;
     readonly read: (rulebook: RulebookParameters) => number;
-    readonly source: RuleSource;
+    readonly source: ImportRuleSource;
     readonly toRulebookUnit: (planValue: number) => number;
     readonly unit: ImportUnit;
 }
@@ -128,21 +134,14 @@ interface ScaledTakeProfitChange {
     readonly outcome: TradingPlanImportOutcome.Scaled;
     readonly rewardMultiple: number;
     readonly rulebookValue: number;
-    readonly source: RuleSource;
+    readonly source: ImportRuleSource;
 }
 
 interface TradingPlanValueChange {
     readonly field: TradingPlanImportField;
     readonly planValue: number;
-    readonly source: RuleSource;
+    readonly source: ImportRuleSource;
 }
-
-const FIELD_LABEL: Readonly<Record<TradingPlanImportField, string>> = {
-    [TradingPlanImportField.EvalRisk]: 'Eval risk per trade',
-    [TradingPlanImportField.FundedRisk]: 'Funded risk per trade',
-    [TradingPlanImportField.FundedTakeProfit]: 'Funded take profit',
-    [TradingPlanImportField.MaxTradesPerWindow]: 'Max trades per window',
-};
 
 const REWARD_MULTIPLE_DIGITS = 2;
 
@@ -159,8 +158,12 @@ const MAPPED_FIELDS: readonly MappedField[] = [
         field: TradingPlanImportField.FundedRisk,
         linked: [
             {
-                label: 'the funded take profit scaled to keep the reward multiple',
                 path: ['funded', 'takeProfitCents'],
+                rejectionOf: (problem) =>
+                    errorText(
+                        'propAccounts.accountPages.rulebook.scaledTakeProfit',
+                        { problem: errorTextList([problem]) },
+                    ),
             },
         ],
         path: ['funded', 'riskCents'],
@@ -194,28 +197,55 @@ const UNIT_OF_FIELD: Readonly<Record<TradingPlanImportField, ImportUnit>> = {
 };
 
 export function describeTradingPlanImportChange(
+    { format, t }: RulebookText,
     change: TradingPlanImportChange,
 ): string {
-    const label = FIELD_LABEL[change.field];
+    const field = t(`import.field.${change.field}`);
     const unit = UNIT_OF_FIELD[change.field];
     switch (change.outcome) {
         case TradingPlanImportOutcome.Applied: {
-            return `${label}: ${rulebookValueText(change.rulebookValue, unit)} becomes ${rulebookValueText(change.importedValue, unit)} from the trading plan (${change.source})`;
+            return t('import.change.applied', {
+                field,
+                from: rulebookValueText(format, change.rulebookValue, unit),
+                rule: t(`import.rule.${change.source}`),
+                to: rulebookValueText(format, change.importedValue, unit),
+            });
         }
         case TradingPlanImportOutcome.IgnoredZero: {
-            return `${label}: ignored, the trading plan leaves it at 0; the rulebook keeps ${rulebookValueText(change.rulebookValue, unit)}`;
+            return t('import.change.ignored-zero', {
+                current: rulebookValueText(format, change.rulebookValue, unit),
+                field,
+            });
         }
         case TradingPlanImportOutcome.NotStored: {
-            return `${label} ${planValueText(change.planValue, unit)} ignored: ${change.source} sizes evals to the maximum allowed by the constraints, so the rulebook stores no eval risk`;
+            return t('import.change.not-stored', {
+                field,
+                rule: t(`import.rule.${change.source}`),
+                value: planValueText(format, change.planValue, unit),
+            });
         }
         case TradingPlanImportOutcome.Rejected: {
-            return `rejected: ${label.toLowerCase()} ${planValueText(change.planValue, unit)} from the trading plan is not a valid rulebook value (${change.rejection}); the rulebook keeps ${rulebookValueText(change.rulebookValue, unit)}`;
+            return t('import.change.rejected', {
+                current: rulebookValueText(format, change.rulebookValue, unit),
+                field: field.toLowerCase(),
+                problem: change.rejection,
+                value: planValueText(format, change.planValue, unit),
+            });
         }
         case TradingPlanImportOutcome.Scaled: {
-            return `${label}: ${rulebookValueText(change.rulebookValue, unit)} becomes ${rulebookValueText(change.importedValue, unit)}, so the funded reward stays at ${rewardMultipleText(change.rewardMultiple)} (${change.source})`;
+            return t('import.change.scaled', {
+                field,
+                from: rulebookValueText(format, change.rulebookValue, unit),
+                reward: rewardMultipleText(format, change.rewardMultiple),
+                rule: t(`import.rule.${change.source}`),
+                to: rulebookValueText(format, change.importedValue, unit),
+            });
         }
         case TradingPlanImportOutcome.Unchanged: {
-            return `${label}: ${planValueText(change.planValue, unit)} already matches the rulebook`;
+            return t('import.change.unchanged', {
+                field,
+                value: planValueText(format, change.planValue, unit),
+            });
         }
     }
 }
@@ -314,7 +344,7 @@ function importField(
             isAtPath(candidateIssue.path, linked.path),
         );
         if (issue !== undefined) {
-            return rejected(`${linked.label}: ${issue.message}`);
+            return rejected(linked.rejectionOf(issue.message));
         }
     }
     return {
@@ -334,30 +364,38 @@ function isAtPath(
     return path.every((segment, index) => issuePath[index] === segment);
 }
 
-function planValueText(value: number, unit: ImportUnit): string {
+function planValueText(
+    format: LocaleFormat,
+    value: number,
+    unit: ImportUnit,
+): string {
     switch (unit) {
         case ImportUnit.Count: {
             return String(value);
         }
         case ImportUnit.UsdCents: {
             return Number.isFinite(value)
-                ? formatCurrency(value, fractionDigitsOf(value))
+                ? format.currency(value, fractionDigitsOf(value))
                 : String(value);
         }
     }
 }
 
-function rewardMultipleText(multiple: number): string {
-    return `${String(Number(multiple.toFixed(REWARD_MULTIPLE_DIGITS)))}R`;
+function rewardMultipleText(format: LocaleFormat, multiple: number): string {
+    return `${format.exact(Number(multiple.toFixed(REWARD_MULTIPLE_DIGITS)))}R`;
 }
 
-function rulebookValueText(value: number, unit: ImportUnit): string {
+function rulebookValueText(
+    format: LocaleFormat,
+    value: number,
+    unit: ImportUnit,
+): string {
     switch (unit) {
         case ImportUnit.Count: {
             return String(value);
         }
         case ImportUnit.UsdCents: {
-            return formatUsdCents(usdCents(value));
+            return usdCentsText(format, usdCents(value));
         }
     }
 }
@@ -393,7 +431,9 @@ function wholeCentsFromDollars(dollars: number): number {
     const cents = usdCentsFromDollars(dollars);
     if (usdCentsToDollars(cents) !== dollars) {
         throw new RangeError(
-            `${String(dollars)} dollars is not a whole number of cents`,
+            errorText('propAccounts.accountPages.rulebook.notWholeCents', {
+                dollars,
+            }),
         );
     }
     return cents;

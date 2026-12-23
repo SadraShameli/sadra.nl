@@ -60,7 +60,7 @@ export const dutchPropEngineAdvisorDpAdviceMessages: Translated<
         calendarWeekInactivity:
             'sluit zijn funded fase bij een lege kalenderweek van {sessions} sessies, wat deze exacte DP niet modelleert (hij houdt alleen Plan.maxConsecutiveIdleDays bij als lopende telling van dagen zonder trade): een kans op dagen zonder trade boven nul sluit hier geen enkel account wegens inactiviteit',
         fundedGridSaturation:
-            'zijn funded replay meldt dat {share} van de funded pogingsdagen een cushion of saldo na payout heeft op of boven de bovenkant van het raster van deze DP (N-86): die dagen zijn vastgezet op de bovenste cel, wat zowel de voorspelde waarde als het beleid daar vertekent, dus vertrouw de empirische run boven het door de DP voorspelde tempo',
+            'zijn funded replay meldt dat {share} van de funded simulatiedagen een cushion of saldo na payout heeft op of boven de bovenkant van het raster van deze DP (N-86): die dagen zijn vastgezet op de bovenste cel, wat zowel de voorspelde waarde als het beleid daar vertekent, dus vertrouw de empirische run boven het door de DP voorspelde tempo',
         lifetimeDollarCap:
             'heeft een limiet op payouts in totaal van {cap} (maxLifetimePayoutDollars) die deze DP volledig negeert: hij herstelt FundedCycleTracker.cumulativePayout vanuit geen enkele stand, dus hij is optimistisch over payouts voorbij dat totaal',
         payoutCountTier:

@@ -60,6 +60,8 @@ import {
     SizingConstraint,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { COPY_GROUPS_TEXT } from '../../../../stubs/accountPagesText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { soloRungSumOf } from './copyGroupSizedRungs';
@@ -141,8 +143,14 @@ function sectionFor(
     rulebook = DEFAULT_RULEBOOK,
     events: readonly LedgerEventRow[] = [],
 ): CopyGroupSizingSection {
-    const groups = copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups;
+    const groups = copyGroupRows(
+        ACCOUNT_DETAIL_TEXT,
+        ACCOUNTS_TEXT,
+        [GROUP],
+        accounts,
+    ).groups;
     const sections = copyGroupSizingSectionsOf(
+        COPY_GROUPS_TEXT,
         ACCOUNTS_TEXT,
         ENGINE_TEXT,
         rulebook,
@@ -521,8 +529,14 @@ describe('the copy group sizing is withheld for a stale balance (PT-101)', () =>
         dates: Readonly<Record<string, string>>,
     ): CopyGroupSizingSection {
         const accounts = [loose(), tight()];
-        const groups = copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups;
+        const groups = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [GROUP],
+            accounts,
+        ).groups;
         const sections = copyGroupSizingSectionsOf(
+            COPY_GROUPS_TEXT,
             ACCOUNTS_TEXT,
             ENGINE_TEXT,
             DEFAULT_RULEBOOK,
@@ -584,8 +598,14 @@ describe('the copy group sizing is withheld for a stale eval balance (PT-101b, F
         dates: Readonly<Record<string, string>>,
     ): CopyGroupSizingSection {
         const accounts = [evalAccountRow('fresh'), evalAccountRow('old')];
-        const groups = copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups;
+        const groups = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [GROUP],
+            accounts,
+        ).groups;
         const sections = copyGroupSizingSectionsOf(
+            COPY_GROUPS_TEXT,
             ACCOUNTS_TEXT,
             ENGINE_TEXT,
             DEFAULT_RULEBOOK,
@@ -641,7 +661,7 @@ describe('the copy group rule terms (PT-101)', () => {
         const base = sizingOf();
 
         expect(
-            copyGroupRuleTermsOf(ENGINE_TEXT, {
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
                 ...base,
                 dailyProfitCap: {
                     ceiling: dollars(400),
@@ -650,7 +670,7 @@ describe('the copy group rule terms (PT-101)', () => {
             }),
         ).toContain('Daily profit ceiling: $400.00.');
         expect(
-            copyGroupRuleTermsOf(ENGINE_TEXT, {
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
                 ...base,
                 dailyProfitCap: {
                     kind: DailyProfitCapKind.StopTrigger,
@@ -661,7 +681,7 @@ describe('the copy group rule terms (PT-101)', () => {
     });
 
     it('omits the daily profit cap line when the group has none', () => {
-        const terms = copyGroupRuleTermsOf(ENGINE_TEXT, {
+        const terms = copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
             ...sizingOf(),
             dailyProfitCap: null,
         });
@@ -673,7 +693,7 @@ describe('the copy group rule terms (PT-101)', () => {
         const base = sizingOf();
 
         expect(
-            copyGroupRuleTermsOf(ENGINE_TEXT, {
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
                 ...base,
                 profitCeiling: {
                     amount: dollars(200),
@@ -684,7 +704,7 @@ describe('the copy group rule terms (PT-101)', () => {
             `Profit ceiling today: $200.00. ${ENGINE_TEXT.t(`advisor.sizing.constraint.${SizingConstraint.ConsistencyCap}`)}`,
         );
         expect(
-            copyGroupRuleTermsOf(ENGINE_TEXT, {
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
                 ...base,
                 profitCeiling: null,
             }).some((line) => line.startsWith('Profit ceiling')),
@@ -695,10 +715,16 @@ describe('the copy group rule terms (PT-101)', () => {
         const base = sizingOf();
 
         expect(
-            copyGroupRuleTermsOf(ENGINE_TEXT, { ...base, maxTrades: 1 }),
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
+                ...base,
+                maxTrades: 1,
+            }),
         ).toContain('At most 1 trade a day.');
         expect(
-            copyGroupRuleTermsOf(ENGINE_TEXT, { ...base, maxTrades: 4 }),
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
+                ...base,
+                maxTrades: 4,
+            }),
         ).toContain('At most 4 trades a day.');
     });
 
@@ -726,7 +752,10 @@ describe('the copy group rule terms (PT-101)', () => {
         [{ kind: DayStopRuleKind.None }, 'Stop rule: none.'],
     ] as const)('states the stop rule %j', (stopRule, text) => {
         expect(
-            copyGroupRuleTermsOf(ENGINE_TEXT, { ...sizingOf(), stopRule }),
+            copyGroupRuleTermsOf(COPY_GROUPS_TEXT, ENGINE_TEXT, {
+                ...sizingOf(),
+                stopRule,
+            }),
         ).toContain(text);
     });
 });

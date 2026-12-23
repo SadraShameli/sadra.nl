@@ -1,10 +1,12 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { WeeklyReviewSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
+import { serverText } from '~/lib/i18n/serverText';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
@@ -12,35 +14,31 @@ import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 import { WeeklyReviewView } from './WeeklyReviewView';
 
-export const metadata: Metadata = {
-    description:
-        'Enter this week’s snapshot for every active account, with plausibility checks, the size change since last week, and accepted sizes into the decision log.',
-    title: 'Weekly review',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propAccountPages.review');
+    return { description: t('metaDescription'), title: t('metaTitle') };
+}
 
-export default function PropAccountsReviewPage() {
+export default async function PropAccountsReviewPage() {
+    const { t } = await serverText('propAccountPages.review');
     return (
         <PageTransition>
-            <main
-                className={cn(
-                    'app-prop-accounts__review',
-                    'container pt-spacing pb-24',
-                )}
-            >
-                <AccountsPageHeader
-                    description={
-                        <>
-                            Enter this week&rsquo;s snapshot for every active
-                            account, see the size change since last week, and
-                            accept sizes into the decision log.
-                        </>
-                    }
-                    title="Weekly review"
-                />
-                <Suspense fallback={<WeeklyReviewSkeleton />}>
-                    <PropAccountsReviewContent />
-                </Suspense>
-            </main>
+            <AccountPageMessages page="review">
+                <main
+                    className={cn(
+                        'app-prop-accounts__review',
+                        'container pt-spacing pb-24',
+                    )}
+                >
+                    <AccountsPageHeader
+                        description={t('lead')}
+                        title={t('title')}
+                    />
+                    <Suspense fallback={<WeeklyReviewSkeleton />}>
+                        <PropAccountsReviewContent />
+                    </Suspense>
+                </main>
+            </AccountPageMessages>
         </PageTransition>
     );
 }

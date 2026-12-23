@@ -6,12 +6,14 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { FundedOptimizerView } from './FundedOptimizerView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.FundedOptimizer);
-
 export default function FundedOptimizerPage() {
     return (
         <PageTransition>
             <FundedOptimizerView />
         </PageTransition>
     );
+}
+
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.FundedOptimizer);
 }

@@ -53,6 +53,8 @@ import {
 } from '~/lib/prop-calculator/simulator';
 
 import { ENGINE_TEXT, englishOf } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function calculatorInputs(
     overrides: Partial<ValueCardsCalculatorInputs> = {},
@@ -77,7 +79,12 @@ function readyCards(
     inputs: ValueCardsCalculatorInputs,
     rulebook: RulebookParameters,
 ) {
-    const input = valueCardsInputFor(inputs, rulebook);
+    const input = valueCardsInputFor(
+        TOOL_PAGES_TEXT,
+        TOOLS_TEXT,
+        inputs,
+        rulebook,
+    );
     if (input.kind !== ValueCardsInputKind.Ready) {
         throw new Error(`expected ready value cards, got: ${input.reason}`);
     }
@@ -150,6 +157,8 @@ describe('valueCardsInputFor (PT-66)', () => {
         'refuses with a reason instead of throwing for %s',
         (_name, overrides) => {
             const input = valueCardsInputFor(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
                 calculatorInputs({ ...overrides }),
                 DEFAULT_RULEBOOK,
             );
@@ -162,6 +171,8 @@ describe('valueCardsInputFor (PT-66)', () => {
 
     it('names the offending calculator field in the refusal, not the engine field (PT-67 addendum)', () => {
         const input = valueCardsInputFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
             calculatorInputs({ payoutRequestSize: 0 }),
             DEFAULT_RULEBOOK,
         );
@@ -176,6 +187,8 @@ describe('valueCardsInputFor (PT-66)', () => {
 
     it('names the retained cushion field, not retainedCushionRequest (PT-67 addendum)', () => {
         const input = valueCardsInputFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
             calculatorInputs({ retainedCushion: 100.123 }),
             DEFAULT_RULEBOOK,
         );
@@ -187,6 +200,8 @@ describe('valueCardsInputFor (PT-66)', () => {
 
     it('names both calculator fields once each when both are refused (PT-67 addendum)', () => {
         const input = valueCardsInputFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
             calculatorInputs({
                 payoutRequestSize: 0,
                 retainedCushion: 100.123,
@@ -202,25 +217,36 @@ describe('valueCardsInputFor (PT-66)', () => {
 
 describe('calculatorFieldLabelOf (PT-67 review)', () => {
     it('names a calculator field by its label', () => {
-        expect(calculatorFieldLabelOf(['payoutRequestOverride'])).toBe(
-            'Payout request size ($)',
-        );
-        expect(calculatorFieldLabelOf(['retainedCushionRequest'])).toBe(
-            'Retained cushion on payout ($)',
-        );
+        expect(
+            calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
+                'payoutRequestOverride',
+            ]),
+        ).toBe('Payout request size ($)');
+        expect(
+            calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
+                'retainedCushionRequest',
+            ]),
+        ).toBe('Retained cushion on payout ($)');
     });
 
     it('names an unlabelled engine field by its own name, with its nested path, instead of a generic text', () => {
-        expect(calculatorFieldLabelOf(['commissionPerRoundTrip'])).toBe(
-            'commissionPerRoundTrip',
-        );
         expect(
-            calculatorFieldLabelOf(['lifetimePayoutCapOverride', 'cap']),
+            calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
+                'commissionPerRoundTrip',
+            ]),
+        ).toBe('commissionPerRoundTrip');
+        expect(
+            calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
+                'lifetimePayoutCapOverride',
+                'cap',
+            ]),
         ).toBe('lifetimePayoutCapOverride.cap');
     });
 
     it('falls back to a generic name only when the issue carries no path', () => {
-        expect(calculatorFieldLabelOf([])).toBe('Engine policy');
+        expect(calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [])).toBe(
+            'Engine policy',
+        );
     });
 });
 
@@ -471,41 +497,53 @@ describe('valueChainCardFailures (PT-67d)', () => {
 
 describe('value figure text (PT-66)', () => {
     it('shows a currency estimate with its standard error when there is one', () => {
-        expect(uncertainCurrencyText({ standardError: 5, value: 100 })).toBe(
-            '$100 ± $5',
-        );
+        expect(
+            uncertainCurrencyText(TOOL_PAGES_TEXT.format, {
+                standardError: 5,
+                value: 100,
+            }),
+        ).toBe('$100 ± $5');
     });
 
     it('omits the standard error when it is null', () => {
-        expect(uncertainCurrencyText({ standardError: null, value: 100 })).toBe(
-            '$100',
-        );
+        expect(
+            uncertainCurrencyText(TOOL_PAGES_TEXT.format, {
+                standardError: null,
+                value: 100,
+            }),
+        ).toBe('$100');
     });
 
     it('signs a currency gap', () => {
-        expect(signedCurrencyText(710)).toBe('+$710');
-        expect(signedCurrencyText(-300)).toBe('-$300');
-        expect(signedCurrencyText(0)).toBe('+$0');
+        expect(signedCurrencyText(TOOL_PAGES_TEXT.format, 710)).toBe('+$710');
+        expect(signedCurrencyText(TOOL_PAGES_TEXT.format, -300)).toBe('-$300');
+        expect(signedCurrencyText(TOOL_PAGES_TEXT.format, 0)).toBe('+$0');
     });
 
     it('shows a payout count with two decimals and its standard error', () => {
-        expect(uncertainCountText({ standardError: 0.041, value: 1.234 })).toBe(
-            '1.23 ± 0.04',
-        );
-        expect(uncertainCountText({ standardError: null, value: 1.234 })).toBe(
-            '1.23',
-        );
+        expect(
+            uncertainCountText(TOOL_PAGES_TEXT.format, {
+                standardError: 0.041,
+                value: 1.234,
+            }),
+        ).toBe('1.23 ± 0.04');
+        expect(
+            uncertainCountText(TOOL_PAGES_TEXT.format, {
+                standardError: null,
+                value: 1.234,
+            }),
+        ).toBe('1.23');
     });
 
     it('shows the sample range as lower to upper, and nothing until a sample size exists', () => {
         expect(
-            sampleRangeText({
+            sampleRangeText(TOOL_PAGES_TEXT, {
                 lower: 0.5,
                 sampleSize: 10,
                 upper: 1.75,
             }),
         ).toBe('0.50 to 1.75');
-        expect(sampleRangeText(null)).toBeNull();
+        expect(sampleRangeText(TOOL_PAGES_TEXT, null)).toBeNull();
     });
 });
 
@@ -518,33 +556,35 @@ describe('dollar sample range text (F-V17, PT-82)', () => {
     } as const;
 
     it('shows the range in dollars from lower to upper', () => {
-        expect(dollarRangeText(range)).toBe('$2,100 to $6,900');
-    });
-
-    it('keeps a lower bound below zero as it is, signed', () => {
-        expect(dollarRangeText({ ...range, lower: -300 })).toBe(
-            '-$300 to $6,900',
+        expect(dollarRangeText(TOOL_PAGES_TEXT, range)).toBe(
+            '$2,100 to $6,900',
         );
     });
 
+    it('keeps a lower bound below zero as it is, signed', () => {
+        expect(
+            dollarRangeText(TOOL_PAGES_TEXT, { ...range, lower: -300 }),
+        ).toBe('-$300 to $6,900');
+    });
+
     it('shows nothing without a range', () => {
-        expect(dollarRangeText(null)).toBeNull();
-        expect(dollarRangeText(undefined)).toBeNull();
+        expect(dollarRangeText(TOOL_PAGES_TEXT, null)).toBeNull();
+        expect(dollarRangeText(TOOL_PAGES_TEXT, undefined)).toBeNull();
     });
 
     it('names the label and n under a range', () => {
-        expect(sampleRangeCaption(ENGINE_TEXT, range)).toBe(
+        expect(sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, range)).toBe(
             'what your own n accounts could show by chance, n = 10',
         );
     });
 
     it('says why there is no range when n is set but the run had too few funded trials for a standard error', () => {
-        expect(sampleRangeCaption(ENGINE_TEXT, null)).toBe(
+        expect(sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, null)).toBe(
             'too few funded trials for a standard error',
         );
-        expect(sampleRangeCaption(ENGINE_TEXT, undefined)).toBe(
-            'too few funded trials for a standard error',
-        );
+        expect(
+            sampleRangeCaption(TOOL_PAGES_TEXT, ENGINE_TEXT, undefined),
+        ).toBe('too few funded trials for a standard error');
     });
 });
 
@@ -603,22 +643,28 @@ describe('isInvalidSampleSizeField (PT-66)', () => {
 describe('toolsWorkerCancelledText (PT-66)', () => {
     it('reports a cancelled computation', () => {
         expect(
-            toolsWorkerCancelledText({ phase: ToolsWorkerPhase.Cancelled }),
+            toolsWorkerCancelledText(TOOL_PAGES_TEXT, {
+                phase: ToolsWorkerPhase.Cancelled,
+            }),
         ).toBe('Computation cancelled.');
     });
 
     it('reports nothing while running, since the panel header shows the computing indicator', () => {
         expect(
-            toolsWorkerCancelledText({ phase: ToolsWorkerPhase.Running }),
+            toolsWorkerCancelledText(TOOL_PAGES_TEXT, {
+                phase: ToolsWorkerPhase.Running,
+            }),
         ).toBeNull();
     });
 
     it('reports nothing for idle, failed or succeeded', () => {
         expect(
-            toolsWorkerCancelledText({ phase: ToolsWorkerPhase.Idle }),
+            toolsWorkerCancelledText(TOOL_PAGES_TEXT, {
+                phase: ToolsWorkerPhase.Idle,
+            }),
         ).toBeNull();
         expect(
-            toolsWorkerCancelledText({
+            toolsWorkerCancelledText(TOOL_PAGES_TEXT, {
                 phase: ToolsWorkerPhase.Failed,
                 reason: 'x',
             }),
@@ -740,6 +786,7 @@ describe('valueChainCardSteps keeps each step priced cumulative trigger (PT-36r,
 describe('valueBasisText (PT-119)', () => {
     it('names the rulebook strategy the value cards use and the page inputs EV per attempt uses', () => {
         const text = valueBasisText(
+            TOOL_PAGES_TEXT,
             { rrRatio: 1.5, tradesPerDay: 1, winrate: 0.55 },
             {
                 strategy: {
@@ -762,6 +809,7 @@ describe('valueBasisText (PT-119)', () => {
     it('says the default rulebook is the basis when the user has none', () => {
         expect(
             valueBasisText(
+                TOOL_PAGES_TEXT,
                 { rrRatio: 2, tradesPerDay: 2, winrate: 0.4 },
                 DEFAULT_RULEBOOK,
                 RulebookSource.DefaultSignedOut,

@@ -15,10 +15,6 @@ import {
     LadderRunPhase,
     type LadderSearchState,
 } from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
-import {
-    RUNG_SIZING_LABELS,
-    UNAFFORDABLE_RUNG_LABEL,
-} from '~/app/[locale]/(app)/prop-calculator/_components/rungSizingLabels';
 import { formatWholeOrCentsCurrency } from '~/lib/format';
 import {
     ApexVariant,
@@ -33,6 +29,7 @@ import {
 } from '~/lib/prop-calculator';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     isRowActionDisabled,
     openRowActions,
@@ -237,9 +234,13 @@ describe('LadderLabPanel restored from the result slot', () => {
         expect(selectedText(labelledSelect(container, 'Instrument'))).toBe(
             `${InstrumentSymbol.ES} (${formatWholeOrCentsCurrency(INSTRUMENTS[InstrumentSymbol.ES].pointValue)}/pt)`,
         );
-        expect(
-            selectedText(labelledSelect(container, UNAFFORDABLE_RUNG_LABEL)),
-        ).toBe(RUNG_SIZING_LABELS[RungSizing.SkipIfUnaffordable]);
+        const rungSelect = labelledSelect(
+            container,
+            TOOLS_TEXT.t('rungSizing.title'),
+        );
+        expect(selectedText(rungSelect)).toBe(
+            TOOLS_TEXT.t(`rungSizing.label.${RungSizing.SkipIfUnaffordable}`),
+        );
         const dayStopLabel = container.querySelector(
             'label[for="ladder-day-stop-rule"]',
         );

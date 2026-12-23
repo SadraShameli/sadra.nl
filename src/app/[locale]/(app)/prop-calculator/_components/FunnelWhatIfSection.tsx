@@ -16,7 +16,6 @@ import {
 } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { Separator } from '~/components/ui/separator';
-import { formatCompactCurrency } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import { dollars, floorToWholeCents, fraction } from '~/lib/prop-calculator';
 import {
@@ -29,8 +28,6 @@ import {
     type FunnelWhatIf,
 } from '~/lib/prop-calculator/economics';
 
-const WHAT_IF_VALIDATION_MESSAGE =
-    'enter a valid pass rate, payout rate, attempts, average payout and attempt cost';
 const WHAT_IF_VALIDATION_MESSAGE_ID = 'cash-flow-what-if-validation-message';
 
 export interface FunnelWhatIfFormResult {
@@ -110,6 +107,7 @@ export function funnelWhatIfFromForm(
 }
 
 export default function FunnelWhatIfSection() {
+    const { format, t } = useText('propTools');
     const engineText = useText('propEngine');
     const whatIfForm = useForm<FunnelWhatIfFormValues>({
         defaultValues: EMPTY_WHAT_IF_FORM,
@@ -151,52 +149,46 @@ export default function FunnelWhatIfSection() {
         <div className="flex flex-col gap-3">
             <Separator />
             <FieldSet className="gap-3">
-                <FieldLegend variant="label">
-                    What-if funnel (attempts, pass rate, payout rate, payout,
-                    fee)
-                </FieldLegend>
+                <FieldLegend variant="label">{t('funnel.legend')}</FieldLegend>
                 <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-5">
                     <WhatIfField
                         id="cash-flow-what-if-attempts"
                         invalid={isInvalid}
-                        label="Attempts"
+                        label={t('funnel.attempts')}
                         registration={whatIfForm.register('attempts')}
                     />
                     <WhatIfField
                         id="cash-flow-what-if-pass-rate"
                         invalid={isInvalid}
-                        label="Pass rate (%)"
+                        label={t('funnel.passRate')}
                         registration={whatIfForm.register('passRate')}
                     />
                     <WhatIfField
                         id="cash-flow-what-if-payout-rate"
-                        info="Share of funded accounts that reach a payout, in percent."
+                        info={t('funnel.payoutRateInfo')}
                         invalid={isInvalid}
-                        label="Payout rate (%)"
+                        label={t('funnel.payoutRate')}
                         registration={whatIfForm.register('payoutRate')}
                     />
                     <WhatIfField
                         id="cash-flow-what-if-average-payout"
                         invalid={isInvalid}
-                        label="Average payout ($)"
+                        label={t('funnel.averagePayout')}
                         registration={whatIfForm.register('averagePayout')}
                     />
                     <WhatIfField
                         id="cash-flow-what-if-attempt-cost"
                         invalid={isInvalid}
-                        label="Attempt cost ($)"
+                        label={t('funnel.attemptCost')}
                         registration={whatIfForm.register('attemptCost')}
                     />
                 </div>
                 {isInvalid ? (
                     <FieldError id={WHAT_IF_VALIDATION_MESSAGE_ID}>
-                        {WHAT_IF_VALIDATION_MESSAGE}
+                        {t('funnel.invalid')}
                     </FieldError>
                 ) : isFilled ? null : (
-                    <FieldDescription>
-                        Fill in all five fields to see how many attempts pass
-                        and get paid, and the net after fees.
-                    </FieldDescription>
+                    <FieldDescription>{t('funnel.hint')}</FieldDescription>
                 )}
             </FieldSet>
             {outcome === null ? null : (
@@ -205,45 +197,45 @@ export default function FunnelWhatIfSection() {
                         items={[
                             {
                                 id: 'passed',
-                                label: 'Passed',
-                                value: outcome.result.passed.toFixed(1),
+                                label: t('funnel.passed'),
+                                value: format.fixed(outcome.result.passed, 1),
                             },
                             {
                                 id: 'paid',
-                                label: 'Paid',
-                                value: outcome.result.paid.toFixed(1),
+                                label: t('funnel.paid'),
+                                value: format.fixed(outcome.result.paid, 1),
                             },
                             {
                                 id: 'fees',
-                                label: 'Fees',
-                                value: formatCompactCurrency(
+                                label: t('funnel.fees'),
+                                value: format.compactCurrency(
                                     outcome.result.fees,
                                 ),
                             },
                             {
                                 id: 'payouts',
-                                label: 'Payouts',
-                                value: formatCompactCurrency(
+                                label: t('funnel.payouts'),
+                                value: format.compactCurrency(
                                     outcome.result.payouts,
                                 ),
                             },
                             {
                                 id: 'net',
-                                label: 'Net',
-                                value: formatCompactCurrency(
+                                label: t('funnel.net'),
+                                value: format.compactCurrency(
                                     outcome.result.net,
                                 ),
                             },
                             {
                                 id: 'payout-multiple',
-                                label: 'Payout multiple',
+                                label: t('funnel.payoutMultiple'),
                                 value: (
                                     <ValueOrMissing
                                         value={
                                             outcome.result.payoutMultiple
                                                 .value === null
                                                 ? null
-                                                : `${outcome.result.payoutMultiple.value.toFixed(2)}:1`
+                                                : `${format.fixed(outcome.result.payoutMultiple.value, 2)}:1`
                                         }
                                     />
                                 ),

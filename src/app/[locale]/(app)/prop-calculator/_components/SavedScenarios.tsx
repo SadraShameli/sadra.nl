@@ -3,7 +3,14 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, RotateCcw } from 'lucide-react';
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useTranslations } from 'next-intl';
+import {
+    useEffect,
+    useEffectEvent,
+    useId,
+    useState,
+    useSyncExternalStore,
+} from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -28,13 +35,14 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
 import { errorMessage } from '~/lib/errorMessage';
-import { useErrorText } from '~/lib/i18n/useText';
+import { useErrorText, useText } from '~/lib/i18n/useText';
 import { type TradingFirm } from '~/lib/prop-calculator';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
 import type { CalculatorState } from './types';
 
+import { type ScenarioImportOutcome } from './savedScenarioSync';
 import {
     type AccountScenarioRecord,
     accountScenarioRecords,
@@ -62,13 +70,7 @@ const savedScenarioFormSchema = z.object({
     name: z.string().trim().min(1),
 });
 
-const LOADING_SCENARIOS_TEXT = 'Loading saved scenarios';
 const SCENARIO_SKELETON_ROWS = ['first', 'second', 'third'] as const;
-
-const CLEAR_ALL_TEXT = 'Clear all';
-
-const CLEAR_ACCOUNT_SCENARIOS_WARNING =
-    'This permanently removes every scenario saved to your account, including any saved from another device that are not listed here yet.';
 
 const scenarioImportRuns = new ScenarioImportRuns();
 
@@ -118,6 +120,7 @@ export default function SavedScenarios({
     onLoad,
     state,
 }: SavedScenariosProperties) {
+    const t = useTranslations('propTools.savedScenarios');
     const [open, setOpen] = useState(false);
 
     const handleLoad = (record: SavedScenarioRecord) => {
@@ -136,7 +139,7 @@ export default function SavedScenarios({
                     variant="outline"
                 >
                     <Bookmark className="size-3.5" />
-                    Saved scenarios
+                    {t('title')}
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="w-80">
@@ -156,6 +159,8 @@ function AccountScenarios({
     state,
     userId,
 }: ScenarioStoreProperties & { userId: string }) {
+    const toolsText = useText('propTools');
+    const { t } = toolsText;
     const api = useTRPC();
     const queryClient = useQueryClient();
     const listQuery = useQuery(
@@ -180,6 +185,20 @@ function AccountScenarios({
     );
     const serverRows = listQuery.data;
 
+    const reportImport = useEffectEvent((outcome: ScenarioImportOutcome) => {
+        const notice = scenarioImportNotice(toolsText, outcome);
+        if (notice === null) return;
+        if (outcome.status === ScenarioImportStatus.Failed) {
+            toast.error(notice);
+        } else {
+            toast.success(notice);
+        }
+    });
+    const reportImportError = useEffectEvent((error: unknown) => {
+        toast.error(
+            t('savedScenarios.importError', { error: errorMessage(error) }),
+        );
+    });
     useEffect(() => {
         if (isScenarioImportDone(userId)) return;
         void scenarioImportRuns.run(userId, async () => {
@@ -195,21 +214,12 @@ function AccountScenarios({
                     server,
                     userId,
                 });
-                const notice = scenarioImportNotice(outcome);
-                if (notice !== null) {
-                    if (outcome.status === ScenarioImportStatus.Failed) {
-                        toast.error(notice);
-                    } else {
-                        toast.success(notice);
-                    }
-                }
+                reportImport(outcome);
                 await queryClient.invalidateQueries(
                     api.propAccounts.scenario.list.pathFilter(),
                 );
             } catch (error) {
-                toast.error(
-                    `Could not import saved scenarios from this browser: ${errorMessage(error)}`,
-                );
+                reportImportError(error);
             }
         });
     }, [api, importScenarios, queryClient, userId]);
@@ -268,7 +278,7 @@ function AccountScenarios({
         const outcome = await clearAccountScenarios(records.length, () =>
             removeAllScenarios(),
         );
-        const notice = scenarioRemovalNotice(outcome);
+        const notice = scenarioRemovalNotice(toolsText, outcome);
         if (notice !== null) toast.error(notice);
         await refresh();
     };
@@ -287,11 +297,16 @@ function AccountScenarios({
                 isRemoving ||
                 isClearing
             }
-            clearAllConfirmation={CLEAR_ACCOUNT_SCENARIOS_WARNING}
-            heading="Saved to your account"
+            clearAllConfirmation={t('savedScenarios.clearWarning')}
+            heading={t('savedScenarios.accountHeading')}
             loadError={
                 listQuery.isError
-                    ? `Could not ${listQuery.data === undefined ? 'load' : 'refresh'} saved scenarios: ${listQuery.error.message}`
+                    ? t(
+                          listQuery.data === undefined
+                              ? 'savedScenarios.loadFailed'
+                              : 'savedScenarios.refreshFailed',
+                          { error: listQuery.error.message },
+                      )
                     : null
             }
             onClearAll={() => void handleClearAll(scenarios ?? [])}
@@ -309,6 +324,7 @@ function ClearAllButton({
     confirmation,
     onClearAll,
 }: ClearAllButtonProperties) {
+    const t = useTranslations('propTools.savedScenarios');
     const button = (
         <Button
             className="h-auto px-1 py-0 text-xs text-muted-foreground"
@@ -318,16 +334,16 @@ function ClearAllButton({
             type="button"
             variant="ghost"
         >
-            {CLEAR_ALL_TEXT}
+            {t('clearAll')}
         </Button>
     );
     if (confirmation === null) return button;
     return (
         <ConfirmDialog
-            confirmLabel={CLEAR_ALL_TEXT}
+            confirmLabel={t('clearAll')}
             description={confirmation}
             onConfirm={onClearAll}
-            title="Clear all saved scenarios?"
+            title={t('clearAllTitle')}
         >
             {button}
         </ConfirmDialog>
@@ -343,6 +359,7 @@ function LocalScenarios({
     onLoad,
     state,
 }: ScenarioStoreProperties) {
+    const t = useTranslations('propTools.savedScenarios');
     const [scenarios, setScenarios] = useState<SavedScenarioRecord[]>([]);
 
     useEffect(() => {
@@ -387,7 +404,7 @@ function LocalScenarios({
         <ScenarioPanel
             busy={false}
             clearAllConfirmation={null}
-            heading="Saved"
+            heading={t('localHeading')}
             loadError={null}
             onClearAll={handleClearAll}
             onDelete={handleDelete}
@@ -411,6 +428,7 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
     onSave,
     scenarios,
 }: ScenarioPanelProperties<TRecord>) {
+    const t = useTranslations('propTools.savedScenarios');
     type SavedScenarioFormValues = z.infer<typeof savedScenarioFormSchema>;
     const form = useForm<SavedScenarioFormValues>({
         defaultValues: { name: '' },
@@ -430,7 +448,7 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
 
     return (
         <div className="flex flex-col gap-3">
-            <div className="text-sm font-semibold">Save current scenario</div>
+            <div className="text-sm font-semibold">{t('saveTitle')}</div>
             <form className="flex gap-2" onSubmit={handleSave}>
                 <Controller
                     control={form.control}
@@ -444,7 +462,7 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                                 aria-invalid={fieldState.invalid}
                                 className="h-8"
                                 id={`${formId}-name`}
-                                placeholder="Name"
+                                placeholder={t('name')}
                                 type="text"
                                 {...field}
                             />
@@ -458,7 +476,7 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                     size="sm"
                     type="submit"
                 >
-                    Save
+                    {t('save')}
                 </Button>
             </form>
 
@@ -484,7 +502,7 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                     <EmptyState
                         icon={Bookmark}
                         size={EmptyStateSize.Compact}
-                        title="No saved scenarios yet"
+                        title={t('empty')}
                     />
                 ) : (
                     <ul
@@ -514,21 +532,25 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                                     actions={[
                                         {
                                             confirm: {
-                                                confirmLabel: 'Replace',
+                                                confirmLabel:
+                                                    t('replaceConfirm'),
                                                 description:
-                                                    'The saved inputs are overwritten with the current config.',
-                                                title: `Replace “${s.name}” with the current config?`,
+                                                    t('replaceDescription'),
+                                                title: t('replaceTitle', {
+                                                    name: s.name,
+                                                }),
                                             },
                                             icon: RotateCcw,
                                             kind: RowActionKind.Select,
-                                            label: 'Replace with current config',
+                                            label: t('replace'),
                                             onSelect: () => onReplace(s),
                                         },
                                         deleteRowAction({
-                                            description:
-                                                'This saved scenario is removed for good.',
+                                            description: t('deleteDescription'),
                                             onDelete: () => onDelete(s),
-                                            title: `Delete “${s.name}”?`,
+                                            title: t('deleteTitle', {
+                                                name: s.name,
+                                            }),
                                         }),
                                     ]}
                                     isPending={busy}
@@ -547,6 +569,7 @@ function ScenarioStoreError({
     message,
     onRetry,
 }: ScenarioStoreErrorProperties) {
+    const t = useTranslations('common.actions');
     return (
         <div className="flex flex-col items-start gap-2">
             <Alert variant="destructive">
@@ -559,17 +582,18 @@ function ScenarioStoreError({
                 type="button"
                 variant="outline"
             >
-                Try again
+                {t('tryAgain')}
             </Button>
         </div>
     );
 }
 
 function ScenarioStoreLoading() {
+    const t = useTranslations('propTools.savedScenarios');
     return (
         <div aria-busy="true" className="flex flex-col gap-2">
             <span className="sr-only" role="status">
-                {LOADING_SCENARIOS_TEXT}
+                {t('loading')}
             </span>
             {SCENARIO_SKELETON_ROWS.map((row) => (
                 <Skeleton className="h-8 w-full" key={row} />
@@ -583,6 +607,7 @@ function ScenarioStores({
     onLoad,
     state,
 }: ScenarioStoreProperties) {
+    const t = useTranslations('propTools.savedScenarios');
     const session = useSession();
     const userId = session.data?.user.id ?? null;
     const store = scenarioStoreFor({
@@ -622,7 +647,7 @@ function ScenarioStores({
         case ScenarioStore.Unavailable: {
             return (
                 <ScenarioStoreError
-                    message="Could not check whether you are signed in, so saved scenarios are unavailable."
+                    message={t('signInUnknown')}
                     onRetry={() => void session.refetch()}
                 />
             );

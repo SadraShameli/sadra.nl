@@ -2,6 +2,7 @@
 
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Button } from '~/components/ui/button';
+import { useText } from '~/lib/i18n/useText';
 
 import {
     useCalculatorActions,
@@ -11,18 +12,11 @@ import {
     describeAppliedEvalLadder,
     describeNonDefaultRungSizing,
 } from './inputsSummaryRows';
-import { UNAFFORDABLE_RUNG_LABEL } from './rungSizingLabels';
 
 export enum EvalLadderScope {
     Applied = 'applied',
     NotUsedHere = 'notUsedHere',
 }
-
-const NOTICE_LEADS: Readonly<Record<EvalLadderScope, string>> = {
-    [EvalLadderScope.Applied]: 'Eval ladder applied from the ladder lab:',
-    [EvalLadderScope.NotUsedHere]:
-        'Eval ladder applied from the ladder lab, but these results do not use it:',
-};
 
 const LISTS_RUNG_SIZING: Readonly<Record<EvalLadderScope, boolean>> = {
     [EvalLadderScope.Applied]: true,
@@ -38,19 +32,21 @@ export function AppliedEvalLadderNotice({
     onCleared,
     scope = EvalLadderScope.Applied,
 }: AppliedEvalLadderNoticeProperties) {
+    const toolsText = useText('propTools');
+    const { t } = toolsText;
     const { state } = useCalculatorInputs();
     const { setEvalDayPolicy } = useCalculatorActions();
-    const appliedLadder = describeAppliedEvalLadder(state);
+    const appliedLadder = describeAppliedEvalLadder(toolsText, state);
     if (appliedLadder === null) return null;
     const listsRungSizing = LISTS_RUNG_SIZING[scope];
     const rungSizing = listsRungSizing
-        ? describeNonDefaultRungSizing(state.rungSizing)
+        ? describeNonDefaultRungSizing(toolsText, state.rungSizing)
         : null;
     return (
         <StatusRow
             actions={
                 <Button
-                    aria-label="Clear the applied eval ladder"
+                    aria-label={t('appliedLadder.clearLabel')}
                     className="shrink-0"
                     onClick={() => {
                         onCleared?.();
@@ -60,14 +56,14 @@ export function AppliedEvalLadderNotice({
                     type="button"
                     variant="outline"
                 >
-                    Clear
+                    {t('appliedLadder.clear')}
                 </Button>
             }
             className="app-prop-calculator__applied-eval-ladder"
             detail={
                 rungSizing === null ? undefined : (
                     <>
-                        {UNAFFORDABLE_RUNG_LABEL}:{' '}
+                        {t('rungSizing.title')}:{' '}
                         <span className="font-medium text-foreground">
                             {rungSizing}
                         </span>
@@ -77,7 +73,7 @@ export function AppliedEvalLadderNotice({
             title={
                 <>
                     <span className="font-normal text-muted-foreground">
-                        {NOTICE_LEADS[scope]}{' '}
+                        {t(`appliedLadder.lead.${scope}`)}{' '}
                     </span>
                     {appliedLadder}
                 </>

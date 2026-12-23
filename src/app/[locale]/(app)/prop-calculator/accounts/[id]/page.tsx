@@ -11,15 +11,16 @@ import {
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { PageTransition } from '~/components/PageTransition';
+import { ScopedMessages } from '~/components/ScopedMessages';
+import { serverText } from '~/lib/i18n/serverText';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-export const metadata: Metadata = {
-    description:
-        'One prop firm account: its plan rules, balance history, payouts, fees, lifecycle events and alerts.',
-    title: 'Prop account',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propAccountDetail.pages.detail');
+    return { description: t('description'), title: t('title') };
+}
 
 export default function PropAccountDetailPage({
     params,
@@ -84,11 +85,15 @@ async function PropAccountDetailContent({
     ]);
     return (
         <HydrateClient>
-            <AccountDetailView
-                advice={<AdvicePanel id={id} />}
-                id={id}
-                userId={userId}
-            />
+            <ScopedMessages
+                namespaces={['propOverview', 'propToolPages', 'propTools']}
+            >
+                <AccountDetailView
+                    advice={<AdvicePanel id={id} />}
+                    id={id}
+                    userId={userId}
+                />
+            </ScopedMessages>
         </HydrateClient>
     );
 }

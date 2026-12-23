@@ -6,7 +6,9 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { SizingView } from './SizingView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.Sizing);
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.Sizing);
+}
 
 export default function SizingPage() {
     return (

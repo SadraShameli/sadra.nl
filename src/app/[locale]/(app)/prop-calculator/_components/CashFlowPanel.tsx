@@ -13,15 +13,14 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
-import { formatCompactCurrency, formatPercent } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
 import { median } from '~/lib/prop-calculator/stats';
 
 import { cashFlowRoiOnSpend } from './cashFlowRoi';
 import { clampInt } from './clamp';
 import FunnelWhatIfSection from './FunnelWhatIfSection';
-import { panelDescriptions } from './kpiDescriptions';
-import { NO_COST_ROI_REASON } from './missingReasons';
+import { panelDescription } from './kpiDescriptions';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import {
     CASH_FLOW_MAX_TRADES_PER_DAY,
@@ -39,6 +38,13 @@ const CashFlowPaybackChartView = lazy(
     () => import('./charts/CashFlowPaybackChartView'),
 );
 
+enum CashFlowHorizon {
+    OneYear = 'one-year',
+    SixMonths = 'six-months',
+    ThreeYears = 'three-years',
+    TwoYears = 'two-years',
+}
+
 interface CashFlowPanelProperties {
     baseInputs: SimInputs;
     firmDisplayName: string;
@@ -46,13 +52,12 @@ interface CashFlowPanelProperties {
 }
 
 const HORIZON_OPTIONS = [
-    { days: TRADING_DAYS_PER_YEAR / 2, label: '6 months' },
-    { days: TRADING_DAYS_PER_YEAR, label: '1 year' },
-    { days: TRADING_DAYS_PER_YEAR * 2, label: '2 years' },
-    { days: TRADING_DAYS_PER_YEAR * 3, label: '3 years' },
+    { days: TRADING_DAYS_PER_YEAR / 2, id: CashFlowHorizon.SixMonths },
+    { days: TRADING_DAYS_PER_YEAR, id: CashFlowHorizon.OneYear },
+    { days: TRADING_DAYS_PER_YEAR * 2, id: CashFlowHorizon.TwoYears },
+    { days: TRADING_DAYS_PER_YEAR * 3, id: CashFlowHorizon.ThreeYears },
 ] as const;
 
-const NO_BREAK_EVEN_REASON = 'No trial broke even within the horizon.';
 const DEFAULT_ACCOUNTS = 5;
 const MAX_ACCOUNTS = 10;
 const MIN_ACCOUNTS = 1;
@@ -65,6 +70,8 @@ export default function CashFlowPanel({
     firmDisplayName,
     maxAccounts,
 }: CashFlowPanelProperties) {
+    const { format, t } = useText('propTools');
+    const pagesText = useText('propToolPages');
     const {
         commissionPerRoundTrip,
         dayStop,
@@ -134,47 +141,48 @@ export default function CashFlowPanel({
         result && result.breakEvenMonthValues.length > 0
             ? median(result.breakEvenMonthValues)
             : null;
-    const roiOnSpend = cashFlowRoiOnSpend(finalNet50, finalSpend50);
+    const roiOnSpend = cashFlowRoiOnSpend(format, finalNet50, finalSpend50);
 
     return (
         <ToolPanel
             className="app-prop-calculator__cash-flow"
-            description="independent of the global trial/account settings above"
-            info={panelDescriptions.cashFlow}
+            description={t('cashFlow.description')}
+            info={panelDescription(pagesText, 'cashFlow')}
             isComputing={pending}
-            title="Net over time"
+            title={t('cashFlow.title')}
             titleAs="h3"
         >
-            <FilterToolbar label="Cash flow options">
+            <FilterToolbar label={t('cashFlow.options')}>
                 <div className="app-prop-calculator__cash-flow-horizon -mx-1 max-w-full overflow-x-auto px-1 pb-1">
                     <ToggleGroup
-                        aria-label="Horizon"
+                        aria-label={t('cashFlow.horizon')}
                         className="w-max justify-start"
                         onValueChange={(value: string) => {
                             const index = HORIZON_OPTIONS.findIndex(
-                                (option) => option.label === value,
+                                ({ id }: { readonly id: string }) =>
+                                    id === value,
                             );
                             if (index !== -1) setHorizonIndex(index);
                         }}
                         size="sm"
                         type="single"
-                        value={HORIZON_OPTIONS[horizonIndex]?.label ?? ''}
+                        value={horizon.id}
                         variant="outline"
                     >
                         {HORIZON_OPTIONS.map((option) => (
                             <ToggleGroupItem
                                 className="shrink-0 whitespace-nowrap"
-                                key={option.label}
-                                value={option.label}
+                                key={option.id}
+                                value={option.id}
                             >
-                                {option.label}
+                                {t(`cashFlow.horizonOption.${option.id}`)}
                             </ToggleGroupItem>
                         ))}
                     </ToggleGroup>
                 </div>
                 <Field className="w-auto" orientation="horizontal">
                     <FieldLabel htmlFor="cash-flow-accounts">
-                        Accounts (max {accountCap})
+                        {t('cashFlow.accounts', { max: String(accountCap) })}
                     </FieldLabel>
                     <Input
                         className="w-24"
@@ -197,7 +205,9 @@ export default function CashFlowPanel({
                     />
                 </Field>
                 <Field className="w-auto" orientation="horizontal">
-                    <FieldLabel htmlFor="cash-flow-trials">Trials</FieldLabel>
+                    <FieldLabel htmlFor="cash-flow-trials">
+                        {t('cashFlow.trials')}
+                    </FieldLabel>
                     <Input
                         className="w-24"
                         id="cash-flow-trials"
@@ -222,15 +232,20 @@ export default function CashFlowPanel({
 
             {maxAccounts < MAX_ACCOUNTS && (
                 <InfoNote>
-                    {firmDisplayName} allows at most {maxAccounts} funded
-                    account(s) at once on this plan
+                    {t('cashFlow.accountsAllowed', {
+                        firm: firmDisplayName,
+                        max: String(maxAccounts),
+                    })}
                 </InfoNote>
             )}
 
             {isTradesPerDayCapped && (
                 <StatusRow
-                    detail="This simulation runs entirely on the main thread, so its own worst case has to stay bounded independently of the slider above."
-                    title={`Capped at ${String(CASH_FLOW_MAX_TRADES_PER_DAY)} effective trades/day for this panel (global setting is ${String(tradesPerDay)})`}
+                    detail={t('cashFlow.cappedDetail')}
+                    title={t('cashFlow.cappedTitle', {
+                        cap: String(CASH_FLOW_MAX_TRADES_PER_DAY),
+                        setting: String(tradesPerDay),
+                    })}
                     tone={StatusTone.Warn}
                 />
             )}
@@ -240,58 +255,66 @@ export default function CashFlowPanel({
                     isLoading={result === null}
                     items={[
                         {
-                            caption: `through ${horizon.label}`,
+                            caption: t('cashFlow.through', {
+                                horizon: t(
+                                    `cashFlow.horizonOption.${horizon.id}`,
+                                ),
+                            }),
                             id: 'median-final-net',
-                            label: 'Median final net',
-                            value: formatCompactCurrency(finalNet50),
+                            label: t('cashFlow.medianFinalNet'),
+                            value: format.compactCurrency(finalNet50),
                         },
                         {
-                            caption: '10th percentile outcome',
+                            caption: t('cashFlow.p10Caption'),
                             id: 'p10-final-net',
-                            label: 'P10 final net',
-                            value: formatCompactCurrency(finalNet10),
+                            label: t('cashFlow.p10'),
+                            value: format.compactCurrency(finalNet10),
                         },
                         {
-                            caption:
-                                'share of trials with a negative final net',
+                            caption: t('cashFlow.netNegativeCaption'),
                             id: 'p-final-net-negative',
-                            label: 'P(ends net negative)',
-                            value: formatPercent(pFinalNetNegative),
+                            label: t('cashFlow.netNegative'),
+                            value: format.percent(pFinalNetNegative),
                         },
                         {
-                            caption: '90th percentile outcome',
+                            caption: t('cashFlow.p90Caption'),
                             id: 'p90-final-net',
-                            label: 'P90 final net',
-                            value: formatCompactCurrency(finalNet90),
+                            label: t('cashFlow.p90'),
+                            value: format.compactCurrency(finalNet90),
                         },
                         {
-                            caption: 'month net turns positive',
+                            caption: t('cashFlow.medianBreakEvenCaption'),
                             id: 'median-break-even',
-                            label: 'Median break-even',
+                            label: t('cashFlow.medianBreakEven'),
                             value: (
                                 <ValueOrMissing
-                                    reason={NO_BREAK_EVEN_REASON}
+                                    reason={t('cashFlow.noBreakEven')}
                                     value={
                                         medianBreakEvenMonth === null
                                             ? null
-                                            : `${medianBreakEvenMonth.toFixed(1)}mo`
+                                            : t('cashFlow.months', {
+                                                  months: format.fixed(
+                                                      medianBreakEvenMonth,
+                                                      1,
+                                                  ),
+                                              })
                                     }
                                 />
                             ),
                         },
                         {
-                            caption: 'within the horizon',
+                            caption: t('cashFlow.everBreakEvenCaption'),
                             id: 'p-ever-break-even',
-                            label: 'P(ever break-even)',
-                            value: formatPercent(pEverBreakEven),
+                            label: t('cashFlow.everBreakEven'),
+                            value: format.percent(pEverBreakEven),
                         },
                         {
-                            caption: 'median final net ÷ median spend',
+                            caption: t('cashFlow.roiOnSpendCaption'),
                             id: 'roi-on-spend',
-                            label: 'ROI on spend',
+                            label: t('cashFlow.roiOnSpend'),
                             value: (
                                 <ValueOrMissing
-                                    reason={NO_COST_ROI_REASON}
+                                    reason={t('missingReason.noCostRoi')}
                                     value={roiOnSpend}
                                 />
                             ),
@@ -306,15 +329,17 @@ export default function CashFlowPanel({
                         <CashFlowBandChartView result={result} />
                     </NearViewport>
                     <p className="text-xs text-muted-foreground">
-                        {trials} trials × {result.accountsSimulated} accounts ·{' '}
-                        {effectiveTradesPerDay} trades/day · shaded band:
-                        P10–P90 · bold line: median net
+                        {t('cashFlow.footnote', {
+                            accounts: String(result.accountsSimulated),
+                            trades: String(effectiveTradesPerDay),
+                            trials: String(trials),
+                        })}
                     </p>
 
                     <div className="grid gap-4 md:grid-cols-2">
                         <div className="flex min-w-0 flex-col gap-2">
                             <PanelSubheading as="h4">
-                                Spend vs payout (median)
+                                {t('cashFlow.spendVsPayout')}
                             </PanelSubheading>
                             <NearViewport
                                 fallback={<ChartSkeleton />}
@@ -325,7 +350,7 @@ export default function CashFlowPanel({
                         </div>
                         <div className="flex min-w-0 flex-col gap-2">
                             <PanelSubheading as="h4">
-                                Break-even month distribution
+                                {t('cashFlow.breakEvenDistribution')}
                             </PanelSubheading>
                             <NearViewport
                                 fallback={<ChartSkeleton />}

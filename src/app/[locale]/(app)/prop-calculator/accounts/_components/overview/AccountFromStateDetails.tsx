@@ -1,23 +1,26 @@
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DetailList, type DetailListItem } from '~/components/DetailList';
+import { useText } from '~/lib/i18n/useText';
 
 import {
     type AccountFromStateModel,
     MilestoneValueViewKind,
 } from './accountFromStateModel';
+import { type OverviewText } from './OverviewText';
 
 export function AccountFromStateDetails({
     model,
 }: {
     readonly model: AccountFromStateModel;
 }) {
+    const { t } = useText('propOverview');
     const { milestone } = model;
     return (
         <div className="flex flex-col gap-3">
-            <DetailList items={detailItemsOf(model)} />
+            <DetailList items={detailItemsOf(t, model)} />
             {milestone.gates.length > 0 && (
                 <ul
-                    aria-label="Gates not met at the milestone"
+                    aria-label={t('fromState.gatesLabel')}
                     className="flex list-disc flex-col gap-1 pl-5 text-xs"
                 >
                     {milestone.gates.map((gate) => (
@@ -27,7 +30,7 @@ export function AccountFromStateDetails({
             )}
             {model.liveTransferNotes.length > 0 && (
                 <ul
-                    aria-label="Live-transfer and payout-trigger assumptions behind the figures from this state"
+                    aria-label={t('fromState.assumptionsLabel')}
                     className="flex flex-col gap-1 text-xs text-muted-foreground"
                 >
                     {model.liveTransferNotes.map((note) => (
@@ -43,18 +46,19 @@ export function AccountFromStateDetails({
 }
 
 function detailItemsOf(
+    t: OverviewText['t'],
     model: AccountFromStateModel,
 ): readonly DetailListItem[] {
     const { milestone, nextPayout, value } = model;
     return [
         {
             id: 'value-credit-free',
-            label: 'Value from this state, credit-free',
+            label: t('fromState.valueCreditFree'),
             value: value.creditFree,
         },
         {
             id: 'value-credit-inclusive',
-            label: 'Value from this state, with end-of-horizon credit',
+            label: t('fromState.valueInclusive'),
             value: value.creditInclusive,
         },
         ...(milestone.value.kind === MilestoneValueViewKind.Value
@@ -62,11 +66,14 @@ function detailItemsOf(
                   {
                       id: 'milestone-value',
                       label: milestone.label,
-                      value: `${milestone.value.creditFree} credit-free; ${milestone.value.creditInclusive} with credit`,
+                      value: t('fromState.milestone.value', {
+                          creditFree: milestone.value.creditFree,
+                          inclusive: milestone.value.creditInclusive,
+                      }),
                   },
                   {
                       id: 'milestone-gain',
-                      label: 'Credit-free gain from the milestone',
+                      label: t('fromState.milestone.gain'),
                       value: milestone.value.gain,
                   },
               ]
@@ -82,7 +89,7 @@ function detailItemsOf(
             : [
                   {
                       id: 'milestone-debited',
-                      label: 'Payout requested at the milestone',
+                      label: t('fromState.milestone.debited'),
                       value: milestone.debited,
                   },
               ]),
@@ -91,7 +98,7 @@ function detailItemsOf(
             : [
                   {
                       id: 'milestone-received',
-                      label: 'Cash you receive from that payout',
+                      label: t('fromState.milestone.received'),
                       value: milestone.received,
                   },
               ]),
@@ -100,12 +107,12 @@ function detailItemsOf(
             : [
                   {
                       id: 'next-payout-time',
-                      label: 'Expected time to the next payout',
+                      label: t('fromState.expectedTime'),
                       value: `${nextPayout.calendarDays}; ${nextPayout.sessionDays}`,
                   },
                   {
                       id: 'next-payout-account-lost',
-                      label: 'Chance the account is lost before the next payout',
+                      label: t('fromState.accountLost'),
                       value: (
                           <FigureText
                               text={nextPayout.accountLostBeforePayout}
@@ -114,17 +121,17 @@ function detailItemsOf(
                   },
                   {
                       id: 'next-payout-breach',
-                      label: 'Chance the next payout itself causes the breach',
+                      label: t('fromState.breach'),
                       value: nextPayout.breachAtFirstPayout,
                   },
                   {
                       id: 'next-payout-reset-fee',
-                      label: 'Expected reset fees before the next payout',
+                      label: t('fromState.resetFees'),
                       value: nextPayout.resetFee,
                   },
                   {
                       id: 'next-payout-paying-trials',
-                      label: 'Trials that reached a payout',
+                      label: t('fromState.payingTrials'),
                       value: nextPayout.payingTrials,
                   },
               ]),

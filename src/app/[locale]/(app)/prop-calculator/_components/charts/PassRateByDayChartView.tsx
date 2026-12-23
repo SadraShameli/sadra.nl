@@ -10,9 +10,15 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
+import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
 import { ChartEmptyState } from './ChartEmptyState';
+
+interface ChartRow {
+    day: number;
+    passRate: number;
+}
 
 interface Properties {
     maxEvalDays: number;
@@ -20,22 +26,20 @@ interface Properties {
     totalTrials: number;
 }
 
-const chartConfig: ChartConfig = {
-    passRate: { color: 'var(--chart-1)', label: 'Cumulative pass %' },
-};
-
-interface ChartRow {
-    day: number;
-    passRate: number;
-}
-
 export default function PassRateByDayChartView({
     maxEvalDays,
     result,
     totalTrials,
 }: Properties) {
+    const { format, t } = useText('propToolPages.chart');
+    const chartConfig: ChartConfig = {
+        passRate: {
+            color: 'var(--chart-1)',
+            label: t('series.cumulativePassRate'),
+        },
+    };
     if (result.daysToPassValues.length === 0) {
-        return <ChartEmptyState title="No passing trials yet" />;
+        return <ChartEmptyState title={t('empty.noPassingTrials')} />;
     }
 
     const data = buildPassRateCurve(
@@ -61,13 +65,13 @@ export default function PassRateByDayChartView({
                         fontSize: 11,
                         offset: 12,
                         position: 'bottom',
-                        value: 'Trading day',
+                        value: t('axis.tradingDay'),
                     }}
                 />
                 <YAxis
                     {...CHART_Y_AXIS_PROPS}
                     domain={[0, 1]}
-                    tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`}
+                    tickFormatter={(v: number) => format.percent(v, 0)}
                 />
                 <Area
                     dataKey="passRate"

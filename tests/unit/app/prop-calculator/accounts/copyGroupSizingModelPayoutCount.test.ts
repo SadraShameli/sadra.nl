@@ -31,6 +31,8 @@ import {
     DEFAULT_RULEBOOK,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { COPY_GROUPS_TEXT } from '../../../../stubs/accountPagesText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
@@ -108,6 +110,7 @@ function sectionFor(
     payouts: readonly OverviewPayoutRow[] = [],
 ) {
     const sections = copyGroupSizingSectionsOf(
+        COPY_GROUPS_TEXT,
         ACCOUNTS_TEXT,
         ENGINE_TEXT,
         DEFAULT_RULEBOOK,
@@ -117,7 +120,8 @@ function sectionFor(
         [],
         payouts,
         accounts.map((account) => snapshotRow(account.id)),
-        copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups,
+        copyGroupRows(ACCOUNT_DETAIL_TEXT, ACCOUNTS_TEXT, [GROUP], accounts)
+            .groups,
     );
     const section = sections.get(GROUP.id);
     if (section === undefined) throw new Error('no section for the group');

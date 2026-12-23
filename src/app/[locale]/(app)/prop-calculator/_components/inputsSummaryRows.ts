@@ -1,9 +1,3 @@
-import {
-    formatCurrency,
-    formatDays,
-    formatPercent,
-    formatRatio,
-} from '~/lib/format';
 import { describePlanOptIn, PlanOptIn } from '~/lib/prop-accounts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import {
@@ -14,10 +8,7 @@ import {
 
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
 import { riskPercentToDollars } from './riskConversion';
-import {
-    RUNG_SIZING_LABELS,
-    UNAFFORDABLE_RUNG_LABEL,
-} from './rungSizingLabels';
+import { type ToolsText } from './ToolsText';
 import { type CalculatorState, SizingMode } from './types';
 
 export enum InputsSummaryField {
@@ -42,113 +33,131 @@ export interface InputsSummaryRow {
 const PERCENT_RISK_DIGITS = 2;
 
 export function describeAppliedEvalLadder(
+    toolsText: ToolsText,
     state: Pick<CalculatorState, 'evalDayPolicy'>,
 ): null | string {
+    const { format, t } = toolsText;
     const policy = state.evalDayPolicy;
     if (policy === null) return null;
-    const rungs = policy.ladder.map((rung) => formatCurrency(rung)).join(' / ');
-    const lossCap =
-        policy.maxLossesPerDay === null
-            ? ''
-            : `, at most ${policy.maxLossesPerDay} losses a day`;
-    return `${rungs} per trade, ${describeDayStopRule(policy.stopRule, DayStopRuleStyle.Prose)}${lossCap}`;
+    const summary = {
+        rungs: policy.ladder.map((rung) => format.currency(rung)).join(' / '),
+        stop: describeDayStopRule(
+            toolsText,
+            policy.stopRule,
+            DayStopRuleStyle.Prose,
+        ),
+    };
+    return policy.maxLossesPerDay === null
+        ? t('appliedLadder.summary', summary)
+        : t('appliedLadder.summaryWithLossCap', {
+              ...summary,
+              losses: String(policy.maxLossesPerDay),
+          });
 }
 
 export function describeNonDefaultRungSizing(
+    { t }: ToolsText,
     rungSizing: RungSizing,
 ): null | string {
     return rungSizing === DEFAULT_RUNG_SIZING
         ? null
-        : `${RUNG_SIZING_LABELS[rungSizing]}, eval and funded`;
+        : t('rungSizing.nonDefault', {
+              label: t(`rungSizing.label.${rungSizing}`),
+          });
 }
 
 export function inputsSummaryRows(
+    toolsText: ToolsText,
     accountsText: AccountsText,
     state: CalculatorState,
 ): InputsSummaryRow[] {
-    const rows: InputsSummaryRow[] = [
-        {
-            field: InputsSummaryField.Firm,
-            label: 'Firm',
-            value: state.firm.displayName,
-        },
-        {
-            field: InputsSummaryField.Plan,
-            label: 'Plan',
-            value: state.plan.label,
-        },
+    const { format, t } = toolsText;
+    const values: { field: InputsSummaryField; value: string }[] = [
+        { field: InputsSummaryField.Firm, value: state.firm.displayName },
+        { field: InputsSummaryField.Plan, value: state.plan.label },
         {
             field: InputsSummaryField.OptIns,
-            label: 'Opt-ins',
-            value: describeOptIns(accountsText, state),
+            value: describeOptIns(toolsText, accountsText, state),
         },
         {
             field: InputsSummaryField.Winrate,
-            label: 'Winrate',
-            value: formatPercent(state.winrate),
+            value: format.percent(state.winrate),
         },
         {
             field: InputsSummaryField.RewardToRisk,
-            label: 'Reward to risk',
-            value: formatRatio(state.rrRatio),
+            value: format.ratio(state.rrRatio),
         },
         {
             field: InputsSummaryField.TradesPerDay,
-            label: 'Trades per day',
             value: String(state.tradesPerDay),
         },
         {
             field: InputsSummaryField.Risk,
-            label: 'Risk',
-            value: describeRisk(state),
+            value: describeRisk(toolsText, state),
         },
         {
             field: InputsSummaryField.FundedHorizon,
-            label: 'Funded horizon',
-            value: formatDays(state.fundedHorizonDays),
+            value: format.days(state.fundedHorizonDays),
         },
     ];
     if (state.rebuyLagDays > SIM_DEFAULTS.rebuyLagDays) {
-        rows.push({
+        values.push({
             field: InputsSummaryField.RebuyLag,
-            label: 'Rebuy lag',
-            value: formatDays(state.rebuyLagDays),
+            value: format.days(state.rebuyLagDays),
         });
     }
-    const rungSizing = describeNonDefaultRungSizing(state.rungSizing);
+    const rungSizing = describeNonDefaultRungSizing(
+        toolsText,
+        state.rungSizing,
+    );
     if (rungSizing !== null) {
-        rows.push({
+        values.push({
             field: InputsSummaryField.RungSizing,
-            label: UNAFFORDABLE_RUNG_LABEL,
             value: rungSizing,
         });
     }
-    return rows;
+    return values.map(({ field, value }) => ({
+        field,
+        label: t(`inputsSummary.field.${field}`),
+        value,
+    }));
 }
 
 function describeOptIns(
+    { t }: ToolsText,
     accountsText: AccountsText,
     state: CalculatorState,
 ): string {
     const taken = takenOptIns(state);
     return taken.length === 0
-        ? 'None'
+        ? t('inputsSummary.noOptIns')
         : taken
               .map((optIn) => describePlanOptIn(accountsText, optIn))
               .join(', ');
 }
 
-function describeRisk(state: CalculatorState): string {
+function describeRisk(
+    { format, t }: ToolsText,
+    state: CalculatorState,
+): string {
     switch (state.sizingMode) {
         case SizingMode.Dollar: {
-            return `${formatCurrency(state.riskDollars)} per trade`;
+            return t('inputsSummary.riskDollars', {
+                amount: format.currency(state.riskDollars),
+            });
         }
         case SizingMode.Percent: {
             const dollars = riskPercentToDollars(
                 state.riskPercent,
                 state.plan.accountSize,
             );
-            return `${formatPercent(state.riskPercent / 100, PERCENT_RISK_DIGITS)} of account (${formatCurrency(dollars)}) per trade`;
+            return t('inputsSummary.riskPercent', {
+                amount: format.currency(dollars),
+                percent: format.percent(
+                    state.riskPercent / 100,
+                    PERCENT_RISK_DIGITS,
+                ),
+            });
         }
     }
 }

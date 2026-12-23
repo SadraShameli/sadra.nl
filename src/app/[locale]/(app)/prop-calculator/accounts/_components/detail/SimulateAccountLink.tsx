@@ -2,12 +2,10 @@ import { useMemo } from 'react';
 
 import { SimulationFailureNotice } from '~/app/[locale]/(app)/prop-calculator/_components/SimulationFailureNotice';
 import { overviewPlanOptInsOf } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import {
-    ACCOUNT_CALCULATOR_LINK_FLAG_TEXT,
-    calculatorLinkForAccount,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/calculatorLinkForAccount';
+import { calculatorLinkForAccount } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/calculatorLinkForAccount';
 import { Button } from '~/components/ui/button';
 import { Link } from '~/lib/i18n/navigation';
+import { useText } from '~/lib/i18n/useText';
 import {
     type Dollars,
     type Plan,
@@ -34,6 +32,7 @@ export function SimulateAccountLink({
     readonly rulebookError: null | string;
     readonly stage: SizingStage;
 }) {
+    const { format, t } = useText('propAccountDetail');
     const { link, measuredLink } = useMemo(() => {
         if (rulebook === undefined) return { link: null, measuredLink: null };
         const linkWith = (lag: MeasuredRebuyLag | null) =>
@@ -55,19 +54,20 @@ export function SimulateAccountLink({
     if (rulebook === undefined) {
         return rulebookError === null ? (
             <p className="text-sm text-muted-foreground">
-                Your rulebook has not loaded, so the simulator link is not ready
-                yet.
+                {t('state.simulate.rulebookPending')}
             </p>
         ) : (
             <SimulationFailureNotice
-                message={`Your rulebook could not be loaded, so the simulator link cannot be built: ${rulebookError}`}
+                message={t('state.simulate.rulebookFailed', {
+                    reason: rulebookError,
+                })}
             />
         );
     }
     if (link === null) {
         return (
             <p className="text-sm text-muted-foreground">
-                The simulator cannot start from a live account.
+                {t('state.simulate.live')}
             </p>
         );
     }
@@ -75,33 +75,33 @@ export function SimulateAccountLink({
         <div className="flex flex-col gap-2">
             <div>
                 <Button asChild variant="outline">
-                    <Link href={link.href}>Simulate this account</Link>
+                    <Link href={link.href}>{t('state.simulate.button')}</Link>
                 </Button>
             </div>
-            <p className="text-xs text-muted-foreground">{link.label}</p>
+            <p className="text-xs text-muted-foreground">
+                {t('state.simulate.freshStart')}
+            </p>
             {measuredLink !== null && measuredRebuyLag !== null && (
                 <>
                     <div>
                         <Button asChild variant="outline">
                             <Link href={measuredLink.href}>
-                                Open in the simulator with this plan&apos;s
-                                measured lag
+                                {t('state.simulate.withMeasuredLag')}
                             </Link>
                         </Button>
                     </div>
                     <p className="text-xs text-muted-foreground">
-                        Rebuy lag of {measuredRebuyLag.days.toFixed(1)} trading
-                        days, measured from {String(measuredRebuyLag.samples)}{' '}
-                        of your replacements on this plan.
+                        {t('state.simulate.lag', {
+                            days: format.fixed(measuredRebuyLag.days, 1),
+                            samples: String(measuredRebuyLag.samples),
+                        })}
                     </p>
                 </>
             )}
             {link.flags.length > 0 && (
                 <ul className="flex list-disc flex-col gap-1 pl-5 text-xs">
                     {link.flags.map((flag) => (
-                        <li key={flag}>
-                            {ACCOUNT_CALCULATOR_LINK_FLAG_TEXT[flag]}
-                        </li>
+                        <li key={flag}>{t(`state.simulate.flag.${flag}`)}</li>
                     ))}
                 </ul>
             )}

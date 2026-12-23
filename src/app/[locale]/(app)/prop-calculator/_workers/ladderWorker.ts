@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     findFirm,
     type LadderScoreConfig,
@@ -32,7 +33,9 @@ self.addEventListener('message', (event: MessageEvent<LadderWorkerRequest>) => {
         if (!plan) {
             fail(
                 request.runId,
-                `Plan not found for firm "${request.planId.firm}".`,
+                errorText('propTools.ladder.planNotFound', {
+                    firm: request.planId.firm,
+                }),
             );
             return;
         }
@@ -70,7 +73,9 @@ self.addEventListener('message', (event: MessageEvent<LadderWorkerRequest>) => {
     } catch (error) {
         fail(
             request.runId,
-            error instanceof Error ? error.message : 'Unknown worker error.',
+            error instanceof Error
+                ? error.message
+                : errorText('propTools.worker.unknown'),
         );
     }
 });

@@ -14,9 +14,20 @@ import { type RulebookParameters } from '~/lib/prop-calculator/advisor';
 import {
     isLiveModelApproximation,
     LiveApplicabilityKind,
-    LiveNotModeledReason,
+    type LiveNotModeledReason,
     livePlanApplicability,
 } from '~/lib/prop-calculator/firms';
+
+export enum LiveToolNote {
+    Approximation = 'approximation',
+    TransitionCredit = 'transition-credit',
+}
+
+export enum LiveToolRefusal {
+    Cushion = 'cushion',
+    PayoutRequest = 'payout-request',
+    Sizing = 'sizing',
+}
 
 export enum LiveToolStatus {
     Modeled = 'modeled',
@@ -39,58 +50,24 @@ export type LiveToolModel =
     LiveToolModeled | LiveToolNotModeled | LiveToolRefused;
 
 export interface LiveToolModeled {
-    readonly hasCaveatNote: boolean;
-    readonly note: null | string;
+    readonly notes: readonly LiveToolNote[];
     readonly simInputs: LiveSimInputs;
     readonly status: LiveToolStatus.Modeled;
 }
 
 export interface LiveToolNotModeled {
-    readonly message: string;
-    readonly reason: string;
+    readonly reason: LiveNotModeledReason;
     readonly status: LiveToolStatus.NotModeled;
 }
 
 export interface LiveToolRefused {
-    readonly message: string;
+    readonly refusal: LiveToolRefusal;
     readonly status: LiveToolStatus.Refused;
 }
 
 export type LiveToolRulebook = Pick<RulebookParameters, 'payout'>;
 
 export const LIVE_TOOL_TRIALS = 200;
-
-export const LIVE_TOOL_SIZING_REFUSAL =
-    'Live sizing needs an instrument and a stop distance in points, so percent-of-cushion risk is placed in whole contracts. Set both in the inputs.';
-
-export const LIVE_TOOL_CUSHION_REFUSAL =
-    "This plan's live drawdown has no lock threshold to derive a retained cushion from, so live sizing cannot be modeled for it here.";
-
-export const LIVE_TOOL_PAYOUT_REQUEST_REFUSAL =
-    'Payout request size must be a positive dollar amount to size a live withdrawal. Set it above $0 in the inputs, or leave it blank to use the account rulebook default.';
-
-export const LIVE_APPROXIMATION_NOTE =
-    "This is a firm-level approximation of the live stage, not verified against this exact plan's own terms.";
-
-const TRANSITION_CREDIT_ASSUMPTION_NOTE =
-    'No one-off live transition credit is assumed here, since that depends on trading history a standalone simulation does not have.';
-
-const LIVE_NOT_MODELED_REASON_TEXT: Readonly<
-    Record<LiveNotModeledReason, string>
-> = {
-    [LiveNotModeledReason.AlreadyLive]:
-        'This plan is itself a live account, so there is no separate live stage to simulate.',
-    [LiveNotModeledReason.FirmRunsNoLiveProgram]:
-        'This firm runs no live program for this plan.',
-    [LiveNotModeledReason.LiveTermsUnpublished]:
-        'This firm has not published live-account terms for this plan.',
-    [LiveNotModeledReason.NoStatedLivePath]:
-        'This plan has no stated path to a live account.',
-    [LiveNotModeledReason.SeparateLiveProgram]:
-        "This plan's live account runs on a separate program that this tool does not model.",
-    [LiveNotModeledReason.TerminalStage]:
-        'This plan is a terminal stage, so there is no further live account.',
-};
 
 export function buildLiveToolModel(
     inputs: LiveToolCalculatorInputs,
@@ -104,22 +81,17 @@ export function buildLiveToolModel(
                 inputs,
                 rulebook,
                 isLiveModelApproximation(applicability)
-                    ? LIVE_APPROXIMATION_NOTE
-                    : null,
+                    ? [LiveToolNote.Approximation]
+                    : [],
             );
         }
         case LiveApplicabilityKind.NotModeled: {
-            const reason = LIVE_NOT_MODELED_REASON_TEXT[applicability.reason];
             return {
-                message: `No live stage modeled. ${reason}`,
-                reason,
+                reason: applicability.reason,
                 status: LiveToolStatus.NotModeled,
             };
         }
         case LiveApplicabilityKind.TransitionBuilder: {
-            const note = isLiveModelApproximation(applicability)
-                ? `${LIVE_APPROXIMATION_NOTE} ${TRANSITION_CREDIT_ASSUMPTION_NOTE}`
-                : TRANSITION_CREDIT_ASSUMPTION_NOTE;
             return modeledLiveTool(
                 applicability.transitionBuilder(
                     applicability.defaultCushionPercent,
@@ -127,7 +99,12 @@ export function buildLiveToolModel(
                 ),
                 inputs,
                 rulebook,
-                note,
+                [
+                    ...(isLiveModelApproximation(applicability)
+                        ? [LiveToolNote.Approximation]
+                        : []),
+                    LiveToolNote.TransitionCredit,
+                ],
             );
         }
     }
@@ -155,18 +132,18 @@ export function modeledLiveTool(
     plan: LiveSimInputs['plan'],
     inputs: LiveToolCalculatorInputs,
     rulebook: LiveToolRulebook,
-    note: null | string,
+    notes: readonly LiveToolNote[],
 ): LiveToolModel {
     if (inputs.instrument === null || inputs.stopPoints === null) {
         return {
-            message: LIVE_TOOL_SIZING_REFUSAL,
+            refusal: LiveToolRefusal.Sizing,
             status: LiveToolStatus.Refused,
         };
     }
     const defaultCushion = defaultRetainedCushionOf(plan);
     if (defaultCushion === null) {
         return {
-            message: LIVE_TOOL_CUSHION_REFUSAL,
+            refusal: LiveToolRefusal.Cushion,
             status: LiveToolStatus.Refused,
         };
     }
@@ -181,7 +158,7 @@ export function modeledLiveTool(
         rulebook.payout.requestCents / CENTS_PER_DOLLAR;
     if (!payoutRequestSizeSchema.safeParse(requestedPayout).success) {
         return {
-            message: LIVE_TOOL_PAYOUT_REQUEST_REFUSAL,
+            refusal: LiveToolRefusal.PayoutRequest,
             status: LiveToolStatus.Refused,
         };
     }
@@ -200,8 +177,7 @@ export function modeledLiveTool(
         winrate: inputs.winrate,
     };
     return {
-        hasCaveatNote: note !== null,
-        note,
+        notes,
         simInputs,
         status: LiveToolStatus.Modeled,
     };

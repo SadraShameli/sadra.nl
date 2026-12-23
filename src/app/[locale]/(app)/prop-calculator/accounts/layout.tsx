@@ -22,7 +22,9 @@ export default async function PropAccountsLayout({
 }: LayoutProps<'/[locale]/prop-calculator/accounts'>) {
     const { t } = await serverText('navigation.accounts');
     return (
-        <ScopedMessages namespaces={['propAccounts', 'propEngine']}>
+        <ScopedMessages
+            namespaces={['propAccountDetail', 'propAccounts', 'propEngine']}
+        >
             <RouteSubnavLayout
                 ariaLabel={t('title')}
                 className="app-prop-accounts__subnav"

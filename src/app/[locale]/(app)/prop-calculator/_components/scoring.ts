@@ -1,3 +1,4 @@
+import { type ToolsText } from './ToolsText';
 const MONTHLY_NET_SCORE_MAX = 5;
 
 export function bestExpectedMonthlyNet(
@@ -11,8 +12,11 @@ export function bestExpectedMonthlyNet(
     return best;
 }
 
-export function monthlyNetScoreText(score: number): string {
-    return `${String(score)} of ${String(MONTHLY_NET_SCORE_MAX)}`;
+export function monthlyNetScoreText({ t }: ToolsText, score: number): string {
+    return t('comparison.score', {
+        max: String(MONTHLY_NET_SCORE_MAX),
+        score: String(score),
+    });
 }
 
 export function scoreByExpectedMonthlyNet(

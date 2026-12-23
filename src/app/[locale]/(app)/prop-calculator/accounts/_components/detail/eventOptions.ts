@@ -7,6 +7,7 @@ import {
     LifecycleOutcomeKind,
     type PlanLifecycleFacts,
 } from '~/lib/prop-accounts';
+import { type AccountsText } from '~/lib/prop-accounts/core';
 import {
     eventRecordSchema,
     requiresEventNote,
@@ -41,6 +42,7 @@ export const RECORDABLE_EVENT_KINDS: readonly RecordableEventKind[] =
     eventRecordSchema.shape.kind.options;
 
 export function eventOptions(
+    accountsText: AccountsText,
     facts: PlanLifecycleFacts,
     state: AccountLifecycleState,
 ): readonly EventOption[] {
@@ -50,7 +52,7 @@ export function eventOptions(
             LifecycleOutcomeKind.Accepted,
     ).map((kind) => ({
         kind,
-        label: accountEventKindLabel(kind),
+        label: accountEventKindLabel(accountsText, kind),
         requiresNote: requiresEventNote(kind),
     }));
 }

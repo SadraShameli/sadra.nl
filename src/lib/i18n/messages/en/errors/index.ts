@@ -4,6 +4,7 @@ import { contactErrorMessages } from './contact';
 import { liftingErrorMessages } from './lifting';
 import { propAccountsErrorMessages } from './propAccounts';
 import { propEngineErrorMessages } from './propEngine';
+import { propToolsErrorMessages } from './propTools';
 import { resumeErrorMessages } from './resume';
 import { sensorHubErrorMessages } from './sensorHub';
 import { tradingErrorMessages } from './trading';
@@ -17,6 +18,7 @@ export const errorsMessages = {
     lifting: liftingErrorMessages,
     propAccounts: propAccountsErrorMessages,
     propEngine: propEngineErrorMessages,
+    propTools: propToolsErrorMessages,
     resume: resumeErrorMessages,
     sensorHub: sensorHubErrorMessages,
     trading: tradingErrorMessages,

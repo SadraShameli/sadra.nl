@@ -46,6 +46,7 @@ import { LiveProximityCard } from './LiveProximityCard';
 import { NextPayoutCard } from './NextPayoutCard';
 import {
     buildOverview,
+    loadFailureTitle,
     overviewAccountRequestsOf,
     type OverviewAlerts,
     overviewEngineRequestsOf,
@@ -62,11 +63,11 @@ import {
     portfolioLoad,
     type PortfolioLoadIssue,
     PortfolioSource,
+    staleLoadNoticeOf,
 } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
 import {
     OVERVIEW_DEFAULT_TAB,
-    OVERVIEW_TAB_LABEL,
     OVERVIEW_TAB_PARAMETER,
     OVERVIEW_TABS,
     overviewSectionAnchor,
@@ -99,8 +100,11 @@ const LEDGER_FREE_SECTIONS = [
 type LedgerFreeSectionId = (typeof LEDGER_FREE_SECTIONS)[number];
 
 export function OverviewView({ userId }: { readonly userId: string }) {
+    const text = useText('propOverview');
+    const { t } = text;
     const accountsText = useText('propAccounts');
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
     const api = useTRPC();
     const load = useOverviewPortfolioData();
     const externalFirmsQuery = useQuery(
@@ -124,7 +128,7 @@ export function OverviewView({ userId }: { readonly userId: string }) {
     const model = useStructuralSharing(
         useMemo(
             () =>
-                buildOverview(accountsText, engineText, {
+                buildOverview(text, accountsText, engineText, toolText, {
                     engine,
                     externalFirms: externalFirms ?? [],
                     load,
@@ -132,8 +136,10 @@ export function OverviewView({ userId }: { readonly userId: string }) {
                     userId,
                 }),
             [
+                text,
                 accountsText,
                 engineText,
+                toolText,
                 engine,
                 externalFirms,
                 load,
@@ -159,7 +165,7 @@ export function OverviewView({ userId }: { readonly userId: string }) {
             <StaleLoads issues={load.stale} />
             {externalFirmsQuery.isError && (
                 <QueryErrorNotice
-                    consequence="Accounts at a firm you added show it as an unlisted firm in the cards below until your firms load."
+                    consequence={t('view.externalFirmsConsequence')}
                     message={externalFirmsQuery.error.message}
                     title={ErrorNoticeTitle.Firms}
                 />
@@ -183,6 +189,7 @@ export function OverviewView({ userId }: { readonly userId: string }) {
 }
 
 function AlertsSection({ alerts }: { readonly alerts: OverviewAlerts }) {
+    const { t } = useText('propOverview');
     return (
         <OverviewPanel section={OverviewSectionId.Alerts}>
             {alerts.kind === OverviewSectionStatus.Ready ? (
@@ -193,7 +200,10 @@ function AlertsSection({ alerts }: { readonly alerts: OverviewAlerts }) {
                     <AlertsCenter alerts={alerts.alerts} />
                 </>
             ) : (
-                <SectionGap gap={alerts} loadingLabel="Loading the alerts" />
+                <SectionGap
+                    gap={alerts}
+                    loadingLabel={t('view.loading.alerts')}
+                />
             )}
         </OverviewPanel>
     );
@@ -276,6 +286,7 @@ function LoadFailures({
 }: {
     readonly issues: readonly PortfolioLoadIssue[];
 }) {
+    const text = useText('propOverview');
     if (issues.length === 0) return null;
     return (
         <div className="flex flex-col gap-3">
@@ -289,8 +300,8 @@ function LoadFailures({
                         ) : undefined
                     }
                     key={issue.source}
-                    message={issue.message}
-                    title={issue.title}
+                    message={issue.error}
+                    title={loadFailureTitle(text, issue)}
                 />
             ))}
         </div>
@@ -322,6 +333,7 @@ const OverviewSections = memo(function OverviewSections({
     readonly model: OverviewModel;
     readonly userId: string;
 }) {
+    const { t } = useText('propOverview');
     const tabs: readonly PageTab<OverviewTab>[] = OVERVIEW_TABS.map((tab) => ({
         content: (
             <div className="flex flex-col gap-8">
@@ -334,7 +346,7 @@ const OverviewSections = memo(function OverviewSections({
                 />
             </div>
         ),
-        label: OVERVIEW_TAB_LABEL[tab],
+        label: t(`tab.${tab}`),
         value: tab,
     }));
     return (
@@ -359,6 +371,7 @@ function OverviewTabSections({
     readonly tab: OverviewTab;
     readonly userId: string;
 }) {
+    const { t } = useText('propOverview');
     const { ledger } = model;
     switch (ledger.kind) {
         case OverviewSectionStatus.Failed: {
@@ -370,7 +383,7 @@ function OverviewTabSections({
                 >
                     <QueryErrorNotice
                         message={ledger.message}
-                        title="The ledger cards are not shown"
+                        title={t('view.ledgerFailedTitle')}
                     />
                 </LedgerGapSections>
             );
@@ -382,7 +395,7 @@ function OverviewTabSections({
                     model={model}
                     tab={tab}
                 >
-                    <SectionSkeleton label="Loading the ledger cards" />
+                    <SectionSkeleton label={t('view.loading.ledger')} />
                 </LedgerGapSections>
             );
         }
@@ -427,6 +440,7 @@ function ReadySection({
     readonly section: OverviewSectionId;
     readonly userId: string;
 }) {
+    const { t } = useText('propOverview');
     switch (section) {
         case OverviewSectionId.Accounts:
         case OverviewSectionId.Alerts:
@@ -461,7 +475,7 @@ function ReadySection({
             ) : (
                 <SectionGapPanel
                     gap={boards}
-                    loadingLabel="Loading the cushion board"
+                    loadingLabel={t('view.loading.cushion')}
                     section={section}
                 />
             );
@@ -483,7 +497,7 @@ function ReadySection({
             ) : (
                 <SectionGapPanel
                     gap={evSources}
-                    loadingLabel="Loading where EV comes from"
+                    loadingLabel={t('view.loading.evSources')}
                     section={section}
                 />
             );
@@ -498,7 +512,7 @@ function ReadySection({
             ) : (
                 <SectionGapPanel
                     gap={exposure}
-                    loadingLabel="Loading the exposure"
+                    loadingLabel={t('view.loading.exposure')}
                     section={section}
                 />
             );
@@ -520,7 +534,7 @@ function ReadySection({
             ) : (
                 <SectionGapPanel
                     gap={projection}
-                    loadingLabel="Loading the fresh-start projection"
+                    loadingLabel={t('view.loading.projection')}
                     section={section}
                 />
             );
@@ -548,7 +562,7 @@ function ReadySection({
             ) : (
                 <SectionGapPanel
                     gap={nextPayout}
-                    loadingLabel="Loading the figures from each account's own state"
+                    loadingLabel={t('view.loading.nextPayout')}
                     section={section}
                 />
             );
@@ -572,7 +586,7 @@ function ReadySection({
             ) : (
                 <SectionGapPanel
                     gap={concentration}
-                    loadingLabel="Loading the profit concentration"
+                    loadingLabel={t('view.loading.concentration')}
                     section={section}
                 />
             );
@@ -584,7 +598,7 @@ function ReadySection({
             ) : (
                 <SectionGapPanel
                     gap={boards}
-                    loadingLabel="Loading the payout readiness board"
+                    loadingLabel={t('view.loading.readiness')}
                     section={section}
                 />
             );
@@ -611,13 +625,14 @@ function ReadySection({
 }
 
 function RulebookRepairLink() {
+    const { t } = useText('propOverview');
     const api = useTRPC();
     const { error } = useQuery(api.propAccounts.rulebook.get.queryOptions());
     if (!isInvalidStoredRecord(error, PropRecord.Rulebook)) return null;
     return (
         <Button asChild size="sm" variant="outline">
             <Link href={routes.propCalculator.accounts.rulebook}>
-                Repair the rulebook
+                {t('view.repairRulebook')}
             </Link>
         </Button>
     );
@@ -689,6 +704,7 @@ function StaleLoads({
 }: {
     readonly issues: readonly PortfolioLoadIssue[];
 }) {
+    const text = useText('propOverview');
     if (issues.length === 0) return null;
     return (
         <div className="flex flex-col gap-3">
@@ -699,9 +715,9 @@ function StaleLoads({
                             <RulebookRepairLink />
                         ) : undefined
                     }
-                    detail={issue.message}
+                    detail={staleLoadNoticeOf(text, issue).message}
                     key={issue.source}
-                    title={issue.title}
+                    title={staleLoadNoticeOf(text, issue).title}
                     tone={StatusTone.Warn}
                 />
             ))}
@@ -747,12 +763,13 @@ function ViolationsSummarySection({
 }: {
     readonly violations: OverviewViolations;
 }) {
+    const { t } = useText('propOverview');
     return violations.kind === OverviewSectionStatus.Ready ? (
         <ViolationsCard model={violations.model} />
     ) : (
         <SectionGapPanel
             gap={violations}
-            loadingLabel="Loading your rule violations"
+            loadingLabel={t('view.loading.violations')}
             section={OverviewSectionId.Violations}
         />
     );

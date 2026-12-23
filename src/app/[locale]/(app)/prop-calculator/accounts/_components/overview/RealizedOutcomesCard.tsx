@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import { type OutcomesCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
@@ -25,6 +26,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
 }: {
     readonly model: OutcomesCardModel;
 }) {
+    const { t } = useText('propOverview');
     return (
         <OverviewPanel
             info={infoLinesOf(model.disclosures)}
@@ -34,7 +36,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                 <EmptyState
                     icon={ListChecks}
                     size={EmptyStateSize.Compact}
-                    title="No account with a modeled plan yet"
+                    title={t('shared.noModeledAccount')}
                 />
             ) : (
                 <DataTable
@@ -43,7 +45,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.plan} />
                             ),
-                            header: 'Plan',
+                            header: t('columns.plan'),
                             id: RealizedOutcomesCardColumn.Plan,
                             meta: { isRowHeader: true },
                         },
@@ -56,7 +58,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                                     </span>
                                 </>
                             ),
-                            header: 'Pass rate',
+                            header: t('columns.passRate'),
                             id: RealizedOutcomesCardColumn.PassRate,
                             meta: { align: DataTableAlign.End },
                         },
@@ -67,7 +69,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                                     text={row.original.modeledPassRate}
                                 />
                             ),
-                            header: 'Modeled pass rate',
+                            header: t('columns.modeledPassRate'),
                             id: RealizedOutcomesCardColumn.ModeledPassRate,
                             meta: { align: DataTableAlign.End },
                         },
@@ -77,7 +79,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                                     text={row.original.sessionsToFunded}
                                 />
                             ),
-                            header: 'Sessions to funded',
+                            header: t('outcomes.sessions'),
                             id: RealizedOutcomesCardColumn.SessionsToFunded,
                             meta: { align: DataTableAlign.End },
                         },
@@ -88,7 +90,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                                     text={row.original.modeledSessionsToFunded}
                                 />
                             ),
-                            header: 'Modeled sessions to funded',
+                            header: t('outcomes.modeledSessions'),
                             id: RealizedOutcomesCardColumn.ModeledSessionsToFunded,
                             meta: { align: DataTableAlign.End },
                         },
@@ -103,7 +105,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                                     </span>
                                 </>
                             ),
-                            header: 'Funded survival',
+                            header: t('outcomes.fundedSurvival'),
                             id: RealizedOutcomesCardColumn.FundedSurvival,
                             meta: { align: DataTableAlign.End },
                         },
@@ -114,7 +116,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                                     text={row.original.modeledFundedSurvival}
                                 />
                             ),
-                            header: 'Modeled funded survival',
+                            header: t('outcomes.modeledSurvival'),
                             id: RealizedOutcomesCardColumn.ModeledFundedSurvival,
                             meta: { align: DataTableAlign.End },
                         },
@@ -122,7 +124,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.openFunded} />
                             ),
-                            header: 'Still open',
+                            header: t('outcomes.open'),
                             id: RealizedOutcomesCardColumn.StillOpen,
                             meta: { align: DataTableAlign.End },
                         },

@@ -9,6 +9,7 @@ import {
     type WorkerTaskMessage,
     type WorkerTaskRequest,
 } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { dollars } from '~/lib/prop-calculator';
 import {
     AdviceSource,
@@ -45,7 +46,11 @@ function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
     const plan = payoutOutlookPlan(request);
     if (plan === null) {
         throw new Error(
-            `payoutSweepWorker: no plan for firm "${request.firmId}" serial "${request.planSerial}"`,
+            errorText('propTools.worker.planNotFound', {
+                firm: request.firmId,
+                serial: request.planSerial,
+                worker: 'payoutSweepWorker',
+            }),
         );
     }
     const { account } = reconstructPayoutPlannerAccount({
@@ -74,7 +79,11 @@ function runSweep(request: PayoutSweepRequest): PayoutSweepResult {
     const plan = payoutSweepPlan(request);
     if (plan === null) {
         throw new Error(
-            `payoutSweepWorker: no plan for firm "${request.firmId}" serial "${request.planSerial}"`,
+            errorText('propTools.worker.planNotFound', {
+                firm: request.firmId,
+                serial: request.planSerial,
+                worker: 'payoutSweepWorker',
+            }),
         );
     }
     return runPayoutSizeSweep(plan, {

@@ -12,7 +12,8 @@ import {
     memberPolicyOverridesOf,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { errorMessage } from '~/lib/errorMessage';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { type TextContext } from '~/lib/i18n/Translator';
 import {
     CENTS_PER_DOLLAR,
     type Dollars,
@@ -89,6 +90,8 @@ export interface CopyGroupSimulationPlanMember {
     readonly label: string;
 }
 
+export type CopyGroupsText = TextContext<'propAccountPages.copyGroups'>;
+
 interface CopyGroupBuiltMember {
     readonly assumptions: readonly Assumption[];
     readonly member: CopyGroupWorkerMember;
@@ -105,46 +108,49 @@ export const COPY_GROUP_SIMULATION_SEED = 42;
 export const COPY_GROUP_SIMULATION_TRIALS = 5000;
 
 export function copyGroupFigureRowsOf(
+    { format, t }: CopyGroupsText,
     outputs: CopyGroupSimulationOutputs,
     horizonDays: number,
 ): readonly CopyGroupFigureRow[] {
     const rows: CopyGroupFigureRow[] = [
         {
             key: CopyGroupFigureKey.AnyBust,
-            label: 'At least one account busts',
-            note: 'The share of trials in which any account of the group busts inside the horizon.',
+            label: t('simulation.figure.any-bust.label'),
+            note: t('simulation.figure.any-bust.note'),
             value: withStandardError(
-                formatPercent(outputs.pAnyBust.value),
-                formatPercent(outputs.pAnyBust.standardError),
+                format.percent(outputs.pAnyBust.value),
+                format.percent(outputs.pAnyBust.standardError),
             ),
         },
         {
             key: CopyGroupFigureKey.AllBustSameDay,
-            label: 'Every account busts on the same day',
-            note: 'The share of trials in which all accounts bust together on one day: the copied loss that takes the whole group out at once.',
+            label: t('simulation.figure.all-bust-same-day.label'),
+            note: t('simulation.figure.all-bust-same-day.note'),
             value: withStandardError(
-                formatPercent(outputs.pAllBustSameDay.value),
-                formatPercent(outputs.pAllBustSameDay.standardError),
+                format.percent(outputs.pAllBustSameDay.value),
+                format.percent(outputs.pAllBustSameDay.standardError),
             ),
         },
         {
             key: CopyGroupFigureKey.RealizedPayout,
-            label: 'Payouts the group receives',
-            note: `Expected cash received after the profit split, summed over every account across ${String(horizonDays)} days.`,
+            label: t('simulation.figure.realized-payout.label'),
+            note: t('simulation.figure.realized-payout.note', {
+                days: String(horizonDays),
+            }),
             value: withStandardError(
-                formatCurrency(outputs.expectedRealizedGroupPayout.value),
-                formatCurrency(
+                format.currency(outputs.expectedRealizedGroupPayout.value),
+                format.currency(
                     outputs.expectedRealizedGroupPayout.standardError,
                 ),
             ),
         },
         {
             key: CopyGroupFigureKey.HorizonCredit,
-            label: 'End-of-horizon credit (not cash)',
-            note: 'What the accounts still alive at the horizon could request, one capped request each. Reported apart from the cash above: it is not cash received.',
+            label: t('simulation.figure.horizon-credit.label'),
+            note: t('simulation.figure.horizon-credit.note'),
             value: withStandardError(
-                formatCurrency(outputs.expectedGroupHorizonCredit.value),
-                formatCurrency(
+                format.currency(outputs.expectedGroupHorizonCredit.value),
+                format.currency(
                     outputs.expectedGroupHorizonCredit.standardError,
                 ),
             ),
@@ -153,33 +159,34 @@ export function copyGroupFigureRowsOf(
     if (outputs.expectedGroupResetFees.value > 0) {
         rows.push({
             key: CopyGroupFigureKey.ResetFees,
-            label: 'Funded reset fees',
-            note: 'Expected fees paid to reset accounts that hit their drawdown, summed over the group.',
+            label: t('simulation.figure.reset-fees.label'),
+            note: t('simulation.figure.reset-fees.note'),
             value: withStandardError(
-                formatCurrency(outputs.expectedGroupResetFees.value),
-                formatCurrency(outputs.expectedGroupResetFees.standardError),
+                format.currency(outputs.expectedGroupResetFees.value),
+                format.currency(outputs.expectedGroupResetFees.standardError),
             ),
         });
     }
     const firstBust = outputs.expectedDaysToFirstBustGivenBust;
     rows.push({
         key: CopyGroupFigureKey.DaysToFirstBust,
-        label: 'Days until the first bust',
-        note: 'Counted only in trials where at least one account busts.',
+        label: t('simulation.figure.days-to-first-bust.label'),
+        note: t('simulation.figure.days-to-first-bust.note'),
         value:
             firstBust === null
-                ? 'No account busted in any trial'
+                ? t('simulation.noBust')
                 : withStandardError(
-                      daysText(firstBust.value),
+                      daysText(format, firstBust.value),
                       firstBust.standardError === null
                           ? null
-                          : daysText(firstBust.standardError),
+                          : daysText(format, firstBust.standardError),
                   ),
     });
     return rows;
 }
 
 export function copyGroupSimulationPlanOf(
+    { t }: CopyGroupsText,
     engineText: EngineText,
     input: CopyGroupSimulationPlanInput,
 ): CopyGroupSimulationPlan {
@@ -189,9 +196,7 @@ export function copyGroupSimulationPlanOf(
     }
     const groupRisk = result.sizing.rungs[0]?.risk;
     if (groupRisk === undefined) {
-        return unavailable(
-            'The group has no documented size to simulate at yet.',
-        );
+        return unavailable(t('simulation.noSize'));
     }
     const groupRiskCents = Math.round(groupRisk * CENTS_PER_DOLLAR);
     try {
@@ -219,8 +224,8 @@ export function copyGroupSimulationPlanOf(
     }
 }
 
-function daysText(days: number): string {
-    return `${days.toFixed(1)} d`;
+function daysText(format: LocaleFormat, days: number): string {
+    return `${format.fixed(days, 1)} d`;
 }
 
 function documentedSpecOf(

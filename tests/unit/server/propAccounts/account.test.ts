@@ -32,6 +32,7 @@ import { MAX_IMPORT_ROWS } from '~/lib/schemas/propAccounts';
 import { deviceRouter } from '~/server/api/routers/iot/device';
 import { createCallerFactory } from '~/server/api/trpc';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../stubs/accountDetailText';
 import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
 import { documentedLiveStartEntry } from '../../lib/prop-accounts/liveStartFixtures';
 import {
@@ -1012,7 +1013,12 @@ describe('propAccounts.account', () => {
             }),
         );
         const listed = await caller.account.list({});
-        const rows = buildAccountListRows(ACCOUNTS_TEXT, listed, []);
+        const rows = buildAccountListRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            listed,
+            [],
+        );
         expect(rows.map((row) => row.isReadOnly)).toEqual([true, true, true]);
         expect(rows.map((row) => row.planIssue)).toEqual(
             listed.map((account) =>
@@ -1134,7 +1140,12 @@ describe('propAccounts.account', () => {
             }),
         );
         const listed = await caller.account.list({});
-        const rows = buildAccountListRows(ACCOUNTS_TEXT, listed, []);
+        const rows = buildAccountListRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            listed,
+            [],
+        );
         expect(rows.map((row) => row.isReadOnly)).toEqual([
             false,
             ...UNREADABLE_CASES.map(() => true),

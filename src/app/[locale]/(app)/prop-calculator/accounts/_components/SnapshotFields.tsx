@@ -12,7 +12,6 @@ import { Input } from '~/components/ui/input';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
-import { useErrorText } from '~/lib/i18n/useText';
 import {
     AccountTracking,
     type SnapshotField,
@@ -22,14 +21,10 @@ import {
 } from '~/lib/prop-accounts';
 import { snapshotFieldLabel } from '~/lib/prop-accounts/snapshots';
 
+import { type AccountDetailText } from './AccountDetailText';
 import { QueryErrorNotice } from './QueryErrorNotice';
+import { MONEY_UNIT, RequirementLabel } from './RequirementLabel';
 import {
-    MONEY_UNIT,
-    OPTIONAL_REQUIREMENT,
-    RequirementLabel,
-} from './RequirementLabel';
-import {
-    LEDGER_ONLY_SNAPSHOT_NOTICE,
     ledgerOnlySnapshotRules,
     type SnapshotFieldIssue,
     type SnapshotFormValues,
@@ -64,16 +59,10 @@ type SnapshotFieldsProperties = SnapshotFieldsEntry &
           }
     );
 
-const REQUIREMENT_NOTE: Readonly<Record<SnapshotFieldRequirement, string>> = {
-    [SnapshotFieldRequirement.Hidden]: '',
-    [SnapshotFieldRequirement.OneOf]: 'this or the alternative',
-    [SnapshotFieldRequirement.Optional]: OPTIONAL_REQUIREMENT,
-    [SnapshotFieldRequirement.Required]: 'required',
-};
-
 export function SnapshotFields(properties: SnapshotFieldsProperties) {
+    const text = useText('propAccountDetail');
+    const { t, writeError } = text;
     const accountsText = useText('propAccounts');
-    const writeError = useErrorText();
     const {
         fieldWarnings,
         formIssues,
@@ -101,7 +90,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
         <div className="app-prop-accounts__snapshot-fields grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {isLedgerOnly && (
                 <p className="text-sm text-muted-foreground md:col-span-2 lg:col-span-3">
-                    {LEDGER_ONLY_SNAPSHOT_NOTICE}
+                    {t('form.snapshot.ledgerOnlyNotice')}
                 </p>
             )}
             {formIssues.length > 0 && (
@@ -111,7 +100,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                         key: message,
                         text: message,
                     }))}
-                    title="This snapshot does not fit the account"
+                    title={t('form.snapshot.misfit')}
                 />
             )}
             {formWarnings.length > 0 && (
@@ -122,7 +111,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                             {writeError(message)}
                         </span>
                     ))}
-                    title="Check this snapshot before saving"
+                    title={t('form.snapshot.check')}
                     tone={StatusTone.Warn}
                 />
             )}
@@ -157,9 +146,10 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                                         accountsText,
                                         rule.field,
                                     )}
-                                    requirement={
-                                        REQUIREMENT_NOTE[rule.requirement]
-                                    }
+                                    requirement={requirementText(
+                                        text,
+                                        rule.requirement,
+                                    )}
                                     unit={
                                         rule.input === SnapshotInputKind.Money
                                             ? MONEY_UNIT
@@ -241,6 +231,26 @@ function inputModeOf(input: SnapshotInputKind): 'decimal' | 'numeric' | 'text' {
         }
         case SnapshotInputKind.Money: {
             return 'decimal';
+        }
+    }
+}
+
+function requirementText(
+    { t }: AccountDetailText,
+    requirement: SnapshotFieldRequirement,
+): string {
+    switch (requirement) {
+        case SnapshotFieldRequirement.Hidden: {
+            return '';
+        }
+        case SnapshotFieldRequirement.OneOf: {
+            return t('shared.requirement.oneOf');
+        }
+        case SnapshotFieldRequirement.Optional: {
+            return t('shared.requirement.optional');
+        }
+        case SnapshotFieldRequirement.Required: {
+            return t('shared.requirement.required');
         }
     }
 }

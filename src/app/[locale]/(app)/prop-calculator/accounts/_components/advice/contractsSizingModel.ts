@@ -12,6 +12,8 @@ import {
     encodePositionSize,
     PositionSizeUrlParameter,
 } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import {
     contractLimitAt,
@@ -52,6 +54,8 @@ export interface ContractsSizingView {
 }
 
 export function contractsSizingOf(
+    toolText: ToolPagesText,
+    toolsText: ToolsText,
     engineText: EngineText,
     input: ContractsSizingInput,
 ): ContractsSizingView {
@@ -76,14 +80,17 @@ export function contractsSizingOf(
     );
     const href = `${routes.propCalculator.positionSize}?${query}` as const;
     if (stopPoints === null) return { href, inline: null };
-    const result = positionSizeFor(engineText, state);
+    const result = positionSizeFor(toolText, toolsText, engineText, state);
     return {
         href,
         inline: {
             contracts: result.contracts,
-            siblingSeverityText: siblingInstrumentSeverityText(result),
-            siblingText: siblingInstrumentText(result),
-            statusText: positionSizeStatusText(state, result),
+            siblingSeverityText: siblingInstrumentSeverityText(
+                toolText,
+                result,
+            ),
+            siblingText: siblingInstrumentText(toolText, result),
+            statusText: positionSizeStatusText(toolText, state, result),
         },
     };
 }

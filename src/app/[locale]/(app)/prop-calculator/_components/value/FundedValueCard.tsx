@@ -1,8 +1,10 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 import { useToolsRequest } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { useDebouncedValue } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
 import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
@@ -15,8 +17,7 @@ import { Alert, AlertDescription } from '~/components/ui/alert';
 import { FieldError } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
-import { formatPercent } from '~/lib/format';
-import { useText } from '~/lib/i18n/useText';
+import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
     assumptionText,
     liveTransferAssumptionLines,
@@ -42,9 +43,6 @@ import {
 } from './valueCardsModel';
 
 const SAMPLE_SIZE_ERROR_ID = 'funded-value-sample-size-error';
-const SAMPLE_SIZE_ERROR_TEXT = 'Enter a whole number of accounts, 1 or more.';
-const REFUSED_TEXT =
-    'Not computed while the value inputs are refused; the reason is shown in the value chain card.';
 
 export function FundedValueCard({
     cards,
@@ -53,7 +51,10 @@ export function FundedValueCard({
     cards: ValueCardsInput;
     rulebookSampleThreshold: null | number;
 }) {
+    const writeError = useErrorText();
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const t = useTranslations('propToolPages.fundedValue');
     const [sampleSizeText, setSampleSizeText] = useState('');
     const isSampleSizeInvalid = isInvalidSampleSizeField(sampleSizeText);
     const sampleSize = fundedValueSampleSize({
@@ -96,7 +97,7 @@ export function FundedValueCard({
         ? toolsWorkerFailureReason(worker.state)
         : null;
     const cancelledText = shouldShowWorkerOutput
-        ? toolsWorkerCancelledText(worker.state)
+        ? toolsWorkerCancelledText(toolText, worker.state)
         : null;
     const isComputing =
         shouldShowWorkerOutput &&
@@ -114,13 +115,13 @@ export function FundedValueCard({
                     )
                 }
                 isComputing={isComputing}
-                title="Funded value"
+                title={t('title')}
                 titleAs="h3"
                 titleId="funded-value-heading"
             >
                 <div className="flex flex-col gap-1">
                     <Label htmlFor="funded-value-sample-size">
-                        Sample size (n)
+                        {t('sampleSize')}
                     </Label>
                     <Input
                         aria-describedby={
@@ -138,7 +139,7 @@ export function FundedValueCard({
                         }}
                         placeholder={
                             rulebookSampleThreshold === null
-                                ? 'e.g. 10'
+                                ? t('sampleSizePlaceholder')
                                 : String(rulebookSampleThreshold)
                         }
                         type="number"
@@ -146,7 +147,7 @@ export function FundedValueCard({
                     />
                     {isRefused ? (
                         <p className="text-xs text-muted-foreground">
-                            {REFUSED_TEXT}
+                            {t('refused')}
                         </p>
                     ) : null}
                     {isSampleSizeInvalid ? (
@@ -154,14 +155,16 @@ export function FundedValueCard({
                             className="text-xs"
                             id={SAMPLE_SIZE_ERROR_ID}
                         >
-                            {SAMPLE_SIZE_ERROR_TEXT}
+                            {t('sampleSizeInvalid')}
                         </FieldError>
                     ) : null}
                 </div>
                 <div aria-live="polite" className="flex flex-col gap-3">
                     {failureReason === null ? null : (
                         <Alert variant="destructive">
-                            <AlertDescription>{failureReason}</AlertDescription>
+                            <AlertDescription>
+                                {writeError(failureReason)}
+                            </AlertDescription>
                         </Alert>
                     )}
                     {cancelledText === null ? null : (
@@ -171,6 +174,7 @@ export function FundedValueCard({
                         <StatStrip
                             isLoading={result === null}
                             items={fundedValueItems(
+                                toolText,
                                 engineText,
                                 result,
                                 settled.sampleSize,
@@ -192,24 +196,25 @@ function FundedValueAssumptions({
     >;
 }) {
     const engineText = useText('propEngine');
+    const t = useTranslations('propToolPages.fundedValue');
     return (
         <div className="flex flex-col gap-2">
             {result.liveTransfer === undefined ? null : (
                 <ul
-                    aria-label="Live-transfer and payout-trigger assumptions behind the funded value"
+                    aria-label={t('assumptionsLabel')}
                     className="flex flex-col gap-1"
                 >
                     {liveTransferAssumptionLines(
                         engineText,
                         result.liveTransfer,
-                    ).map((line) => (
-                        <li key={line}>{line}</li>
+                    ).map((line, index) => (
+                        <li key={String(index)}>{line}</li>
                     ))}
                 </ul>
             )}
             {result.cumulativePayoutTrigger === undefined ? null : (
                 <ul
-                    aria-label="Cumulative payout trigger behind the funded value"
+                    aria-label={t('triggerLabel')}
                     className="flex flex-col gap-1"
                 >
                     <li>
@@ -225,22 +230,26 @@ function FundedValueAssumptions({
 }
 
 function fundedValueItems(
+    toolText: ToolPagesText,
     engineText: EngineText,
     result: FundedValueEstimateResult | null,
     sampleSize: null | number,
 ): StatStripItem[] {
+    const { format, t } = toolText;
     const trialsCaption =
-        result === null ? undefined : `${String(result.trials)} trials`;
+        result === null
+            ? undefined
+            : t('fundedValue.trials', { count: String(result.trials) });
     const hasSampleSize = sampleSize !== null;
     return [
         {
             caption: trialsCaption,
             id: 'expected-payout',
-            label: 'Expected payout per funded account',
+            label: t('fundedValue.expectedPayout'),
             value:
                 result === null
                     ? null
-                    : uncertainCurrencyText(result.fundedValue),
+                    : uncertainCurrencyText(format, result.fundedValue),
         },
         ...(hasSampleSize
             ? [
@@ -249,15 +258,17 @@ function fundedValueItems(
                           result === null
                               ? undefined
                               : sampleRangeCaption(
+                                    toolText,
                                     engineText,
                                     result.dollarSampleRange,
                                 ),
                       id: 'dollar-range',
-                      label: 'Range n accounts could show ($)',
+                      label: t('fundedValue.dollarRange'),
                       value:
                           result === null ? null : (
                               <ValueOrMissing
                                   value={dollarRangeText(
+                                      toolText,
                                       result.dollarSampleRange,
                                   )}
                               />
@@ -268,19 +279,19 @@ function fundedValueItems(
         {
             caption: trialsCaption,
             id: 'mean-payouts',
-            label: 'Mean payouts per funded account',
+            label: t('fundedValue.meanPayouts'),
             value:
                 result === null
                     ? null
-                    : uncertainCountText(result.meanPayoutsPerAccount),
+                    : uncertainCountText(format, result.meanPayoutsPerAccount),
         },
         {
             id: 'zero-payouts',
-            label: 'P(0 payouts)',
+            label: t('fundedValue.noPayouts'),
             value:
                 result === null
                     ? null
-                    : formatPercent(result.probabilityZeroPayouts.value),
+                    : format.percent(result.probabilityZeroPayouts.value),
         },
         ...(hasSampleSize
             ? [
@@ -289,15 +300,19 @@ function fundedValueItems(
                           result === null
                               ? undefined
                               : sampleRangeCaption(
+                                    toolText,
                                     engineText,
                                     result.sampleRange,
                                 ),
                       id: 'payout-range',
-                      label: 'Range n accounts could show (payouts)',
+                      label: t('fundedValue.payoutRange'),
                       value:
                           result === null ? null : (
                               <ValueOrMissing
-                                  value={sampleRangeText(result.sampleRange)}
+                                  value={sampleRangeText(
+                                      toolText,
+                                      result.sampleRange,
+                                  )}
                               />
                           ),
                   },

@@ -4,7 +4,6 @@ import { Settings2 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { z } from 'zod';
 
-import { CALCULATOR_FIELD_LABELS } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorFieldLabels';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -34,7 +33,6 @@ import { Slider } from '~/components/ui/slider';
 import { Toggle } from '~/components/ui/toggle';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { WarningNote } from '~/components/WarningNote';
-import { formatCurrency, formatPercent } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import {
     ALL_INSTRUMENTS,
@@ -59,7 +57,6 @@ import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
 import DayStopRulePicker from './DayStopRulePicker';
-import { EVAL_DISCOUNT_REBUY_NOTE } from './evalDiscountRebuyNote';
 import {
     describeActivationFee,
     describeEvalFee,
@@ -67,7 +64,7 @@ import {
     purchaseCouponDiscounts,
 } from './feePreview';
 import { instrumentPointValueLabel } from './instrumentLabels';
-import { inputHints } from './kpiDescriptions';
+import { inputHint } from './kpiDescriptions';
 import { PercentInput } from './PercentInput';
 import { describePlacedFundedRisk, placedFundedRisk } from './placedFundedRisk';
 import {
@@ -76,11 +73,7 @@ import {
     hasResetOption,
 } from './retryDescription';
 import { riskDollarsToPercent, riskPercentToDollars } from './riskConversion';
-import {
-    RUNG_SIZING_LABELS,
-    RUNG_SIZING_OPTIONS,
-    UNAFFORDABLE_RUNG_LABEL,
-} from './rungSizingLabels';
+import { RUNG_SIZING_OPTIONS } from './rungSizingLabels';
 import { tradingInputBounds } from './tradingInputBounds';
 import { SizingMode } from './types';
 
@@ -88,16 +81,6 @@ const SIZING_HINT_ID = 'position-sizing-hint';
 const RISK_INPUT_ID = 'risk-per-trade';
 const COUPON_HEADING_ID = 'coupon-heading';
 const INSTRUMENT_NOT_ENFORCED = 'not-enforced';
-const POSITION_SIZING_INSTRUMENT_OPTIONS: readonly {
-    label: string;
-    value: InstrumentSymbol | typeof INSTRUMENT_NOT_ENFORCED;
-}[] = [
-    { label: 'Not enforced', value: INSTRUMENT_NOT_ENFORCED },
-    ...ALL_INSTRUMENTS.map((spec) => ({
-        label: instrumentPointValueLabel(spec),
-        value: spec.symbol,
-    })),
-];
 const RISK_PERCENT_PRESETS = [0.25, 0.5, 1, 2, 5] as const;
 const RISK_PRESET_TOLERANCE = 0.01;
 const NO_RISK_PRESET = '';
@@ -253,6 +236,19 @@ export default function TradingInputs({
     trials,
     winrate,
 }: TradingInputsProperties) {
+    const toolsText = useText('propTools');
+    const { format, t } = toolsText;
+    const pagesText = useText('propToolPages');
+    const instrumentOptions: readonly {
+        label: string;
+        value: InstrumentSymbol | typeof INSTRUMENT_NOT_ENFORCED;
+    }[] = [
+        { label: t('notEnforced'), value: INSTRUMENT_NOT_ENFORCED },
+        ...ALL_INSTRUMENTS.map((spec) => ({
+            label: instrumentPointValueLabel(toolsText, spec),
+            value: spec.symbol,
+        })),
+    ];
     const engineText = useText('propEngine');
     const accountSize = plan.accountSize;
     const bounds = tradingInputBounds();
@@ -287,15 +283,28 @@ export default function TradingInputs({
         },
         copyAccounts,
     );
-    const retryNote = describeRetry(plan.fees, purchaseDiscounts, maxAttempts);
+    const retryNote = describeRetry(
+        toolsText,
+        plan.fees,
+        purchaseDiscounts,
+        maxAttempts,
+    );
     const computedRisk =
         sizingMode === SizingMode.Dollar
             ? riskDollars
             : riskPercentToDollars(riskPercent, accountSize);
     const otherRepresentation =
         sizingMode === SizingMode.Dollar
-            ? `≈ ${formatPercent(riskDollarsToPercent(riskDollars, accountSize) / 100, 2)} of account`
-            : `≈ ${formatCurrency(computedRisk)} on $${(accountSize / 1000).toFixed(0)}K`;
+            ? t('inputs.riskOfAccount', {
+                  percent: format.percent(
+                      riskDollarsToPercent(riskDollars, accountSize) / 100,
+                      2,
+                  ),
+              })
+            : t('inputs.riskOnSize', {
+                  amount: format.currency(computedRisk),
+                  size: format.fixed(accountSize / 1000, 0),
+              });
 
     const positionSizingSpec =
         instrument === null ? null : INSTRUMENTS[instrument];
@@ -335,7 +344,7 @@ export default function TradingInputs({
                 <Popover>
                     <PopoverTrigger asChild>
                         <Button
-                            aria-label="Advanced settings"
+                            aria-label={t('inputs.advanced')}
                             size="icon-sm"
                             variant="ghost"
                         >
@@ -346,7 +355,7 @@ export default function TradingInputs({
                         <FieldGroup className="gap-4">
                             <Field>
                                 <FieldLabel htmlFor="trials">
-                                    Monte Carlo trials
+                                    {t('inputs.trials')}
                                 </FieldLabel>
                                 <Input
                                     id="trials"
@@ -364,7 +373,7 @@ export default function TradingInputs({
                             </Field>
                             <Field>
                                 <FieldLabel htmlFor="seed">
-                                    Random seed
+                                    {t('inputs.seed')}
                                 </FieldLabel>
                                 <Input
                                     id="seed"
@@ -377,7 +386,7 @@ export default function TradingInputs({
                             </Field>
                             <Field>
                                 <FieldLabel htmlFor="max-eval-days">
-                                    Max eval days
+                                    {t('inputs.maxEvalDays')}
                                 </FieldLabel>
                                 <Input
                                     id="max-eval-days"
@@ -393,12 +402,12 @@ export default function TradingInputs({
                                     value={maxEvalDays}
                                 />
                                 <FieldDescription>
-                                    {inputHints.maxEvalDays}
+                                    {inputHint(pagesText, 'maxEvalDays')}
                                 </FieldDescription>
                             </Field>
                             <Field>
                                 <FieldLabel htmlFor="day-stop-rule">
-                                    Day-stop rule
+                                    {t('inputs.dayStopRule')}
                                 </FieldLabel>
                                 <DayStopRulePicker
                                     id="day-stop-rule"
@@ -406,31 +415,20 @@ export default function TradingInputs({
                                     value={dayStop}
                                 />
                                 <FieldDescription>
-                                    Cap intraday trading: stop after first win,
-                                    K losses, or a $ target.
+                                    {t('inputs.dayStopHint')}
                                 </FieldDescription>
                             </Field>
                             <Field>
                                 <LabelWithInfo
                                     htmlFor="retained-cushion"
-                                    info={
-                                        <>
-                                            How far above the drawdown floor a
-                                            simulated payout stops short.
-                                            Floored at the plan&apos;s full
-                                            funded drawdown (
-                                            {formatCurrency(
-                                                plan.defaultRetainedCushion(),
-                                            )}
-                                            ). No real trader drains cushion to
-                                            the edge on every withdrawal, so a
-                                            lower value is clamped up to this
-                                            floor.
-                                        </>
-                                    }
-                                    label={
-                                        CALCULATOR_FIELD_LABELS.retainedCushionRequest
-                                    }
+                                    info={t('inputs.retainedCushionInfo', {
+                                        floor: format.currency(
+                                            plan.defaultRetainedCushion(),
+                                        ),
+                                    })}
+                                    label={t(
+                                        'fieldLabel.retainedCushionRequest',
+                                    )}
                                 />
                                 <Input
                                     id="retained-cushion"
@@ -451,9 +449,7 @@ export default function TradingInputs({
                             </Field>
                             <Field>
                                 <FieldLabel htmlFor="payout-request-size">
-                                    {
-                                        CALCULATOR_FIELD_LABELS.payoutRequestOverride
-                                    }
+                                    {t('fieldLabel.payoutRequestOverride')}
                                 </FieldLabel>
                                 <Input
                                     id="payout-request-size"
@@ -464,42 +460,31 @@ export default function TradingInputs({
                                             raw === '' ? null : Number(raw),
                                         );
                                     }}
-                                    placeholder="Withdraw everything"
+                                    placeholder={t(
+                                        'inputs.payoutRequestPlaceholder',
+                                    )}
                                     step={100}
                                     type="number"
                                     value={payoutRequestSize?.toString() ?? ''}
                                 />
                                 <FieldDescription>
-                                    How much to withdraw per payout. Empty means
-                                    withdraw everything above the retained
-                                    cushion.
+                                    {t('inputs.payoutRequestHint')}
                                 </FieldDescription>
                             </Field>
                             {earlyWithdrawal === null ? null : (
                                 <Field>
                                     <LabelWithInfo
                                         htmlFor="one-time-early-withdrawal"
-                                        info={
-                                            <>
-                                                Once, after the payout day gate
-                                                and before the buffer clears,
-                                                withdraw up to{' '}
-                                                {formatPercent(
-                                                    earlyWithdrawal.maxProfitShare,
-                                                    0,
-                                                )}{' '}
-                                                of the profit (at least{' '}
-                                                {formatCurrency(
-                                                    earlyWithdrawal.minRequest,
-                                                )}
-                                                ) while the rest stays. Counted
-                                                as the first payout, so the MLL
-                                                moves to start + $100 and locks,
-                                                which leaves a thin cushion. Off
-                                                by default.
-                                            </>
-                                        }
-                                        label="One-time early withdrawal"
+                                        info={t('inputs.earlyWithdrawalInfo', {
+                                            minimum: format.currency(
+                                                earlyWithdrawal.minRequest,
+                                            ),
+                                            share: format.percent(
+                                                earlyWithdrawal.maxProfitShare,
+                                                0,
+                                            ),
+                                        })}
+                                        label={t('inputs.earlyWithdrawal')}
                                     />
                                     <Toggle
                                         className="w-fit"
@@ -511,9 +496,11 @@ export default function TradingInputs({
                                         size="sm"
                                         variant="outline"
                                     >
-                                        {takesOneTimeEarlyWithdrawal
-                                            ? 'Taken'
-                                            : 'Not taken'}
+                                        {t(
+                                            takesOneTimeEarlyWithdrawal
+                                                ? 'inputs.taken'
+                                                : 'inputs.notTaken',
+                                        )}
                                     </Toggle>
                                 </Field>
                             )}
@@ -532,32 +519,27 @@ export default function TradingInputs({
                                         size="sm"
                                         variant="outline"
                                     >
-                                        {takesFundedReset
-                                            ? 'Taken'
-                                            : 'Not taken'}
+                                        {t(
+                                            takesFundedReset
+                                                ? 'inputs.taken'
+                                                : 'inputs.notTaken',
+                                        )}
                                     </Toggle>
                                     <FieldDescription>
-                                        {describeFundedReset(
-                                            engineText,
-                                            fundedReset,
-                                        )}{' '}
-                                        The reset discount applies. Off by
-                                        default.
+                                        {t('inputs.fundedResetNote', {
+                                            terms: describeFundedReset(
+                                                engineText,
+                                                fundedReset,
+                                            ),
+                                        })}
                                     </FieldDescription>
                                 </Field>
                             )}
                             <Field>
                                 <LabelWithInfo
                                     htmlFor="idle-day-probability"
-                                    info={
-                                        <>
-                                            Chance any given day has zero
-                                            trades. Only matters for plans with
-                                            a modeled inactivity-closure rule
-                                            (e.g. MFFU Rapid EOD).
-                                        </>
-                                    }
-                                    label="Idle-day probability"
+                                    info={t('inputs.idleDayInfo')}
+                                    label={t('inputs.idleDay')}
                                 />
                                 <Input
                                     id="idle-day-probability"
@@ -576,25 +558,8 @@ export default function TradingInputs({
                             <Field>
                                 <LabelWithInfo
                                     htmlFor="live-transfer-hazard"
-                                    info={
-                                        <>
-                                            The chance, after each paid payout,
-                                            that the firm sends the account
-                                            live, which ends its simulated
-                                            payouts. It is your assumption, not
-                                            a firm rule. 0 leaves transfers
-                                            unpriced, as before. Only the
-                                            strategy lab uses it; the results,
-                                            sizing, compare and the other tools
-                                            stay unpriced. In the lab, a
-                                            scenario with an instrument and stop
-                                            points on a plan with a verified
-                                            live plan continues the account
-                                            through it; otherwise the rest of a
-                                            transferred account is valued at $0.
-                                        </>
-                                    }
-                                    label="Live-transfer hazard per paid payout"
+                                    info={t('inputs.liveTransferHazardInfo')}
+                                    label={t('inputs.liveTransferHazard')}
                                 />
                                 <Input
                                     id="live-transfer-hazard"
@@ -612,7 +577,7 @@ export default function TradingInputs({
                             </Field>
                             <Field>
                                 <FieldLabel htmlFor="rung-sizing">
-                                    {UNAFFORDABLE_RUNG_LABEL}
+                                    {t('rungSizing.title')}
                                 </FieldLabel>
                                 <Select
                                     onValueChange={(value) => {
@@ -626,7 +591,9 @@ export default function TradingInputs({
                                 >
                                     <SelectTrigger id="rung-sizing">
                                         <SelectValue>
-                                            {RUNG_SIZING_LABELS[rungSizing]}
+                                            {t(
+                                                `rungSizing.label.${rungSizing}`,
+                                            )}
                                         </SelectValue>
                                     </SelectTrigger>
                                     <SelectContent>
@@ -635,7 +602,9 @@ export default function TradingInputs({
                                                 key={option}
                                                 value={option}
                                             >
-                                                {RUNG_SIZING_LABELS[option]}
+                                                {t(
+                                                    `rungSizing.label.${option}`,
+                                                )}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -646,14 +615,16 @@ export default function TradingInputs({
                 </Popover>
             }
             className="app-prop-calculator__inputs"
-            title="Your trading system"
+            title={t('inputs.title')}
             titleAs="h3"
         >
             <Field>
                 <div className="flex items-center justify-between">
-                    <FieldLabel id="winrate-label">Winrate</FieldLabel>
+                    <FieldLabel id="winrate-label">
+                        {t('inputs.winrate')}
+                    </FieldLabel>
                     <span className="font-mono text-xs tabular-nums">
-                        {formatPercent(winrate)}
+                        {format.percent(winrate)}
                     </span>
                 </div>
                 <Slider
@@ -671,10 +642,12 @@ export default function TradingInputs({
             <Field>
                 <div className="flex items-center justify-between">
                     <FieldLabel id="rr-ratio-label">
-                        Reward : Risk (RR)
+                        {t('inputs.rewardToRisk')}
                     </FieldLabel>
                     <span className="font-mono text-xs tabular-nums">
-                        {rrRatio.toFixed(2)} : 1
+                        {t('inputs.rewardToRiskValue', {
+                            ratio: format.fixed(rrRatio, 2),
+                        })}
                     </span>
                 </div>
                 <Slider
@@ -696,7 +669,7 @@ export default function TradingInputs({
             {plausibilityNote !== null && (
                 <Field>
                     <FieldLabel htmlFor="compounding-start">
-                        Compounding start ($)
+                        {t('inputs.compoundingStart')}
                     </FieldLabel>
                     <Input
                         aria-describedby={PLAUSIBILITY_NOTE_ID}
@@ -715,7 +688,7 @@ export default function TradingInputs({
                                 );
                             }
                         }}
-                        placeholder="optional, Enter to apply"
+                        placeholder={t('inputs.compoundingStartPlaceholder')}
                         type="text"
                         value={compoundStartText}
                     />
@@ -725,7 +698,7 @@ export default function TradingInputs({
             <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                     <FieldLabel htmlFor="trades-per-day">
-                        Trades per day
+                        {t('inputs.tradesPerDay')}
                     </FieldLabel>
                     <Input
                         aria-describedby={PLAUSIBILITY_NOTE_ID}
@@ -752,8 +725,8 @@ export default function TradingInputs({
                 <Field>
                     <LabelWithInfo
                         htmlFor="commission"
-                        info="Round-trip commission in dollars, charged on every trade."
-                        label="Commission ($)"
+                        info={t('inputs.commissionInfo')}
+                        label={t('inputs.commission')}
                     />
                     <Input
                         id="commission"
@@ -779,7 +752,7 @@ export default function TradingInputs({
             <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                     <FieldLabel htmlFor="max-attempts">
-                        Max reset attempts
+                        {t('inputs.maxAttempts')}
                     </FieldLabel>
                     <Input
                         id="max-attempts"
@@ -798,7 +771,7 @@ export default function TradingInputs({
                 </Field>
                 <Field>
                     <FieldLabel htmlFor="copy-accounts">
-                        Copy-traded accounts
+                        {t('inputs.copyAccounts')}
                     </FieldLabel>
                     <Input
                         id="copy-accounts"
@@ -812,7 +785,10 @@ export default function TradingInputs({
                         value={copyAccounts}
                     />
                     <FieldDescription>
-                        max {maxCopyAccounts} for {firmDisplayName}
+                        {t('inputs.copyAccountsMax', {
+                            firm: firmDisplayName,
+                            max: String(maxCopyAccounts),
+                        })}
                     </FieldDescription>
                 </Field>
             </div>
@@ -820,10 +796,10 @@ export default function TradingInputs({
             <Field data-invalid={sizingRefusal !== null}>
                 <div className="flex items-center justify-between">
                     <FieldLabel htmlFor={RISK_INPUT_ID}>
-                        Risk per trade (1R)
+                        {t('inputs.riskPerTrade')}
                     </FieldLabel>
                     <ToggleGroup
-                        aria-label="Risk unit"
+                        aria-label={t('inputs.riskUnit')}
                         className="w-auto"
                         onValueChange={(v: string) => {
                             const parsed = sizingModeSchema.safeParse(v);
@@ -871,7 +847,7 @@ export default function TradingInputs({
                 )}
                 <FieldDescription>{otherRepresentation}</FieldDescription>
                 <ToggleGroup
-                    aria-label="Risk percent presets"
+                    aria-label={t('inputs.riskPresets')}
                     className="flex-wrap justify-start"
                     onValueChange={(value: string) => {
                         if (value === NO_RISK_PRESET) return;
@@ -885,7 +861,7 @@ export default function TradingInputs({
                 >
                     {RISK_PERCENT_PRESETS.map((preset) => (
                         <ToggleGroupItem key={preset} value={String(preset)}>
-                            {preset}%
+                            {format.exact(preset)}%
                         </ToggleGroupItem>
                     ))}
                 </ToggleGroup>
@@ -893,7 +869,7 @@ export default function TradingInputs({
             <div className="grid gap-4 md:grid-cols-2">
                 <Field>
                     <FieldLabel htmlFor="position-sizing-instrument">
-                        {CALCULATOR_FIELD_LABELS.instrument}
+                        {t('fieldLabel.instrument')}
                     </FieldLabel>
                     <Select
                         onValueChange={(value) => {
@@ -912,7 +888,7 @@ export default function TradingInputs({
                         <SelectTrigger id="position-sizing-instrument">
                             <SelectValue>
                                 {
-                                    POSITION_SIZING_INSTRUMENT_OPTIONS.find(
+                                    instrumentOptions.find(
                                         (option) =>
                                             option.value ===
                                             (instrument ??
@@ -922,23 +898,21 @@ export default function TradingInputs({
                             </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
-                            {POSITION_SIZING_INSTRUMENT_OPTIONS.map(
-                                (option) => (
-                                    <SelectItem
-                                        key={option.value}
-                                        value={option.value}
-                                    >
-                                        {option.label}
-                                    </SelectItem>
-                                ),
-                            )}
+                            {instrumentOptions.map((option) => (
+                                <SelectItem
+                                    key={option.value}
+                                    value={option.value}
+                                >
+                                    {option.label}
+                                </SelectItem>
+                            ))}
                         </SelectContent>
                     </Select>
                 </Field>
                 {instrument === null ? null : (
                     <Field data-invalid={sizingRefusal !== null}>
                         <FieldLabel htmlFor="position-sizing-stop">
-                            {CALCULATOR_FIELD_LABELS.stopPoints}
+                            {t('fieldLabel.stopPoints')}
                         </FieldLabel>
                         <Input
                             {...riskInputAria}
@@ -957,15 +931,28 @@ export default function TradingInputs({
             {instrument === null || stopPoints === null ? null : (
                 <FieldDescription>
                     {isRiskCappedByContracts
-                        ? `Capped to ${formatCurrency(feasibleRisk)}/trade in eval - ${evalContractCap ?? '?'} ${positionSizingSpec?.isMicro ? 'micro' : 'mini'} contract limit at a ${stopPoints}pt stop`
-                        : `Fits within the eval contract limit at a ${stopPoints}pt stop`}
+                        ? t('inputs.contractCapped', {
+                              amount: format.currency(feasibleRisk),
+                              limit: String(evalContractCap ?? '?'),
+                              size: positionSizingSpec?.isMicro
+                                  ? 'micro'
+                                  : 'mini',
+                              stop: format.exact(stopPoints),
+                          })
+                        : t('inputs.contractFits', {
+                              stop: format.exact(stopPoints),
+                          })}
                 </FieldDescription>
             )}
             {isSizingHintShown ? (
                 <div className="flex flex-col gap-1" id={SIZING_HINT_ID}>
                     {placedRisk === null ? null : (
                         <FieldDescription>
-                            {describePlacedFundedRisk(engineText, placedRisk)}
+                            {describePlacedFundedRisk(
+                                toolsText,
+                                engineText,
+                                placedRisk,
+                            )}
                         </FieldDescription>
                     )}
                     {sizingRefusal === null ? null : (
@@ -981,7 +968,7 @@ export default function TradingInputs({
             >
                 <div className="flex items-center justify-between">
                     <PanelSubheading as="h4" id={COUPON_HEADING_ID}>
-                        Coupon
+                        {t('inputs.coupon')}
                     </PanelSubheading>
                     <Button
                         disabled={
@@ -996,7 +983,7 @@ export default function TradingInputs({
                         type="button"
                         variant="ghost"
                     >
-                        Reset
+                        {t('inputs.reset')}
                     </Button>
                 </div>
 
@@ -1005,11 +992,15 @@ export default function TradingInputs({
                         <div className="flex items-center justify-between">
                             <LabelWithInfo
                                 htmlFor="eval-discount"
-                                info={EVAL_DISCOUNT_REBUY_NOTE}
-                                label="Eval fee discount"
+                                info={t('discount.rebuyNote')}
+                                label={t('discount.eval')}
                             />
                             <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                                {describeEvalFee(plan.fees, purchaseDiscounts)}
+                                {describeEvalFee(
+                                    toolsText,
+                                    plan.fees,
+                                    purchaseDiscounts,
+                                )}
                             </span>
                         </div>
                         <PercentInput
@@ -1026,10 +1017,11 @@ export default function TradingInputs({
                     >
                         <div className="flex items-center justify-between">
                             <FieldLabel htmlFor="activation-discount">
-                                Activation fee discount
+                                {t('discount.activation')}
                             </FieldLabel>
                             <span className="font-mono text-xs text-muted-foreground tabular-nums">
                                 {describeActivationFee(
+                                    toolsText,
                                     plan.fees,
                                     purchaseDiscounts,
                                 )}
@@ -1057,7 +1049,7 @@ export default function TradingInputs({
                                 size="sm"
                                 variant="outline"
                             >
-                                Match eval
+                                {t('discount.matchEval')}
                             </Toggle>
                         </div>
                     </Field>
@@ -1065,10 +1057,11 @@ export default function TradingInputs({
                     <Field data-disabled={plan.fees.monthlySubscription === 0}>
                         <div className="flex items-center justify-between">
                             <FieldLabel htmlFor="monthly-subscription-discount">
-                                Monthly subscription discount
+                                {t('discount.monthlySubscription')}
                             </FieldLabel>
                             <span className="font-mono text-xs text-muted-foreground tabular-nums">
                                 {describeMonthlySubscriptionFee(
+                                    toolsText,
                                     plan.fees,
                                     purchaseDiscounts,
                                 )}
@@ -1087,10 +1080,14 @@ export default function TradingInputs({
                     <Field data-disabled={!hasResetOption(plan.fees)}>
                         <div className="flex items-center justify-between">
                             <FieldLabel htmlFor="reset-discount">
-                                Reset fee discount
+                                {t('discount.reset')}
                             </FieldLabel>
                             <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                                {describeResetFee(plan.fees, purchaseDiscounts)}
+                                {describeResetFee(
+                                    toolsText,
+                                    plan.fees,
+                                    purchaseDiscounts,
+                                )}
                             </span>
                         </div>
                         <PercentInput

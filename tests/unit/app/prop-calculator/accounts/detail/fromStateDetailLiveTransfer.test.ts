@@ -7,7 +7,6 @@ import {
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import {
     fromStateDetailRequestsOf,
     RetireViewKind,
@@ -47,7 +46,12 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../../stubs/accountDetailText';
 import { ENGINE_TEXT } from '../../../../../stubs/engineText';
+import { OVERVIEW_TEXT } from '../../../../../stubs/overviewText';
+
+const PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT =
+    "The request-now figure prices the requested payout's own transfer chance at this hazard.";
 
 function topStep(): Plan {
     const plan = findFirm(FirmId.TopStep)?.findPlan({
@@ -123,6 +127,7 @@ function accountModelOf(
         },
     };
     const view = accountFromStateViewOf(
+        OVERVIEW_TEXT,
         ENGINE_TEXT,
         { ...uniformSlotEngine(null), outcomes: new Map([[key, outcome]]) },
         account,
@@ -156,6 +161,7 @@ function retireModelOf(figures: RetireComparisonResult) {
         result: { figures, kind: OverviewRequestKind.RetireComparison },
     };
     const view = retireViewOf(
+        ACCOUNT_DETAIL_TEXT,
         ENGINE_TEXT,
         { ...uniformSlotEngine(null), outcomes: new Map([[key, outcome]]) },
         retire,
@@ -257,7 +263,7 @@ describe('the retire comparison names the live-transfer hazard it priced (PT-73f
             replacementLiveTransfer: hazardOf(0.52),
         });
 
-        expect(model.note.toLowerCase()).toContain('information only');
+        expect(model.comparedWith.toLowerCase()).toContain('information only');
         expect(model.liveTransferNotes).toContain(
             `Keeping this account. ${assumptionText(ENGINE_TEXT, hazardOf(0.41))}`,
         );
@@ -288,8 +294,8 @@ describe('the retire comparison names the live-transfer hazard it priced (PT-73f
         const model = retireModelOf(RETIRE_RESULT);
 
         expect(model.liveTransferNotes).toEqual([]);
-        expect(model.note).not.toContain('Live transfer');
-        expect(model.note).not.toContain('slot rate');
+        expect(model.comparedWith).not.toContain('Live transfer');
+        expect(model.comparedWith).not.toContain('slot rate');
     });
     it('does not tell the trader a fresh account wins on a slot rate that prices no hazard', () => {
         const model = retireModelOf({

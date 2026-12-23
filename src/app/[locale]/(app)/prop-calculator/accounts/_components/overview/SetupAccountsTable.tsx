@@ -1,5 +1,7 @@
 'use client';
 
+import { useMemo } from 'react';
+
 import { MissingValue } from '~/components/MissingValue';
 import {
     DataTable,
@@ -7,10 +9,11 @@ import {
     DataTableFilterFunction,
 } from '~/components/ui/data-table';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
-import { formatDisplayDate, NOT_APPLICABLE } from '~/lib/format';
 import { Link } from '~/lib/i18n/navigation';
+import { useText } from '~/lib/i18n/useText';
 
 import { type SetupAccountRow } from './overviewModel';
+import { type OverviewText } from './OverviewText';
 
 enum SetupAccountColumn {
     Account = 'account',
@@ -21,85 +24,32 @@ enum SetupAccountColumn {
     Stage = 'stage',
 }
 
-const SETUP_ACCOUNT_COLUMNS: DataTableColumn<SetupAccountRow>[] = [
-    {
-        accessorFn: (row) => row.label,
-        cell: ({ row }) => (
-            <Link
-                className="font-medium underline-offset-4 hover:underline"
-                href={row.original.href}
-            >
-                {row.original.label}
-            </Link>
-        ),
-        header: 'Account',
-        id: SetupAccountColumn.Account,
-        meta: { isRowHeader: true },
-    },
-    {
-        accessorFn: (row) => row.firm,
-        filterFn: DataTableFilterFunction.Equals,
-        header: 'Firm',
-        id: SetupAccountColumn.Firm,
-    },
-    {
-        accessorFn: (row) => row.plan ?? NOT_APPLICABLE,
-        cell: ({ row }) => row.original.plan ?? <MissingValue />,
-        filterFn: DataTableFilterFunction.Equals,
-        header: 'Plan',
-        id: SetupAccountColumn.Plan,
-    },
-    {
-        accessorFn: (row) => row.stage,
-        filterFn: DataTableFilterFunction.Equals,
-        header: 'Stage',
-        id: SetupAccountColumn.Stage,
-    },
-    {
-        accessorFn: (row) => row.purchasedOn,
-        cell: ({ row }) => (
-            <span className="tabular-nums">
-                {formatDisplayDate(row.original.purchasedOn)}
-            </span>
-        ),
-        header: 'Purchased',
-        id: SetupAccountColumn.Purchased,
-    },
-    {
-        accessorFn: (row) => row.note ?? '',
-        cell: ({ row }) => (
-            <span className="text-xs text-muted-foreground">
-                {row.original.note}
-            </span>
-        ),
-        header: 'Balance',
-        id: SetupAccountColumn.Note,
-    },
-];
-
 export function SetupAccountsTable({
     accounts,
 }: {
     readonly accounts: readonly SetupAccountRow[];
 }) {
+    const text = useText('propOverview');
+    const { t } = text;
+    const columns = useMemo(() => setupAccountColumns(text), [text]);
     return (
         <DataTable<SetupAccountRow>
-            columns={SETUP_ACCOUNT_COLUMNS}
+            columns={columns}
             data={[...accounts]}
-            filterPlaceholder="Search accounts"
+            filterPlaceholder={t('setup.table.search')}
             headerActions={(table) => (
                 <div className="flex flex-wrap items-center gap-2">
                     <DataTableFacetSelect
                         column={table.getColumn(SetupAccountColumn.Firm)}
-                        placeholder="All firms"
+                        placeholder={t('setup.table.allFirms')}
                     />
                     <DataTableFacetSelect
                         column={table.getColumn(SetupAccountColumn.Plan)}
-                        placeholder="All plans"
+                        placeholder={t('setup.table.allPlans')}
                     />
                     <DataTableFacetSelect
                         column={table.getColumn(SetupAccountColumn.Stage)}
-                        placeholder="All stages"
+                        placeholder={t('setup.table.allStages')}
                     />
                 </div>
             )}
@@ -113,4 +63,65 @@ export function SetupAccountsTable({
             showFilter
         />
     );
+}
+
+function setupAccountColumns({
+    format,
+    t,
+}: OverviewText): DataTableColumn<SetupAccountRow>[] {
+    return [
+        {
+            accessorFn: (row) => row.label,
+            cell: ({ row }) => (
+                <Link
+                    className="font-medium underline-offset-4 hover:underline"
+                    href={row.original.href}
+                >
+                    {row.original.label}
+                </Link>
+            ),
+            header: t('columns.account'),
+            id: SetupAccountColumn.Account,
+            meta: { isRowHeader: true },
+        },
+        {
+            accessorFn: (row) => row.firm,
+            filterFn: DataTableFilterFunction.Equals,
+            header: t('columns.firm'),
+            id: SetupAccountColumn.Firm,
+        },
+        {
+            accessorFn: (row) => row.plan ?? format.notApplicable,
+            cell: ({ row }) => row.original.plan ?? <MissingValue />,
+            filterFn: DataTableFilterFunction.Equals,
+            header: t('columns.plan'),
+            id: SetupAccountColumn.Plan,
+        },
+        {
+            accessorFn: (row) => row.stage,
+            filterFn: DataTableFilterFunction.Equals,
+            header: t('columns.stage'),
+            id: SetupAccountColumn.Stage,
+        },
+        {
+            accessorFn: (row) => row.purchasedOn,
+            cell: ({ row }) => (
+                <span className="tabular-nums">
+                    {format.date(row.original.purchasedOn)}
+                </span>
+            ),
+            header: t('setup.table.purchased'),
+            id: SetupAccountColumn.Purchased,
+        },
+        {
+            accessorFn: (row) => row.note ?? '',
+            cell: ({ row }) => (
+                <span className="text-xs text-muted-foreground">
+                    {row.original.note}
+                </span>
+            ),
+            header: t('setup.table.balance'),
+            id: SetupAccountColumn.Note,
+        },
+    ];
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, Link2, TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -16,21 +17,21 @@ interface ShareLinkButtonProperties {
     buildLink: (origin: string, pathname: string) => string;
 }
 
-const FAILURE_MESSAGE = 'Could not copy';
 const STATUS_RESET_MS = 1500;
 
 export default function ShareLinkButton({
     buildLink,
 }: ShareLinkButtonProperties) {
+    const t = useTranslations('propTools.shareLink');
     const [status, setStatus] = useState<ShareStatus>(ShareStatus.Idle);
 
     useEffect(() => {
         if (status === ShareStatus.Idle) return;
-        const t = setTimeout(
+        const timer = setTimeout(
             () => setStatus(ShareStatus.Idle),
             STATUS_RESET_MS,
         );
-        return () => clearTimeout(t);
+        return () => clearTimeout(timer);
     }, [status]);
 
     const handleCopy = async () => {
@@ -60,19 +61,20 @@ export default function ShareLinkButton({
                 <ShareStatusLabel status={status} />
             </Button>
             <span className="sr-only" role="status">
-                {status === ShareStatus.Failed ? FAILURE_MESSAGE : ''}
+                {status === ShareStatus.Failed ? t('failed') : ''}
             </span>
         </>
     );
 }
 
 function ShareStatusLabel({ status }: { status: ShareStatus }) {
+    const t = useTranslations('propTools.shareLink');
     switch (status) {
         case ShareStatus.Copied: {
             return (
                 <>
                     <Check className="size-3.5" />
-                    Copied
+                    {t('copied')}
                 </>
             );
         }
@@ -80,7 +82,7 @@ function ShareStatusLabel({ status }: { status: ShareStatus }) {
             return (
                 <>
                     <TriangleAlert className="size-3.5" />
-                    {FAILURE_MESSAGE}
+                    {t('failed')}
                 </>
             );
         }
@@ -88,7 +90,7 @@ function ShareStatusLabel({ status }: { status: ShareStatus }) {
             return (
                 <>
                     <Link2 className="size-3.5" />
-                    Share link
+                    {t('share')}
                 </>
             );
         }

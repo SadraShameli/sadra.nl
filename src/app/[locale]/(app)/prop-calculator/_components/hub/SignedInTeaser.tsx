@@ -25,7 +25,6 @@ import { Button } from '~/components/ui/button';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
-    formatUsdCents,
     isActiveAccount,
     type LedgerAccountRow,
     type LedgerFeeRow,
@@ -33,6 +32,7 @@ import {
     summarizeCash,
     todayIsoDate,
     type UsdCents,
+    usdCentsText,
 } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
@@ -62,6 +62,8 @@ export default function SignedInTeaser({
     readonly userId: string;
 }) {
     const accountsText = useText('propAccounts');
+    const overviewText = useText('propOverview');
+    const { format, t, writeError } = useText('propToolPages.hub.accounts');
     const api = useTRPC();
     const accountsQuery = useQuery(
         api.propAccounts.account.list.queryOptions(ACCOUNT_LIST_INPUT),
@@ -140,7 +142,7 @@ export default function SignedInTeaser({
         ) {
             return null;
         }
-        const portfolio = hubPortfolioOf(accountsText, {
+        const portfolio = hubPortfolioOf(overviewText, accountsText, {
             accounts,
             copyGroups,
             decisions,
@@ -162,6 +164,7 @@ export default function SignedInTeaser({
         events,
         fees,
         isAlertCountUnavailable,
+        overviewText,
         payouts,
         rulebook,
         snapshots,
@@ -174,8 +177,9 @@ export default function SignedInTeaser({
             <TeaserFrame>
                 <Alert variant="destructive">
                     <AlertDescription>
-                        Your account totals could not be loaded:{' '}
-                        {failed.error.message}
+                        {t('failure', {
+                            reason: writeError(failed.error.message),
+                        })}
                     </AlertDescription>
                 </Alert>
             </TeaserFrame>
@@ -188,7 +192,7 @@ export default function SignedInTeaser({
             action={
                 <Button asChild size="sm" variant="outline">
                     <Link href={routes.propCalculator.accounts.index}>
-                        Open your accounts
+                        {t('open')}
                         <ArrowRight aria-hidden />
                     </Link>
                 </Button>
@@ -212,27 +216,27 @@ export default function SignedInTeaser({
                 items={[
                     {
                         id: 'spend',
-                        label: 'Spend',
-                        value: formatUsdCents(summary.spend),
+                        label: t('spend'),
+                        value: usdCentsText(format, summary.spend),
                     },
                     {
                         id: 'payouts-received',
-                        label: 'Payouts received',
-                        value: formatUsdCents(summary.payouts),
+                        label: t('payoutsReceived'),
+                        value: usdCentsText(format, summary.payouts),
                     },
                     {
                         id: 'net',
-                        label: 'Net',
-                        value: formatUsdCents(summary.net),
+                        label: t('net'),
+                        value: usdCentsText(format, summary.net),
                     },
                     {
                         id: 'active-accounts',
-                        label: 'Active accounts',
+                        label: t('activeAccounts'),
                         value: String(summary.activeAccounts),
                     },
                     {
                         id: 'alerts',
-                        label: 'Alerts',
+                        label: t('alerts'),
                         value: (
                             <ValueOrMissing
                                 value={
@@ -248,8 +252,9 @@ export default function SignedInTeaser({
             {alertFailure !== null && (
                 <Alert variant="destructive">
                     <AlertDescription>
-                        The alert count could not be checked:{' '}
-                        {alertFailure.message}
+                        {t('alertFailure', {
+                            reason: writeError(alertFailure.message),
+                        })}
                     </AlertDescription>
                 </Alert>
             )}

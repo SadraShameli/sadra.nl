@@ -28,6 +28,7 @@ import {
     type LadderSearchRun,
     type LadderSearchState,
 } from './ladderSearchTypes';
+import { type ToolsText } from './ToolsText';
 
 export enum LadderLabViewKind {
     Cancelled = 'cancelled',
@@ -77,9 +78,6 @@ const DEFAULT_GRID_LO = 100;
 const DEFAULT_GRID_STEP = 100;
 const DEFAULT_GRID_SLOTS = 4;
 const DEFAULT_SIMS_PER_LADDER = 4000;
-
-const INPUTS_CHANGED_NOTICE =
-    'Inputs changed since this run, so Apply is off. Run the search again to score ladders on the current inputs.';
 
 export function displayedLadderSlot(
     search: LadderSearchState,
@@ -138,6 +136,7 @@ export function isActiveLadderRow(
 }
 
 export function labViewForSlot(
+    toolsText: ToolsText,
     slot: LadderResultSlot | null,
     currentInputs: LadderSearchInputs,
 ): LadderLabView {
@@ -149,7 +148,13 @@ export function labViewForSlot(
             return {
                 form,
                 kind: LadderLabViewKind.Cancelled,
-                notice: `${describeLadderSlot(slot) ?? 'Search cancelled'} after ${progress.completed} of ${progress.total} ladders. Run the search again to score the full grid.`,
+                notice: toolsText.t('ladderLab.cancelledNotice', {
+                    cancelled:
+                        describeLadderSlot(toolsText, slot) ??
+                        toolsText.t('ladderLab.cancelled'),
+                    completed: String(progress.completed),
+                    total: String(progress.total),
+                }),
                 progress,
                 slot,
             };
@@ -161,7 +166,7 @@ export function labViewForSlot(
                 : {
                       form,
                       kind: LadderLabViewKind.InputsChanged,
-                      notice: INPUTS_CHANGED_NOTICE,
+                      notice: toolsText.t('ladderLab.inputsChanged'),
                       result,
                       slot,
                   };

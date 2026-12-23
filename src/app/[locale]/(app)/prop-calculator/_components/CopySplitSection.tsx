@@ -55,6 +55,8 @@ interface FieldAccessibilityProps {
 }
 
 export default function CopySplitSection() {
+    const toolsText = useText('propTools');
+    const { t } = toolsText;
     const writeError = useErrorText();
     const engineText = useText('propEngine');
     const { state: calculatorState } = useCalculatorInputs();
@@ -147,8 +149,9 @@ export default function CopySplitSection() {
         worker.state.phase === ToolsWorkerPhase.Failed
             ? worker.state.reason
             : null;
-    const header = result === null ? null : copySplitHeader(engineText, result);
-    const rows = result === null ? [] : copySplitRowViews(result);
+    const header =
+        result === null ? null : copySplitHeader(toolsText, engineText, result);
+    const rows = result === null ? [] : copySplitRowViews(toolsText, result);
     const noiseNote = header?.noiseNote ?? null;
     const hasContracts = rows.some((row) => row.contracts !== null);
     const hasNoise = rows.some((row) => row.isWithinNoise);
@@ -160,13 +163,7 @@ export default function CopySplitSection() {
                 description={header?.trialsText}
                 info={
                     <>
-                        <p>
-                            The same total risk per trade across N copied
-                            accounts against one concentrated account, under
-                            your engine policy. The comparison unit is the whole
-                            group of accounts. It ranks the splits by the
-                            ranking objective chosen at the top of this page.
-                        </p>
+                        <p>{t('copySplit.info')}</p>
                         {header === null ? null : (
                             <ul className="list-disc pl-4">
                                 {header.basisLines.map((line) => (
@@ -178,7 +175,7 @@ export default function CopySplitSection() {
                     </>
                 }
                 isComputing={isComputing}
-                title={header?.title ?? 'Split vs concentrate'}
+                title={header?.title ?? t('copySplit.title')}
                 titleId="copy-split-heading"
             >
                 <RulebookSourceNotice source={rulebookSource} />
@@ -186,8 +183,8 @@ export default function CopySplitSection() {
                     <Field data-invalid={totalRiskIssue !== null}>
                         <LabelWithInfo
                             htmlFor={totalRiskId}
-                            info="Total risk per trade across the whole group, in dollars. Each split puts this total divided by its account count on every account."
-                            label="Total risk ($)"
+                            info={t('copySplit.totalRiskInfo')}
+                            label={t('copySplit.totalRisk')}
                         />
                         <Input
                             {...invalidFieldProps(
@@ -206,15 +203,15 @@ export default function CopySplitSection() {
                         />
                         {totalRiskIssue !== null && (
                             <FieldError id={totalRiskIssueId}>
-                                {totalRiskIssue}
+                                {writeError(totalRiskIssue)}
                             </FieldError>
                         )}
                     </Field>
                     <Field data-invalid={splitsIssue !== null}>
                         <LabelWithInfo
                             htmlFor={splitsId}
-                            info="Account counts to compare, comma separated, such as 1, 2, 5, 10."
-                            label="Splits"
+                            info={t('copySplit.splitsInfo')}
+                            label={t('copySplit.splits')}
                         />
                         <Input
                             {...invalidFieldProps(
@@ -232,15 +229,15 @@ export default function CopySplitSection() {
                         />
                         {splitsIssue !== null && (
                             <FieldError id={splitsIssueId}>
-                                {splitsIssue}
+                                {writeError(splitsIssue)}
                             </FieldError>
                         )}
                     </Field>
                     <Field data-invalid={fundedRisk === null}>
                         <LabelWithInfo
                             htmlFor={fundedRiskId}
-                            info="Funded risk per trade on each account, in dollars. It is the fixed funded amount, not divided by the split."
-                            label="Funded risk ($)"
+                            info={t('copySplit.fundedRiskInfo')}
+                            label={t('copySplit.fundedRisk')}
                         />
                         <Input
                             {...invalidFieldProps(
@@ -256,7 +253,7 @@ export default function CopySplitSection() {
                         />
                         {fundedRisk === null && (
                             <FieldError id={fundedRiskIssueId}>
-                                funded risk must be a positive dollar amount
+                                {t('copySplit.fundedRiskInvalid')}
                             </FieldError>
                         )}
                     </Field>
@@ -278,7 +275,7 @@ export default function CopySplitSection() {
                                         {row.label}
                                     </span>
                                 ),
-                                header: 'Split',
+                                header: t('copySplit.split'),
                                 id: CopySplitColumn.Split,
                                 meta: { isRowHeader: true },
                             },
@@ -288,7 +285,7 @@ export default function CopySplitSection() {
                                         <ValueOrMissing value={row.passRate} />
                                     </span>
                                 ),
-                                header: 'Eval pass',
+                                header: t('column.evalPass'),
                                 id: CopySplitColumn.EvalPass,
                             },
                             {
@@ -299,7 +296,7 @@ export default function CopySplitSection() {
                                         />
                                     </span>
                                 ),
-                                header: 'Days to pass P50',
+                                header: t('copySplit.daysToPass'),
                                 id: CopySplitColumn.DaysToPass,
                             },
                             {
@@ -308,7 +305,7 @@ export default function CopySplitSection() {
                                         <ValueOrMissing value={row.totalFees} />
                                     </span>
                                 ),
-                                header: 'Total fees',
+                                header: t('copySplit.totalFees'),
                                 id: CopySplitColumn.TotalFees,
                             },
                             {
@@ -319,7 +316,7 @@ export default function CopySplitSection() {
                                         />
                                     </span>
                                 ),
-                                header: 'Monthly net (group)',
+                                header: t('copySplit.monthlyNet'),
                                 id: CopySplitColumn.MonthlyNet,
                             },
                             {
@@ -328,7 +325,7 @@ export default function CopySplitSection() {
                                         <ValueOrMissing value={row.cycleNet} />
                                     </span>
                                 ),
-                                header: 'Cycle net (group)',
+                                header: t('copySplit.cycleNet'),
                                 id: CopySplitColumn.CycleNet,
                             },
                             {
@@ -339,7 +336,7 @@ export default function CopySplitSection() {
                                         />
                                     </span>
                                 ),
-                                header: 'Net per fee $',
+                                header: t('copySplit.netPerFee'),
                                 id: CopySplitColumn.NetPerFee,
                             },
                             ...(hasContracts
@@ -354,7 +351,7 @@ export default function CopySplitSection() {
                                                   />
                                               </span>
                                           ),
-                                          header: 'Contracts',
+                                          header: t('copySplit.contracts'),
                                           id: CopySplitColumn.Contracts,
                                       } satisfies DataTableColumn<CopySplitRowView>,
                                   ]
@@ -364,9 +361,13 @@ export default function CopySplitSection() {
                                       {
                                           cell: ({ row: { original: row } }) =>
                                               row.isWithinNoise ? (
-                                                  <Badge>within noise</Badge>
+                                                  <Badge>
+                                                      {t(
+                                                          'copySplit.withinNoise',
+                                                      )}
+                                                  </Badge>
                                               ) : null,
-                                          header: 'Noise',
+                                          header: t('copySplit.noise'),
                                           id: CopySplitColumn.Noise,
                                       } satisfies DataTableColumn<CopySplitRowView>,
                                   ]
@@ -380,10 +381,11 @@ export default function CopySplitSection() {
                         rowMessage={(row) =>
                             row.isRefused ? (
                                 <WarningNote>
-                                    Refused:{' '}
                                     {row.refusal === null
-                                        ? null
-                                        : writeError(row.refusal)}
+                                        ? t('copySplit.refusedWithoutReason')
+                                        : t('copySplit.refused', {
+                                              reason: writeError(row.refusal),
+                                          })}
                                 </WarningNote>
                             ) : undefined
                         }

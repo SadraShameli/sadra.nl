@@ -20,7 +20,7 @@ import {
     DataTableAlign,
     type DataTableColumn,
 } from '~/components/ui/data-table';
-import { formatCompactCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type HistogramBin } from '~/lib/prop-calculator/stats';
 
 import { type PayoutSizesCardModel } from './overviewModel';
@@ -30,22 +30,20 @@ import {
     OverviewPanel,
 } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
-
-const histogramConfig: ChartConfig = {
-    count: { color: 'var(--chart-1)', label: 'Payouts' },
-};
+import { type OverviewText } from './OverviewText';
 
 export const PayoutSizesCard = memo(function PayoutSizesCard({
     model,
 }: {
     readonly model: PayoutSizesCardModel;
 }) {
+    const { t } = useText('propOverview');
     if (model.count === 0) {
         return (
             <OverviewEmptyPanel
                 icon={HandCoins}
                 section={OverviewSectionId.PayoutSizes}
-                title="No paid payout yet"
+                title={t('payoutSizes.emptyTitle')}
             />
         );
     }
@@ -57,51 +55,67 @@ export const PayoutSizesCard = memo(function PayoutSizesCard({
         >
             <StatStrip
                 items={[
-                    { id: 'mean', label: 'Mean', value: model.mean },
-                    { id: 'median', label: 'Median', value: model.median },
-                    { id: 'p10', label: 'p10', value: model.p10 },
-                    { id: 'p90', label: 'p90', value: model.p90 },
+                    {
+                        id: 'mean',
+                        label: t('payoutSizes.mean'),
+                        value: model.mean,
+                    },
+                    {
+                        id: 'median',
+                        label: t('payoutSizes.median'),
+                        value: model.median,
+                    },
+                    {
+                        id: 'p10',
+                        label: t('payoutSizes.p10'),
+                        value: model.p10,
+                    },
+                    {
+                        id: 'p90',
+                        label: t('payoutSizes.p90'),
+                        value: model.p90,
+                    },
                 ].filter((item) => hasFigure(item.value))}
             />
             <div className="flex flex-col gap-2">
                 <PayoutHistogram bins={model.histogram} />
                 <p className="text-xs text-muted-foreground">
-                    Bucket width {model.bucketWidth}
+                    {t('payoutSizes.bucketWidth', { width: model.bucketWidth })}
                 </p>
             </div>
             <PayoutSizeTable
-                columnLabel="Account size"
+                columnLabel={t('columns.accountSize')}
                 rows={model.byAccountSize.map((row) => ({
                     count: row.count,
                     key: row.key,
                     label: row.accountSize,
                     mean: row.mean,
                 }))}
-                title="By account size"
+                title={t('payoutSizes.byAccountSize')}
             />
             <PayoutSizeTable
-                columnLabel="Firm"
+                columnLabel={t('columns.firm')}
                 rows={model.byFirm.map((row) => ({
                     count: row.count,
                     key: row.key,
                     label: row.firm,
                     mean: row.mean,
                 }))}
-                title="By firm"
+                title={t('payoutSizes.byFirm')}
             />
             <PayoutSizeTable
-                columnLabel="Stage at payout"
+                columnLabel={t('payoutSizes.stageHeader')}
                 rows={model.byStage.map((row) => ({
                     count: row.count,
                     key: row.key,
                     label: row.stage,
                     mean: row.mean,
                 }))}
-                title="By stage at payout"
+                title={t('payoutSizes.byStage')}
             />
             <PayoutSizeTable
-                columnLabel="Balance at payout"
-                medianLabel="Median payout"
+                columnLabel={t('payoutSizes.balanceHeader')}
+                medianLabel={t('payoutSizes.medianPayout')}
                 rows={model.byBalance.map((row) => ({
                     count: row.count,
                     key: row.key,
@@ -109,7 +123,7 @@ export const PayoutSizesCard = memo(function PayoutSizesCard({
                     mean: row.mean,
                     median: row.median,
                 }))}
-                title="By balance at payout"
+                title={t('payoutSizes.byBalance')}
             />
         </OverviewPanel>
     );
@@ -131,12 +145,16 @@ interface PayoutSizeRow {
 }
 
 function PayoutHistogram({ bins }: { readonly bins: readonly HistogramBin[] }) {
+    const { format, t } = useText('propOverview');
+    const config: ChartConfig = {
+        count: { color: 'var(--chart-1)', label: t('columns.payouts') },
+    };
     const data = bins.map((bin) => ({
         center: bin.binCenter,
         count: bin.count,
     }));
     return (
-        <ChartContainer config={histogramConfig}>
+        <ChartContainer config={config}>
             <BarChart
                 data={data}
                 margin={{ bottom: 28, left: 0, right: 12, top: 10 }}
@@ -148,10 +166,10 @@ function PayoutHistogram({ bins }: { readonly bins: readonly HistogramBin[] }) {
                         fontSize: 11,
                         offset: 12,
                         position: 'bottom',
-                        value: 'Net payout',
+                        value: t('payoutSizes.netPayout'),
                     }}
                     tickFormatter={(value: number) =>
-                        formatCompactCurrency(value / 100)
+                        format.compactCurrency(value / 100)
                     }
                 />
                 <YAxis
@@ -161,7 +179,7 @@ function PayoutHistogram({ bins }: { readonly bins: readonly HistogramBin[] }) {
                         angle: -90,
                         fontSize: 11,
                         position: 'insideLeft',
-                        value: 'Payouts',
+                        value: t('columns.payouts'),
                     }}
                 />
                 <Bar
@@ -176,6 +194,7 @@ function PayoutHistogram({ bins }: { readonly bins: readonly HistogramBin[] }) {
 }
 
 function payoutSizeColumns(
+    t: OverviewText['t'],
     columnLabel: string,
     medianLabel: string | undefined,
 ): DataTableColumn<PayoutSizeRow>[] {
@@ -188,13 +207,13 @@ function payoutSizeColumns(
         },
         {
             cell: ({ row: { original: row } }) => row.count,
-            header: 'Count',
+            header: t('payoutSizes.count'),
             id: PayoutSizeColumn.Count,
             meta: { align: DataTableAlign.End },
         },
         {
             cell: ({ row }) => <FigureText text={row.original.mean} />,
-            header: 'Mean payout',
+            header: t('payoutSizes.meanPayout'),
             id: PayoutSizeColumn.Mean,
             meta: { align: DataTableAlign.End },
         },
@@ -225,12 +244,13 @@ function PayoutSizeTable({
     readonly rows: readonly PayoutSizeRow[];
     readonly title: string;
 }) {
+    const { t } = useText('propOverview');
     if (rows.length === 0) return null;
     return (
         <div className="flex flex-col gap-2">
             <PanelSubheading>{title}</PanelSubheading>
             <DataTable
-                columns={payoutSizeColumns(columnLabel, medianLabel)}
+                columns={payoutSizeColumns(t, columnLabel, medianLabel)}
                 data={[...rows]}
                 isSortable={false}
                 pageSize={null}

@@ -1,6 +1,7 @@
 'use client';
 
 import { SlidersHorizontal } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
 import {
@@ -22,6 +23,7 @@ interface EditInputsDialogProperties {
 export function EditInputsDialog({
     evalLadderScope = EvalLadderScope.Applied,
 }: EditInputsDialogProperties) {
+    const t = useTranslations('propTools.inputsSummary');
     return (
         <Dialog>
             <DialogTrigger asChild>
@@ -31,15 +33,14 @@ export function EditInputsDialog({
                     variant="outline"
                 >
                     <SlidersHorizontal className="size-3.5" />
-                    Edit inputs
+                    {t('edit')}
                 </Button>
             </DialogTrigger>
             <DialogContent className="max-h-[85dvh] sm:max-w-3xl">
                 <DialogHeader>
-                    <DialogTitle>Edit inputs</DialogTitle>
+                    <DialogTitle>{t('edit')}</DialogTitle>
                     <DialogDescription>
-                        Firm, plan and trading inputs shared by every tool.
-                        Changes apply to this page as you type.
+                        {t('editDescription')}
                     </DialogDescription>
                 </DialogHeader>
                 <CalculatorInputsForm evalLadderScope={evalLadderScope} />

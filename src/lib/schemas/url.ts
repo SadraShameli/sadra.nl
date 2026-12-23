@@ -158,8 +158,9 @@ function schemaFromBound({ fallback, isInteger, max, min }: ScalarBound) {
     );
 }
 
-export const INSTRUMENT_STOP_PAIR_RULE =
-    'instrument and stop points must both be set or both be empty';
+export const INSTRUMENT_STOP_PAIR_RULE = errorText(
+    'propTools.link.instrumentStopPair',
+);
 
 interface InstrumentStop {
     instrument: InstrumentSymbol | null;

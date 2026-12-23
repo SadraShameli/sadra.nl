@@ -14,6 +14,7 @@ import {
     ToolsResponseKind,
     type ToolsWorkerResult,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { type Plan, type RungSizing } from '~/lib/prop-calculator';
 
 import { ComputationCache, initialFor } from './computationCache';
@@ -56,8 +57,9 @@ interface LabListener {
 }
 
 const DEBOUNCE_MS = 600;
-const UNEXPECTED_RESPONSE_REASON =
-    'The tools worker answered the strategy lab with an unexpected response.';
+const UNEXPECTED_RESPONSE_REASON = errorText(
+    'propTools.worker.unexpectedLabResponse',
+);
 const EMPTY_RESULTS = new Map<string, LabResult>();
 
 export function useLabSimulation(arguments_: Arguments): {

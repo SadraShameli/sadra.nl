@@ -1,13 +1,18 @@
+import { accountStateMessages } from './accountState';
 import { alertKindMessages, alertMessages } from './alerts';
 import {
+    accountEventKindMessages,
     bankrollTransferKindMessages,
     bustCauseMessages,
+    feeKindMessages,
     firmEngagementReasonMessages,
     firmEngagementStatusMessages,
     firmMessages,
     listMessages,
+    payoutStatusMessages,
     reportedPayoutBasisMessages,
     roundStatusMessages,
+    sampleLevelMessages,
     snapshotHintMessages,
     stageCountMessages,
     storedAccountMessages,
@@ -35,6 +40,8 @@ import {
 } from './shared';
 
 export const propAccountsMessages = {
+    accountEventKind: accountEventKindMessages,
+    accountState: accountStateMessages,
     alertKind: alertKindMessages,
     alerts: alertMessages,
     bankrollTransferKind: bankrollTransferKindMessages,
@@ -42,6 +49,7 @@ export const propAccountsMessages = {
     bustEvidence: bustEvidenceMessages,
     csvFailure: csvFailureMessages,
     dayLoss: dayLossMessages,
+    feeKind: feeKindMessages,
     firm: firmMessages,
     firmEngagementReason: firmEngagementReasonMessages,
     firmEngagementStatus: firmEngagementStatusMessages,
@@ -52,10 +60,12 @@ export const propAccountsMessages = {
     liveTransfer: liveTransferMessages,
     metricNote: metricNoteMessages,
     nextSlot: nextSlotMessages,
+    payoutStatus: payoutStatusMessages,
     planOptIn: planOptInMessages,
     reportedPayoutBasis: reportedPayoutBasisMessages,
     roundStatus: roundStatusMessages,
     ruleViolationKind: ruleViolationKindMessages,
+    sampleLevel: sampleLevelMessages,
     scaleGate: scaleGateMessages,
     snapshotField: snapshotFieldMessages,
     snapshotHint: snapshotHintMessages,

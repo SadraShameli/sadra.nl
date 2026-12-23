@@ -8,7 +8,7 @@ import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { Separator } from '~/components/ui/separator';
-import { formatWholeOrCentsCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import {
     type Dollars,
     fraction,
@@ -18,7 +18,6 @@ import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
 import {
-    BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL,
     bankrollCycleDescription,
     bankrollCycleFigures,
     bankrollCycleInput,
@@ -55,6 +54,9 @@ export function TwoStrategiesCard({
     onChange,
     state,
 }: TwoStrategiesCardProperties) {
+    const toolText = useText('propToolPages');
+    const { format, t } = useText('propToolPages.bankroll.twoStrategies');
+    const { t: cycleText } = useText('propToolPages.bankroll.cycle');
     const { variant: variantA } = useBankrollVariant();
 
     const [riskB, setRiskB] = useState<Dollars | null>(null);
@@ -140,30 +142,30 @@ export function TwoStrategiesCard({
     return (
         <BankrollSection
             headingId="bankroll-two-strategies-heading"
-            info="Compares strategy A (your current risk) against strategy B (an alternate risk), on the same seed and the same bankroll policy. Capacity, monthly budget, payout lag and round budget come from Projection."
+            info={t('info')}
             inputs={
                 <>
                     <BankrollField
                         id="bankroll-two-strategies-start"
-                        info="The cash both strategies start with, in dollars."
-                        label="Starting bankroll"
+                        info={t('startInfo')}
+                        label={t('start')}
                         onChange={(raw) =>
                             setStart(parseBankrollDollarsField(raw))
                         }
                     />
                     <BankrollField
                         id="bankroll-two-strategies-horizon"
-                        info="How many trading days to simulate."
+                        info={t('horizonInfo')}
                         kind={BankrollFieldKind.Integer}
-                        label="Horizon"
+                        label={t('horizon')}
                         onChange={(raw) =>
                             setHorizonDays(parseBankrollPositiveIntField(raw))
                         }
                     />
                     <BankrollField
                         id="bankroll-two-strategies-reinvest"
-                        info="The share of each payout put back into the bankroll, from 0 to 1. Empty means 0: every payout is withdrawn."
-                        label="Reinvest fraction"
+                        info={t('reinvestInfo')}
+                        label={t('reinvest')}
                         onChange={(raw) =>
                             setReinvestFraction(
                                 parseBankrollReinvestFractionField(raw),
@@ -177,14 +179,14 @@ export function TwoStrategiesCard({
                         risk={riskB}
                     />
                     <Separator />
-                    <PanelSubheading info="Optional. A deterministic figure, not a forecast: the bankroll multiplied by the cycle multiple once per cycle over the horizon. It shows once both strategies have a multiple and a length.">
-                        Cycle illustration
+                    <PanelSubheading info={t('cycleInfo')}>
+                        {cycleText('heading')}
                     </PanelSubheading>
                     <BankrollField
                         id="bankroll-two-strategies-cycle-multiple-a"
-                        info="Optional. How many times strategy A's bankroll grows per cycle."
+                        info={t('cycleMultipleInfo', { label: 'A' })}
                         initial={state.compareMultipleA}
-                        label="A cycle multiple"
+                        label={t('cycleMultiple', { label: 'A' })}
                         onChange={(raw) =>
                             onChange({
                                 compareMultipleA:
@@ -194,10 +196,10 @@ export function TwoStrategiesCard({
                     />
                     <BankrollField
                         id="bankroll-two-strategies-cycle-days-a"
-                        info="Optional. Trading days per strategy A cycle."
+                        info={t('cycleDaysInfo', { label: 'A' })}
                         initial={state.compareCycleDaysA}
                         kind={BankrollFieldKind.Integer}
-                        label="A cycle length"
+                        label={t('cycleDays', { label: 'A' })}
                         onChange={(raw) =>
                             onChange({
                                 compareCycleDaysA:
@@ -207,9 +209,9 @@ export function TwoStrategiesCard({
                     />
                     <BankrollField
                         id="bankroll-two-strategies-cycle-multiple-b"
-                        info="Optional. How many times strategy B's bankroll grows per cycle."
+                        info={t('cycleMultipleInfo', { label: 'B' })}
                         initial={state.compareMultipleB}
-                        label="B cycle multiple"
+                        label={t('cycleMultiple', { label: 'B' })}
                         onChange={(raw) =>
                             onChange({
                                 compareMultipleB:
@@ -219,10 +221,10 @@ export function TwoStrategiesCard({
                     />
                     <BankrollField
                         id="bankroll-two-strategies-cycle-days-b"
-                        info="Optional. Trading days per strategy B cycle."
+                        info={t('cycleDaysInfo', { label: 'B' })}
                         initial={state.compareCycleDaysB}
                         kind={BankrollFieldKind.Integer}
-                        label="B cycle length"
+                        label={t('cycleDays', { label: 'B' })}
                         onChange={(raw) =>
                             onChange({
                                 compareCycleDaysB:
@@ -237,7 +239,7 @@ export function TwoStrategiesCard({
                 <>
                     {summaries === null ? (
                         <BankrollRunStatus
-                            emptyText="Enter a starting bankroll, a horizon and a strategy B risk to compare."
+                            emptyText={t('empty')}
                             isRequested={canRun}
                             skeleton={
                                 <>
@@ -255,28 +257,33 @@ export function TwoStrategiesCard({
                     )}
                     {figures === null ? null : (
                         <ul
-                            aria-label="Closed-form cycle illustration"
+                            aria-label={t('illustrationLabel')}
                             className="flex flex-col gap-1 text-xs text-muted-foreground"
                         >
                             {figures.map((figure, index) => (
                                 <li key={index === 0 ? 'A' : 'B'}>
-                                    {BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL},
-                                    strategy {index === 0 ? 'A' : 'B'} (
-                                    {bankrollCycleDescription(figure)}):{' '}
-                                    {figure.quantity.value === null ? (
-                                        <MissingValue />
-                                    ) : (
-                                        formatWholeOrCentsCurrency(
-                                            figure.quantity.value,
-                                        )
-                                    )}
+                                    {t.rich('illustration', {
+                                        cycle: bankrollCycleDescription(
+                                            toolText,
+                                            figure,
+                                        ),
+                                        figure: () =>
+                                            figure.quantity.value === null ? (
+                                                <MissingValue key="figure" />
+                                            ) : (
+                                                format.wholeOrCentsCurrency(
+                                                    figure.quantity.value,
+                                                )
+                                            ),
+                                        label: index === 0 ? 'A' : 'B',
+                                    })}
                                 </li>
                             ))}
                         </ul>
                     )}
                 </>
             }
-            title="Two strategies"
+            title={t('title')}
         />
     );
 }
@@ -288,22 +295,26 @@ function StrategySummary({
     readonly label: string;
     readonly summary: BankrollProjectionSummary | null;
 }) {
+    const text = useText('propToolPages');
+    const { format, t } = text;
     return (
         <div className="flex flex-col gap-3">
-            <PanelSubheading>Strategy {label}</PanelSubheading>
+            <PanelSubheading>
+                {t('bankroll.strategy.heading', { label })}
+            </PanelSubheading>
             <StatStrip
                 isLoading={summary === null}
                 items={[
                     {
                         id: 'final-bankroll',
-                        label: 'Final bankroll (P10 / P50 / P90)',
+                        label: t('bankroll.twoStrategies.finalBankroll'),
                         value: readyValue(
                             summary,
                             (ready) =>
-                                `${formatWholeOrCentsCurrency(ready.finalCashP10)} / ${formatWholeOrCentsCurrency(ready.finalCashP50)} / ${formatWholeOrCentsCurrency(ready.finalCashP90)}`,
+                                `${format.wholeOrCentsCurrency(ready.finalCashP10)} / ${format.wholeOrCentsCurrency(ready.finalCashP50)} / ${format.wholeOrCentsCurrency(ready.finalCashP90)}`,
                         ),
                     },
-                    ...growthStatItems(summary),
+                    ...growthStatItems(text, summary),
                 ]}
             />
         </div>

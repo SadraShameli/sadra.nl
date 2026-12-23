@@ -1,4 +1,4 @@
-import { formatCompactCurrency } from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
     activationFee,
     type CouponDiscounts,
@@ -12,47 +12,55 @@ import {
     type CouponDiscountFields,
     toCouponDiscounts,
 } from './couponDiscounts';
+import { type ToolsText } from './ToolsText';
 
 export function describeActivationFee(
+    { format, t }: ToolsText,
     fees: FeeSchedule,
     discounts: CouponDiscounts | undefined,
 ): string {
     return fees.activation <= 0
-        ? 'no activation fee'
+        ? t('fees.noActivation')
         : describeDiscountedFee(
+              format,
               fees.activation,
               activationFee(fees, discounts),
           );
 }
 
 export function describeDiscountedFee(
+    format: LocaleFormat,
     listedPrice: number,
     discountedPrice: number,
 ): string {
-    const listed = formatCompactCurrency(listedPrice);
-    const discounted = formatCompactCurrency(discountedPrice);
+    const listed = format.compactCurrency(listedPrice);
+    const discounted = format.compactCurrency(discountedPrice);
     return listed === discounted ? listed : `${listed} → ${discounted}`;
 }
 
 export function describeEvalFee(
+    { format, t }: ToolsText,
     fees: FeeSchedule,
     discounts: CouponDiscounts | undefined,
 ): string {
     return fees.oneTimeEval <= 0
-        ? 'no eval fee'
+        ? t('fees.noEval')
         : describeDiscountedFee(
+              format,
               fees.oneTimeEval,
               initialEvalFee(fees, discounts),
           );
 }
 
 export function describeMonthlySubscriptionFee(
+    { format, t }: ToolsText,
     fees: FeeSchedule,
     discounts: CouponDiscounts | undefined,
 ): string {
     return fees.monthlySubscription <= 0
-        ? 'no monthly subscription'
+        ? t('fees.noMonthlySubscription')
         : describeDiscountedFee(
+              format,
               fees.monthlySubscription,
               monthlySubscriptionFee(fees, discounts),
           );

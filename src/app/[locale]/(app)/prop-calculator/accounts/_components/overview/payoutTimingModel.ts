@@ -1,4 +1,3 @@
-import { NOT_APPLICABLE } from '~/lib/format';
 import {
     compareText,
     sampleAdequacy,
@@ -11,6 +10,8 @@ import {
     type SampledEstimate,
 } from '~/lib/prop-accounts/metrics';
 import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
+
+import { type OverviewText } from './OverviewText';
 
 export interface PayoutTimingCardModel {
     readonly explanation: string;
@@ -36,74 +37,89 @@ interface PlanNames {
     of(planSerial: string): string;
 }
 
-const PAYOUT_TIMING_EXPLANATION =
-    'Days from funded to the first payout, against days between later payouts, per plan. Accounts that have not paid yet are left out of the first payout mean.';
-
 export function payoutTimingCardOf(
+    text: OverviewText,
     timing: PayoutTiming,
     names: PlanNames,
     thresholds: SampleThresholds,
 ): PayoutTimingCardModel {
     return {
-        explanation: PAYOUT_TIMING_EXPLANATION,
+        explanation: text.t('payoutTiming.explanation'),
         rows: timing.perPlan
-            .map((plan) => payoutTimingRow(plan, names, thresholds))
+            .map((plan) => payoutTimingRow(text, plan, names, thresholds))
             .toSorted((a, b) => compareText(a.plan, b.plan)),
     };
 }
 
-function days(value: number): string {
-    return `${value.toFixed(1)} days`;
+function days({ format, t }: OverviewText, value: number): string {
+    return t('payoutTiming.days', { value: format.fixed(value, 1) });
 }
 
-function endedSentenceOf(plan: PlanPayoutTiming): null | string {
-    if (plan.endedWithoutPayout === 0) return null;
-    const account = plan.endedWithoutPayout === 1 ? 'account' : 'accounts';
-    return `${String(plan.endedWithoutPayout)} funded ${account} ended without a payout, not in the mean`;
+function endedSentenceOf(
+    { t }: OverviewText,
+    plan: PlanPayoutTiming,
+): null | string {
+    return plan.endedWithoutPayout === 0
+        ? null
+        : t('payoutTiming.ended', { count: plan.endedWithoutPayout });
 }
 
 function figureOf(
+    text: OverviewText,
     estimate: null | SampledEstimate,
     thresholds: SampleThresholds,
 ): PayoutTimingFigure {
     const n = estimate?.n ?? 0;
     const standardError = estimate?.standardError ?? null;
     return {
-        mean: estimate === null ? NOT_APPLICABLE : days(estimate.value),
+        mean:
+            estimate === null
+                ? text.format.notApplicable
+                : days(text, estimate.value),
         n,
         sampleLevel: sampleAdequacy(SampleKind.FundedAccounts, n, thresholds),
         standardError:
-            standardError === null ? NOT_APPLICABLE : days(standardError),
+            standardError === null
+                ? text.format.notApplicable
+                : days(text, standardError),
     };
 }
 
 function payoutTimingRow(
+    text: OverviewText,
     plan: PlanPayoutTiming,
     names: PlanNames,
     thresholds: SampleThresholds,
 ): PayoutTimingRow {
     return {
-        betweenPayouts: figureOf(plan.betweenPayouts, thresholds),
+        betweenPayouts: figureOf(text, plan.betweenPayouts, thresholds),
         key: plan.planSerial,
         plan: names.of(plan.planSerial),
-        toFirstPayout: figureOf(plan.toFirstPayout, thresholds),
-        unpaidNote: unpaidNoteOf(plan),
+        toFirstPayout: figureOf(text, plan.toFirstPayout, thresholds),
+        unpaidNote: unpaidNoteOf(text, plan),
     };
 }
 
-function unpaidNoteOf(plan: PlanPayoutTiming): null | string {
-    const sentences = [waitingSentenceOf(plan), endedSentenceOf(plan)].flatMap(
-        (sentence) => sentence ?? [],
-    );
+function unpaidNoteOf(
+    text: OverviewText,
+    plan: PlanPayoutTiming,
+): null | string {
+    const sentences = [
+        waitingSentenceOf(text, plan),
+        endedSentenceOf(text, plan),
+    ].flatMap((sentence) => sentence ?? []);
     return sentences.length === 0 ? null : sentences.join('. ');
 }
 
-function waitingSentenceOf(plan: PlanPayoutTiming): null | string {
+function waitingSentenceOf(
+    { t }: OverviewText,
+    plan: PlanPayoutTiming,
+): null | string {
     if (plan.fundedWithoutPayout === 0 || plan.oldestUnpaidDays === null) {
         return null;
     }
-    const isSingular = plan.fundedWithoutPayout === 1;
-    const account = isSingular ? 'account has' : 'accounts have';
-    const day = plan.oldestUnpaidDays === 1 ? 'day' : 'days';
-    return `${String(plan.fundedWithoutPayout)} funded ${account} not paid yet (oldest ${String(plan.oldestUnpaidDays)} ${day}), not in the mean`;
+    return t('payoutTiming.waiting', {
+        count: plan.fundedWithoutPayout,
+        days: plan.oldestUnpaidDays,
+    });
 }

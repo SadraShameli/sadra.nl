@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 
 import { EvalLadderScope } from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
@@ -21,6 +22,7 @@ const StrategyLabPanel = dynamic(
 );
 
 export function StrategyLabView() {
+    const t = useTranslations('propToolPages.section.strategyLab');
     const { simInputs, state } = useCalculatorInputs();
     const actions = useCalculatorActions();
     return (
@@ -31,7 +33,7 @@ export function StrategyLabView() {
                 <ToolSection
                     id={ToolSectionId.StrategyLab}
                     srOnlyHeading
-                    title="Strategy comparison"
+                    title={t('comparison')}
                 >
                     <StrategyLabPanel
                         activationDiscountPercent={

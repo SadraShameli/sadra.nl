@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { lazy, Suspense } from 'react';
 
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -14,22 +15,21 @@ import { TeaserFrame, TeaserSkeleton } from './TeaserFrame';
 const SignedInTeaser = lazy(() => import('./SignedInTeaser'));
 
 export function HubAccountsTeaser() {
+    const common = useTranslations('common.actions');
+    const t = useTranslations('propToolPages.hub.accounts');
     const session = useSession();
     if (session.isPending) return <TeaserSkeleton />;
     if (session.error !== null) {
         return (
             <TeaserFrame>
-                <StatusRow
-                    title="Could not check whether you are signed in, so your account totals are not shown."
-                    tone={StatusTone.Warn}
-                />
+                <StatusRow title={t('sessionFailure')} tone={StatusTone.Warn} />
                 <Button
                     className="self-start"
                     onClick={() => void session.refetch()}
                     size="sm"
                     variant="outline"
                 >
-                    Try again
+                    {common('tryAgain')}
                 </Button>
             </TeaserFrame>
         );
@@ -44,19 +44,17 @@ export function HubAccountsTeaser() {
 }
 
 function SignInCallToAction() {
+    const t = useTranslations('propToolPages.hub.accounts');
     return (
         <TeaserFrame>
-            <p className="text-sm text-muted-foreground">
-                Sign in to track your prop accounts: spend, payouts received and
-                net, balances, alerts and sizing advice per account.
-            </p>
+            <p className="text-sm text-muted-foreground">{t('signInLead')}</p>
             <Button asChild className="self-start" size="sm">
                 <Link
                     href={loginRedirectFor(
                         routes.propCalculator.accounts.index,
                     )}
                 >
-                    Sign in
+                    {t('signIn')}
                 </Link>
             </Button>
         </TeaserFrame>

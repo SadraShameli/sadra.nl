@@ -6,12 +6,14 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { CashFlowView } from './CashFlowView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.CashFlow);
-
 export default function CashFlowPage() {
     return (
         <PageTransition>
             <CashFlowView />
         </PageTransition>
     );
+}
+
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.CashFlow);
 }

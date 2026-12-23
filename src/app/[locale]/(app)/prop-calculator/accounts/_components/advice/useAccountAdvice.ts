@@ -18,8 +18,9 @@ import {
     type AdvisorWorkerRequest,
     type AdvisorWorkerResult,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { type TranslateErrorText } from '~/lib/i18n/ErrorText';
-import { useErrorText } from '~/lib/i18n/useText';
+import { useText } from '~/lib/i18n/useText';
 import { type FirmId, type PlanOptIns } from '~/lib/prop-calculator';
 import {
     type Advice,
@@ -88,13 +89,11 @@ const LOADING: AccountAdviceState = { phase: AccountAdvicePhase.Loading };
 
 const LOADING_VALUES: AdviceValuesState = { phase: AdviceValuesPhase.Loading };
 
-const NO_VALUE_OUTCOME_REASON =
-    'The advisor worker returned no value outcome for this account.';
-
 export function useAccountAdvice(
     input: null | UseAccountAdviceInput,
 ): AccountAdviceState {
-    const writeError = useErrorText();
+    const text = useText('propAccountDetail');
+    const { writeError } = text;
     const advisor = input?.advisor;
     const firmId = input?.firmId;
     const optIns = input?.optIns;
@@ -167,10 +166,10 @@ export function useAccountAdvice(
     const hasNoRequests = requests?.length === 0;
     const valuesState: AdviceValuesState =
         valuesUnavailableReason === null
-            ? adviceValuesStateOf(writeError, valueJob !== null, valueTask)
+            ? adviceValuesStateOf(text, valueJob !== null, valueTask)
             : {
                   phase: AdviceValuesPhase.Unavailable,
-                  reason: valuesUnavailableReason,
+                  reason: writeError(valuesUnavailableReason),
               };
     const ready = useMemo(() => {
         if (advisor === undefined) return null;
@@ -194,7 +193,7 @@ export function useAccountAdvice(
     if (engineTask.state.phase === WorkerTaskPhase.Failed) {
         return {
             phase: AccountAdvicePhase.Failed,
-            reason: engineTask.state.reason,
+            reason: writeError(engineTask.state.reason),
             retry: engineTask.retry,
         };
     }
@@ -202,7 +201,7 @@ export function useAccountAdvice(
 }
 
 function adviceValuesStateOf(
-    writeError: TranslateErrorText,
+    { t, writeError }: AccountDetailText,
     isRequested: boolean,
     task: CachedWorkerTask<never, AdvisorWorkerResult>,
 ): AdviceValuesState {
@@ -218,7 +217,7 @@ function adviceValuesStateOf(
             return values === undefined
                 ? {
                       phase: AdviceValuesPhase.Failed,
-                      reason: NO_VALUE_OUTCOME_REASON,
+                      reason: t('advicePanel.values.noOutcome'),
                       retry: task.retry,
                   }
                 : {
@@ -229,7 +228,7 @@ function adviceValuesStateOf(
         case WorkerTaskPhase.Failed: {
             return {
                 phase: AdviceValuesPhase.Failed,
-                reason: task.state.reason,
+                reason: writeError(task.state.reason),
                 retry: task.retry,
             };
         }

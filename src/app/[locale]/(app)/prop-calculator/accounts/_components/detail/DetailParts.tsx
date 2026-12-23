@@ -4,20 +4,22 @@ import { Plus, Trash2 } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
-import {
-    StaleDataNotice,
-    type StaleSubject,
-} from '~/components/StaleDataNotice';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 import { Skeleton } from '~/components/ui/skeleton';
+import { type Messages } from '~/lib/i18n/messages';
+import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 export interface ListQuery<Row> {
     readonly data: readonly Row[] | undefined;
     readonly error: null | { readonly message: string };
 }
+
+export type RecordSubject =
+    keyof Messages['propAccountDetail']['records']['loading'];
 
 export function AddRecordButton({
     label,
@@ -67,20 +69,21 @@ export function ListQueryStatus<Row>({
     subject,
 }: {
     readonly query: ListQuery<Row>;
-    readonly subject: StaleSubject;
+    readonly subject: RecordSubject;
 }) {
+    const { t } = useText('propAccountDetail');
     if (query.error !== null) {
         return query.data === undefined ? (
             <QueryErrorNotice
                 message={query.error.message}
-                title={`The ${subject} could not be loaded`}
+                title={t(`records.loadFailed.${subject}`)}
             />
         ) : (
             <StaleDataNotice queries={[query]} subject={subject} />
         );
     }
     return query.data === undefined ? (
-        <div aria-busy="true" aria-label={`Loading the ${subject}`}>
+        <div aria-busy="true" aria-label={t(`records.loading.${subject}`)}>
             <Skeleton className="h-24 w-full" />
         </div>
     ) : null;

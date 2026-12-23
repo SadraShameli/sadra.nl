@@ -2,6 +2,7 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { RoundsSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
@@ -10,6 +11,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
+import { serverText } from '~/lib/i18n/serverText';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
@@ -17,35 +19,31 @@ import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 import { RoundsView } from './RoundsView';
 
-export const metadata: Metadata = {
-    description:
-        'Group purchases into rounds with an optional budget, and see spend, payouts and realized multiple per round.',
-    title: 'Rounds',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propAccountPages.rounds');
+    return { description: t('metaDescription'), title: t('metaTitle') };
+}
 
-export default function PropAccountsRoundsPage() {
+export default async function PropAccountsRoundsPage() {
+    const { t } = await serverText('propAccountPages.rounds');
     return (
         <PageTransition>
-            <main
-                className={cn(
-                    'app-prop-accounts__rounds',
-                    'container pt-spacing pb-24',
-                )}
-            >
-                <AccountsPageHeader
-                    description={
-                        <>
-                            Group your purchases into rounds with an optional
-                            budget, and see spend, payouts and realized multiple
-                            per round.
-                        </>
-                    }
-                    title="Rounds"
-                />
-                <Suspense fallback={<RoundsSkeleton />}>
-                    <PropAccountsRoundsContent />
-                </Suspense>
-            </main>
+            <AccountPageMessages page="rounds">
+                <main
+                    className={cn(
+                        'app-prop-accounts__rounds',
+                        'container pt-spacing pb-24',
+                    )}
+                >
+                    <AccountsPageHeader
+                        description={t('lead')}
+                        title={t('title')}
+                    />
+                    <Suspense fallback={<RoundsSkeleton />}>
+                        <PropAccountsRoundsContent />
+                    </Suspense>
+                </main>
+            </AccountPageMessages>
         </PageTransition>
     );
 }

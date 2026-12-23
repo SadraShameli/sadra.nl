@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import { type ProfitConcentrationCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
@@ -23,6 +24,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
 }: {
     readonly model: ProfitConcentrationCardModel;
 }) {
+    const { t } = useText('propOverview');
     return (
         <OverviewPanel
             description={model.thresholdNote}
@@ -33,7 +35,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                 <EmptyState
                     icon={PieChart}
                     size={EmptyStateSize.Compact}
-                    title="No account at a modeled firm yet"
+                    title={t('concentration.emptyTitle')}
                 />
             ) : (
                 <DataTable
@@ -42,18 +44,20 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.firm} />
                             ),
-                            header: 'Firm',
+                            header: t('columns.firm'),
                             id: ProfitConcentrationCardColumn.Firm,
                             meta: { isRowHeader: true },
                         },
                         {
                             cell: ({ row }) => (
                                 <>
-                                    {row.original.inProfit} of{' '}
-                                    {row.original.fundedAccounts}
+                                    {t('concentration.inProfit', {
+                                        count: row.original.inProfit,
+                                        total: row.original.fundedAccounts,
+                                    })}
                                 </>
                             ),
-                            header: 'Funded accounts in profit',
+                            header: t('concentration.inProfitHeader'),
                             id: ProfitConcentrationCardColumn.FundedAccountsInProfit,
                             meta: { align: DataTableAlign.End },
                         },
@@ -61,7 +65,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.withdrawable} />
                             ),
-                            header: 'Withdrawable above the retained cushion',
+                            header: t('concentration.withdrawable'),
                             id: ProfitConcentrationCardColumn.WithdrawableAboveTheRetainedCushion,
                             meta: { align: DataTableAlign.End },
                         },
@@ -71,7 +75,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                                     text={row.original.withdrawableShare}
                                 />
                             ),
-                            header: 'Share of your withdrawable',
+                            header: t('concentration.withdrawableShare'),
                             id: ProfitConcentrationCardColumn.ShareOfYourWithdrawable,
                             meta: { align: DataTableAlign.End },
                         },
@@ -79,7 +83,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.recentPayouts} />
                             ),
-                            header: 'Recent payouts',
+                            header: t('concentration.recentPayoutsHeader'),
                             id: ProfitConcentrationCardColumn.RecentPayouts,
                         },
                         {
@@ -88,7 +92,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                                     text={row.original.sinceMovedLive}
                                 />
                             ),
-                            header: 'Since the last move live',
+                            header: t('concentration.sinceLiveHeader'),
                             id: ProfitConcentrationCardColumn.SinceTheLastMoveLive,
                         },
                     ]}

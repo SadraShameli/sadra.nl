@@ -12,7 +12,7 @@ import {
     type DataTableColumn,
     DataTableNarrowLayout,
 } from '~/components/ui/data-table';
-import { formatDisplayMonth } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { type AttemptThroughputCardModel } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
@@ -37,13 +37,14 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
 }: {
     readonly model: AttemptThroughputCardModel;
 }) {
+    const { format, t } = useText('propOverview');
     type AttemptMonth = AttemptThroughputCardModel['months'][number];
     if (model.months.length === 0) {
         return (
             <OverviewEmptyPanel
                 icon={ShoppingCart}
                 section={OverviewSectionId.AttemptThroughput}
-                title="No purchase or retry recorded yet"
+                title={t('attempts.throughput.emptyTitle')}
             />
         );
     }
@@ -54,23 +55,24 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
             section={OverviewSectionId.AttemptThroughput}
         >
             <div className="flex flex-col gap-2">
-                <PanelSubheading>Attempts per month</PanelSubheading>
+                <PanelSubheading>
+                    {t('attempts.throughput.perMonth')}
+                </PanelSubheading>
                 <p className="text-sm text-muted-foreground">
-                    Mean {model.meanPerMonth} attempts per month
-                    {model.meanPerActiveFirmPerMonth === null
-                        ? ''
-                        : `, ${model.meanPerActiveFirmPerMonth} per active firm per month`}
-                    .
+                    {t('attempts.throughput.mean', {
+                        mean: model.meanPerMonth,
+                        perFirm: model.meanPerActiveFirmPerMonth ?? 'none',
+                    })}
                 </p>
                 <DataTable
                     columns={[
                         {
                             cell: ({ row }) => (
                                 <span className="tabular-nums">
-                                    {formatDisplayMonth(row.original.month)}
+                                    {format.month(row.original.month)}
                                 </span>
                             ),
-                            header: 'Month',
+                            header: t('columns.month'),
                             id: AttemptsByMonthColumn.Month,
                             meta: { isRowHeader: true },
                         },
@@ -78,7 +80,7 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.attempts} />
                             ),
-                            header: 'Attempts',
+                            header: t('columns.attempts'),
                             id: AttemptsByMonthColumn.Attempts,
                             meta: { align: DataTableAlign.End },
                         },
@@ -92,17 +94,17 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
             {model.perFirm.length > 0 && (
                 <div className="flex flex-col gap-2">
                     <PanelSubheading>
-                        Attempts per month by firm
+                        {t('attempts.throughput.byFirm')}
                     </PanelSubheading>
                     <DataTable
                         columns={[
                             {
                                 cell: ({ row: { original: month } }) => (
                                     <span className="tabular-nums">
-                                        {formatDisplayMonth(month.month)}
+                                        {format.month(month.month)}
                                     </span>
                                 ),
-                                header: 'Month',
+                                header: t('columns.month'),
                                 id: FirmMonthColumn.Month,
                                 meta: { isRowHeader: true },
                             },
@@ -130,20 +132,22 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
             {model.perFirm.length > 0 && (
                 <div className="flex flex-col gap-2">
                     <PanelSubheading>
-                        Mean attempts per month by firm
+                        {t('attempts.throughput.meanByFirm')}
                     </PanelSubheading>
                     <DataTable
                         columns={figureColumns(
                             [
                                 {
-                                    header: 'Firm',
+                                    header: t('columns.firm'),
                                     id: AttemptsByFirmColumn.Firm,
                                     isRowHeader: true,
                                     textOf: (row) => row.firm,
                                 },
                                 {
                                     align: DataTableAlign.End,
-                                    header: 'Mean per month',
+                                    header: t(
+                                        'attempts.throughput.meanPerMonth',
+                                    ),
                                     id: AttemptsByFirmColumn.MeanPerMonth,
                                     textOf: (row) => row.meanPerMonth,
                                 },

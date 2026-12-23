@@ -2,7 +2,9 @@ import {
     formatRiskDisplay,
     type RiskDisplayFormatted,
 } from '~/app/[locale]/(app)/prop-calculator/_components/riskDisplay';
-import { formatWholeOrCentsCurrency } from '~/lib/format';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
     ALL_FIRMS,
     ALL_INSTRUMENTS,
@@ -46,13 +48,6 @@ export enum PositionSizeOutcome {
 export const POSITION_SIZE_INSTRUMENTS: readonly InstrumentSpec[] =
     ALL_INSTRUMENTS;
 
-export const POSITION_SIZE_PHASE_LABELS: Readonly<
-    Record<TradingPhase, string>
-> = {
-    [TradingPhase.Eval]: 'Eval',
-    [TradingPhase.Funded]: 'Funded',
-};
-
 export interface ExactRiskStop {
     exactPoints: Points;
     isTickAligned: boolean;
@@ -94,8 +89,8 @@ export interface PositionSizeResult {
 
 const POINTS_DISPLAY_DECIMALS = 4;
 
-export function formatPoints(value: number): string {
-    return String(Number(value.toFixed(POINTS_DISPLAY_DECIMALS)));
+export function formatPoints(format: LocaleFormat, value: number): string {
+    return format.decimal(value, POINTS_DISPLAY_DECIMALS);
 }
 
 export function fundedTierOptions(
@@ -133,6 +128,8 @@ export function positionSizeFirm(plan: Plan): TradingFirm | undefined {
 }
 
 export function positionSizeFor(
+    text: ToolPagesText,
+    toolsText: ToolsText,
     engineText: EngineText,
     input: PositionSizeInput,
 ): PositionSizeResult {
@@ -158,7 +155,7 @@ export function positionSizeFor(
         stopPoints: input.stopPoints,
     });
     return {
-        atRiskIfBustedText: atRiskIfBustedTextFor(input),
+        atRiskIfBustedText: atRiskIfBustedTextFor(text, input),
         cap,
         contracts: placedContracts,
         exactRiskStop,
@@ -167,10 +164,17 @@ export function positionSizeFor(
         leftover: isCapped ? null : dollars(sized.leftover),
         minStopAtCap,
         notes: [
-            ...belowOneContractNotes(engineText, outcome, risk, positionSizing),
+            ...belowOneContractNotes(
+                text,
+                engineText,
+                outcome,
+                risk,
+                positionSizing,
+            ),
             ...(isCapped
-                ? cappedNotes(input, fittingContracts, cap, exactRiskStop)
+                ? cappedNotes(text, input, fittingContracts, cap, exactRiskStop)
                 : exactStopNotes(
+                      text,
                       risk,
                       placedContracts,
                       instrument,
@@ -189,7 +193,7 @@ export function positionSizeFor(
                       stopPoints: input.stopPoints,
                   })
                 : null,
-        riskDisplay: formatRiskDisplay(engineText, input.unit, {
+        riskDisplay: formatRiskDisplay(toolsText, engineText, input.unit, {
             accountDollars: risk,
             evAtStake: null,
             feeEquivalent: feeEquivalentRisk,
@@ -206,47 +210,69 @@ export function positionSizePhases(plan: Plan): readonly TradingPhase[] {
 }
 
 export function positionSizeStatusText(
+    { format, t }: ToolPagesText,
     input: PositionSizeInput,
     result: PositionSizeResult,
 ): string {
     const { symbol } = result.positionSizing.instrument;
+    const contractRisk = result.oneContractRiskText;
     const stop = result.exactRiskStop;
-    const stopText =
-        stop === null
-            ? ''
-            : `; the stop for the exact risk is ${formatPoints(stop.tickPoints)} points, risking ${formatWholeOrCentsCurrency(stop.riskAtTickStop)}`;
-    const belowOneContract = `No whole ${symbol} contract fits: one contract risks ${result.oneContractRiskText}`;
+    const placement = {
+        contracts: String(result.contracts),
+        hasStop: stop === null ? 'no' : 'yes',
+        stop: stop === null ? '' : formatPoints(format, stop.tickPoints),
+        stopRisk:
+            stop === null
+                ? ''
+                : format.wholeOrCentsCurrency(stop.riskAtTickStop),
+        symbol,
+    } as const;
     switch (result.outcome) {
         case PositionSizeOutcome.BelowOneContractEval: {
-            return `${belowOneContract}.`;
+            return t('positionSize.status.belowOneContractEval', {
+                contractRisk,
+                symbol,
+            });
         }
         case PositionSizeOutcome.BelowOneContractRefused: {
-            return `${belowOneContract}, and the funded simulation refuses this risk.`;
+            return t('positionSize.status.belowOneContractRefused', {
+                contractRisk,
+                symbol,
+            });
         }
         case PositionSizeOutcome.Capped: {
-            return `${result.contracts} ${symbol}, held to the ${input.phase} contract limit${stopText}.`;
+            return t('positionSize.status.capped', {
+                ...placement,
+                phase: input.phase,
+            });
         }
         case PositionSizeOutcome.Placed: {
-            const leftover =
-                result.leftover === null
-                    ? ''
-                    : `, ${formatWholeOrCentsCurrency(result.leftover)} left over`;
-            return `${result.contracts} ${symbol}${leftover}${stopText}.`;
+            return t('positionSize.status.placed', {
+                ...placement,
+                hasLeftover: result.leftover === null ? 'no' : 'yes',
+                leftover:
+                    result.leftover === null
+                        ? ''
+                        : format.wholeOrCentsCurrency(result.leftover),
+            });
         }
     }
 }
 
 export function siblingInstrumentSeverityText(
+    { t }: ToolPagesText,
     result: PositionSizeResult,
 ): null | string {
     switch (result.siblingInstrument.severity) {
         case MismatchSeverity.ExceedsPlannedRisk: {
-            return 'That risks more than you intended on this trade.';
+            return t('positionSize.sibling.exceedsPlannedRisk');
         }
         case MismatchSeverity.ExceedsRoom: {
-            return result.roomDollars === null
-                ? "That would exceed your plan's full drawdown budget, not today's remaining cushion or daily loss limit: a real risk of ruin from one fat-fingered symbol."
-                : 'That would exceed the room left today (your cushion or daily loss limit): a real risk of ruin from one fat-fingered symbol.';
+            return t(
+                result.roomDollars === null
+                    ? 'positionSize.sibling.exceedsBudget'
+                    : 'positionSize.sibling.exceedsRoom',
+            );
         }
         case MismatchSeverity.None: {
             return null;
@@ -255,34 +281,50 @@ export function siblingInstrumentSeverityText(
 }
 
 export function siblingInstrumentText(
+    { format, t }: ToolPagesText,
     result: PositionSizeResult,
 ): null | string {
     const { sibling, siblingRisk } = result.siblingInstrument;
     return sibling === null || siblingRisk === null
         ? null
-        : `The same ${result.contracts} on ${sibling.symbol} would risk ${formatWholeOrCentsCurrency(dollars(siblingRisk))}.`;
+        : t('positionSize.sibling.risk', {
+              contracts: String(result.contracts),
+              risk: format.wholeOrCentsCurrency(dollars(siblingRisk)),
+              symbol: sibling.symbol,
+          });
 }
 
-function atRiskIfBustedTextFor(input: PositionSizeInput): null | string {
+function atRiskIfBustedTextFor(
+    { format, t }: ToolPagesText,
+    input: PositionSizeInput,
+): null | string {
     return input.phase === TradingPhase.Eval
-        ? `At risk if busted: ${formatWholeOrCentsCurrency(input.retryFee)} (retry fee), assuming a fresh eval; a fee already paid is never added on top.`
+        ? t('positionSize.note.atRiskIfBusted', {
+              fee: format.wholeOrCentsCurrency(input.retryFee),
+          })
         : null;
 }
 
 function belowOneContractNotes(
+    { format, t }: ToolPagesText,
     engineText: EngineText,
     outcome: PositionSizeOutcome,
     risk: Dollars,
     positionSizing: PositionSizingConfig,
 ): string[] {
     if (outcome !== PositionSizeOutcome.BelowOneContractEval) return [];
-    const entered = formatWholeOrCentsCurrency(risk);
     return [
-        `No whole ${positionSizing.instrument.symbol} contract fits: one contract at a ${formatPoints(positionSizing.stopPoints)} point stop risks ${formatOneContractRisk(engineText, positionSizing)}, above your ${entered}. The eval simulation still models ${entered} per trade, because eval risk is capped at the contract limit and not rounded to whole contracts, but a real order needs at least one contract: raise the risk, tighten the stop or use a micro.`,
+        t('positionSize.note.belowOneContract', {
+            contractRisk: formatOneContractRisk(engineText, positionSizing),
+            risk: format.wholeOrCentsCurrency(risk),
+            stop: formatPoints(format, positionSizing.stopPoints),
+            symbol: positionSizing.instrument.symbol,
+        }),
     ];
 }
 
 function cappedNotes(
+    { format, t }: ToolPagesText,
     input: PositionSizeInput,
     fittingContracts: ContractCount,
     cap: ContractCount | null,
@@ -290,14 +332,24 @@ function cappedNotes(
 ): string[] {
     if (cap === null || exactRiskStop === null) return [];
     const { symbol, tickSize } = INSTRUMENTS[input.instrument];
-    const limit = `The ${input.phase} contract limit is ${cap} ${symbol}: ${fittingContracts} would fit at your ${formatPoints(input.stopPoints)} point stop.`;
-    const tickStop = `a stop of ${formatPoints(exactRiskStop.tickPoints)} points`;
-    const tickRisk = formatWholeOrCentsCurrency(exactRiskStop.riskAtTickStop);
-    const landing = exactRiskStop.isTickAligned
-        ? `Offset the entry to ${tickStop} to put ${tickRisk} on ${cap} contracts.`
-        : `${formatWholeOrCentsCurrency(input.risk)} on ${cap} contracts lands at a ${formatPoints(exactRiskStop.exactPoints)} point stop, off the ${formatPoints(tickSize)} point tick: offset the entry to ${tickStop}, which risks ${tickRisk}.`;
+    const values = {
+        cap: String(cap),
+        fitting: String(fittingContracts),
+        phase: input.phase,
+        stop: formatPoints(format, input.stopPoints),
+        symbol,
+        tickRisk: format.wholeOrCentsCurrency(exactRiskStop.riskAtTickStop),
+        tickStop: formatPoints(format, exactRiskStop.tickPoints),
+    };
     return [
-        `${limit} ${landing} A wider stop on ${cap} contracts risks more than you entered.`,
+        exactRiskStop.isTickAligned
+            ? t('positionSize.note.cappedOnTick', values)
+            : t('positionSize.note.cappedOffTick', {
+                  ...values,
+                  exactStop: formatPoints(format, exactRiskStop.exactPoints),
+                  risk: format.wholeOrCentsCurrency(input.risk),
+                  tick: formatPoints(format, tickSize),
+              }),
     ];
 }
 
@@ -343,6 +395,7 @@ function exactRiskStopFor(
 }
 
 function exactStopNotes(
+    { format, t }: ToolPagesText,
     risk: Dollars,
     placedContracts: ContractCount,
     instrument: InstrumentSpec,
@@ -350,7 +403,15 @@ function exactStopNotes(
 ): string[] {
     if (exactRiskStop === null || exactRiskStop.isTickAligned) return [];
     return [
-        `The exact stop for ${formatWholeOrCentsCurrency(risk)} on ${placedContracts} ${instrument.symbol} is ${formatPoints(exactRiskStop.exactPoints)} points, off the ${formatPoints(instrument.tickSize)} point tick: rounded down to ${formatPoints(exactRiskStop.tickPoints)} points it risks ${formatWholeOrCentsCurrency(exactRiskStop.riskAtTickStop)}, never more than you entered.`,
+        t('positionSize.note.exactStop', {
+            contracts: String(placedContracts),
+            exactStop: formatPoints(format, exactRiskStop.exactPoints),
+            risk: format.wholeOrCentsCurrency(risk),
+            symbol: instrument.symbol,
+            tick: formatPoints(format, instrument.tickSize),
+            tickRisk: format.wholeOrCentsCurrency(exactRiskStop.riskAtTickStop),
+            tickStop: formatPoints(format, exactRiskStop.tickPoints),
+        }),
     ];
 }
 

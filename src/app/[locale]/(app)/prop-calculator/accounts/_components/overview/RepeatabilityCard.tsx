@@ -5,7 +5,7 @@ import { hasFigure } from '~/app/[locale]/(app)/prop-calculator/accounts/_compon
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { NOT_APPLICABLE } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { type RepeatabilityCardModel } from './overviewModel';
 import { InfoStack, OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
@@ -18,12 +18,13 @@ export const RepeatabilityCard = memo(function RepeatabilityCard({
 }: {
     readonly model: RepeatabilityCardModel;
 }) {
+    const { t } = useText('propOverview');
     if (model.overall === null && model.perSlot === null) {
         return (
             <OverviewEmptyPanel
                 icon={CalendarRange}
                 section={OverviewSectionId.Repeatability}
-                title="No complete month yet"
+                title={t('repeatability.emptyTitle')}
             />
         );
     }
@@ -41,11 +42,11 @@ export const RepeatabilityCard = memo(function RepeatabilityCard({
         >
             <div className="grid gap-6 md:grid-cols-2">
                 <RepeatabilityGroup
-                    label="Across every complete month"
+                    label={t('repeatability.overall')}
                     stats={model.overall}
                 />
                 <RepeatabilityGroup
-                    label="Per funded slot per month (measured accounts only)"
+                    label={t('repeatability.perSlot')}
                     stats={model.perSlot}
                 />
             </div>
@@ -60,6 +61,7 @@ function RepeatabilityGroup({
     readonly label: string;
     readonly stats: null | RepeatabilityStatsRow;
 }) {
+    const { format, t } = useText('propOverview');
     return (
         <div className="flex flex-col gap-2">
             <PanelSubheading>{label}</PanelSubheading>
@@ -67,41 +69,47 @@ function RepeatabilityGroup({
                 <EmptyState
                     icon={CalendarRange}
                     size={EmptyStateSize.Compact}
-                    title="No complete month yet"
+                    title={t('repeatability.emptyTitle')}
                 />
             ) : (
                 <StatStrip
                     items={[
-                        { id: 'months', label: 'Months', value: stats.count },
+                        {
+                            id: 'months',
+                            label: t('repeatability.months'),
+                            value: stats.count,
+                        },
                         {
                             id: 'mean',
-                            label: 'Mean (net per month)',
+                            label: t('repeatability.mean'),
                             value: stats.mean,
                         },
                         {
                             id: 'standard-deviation',
-                            label: 'Standard deviation (net per month)',
+                            label: t('repeatability.deviation'),
                             value: stats.standardDeviation,
                         },
                         {
                             id: 'worst',
-                            label: 'Worst (net per month)',
+                            label: t('repeatability.worst'),
                             value: stats.worst,
                         },
                         {
                             id: 'best',
-                            label: 'Best (net per month)',
+                            label: t('repeatability.best'),
                             value: stats.best,
                         },
                         {
                             id: 'share-positive',
-                            label: 'Share positive (net per month)',
+                            label: t('repeatability.sharePositive'),
                             value: stats.sharePositive,
                         },
                         {
                             id: 'share-at-or-above-target',
-                            label: 'Share at or above target (payouts per month)',
-                            value: stats.shareAtOrAboveTarget ?? NOT_APPLICABLE,
+                            label: t('repeatability.shareTarget'),
+                            value:
+                                stats.shareAtOrAboveTarget ??
+                                format.notApplicable,
                         },
                     ].filter((item) => hasFigure(item.value))}
                 />

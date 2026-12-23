@@ -6,7 +6,9 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { RulesView } from './RulesView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.Rules);
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.Rules);
+}
 
 export default function RulesPage() {
     return (

@@ -1,6 +1,7 @@
 'use client';
 
 import { CalendarClock, UserPlus } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
 
@@ -13,8 +14,7 @@ import {
     useLabSlots,
 } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
 import { DeferredPanel } from '~/app/[locale]/(app)/prop-calculator/_components/DeferredPanel';
-import { kpiDescriptions } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
-import { NO_PASS_DAYS_REASON } from '~/app/[locale]/(app)/prop-calculator/_components/missingReasons';
+import { kpiDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
 import {
     PanelSkeleton,
     PanelSkeletonSize,
@@ -37,8 +37,8 @@ import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { Button } from '~/components/ui/button';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import InfoPopover from '~/components/ui/info-popover';
-import { formatCompactCurrency, formatDays } from '~/lib/format';
 import { Link } from '~/lib/i18n/navigation';
+import { useText } from '~/lib/i18n/useText';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 import { cn } from '~/lib/utilities';
 
@@ -54,6 +54,10 @@ const ChartPanel = dynamic(
 );
 
 export function SimulatorView() {
+    const t = useTranslations('propToolPages.section.simulator');
+    const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
+    const { format } = toolText;
     const { planOptIns, simInputs, state } = useCalculatorInputs();
     const { error, isPending, result } = useBaseResult();
     const failure = currentBaseFailure(simInputs, {
@@ -68,8 +72,8 @@ export function SimulatorView() {
 
     const { rulebook, source: rulebookSource } = useToolRulebook();
     const valueCards = useMemo(
-        () => valueCardsInputFor(state, rulebook),
-        [state, rulebook],
+        () => valueCardsInputFor(toolText, toolsText, state, rulebook),
+        [rulebook, state, toolText, toolsText],
     );
 
     return (
@@ -79,7 +83,7 @@ export function SimulatorView() {
                 <ToolSection
                     className="gap-6"
                     id={ToolSectionId.Simulator}
-                    title="Inputs and results"
+                    title={t('inputsAndResults')}
                 >
                     <CalculatorInputsForm
                         aside={
@@ -114,7 +118,7 @@ export function SimulatorView() {
                             prefetch={false}
                         >
                             <UserPlus aria-hidden />
-                            Save as account
+                            {t('saveAsAccount')}
                         </Link>
                     </Button>
                 </ToolSection>
@@ -122,7 +126,7 @@ export function SimulatorView() {
                 <ToolSection
                     className="gap-3"
                     id={ToolSectionId.Charts}
-                    title="Charts"
+                    title={t('charts')}
                 >
                     {failureNotice ??
                         (result === null ? (
@@ -141,40 +145,44 @@ export function SimulatorView() {
                             <>
                                 <div className="grid gap-3 md:grid-cols-2">
                                     <PercentileBar
-                                        description={
-                                            kpiDescriptions.finalBalance
-                                        }
-                                        formatValue={formatCompactCurrency}
-                                        label="Final balance distribution"
+                                        description={kpiDescription(
+                                            toolText,
+                                            'finalBalance',
+                                        )}
+                                        formatValue={format.compactCurrency}
+                                        label={t('finalBalance')}
                                         p5={result.finalBalanceP5}
                                         p25={result.finalBalanceP25}
                                         p50={result.finalBalanceP50}
                                         p75={result.finalBalanceP75}
                                         p95={result.finalBalanceP95}
                                         referenceLine={{
-                                            label: 'Starting balance',
+                                            label: t('startingBalance'),
                                             value: state.plan.accountSize,
                                         }}
                                     />
                                     <PercentileBar
-                                        description={kpiDescriptions.daysToPass}
+                                        description={kpiDescription(
+                                            toolText,
+                                            'daysToPass',
+                                        )}
                                         emptyState={
                                             result.daysToPassValues.length ===
                                             0 ? (
                                                 <EmptyState
-                                                    description={
-                                                        NO_PASS_DAYS_REASON
-                                                    }
+                                                    description={toolsText.t(
+                                                        'missingReason.noPassDays',
+                                                    )}
                                                     icon={CalendarClock}
                                                     size={
                                                         EmptyStateSize.Compact
                                                     }
-                                                    title="No passes to chart"
+                                                    title={t('noPasses')}
                                                 />
                                             ) : undefined
                                         }
-                                        formatValue={formatDays}
-                                        label="Days to pass distribution"
+                                        formatValue={format.days}
+                                        label={t('daysToPass')}
                                         p5={result.daysToPassP5}
                                         p25={result.daysToPassP25}
                                         p50={result.daysToPassP50}
@@ -202,17 +210,22 @@ export function SimulatorView() {
                 >
                     <div className="flex items-center gap-2">
                         <ToolSectionHeading id="value-heading">
-                            Value
+                            {t('value')}
                         </ToolSectionHeading>
-                        <InfoPopover title="Value">
-                            {valueBasisText(state, rulebook, rulebookSource)}
+                        <InfoPopover title={t('value')}>
+                            {valueBasisText(
+                                toolText,
+                                state,
+                                rulebook,
+                                rulebookSource,
+                            )}
                         </InfoPopover>
                     </div>
                     <DeferredPanel
                         heading={{
                             as: 'h3',
                             id: 'value-chain-heading',
-                            title: 'Value chain',
+                            title: toolText.t('valueChain.title'),
                         }}
                     >
                         <ValueChainCard cards={valueCards} />
@@ -221,7 +234,7 @@ export function SimulatorView() {
                         heading={{
                             as: 'h3',
                             id: 'funded-value-heading',
-                            title: 'Funded value',
+                            title: toolText.t('fundedValue.title'),
                         }}
                     >
                         <FundedValueCard

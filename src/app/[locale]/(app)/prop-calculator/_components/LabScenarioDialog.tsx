@@ -1,6 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { FormDialog } from '~/components/FormDialog';
@@ -25,40 +26,6 @@ import {
 import DayStopRulePicker from './DayStopRulePicker';
 import { type LabScenario } from './types';
 
-export const CORRELATION_LABEL: Readonly<Record<CorrelationMode, string>> = {
-    [CorrelationMode.Copy]: 'Copy-trade',
-    [CorrelationMode.Grouped]: 'Group-split',
-    [CorrelationMode.Independent]: 'Independent',
-};
-
-enum LabEditorField {
-    Accounts = 'accounts',
-    DayStop = 'dayStop',
-    Groups = 'groups',
-    Instrument = 'instrument',
-    Label = 'label',
-    Mode = 'mode',
-    RewardToRisk = 'rewardToRisk',
-    RiskPerTrade = 'riskPerTrade',
-    StopPoints = 'stopPoints',
-    TradesPerDay = 'tradesPerDay',
-    WinRate = 'winRate',
-}
-
-const LAB_EDITOR_FIELD_LABEL: Readonly<Record<LabEditorField, string>> = {
-    [LabEditorField.Accounts]: 'Accounts',
-    [LabEditorField.DayStop]: 'Day stop rule',
-    [LabEditorField.Groups]: 'Groups',
-    [LabEditorField.Instrument]: 'Instrument',
-    [LabEditorField.Label]: 'Scenario name',
-    [LabEditorField.Mode]: 'Mode',
-    [LabEditorField.RewardToRisk]: 'Reward to risk',
-    [LabEditorField.RiskPerTrade]: 'Risk per trade ($)',
-    [LabEditorField.StopPoints]: 'Stop (points)',
-    [LabEditorField.TradesPerDay]: 'Trades per day',
-    [LabEditorField.WinRate]: 'Win rate (%)',
-};
-
 const PERCENT = 100;
 const NOT_ENFORCED_KEY = 'not-enforced';
 const WINRATE_BOUNDS = CALCULATOR_SCALAR_BOUNDS.wr;
@@ -67,21 +34,6 @@ const TRADES_PER_DAY_BOUNDS = CALCULATOR_SCALAR_BOUNDS.tpd;
 const STOP_POINTS_BOUNDS = CALCULATOR_SCALAR_BOUNDS.sp;
 const ACCOUNTS_BOUNDS = LAB_SCENARIO_BOUNDS.accounts;
 const RISK_BOUNDS = LAB_SCENARIO_BOUNDS.riskPerTrade;
-
-const INSTRUMENT_OPTIONS: readonly FormSelectOption<InstrumentSymbol | null>[] =
-    [
-        { label: 'Not enforced', value: null },
-        ...ALL_INSTRUMENTS.map((spec) => ({
-            label: spec.symbol,
-            value: spec.symbol,
-        })),
-    ];
-
-const CORRELATION_OPTIONS: readonly FormSelectOption<CorrelationMode>[] =
-    Object.values(CorrelationMode).map((mode) => ({
-        label: CORRELATION_LABEL[mode],
-        value: mode,
-    }));
 
 export function LabScenarioDialog({
     initial,
@@ -96,6 +48,20 @@ export function LabScenarioDialog({
     submitLabel: string;
     title: string;
 }) {
+    const t = useTranslations('propTools');
+    const instrumentOptions: readonly FormSelectOption<InstrumentSymbol | null>[] =
+        [
+            { label: t('notEnforced'), value: null },
+            ...ALL_INSTRUMENTS.map((spec) => ({
+                label: spec.symbol,
+                value: spec.symbol,
+            })),
+        ];
+    const correlationOptions: readonly FormSelectOption<CorrelationMode>[] =
+        Object.values(CorrelationMode).map((mode) => ({
+            label: t(`lab.correlation.${mode}`),
+            value: mode,
+        }));
     const form = useForm({
         defaultValues: initial,
         resolver: zodResolver(labScenarioSchema),
@@ -115,20 +81,20 @@ export function LabScenarioDialog({
         >
             <FormTextField
                 control={form.control}
-                label={LAB_EDITOR_FIELD_LABEL[LabEditorField.Label]}
+                label={t('lab.field.label')}
                 name="label"
             />
             <div className="grid gap-4 md:grid-cols-2">
                 <FormNumberField
                     control={form.control}
-                    label={LAB_EDITOR_FIELD_LABEL[LabEditorField.RiskPerTrade]}
+                    label={t('lab.field.riskPerTrade')}
                     max={RISK_BOUNDS.max}
                     min={RISK_BOUNDS.min}
                     name="riskPerTrade"
                 />
                 <FormNumberField
                     control={form.control}
-                    label={LAB_EDITOR_FIELD_LABEL[LabEditorField.WinRate]}
+                    label={t('lab.field.winRate')}
                     max={Math.round(WINRATE_BOUNDS.max * PERCENT)}
                     min={Math.round(WINRATE_BOUNDS.min * PERCENT)}
                     name="winrate"
@@ -136,7 +102,7 @@ export function LabScenarioDialog({
                 />
                 <FormNumberField
                     control={form.control}
-                    label={LAB_EDITOR_FIELD_LABEL[LabEditorField.RewardToRisk]}
+                    label={t('lab.field.rewardToRisk')}
                     max={RR_BOUNDS.max}
                     min={RR_BOUNDS.min}
                     name="rrRatio"
@@ -144,7 +110,7 @@ export function LabScenarioDialog({
                 <FormNumberField
                     control={form.control}
                     isInteger
-                    label={LAB_EDITOR_FIELD_LABEL[LabEditorField.TradesPerDay]}
+                    label={t('lab.field.tradesPerDay')}
                     max={TRADES_PER_DAY_BOUNDS.max}
                     min={TRADES_PER_DAY_BOUNDS.min}
                     name="tradesPerDay"
@@ -152,7 +118,7 @@ export function LabScenarioDialog({
                 <FormSelectField
                     control={form.control}
                     keyOf={(value) => value ?? NOT_ENFORCED_KEY}
-                    label={LAB_EDITOR_FIELD_LABEL[LabEditorField.Instrument]}
+                    label={t('lab.field.instrument')}
                     name="instrument"
                     onValueChange={(value) => {
                         if (value === null) {
@@ -163,12 +129,12 @@ export function LabScenarioDialog({
                             form.setValue('stopPoints', NaN);
                         }
                     }}
-                    options={INSTRUMENT_OPTIONS}
+                    options={instrumentOptions}
                 />
                 <FormNumberField
                     control={form.control}
                     isDisabled={instrument === null}
-                    label={LAB_EDITOR_FIELD_LABEL[LabEditorField.StopPoints]}
+                    label={t('lab.field.stopPoints')}
                     max={STOP_POINTS_BOUNDS.max}
                     min={STOP_POINTS_BOUNDS.min}
                     name="stopPoints"
@@ -176,7 +142,7 @@ export function LabScenarioDialog({
                 <FormNumberField
                     control={form.control}
                     isInteger
-                    label={LAB_EDITOR_FIELD_LABEL[LabEditorField.Accounts]}
+                    label={t('lab.field.accounts')}
                     max={ACCOUNTS_BOUNDS.max}
                     min={ACCOUNTS_BOUNDS.min}
                     name="accounts"
@@ -194,15 +160,15 @@ export function LabScenarioDialog({
                 <FormSelectField
                     control={form.control}
                     keyOf={(value) => value}
-                    label={LAB_EDITOR_FIELD_LABEL[LabEditorField.Mode]}
+                    label={t('lab.field.mode')}
                     name="correlation"
-                    options={CORRELATION_OPTIONS}
+                    options={correlationOptions}
                 />
                 <FormNumberField
                     control={form.control}
                     isDisabled={correlation !== CorrelationMode.Grouped}
                     isInteger
-                    label={LAB_EDITOR_FIELD_LABEL[LabEditorField.Groups]}
+                    label={t('lab.field.groups')}
                     max={accounts}
                     min={1}
                     name="groups"
@@ -210,7 +176,7 @@ export function LabScenarioDialog({
             </div>
             <FormControlField
                 control={form.control}
-                label={LAB_EDITOR_FIELD_LABEL[LabEditorField.DayStop]}
+                label={t('lab.field.dayStop')}
                 name="dayStop"
             >
                 {({ field, id }) => (

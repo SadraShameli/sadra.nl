@@ -58,6 +58,7 @@ import {
     nextSlotModelOf,
     type NextSlotRankedViewRow,
     nextSlotRequestsOf,
+    type NextSlotText,
 } from './nextSlotModel';
 
 enum ListedColumn {
@@ -89,7 +90,23 @@ const sortKeySchema = z.enum(NextSlotSortKey);
 
 const SORT_SELECT_ID = 'next-slot-sort';
 
+enum ListedLine {
+    Firm = 'firm',
+    Plan = 'plan',
+}
+
+type ListedLineRow =
+    | {
+          readonly group: NextSlotListedFirmGroup;
+          readonly kind: ListedLine.Firm;
+      }
+    | { readonly kind: ListedLine.Plan; readonly row: ListedPlanRow };
+
+type ListedPlanRow = NextSlotListedFirmGroup['plans'][number];
+
 export function NextSlotView({ userId }: { readonly userId: string }) {
+    const text = useText('propAccountPages.nextSlot');
+    const { t } = text;
     const accountsText = useText('propAccounts');
     const engineText = useText('propEngine');
     const api = useTRPC();
@@ -162,7 +179,7 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
         () =>
             ledger === null || rulebook === undefined || isJournalPending
                 ? null
-                : nextSlotModelOf(accountsText, engineText, {
+                : nextSlotModelOf(text, accountsText, engineText, {
                       engine,
                       ledger,
                       objective: objective ?? undefined,
@@ -173,6 +190,7 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
                       trades,
                   }),
         [
+            text,
             accountsText,
             engineText,
             engine,
@@ -200,7 +218,7 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
         return (
             <QueryErrorNotice
                 message={failed.error.message}
-                title="Next slot could not be loaded"
+                title={t('loadFailed')}
             />
         );
     }
@@ -215,7 +233,7 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
             {model.engineFailure !== null && (
                 <QueryErrorNotice
                     message={model.engineFailure}
-                    title="The engine runs could not be completed"
+                    title={t('engineFailed')}
                 />
             )}
             <Progress model={model} />
@@ -223,7 +241,7 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
                 id="ranked"
                 info={<RankedInfo model={model} />}
                 isComputing={model.isProvisional}
-                title="Ranked"
+                title={t('rankedTitle')}
             >
                 <RankedTable
                     model={model}
@@ -233,240 +251,35 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
                 />
             </Section>
             <ListedSection
-                description="A firm with an unverified cap scope or live trigger is listed here with its optimistic figures and never ranked."
+                description={t('listed.unverified.description')}
                 groups={model.unverified}
                 id="unverified"
-                title="Listed, not ranked: unverified"
+                title={t('listed.unverified.title')}
             />
             <ListedSection
-                description="Plans the engine refused, or whose run failed."
+                description={t('listed.refused.description')}
                 groups={model.refused}
                 id="not-rankable"
-                title="Not rankable"
+                title={t('listed.refused.title')}
             />
             <ListedSection
-                description="Plans whose engine run has not finished."
+                description={t('listed.pending.description')}
                 groups={model.pending}
                 id="pending"
-                title="Still computing"
+                title={t('listed.pending.title')}
             />
             <ListedSection
-                description="Plans left out of the ranking, each with its reason."
+                description={t('listed.excluded.description')}
                 groups={model.excluded}
                 id="excluded"
-                title="Excluded"
+                title={t('listed.excluded.title')}
             />
         </div>
     );
 }
 
-function ListedSection({
-    description,
-    groups,
-    id,
-    title,
-}: {
-    readonly description: string;
-    readonly groups: readonly NextSlotListedFirmGroup[];
-    readonly id: string;
-    readonly title: string;
-}) {
-    if (groups.length === 0) return null;
-    const isComputing = groups.some((group) =>
-        group.plans.some((row) => isPendingFigure(row.documentedNet)),
-    );
-    return (
-        <Section
-            description={description}
-            id={id}
-            isComputing={isComputing}
-            title={title}
-        >
-            <DataTable
-                columns={listedColumnsOf(groups)}
-                data={listedLinesOf(groups)}
-                isSortable={false}
-                labelledBy={`next-slot-${id}`}
-                pageSize={null}
-                rowGroupHeading={(line) =>
-                    line.kind === ListedLine.Firm ? (
-                        <span className="flex flex-wrap items-center gap-2">
-                            {line.group.firm}
-                            <Badge>Unverified</Badge>
-                            {line.group.reasons.length > 0 && (
-                                <InfoPopover
-                                    title={`Why ${line.group.firm} is unverified`}
-                                >
-                                    <ReasonList reasons={line.group.reasons} />
-                                </InfoPopover>
-                            )}
-                        </span>
-                    ) : undefined
-                }
-                rowId={(line) =>
-                    line.kind === ListedLine.Firm
-                        ? `firm-${line.group.key}`
-                        : line.row.key
-                }
-            />
-        </Section>
-    );
-}
-
-function Progress({ model }: { readonly model: NextSlotModel }) {
-    if (!model.isProvisional) return null;
-    return (
-        <StatusRow
-            detail="Plans join the ranking as their runs finish, so ranks, the payout-policy sensitive marks and the slots to fill can still change."
-            title={`Provisional ranking: ${String(model.computed)} of ${String(model.requested)} engine runs done.`}
-            tone={StatusTone.Warn}
-        />
-    );
-}
-
-function rankedFigure(
-    id: RankedColumn,
-    header: string,
-    textOf: (row: NextSlotRankedViewRow) => string,
-    isMuted = false,
-): FigureColumn<NextSlotRankedViewRow> {
-    return {
-        align: DataTableAlign.End,
-        className: isMuted ? 'text-muted-foreground' : undefined,
-        header,
-        id,
-        textOf,
-    };
-}
-
-function rankedNotesOf(row: NextSlotRankedViewRow): readonly string[] {
-    return [
-        row.policySensitiveNote,
-        row.optimumNote,
-        row.minimumNote,
-        row.nonPositiveNote,
-        row.scaleNote,
-        row.capacityNote,
-        ...row.notes,
-    ].filter((note): note is string => note !== null);
-}
-
-const RANKED_LEAD_COLUMNS: DataTableColumn<NextSlotRankedViewRow>[] = [
-    {
-        cell: ({ row: { original: row } }) => (
-            <span className="tabular-nums">{row.rank}</span>
-        ),
-        header: 'Rank',
-        id: RankedColumn.Rank,
-    },
-    {
-        cell: ({ row: { original: row } }) => (
-            <>
-                {row.firm} {row.plan}
-                {rankedNotesOf(row).map((note) => (
-                    <WarningNote className="flex text-xs" key={note}>
-                        {note}
-                    </WarningNote>
-                ))}
-                {row.liveTransferNotes.length > 0 && (
-                    <ul
-                        aria-label="Live-transfer and payout-trigger assumptions behind this plan"
-                        className="mt-1 flex flex-col gap-1 text-xs text-muted-foreground"
-                    >
-                        {row.liveTransferNotes.map((note) => (
-                            <li key={note}>{note}</li>
-                        ))}
-                    </ul>
-                )}
-            </>
-        ),
-        header: 'Plan',
-        id: RankedColumn.Plan,
-        meta: { isRowHeader: true },
-    },
-];
-
-const RANKED_FIGURE_COLUMNS: readonly FigureColumn<NextSlotRankedViewRow>[] = [
-    rankedFigure(
-        RankedColumn.DocumentedNet,
-        'Documented monthly net, credit-inclusive',
-        (row) => row.documentedNet,
-    ),
-    rankedFigure(
-        RankedColumn.CreditFree,
-        'Documented, credit-free',
-        (row) => row.creditFree,
-        true,
-    ),
-    rankedFigure(
-        RankedColumn.Request,
-        'Documented request',
-        (row) => row.request,
-    ),
-    rankedFigure(
-        RankedColumn.OptimumNet,
-        'Payout-size optimum, credit-inclusive',
-        (row) => row.optimumNet,
-    ),
-    rankedFigure(
-        RankedColumn.OptimumRequest,
-        'Optimum request',
-        (row) => row.optimumRequest,
-    ),
-    rankedFigure(
-        RankedColumn.OptimumBust,
-        'Funded bust at the optimum, share of all simulated attempts',
-        (row) => row.optimumBust,
-    ),
-    rankedFigure(
-        RankedColumn.DocumentedRank,
-        'Rank, documented',
-        (row) => row.documentedRank,
-    ),
-    rankedFigure(
-        RankedColumn.OptimumRank,
-        'Rank, optimum',
-        (row) => row.optimumRank,
-    ),
-    rankedFigure(RankedColumn.CycleNet, 'Cycle net', (row) => row.cycleNet),
-    rankedFigure(
-        RankedColumn.NoPayout,
-        'P(no payout) per attempt',
-        (row) => row.noPayout,
-    ),
-    rankedFigure(
-        RankedColumn.BatchLoss,
-        'Batch loss risk at your bankroll',
-        (row) => row.batchLoss,
-    ),
-    rankedFigure(
-        RankedColumn.PerScreenHour,
-        'Net per screen hour',
-        (row) => row.perScreenHour,
-    ),
-    rankedFigure(RankedColumn.FreeSlots, 'Free slots', (row) => row.freeSlots),
-    rankedFigure(
-        RankedColumn.Allocatable,
-        'Slots to fill',
-        (row) => row.allocatable,
-    ),
-];
-
-enum ListedLine {
-    Firm = 'firm',
-    Plan = 'plan',
-}
-
-type ListedLineRow =
-    | {
-          readonly group: NextSlotListedFirmGroup;
-          readonly kind: ListedLine.Firm;
-      }
-    | { readonly kind: ListedLine.Plan; readonly row: ListedPlanRow };
-
-type ListedPlanRow = NextSlotListedFirmGroup['plans'][number];
-
 function listedColumnsOf(
+    t: NextSlotText['t'],
     groups: readonly NextSlotListedFirmGroup[],
 ): DataTableColumn<ListedLineRow>[] {
     const plans = groups.flatMap((group) => group.plans);
@@ -475,7 +288,7 @@ function listedColumnsOf(
     return [
         {
             cell: listedPlanCell((row) => row.plan),
-            header: 'Plan',
+            header: t('columns.plan'),
             id: ListedColumn.Plan,
             meta: { isRowHeader: true },
         },
@@ -485,7 +298,7 @@ function listedColumnsOf(
                       cell: listedPlanCell((row) => (
                           <FigureText text={row.documentedNet} />
                       )),
-                      header: 'Documented monthly net, credit-inclusive',
+                      header: t('columns.documented-net'),
                       id: ListedColumn.DocumentedNet,
                       meta: { align: DataTableAlign.End },
                   },
@@ -497,7 +310,7 @@ function listedColumnsOf(
                       cell: listedPlanCell((row) => (
                           <ReasonList reasons={row.reasons} />
                       )),
-                      header: 'Plan reason',
+                      header: t('columns.plan-reason'),
                       id: ListedColumn.PlanReason,
                   },
               ]
@@ -524,27 +337,197 @@ function listedPlanCell(
         line.kind === ListedLine.Plan ? render(line.row) : null;
 }
 
+function ListedSection({
+    description,
+    groups,
+    id,
+    title,
+}: {
+    readonly description: string;
+    readonly groups: readonly NextSlotListedFirmGroup[];
+    readonly id: string;
+    readonly title: string;
+}) {
+    const { t } = useText('propAccountPages.nextSlot');
+    if (groups.length === 0) return null;
+    const isComputing = groups.some((group) =>
+        group.plans.some((row) => isPendingFigure(row.documentedNet)),
+    );
+    return (
+        <Section
+            description={description}
+            id={id}
+            isComputing={isComputing}
+            title={title}
+        >
+            <DataTable
+                columns={listedColumnsOf(t, groups)}
+                data={listedLinesOf(groups)}
+                isSortable={false}
+                labelledBy={`next-slot-${id}`}
+                pageSize={null}
+                rowGroupHeading={(line) =>
+                    line.kind === ListedLine.Firm ? (
+                        <span className="flex flex-wrap items-center gap-2">
+                            {line.group.firm}
+                            <Badge>{t('listed.badge')}</Badge>
+                            {line.group.reasons.length > 0 && (
+                                <InfoPopover
+                                    title={t('listed.why', {
+                                        firm: line.group.firm,
+                                    })}
+                                >
+                                    <ReasonList reasons={line.group.reasons} />
+                                </InfoPopover>
+                            )}
+                        </span>
+                    ) : undefined
+                }
+                rowId={(line) =>
+                    line.kind === ListedLine.Firm
+                        ? `firm-${line.group.key}`
+                        : line.row.key
+                }
+            />
+        </Section>
+    );
+}
+
+function Progress({ model }: { readonly model: NextSlotModel }) {
+    const { t } = useText('propAccountPages.nextSlot');
+    if (!model.isProvisional) return null;
+    return (
+        <StatusRow
+            detail={t('progress.detail')}
+            title={t('progress.title', {
+                computed: String(model.computed),
+                requested: String(model.requested),
+            })}
+            tone={StatusTone.Warn}
+        />
+    );
+}
+
+function rankedFigure(
+    t: NextSlotText['t'],
+    id: RankedColumn,
+    textOf: (row: NextSlotRankedViewRow) => string,
+    isMuted = false,
+): FigureColumn<NextSlotRankedViewRow> {
+    return {
+        align: DataTableAlign.End,
+        className: isMuted ? 'text-muted-foreground' : undefined,
+        header: t(`columns.${id}`),
+        id,
+        textOf,
+    };
+}
+
+function rankedFigureColumns(
+    t: NextSlotText['t'],
+): readonly FigureColumn<NextSlotRankedViewRow>[] {
+    return [
+        rankedFigure(t, RankedColumn.DocumentedNet, (row) => row.documentedNet),
+        rankedFigure(t, RankedColumn.CreditFree, (row) => row.creditFree, true),
+        rankedFigure(t, RankedColumn.Request, (row) => row.request),
+        rankedFigure(t, RankedColumn.OptimumNet, (row) => row.optimumNet),
+        rankedFigure(
+            t,
+            RankedColumn.OptimumRequest,
+            (row) => row.optimumRequest,
+        ),
+        rankedFigure(t, RankedColumn.OptimumBust, (row) => row.optimumBust),
+        rankedFigure(
+            t,
+            RankedColumn.DocumentedRank,
+            (row) => row.documentedRank,
+        ),
+        rankedFigure(t, RankedColumn.OptimumRank, (row) => row.optimumRank),
+        rankedFigure(t, RankedColumn.CycleNet, (row) => row.cycleNet),
+        rankedFigure(t, RankedColumn.NoPayout, (row) => row.noPayout),
+        rankedFigure(t, RankedColumn.BatchLoss, (row) => row.batchLoss),
+        rankedFigure(t, RankedColumn.PerScreenHour, (row) => row.perScreenHour),
+        rankedFigure(t, RankedColumn.FreeSlots, (row) => row.freeSlots),
+        rankedFigure(t, RankedColumn.Allocatable, (row) => row.allocatable),
+    ];
+}
+
 function RankedInfo({ model }: { readonly model: NextSlotModel }) {
+    const { t } = useText('propAccountPages.nextSlot');
     return (
         <div className="flex flex-col gap-2">
             {model.ranked.map((row) => (
                 <p key={row.key}>
-                    {row.firm} {row.plan}: {row.sizing}; {row.labels.join('; ')}
-                    .
+                    {t('rowAssumptions', {
+                        labels: row.labels.join('; '),
+                        plan: `${row.firm} ${row.plan}`,
+                        sizing: row.sizing,
+                    })}
                 </p>
             ))}
             <ul
-                aria-label="Assumptions"
+                aria-label={t('assumptions.label')}
                 className="flex list-disc flex-col gap-1 pl-5"
             >
                 {[...model.assumptions, ...model.disclosures].map(
-                    (disclosure) => (
-                        <li key={disclosure}>{disclosure}</li>
+                    (disclosure, index) => (
+                        <li key={index}>{disclosure}</li>
                     ),
                 )}
             </ul>
         </div>
     );
+}
+
+function rankedLeadColumns(
+    t: NextSlotText['t'],
+): DataTableColumn<NextSlotRankedViewRow>[] {
+    return [
+        {
+            cell: ({ row: { original: row } }) => (
+                <span className="tabular-nums">{row.rank}</span>
+            ),
+            header: t('columns.rank'),
+            id: RankedColumn.Rank,
+        },
+        {
+            cell: ({ row: { original: row } }) => (
+                <>
+                    {row.firm} {row.plan}
+                    {rankedNotesOf(row).map((note, index) => (
+                        <WarningNote className="flex text-xs" key={index}>
+                            {note}
+                        </WarningNote>
+                    ))}
+                    {row.liveTransferNotes.length > 0 && (
+                        <ul
+                            aria-label={t('transferNotes')}
+                            className="mt-1 flex flex-col gap-1 text-xs text-muted-foreground"
+                        >
+                            {row.liveTransferNotes.map((note, index) => (
+                                <li key={index}>{note}</li>
+                            ))}
+                        </ul>
+                    )}
+                </>
+            ),
+            header: t('columns.plan'),
+            id: RankedColumn.Plan,
+            meta: { isRowHeader: true },
+        },
+    ];
+}
+
+function rankedNotesOf(row: NextSlotRankedViewRow): readonly string[] {
+    return [
+        row.policySensitiveNote,
+        row.optimumNote,
+        row.minimumNote,
+        row.nonPositiveNote,
+        row.scaleNote,
+        row.capacityNote,
+        ...row.notes,
+    ].filter((note): note is string => note !== null);
 }
 
 function RankedTable({
@@ -558,15 +541,18 @@ function RankedTable({
     readonly onSortKeyChange: (sortKey: NextSlotSortKey) => void;
     readonly pickedObjective: null | SizingObjective;
 }) {
+    const { t } = useText('propAccountPages.nextSlot');
     return (
         <>
-            <FilterToolbar label="Ranking controls">
+            <FilterToolbar label={t('controls.label')}>
                 <ObjectiveSelect
                     objective={pickedObjective ?? model.automaticObjective}
                     onChange={onObjectiveChange}
                 />
                 <Field className="w-auto gap-2" orientation="horizontal">
-                    <FieldLabel htmlFor={SORT_SELECT_ID}>Sort by</FieldLabel>
+                    <FieldLabel htmlFor={SORT_SELECT_ID}>
+                        {t('controls.sortBy')}
+                    </FieldLabel>
                     <SortKeySelect
                         isHourKeyAvailable={model.isHourKeyAvailable}
                         onChange={onSortKeyChange}
@@ -596,17 +582,17 @@ function RankedTable({
                     <Skeleton className="h-40 w-full" />
                 ) : (
                     <EmptyState
-                        description="Every plan is listed below with its reason."
+                        description={t('emptyDescription')}
                         icon={ListOrdered}
                         size={EmptyStateSize.Compact}
-                        title="No plan to rank"
+                        title={t('emptyTitle')}
                     />
                 )
             ) : (
                 <DataTable
                     columns={[
-                        ...RANKED_LEAD_COLUMNS,
-                        ...figureColumns(RANKED_FIGURE_COLUMNS, model.ranked),
+                        ...rankedLeadColumns(t),
+                        ...figureColumns(rankedFigureColumns(t), model.ranked),
                     ]}
                     data={[...model.ranked]}
                     isSortable={false}
@@ -623,8 +609,8 @@ function ReasonList({ reasons }: { readonly reasons: readonly string[] }) {
     if (reasons.length === 0) return null;
     return (
         <ul className="flex flex-col gap-1 text-xs font-normal text-muted-foreground">
-            {reasons.map((reason) => (
-                <li key={reason}>{reason}</li>
+            {reasons.map((reason, index) => (
+                <li key={index}>{reason}</li>
             ))}
         </ul>
     );
@@ -669,18 +655,25 @@ function SortKeySelect({
     readonly onChange: (sortKey: NextSlotSortKey) => void;
     readonly sortKey: NextSlotSortKey;
 }) {
+    const { t } = useText('propAccountPages.nextSlot');
     return (
         <ToolbarSelect
             disabled={!isHourKeyAvailable}
             id={SORT_SELECT_ID}
-            label="Sort by"
+            label={t('controls.sortBy')}
             onValueChange={(value) => {
                 const chosen = sortKeySchema.safeParse(value);
                 if (chosen.success) onChange(chosen.data);
             }}
             options={[
-                { label: 'Objective', value: NextSlotSortKey.Objective },
-                { label: 'Net per screen hour', value: NextSlotSortKey.Hour },
+                {
+                    label: t('controls.objective'),
+                    value: NextSlotSortKey.Objective,
+                },
+                {
+                    label: t('controls.screenHour'),
+                    value: NextSlotSortKey.Hour,
+                },
             ]}
             value={sortKey}
         />

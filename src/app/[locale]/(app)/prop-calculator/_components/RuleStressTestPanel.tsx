@@ -10,12 +10,13 @@ import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
 import RuleStressBarChartView from './charts/RuleStressBarChartView';
 import { ComputationId } from './ComputationId';
+import { type StressScenarioKind } from './ruleStressScenarios';
 import { runSimulation } from './runSimulation';
 import { formatSignedPercent } from './signedPercent';
 import { simInputsCacheKey } from './simInputsCacheKey';
@@ -25,7 +26,7 @@ import { useDebouncedComputation } from './useDebouncedSimulation';
 
 export interface ScenarioRow {
     isNoOp: boolean;
-    label: string;
+    kind: StressScenarioKind;
     out: SimOutputs;
 }
 
@@ -34,13 +35,13 @@ interface RuleStressTestPanelProperties {
 }
 
 const MAX_TRIALS = 500;
-const ZERO_BASELINE_REASON =
-    'The baseline monthly net is $0, so a percent change has no base.';
+
 const DEBOUNCE_MS = 500;
 
 export default function RuleStressTestPanel({
     baseInputs,
 }: RuleStressTestPanelProperties) {
+    const { format, t } = useText('propTools');
     const key = buildCacheKey(baseInputs);
     const {
         error,
@@ -68,37 +69,37 @@ export default function RuleStressTestPanel({
     const chartRows = useMemo(
         () =>
             rows.map((r) => ({
-                label: r.label,
+                label: t(`ruleStress.scenario.${r.kind}`),
                 monthlyNet: r.out.expectedMonthlyNet,
             })),
-        [rows],
+        [rows, t],
     );
 
     const columns = useMemo<DataTableColumn<ScenarioRow>[]>(
         () => [
             {
-                accessorFn: (r) => r.label,
+                accessorFn: (r) => t(`ruleStress.scenario.${r.kind}`),
                 cell: ({ row }) => (
                     <div className="flex flex-col">
                         <span className="font-medium text-foreground">
-                            {row.original.label}
+                            {t(`ruleStress.scenario.${row.original.kind}`)}
                         </span>
                         {row.original.isNoOp && (
                             <WarningNote className="text-xs">
-                                no DLL on this plan, so no effect
+                                {t('ruleStress.noDailyLossLimit')}
                             </WarningNote>
                         )}
                     </div>
                 ),
-                header: 'Scenario',
+                header: t('column.scenario'),
                 id: 'scenario',
                 meta: { isRowHeader: true },
             },
             {
                 accessorFn: (r) => r.out.expectedMonthlyNet,
                 cell: ({ row }) =>
-                    formatCurrency(row.original.out.expectedMonthlyNet),
-                header: 'Monthly net',
+                    format.currency(row.original.out.expectedMonthlyNet),
+                header: t('column.monthlyNet'),
                 id: 'monthlyNet',
             },
             {
@@ -110,49 +111,53 @@ export default function RuleStressTestPanel({
                     const delta =
                         row.original.out.expectedMonthlyNet -
                         baseline.out.expectedMonthlyNet;
-                    return formatSignedCurrency(delta);
+                    return `${delta > 0 ? '+' : ''}${format.currency(delta)}`;
                 },
-                header: 'Δ$ vs baseline',
+                header: t('ruleStress.deltaDollars'),
                 id: 'deltaDollars',
             },
             {
                 accessorFn: (r) => pctDelta(r.out.expectedMonthlyNet, baseline),
                 cell: ({ row }) => {
                     if (!baseline || baseline.out.expectedMonthlyNet === 0) {
-                        return <MissingValue reason={ZERO_BASELINE_REASON} />;
+                        return (
+                            <MissingValue
+                                reason={t('ruleStress.zeroBaseline')}
+                            />
+                        );
                     }
                     const pct = pctDelta(
                         row.original.out.expectedMonthlyNet,
                         baseline,
                     );
-                    return formatSignedPercent(pct);
+                    return formatSignedPercent(format, pct);
                 },
-                header: 'Δ% vs baseline',
+                header: t('ruleStress.deltaPercent'),
                 id: 'deltaPercent',
             },
             {
                 accessorFn: (r) => r.out.evalPassProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.evalPassProbability),
-                header: 'Eval pass',
+                    format.percent(row.original.out.evalPassProbability),
+                header: t('column.evalPass'),
                 id: 'evalPass',
             },
             {
                 accessorFn: (r) => r.out.fundedSurvivalProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.fundedSurvivalProbability),
-                header: 'Funded survive',
+                    format.percent(row.original.out.fundedSurvivalProbability),
+                header: t('column.fundedSurvive'),
                 id: 'fundedSurvive',
             },
             {
                 accessorFn: (r) => r.out.bustProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.bustProbability),
-                header: 'Bust%',
+                    format.percent(row.original.out.bustProbability),
+                header: t('column.bust'),
                 id: 'bust',
             },
         ],
-        [baseline],
+        [baseline, format, t],
     );
 
     return (
@@ -166,10 +171,10 @@ export default function RuleStressTestPanel({
                         </div>
                     ) : (
                         <EmptyState
-                            description="Adjust your inputs to see how your edge holds up against tighter rules."
+                            description={t('ruleStress.emptyDescription')}
                             icon={ShieldAlert}
                             size={EmptyStateSize.Compact}
-                            title="No data yet"
+                            title={t('noDataTitle')}
                         />
                     )
                 ) : (
@@ -183,7 +188,7 @@ export default function RuleStressTestPanel({
                         columns={columns}
                         data={rows}
                         pageSize={null}
-                        rowId={(r) => r.label}
+                        rowId={(r) => r.kind}
                     />
                 </div>
             )}
@@ -193,11 +198,6 @@ export default function RuleStressTestPanel({
 
 function buildCacheKey(inputs: Omit<SimInputs, 'riskPerTrade'>): string {
     return simInputsCacheKey(inputs);
-}
-
-function formatSignedCurrency(n: number): string {
-    const sign = n > 0 ? '+' : '';
-    return `${sign}${formatCurrency(n)}`;
 }
 
 function pctDelta(value: number, baseline: null | ScenarioRow): number {

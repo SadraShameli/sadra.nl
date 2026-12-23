@@ -4,9 +4,11 @@ import { Suspense } from 'react';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { OverviewSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
+import { ScopedMessages } from '~/components/ScopedMessages';
 import { Button } from '~/components/ui/button';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { Link } from '~/lib/i18n/navigation';
+import { serverText } from '~/lib/i18n/serverText';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
@@ -20,13 +22,13 @@ import {
 } from './_components/overview/overviewModel';
 import { OverviewView } from './_components/overview/OverviewView';
 
-export const metadata: Metadata = {
-    description:
-        'Your prop firm accounts: spend, payouts received and net, alerts, and every account with its stage and latest balance.',
-    title: 'Prop accounts',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propOverview.page');
+    return { description: t('metaDescription'), title: t('title') };
+}
 
-export default function PropAccountsPage() {
+export default async function PropAccountsPage() {
+    const { t } = await serverText('propOverview.page');
     return (
         <PageTransition>
             <main
@@ -39,15 +41,23 @@ export default function PropAccountsPage() {
                     action={
                         <Button asChild>
                             <Link href={routes.propCalculator.accounts.new}>
-                                Add account
+                                {t('addAccount')}
                             </Link>
                         </Button>
                     }
-                    description="Spend, payouts received and net across every account you hold, with alerts and each account's stage and latest balance."
-                    title="Prop accounts"
+                    description={t('description')}
+                    title={t('title')}
                 />
                 <Suspense fallback={<OverviewSkeleton />}>
-                    <PropAccountsContent />
+                    <ScopedMessages
+                        namespaces={[
+                            'propOverview',
+                            'propToolPages',
+                            'propTools',
+                        ]}
+                    >
+                        <PropAccountsContent />
+                    </ScopedMessages>
                 </Suspense>
             </main>
         </PageTransition>

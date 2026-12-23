@@ -83,6 +83,13 @@ function searchInputs(): LadderSearchInputs {
     );
 }
 
+const GRID_LABELS = {
+    lo: 'Min rung',
+    max: 'Max rung',
+    slots: 'Rungs',
+    step: 'Step',
+};
+
 describe('useLadderSearch', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -90,7 +97,7 @@ describe('useLadderSearch', () => {
     let renders: number;
 
     function Harness() {
-        latest = useLadderSearch();
+        latest = useLadderSearch(GRID_LABELS);
         renders += 1;
         return null;
     }

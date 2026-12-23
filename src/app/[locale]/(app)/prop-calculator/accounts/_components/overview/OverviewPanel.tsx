@@ -5,10 +5,10 @@ import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHei
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
+import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 import {
-    OVERVIEW_SECTION_TITLE,
     overviewSectionAnchor,
     overviewSectionHeadingId,
     type OverviewSectionId,
@@ -91,6 +91,7 @@ export function OverviewPanel({
     readonly isComputing?: boolean;
     readonly section: OverviewSectionId;
 }) {
+    const { t } = useText('propOverview');
     const headingId = overviewSectionHeadingId(section);
     return (
         <section
@@ -106,7 +107,7 @@ export function OverviewPanel({
                 description={description}
                 info={info}
                 isComputing={isComputing}
-                title={OVERVIEW_SECTION_TITLE[section]}
+                title={t(`sectionTitle.${section}`)}
                 titleId={headingId}
             >
                 {children}

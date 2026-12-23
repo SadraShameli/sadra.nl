@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type * as UseAccountAdviceModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
 import { AdvisorRequestOutcomeKind } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
-import { PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import {
     AccountStage,
     AccountStatus,
@@ -29,6 +28,9 @@ import {
 
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { withInfoTexts } from '../infoPopover';
+
+const PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT =
+    "The request-now figure prices the requested payout's own transfer chance at this hazard.";
 
 const USER_ID = 'user-a';
 const ACCOUNT_ID = 'account-a';

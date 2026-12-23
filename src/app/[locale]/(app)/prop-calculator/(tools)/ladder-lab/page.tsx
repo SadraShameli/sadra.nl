@@ -6,7 +6,9 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { LadderLabView } from './LadderLabView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.LadderLab);
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.LadderLab);
+}
 
 export default function LadderLabPage() {
     return (

@@ -91,9 +91,6 @@ const NO_DRAFT_WARNINGS: SnapshotDraftWarnings = {
 
 const SNAPSHOT_DRAFT_SCHEMA = snapshotCreateSchema.omit({ accountId: true });
 
-export const LEDGER_ONLY_SNAPSHOT_NOTICE =
-    'This account is ledger-only, so no plan plausibility check runs on this snapshot: it is stored as you enter it. A modeled plan needs fields a ledger-only snapshot cannot hold, such as trading days, so remove its snapshots before you upgrade it to a modeled plan.';
-
 const LEDGER_ONLY_FIELD_ENTRY: Readonly<
     Record<LedgerOnlySnapshotField, LedgerOnlyFieldEntry>
 > = {

@@ -36,6 +36,9 @@ export function useAdviceViews({
     readonly plan: Plan;
     readonly riskUnit: RiskDisplayUnit;
 }): AdviceViews | null {
+    const text = useText('propAccountDetail');
+    const toolPagesText = useText('propToolPages');
+    const toolsText = useText('propTools');
     const engineText = useText('propEngine');
     const advice =
         adviceState.phase === AccountAdvicePhase.Ready
@@ -48,7 +51,7 @@ export function useAdviceViews({
             : null;
     return useMemo(() => {
         if (advice === null) return null;
-        const valueView = adviceValueViewOf(engineText, {
+        const valueView = adviceValueViewOf(text, toolsText, engineText, {
             context: {
                 phase: phase ?? TradingPhase.Funded,
                 plan,
@@ -60,10 +63,26 @@ export function useAdviceViews({
         return {
             valueView,
             view: adviceViewModel(
-                engineText,
+                {
+                    detail: text,
+                    engine: engineText,
+                    toolPages: toolPagesText,
+                    tools: toolsText,
+                },
                 adviceWithValues(advice, valueView),
                 limits,
             ),
         };
-    }, [advice, limits, outcome, phase, plan, riskUnit]);
+    }, [
+        advice,
+        engineText,
+        limits,
+        outcome,
+        phase,
+        plan,
+        riskUnit,
+        text,
+        toolPagesText,
+        toolsText,
+    ]);
 }

@@ -17,6 +17,7 @@ import { Badge } from '~/components/ui/badge';
 import { Collapsible, CollapsibleContent } from '~/components/ui/collapsible';
 import InfoPopover from '~/components/ui/info-popover';
 import { Link } from '~/lib/i18n/navigation';
+import { useText } from '~/lib/i18n/useText';
 import { AccountAction } from '~/lib/prop-calculator/advisor';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
@@ -25,12 +26,6 @@ const MUTED_NEXT_PAYOUT_KINDS: ReadonlySet<NextPayoutKind> = new Set([
     NextPayoutKind.NoPayout,
     NextPayoutKind.NotFunded,
 ]);
-
-const EV_PER_ATTEMPT_LABEL = 'EV per attempt:';
-
-const NEXT_PAYOUT_SOON_LABEL = 'Soon';
-
-const NEXT_ACTION_REASON_TITLE = 'Why this action';
 
 export function ExpectedPayoutsValue({
     expectedPayouts,
@@ -55,11 +50,12 @@ export function NextActionFigure({
 }: {
     readonly action: NextActionView;
 }) {
+    const { t } = useText('propAccountDetail');
     return (
         <span className="inline-flex items-center gap-1.5">
             <NextActionValue action={action} />
             {action.reason !== null && (
-                <InfoPopover title={NEXT_ACTION_REASON_TITLE}>
+                <InfoPopover title={t('values.nextAction.reasonTitle')}>
                     {sentenceOf(action.reason)}
                 </InfoPopover>
             )}
@@ -95,6 +91,7 @@ export function NextPayoutFigure({
     readonly isNoteCollapsed?: boolean;
     readonly nextPayout: NextPayoutView;
 }) {
+    const { t } = useText('propAccountDetail');
     const isNoteFolded =
         isNoteCollapsed && !MUTED_NEXT_PAYOUT_KINDS.has(nextPayout.kind);
     return (
@@ -104,7 +101,7 @@ export function NextPayoutFigure({
                 (isNoteFolded ? (
                     <Collapsible className="flex flex-col text-xs text-muted-foreground">
                         <DisclosureTrigger className="text-xs">
-                            How this is estimated
+                            {t('values.estimatedHow')}
                         </DisclosureTrigger>
                         <CollapsibleContent>
                             <p>{nextPayout.note}</p>
@@ -124,6 +121,7 @@ export function NextPayoutValue({
 }: {
     readonly nextPayout: NextPayoutView;
 }) {
+    const { t } = useText('propAccountDetail');
     switch (nextPayout.kind) {
         case NextPayoutKind.InDays:
         case NextPayoutKind.NoPayout:
@@ -142,7 +140,7 @@ export function NextPayoutValue({
         return (
             <span className="inline-flex flex-wrap items-center gap-1.5">
                 <span data-soon="true">{nextPayout.text}</span>
-                <Badge>{NEXT_PAYOUT_SOON_LABEL}</Badge>
+                <Badge>{t('values.nextPayout.soon')}</Badge>
             </span>
         );
     }
@@ -189,11 +187,12 @@ function EvPerAttemptLines({
 }: {
     readonly evPerAttempt: EvPerAttemptView;
 }) {
+    const { t } = useText('propAccountDetail');
     switch (evPerAttempt.kind) {
         case EvPerAttemptKind.Pending: {
             return (
                 <div className="mt-1 text-xs text-muted-foreground">
-                    {EV_PER_ATTEMPT_LABEL} <ComputingFigure />
+                    {t('values.evPerAttempt.label')} <ComputingFigure />
                 </div>
             );
         }
@@ -208,7 +207,7 @@ function EvPerAttemptLines({
         case EvPerAttemptKind.Unavailable: {
             return (
                 <p className="mt-1 text-xs text-muted-foreground">
-                    {EV_PER_ATTEMPT_LABEL}{' '}
+                    {t('values.evPerAttempt.label')}{' '}
                     <MissingValue reason={sentenceOf(evPerAttempt.reason)} />
                 </p>
             );

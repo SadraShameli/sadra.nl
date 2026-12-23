@@ -28,38 +28,34 @@ export interface DpAdviceQuery {
     readonly isError: boolean;
 }
 
-const NO_DP_ADVICE_TEXT =
-    'No DP solve is saved for this account yet. A DP solve is an exact search for the best risk on each trade from this account’s balance and rules; it takes too long to run in the browser, so it is computed ahead of time and shown here once saved.';
-
-const NO_DP_ADVICE_HINT =
-    'To add one, run prop advise --dp --store from the command line.';
-
 export function DpAdviceSection({ query }: { readonly query: DpAdviceQuery }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const engineText = useText('propEngine');
     if (query.isError && query.data === undefined) {
         return (
             <QueryErrorNotice
-                message={query.error?.message ?? 'The request failed.'}
-                title="The stored DP solves could not be loaded"
+                message={query.error?.message ?? t('shared.requestFailed')}
+                title={t('advicePanel.dp.loadFailed')}
             />
         );
     }
     if (query.data === undefined) {
         return (
             <p className="text-sm text-muted-foreground" role="status">
-                Loading the stored DP solves.
+                {t('advicePanel.dp.loading')}
             </p>
         );
     }
-    const view = dpAdviceRowViewsOf(engineText, query.data);
+    const view = dpAdviceRowViewsOf(text, engineText, query.data);
     return (
         <>
             <StaleDataNotice queries={[query]} subject="stored DP solves" />
             {view.rows.length === 0 ? (
                 <EmptyState
                     className="border border-dashed py-6"
-                    description={NO_DP_ADVICE_HINT}
-                    title={NO_DP_ADVICE_TEXT}
+                    description={t('advicePanel.dp.emptyHint')}
+                    title={t('advicePanel.dp.empty')}
                 />
             ) : (
                 <DpAdviceRows view={view} />
@@ -73,11 +69,13 @@ export function OptimaTable({
 }: {
     readonly rows: readonly OptimumRowView[];
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     if (rows.length === 0) {
         return (
             <EmptyState
                 size={EmptyStateSize.Compact}
-                title="No engine optima requested for this stage"
+                title={t('advicePanel.optima.empty')}
             />
         );
     }
@@ -86,7 +84,7 @@ export function OptimaTable({
             columns={[
                 {
                     cell: ({ row: { original: row } }) => <>{row.label}</>,
-                    header: 'Source',
+                    header: t('advicePanel.optima.column.source'),
                     id: OptimaTableColumn.Source,
                     meta: { isRowHeader: true },
                 },
@@ -98,35 +96,44 @@ export function OptimaTable({
                                 <ul className="mt-1 flex flex-col gap-0.5 text-xs text-muted-foreground tabular-nums">
                                     {row.figures.map((figure) => (
                                         <li key={figure.kind}>
-                                            {figure.label}{' '}
-                                            {figureTextOf(figure)}
+                                            {t('advicePanel.optima.figure', {
+                                                label: figure.label,
+                                                value: figureTextOf(
+                                                    text,
+                                                    figure,
+                                                ),
+                                            })}
                                         </li>
                                     ))}
                                 </ul>
                             )}
                         </>
                     ),
-                    header: 'Result',
+                    header: t('advicePanel.optima.column.result'),
                     id: OptimaTableColumn.Result,
                 },
             ]}
             data={[...rows]}
             isSortable={false}
             pageSize={null}
-            rowId={(row) => `${row.source}-${row.label}`}
         />
     );
 }
 
 function DpAdviceRowCard({ row }: { readonly row: DpAdviceRowView }) {
+    const { t } = useText('propAccountDetail');
     return (
         <li>
             <Card className="gap-1 p-3 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                     <Badge>
-                        {row.isValidated ? 'Validated' : 'Not validated'}
+                        {t(
+                            row.isValidated
+                                ? 'advicePanel.dp.validated'
+                                : 'advicePanel.dp.notValidated',
+                        )}
                     </Badge>
-                    {row.isStale && <Badge>Stale</Badge>}
+                    {row.isStale && <Badge>{t('advicePanel.dp.stale')}</Badge>}
                 </div>
                 <p>{row.validationText}</p>
                 <p>{row.eligibilityText}</p>
@@ -169,6 +176,7 @@ function DpAdviceRows({ view }: { readonly view: DpAdviceRowsView }) {
 }
 
 function DpSamples({ row }: { readonly row: DpAdviceRowView }) {
+    const { t } = useText('propAccountDetail');
     const { samples } = row;
     if (samples.kind === DpSamplesViewKind.Unavailable) {
         return <p>{samples.text}</p>;
@@ -177,9 +185,13 @@ function DpSamples({ row }: { readonly row: DpAdviceRowView }) {
         <div className="flex flex-col gap-0.5">
             <p>{samples.stageText}</p>
             <ul className="flex list-none flex-col gap-0.5 text-xs tabular-nums">
-                {samples.lines.map((line) => (
-                    <li key={line.label}>
-                        {`${line.label}, cushion ${line.cushionText}: ${line.riskTexts.join('; ')}`}
+                {samples.lines.map((line, index) => (
+                    <li key={String(index)}>
+                        {t('advicePanel.dp.sample', {
+                            cushion: line.cushionText,
+                            label: line.label,
+                            risks: line.riskTexts.join('; '),
+                        })}
                     </li>
                 ))}
             </ul>
@@ -197,8 +209,8 @@ function TextList({
     if (texts.length === 0) return null;
     return (
         <ul className={cn('flex list-none flex-col gap-0.5', className)}>
-            {texts.map((text) => (
-                <li key={text}>{text}</li>
+            {texts.map((text, index) => (
+                <li key={String(index)}>{text}</li>
             ))}
         </ul>
     );

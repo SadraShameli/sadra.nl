@@ -34,6 +34,7 @@ export function FirmsTile({
     readonly load: PortfolioLoad;
     readonly userId: string;
 }) {
+    const { t } = useText('propOverview');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const engagementsQuery = useQuery(
@@ -82,7 +83,7 @@ export function FirmsTile({
         return (
             <QueryErrorNotice
                 message={computed.message}
-                title="The firms summary could not be computed"
+                title={t('firms.failedTitle')}
             />
         );
     }
@@ -93,26 +94,28 @@ export function FirmsTile({
                 items={[
                     {
                         id: 'firms-used',
-                        label: 'Firms used',
+                        label: t('firms.used'),
                         value: String(model.firmsUsed),
                     },
                     {
                         id: 'active',
-                        label: 'Active',
+                        label: t('firms.active'),
                         value: String(model.activeFirms),
                     },
                     {
                         id: 'sent-live',
-                        label: 'Sent live',
+                        label: t('firms.sentLive'),
                         value: String(model.sentLive),
                     },
                     {
                         caption:
                             model.unmetConditions > 0
-                                ? `${String(model.unmetConditions)} unmet`
+                                ? t('firms.unmet', {
+                                      count: String(model.unmetConditions),
+                                  })
                                 : undefined,
                         id: 'scale-gate',
-                        label: 'Scale gate',
+                        label: t('firms.scaleGate'),
                         value: <Badge>{model.scaleGateLabel}</Badge>,
                     },
                 ]}
@@ -127,7 +130,7 @@ export function FirmsTile({
             )}
             <Button asChild className="self-start" size="sm" variant="outline">
                 <Link href={routes.propCalculator.accounts.firms}>
-                    Open the firm roster and scale gate
+                    {t('firms.openRoster')}
                 </Link>
             </Button>
         </div>

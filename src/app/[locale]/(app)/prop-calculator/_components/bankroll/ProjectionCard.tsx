@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useMemo } from 'react';
 
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
@@ -11,14 +12,13 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { DataTable } from '~/components/ui/data-table';
 import { Separator } from '~/components/ui/separator';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { fraction } from '~/lib/prop-calculator';
 import { type ProjectionMonthEnd } from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
 import {
-    BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL,
     bankrollCycleDescription,
     bankrollCycleFigures,
     bankrollCycleInput,
@@ -62,6 +62,10 @@ const MonthEndChart = dynamic(() => import('./MonthEndChart'), {
 });
 
 export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
+    const toolText = useText('propToolPages');
+    const { format } = toolText;
+    const { t } = useText('propToolPages.bankroll.projection');
+    const { t: cycleText } = useText('propToolPages.bankroll.cycle');
     const { variant } = useBankrollVariant();
 
     const policy = useMemo(
@@ -116,24 +120,24 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
     return (
         <BankrollSection
             headingId="bankroll-projection-heading"
-            info="Simulates reinvesting payouts into new attempts over a horizon, with P10 to P90 bands and the chance the bankroll runs dry."
+            info={t('info')}
             inputs={
                 <>
                     <BankrollField
                         id="bankroll-start"
-                        info="The cash you start with, in dollars."
+                        info={t('startInfo')}
                         initial={state.start}
-                        label="Starting bankroll"
+                        label={t('start')}
                         onChange={(raw) =>
                             onChange({ start: parseBankrollDollarsField(raw) })
                         }
                     />
                     <BankrollField
                         id="bankroll-horizon"
-                        info="How many trading days to simulate."
+                        info={t('horizonInfo')}
                         initial={state.horizonDays}
                         kind={BankrollFieldKind.Integer}
-                        label="Horizon"
+                        label={t('horizon')}
                         onChange={(raw) =>
                             onChange({
                                 horizonDays: parseBankrollPositiveIntField(raw),
@@ -142,9 +146,9 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                     <BankrollField
                         id="bankroll-reinvest"
-                        info="The share of each payout put back into the bankroll, from 0 to 1. Empty means 0: every payout is withdrawn."
+                        info={t('reinvestInfo')}
                         initial={state.reinvestFraction}
-                        label="Reinvest fraction"
+                        label={t('reinvest')}
                         onChange={(raw) =>
                             onChange({
                                 reinvestFraction:
@@ -154,9 +158,9 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                     <BankrollField
                         id="bankroll-monthly-budget"
-                        info="Optional. The most you spend on new attempts in one month, in dollars."
+                        info={t('monthlyBudgetInfo')}
                         initial={state.monthlyBudget}
-                        label="Monthly budget"
+                        label={t('monthlyBudget')}
                         onChange={(raw) =>
                             onChange({
                                 monthlyBudget: parseBankrollDollarsField(raw),
@@ -165,9 +169,9 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                     <BankrollField
                         id="bankroll-round-budget"
-                        info="Optional. The most you spend on attempts over the whole horizon, in dollars."
+                        info={t('roundBudgetInfo')}
                         initial={state.roundBudget}
-                        label="Round budget"
+                        label={t('roundBudget')}
                         onChange={(raw) =>
                             onChange({
                                 roundBudget: parseBankrollDollarsField(raw),
@@ -176,10 +180,10 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                     <BankrollField
                         id="bankroll-capacity"
-                        info="Optional. The most accounts you hold at once, capped at the plan's funded account limit."
+                        info={t('capacityInfo')}
                         initial={state.capacity}
                         kind={BankrollFieldKind.Integer}
-                        label="Capacity"
+                        label={t('capacity')}
                         onChange={(raw) =>
                             onChange({
                                 capacity: parseBankrollPositiveIntField(raw),
@@ -188,10 +192,10 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                     <BankrollField
                         id="bankroll-payout-lag"
-                        info="Trading days between a payout and its cash reaching the bankroll. Empty means 0."
+                        info={t('payoutLagInfo')}
                         initial={state.payoutLagDays}
                         kind={BankrollFieldKind.Integer}
-                        label="Payout lag"
+                        label={t('payoutLag')}
                         onChange={(raw) =>
                             onChange({
                                 payoutLagDays:
@@ -200,14 +204,14 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                         }
                     />
                     <Separator />
-                    <PanelSubheading info="Optional. A deterministic figure, not a forecast: the starting bankroll multiplied by the cycle multiple once per cycle over the horizon. It shows beside the bands once both are set.">
-                        Cycle illustration
+                    <PanelSubheading info={cycleText('info')}>
+                        {cycleText('heading')}
                     </PanelSubheading>
                     <BankrollField
                         id="bankroll-cycle-multiple"
-                        info="Optional. How many times the bankroll grows per cycle."
+                        info={cycleText('multipleInfo')}
                         initial={state.cycleMultiple}
-                        label="Cycle multiple"
+                        label={cycleText('multiple')}
                         onChange={(raw) =>
                             onChange({
                                 cycleMultiple: parseBankrollMultipleField(raw),
@@ -216,10 +220,10 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                     <BankrollField
                         id="bankroll-cycle-days"
-                        info="Optional. Trading days per cycle."
+                        info={cycleText('daysInfo')}
                         initial={state.cycleDays}
                         kind={BankrollFieldKind.Integer}
-                        label="Cycle length"
+                        label={cycleText('days')}
                         onChange={(raw) =>
                             onChange({
                                 cycleDays: parseBankrollPositiveIntField(raw),
@@ -235,13 +239,13 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
             results={
                 projection === null ? (
                     <BankrollRunStatus
-                        emptyText="Enter a starting bankroll and a horizon to project."
+                        emptyText={t('empty')}
                         isRequested={requestKey !== null}
                         skeleton={
                             <>
                                 <StatStrip
                                     isLoading
-                                    items={projectionItems(null)}
+                                    items={projectionItems(toolText, null)}
                                 />
                                 <ChartSkeleton />
                             </>
@@ -252,6 +256,7 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     <>
                         <StatStrip
                             items={projectionItems(
+                                toolText,
                                 bankrollProjectionSummary(projection.result),
                             )}
                         />
@@ -259,21 +264,26 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                         {illustration === undefined ||
                         illustration === null ? null : (
                             <p className="text-xs text-muted-foreground">
-                                {BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL} (
-                                {bankrollCycleDescription(illustration)}):{' '}
-                                {illustration.quantity.value === null ? (
-                                    <MissingValue />
-                                ) : (
-                                    formatWholeOrCentsCurrency(
-                                        illustration.quantity.value,
-                                    )
-                                )}
+                                {cycleText.rich('illustration', {
+                                    cycle: bankrollCycleDescription(
+                                        toolText,
+                                        illustration,
+                                    ),
+                                    figure: () =>
+                                        illustration.quantity.value === null ? (
+                                            <MissingValue key="figure" />
+                                        ) : (
+                                            format.wholeOrCentsCurrency(
+                                                illustration.quantity.value,
+                                            )
+                                        ),
+                                })}
                             </p>
                         )}
                     </>
                 )
             }
-            title="Projection"
+            title={t('title')}
         />
     );
 }
@@ -283,79 +293,78 @@ function MonthEndBands({
 }: {
     monthEnds: readonly ProjectionMonthEnd[];
 }) {
+    const { format, t } = useText('propToolPages.bankroll.projection');
     if (monthEnds.length === 0) return null;
     return (
         <div className="flex flex-col gap-3">
-            <PanelSubheading>
-                Bankroll at each month end (P10 to P90)
-            </PanelSubheading>
+            <PanelSubheading>{t('monthEnds')}</PanelSubheading>
             <MonthEndChart monthEnds={monthEnds} />
             <DataTable
-                aria-label="Month-end projection"
+                aria-label={t('monthEndTable')}
                 columns={[
                     {
-                        cell: ({ row }) => (
-                            <>
-                                {row.original.month} (day {row.original.day})
-                            </>
-                        ),
-                        header: 'Month',
+                        cell: ({ row }) =>
+                            t('monthDay', {
+                                day: String(row.original.day),
+                                month: String(row.original.month),
+                            }),
+                        header: t('month'),
                         id: ProjectionCardColumn.Month,
                         meta: { isRowHeader: true },
                     },
                     {
                         cell: ({ row }) => (
                             <span className="font-mono">
-                                {formatWholeOrCentsCurrency(
+                                {format.wholeOrCentsCurrency(
                                     row.original.cashP10,
                                 )}
                             </span>
                         ),
-                        header: 'Bankroll P10',
+                        header: t('bankrollP10'),
                         id: ProjectionCardColumn.BankrollP10,
                     },
                     {
                         cell: ({ row }) => (
                             <span className="font-mono">
-                                {formatWholeOrCentsCurrency(
+                                {format.wholeOrCentsCurrency(
                                     row.original.cashP50,
                                 )}
                             </span>
                         ),
-                        header: 'Bankroll P50',
+                        header: t('bankrollP50'),
                         id: ProjectionCardColumn.BankrollP50,
                     },
                     {
                         cell: ({ row }) => (
                             <span className="font-mono">
-                                {formatWholeOrCentsCurrency(
+                                {format.wholeOrCentsCurrency(
                                     row.original.cashP90,
                                 )}
                             </span>
                         ),
-                        header: 'Bankroll P90',
+                        header: t('bankrollP90'),
                         id: ProjectionCardColumn.BankrollP90,
                     },
                     {
                         cell: ({ row }) => (
                             <span className="font-mono">
-                                {formatWholeOrCentsCurrency(
+                                {format.wholeOrCentsCurrency(
                                     row.original.payoutsP50,
                                 )}
                             </span>
                         ),
-                        header: 'Payouts (P50)',
+                        header: t('payoutsP50'),
                         id: ProjectionCardColumn.PayoutsP50,
                     },
                     {
                         cell: ({ row }) => (
                             <span className="font-mono">
-                                {formatWholeOrCentsCurrency(
+                                {format.wholeOrCentsCurrency(
                                     row.original.spendP50,
                                 )}
                             </span>
                         ),
-                        header: 'Spend (P50)',
+                        header: t('spendP50'),
                         id: ProjectionCardColumn.SpendP50,
                     },
                 ]}
@@ -369,30 +378,32 @@ function MonthEndBands({
 }
 
 function projectionItems(
+    text: ToolPagesText,
     summary: BankrollProjectionSummary | null,
 ): readonly StatStripItem[] {
+    const { format, t } = text;
     return [
         {
             id: 'path-ruin',
-            label: 'Path ruin',
+            label: t('bankroll.projection.pathRuin'),
             value: readyValue(summary, (ready) =>
-                formatPercent(ready.pathRuin),
+                format.percent(ready.pathRuin),
             ),
         },
         {
             id: 'final-net-negative',
-            label: 'P(final net < 0)',
+            label: t('bankroll.projection.finalNetNegative'),
             value: readyValue(summary, (ready) =>
-                formatPercent(ready.pFinalNetNegative),
+                format.percent(ready.pFinalNetNegative),
             ),
         },
         {
             id: 'cards-bought',
-            label: 'Cards bought (median)',
+            label: t('bankroll.projection.cardsBought'),
             value: readyValue(summary, (ready) =>
-                ready.cardsBoughtMedian.toFixed(1),
+                format.fixed(ready.cardsBoughtMedian, 1),
             ),
         },
-        ...growthStatItems(summary),
+        ...growthStatItems(text, summary),
     ];
 }

@@ -200,7 +200,7 @@ export interface LabScenarioInputs {
 
 export type LabScenarioResult = LabTheoreticalPass &
     MultiAccountResult & {
-        lifetimeCapPoolingGap: null | string;
+        lifetimeCapPoolingGap: null | number;
         noTransferMonthlyNet: null | number;
     };
 
@@ -662,7 +662,7 @@ const labResultFields = {
     expectedMonthlyNet: finiteNumberSchema,
     expectedMonthlyRealizedNet: finiteNumberSchema,
     expectedNet: finiteNumberSchema,
-    lifetimeCapPoolingGap: z.string().nullable(),
+    lifetimeCapPoolingGap: z.number().nullable(),
     liveTransferContinuation: z.enum(LiveTransferContinuationKind),
     liveTransferProbability: finiteNumberSchema,
     meanTradesPerDay: finiteNumberSchema,

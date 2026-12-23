@@ -7,7 +7,6 @@ import { type Control, Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { STICKY_ACTION_BAR_PROPS } from '~/app/[locale]/(app)/_components/ScrollToTop';
-import { DAY_STOP_KIND_LABELS } from '~/app/[locale]/(app)/prop-calculator/_components/describeDayStopRule';
 import { RulebookSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { ruleSourceListText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/ruleSourceText';
@@ -35,10 +34,9 @@ import {
 } from '~/components/ui/select';
 import { WarningNote } from '~/components/WarningNote';
 import { errorMessage } from '~/lib/errorMessage';
-import { formatPercent } from '~/lib/format';
 import { Link } from '~/lib/i18n/navigation';
-import { useErrorText, useText } from '~/lib/i18n/useText';
-import { formatUsdCents, usdCents } from '~/lib/prop-accounts';
+import { useText } from '~/lib/i18n/useText';
+import { usdCents, usdCentsText } from '~/lib/prop-accounts';
 import { recordedAtLiveText } from '~/lib/prop-accounts/firms';
 import { DayStopRuleKind, FirmId, fraction } from '~/lib/prop-calculator';
 import {
@@ -66,6 +64,7 @@ import {
     comparableText,
     DEFAULT_FORM_VALUES,
     FieldKind,
+    hazardFieldCopy,
     type HazardFieldName,
     hazardFieldName,
     hazardFieldSpec,
@@ -73,8 +72,11 @@ import {
     parseText,
     rulebookFormSchema,
     type RulebookFormValues,
+    type RulebookText,
     rulebookToFormValues,
     TEXT_FIELDS,
+    type TextFieldCopy,
+    textFieldCopy,
     type TextFieldName,
     type TextFieldSpec,
 } from './rulebookFormValues';
@@ -82,7 +84,6 @@ import {
     describeTradingPlanImportChange,
     rulebookFromTradingPlan,
     type TradingPlanImport,
-    TradingPlanImportOutcome,
     type TradingPlanSource,
     TradingPlanSourceKind,
 } from './rulebookFromTradingPlan';
@@ -90,54 +91,16 @@ import { useMeasuredHazards } from './useMeasuredHazards';
 
 type StoredRulebook = RouterOutputs['propAccounts']['rulebook']['get'];
 
-const FIX_FIELDS_MESSAGE = 'Fix the highlighted fields first';
-
-const EVAL_MODE_OPTIONS: Readonly<
-    Record<
-        EvalSizingMode,
-        { readonly label: string; readonly sources: readonly RuleSource[] }
-    >
+const EVAL_MODE_SOURCES: Readonly<
+    Record<EvalSizingMode, readonly RuleSource[]>
 > = {
-    [EvalSizingMode.Ladder]: {
-        label: 'Ladder of rungs',
-        sources: [RuleSource.GeneralDerivation],
-    },
-    [EvalSizingMode.MaxRisk]: {
-        label: 'Max risk per trade, daily cap 2x risk',
-        sources: [RuleSource.HardRule3, RuleSource.HardRule4],
-    },
+    [EvalSizingMode.Ladder]: [RuleSource.GeneralDerivation],
+    [EvalSizingMode.MaxRisk]: [RuleSource.HardRule3, RuleSource.HardRule4],
 };
 
-const LADDER_SOURCE_OPTIONS: Readonly<
-    Record<
-        LadderFractionSource,
-        { readonly label: string; readonly source: RuleSource }
-    >
-> = {
-    [LadderFractionSource.GeneralDerivation]: {
-        label: 'General derivation: first rung of the cushion, then escalate',
-        source: RuleSource.GeneralDerivation,
-    },
-    [LadderFractionSource.MffRapidEodSearch]: {
-        label: 'From the MFF Rapid EOD 50K search, extrapolated to this plan',
-        source: RuleSource.EvalLadder,
-    },
-};
-
-const RISK_UNIT_LABEL: Readonly<Record<RiskDisplayUnit, string>> = {
-    [RiskDisplayUnit.AccountDollars]: 'Account dollars',
-    [RiskDisplayUnit.EvAtStake]: 'EV at stake',
-    [RiskDisplayUnit.FeeEquivalent]: 'Fee equivalent (retry fees)',
-};
-
-const WEEKDAY_LABEL: Readonly<Record<ReviewWeekday, string>> = {
-    [ReviewWeekday.Friday]: 'Friday',
-    [ReviewWeekday.Monday]: 'Monday',
-    [ReviewWeekday.Saturday]: 'Saturday',
-    [ReviewWeekday.Sunday]: 'Sunday',
-    [ReviewWeekday.Thursday]: 'Thursday',
-    [ReviewWeekday.Tuesday]: 'Tuesday',
-    [ReviewWeekday.Wednesday]: 'Wednesday',
+const LADDER_SOURCES: Readonly<Record<LadderFractionSource, RuleSource>> = {
+    [LadderFractionSource.GeneralDerivation]: RuleSource.GeneralDerivation,
+    [LadderFractionSource.MffRapidEodSearch]: RuleSource.EvalLadder,
 };
 
 const WEEKDAY_ORDER: readonly ReviewWeekday[] = [
@@ -149,15 +112,6 @@ const WEEKDAY_ORDER: readonly ReviewWeekday[] = [
     ReviewWeekday.Saturday,
     ReviewWeekday.Sunday,
 ];
-
-const OUTCOME_LABEL: Readonly<Record<TradingPlanImportOutcome, string>> = {
-    [TradingPlanImportOutcome.Applied]: 'will change',
-    [TradingPlanImportOutcome.IgnoredZero]: 'ignored',
-    [TradingPlanImportOutcome.NotStored]: 'not stored',
-    [TradingPlanImportOutcome.Rejected]: 'rejected',
-    [TradingPlanImportOutcome.Scaled]: 'will change',
-    [TradingPlanImportOutcome.Unchanged]: 'same',
-};
 
 export function RulebookView({
     tradingPlan,
@@ -202,8 +156,9 @@ export function RulebookView({
 }
 
 function AlertsCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     return (
-        <SectionCard title="Alerts">
+        <SectionCard title={t('section.alerts')}>
             <TextField
                 control={control}
                 name="alerts.evalDaysRemainingWarning"
@@ -241,8 +196,9 @@ function AlertsCard({ control }: { control: Control<RulebookFormValues> }) {
 }
 
 function BankrollCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     return (
-        <SectionCard title="Bankroll and scaling">
+        <SectionCard title={t('section.bankroll')}>
             <TextField control={control} name="bankroll.lossRiskThreshold" />
             <TextField control={control} name="bankroll.objectiveSwitchCents" />
             <TextField control={control} name="bankroll.dailyAccountCapacity" />
@@ -258,6 +214,7 @@ function BankrollCard({ control }: { control: Control<RulebookFormValues> }) {
 }
 
 function DeviationCard({ parsed }: { parsed: null | RulebookParameters }) {
+    const { t } = useText('propAccountPages.rulebook');
     const engineText = useText('propEngine');
     const deviation = parsed === null ? null : rulebookDeviation(parsed);
     return (
@@ -265,33 +222,34 @@ function DeviationCard({ parsed }: { parsed: null | RulebookParameters }) {
             contentClassName="gap-3 text-sm"
             info={
                 <p>
-                    Eval risk is not a rulebook value:{' '}
-                    {engineText.t(
-                        `advisor.rulebook.ruleSource.${RuleSource.HardRule3}`,
-                    )}{' '}
-                    sizes evals to the maximum allowed by the constraints.
+                    {t('deviation.evalRisk', {
+                        rule: engineText.t(
+                            `advisor.rulebook.ruleSource.${RuleSource.HardRule3}`,
+                        ),
+                    })}
                 </p>
             }
-            title="Deviations from the skill"
+            title={t('deviation.title')}
         >
             {deviation === null && (
                 <p className="text-muted-foreground">
-                    Fix the highlighted fields to see how this rulebook differs
-                    from the skill.
+                    {t('deviation.fixFields')}
                 </p>
             )}
             {deviation?.length === 0 && (
                 <p>
-                    <Badge>Matches the skill</Badge> Headline label preview:
-                    &ldquo;
-                    {documentedRuleLabel(engineText, deviation)}&rdquo;.
+                    <Badge>{t('deviation.matches')}</Badge>{' '}
+                    {t('deviation.headlinePreview', {
+                        label: documentedRuleLabel(engineText, deviation),
+                    })}
                 </p>
             )}
             {deviation !== null && deviation.length > 0 && (
                 <>
                     <p>
-                        Headline label preview: &ldquo;
-                        {documentedRuleLabel(engineText, deviation)}&rdquo;.
+                        {t('deviation.headlinePreview', {
+                            label: documentedRuleLabel(engineText, deviation),
+                        })}
                     </p>
                     <ul className="flex flex-wrap gap-2">
                         {deviation.map((source) => (
@@ -311,9 +269,10 @@ function DeviationCard({ parsed }: { parsed: null | RulebookParameters }) {
 }
 
 function DisplayCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     const formId = useId();
     return (
-        <SectionCard title="Display">
+        <SectionCard title={t('section.display')}>
             <Controller
                 control={control}
                 name="display.riskUnit"
@@ -323,13 +282,13 @@ function DisplayCard({ control }: { control: Control<RulebookFormValues> }) {
                             className="flex items-center gap-2"
                             htmlFor={`${formId}-display.riskUnit`}
                         >
-                            Show risk as
-                            <InfoPopover title="Show risk as">
-                                Your setting, not a skill rule, default{' '}
-                                {RISK_UNIT_LABEL[
-                                    DEFAULT_RULEBOOK.display.riskUnit
-                                ].toLowerCase()}
-                                .
+                            {t('riskUnit.label')}
+                            <InfoPopover title={t('riskUnit.label')}>
+                                {t('riskUnit.info', {
+                                    unit: t(
+                                        `riskUnit.option.${DEFAULT_RULEBOOK.display.riskUnit}`,
+                                    ).toLowerCase(),
+                                })}
                             </InfoPopover>
                         </FieldLabel>
                         <Select
@@ -341,19 +300,19 @@ function DisplayCard({ control }: { control: Control<RulebookFormValues> }) {
                                 id={`${formId}-display.riskUnit`}
                             >
                                 <SelectValue>
-                                    {RISK_UNIT_LABEL[field.value]}
+                                    {t(`riskUnit.option.${field.value}`)}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(RiskDisplayUnit).map((unit) => (
                                     <SelectItem key={unit} value={unit}>
-                                        {RISK_UNIT_LABEL[unit]}
+                                        {t(`riskUnit.option.${unit}`)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
                         <FieldDescription>
-                            The unit risk is shown in across the tools.
+                            {t('riskUnit.hint')}
                         </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -368,6 +327,7 @@ function DisplayCard({ control }: { control: Control<RulebookFormValues> }) {
 }
 
 function EvalCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     const engineText = useText('propEngine');
     const formId = useId();
     const mode = useWatch({ control, name: 'eval.mode' });
@@ -379,15 +339,14 @@ function EvalCard({ control }: { control: Control<RulebookFormValues> }) {
         <SectionCard
             info={
                 <p>
-                    Eval risk is not stored:{' '}
-                    {engineText.t(
-                        `advisor.rulebook.ruleSource.${RuleSource.HardRule3}`,
-                    )}{' '}
-                    sizes evals to the maximum allowed by the constraints,
-                    paired with a daily profit cap.
+                    {t('eval.riskNotStored', {
+                        rule: engineText.t(
+                            `advisor.rulebook.ruleSource.${RuleSource.HardRule3}`,
+                        ),
+                    })}
                 </p>
             }
-            title="Eval sizing"
+            title={t('section.eval')}
         >
             <Controller
                 control={control}
@@ -398,24 +357,19 @@ function EvalCard({ control }: { control: Control<RulebookFormValues> }) {
                             className="flex items-center gap-2"
                             htmlFor={`${formId}-eval.mode`}
                         >
-                            Eval mode
-                            <InfoPopover title="Eval mode">
-                                Source:{' '}
-                                {ruleSourceListText(
-                                    engineText,
-                                    mode === EvalSizingMode.Ladder
-                                        ? [
-                                              LADDER_SOURCE_OPTIONS[
-                                                  ladderSource
-                                              ].source,
-                                          ]
-                                        : EVAL_MODE_OPTIONS[mode].sources,
-                                )}
-                                . Default{' '}
-                                {EVAL_MODE_OPTIONS[
-                                    DEFAULT_RULEBOOK.eval.mode
-                                ].label.toLowerCase()}
-                                .
+                            {t('eval.mode')}
+                            <InfoPopover title={t('eval.mode')}>
+                                {t('eval.modeInfo', {
+                                    mode: t(
+                                        `eval.modeOption.${DEFAULT_RULEBOOK.eval.mode}`,
+                                    ).toLowerCase(),
+                                    sources: ruleSourceListText(
+                                        engineText,
+                                        mode === EvalSizingMode.Ladder
+                                            ? [LADDER_SOURCES[ladderSource]]
+                                            : EVAL_MODE_SOURCES[mode],
+                                    ),
+                                })}
                             </InfoPopover>
                         </FieldLabel>
                         <Select
@@ -427,13 +381,13 @@ function EvalCard({ control }: { control: Control<RulebookFormValues> }) {
                                 id={`${formId}-eval.mode`}
                             >
                                 <SelectValue>
-                                    {EVAL_MODE_OPTIONS[field.value].label}
+                                    {t(`eval.modeOption.${field.value}`)}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(EvalSizingMode).map((option) => (
                                     <SelectItem key={option} value={option}>
-                                        {EVAL_MODE_OPTIONS[option].label}
+                                        {t(`eval.modeOption.${option}`)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -451,16 +405,13 @@ function EvalCard({ control }: { control: Control<RulebookFormValues> }) {
                             className="flex items-center gap-2"
                             htmlFor={`${formId}-eval.ladderFractionSource`}
                         >
-                            Ladder fractions
-                            <InfoPopover title="Ladder fractions">
-                                Source:{' '}
-                                {engineText.t(
-                                    `advisor.rulebook.ruleSource.${
-                                        LADDER_SOURCE_OPTIONS[field.value]
-                                            .source
-                                    }`,
-                                )}
-                                .
+                            {t('eval.ladderSource')}
+                            <InfoPopover title={t('eval.ladderSource')}>
+                                {t('setting.source', {
+                                    source: engineText.t(
+                                        `advisor.rulebook.ruleSource.${LADDER_SOURCES[field.value]}`,
+                                    ),
+                                })}
                             </InfoPopover>
                         </FieldLabel>
                         <Select
@@ -472,23 +423,26 @@ function EvalCard({ control }: { control: Control<RulebookFormValues> }) {
                                 id={`${formId}-eval.ladderFractionSource`}
                             >
                                 <SelectValue>
-                                    {LADDER_SOURCE_OPTIONS[field.value].label}
+                                    {t(
+                                        `eval.ladderSourceOption.${field.value}`,
+                                    )}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(LadderFractionSource).map(
                                     (option) => (
                                         <SelectItem key={option} value={option}>
-                                            {
-                                                LADDER_SOURCE_OPTIONS[option]
-                                                    .label
-                                            }
+                                            {t(
+                                                `eval.ladderSourceOption.${option}`,
+                                            )}
                                         </SelectItem>
                                     ),
                                 )}
                             </SelectContent>
                         </Select>
-                        <FieldDescription>Ladder mode only.</FieldDescription>
+                        <FieldDescription>
+                            {t('eval.ladderSourceHint')}
+                        </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
                 )}
@@ -509,11 +463,13 @@ function EvalCard({ control }: { control: Control<RulebookFormValues> }) {
 }
 
 function FundedCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     const engineText = useText('propEngine');
+    const toolsText = useText('propTools');
     const formId = useId();
     const stopKind = useWatch({ control, name: 'funded.stopRule.kind' });
     return (
-        <SectionCard title="Funded sizing">
+        <SectionCard title={t('section.funded')}>
             <TextField control={control} name="funded.riskCents" />
             <TextField control={control} name="funded.takeProfitCents" />
             <TextField control={control} name="funded.tradesPerDayMax" />
@@ -527,17 +483,18 @@ function FundedCard({ control }: { control: Control<RulebookFormValues> }) {
                             className="flex items-center gap-2"
                             htmlFor={`${formId}-funded.stopRule.kind`}
                         >
-                            Funded day stop
-                            <InfoPopover title="Funded day stop">
-                                Source:{' '}
-                                {engineText.t(
-                                    `advisor.rulebook.ruleSource.${RuleSource.HisNumbers}`,
-                                )}
-                                , default{' '}
-                                {DAY_STOP_KIND_LABELS[
-                                    DEFAULT_RULEBOOK.funded.stopRule.kind
-                                ].toLowerCase()}
-                                .
+                            {t('dayStop')}
+                            <InfoPopover title={t('dayStop')}>
+                                {t('setting.sourceDefault', {
+                                    source: engineText.t(
+                                        `advisor.rulebook.ruleSource.${RuleSource.HisNumbers}`,
+                                    ),
+                                    value: toolsText
+                                        .t(
+                                            `dayStop.kind.${DEFAULT_RULEBOOK.funded.stopRule.kind}`,
+                                        )
+                                        .toLowerCase(),
+                                })}
                             </InfoPopover>
                         </FieldLabel>
                         <Select
@@ -549,13 +506,13 @@ function FundedCard({ control }: { control: Control<RulebookFormValues> }) {
                                 id={`${formId}-funded.stopRule.kind`}
                             >
                                 <SelectValue>
-                                    {DAY_STOP_KIND_LABELS[field.value]}
+                                    {toolsText.t(`dayStop.kind.${field.value}`)}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(DayStopRuleKind).map((kind) => (
                                     <SelectItem key={kind} value={kind}>
-                                        {DAY_STOP_KIND_LABELS[kind]}
+                                        {toolsText.t(`dayStop.kind.${kind}`)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -588,15 +545,18 @@ function HazardField({
     measured: MeasuredHazard | undefined;
     unavailableText: string | undefined;
 }) {
+    const text = useText('propAccountPages.rulebook');
+    const copy = hazardFieldCopy(text, firmId);
     return (
         <SpecField
             control={control}
+            copy={copy}
             name={hazardFieldName(firmId)}
             renderFooter={(setText) => {
                 if (measured !== undefined) {
                     return (
                         <MeasuredHazardNote
-                            firmName={hazardFieldSpec(firmId).label}
+                            firmName={copy.label}
                             measured={measured}
                             setText={setText}
                         />
@@ -604,7 +564,9 @@ function HazardField({
                 }
                 return unavailableText === undefined ? null : (
                     <p className="text-xs text-muted-foreground">
-                        Not measured: {unavailableText}
+                        {text.t('hazard.notMeasured', {
+                            reason: unavailableText,
+                        })}
                     </p>
                 );
             }}
@@ -622,6 +584,7 @@ function ImportCard({
     parsed: null | RulebookParameters;
     tradingPlan: TradingPlanSource;
 }) {
+    const { t } = useText('propAccountPages.rulebook');
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
     const previewId = useId();
     const hintId = useId();
@@ -636,33 +599,29 @@ function ImportCard({
             contentClassName="gap-3 text-sm"
             info={
                 tradingPlan.kind === TradingPlanSourceKind.Ready ? (
-                    <p>
-                        Maps the funded risk and the max trades per window of
-                        &ldquo;{tradingPlan.name}&rdquo; onto this rulebook. The
-                        funded take profit scales with the risk, so the funded
-                        reward multiple stays the same. Nothing is saved until
-                        you save.
-                    </p>
+                    <p>{t('import.info', { plan: tradingPlan.name })}</p>
                 ) : undefined
             }
-            title="Import from your trade checklist"
+            title={t('import.title')}
         >
             {tradingPlan.kind === TradingPlanSourceKind.Missing && (
                 <p className="text-muted-foreground">
-                    You have no trading plan yet.{' '}
-                    <Link
-                        className="underline"
-                        href={routes.profile.tradingPlans}
-                    >
-                        Create one on your profile
-                    </Link>{' '}
-                    to import its risk settings.
+                    {t.rich('import.missing', {
+                        link: (chunks) => (
+                            <Link
+                                className="underline"
+                                href={routes.profile.tradingPlans}
+                            >
+                                {chunks}
+                            </Link>
+                        ),
+                    })}
                 </p>
             )}
             {tradingPlan.kind === TradingPlanSourceKind.Unreadable && (
                 <QueryErrorNotice
-                    message="Its saved settings do not pass validation, so nothing is imported. Open and save it on your profile first."
-                    title={`“${tradingPlan.name}” could not be read`}
+                    message={t('import.unreadableDetail')}
+                    title={t('import.unreadable', { plan: tradingPlan.name })}
                 />
             )}
             {tradingPlan.kind === TradingPlanSourceKind.Ready && (
@@ -684,21 +643,23 @@ function ImportCard({
                             type="button"
                             variant="outline"
                         >
-                            {isPreviewOpen
-                                ? 'Hide import preview'
-                                : 'Preview import'}
+                            {t(
+                                isPreviewOpen
+                                    ? 'import.hidePreview'
+                                    : 'import.preview',
+                            )}
                         </Button>
                         {parsed === null && (
                             <p
                                 className="mt-2 text-xs text-muted-foreground"
                                 id={hintId}
                             >
-                                {FIX_FIELDS_MESSAGE}.
+                                {`${t('fixFieldsFirst')}.`}
                             </p>
                         )}
                     </div>
                     <div
-                        aria-label="Import preview"
+                        aria-label={t('import.region')}
                         aria-live="polite"
                         id={previewId}
                         role="region"
@@ -732,18 +693,19 @@ function ImportPreview({
     onApply: (imported: TradingPlanImport) => void;
     onCancel: () => void;
 }) {
+    const text = useText('propAccountPages.rulebook');
+    const { t, writeError } = text;
     const engineText = useText('propEngine');
-    const writeError = useErrorText();
     const { added, after, cleared } = imported.deviation;
     return (
         <Card className="gap-3 p-4">
             <ul className="flex flex-col gap-2">
                 {imported.changes.map((change) => (
                     <li className="flex items-start gap-2" key={change.field}>
-                        <Badge>{OUTCOME_LABEL[change.outcome]}</Badge>
+                        <Badge>{t(`import.outcome.${change.outcome}`)}</Badge>
                         <span>
                             {writeError(
-                                describeTradingPlanImportChange(change),
+                                describeTradingPlanImportChange(text, change),
                             )}
                         </span>
                     </li>
@@ -751,19 +713,22 @@ function ImportPreview({
             </ul>
             {added.length > 0 && (
                 <p>
-                    New deviations from the skill:{' '}
-                    {ruleSourceListText(engineText, added)}.
+                    {t('deviation.new', {
+                        sources: ruleSourceListText(engineText, added),
+                    })}
                 </p>
             )}
             {cleared.length > 0 && (
                 <p>
-                    Back in line with the skill:{' '}
-                    {ruleSourceListText(engineText, cleared)}.
+                    {t('deviation.backInLine', {
+                        sources: ruleSourceListText(engineText, cleared),
+                    })}
                 </p>
             )}
             <p className="text-muted-foreground">
-                Headline label preview after the import: &ldquo;
-                {documentedRuleLabel(engineText, after)}&rdquo;.
+                {t('deviation.headlineAfter', {
+                    label: documentedRuleLabel(engineText, after),
+                })}
             </p>
             <div className="flex flex-wrap gap-2">
                 <Button
@@ -773,10 +738,10 @@ function ImportPreview({
                     }}
                     type="button"
                 >
-                    Apply to the form
+                    {t('import.apply')}
                 </Button>
                 <Button onClick={onCancel} type="button" variant="ghost">
-                    Cancel
+                    {t('import.cancel')}
                 </Button>
             </div>
         </Card>
@@ -790,6 +755,7 @@ function InvalidRulebookRepair({
     message: string;
     onOverwrite: () => void;
 }) {
+    const { t } = useText('propAccountPages.rulebook');
     const rulebookReset = useRulebookReset();
     return (
         <div className="flex flex-col gap-4">
@@ -806,7 +772,7 @@ function InvalidRulebookRepair({
                     onClick={onOverwrite}
                     type="button"
                 >
-                    Overwrite with a new rulebook
+                    {t('overwrite.button')}
                 </Button>
             </div>
         </div>
@@ -814,8 +780,9 @@ function InvalidRulebookRepair({
 }
 
 function LiveCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     return (
-        <SectionCard title="Live sizing">
+        <SectionCard title={t('section.live')}>
             <TextField control={control} name="live.cushionPercent.preLock" />
             <TextField control={control} name="live.cushionPercent.postLock" />
         </SectionCard>
@@ -827,33 +794,18 @@ function LiveTransferCard({
 }: {
     control: Control<RulebookFormValues>;
 }) {
+    const { t } = useText('propAccountPages.rulebook');
     const { failed, measured, pending, unavailable } = useMeasuredHazards();
     return (
         <SectionCard
-            info={
-                <p>
-                    Your estimate of the chance, per paid payout, that a firm
-                    moves a funded account to live. No firm publishes this
-                    number. A rate entered for a firm is applied to every
-                    simulation built from your rulebook for that firm&apos;s
-                    accounts: the advisor&apos;s account value runs, the payout
-                    planner and its withdrawal-size table, the overview
-                    projections and next-payout figures, retire comparisons,
-                    risk candidates and copy-group runs. Only the advisor&apos;s
-                    run note states it beside its figures; the other surfaces
-                    apply it without repeating it. A firm with no rate is priced
-                    with none. The portfolio timeline does not price transfers,
-                    and the calculator takes its own single hazard in its
-                    advanced settings.
-                </p>
-            }
+            info={<p>{t('hazard.info')}</p>}
             isComputing={pending}
-            title="Live transfer (your assumption, not a firm rule)"
+            title={t('hazard.title')}
         >
             {failed && (
                 <QueryErrorNotice
                     className="md:col-span-2"
-                    message="Measured rates unavailable: your ledger could not be loaded, so no measured rate is suggested."
+                    message={t('hazard.unavailable')}
                 />
             )}
             {Object.values(FirmId).map((firmId) => (
@@ -879,20 +831,32 @@ function MeasuredHazardNote({
     setText: (text: string) => void;
 }) {
     const accountsText = useText('propAccounts');
+    const { format, t } = useText('propAccountPages.rulebook');
     const { suggestedText } = measured;
+    const figures = {
+        moved: String(measured.movedLiveCount),
+        payouts: String(measured.paidPayouts),
+        rate: format.percent(measured.rate),
+    };
     return (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
             <span>
-                Measured: {formatPercent(measured.rate)} per paid payout (
-                {measured.movedLiveCount} sent live in {measured.paidPayouts}{' '}
-                paid payouts
-                {measured.recordedAtLiveCount > 0 &&
-                    `, ${recordedAtLiveText(accountsText, measured.recordedAtLiveCount)}`}
-                ), from your own ledger. History, not a firm rule.
+                {measured.recordedAtLiveCount > 0
+                    ? t('hazard.measuredWithRecorded', {
+                          ...figures,
+                          recorded: recordedAtLiveText(
+                              accountsText,
+                              measured.recordedAtLiveCount,
+                          ),
+                      })
+                    : t('hazard.measured', figures)}
             </span>
             {suggestedText !== null && (
                 <Button
-                    aria-label={`Use ${suggestedText}% for ${firmName}`}
+                    aria-label={t('hazard.useFor', {
+                        firm: firmName,
+                        rate: format.exact(Number(suggestedText)),
+                    })}
                     onClick={() => {
                         setText(suggestedText);
                     }}
@@ -900,7 +864,9 @@ function MeasuredHazardNote({
                     type="button"
                     variant="outline"
                 >
-                    Use {suggestedText}%
+                    {t('hazard.use', {
+                        rate: format.exact(Number(suggestedText)),
+                    })}
                 </Button>
             )}
         </div>
@@ -912,11 +878,12 @@ function OverwriteRulebook({
 }: {
     tradingPlan: TradingPlanSource;
 }) {
+    const { t } = useText('propAccountPages.rulebook');
     return (
         <div className="flex flex-col gap-6">
             <StatusRow
-                detail="Your stored rulebook could not be read. Saving replaces your stored rulebook with this one."
-                title="Starting from the skill defaults"
+                detail={t('overwrite.detail')}
+                title={t('overwrite.title')}
                 tone={StatusTone.Warn}
             />
             <RulebookForm stored={DEFAULT_RULEBOOK} tradingPlan={tradingPlan} />
@@ -925,14 +892,18 @@ function OverwriteRulebook({
 }
 
 function PayoutCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { format, t } = useText('propAccountPages.rulebook');
     const engineText = useText('propEngine');
+    const minimumRule = engineText.t(
+        `advisor.rulebook.ruleSource.${RuleSource.HardRule2}`,
+    );
     const formId = useId();
     const isBelowHardRule2Allowed = useWatch({
         control,
         name: 'payout.allowBelowHardRule2',
     });
     return (
-        <SectionCard title="Payouts">
+        <SectionCard title={t('section.payouts')}>
             <TextField control={control} name="payout.requestCents" />
             <TextField control={control} name="payout.retainedCushionCents" />
             <Controller
@@ -947,7 +918,9 @@ function PayoutCard({ control }: { control: Control<RulebookFormValues> }) {
                             aria-invalid={fieldState.invalid}
                             checked={field.value}
                             id={`${formId}-payout.allowBelowHardRule2`}
-                            label={`Allow a retained cushion below ${engineText.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)}`}
+                            label={t('payout.allowBelow', {
+                                rule: minimumRule,
+                            })}
                             onCheckedChange={field.onChange}
                         />
                         <FieldError errors={[fieldState.error]} />
@@ -957,8 +930,14 @@ function PayoutCard({ control }: { control: Control<RulebookFormValues> }) {
             {isBelowHardRule2Allowed && (
                 <StatusRow
                     className="md:col-span-2"
-                    detail={`Never withdraw below ${formatUsdCents(usdCents(HARD_RULE_2_MIN_RETAINED_CUSHION_CENTS))} of remaining cushion: that is ${engineText.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)}. With the override on, a lower retained cushion is saved and listed as a deviation from ${engineText.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)}.`}
-                    title={`This breaks ${engineText.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)}`}
+                    detail={t('payout.breaksDetail', {
+                        minimum: usdCentsText(
+                            format,
+                            usdCents(HARD_RULE_2_MIN_RETAINED_CUSHION_CENTS),
+                        ),
+                        rule: minimumRule,
+                    })}
+                    title={t('payout.breaks', { rule: minimumRule })}
                     tone={StatusTone.Warn}
                 />
             )}
@@ -971,8 +950,9 @@ function PlausibilityCard({
 }: {
     control: Control<RulebookFormValues>;
 }) {
+    const { t } = useText('propAccountPages.rulebook');
     return (
-        <SectionCard title="Plausibility">
+        <SectionCard title={t('section.plausibility')}>
             <TextField
                 control={control}
                 name="plausibility.typicalMaxExpectancyR"
@@ -992,25 +972,27 @@ function ResetRulebookDialog({
     disabled: boolean;
     onConfirm: () => void;
 }) {
+    const { t } = useText('propAccountPages.rulebook');
     return (
         <ConfirmDialog
-            confirmLabel="Reset"
-            description="This deletes your saved rulebook. Every value goes back to the skill defaults, so the rulebook no longer differs from the skill."
+            confirmLabel={t('reset.confirm')}
+            description={t('reset.description')}
             onConfirm={onConfirm}
-            title="Reset the rulebook?"
+            title={t('reset.title')}
         >
             <Button disabled={disabled} type="button" variant="outline">
-                Reset to skill defaults
+                {t('reset.button')}
             </Button>
         </ConfirmDialog>
     );
 }
 
 function ReviewCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     const engineText = useText('propEngine');
     const formId = useId();
     return (
-        <SectionCard title="Review">
+        <SectionCard title={t('section.review')}>
             <Controller
                 control={control}
                 name="review.weekday"
@@ -1020,15 +1002,16 @@ function ReviewCard({ control }: { control: Control<RulebookFormValues> }) {
                             className="flex items-center gap-2"
                             htmlFor={`${formId}-review.weekday`}
                         >
-                            Weekly review day
-                            <InfoPopover title="Weekly review day">
-                                Source:{' '}
-                                {engineText.t(
-                                    `advisor.rulebook.ruleSource.${RuleSource.ReassessmentCadence}`,
-                                )}
-                                , default{' '}
-                                {WEEKDAY_LABEL[DEFAULT_RULEBOOK.review.weekday]}
-                                .
+                            {t('reviewDay')}
+                            <InfoPopover title={t('reviewDay')}>
+                                {t('setting.sourceDefault', {
+                                    source: engineText.t(
+                                        `advisor.rulebook.ruleSource.${RuleSource.ReassessmentCadence}`,
+                                    ),
+                                    value: t(
+                                        `weekday.${DEFAULT_RULEBOOK.review.weekday}`,
+                                    ),
+                                })}
                             </InfoPopover>
                         </FieldLabel>
                         <Select
@@ -1040,13 +1023,13 @@ function ReviewCard({ control }: { control: Control<RulebookFormValues> }) {
                                 id={`${formId}-review.weekday`}
                             >
                                 <SelectValue>
-                                    {WEEKDAY_LABEL[field.value]}
+                                    {t(`weekday.${field.value}`)}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {WEEKDAY_ORDER.map((weekday) => (
                                     <SelectItem key={weekday} value={weekday}>
-                                        {WEEKDAY_LABEL[weekday]}
+                                        {t(`weekday.${weekday}`)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -1110,6 +1093,7 @@ function RulebookForm({
     stored: StoredRulebook;
     tradingPlan: TradingPlanSource;
 }) {
+    const { t } = useText('propAccountPages.rulebook');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const upsert = useMutation(
@@ -1129,13 +1113,13 @@ function RulebookForm({
         async (raw) => {
             const draft = rulebookFormSchema.safeParse(raw);
             if (!draft.success) {
-                toast.error(FIX_FIELDS_MESSAGE);
+                toast.error(t('fixFieldsFirst'));
                 return;
             }
             try {
                 const saved = await upsert.mutateAsync(draft.data);
                 form.reset(rulebookToFormValues(saved));
-                toast.success('Rulebook saved');
+                toast.success(t('actions.saved'));
             } catch (error) {
                 toast.error(errorMessage(error));
             } finally {
@@ -1145,7 +1129,7 @@ function RulebookForm({
             }
         },
         () => {
-            toast.error(FIX_FIELDS_MESSAGE);
+            toast.error(t('fixFieldsFirst'));
         },
     );
 
@@ -1159,7 +1143,7 @@ function RulebookForm({
         form.reset(rulebookToFormValues(imported.rulebook), {
             keepDefaultValues: true,
         });
-        toast.success('Imported into the form. Save to keep it.');
+        toast.success(t('import.imported'));
     };
 
     return (
@@ -1199,7 +1183,7 @@ function RulebookForm({
                 {...STICKY_ACTION_BAR_PROPS}
             >
                 <Button disabled={isSaving} type="submit">
-                    Save rulebook
+                    {t('actions.save')}
                 </Button>
                 <Button
                     disabled={isSaving || !form.formState.isDirty}
@@ -1209,11 +1193,11 @@ function RulebookForm({
                     type="button"
                     variant="ghost"
                 >
-                    Discard changes
+                    {t('actions.discard')}
                 </Button>
                 {form.formState.isDirty && (
                     <p className="text-sm" role="status">
-                        Unsaved changes
+                        {t('actions.unsaved')}
                     </p>
                 )}
             </div>
@@ -1230,17 +1214,14 @@ function RulebookForm({
 }
 
 function RulebookLoadError({ message }: { readonly message: string }) {
-    return (
-        <QueryErrorNotice
-            message={message}
-            title="The rulebook could not be loaded"
-        />
-    );
+    const { t } = useText('propAccountPages.rulebook');
+    return <QueryErrorNotice message={message} title={t('loadFailed')} />;
 }
 
 function SamplesCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     return (
-        <SectionCard title="Samples">
+        <SectionCard title={t('section.samples')}>
             <TextField control={control} name="samples.minEvalAttempts" />
             <TextField control={control} name="samples.minFundedAccounts" />
             <TextField control={control} name="samples.minEndedAccounts" />
@@ -1273,26 +1254,37 @@ function SectionCard({
     );
 }
 
-function settingNote(engineText: EngineText, spec: TextFieldSpec): string {
+function settingNote(
+    { t }: RulebookText,
+    engineText: EngineText,
+    spec: TextFieldSpec,
+): string {
+    const value = spec.read(DEFAULT_FORM_VALUES);
     if (spec.source !== null) {
-        return `Source: ${engineText.t(`advisor.rulebook.ruleSource.${spec.source}`)}, default ${spec.read(DEFAULT_FORM_VALUES)}.`;
+        return t('setting.sourceDefault', {
+            source: engineText.t(`advisor.rulebook.ruleSource.${spec.source}`),
+            value,
+        });
     }
     return spec.isOptional
-        ? 'Your setting, not a skill rule. Empty means not set.'
-        : `Your setting, not a skill rule, default ${spec.read(DEFAULT_FORM_VALUES)}.`;
+        ? t('setting.optional')
+        : t('setting.default', { value });
 }
 
 function SpecField({
     control,
+    copy,
     name,
     renderFooter,
     spec,
 }: {
     control: Control<RulebookFormValues>;
+    copy: TextFieldCopy;
     name: HazardFieldName | TextFieldName;
     renderFooter?: (setText: (text: string) => void) => ReactNode;
     spec: TextFieldSpec;
 }) {
+    const text = useText('propAccountPages.rulebook');
     const engineText = useText('propEngine');
     const formId = useId();
     const defaultComparable = comparableText(
@@ -1316,12 +1308,12 @@ function SpecField({
                             className="flex items-center gap-2"
                             htmlFor={`${formId}-${field.name}`}
                         >
-                            {spec.label}
+                            {copy.label}
                             {spec.kind === FieldKind.Money && ' ($)'}
                             {spec.kind === FieldKind.Percent && ' (%)'}
-                            {isCustom && <Badge>custom</Badge>}
-                            <InfoPopover title={spec.label}>
-                                {settingNote(engineText, spec)}
+                            {isCustom && <Badge>{text.t('custom')}</Badge>}
+                            <InfoPopover title={copy.label}>
+                                {settingNote(text, engineText, spec)}
                             </InfoPopover>
                         </FieldLabel>
                         <Input
@@ -1334,7 +1326,7 @@ function SpecField({
                             }
                             {...field}
                         />
-                        <FieldDescription>{spec.hint}</FieldDescription>
+                        <FieldDescription>{copy.hint}</FieldDescription>
                         {renderFooter?.(field.onChange)}
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -1345,6 +1337,7 @@ function SpecField({
 }
 
 function StrategyCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     const engineText = useText('propEngine');
     const winrateText = useWatch({ control, name: 'strategy.winrate' });
     const rrText = useWatch({ control, name: 'strategy.rr' });
@@ -1369,7 +1362,7 @@ function StrategyCard({ control }: { control: Control<RulebookFormValues> }) {
         tradesPerDayText,
     );
     return (
-        <SectionCard title="Strategy">
+        <SectionCard title={t('section.strategy')}>
             <TextField control={control} name="strategy.winrate" />
             <TextField control={control} name="strategy.rr" />
             <TextField control={control} name="strategy.tradesPerDayMax" />
@@ -1383,8 +1376,9 @@ function StrategyCard({ control }: { control: Control<RulebookFormValues> }) {
 }
 
 function TargetsCard({ control }: { control: Control<RulebookFormValues> }) {
+    const { t } = useText('propAccountPages.rulebook');
     return (
-        <SectionCard title="Targets">
+        <SectionCard title={t('section.targets')}>
             <TextField
                 control={control}
                 name="review.monthlyPayoutTargetCents"
@@ -1401,10 +1395,19 @@ function TextField({
     control: Control<RulebookFormValues>;
     name: TextFieldName;
 }) {
-    return <SpecField control={control} name={name} spec={TEXT_FIELDS[name]} />;
+    const text = useText('propAccountPages.rulebook');
+    return (
+        <SpecField
+            control={control}
+            copy={textFieldCopy(text, name)}
+            name={name}
+            spec={TEXT_FIELDS[name]}
+        />
+    );
 }
 
 function useRulebookReset() {
+    const { t } = useText('propAccountPages.rulebook');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const resetRulebook = useMutation(
@@ -1414,7 +1417,7 @@ function useRulebookReset() {
         try {
             await resetRulebook.mutateAsync();
             onReset?.();
-            toast.success('Rulebook reset to the skill defaults');
+            toast.success(t('reset.done'));
         } catch (error) {
             toast.error(errorMessage(error));
         } finally {

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { useErrorText } from '~/lib/i18n/useText';
 
 import { isWorkerImportFailure } from './workerImportFailure';
@@ -22,7 +23,7 @@ export interface WorkerTask<TRequest, TProgress, TResult> {
     state: WorkerTaskState<TProgress, TResult>;
 }
 
-const WORKER_FAILURE = 'The background worker failed.';
+const WORKER_FAILURE = errorText('propTools.worker.backgroundFailed');
 
 export function useWorkerTask<TRequest, TProgress, TResult>(
     createWorker: () => Worker,

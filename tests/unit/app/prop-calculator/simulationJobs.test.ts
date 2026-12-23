@@ -15,6 +15,7 @@ import {
     answerSimulation,
     simulationJobs,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/simulationJobs';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     ALL_FIRMS,
     dollars,
@@ -65,9 +66,9 @@ it('keeps stress overrides and reconstructs the original plan before applying th
     const inputs = buildSimInputs({ ...defaultCalculatorState(), trials: 16 });
     const rows = simulationJobs.stress(structuredClone(packInputs(inputs)));
     expect(structuredClone(rows)).toStrictEqual(
-        buildStressScenarios(inputs.plan).map(({ isNoOp, label, plan }) => ({
+        buildStressScenarios(inputs.plan).map(({ isNoOp, kind, plan }) => ({
             isNoOp,
-            label,
+            kind,
             out: simulate({ ...inputs, plan }),
         })),
     );
@@ -92,13 +93,13 @@ it('rejects unknown plan references without substituting a default', () => {
             ...input,
             reference: { ...input.reference, planSerial: 'missing' },
         }),
-    ).toThrow('unavailable');
+    ).toThrow(errorText('propTools.simulation.planUnavailable'));
 });
 
 it('rejects mismatched rules even when the plan ID still resolves', () => {
     const input = packInputs(buildSimInputs(defaultCalculatorState()));
     expect(() => simulationJobs.base({ ...input, rules: 'different' })).toThrow(
-        'plan rules',
+        errorText('propTools.simulation.planRulesChanged'),
     );
 });
 
@@ -227,7 +228,7 @@ it('returns the original engine message and job identifier on failure', () => {
         }),
     ).toStrictEqual({
         id: 42,
-        message: 'The plan rules have changed. Reload before simulating.',
+        message: errorText('propTools.simulation.planRulesChanged'),
         ok: false,
     });
 });

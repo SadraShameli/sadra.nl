@@ -12,7 +12,7 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
-import { formatCompactCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { median } from '~/lib/prop-calculator/stats';
 
@@ -23,14 +23,14 @@ interface Properties {
     result: SimOutputs;
 }
 
-const chartConfig: ChartConfig = {
-    median: { color: 'var(--chart-1)', label: 'Median drawdown' },
-    sample: { color: 'var(--chart-2)', label: 'Sample drawdown' },
-};
-
 export default function DrawdownCurveChartView({ result }: Properties) {
+    const { format, t } = useText('propToolPages.chart');
+    const chartConfig: ChartConfig = {
+        median: { color: 'var(--chart-1)', label: t('series.medianDrawdown') },
+        sample: { color: 'var(--chart-2)', label: t('series.sampleDrawdown') },
+    };
     if (result.sampleEquityCurves.length === 0) {
-        return <ChartEmptyState title="No simulation data yet" />;
+        return <ChartEmptyState title={t('empty.noData')} />;
     }
 
     const data = buildDrawdownData(result.sampleEquityCurves);
@@ -54,7 +54,7 @@ export default function DrawdownCurveChartView({ result }: Properties) {
                         fontSize: 11,
                         offset: 12,
                         position: 'bottom',
-                        value: 'Trading day',
+                        value: t('axis.tradingDay'),
                     }}
                 />
                 <YAxis
@@ -62,7 +62,7 @@ export default function DrawdownCurveChartView({ result }: Properties) {
                     domain={[0, 'auto']}
                     reversed
                     tickFormatter={(v: number) =>
-                        `-${formatCompactCurrency(v)}`
+                        `-${format.compactCurrency(v)}`
                     }
                 />
                 <ReferenceLine
@@ -70,7 +70,7 @@ export default function DrawdownCurveChartView({ result }: Properties) {
                     label={{
                         ...CHART_REFERENCE_LABEL_PROPS,
                         position: 'right',
-                        value: 'Bust limit',
+                        value: t('line.bustLimit'),
                     }}
                     y={drawdownLimit}
                 />

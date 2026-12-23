@@ -10,7 +10,7 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
-import { formatCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type LadderScore } from '~/lib/prop-calculator';
 
 import { ChartEmptyState } from './ChartEmptyState';
@@ -19,11 +19,11 @@ interface Properties {
     frontier: readonly LadderScore[];
 }
 
-const chartConfig: ChartConfig = {
-    frontier: { color: 'var(--chart-1)', label: 'Efficient frontier' },
-};
-
 export default function LadderFrontierChartView({ frontier }: Properties) {
+    const { format, t } = useText('propToolPages.chart');
+    const chartConfig: ChartConfig = {
+        frontier: { color: 'var(--chart-1)', label: t('series.frontier') },
+    };
     const data = frontier.map((score) => ({
         cost: +score.costPerFunded.toFixed(0),
         days: +score.expectedDaysToFunded.toFixed(1),
@@ -31,7 +31,7 @@ export default function LadderFrontierChartView({ frontier }: Properties) {
     }));
 
     return data.length === 0 ? (
-        <ChartEmptyState title="No frontier points" />
+        <ChartEmptyState title={t('empty.noFrontier')} />
     ) : (
         <ChartContainer
             className="app-prop-calculator__ladder-frontier"
@@ -45,13 +45,14 @@ export default function LadderFrontierChartView({ frontier }: Properties) {
                     label={{
                         offset: -4,
                         position: 'insideBottom',
-                        value: 'Expected days to funded',
+                        value: t('axis.daysToFunded'),
                     }}
+                    tickFormatter={(value: number) => format.exact(value)}
                     type="number"
                 />
                 <YAxis
                     {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={(value: number) => formatCurrency(value)}
+                    tickFormatter={(value: number) => format.currency(value)}
                 />
                 <Line
                     dataKey="cost"

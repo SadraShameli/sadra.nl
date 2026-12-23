@@ -7,6 +7,7 @@ import { Button } from '~/components/ui/button';
 import { Progress } from '~/components/ui/progress';
 import { Skeleton } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
+import { useText } from '~/lib/i18n/useText';
 
 import { type SetupChecklistCardModel, SetupRowStatus } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
@@ -14,8 +15,6 @@ import { OverviewSectionId } from './overviewSections';
 import { SetupAccountsTable } from './SetupAccountsTable';
 
 type SetupStepModel = SetupChecklistCardModel['steps'][number];
-
-const COUNTING_TEXT = 'Counting the steps done';
 
 const OPEN_STATUSES: ReadonlySet<SetupRowStatus> = new Set([
     SetupRowStatus.Failed,
@@ -41,6 +40,7 @@ export function SetupChecklistCompact({
 }: {
     readonly model: SetupChecklistCardModel;
 }) {
+    const { t } = useText('propOverview');
     return (
         <section
             aria-labelledby="setup-checklist-compact"
@@ -48,7 +48,7 @@ export function SetupChecklistCompact({
         >
             <div className="flex items-baseline justify-between gap-3">
                 <PanelSubheading id="setup-checklist-compact">
-                    Finish the setup
+                    {t('setup.finish')}
                 </PanelSubheading>
                 <SetupCount model={model} />
             </div>
@@ -59,11 +59,12 @@ export function SetupChecklistCompact({
 }
 
 function SetupBar({ model }: { readonly model: SetupChecklistCardModel }) {
+    const { t } = useText('propOverview');
     const percent =
         model.totalSteps === 0 ? 0 : (model.doneCount / model.totalSteps) * 100;
     return (
         <Progress
-            aria-label="Setup progress"
+            aria-label={t('setup.progressLabel')}
             className="h-1.5"
             value={percent}
         />
@@ -71,19 +72,24 @@ function SetupBar({ model }: { readonly model: SetupChecklistCardModel }) {
 }
 
 function SetupCount({ model }: { readonly model: SetupChecklistCardModel }) {
+    const { t } = useText('propOverview');
     return (
         <span className="text-xs text-muted-foreground tabular-nums">
-            {String(model.doneCount)} of {String(model.totalSteps)} steps done
+            {t('setup.progress', {
+                done: String(model.doneCount),
+                total: String(model.totalSteps),
+            })}
         </span>
     );
 }
 
 function SetupProgress({ model }: { readonly model: SetupChecklistCardModel }) {
+    const { t } = useText('propOverview');
     if (model.isCounting) {
         return (
             <div aria-busy="true" className="flex flex-col gap-2">
                 <span className="sr-only" role="status">
-                    {COUNTING_TEXT}
+                    {t('setup.counting')}
                 </span>
                 <Skeleton aria-hidden className="h-4 w-28" />
                 <Skeleton aria-hidden className="h-1.5 w-full" />

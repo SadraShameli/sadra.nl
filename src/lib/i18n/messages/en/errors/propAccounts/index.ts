@@ -9,7 +9,9 @@ import {
     upgradeChangeMessages,
 } from '~/lib/i18n/messages/en/propAccounts/shared';
 
+import { accountPagesErrorMessages } from './accountPages';
 import { csvIssueErrorMessages } from './csv';
+import { accountFormMessages } from './form';
 import {
     accountMutationErrorMessages,
     databaseErrorMessages,
@@ -35,10 +37,12 @@ import {
 export const propAccountsErrorMessages = {
     account: accountMutationErrorMessages,
     accountField: accountSchemaErrorMessages,
+    accountPages: accountPagesErrorMessages,
     csv: csvIssueErrorMessages,
     database: databaseErrorMessages,
     entry: entryErrorMessages,
     event: eventErrorMessages,
+    form: accountFormMessages,
     ledgerOnlyField: ledgerOnlyFieldMessages,
     lifecycle: lifecycleRejectionMessages,
     notOwned: notOwnedErrorMessages,

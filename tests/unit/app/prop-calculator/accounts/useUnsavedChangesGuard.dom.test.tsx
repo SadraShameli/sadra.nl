@@ -2,10 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-    UNSAVED_CHANGES_PROMPT,
-    useUnsavedChangesGuard,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useUnsavedChangesGuard';
+import { useUnsavedChangesGuard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useUnsavedChangesGuard';
+
+const UNSAVED_CHANGES_PROMPT =
+    'You have unsaved changes. Leave this page and lose them?';
 
 function answerLeaving(willLeave: boolean): string[] {
     const asked: string[] = [];

@@ -25,7 +25,7 @@ export const dutchLedgerOnlyFieldMessages: Translated<
     asOf: 'de datum van de snapshot',
     balanceCents: 'het saldo',
     cumulativePayoutCents: 'de cumulatieve payouts',
-    dashboardFloorCents: 'de floor op het dashboard',
+    dashboardFloorCents: 'de ondergrens op het dashboard',
     payoutsTaken: 'het aantal opgenomen payouts',
 };
 
@@ -96,9 +96,9 @@ export const dutchSnapshotFieldMessages: Translated<
     balanceCents: 'Saldo',
     cumulativePayoutCents: 'Cumulatief ontvangen payouts na winstverdeling',
     cycleBestDayProfitCents: 'Winst op de beste dag van deze payoutcyclus',
-    dashboardFloorCents: 'Drawdown-floor op het dashboard',
+    dashboardFloorCents: 'Drawdown-ondergrens op het dashboard',
     evalBestDayProfitCents: 'Winst op de beste dag van de evaluatie',
-    floorAtLastPayoutCents: 'Floor bij de laatste payout',
+    floorAtLastPayoutCents: 'Ondergrens bij de laatste payout',
     highestEodBalanceCents: 'Hoogste saldo aan het einde van een dag',
     highestIntradayBalanceCents: 'Hoogste saldo tijdens een dag',
     lastPayoutOn: 'Datum van de laatste payout',

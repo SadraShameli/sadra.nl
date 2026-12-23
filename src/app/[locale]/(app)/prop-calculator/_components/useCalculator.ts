@@ -13,6 +13,7 @@ import {
 import { z } from 'zod';
 
 import { usePathname } from '~/lib/i18n/navigation';
+import { useText } from '~/lib/i18n/useText';
 import {
     ALL_FIRMS,
     type DayPolicy,
@@ -36,6 +37,7 @@ import {
 } from '~/lib/schemas/url';
 
 import {
+    buildDefaultLabScenarios,
     type CalculatorAction,
     CalculatorActionType,
     calculatorReducer,
@@ -45,6 +47,7 @@ import { buildSimInputs } from './calculatorSimInputs';
 import { nextUrl } from './calculatorUrlSync';
 import { writeLastToolQuery } from './lastToolQuery';
 import { isCalculatorInputsPath } from './toolCatalog';
+import { type ToolsText } from './ToolsText';
 import { tradingInputBounds } from './tradingInputBounds';
 import {
     type CalculatorState,
@@ -155,6 +158,7 @@ interface ObjectiveOriginState {
 }
 
 export function createCalculatorActions(
+    toolsText: ToolsText,
     dispatch: Dispatch<CalculatorAction>,
 ): CalculatorActions {
     return {
@@ -165,10 +169,17 @@ export function createCalculatorActions(
         dispatch,
         removeLabScenario: (id) =>
             dispatch({ id, type: CalculatorActionType.RemoveLabScenario }),
-        reset: () => dispatch({ type: CalculatorActionType.Reset }),
+        reset: () =>
+            dispatch({
+                labScenarios: buildDefaultLabScenarios(toolsText),
+                type: CalculatorActionType.Reset,
+            }),
         resetCoupon: () => dispatch({ type: CalculatorActionType.ResetCoupon }),
         resetLabScenarios: () =>
-            dispatch({ type: CalculatorActionType.ResetLabScenarios }),
+            dispatch({
+                labScenarios: buildDefaultLabScenarios(toolsText),
+                type: CalculatorActionType.ResetLabScenarios,
+            }),
         setActivationDiscountPercent: (n) =>
             dispatch({
                 type: CalculatorActionType.SetActivationDiscountPercent,
@@ -293,9 +304,10 @@ export function createCalculatorActions(
 export function initialStateFromSearch(
     search: string,
     decode: typeof decodeState = decodeState,
+    defaults: CalculatorState = defaultCalculatorState(),
 ): CalculatorState {
     const parameters = new URLSearchParams(search);
-    const defaults = defaultCalculatorState();
+
     if (!parameters.has(CalculatorUrlParameter.Firm)) {
         try {
             return withSharedLinkParameters(defaults, parameters, decode);
@@ -351,12 +363,18 @@ export function signedInDefaultObjective(
 }
 
 export function useCalculator(): UseCalculatorReturn {
+    const toolsText = useText('propTools');
     const searchParameters = useSearchParams();
     const pathname = usePathname();
     const [state, dispatch] = useReducer(
         calculatorReducer,
         searchParameters.toString(),
-        initialStateFromSearch,
+        (search) =>
+            initialStateFromSearch(
+                search,
+                decodeState,
+                defaultCalculatorState(buildDefaultLabScenarios(toolsText)),
+            ),
     );
     const [mounted, setMounted] = useState(false);
     const hasMountedReference = useRef(false);
@@ -559,8 +577,8 @@ export function useCalculator(): UseCalculatorReturn {
     );
     const debouncedQuery = useDebouncedValue(query, SIM_DEBOUNCE_MS);
     const actions = useMemo(
-        () => createCalculatorActions(trackedDispatch),
-        [trackedDispatch],
+        () => createCalculatorActions(toolsText, trackedDispatch),
+        [toolsText, trackedDispatch],
     );
 
     return {

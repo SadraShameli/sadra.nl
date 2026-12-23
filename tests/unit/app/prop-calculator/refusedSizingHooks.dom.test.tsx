@@ -25,6 +25,8 @@ import {
 } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
+import { englishOf } from '../../../stubs/engineText';
+
 vi.mock(import('~/lib/prop-calculator'), async (importOriginal) => {
     const actual = await importOriginal();
     return { ...actual, simulate: vi.fn(actual.simulate) };
@@ -144,7 +146,7 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
             });
             await render(inputs);
             if (latest === null) throw new Error('no hook result');
-            expect(baseSimulationFailure(inputs, latest)).toBe(
+            expect(englishOf(baseSimulationFailure(inputs, latest))).toBe(
                 'The simulation could not run for these inputs, so there is no result to show. Change an input to run it again.',
             );
             const settled = buildSimInputs(stateWith({ winrate: 0.43 }));

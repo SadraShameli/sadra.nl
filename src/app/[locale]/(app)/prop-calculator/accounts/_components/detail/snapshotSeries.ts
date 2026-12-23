@@ -5,6 +5,7 @@ import {
     type UsdCents,
     usdCentsToDollars,
 } from '~/lib/prop-accounts';
+import { type AccountsText } from '~/lib/prop-accounts/core';
 import { type Dollars } from '~/lib/prop-calculator';
 
 export interface SeriesEvent {
@@ -39,6 +40,7 @@ interface SnapshotSeriesPoint {
 }
 
 export function snapshotSeries(
+    accountsText: AccountsText,
     snapshots: readonly SeriesSnapshot[],
     events: readonly SeriesEvent[],
 ): SnapshotSeries {
@@ -50,7 +52,7 @@ export function snapshotSeries(
             .map((event) => ({
                 id: event.id,
                 kind: event.kind,
-                label: accountEventKindLabel(event.kind),
+                label: accountEventKindLabel(accountsText, event.kind),
                 on: event.occurredOn,
             })),
         points: snapshots.toSorted(compareSnapshots).map((snapshot) => ({

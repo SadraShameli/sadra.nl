@@ -27,7 +27,6 @@ import {
     type ChainPositionView,
     ChainPositionViewKind,
     chainPositionViewOf,
-    FROM_STATE_PERSONAL_RULES_NOTE,
     type FromStateDetail,
     FromStateDetailKind,
     type FromStateDetailRequests,
@@ -50,29 +49,27 @@ export function NextPayoutSection({
     readonly rulebook: RulebookParameters | undefined;
     readonly rulebookError: null | string;
 }) {
+    const { t } = useText('propAccountDetail');
     if (rulebook === undefined) {
         return rulebookError === null ? (
-            <InfoNote>
-                Your rulebook has not loaded, so the figures from this state
-                cannot be computed yet.
-            </InfoNote>
+            <InfoNote>{t('fromState.rulebookPending')}</InfoNote>
         ) : (
             <SimulationFailureNotice
-                message={`Your rulebook could not be loaded, so the figures from this state cannot be computed: ${rulebookError}`}
+                message={t('fromState.rulebookFailed', {
+                    reason: rulebookError,
+                })}
             />
         );
     }
     if (input.stage === SizingStage.Live) {
-        return (
-            <InfoNote>A live account has no from-state value model.</InfoNote>
-        );
+        return <InfoNote>{t('values.liveNotValued')}</InfoNote>;
     }
     switch (detail.kind) {
         case FromStateDetailKind.Pending: {
             return (
                 <div
                     aria-busy="true"
-                    aria-label="Computing the figures from this state"
+                    aria-label={t('fromState.computing')}
                     role="status"
                 >
                     <Skeleton className="h-24 w-full" />
@@ -95,11 +92,12 @@ export function NextPayoutSection({
 }
 
 function ChainPosition({ view }: { readonly view: ChainPositionView }) {
+    const { t } = useText('propAccountDetail');
     switch (view.kind) {
         case ChainPositionViewKind.Pending: {
             return (
                 <InfoNote role="status">
-                    Placing the account in the value chain of its plan...
+                    {t('fromState.chain.pending')}
                 </InfoNote>
             );
         }
@@ -121,8 +119,10 @@ function ChainPosition({ view }: { readonly view: ChainPositionView }) {
                                         className="list-disc pl-4"
                                     >
                                         {eligibleAssumptions.lines.map(
-                                            (line) => (
-                                                <li key={line}>{line}</li>
+                                            (line, index) => (
+                                                <li key={String(index)}>
+                                                    {line}
+                                                </li>
                                             ),
                                         )}
                                     </ul>
@@ -130,16 +130,18 @@ function ChainPosition({ view }: { readonly view: ChainPositionView }) {
                             )
                         }
                     >
-                        Position in the value chain of the plan
+                        {t('fromState.chain.title')}
                     </PanelSubheading>
                     <p className="m-0 text-sm text-ink">
-                        Credit-free, this account is worth more than{' '}
-                        {listText(above)} and no more than {listText(below)}.
+                        {t('fromState.chain.position', {
+                            above: listText(above),
+                            below: listText(below),
+                        })}
                     </p>
-                    {unavailable.map((line) => (
+                    {unavailable.map((entry) => (
                         <StatusRow
-                            key={line}
-                            title={`Not available: ${line}`}
+                            key={entry.step}
+                            title={t('fromState.chain.unavailable', entry)}
                             tone={StatusTone.Neutral}
                         />
                     ))}
@@ -149,7 +151,9 @@ function ChainPosition({ view }: { readonly view: ChainPositionView }) {
         case ChainPositionViewKind.Unavailable: {
             return (
                 <SimulationFailureNotice
-                    message={`Value chain: ${view.reason}`}
+                    message={t('fromState.chain.failed', {
+                        reason: view.reason,
+                    })}
                 />
             );
         }
@@ -157,6 +161,7 @@ function ChainPosition({ view }: { readonly view: ChainPositionView }) {
 }
 
 function FromStateBlock({ view }: { readonly view: AccountFromStateView }) {
+    const { t } = useText('propAccountDetail');
     switch (view.kind) {
         case AccountFromStateViewKind.Failed:
         case AccountFromStateViewKind.Refused: {
@@ -166,7 +171,7 @@ function FromStateBlock({ view }: { readonly view: AccountFromStateView }) {
             return (
                 <div
                     aria-busy="true"
-                    aria-label="Computing the figures from this state"
+                    aria-label={t('fromState.computing')}
                     role="status"
                 >
                     <Skeleton className="h-24 w-full" />
@@ -180,7 +185,7 @@ function FromStateBlock({ view }: { readonly view: AccountFromStateView }) {
 }
 
 function listText(labels: readonly string[]): string {
-    return labels.length === 0 ? 'none of the steps' : labels.join(', ');
+    return labels.length === 0 ? 'none' : labels.join(', ');
 }
 
 function ReadyNextPayout({
@@ -192,59 +197,76 @@ function ReadyNextPayout({
     readonly engine: SlotEngine;
     readonly requests: FromStateDetailRequests;
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
+    const toolText = useText('propToolPages');
+    const overviewText = useText('propOverview');
     const engineText = useText('propEngine');
     const pathLines = useMemo(
-        () => payoutPathLinesOf(account, requests.account.spec),
-        [account, requests],
+        () => payoutPathLinesOf(toolText, account, requests.account.spec),
+        [account, requests, toolText],
     );
-    const view = accountFromStateViewOf(engineText, engine, requests.account);
+    const view = accountFromStateViewOf(
+        overviewText,
+        engineText,
+        engine,
+        requests.account,
+    );
     return (
         <div className="flex flex-col gap-4">
             <FromStateBlock view={view} />
             <InfoNote
-                info={FROM_STATE_PERSONAL_RULES_NOTE}
-                infoTitle="Personal rules"
+                info={t('fromState.personalRules.note')}
+                infoTitle={t('fromState.personalRules.title')}
             >
-                Simulated with your personal rules.
+                {t('fromState.personalRules.simulated')}
             </InfoNote>
             {pathLines !== null && (
                 <div className="flex flex-col gap-1">
                     <PanelSubheading as="h4">
-                        Path to the next payout
+                        {t('fromState.pathTitle')}
                     </PanelSubheading>
                     <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
-                        {pathLines.map((line) => (
-                            <li key={line}>{line}</li>
+                        {pathLines.map((line, index) => (
+                            <li key={String(index)}>{line}</li>
                         ))}
                     </ul>
                 </div>
             )}
             {view.kind === AccountFromStateViewKind.Ready && (
                 <ChainPosition
-                    view={chainPositionViewOf(engineText, engine, requests)}
+                    view={chainPositionViewOf(
+                        toolText,
+                        engineText,
+                        engine,
+                        requests,
+                    )}
                 />
             )}
             <RetireInformation
-                view={retireViewOf(engineText, engine, requests.retire)}
+                view={retireViewOf(text, engineText, engine, requests.retire)}
             />
         </div>
     );
 }
 
 function RetireInformation({ view }: { readonly view: RetireView }) {
+    const { t } = useText('propAccountDetail');
     switch (view.kind) {
         case RetireViewKind.Failed:
         case RetireViewKind.Refused: {
             return (
                 <SimulationFailureNotice
-                    message={`Retire comparison: ${view.reason}`}
+                    message={t('fromState.retire.failed', {
+                        reason: view.reason,
+                    })}
                 />
             );
         }
         case RetireViewKind.Pending: {
             return (
                 <InfoNote role="status">
-                    Comparing with a fresh account of the same plan...
+                    {t('fromState.retire.pending')}
                 </InfoNote>
             );
         }
@@ -256,53 +278,59 @@ function RetireInformation({ view }: { readonly view: RetireView }) {
                         as="h4"
                         info={
                             <>
-                                <p>
-                                    Compared with {model.basis}. {model.note}
-                                </p>
+                                <p>{model.comparedWith}</p>
                                 {model.liveTransferNotes.length > 0 && (
                                     <ul
-                                        aria-label="Live-transfer and payout-trigger assumptions behind the retire comparison"
+                                        aria-label={t(
+                                            'fromState.retire.hazardLabel',
+                                        )}
                                         className="flex flex-col gap-1"
                                     >
-                                        {model.liveTransferNotes.map((line) => (
-                                            <li key={line}>{line}</li>
-                                        ))}
+                                        {model.liveTransferNotes.map(
+                                            (line, index) => (
+                                                <li key={String(index)}>
+                                                    {line}
+                                                </li>
+                                            ),
+                                        )}
                                     </ul>
                                 )}
                             </>
                         }
                     >
-                        Keep or start a fresh account
+                        {t('fromState.retire.title')}
                     </PanelSubheading>
                     <p className="m-0 text-sm text-ink">{model.verdict}</p>
                     <StatStrip
                         items={[
                             {
                                 id: 'keep',
-                                label: 'Keeping this account',
+                                label: t('fromState.retire.keeping'),
                                 value: model.keepRate,
                             },
                             ...(model.isComparable
                                 ? [
                                       {
                                           id: 'switch',
-                                          label: 'A fresh account, after its cost',
+                                          label: t(
+                                              'fromState.retire.freshAfterCost',
+                                          ),
                                           value: model.switchRate,
                                       },
                                   ]
                                 : []),
                             {
                                 id: 'switch-cost',
-                                label: 'Cost of switching',
+                                label: t('fromState.retire.cost'),
                                 value: model.switchCost,
                             },
                             {
                                 id: 'remaining-days',
-                                label: 'Days left to earn',
+                                label: t('fromState.retire.daysLeft'),
                                 value: model.remainingDays,
                             },
                         ]}
-                        label="Keep or start a fresh account"
+                        label={t('fromState.retire.title')}
                     />
                     {model.reason !== null && (
                         <InfoNote>{model.reason}</InfoNote>

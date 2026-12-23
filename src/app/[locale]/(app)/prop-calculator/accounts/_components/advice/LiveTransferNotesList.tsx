@@ -11,8 +11,8 @@ export function LiveTransferNotesList({
             aria-label={label}
             className="flex flex-col gap-1 text-xs text-muted-foreground"
         >
-            {notes.map((note) => (
-                <li key={note}>{note}</li>
+            {notes.map((note, index) => (
+                <li key={String(index)}>{note}</li>
             ))}
         </ul>
     );

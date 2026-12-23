@@ -1,3 +1,4 @@
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { type AccountListAccount } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     AccountStage,
@@ -9,7 +10,7 @@ import {
     type ExclusivitySibling,
     isConfirmedPolicySource,
     isExclusivitySiblingReadable,
-    LiveExclusivityAction,
+    type LiveExclusivityAction,
     liveExclusivityEffectsOf,
     suspendedAccountIdsOf,
     trackedAccountOf,
@@ -49,10 +50,8 @@ interface LiveExclusivityPreviewEffect {
 
 type PreviewRow = TrackedAccountRow<LivePreviewAccount>;
 
-const HOUSEHOLD_LINE =
-    "The firm's rules also reach accounts held by others in your household; those are not tracked here and are not changed.";
-
 export function liveExclusivityPreviewOf(
+    { t }: AccountDetailText,
     accounts: readonly LivePreviewAccount[],
     movedLiveAccountId: string,
 ): LiveExclusivityPreview | null {
@@ -97,9 +96,17 @@ export function liveExclusivityPreviewOf(
         label: labels.get(effect.accountId) ?? effect.accountId,
     }));
     const lines = [
-        ...effects.map(effectLine),
-        ...(outcome.householdDisclosed ? [HOUSEHOLD_LINE] : []),
-        ...(unreadable > 0 ? [unreadableLine(unreadable)] : []),
+        ...effects.map((effect) =>
+            t(`liveMove.exclusivity.${effect.action}`, {
+                account: effect.label,
+            }),
+        ),
+        ...(outcome.householdDisclosed
+            ? [t('liveMove.exclusivity.household')]
+            : []),
+        ...(unreadable > 0
+            ? [t('liveMove.exclusivity.unreadable', { count: unreadable })]
+            : []),
     ];
     if (lines.length === 0) return null;
     return {
@@ -108,23 +115,12 @@ export function liveExclusivityPreviewOf(
         lines,
         title:
             effects.length === 0
-                ? `What the firm's rules say about ${moved.label} going live`
-                : `${moved.label} going live changes ${String(effects.length)} other ${effects.length === 1 ? 'account' : 'accounts'}`,
+                ? t('liveMove.exclusivity.titleRules', { account: moved.label })
+                : t('liveMove.exclusivity.titleChanges', {
+                      account: moved.label,
+                      count: effects.length,
+                  }),
     };
-}
-
-function effectLine(effect: LiveExclusivityPreviewEffect): string {
-    switch (effect.action) {
-        case LiveExclusivityAction.Flag: {
-            return `${effect.label}: flagged, because the firm's verified policy puts its other accounts on hold while live; record that yourself, moving live does not change it`;
-        }
-        case LiveExclusivityAction.None: {
-            return `${effect.label}: unchanged`;
-        }
-        case LiveExclusivityAction.Suspend: {
-            return `${effect.label}: suspended, because the firm's verified policy takes its other accounts out of play while live`;
-        }
-    }
 }
 
 function siblingOf(row: PreviewRow): ExclusivitySibling {
@@ -136,10 +132,4 @@ function siblingOf(row: PreviewRow): ExclusivitySibling {
         stage: row.stage,
         status: row.status,
     };
-}
-
-function unreadableLine(count: number): string {
-    return count === 1
-        ? '1 account at this firm has a plan that cannot be read, so it is not offered here and keeps its status.'
-        : `${String(count)} accounts at this firm have a plan that cannot be read, so they are not offered here and keep their status.`;
 }

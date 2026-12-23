@@ -9,12 +9,12 @@ import {
     CalculatorActionType,
     defaultCalculatorState,
 } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { RUIN_FIRST_RISK_TABLE_NOTE } from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
 import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import { WorkerTaskPhase } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 
 import { flatLabel } from '../../../stubs/fundedCandidateLabels';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import { chosenObjective, pickObjective } from './objectiveSelect';
 
 const box = vi.hoisted(() => ({
@@ -322,7 +322,9 @@ describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V
             'Candidates, ranked by monthly net',
         );
         expect(shownLabels()).toStrictEqual(monthlyOrder);
-        expect(container.textContent).toContain(RUIN_FIRST_RISK_TABLE_NOTE);
+        expect(container.textContent).toContain(
+            TOOLS_TEXT.t('objective.ruinFirstNote'),
+        );
     });
 
     it('mounts the shared objective chip in place of the old Monthly or Cycle toggle', async () => {

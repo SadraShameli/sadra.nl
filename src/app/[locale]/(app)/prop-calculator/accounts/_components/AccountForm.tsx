@@ -37,7 +37,7 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { errorMessage } from '~/lib/errorMessage';
-import { formatDisplayDate } from '~/lib/format';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -62,6 +62,7 @@ import {
     trackedAccountOf,
     type TrackedAccountRow,
     type UsdCents,
+    usdCentsText,
 } from '~/lib/prop-accounts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
@@ -80,6 +81,7 @@ import {
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
+import { type AccountDetailText } from './AccountDetailText';
 import {
     ACCOUNT_LIST_INPUT,
     accountFirmLabel,
@@ -96,10 +98,8 @@ import {
     type AccountStageOption,
     accountStageOptions,
     EMPTY_PERSONAL_RULES_TEXT,
-    formatUsdCents,
     initialPlanSelection,
     isLiveStartBalanceShown,
-    LEDGER_ONLY_STATUS_NOTE,
     parsePersonalRulesText,
     PERSONAL_RULE_FIELDS,
     personalPayoutOverrideNotice,
@@ -119,7 +119,7 @@ import {
 } from './ExternalFirmPicker';
 import { PersonalRulesFields } from './PersonalRulesFields';
 import { ErrorNoticeTitle, QueryErrorNotice } from './QueryErrorNotice';
-import { OPTIONAL_REQUIREMENT, RequirementLabel } from './RequirementLabel';
+import { RequirementLabel } from './RequirementLabel';
 import {
     emptySnapshotFormValues,
     initialSnapshotRules,
@@ -152,31 +152,11 @@ const CENTS_PER_DOLLAR = 100;
 
 const NONE = 'none';
 
-const NO_COPY_GROUP_LABEL = 'None (traded on its own)';
-
-const NO_REPLACED_ACCOUNT_LABEL = 'None';
-
-const NO_ROUND_LABEL = 'None (not in a round)';
-
-const CLOSED_ROUND_SUFFIX = ' (closed)';
-
-const FIX_FIELDS_MESSAGE = 'Fix the highlighted fields before saving';
-
-const LEDGER_SIZE_MESSAGE = 'Enter the account size in whole dollars';
-
-const LEDGER_ONLY_NOTE =
-    'The engine never values a ledger-only account. It counts in your spend, payouts, firm and funnel figures, but gets no sizing advice, no plan-rule alerts and no copy group. Upgrade it to a modeled plan once its plan is modeled.';
-
 const LEDGER_ISSUE_PATHS: Readonly<Record<string, string>> = {
     accountSize: 'ledgerSize',
     externalFirmId: 'ledgerFirmId',
     firmId: 'ledgerFirmId',
 };
-
-const LABEL_REQUIRED_MESSAGE =
-    'Enter a label to tell this account apart, such as “Apex 50K 1”.';
-
-const TOO_LONG_MESSAGE = `Keep it to ${String(MAX_ACCOUNT_LABEL_LENGTH)} characters or fewer.`;
 
 const NO_SNAPSHOT_WARNINGS: SnapshotDraftWarnings = {
     fieldWarnings: [],
@@ -190,13 +170,6 @@ const PLAN_FIELDS = [
     'optIns',
     'stage',
 ] as const;
-
-const CONVENTION_LABEL: Readonly<Record<DashboardBalanceConvention, string>> = {
-    [DashboardBalanceConvention.Nominal]:
-        'Nominal: the dashboard starts at the account size',
-    [DashboardBalanceConvention.ZeroBased]:
-        'Zero-based: the dashboard starts at $0',
-};
 
 const personalRulesTextSchema = z.object({
     dailyLossLimitCents: z.string(),
@@ -273,7 +246,7 @@ const accountFormSchema = z
         if (isLedgerOnly && ledgerSize === null) {
             context.addIssue({
                 code: 'custom',
-                message: LEDGER_SIZE_MESSAGE,
+                message: errorText('propAccounts.form.ledgerSize'),
                 path: ['ledgerSize'],
             });
         }
@@ -376,6 +349,7 @@ export function AccountCreator({
     initialOptIns: PlanOptIns;
     initialPlan: null | string;
 }) {
+    const { t } = useText('propAccountDetail');
     const accountsText = useText('propAccounts');
     const externalFirms = useExternalFirms();
     const selection = initialPlanSelection(
@@ -391,7 +365,7 @@ export function AccountCreator({
             {externalFirms.error !== null && (
                 <QueryErrorNotice
                     className="mb-6"
-                    consequence="You can still add an account at a listed firm; a firm you added will not show in the picker until this loads."
+                    consequence={t('form.firmsConsequence')}
                     message={externalFirms.error.message}
                     title={ErrorNoticeTitle.Firms}
                 />
@@ -429,6 +403,8 @@ export function AccountCreator({
 }
 
 export function AccountEditor({ id }: { id: string }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const accountQuery = useQuery(
@@ -438,7 +414,7 @@ export function AccountEditor({ id }: { id: string }) {
     if (accountQuery.isPending)
         return (
             <Skeleton
-                aria-label="Loading the account"
+                aria-label={t('form.loading')}
                 className="h-96 w-full"
                 role="status"
             />
@@ -456,7 +432,7 @@ export function AccountEditor({ id }: { id: string }) {
     if (externalFirms.isPending && account.externalFirmId !== null) {
         return (
             <Skeleton
-                aria-label="Loading the account"
+                aria-label={t('form.loading')}
                 className="h-96 w-full"
                 role="status"
             />
@@ -486,7 +462,12 @@ export function AccountEditor({ id }: { id: string }) {
             <ReadOnlyAccount
                 account={account}
                 externalFirms={knownFirms}
-                notice={readOnlyAccountNotice(accountsText, account, issues)}
+                notice={readOnlyAccountNotice(
+                    text,
+                    accountsText,
+                    account,
+                    issues,
+                )}
             />
         );
     }
@@ -540,6 +521,8 @@ function AccountForm({
     onCreateExternalFirm: CreateExternalFirm | null;
     stored: null | StoredAccount;
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const api = useTRPC();
     const accountsQuery = useQuery(
         api.propAccounts.account.list.queryOptions(ACCOUNT_LIST_INPUT),
@@ -572,6 +555,7 @@ function AccountForm({
         plan === null
             ? null
             : personalPayoutOverrideNotice(
+                  text,
                   plan,
                   overrideCentsOf(personalRulesText.payoutRequestOverrideCents),
               );
@@ -611,7 +595,7 @@ function AccountForm({
                 rounds={roundsQuery.data ?? []}
             />
 
-            <ToolPanel title="Personal stricter rules">
+            <ToolPanel title={t('form.personalRulesTitle')}>
                 <PersonalRulesFields
                     errors={personalRuleErrors}
                     onChange={(key, value) => {
@@ -629,7 +613,7 @@ function AccountForm({
 
             <div className="flex flex-wrap items-center gap-2">
                 <Button disabled={submit.isSaving} type="submit">
-                    {isCreate ? 'Add account' : 'Save changes'}
+                    {t(isCreate ? 'form.create' : 'form.save')}
                 </Button>
                 <Button asChild type="button" variant="ghost">
                     <Link
@@ -642,7 +626,7 @@ function AccountForm({
                         }
                         onNavigate={confirmLeave}
                     >
-                        Cancel
+                        {t('form.cancel')}
                     </Link>
                 </Button>
             </div>
@@ -655,6 +639,7 @@ function DashboardConventionField({
 }: {
     control: Control<AccountFormValues>;
 }) {
+    const { t } = useText('propAccountDetail');
     const formId = useId();
     return (
         <Controller
@@ -663,7 +648,7 @@ function DashboardConventionField({
             render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={`${formId}-dashboardConvention`}>
-                        Dashboard balance
+                        {t('form.convention.label')}
                     </FieldLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                         <SelectTrigger
@@ -671,7 +656,7 @@ function DashboardConventionField({
                             id={`${formId}-dashboardConvention`}
                         >
                             <SelectValue>
-                                {CONVENTION_LABEL[field.value]}
+                                {t(`form.convention.option.${field.value}`)}
                             </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
@@ -681,15 +666,16 @@ function DashboardConventionField({
                                         key={convention}
                                         value={convention}
                                     >
-                                        {CONVENTION_LABEL[convention]}
+                                        {t(
+                                            `form.convention.option.${convention}`,
+                                        )}
                                     </SelectItem>
                                 ),
                             )}
                         </SelectContent>
                     </Select>
                     <FieldDescription>
-                        How the firm dashboard shows this account&rsquo;s
-                        balance. Enter every balance below the same way.
+                        {t('form.convention.hint')}
                     </FieldDescription>
                     <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -709,6 +695,7 @@ function DateField({
     label: string;
     name: 'firstFundedTradeOn' | 'fundedOn' | 'purchasedOn';
 }) {
+    const { t } = useText('propAccountDetail');
     const formId = useId();
     return (
         <Controller
@@ -720,7 +707,9 @@ function DateField({
                         <RequirementLabel
                             label={label}
                             requirement={
-                                isOptional ? OPTIONAL_REQUIREMENT : undefined
+                                isOptional
+                                    ? t('shared.requirement.optional')
+                                    : undefined
                             }
                         />
                     </FieldLabel>
@@ -753,16 +742,21 @@ function DetailsCard({
         readonly status: RoundStatus;
     }[];
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const formId = useId();
     return (
-        <ToolPanel contentClassName="grid gap-4 md:grid-cols-2" title="Details">
+        <ToolPanel
+            contentClassName="grid gap-4 md:grid-cols-2"
+            title={t('form.details.title')}
+        >
             <Controller
                 control={control}
                 name="label"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-label`}>
-                            Label
+                            {t('form.details.label')}
                         </FieldLabel>
                         <Input
                             aria-invalid={fieldState.invalid}
@@ -780,8 +774,8 @@ function DetailsCard({
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-externalAlias`}>
                             <RequirementLabel
-                                label="Alias"
-                                requirement={OPTIONAL_REQUIREMENT}
+                                label={t('form.details.alias')}
+                                requirement={t('shared.requirement.optional')}
                             />
                         </FieldLabel>
                         <Input
@@ -791,9 +785,7 @@ function DetailsCard({
                             {...field}
                         />
                         <FieldDescription>
-                            A non-secret hint to recognize the account, such as
-                            the last 4 characters of its number. Never paste
-                            credentials, passwords or API keys here.
+                            {t('form.details.aliasHint')}
                         </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -801,19 +793,19 @@ function DetailsCard({
             />
             <DateField
                 control={control}
-                label="Purchased on"
+                label={t('form.details.purchasedOn')}
                 name="purchasedOn"
             />
             <DateField
                 control={control}
                 isOptional
-                label="Funded on"
+                label={t('form.details.fundedOn')}
                 name="fundedOn"
             />
             <DateField
                 control={control}
                 isOptional
-                label="First funded trade on"
+                label={t('form.details.firstFundedTradeOn')}
                 name="firstFundedTradeOn"
             />
             {!isLedgerOnly && (
@@ -823,7 +815,7 @@ function DetailsCard({
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
                             <FieldLabel htmlFor={`${formId}-copyGroupId`}>
-                                Copy group
+                                {t('form.details.copyGroup')}
                             </FieldLabel>
                             <Select
                                 onValueChange={field.onChange}
@@ -835,7 +827,7 @@ function DetailsCard({
                                 >
                                     <SelectValue>
                                         {field.value === NONE
-                                            ? NO_COPY_GROUP_LABEL
+                                            ? t('form.details.copyGroupNone')
                                             : groups.find(
                                                   (group) =>
                                                       group.id === field.value,
@@ -844,7 +836,7 @@ function DetailsCard({
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value={NONE}>
-                                        {NO_COPY_GROUP_LABEL}
+                                        {t('form.details.copyGroupNone')}
                                     </SelectItem>
                                     {groups.map((group) => (
                                         <SelectItem
@@ -857,8 +849,7 @@ function DetailsCard({
                                 </SelectContent>
                             </Select>
                             <FieldDescription>
-                                Every account in a group must be in the same
-                                stage.
+                                {t('form.details.copyGroupHint')}
                             </FieldDescription>
                             <FieldError errors={[fieldState.error]} />
                         </Field>
@@ -871,7 +862,7 @@ function DetailsCard({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-roundId`}>
-                            Round
+                            {t('form.details.round')}
                         </FieldLabel>
                         <Select
                             onValueChange={field.onChange}
@@ -882,12 +873,16 @@ function DetailsCard({
                                 id={`${formId}-roundId`}
                             >
                                 <SelectValue>
-                                    {roundOptionLabel(field.value, rounds)}
+                                    {roundOptionLabel(
+                                        text,
+                                        field.value,
+                                        rounds,
+                                    )}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value={NONE}>
-                                    {NO_ROUND_LABEL}
+                                    {t('form.details.roundNone')}
                                 </SelectItem>
                                 {rounds.map((round) => (
                                     <SelectItem
@@ -897,15 +892,17 @@ function DetailsCard({
                                         key={round.id}
                                         value={round.id}
                                     >
-                                        {roundOptionLabel(round.id, rounds)}
+                                        {roundOptionLabel(
+                                            text,
+                                            round.id,
+                                            rounds,
+                                        )}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
                         </Select>
                         <FieldDescription>
-                            Groups this account&apos;s spend and payouts against
-                            a round budget. Only your own open rounds accept new
-                            members.
+                            {t('form.details.roundHint')}
                         </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -919,10 +916,10 @@ function DetailsCard({
                         <CheckboxCard
                             aria-describedby="account-override-round-budget-hint"
                             checked={field.value}
-                            description="Adds this account to its round even if the round has already spent its budget."
+                            description={t('form.details.overrideBudgetHint')}
                             descriptionId="account-override-round-budget-hint"
                             id="account-override-round-budget"
-                            label="Override the round budget"
+                            label={t('form.details.overrideBudget')}
                             onCheckedChange={field.onChange}
                         />
                     )}
@@ -934,7 +931,7 @@ function DetailsCard({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-replacesAccountId`}>
-                            Replaces account
+                            {t('form.details.replaces')}
                         </FieldLabel>
                         <Select
                             onValueChange={field.onChange}
@@ -946,7 +943,7 @@ function DetailsCard({
                             >
                                 <SelectValue>
                                     {field.value === NONE
-                                        ? NO_REPLACED_ACCOUNT_LABEL
+                                        ? t('form.details.replacesNone')
                                         : otherAccounts.find(
                                               (account) =>
                                                   account.id === field.value,
@@ -955,7 +952,7 @@ function DetailsCard({
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value={NONE}>
-                                    {NO_REPLACED_ACCOUNT_LABEL}
+                                    {t('form.details.replacesNone')}
                                 </SelectItem>
                                 {otherAccounts.map((account) => (
                                     <SelectItem
@@ -968,8 +965,7 @@ function DetailsCard({
                             </SelectContent>
                         </Select>
                         <FieldDescription>
-                            The busted or closed account this one replaces, if
-                            any.
+                            {t('form.details.replacesHint')}
                         </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -982,8 +978,8 @@ function DetailsCard({
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-tags`}>
                             <RequirementLabel
-                                label="Tags"
-                                requirement={OPTIONAL_REQUIREMENT}
+                                label={t('form.details.tags')}
+                                requirement={t('shared.requirement.optional')}
                             />
                         </FieldLabel>
                         <Input
@@ -992,7 +988,7 @@ function DetailsCard({
                             {...field}
                         />
                         <FieldDescription>
-                            Separate tags with commas.
+                            {t('form.details.tagsHint')}
                         </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -1008,8 +1004,8 @@ function DetailsCard({
                     >
                         <FieldLabel htmlFor={`${formId}-notes`}>
                             <RequirementLabel
-                                label="Notes"
-                                requirement={OPTIONAL_REQUIREMENT}
+                                label={t('form.details.notes')}
+                                requirement={t('shared.requirement.optional')}
                             />
                         </FieldLabel>
                         <Textarea
@@ -1036,12 +1032,13 @@ function everyStageOption(
 }
 
 function InitialSnapshotCard({ submit }: { submit: AccountFormSubmit }) {
+    const { t } = useText('propAccountDetail');
     return (
-        <ToolPanel contentClassName="gap-4" title="Initial snapshot">
+        <ToolPanel contentClassName="gap-4" title={t('form.snapshot.initial')}>
             <SwitchCard
                 checked={submit.includeSnapshot}
                 id="account-include-snapshot"
-                label="Enter today’s balance now"
+                label={t('form.snapshot.enterNow')}
                 onCheckedChange={submit.setIncludeSnapshot}
             />
             {submit.includeSnapshot && (
@@ -1112,6 +1109,7 @@ function LedgerOnlyPlanFields({
     onCreateExternalFirm: CreateExternalFirm | null;
     selection: AccountPlanSelection;
 }) {
+    const { t } = useText('propAccountDetail');
     const formId = useId();
     const firmKey = ledgerFirmKeyOf(
         useWatch({ control: form.control, name: 'ledgerFirmId' }),
@@ -1199,7 +1197,7 @@ function LedgerOnlyPlanFields({
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
                             <FieldLabel htmlFor={`${formId}-ledgerSize`}>
-                                Account size ($)
+                                {t('form.ledgerOnly.accountSize')}
                             </FieldLabel>
                             <Input
                                 aria-invalid={fieldState.invalid}
@@ -1209,7 +1207,7 @@ function LedgerOnlyPlanFields({
                                 {...field}
                             />
                             <FieldDescription>
-                                Any size, in whole dollars, as the firm sold it.
+                                {t('form.ledgerOnly.accountSizeHint')}
                             </FieldDescription>
                             <FieldError errors={[fieldState.error]} />
                         </Field>
@@ -1221,7 +1219,7 @@ function LedgerOnlyPlanFields({
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
                             <FieldLabel htmlFor={`${formId}-planLabel`}>
-                                Plan
+                                {t('form.ledgerOnly.plan')}
                             </FieldLabel>
                             <Input
                                 aria-invalid={fieldState.invalid}
@@ -1230,16 +1228,18 @@ function LedgerOnlyPlanFields({
                                 {...field}
                             />
                             <FieldDescription>
-                                The plan name as the firm shows it.
+                                {t('form.ledgerOnly.planHint')}
                             </FieldDescription>
                             <FieldError errors={[fieldState.error]} />
                         </Field>
                     )}
                 />
             </div>
-            <p className="text-sm text-muted-foreground">{LEDGER_ONLY_NOTE}</p>
             <p className="text-sm text-muted-foreground">
-                {LEDGER_ONLY_STATUS_NOTE}
+                {t('form.ledgerOnly.note')}
+            </p>
+            <p className="text-sm text-muted-foreground">
+                {t('form.ledgerOnly.statusNote')}
             </p>
         </div>
     );
@@ -1258,6 +1258,7 @@ function LedgerOnlySwitch({
     plan: null | Plan;
     selection: AccountPlanSelection;
 }) {
+    const { t } = useText('propAccountDetail');
     const isLedgerOnly =
         useWatch({ control: form.control, name: 'tracking' }) ===
         AccountTracking.LedgerOnly;
@@ -1267,7 +1268,7 @@ function LedgerOnlySwitch({
                 checked={isLedgerOnly}
                 disabled={isLocked}
                 id="account-ledger-only"
-                label="Firm not listed or size not modeled"
+                label={t('form.ledgerOnly.toggle')}
                 onCheckedChange={(checked) => {
                     if (!checked) {
                         form.setValue('tracking', AccountTracking.Modeled, {
@@ -1295,8 +1296,7 @@ function LedgerOnlySwitch({
             />
             {isLocked && isLedgerOnly && (
                 <span className="text-sm text-muted-foreground">
-                    This account is ledger only. Upgrade it from its account
-                    page once its plan is modeled.
+                    {t('form.ledgerOnly.locked')}
                 </span>
             )}
         </div>
@@ -1308,6 +1308,7 @@ function LiveStartBalanceField({
 }: {
     control: Control<AccountFormValues>;
 }) {
+    const { t } = useText('propAccountDetail');
     const formId = useId();
     return (
         <Controller
@@ -1316,7 +1317,7 @@ function LiveStartBalanceField({
             render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                     <FieldLabel htmlFor={`${formId}-liveStartBalanceCents`}>
-                        Live start balance ($)
+                        {t('form.liveStart.label')}
                     </FieldLabel>
                     <Input
                         aria-invalid={fieldState.invalid}
@@ -1325,8 +1326,7 @@ function LiveStartBalanceField({
                         {...field}
                     />
                     <FieldDescription>
-                        The balance the live account started with or was moved
-                        over with.
+                        {t('form.liveStart.hint')}
                     </FieldDescription>
                     <FieldError errors={[fieldState.error]} />
                 </Field>
@@ -1382,6 +1382,8 @@ function PlanCard({
     selection: AccountPlanSelection;
     stored: null | StoredAccount;
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const accountsText = useText('propAccounts');
     const errors = form.formState.errors;
     const stage = useWatch({ control: form.control, name: 'stage' });
@@ -1428,7 +1430,7 @@ function PlanCard({
     };
 
     return (
-        <ToolPanel contentClassName="gap-4" title="Firm and plan">
+        <ToolPanel contentClassName="gap-4" title={t('form.plan.title')}>
             <LedgerOnlySwitch
                 form={form}
                 isLocked={stored !== null}
@@ -1469,13 +1471,16 @@ function PlanCard({
             ) : (
                 <div className="flex flex-col gap-1 text-sm">
                     <span className="font-medium">
-                        Stage: {accountStageLabel(accountsText, stored.stage)}
-                        {', status: '}
-                        {accountStatusLabel(stored.status)}
+                        {t('form.plan.stageAndStatus', {
+                            stage: accountStageLabel(
+                                accountsText,
+                                stored.stage,
+                            ),
+                            status: accountStatusLabel(text, stored.status),
+                        })}
                     </span>
                     <span className="text-muted-foreground">
-                        Stage and status change through lifecycle events on the
-                        account page, not here.
+                        {t('form.plan.stageHint')}
                     </span>
                     <FieldError errors={[errors.stage]} />
                 </div>
@@ -1505,21 +1510,27 @@ function ReadOnlyAccount({
     externalFirms: readonly ExternalFirmName[];
     notice: string;
 }) {
+    const text = useText('propAccountDetail');
+    const { format, t } = text;
     const accountsText = useText('propAccounts');
     const router = useRouter();
     return (
         <div className="flex flex-col gap-4">
             <StatusRow
                 detail={notice}
-                title="This account is read-only"
+                title={t('form.readOnly.title')}
                 tone={StatusTone.Warn}
             />
             <DetailList
                 items={[
-                    { id: 'label', label: 'Label', value: account.label },
+                    {
+                        id: 'label',
+                        label: t('form.details.label'),
+                        value: account.label,
+                    },
                     {
                         id: 'firm',
-                        label: 'Firm',
+                        label: t('form.plan.firm'),
                         value: accountFirmLabel(
                             accountsText,
                             account,
@@ -1528,31 +1539,31 @@ function ReadOnlyAccount({
                     },
                     {
                         id: 'plan',
-                        label: 'Plan',
+                        label: t('form.ledgerOnly.plan'),
                         value: accountPlanLabel(account),
                     },
                     {
                         id: 'stage',
-                        label: 'Stage',
+                        label: t('form.plan.stage'),
                         value: accountStageLabel(accountsText, account.stage),
                     },
                     {
                         id: 'status',
-                        label: 'Status',
-                        value: accountStatusLabel(account.status),
+                        label: t('accounts.column.status'),
+                        value: accountStatusLabel(text, account.status),
                     },
                     {
                         id: 'purchased-on',
-                        label: 'Purchased on',
-                        value: formatDisplayDate(account.purchasedOn),
+                        label: t('form.details.purchasedOn'),
+                        value: format.date(account.purchasedOn),
                     },
                     ...(account.archivedAt === null
                         ? []
                         : [
                               {
                                   id: 'archived',
-                                  label: 'Archived',
-                                  value: 'Yes',
+                                  label: t('form.readOnly.archived'),
+                                  value: t('form.readOnly.yes'),
                               },
                           ]),
                     ...(account.liveStartBalanceCents === null
@@ -1560,8 +1571,9 @@ function ReadOnlyAccount({
                         : [
                               {
                                   id: 'live-start-balance',
-                                  label: 'Live start balance',
-                                  value: formatUsdCents(
+                                  label: t('form.readOnly.liveStart'),
+                                  value: usdCentsText(
+                                      format,
                                       account.liveStartBalanceCents,
                                   ),
                               },
@@ -1579,7 +1591,7 @@ function ReadOnlyAccount({
                 />
                 <Button asChild variant="ghost">
                     <Link href={routes.propCalculator.accounts.index}>
-                        Back to accounts
+                        {t('form.backToAccounts')}
                     </Link>
                 </Button>
             </div>
@@ -1588,6 +1600,7 @@ function ReadOnlyAccount({
 }
 
 function roundOptionLabel(
+    { t }: AccountDetailText,
     roundId: string,
     rounds: readonly {
         readonly id: string;
@@ -1595,11 +1608,11 @@ function roundOptionLabel(
         readonly status: RoundStatus;
     }[],
 ): string | undefined {
-    if (roundId === NONE) return NO_ROUND_LABEL;
+    if (roundId === NONE) return t('form.details.roundNone');
     const round = rounds.find((candidate) => candidate.id === roundId);
     if (round === undefined) return undefined;
     return round.status === RoundStatus.Closed
-        ? `${round.label}${CLOSED_ROUND_SUFFIX}`
+        ? t('form.details.roundClosed', { round: round.label })
         : round.label;
 }
 
@@ -1608,15 +1621,21 @@ function singleLineTextIssues({
     label,
 }: Pick<AccountFormValues, SingleLineField>): readonly SingleLineIssue[] {
     const issues: SingleLineIssue[] = [];
+    const tooLong = errorText('propAccounts.form.textTooLong', {
+        max: String(MAX_ACCOUNT_LABEL_LENGTH),
+    });
     const trimmedLabel = label.trim();
     if (trimmedLabel === '') {
-        issues.push({ field: 'label', message: LABEL_REQUIRED_MESSAGE });
+        issues.push({
+            field: 'label',
+            message: errorText('propAccounts.form.accountLabelRequired'),
+        });
     }
     if (trimmedLabel.length > MAX_ACCOUNT_LABEL_LENGTH) {
-        issues.push({ field: 'label', message: TOO_LONG_MESSAGE });
+        issues.push({ field: 'label', message: tooLong });
     }
     if (externalAlias.trim().length > MAX_ACCOUNT_LABEL_LENGTH) {
-        issues.push({ field: 'externalAlias', message: TOO_LONG_MESSAGE });
+        issues.push({ field: 'externalAlias', message: tooLong });
     }
     return issues;
 }
@@ -1630,6 +1649,7 @@ function StageField({
     isInstantFunded: boolean;
     options: readonly AccountStageOption[];
 }) {
+    const { t } = useText('propAccountDetail');
     const formId = useId();
     return (
         <Controller
@@ -1637,7 +1657,9 @@ function StageField({
             name="stage"
             render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
-                    <FieldLabel htmlFor={`${formId}-stage`}>Stage</FieldLabel>
+                    <FieldLabel htmlFor={`${formId}-stage`}>
+                        {t('form.plan.stage')}
+                    </FieldLabel>
                     <Select
                         onValueChange={(next) => {
                             field.onChange(next);
@@ -1676,8 +1698,7 @@ function StageField({
                     </Select>
                     {isInstantFunded && (
                         <FieldDescription>
-                            This plan is instant funded, so it has no evaluation
-                            stage.
+                            {t('form.plan.instantFunded')}
                         </FieldDescription>
                     )}
                     <FieldError errors={[fieldState.error]} />
@@ -1813,6 +1834,7 @@ function useAccountFormSubmit({
     plan: null | Plan;
     stored: null | StoredAccount;
 }): AccountFormSubmit {
+    const { t } = useText('propAccountDetail');
     const api = useTRPC();
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -1919,7 +1941,7 @@ function useAccountFormSubmit({
             await snapshotCreation.mutateAsync({ ...snapshot, accountId });
         } catch (error) {
             toast.error(
-                `The account was saved, but its snapshot was not: ${errorMessage(error)}`,
+                t('form.snapshot.saveFailed', { reason: errorMessage(error) }),
             );
         }
     };
@@ -1927,13 +1949,13 @@ function useAccountFormSubmit({
     const save = async (values: AccountFormValues) => {
         const parsed = accountFormSchema.safeParse(values);
         if (!parsed.success) {
-            toast.error(FIX_FIELDS_MESSAGE);
+            toast.error(t('form.fixFields'));
             return;
         }
         const draft = parsed.data;
         const snapshot = validateSnapshot();
         if (snapshot === undefined) {
-            toast.error('Fix the initial snapshot before saving');
+            toast.error(t('form.fixSnapshot'));
             return;
         }
         try {
@@ -1946,10 +1968,10 @@ function useAccountFormSubmit({
                 if (snapshot !== null) {
                     await saveInitialSnapshot(created.id, snapshot);
                 }
-                toast.success(`${draft.label} added`);
+                toast.success(t('form.addedToast', { account: draft.label }));
             } else {
                 await update.mutateAsync(toUpdateInput(draft, stored.id));
-                toast.success(`${draft.label} saved`);
+                toast.success(t('form.savedToast', { account: draft.label }));
             }
         } catch (error) {
             toast.error(errorMessage(error));
@@ -1969,7 +1991,7 @@ function useAccountFormSubmit({
         onSubmit: (event) => {
             validateSnapshot();
             void form.handleSubmit(save, () => {
-                toast.error(FIX_FIELDS_MESSAGE);
+                toast.error(t('form.fixFields'));
             })(event);
         },
         setIncludeSnapshot,

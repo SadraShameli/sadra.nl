@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 
 import { useIntentPrefetch } from '~/app/[locale]/(app)/_components/useIntentPrefetch';
 import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import {
     ACCOUNT_LIST_INPUT,
     accountFirmLabel,
@@ -44,7 +45,6 @@ import {
     QueryErrorNotice,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { periodTerminated } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/sentenceText';
-import { StoredDateFix } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/storedDateFix';
 import { useAccountDetailValues } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { InfoNote } from '~/components/InfoNote';
@@ -60,7 +60,7 @@ import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { errorMessage } from '~/lib/errorMessage';
-import { formatDisplayDate } from '~/lib/format';
+import { type Messages } from '~/lib/i18n/messages';
 import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -70,7 +70,6 @@ import {
     AccountTracking,
     bustDiagnosisOfAttempt,
     type ExternalFirmName,
-    formatUsdCents,
     isActiveAccount,
     isModeledAccount,
     latestTwoSnapshots,
@@ -83,6 +82,7 @@ import {
     type TrackedAccountRow,
     upgradeChanges,
     upgradeChangeText,
+    usdCentsText,
 } from '~/lib/prop-accounts';
 import { type Plan } from '~/lib/prop-calculator';
 import {
@@ -197,6 +197,9 @@ export function AccountDetailView({
     readonly id: string;
     readonly userId: string;
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
+    const overviewText = useText('propOverview');
     const accountsText = useText('propAccounts');
     const engineText = useText('propEngine');
     const api = useTRPC();
@@ -293,26 +296,26 @@ export function AccountDetailView({
             }),
         [accountsQuery.data, allEventsQuery.data, rebuyLagPlanSerial, userId],
     );
-    const ledgerFailure = ledgerQueryFailureOf([
+    const ledgerFailure = ledgerQueryFailureOf(text, [
         {
             data: accountsQuery.data,
             error: accountsQuery.error,
-            label: 'accounts list',
+            subject: 'accounts list',
         },
         {
             data: allEventsQuery.data,
             error: allEventsQuery.error,
-            label: 'ledger events',
+            subject: 'ledger events',
         },
         {
             data: allPayoutsQuery.data,
             error: allPayoutsQuery.error,
-            label: 'firm payouts',
+            subject: 'firm payouts',
         },
     ]);
     const firmPayoutCountAt = useCallback(
         (asOf: string) =>
-            firmPayoutCountOutcomeOf({
+            firmPayoutCountOutcomeOf(text, {
                 accounts: accountsQuery.data,
                 events: allEventsQuery.data,
                 failure: ledgerFailure,
@@ -327,6 +330,7 @@ export function AccountDetailView({
             allEventsQuery.data,
             allPayoutsQuery.data,
             ledgerFailure,
+            text,
             userId,
         ],
     );
@@ -338,7 +342,7 @@ export function AccountDetailView({
         useAccountDetailValues({ accountId: id, userId });
     const alerts = useMemo<OverviewAlerts>(
         () =>
-            accountAlerts(accountsText, engineText, {
+            accountAlerts(text, overviewText, accountsText, engineText, {
                 accountId: id,
                 queries: {
                     [PortfolioSource.Accounts]: {
@@ -398,8 +402,10 @@ export function AccountDetailView({
             latestSnapshotsQuery.error,
             ledgerFeesQuery.data,
             ledgerFeesQuery.error,
+            overviewText,
             rulebookQuery.data,
             rulebookQuery.error,
+            text,
             today,
             transfersQuery.data,
             transfersQuery.error,
@@ -440,13 +446,13 @@ export function AccountDetailView({
             {accountQuery.error !== null && (
                 <StatusRow
                     detail={accountQuery.error.message}
-                    title="The account could not be refreshed"
+                    title={t('state.refreshFailed')}
                     tone={StatusTone.Warn}
                 />
             )}
             {externalFirmsQuery.isError && account.externalFirmId !== null && (
                 <QueryErrorNotice
-                    consequence="This account shows it as an unlisted firm until your firms load."
+                    consequence={t('state.unlistedFirm')}
                     message={externalFirmsQuery.error.message}
                     title={ErrorNoticeTitle.Firms}
                 />
@@ -454,11 +460,12 @@ export function AccountDetailView({
             {isReadOnly && (
                 <StatusRow
                     detail={readOnlyAccountNotice(
+                        text,
                         accountsText,
                         account,
                         issues,
                     )}
-                    title="This account is read-only"
+                    title={t('form.readOnly.title')}
                     tone={StatusTone.Warn}
                 />
             )}
@@ -477,7 +484,7 @@ export function AccountDetailView({
                     values={accountValues}
                 />
             )}
-            <DetailSection id="rules" title="Plan rules">
+            <DetailSection id="rules" title={t('shared.skeleton.planRules')}>
                 {account.tracking === AccountTracking.LedgerOnly ? (
                     <>
                         <LedgerOnlyPlanSummary
@@ -494,8 +501,7 @@ export function AccountDetailView({
                     </>
                 ) : plan === null ? (
                     <p className="text-sm text-muted-foreground">
-                        The plan rules cannot be shown because the stored plan
-                        cannot be resolved.
+                        {t('state.planRules.unavailable')}
                     </p>
                 ) : (
                     <PlanRulesSummary
@@ -506,7 +512,10 @@ export function AccountDetailView({
                 )}
             </DetailSection>
             {plan !== null && isModeledAccount(account) && (
-                <DetailSection id="state" title="Account state">
+                <DetailSection
+                    id="state"
+                    title={t('shared.skeleton.accountState')}
+                >
                     <AccountStateSection
                         account={account}
                         eventsQuery={eventsQuery}
@@ -532,10 +541,10 @@ export function AccountDetailView({
                 </DetailSection>
             )}
             {advice}
-            <DetailSection id="alerts" title="Alerts">
+            <DetailSection id="alerts" title={t('state.section.alerts')}>
                 <AccountAlerts alerts={alerts} />
             </DetailSection>
-            <DetailSection id="snapshots" title="Snapshot history">
+            <DetailSection id="snapshots" title={t('state.section.snapshots')}>
                 <SnapshotHistory
                     eventsQuery={eventsQuery}
                     onFailure={reportFailure}
@@ -548,7 +557,7 @@ export function AccountDetailView({
                     />
                 )}
             </DetailSection>
-            <DetailSection id="payouts" title="Payouts">
+            <DetailSection id="payouts" title={t('state.section.payouts')}>
                 <PayoutsSection
                     accountId={account.id}
                     canRecord={!isReadOnly}
@@ -556,7 +565,7 @@ export function AccountDetailView({
                     query={payoutsQuery}
                 />
             </DetailSection>
-            <DetailSection id="fees" title="Fees">
+            <DetailSection id="fees" title={t('state.section.fees')}>
                 <FeesSection
                     accountId={account.id}
                     canRecord={!isReadOnly}
@@ -565,7 +574,7 @@ export function AccountDetailView({
                     query={feesQuery}
                 />
             </DetailSection>
-            <DetailSection id="events" title="Events">
+            <DetailSection id="events" title={t('state.section.events')}>
                 <EventsSection
                     accountId={account.id}
                     onFailure={reportFailure}
@@ -575,7 +584,10 @@ export function AccountDetailView({
                     tracking={account.tracking}
                 />
             </DetailSection>
-            <DetailSection id="violations" title="Violations">
+            <DetailSection
+                id="violations"
+                title={t('state.section.violations')}
+            >
                 <ViolationsSection
                     accountId={account.id}
                     canRecord={!isReadOnly}
@@ -591,7 +603,10 @@ export function AccountDetailView({
                     />
                 )}
             </DetailSection>
-            <DetailSection id="replacement" title="Replacement chain">
+            <DetailSection
+                id="replacement"
+                title={t('state.section.replacement')}
+            >
                 <ReplacementChain
                     account={account}
                     accountsQuery={accountsQuery}
@@ -604,13 +619,14 @@ export function AccountDetailView({
 }
 
 function AccountAlerts({ alerts }: { readonly alerts: OverviewAlerts }) {
+    const { t } = useText('propAccountDetail');
     switch (alerts.kind) {
         case OverviewSectionStatus.Failed: {
             return <QueryErrorNotice message={alerts.message} />;
         }
         case OverviewSectionStatus.Pending: {
             return (
-                <div aria-busy="true" aria-label="Loading the alerts">
+                <div aria-busy="true" aria-label={t('state.alerts.loading')}>
                     <Skeleton className="h-16 w-full" />
                 </div>
             );
@@ -637,9 +653,16 @@ function AccountHeader({
     readonly firmName: string;
     readonly isReadOnly: boolean;
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
+    const commonText = useText('common');
     const accountsText = useText('propAccounts');
     const editIntent = useIntentPrefetch();
     const router = useRouter();
+    const planName = t('state.planRules.name', {
+        firm: firmName,
+        plan: accountPlanLabel(account),
+    });
     return (
         <PageHeader
             actions={
@@ -653,7 +676,7 @@ function AccountHeader({
                                 )}
                             >
                                 <Pencil />
-                                Edit
+                                {commonText.t('actions.edit')}
                             </Link>
                         </Button>
                     )}
@@ -669,23 +692,29 @@ function AccountHeader({
             }
             backLink={{
                 href: routes.propCalculator.accounts.index,
-                label: 'All accounts',
+                label: t('state.allAccounts'),
             }}
             className="mb-0"
             lead={
                 <>
-                    {firmName} {accountPlanLabel(account)}
                     {account.externalAlias === null
-                        ? ''
-                        : `, dashboard name ${account.externalAlias}`}
+                        ? planName
+                        : t('state.dashboardName', {
+                              alias: account.externalAlias,
+                              plan: planName,
+                          })}
                     <span className="mt-3 flex flex-wrap gap-2">
                         <Badge>
                             {accountStageLabel(accountsText, account.stage)}
                         </Badge>
-                        <Badge>{accountStatusLabel(account.status)}</Badge>
-                        {account.archivedAt !== null && <Badge>Archived</Badge>}
+                        <Badge>
+                            {accountStatusLabel(text, account.status)}
+                        </Badge>
+                        {account.archivedAt !== null && (
+                            <Badge>{t('accounts.archived')}</Badge>
+                        )}
                         {account.tracking === AccountTracking.LedgerOnly && (
-                            <Badge>Ledger only</Badge>
+                            <Badge>{t('accounts.ledgerOnly')}</Badge>
                         )}
                         {account.tags.map((tag) => (
                             <Badge key={tag}>{tag}</Badge>
@@ -743,6 +772,7 @@ function AccountStateSection({
     readonly snapshotsQuery: ListQuery<SnapshotRow>;
     readonly today: string;
 }) {
+    const { t } = useText('propAccountDetail');
     const events = eventsQuery.data;
     const payouts = payoutsQuery.data;
     const snapshots = snapshotsQuery.data;
@@ -825,7 +855,7 @@ function AccountStateSection({
     const firmCountFailure = firmPayoutCount.kind ===
         FirmPayoutCountKind.Failed && (
         <QueryErrorNotice
-            consequence="The account state is not shown, because it counts the payouts the whole firm has paid or requested toward a firm-wide live trigger."
+            consequence={t('state.firmCountConsequence')}
             message={firmPayoutCount.message}
             title={ErrorNoticeTitle.FirmPayoutCount}
         />
@@ -834,7 +864,7 @@ function AccountStateSection({
     const rulebookFailure = rulebook === undefined &&
         rulebookError !== null && (
             <QueryErrorNotice
-                consequence="The account state is not shown, because a live account is sized from your rulebook's live cushion percent."
+                consequence={t('state.rulebookConsequence')}
                 message={rulebookError}
                 title={ErrorNoticeTitle.Rulebook}
             />
@@ -848,11 +878,7 @@ function AccountStateSection({
                 {rulebookFailure}
             </>
         ) : (
-            <div
-                aria-busy="true"
-                aria-label="Loading the account state"
-                role="status"
-            >
+            <div aria-busy="true" aria-label={t('state.loading')} role="status">
                 <Skeleton className="h-24 w-full" />
             </div>
         );
@@ -864,13 +890,17 @@ function AccountStateSection({
             <StateCard view={view.state} />
             {view.performance !== null && (
                 <div className="flex flex-col gap-2">
-                    <PanelSubheading>Performance</PanelSubheading>
+                    <PanelSubheading>
+                        {t('state.section.performance')}
+                    </PanelSubheading>
                     <PerformanceCard view={view.performance} />
                 </div>
             )}
             {account.stage === AccountStage.Live && (
                 <div className="flex flex-col gap-2">
-                    <PanelSubheading>Live rules</PanelSubheading>
+                    <PanelSubheading>
+                        {t('state.section.liveRules')}
+                    </PanelSubheading>
                     <LiveRulesCard view={view.liveRules} />
                 </div>
             )}
@@ -878,7 +908,7 @@ function AccountStateSection({
                 <>
                     <div className="flex flex-col gap-2">
                         <PanelSubheading>
-                            Value and next payout from this state
+                            {t('state.section.valueAndPayout')}
                         </PanelSubheading>
                         <NextPayoutSection
                             account={view.state.account}
@@ -890,7 +920,7 @@ function AccountStateSection({
                     </div>
                     <div className="flex flex-col gap-2">
                         <PanelSubheading>
-                            Live transition preview
+                            {t('state.section.livePreview')}
                         </PanelSubheading>
                         <LiveTransitionPreviewCard
                             account={view.state.account}
@@ -898,7 +928,9 @@ function AccountStateSection({
                         />
                     </div>
                     <div className="flex flex-col gap-2">
-                        <PanelSubheading>Simulate this account</PanelSubheading>
+                        <PanelSubheading>
+                            {t('state.section.simulate')}
+                        </PanelSubheading>
                         <SimulateAccountLink
                             measuredRebuyLag={measuredRebuyLag}
                             personalMaxRiskPerTrade={reconstructedMaxRiskOf(
@@ -927,6 +959,7 @@ function BustDiagnosisSubsection({
     readonly eventsQuery: ListQuery<AccountEventRow>;
     readonly violationsQuery: ListQuery<ViolationRow>;
 }) {
+    const { t } = useText('propAccountDetail');
     const diagnosis = bustDiagnosisOfAttempt(
         { events: eventsQuery.data ?? [], purchasedOn: account.purchasedOn },
         decisionsQuery.data ?? [],
@@ -935,23 +968,46 @@ function BustDiagnosisSubsection({
     if (diagnosis === null) return null;
     return (
         <div className="flex flex-col gap-2">
-            <PanelSubheading>Bust diagnosis</PanelSubheading>
+            <PanelSubheading>{t('state.bust.title')}</PanelSubheading>
             <BustDiagnosisCard diagnosis={diagnosis} />
         </div>
     );
 }
 
-function lagLineOf(line: null | RebuyLagLine): LagLine | null {
+function lagLineOf(
+    { format, t, writeError }: AccountDetailText,
+    line: null | RebuyLagLine,
+): LagLine | null {
     if (line === null) return null;
     return line.kind === RebuyLagLineKind.Failed
         ? {
               kind: LagLineKind.Failed,
-              text: `${ErrorNoticeTitle.RebuyLag}: ${periodTerminated(line.message)} ${StoredDateFix.OnOverview}`,
+              text: t('state.replacement.rebuyLagFailed', {
+                  reason: periodTerminated(writeError(line.message)),
+              }),
           }
         : {
               kind: LagLineKind.Measured,
-              text: `Measured rebuy lag on this plan: ${line.value.days.toFixed(1)} sessions (n = ${String(line.value.samples)})`,
+              text: t('state.replacement.measuredLag', {
+                  days: format.fixed(line.value.days, 1),
+                  n: String(line.value.samples),
+              }),
           };
+}
+
+function ReplacedAccount({ account }: { readonly account: ListedAccount }) {
+    const { t } = useText('propAccountDetail');
+    return t.rich('state.replacement.replaces', {
+        account: (chunks) => (
+            <Link
+                className="font-medium underline underline-offset-4"
+                href={routes.propCalculator.accounts.detail(account.id)}
+            >
+                {chunks}
+            </Link>
+        ),
+        name: account.label,
+    });
 }
 
 function ReplacementChain({
@@ -965,6 +1021,8 @@ function ReplacementChain({
     readonly eventsQuery: ListQuery<AccountEventRow>;
     readonly rebuyLag: null | RebuyLagLine;
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const accounts = accountsQuery.data;
     const events = eventsQuery.data;
     const view = useMemo<null | ReplacementView>(
@@ -972,7 +1030,7 @@ function ReplacementChain({
             accounts === undefined || events === undefined
                 ? null
                 : {
-                      lag: lagLineOf(rebuyLag),
+                      lag: lagLineOf(text, rebuyLag),
                       replacedBy: accounts.filter(
                           (candidate) =>
                               candidate.replacesAccountId === account.id,
@@ -983,7 +1041,7 @@ function ReplacementChain({
                                   candidate.id === account.replacesAccountId,
                           ) ?? null,
                   },
-        [account, accounts, events, rebuyLag],
+        [account, accounts, events, rebuyLag, text],
     );
     return (
         <>
@@ -996,7 +1054,7 @@ function ReplacementChain({
                     <EmptyState
                         icon={RefreshCw}
                         size={EmptyStateSize.Compact}
-                        title="Not part of a replacement chain"
+                        title={t('state.replacement.empty')}
                     />
                 )}
             {view !== null && (
@@ -1004,39 +1062,34 @@ function ReplacementChain({
                     {view.replaces === null ? (
                         account.replacesAccountId !== null && (
                             <p className="text-muted-foreground">
-                                This account replaces an account that no longer
-                                exists.
+                                {t('state.replacement.missing')}
                             </p>
                         )
                     ) : (
                         <p>
-                            Replaces{' '}
-                            <Link
-                                className="font-medium underline underline-offset-4"
-                                href={routes.propCalculator.accounts.detail(
-                                    view.replaces.id,
-                                )}
-                            >
-                                {view.replaces.label}
-                            </Link>
+                            <ReplacedAccount account={view.replaces} />
                         </p>
                     )}
                     {view.replacedBy.length > 0 && (
                         <p>
-                            Replaced by{' '}
-                            {view.replacedBy.map((replacement, index) => (
-                                <span key={replacement.id}>
-                                    {index > 0 && ', '}
-                                    <Link
-                                        className="font-medium underline underline-offset-4"
-                                        href={routes.propCalculator.accounts.detail(
-                                            replacement.id,
-                                        )}
-                                    >
-                                        {replacement.label}
-                                    </Link>
-                                </span>
-                            ))}
+                            {t.rich('state.replacement.replacedBy', {
+                                accounts: () =>
+                                    view.replacedBy.map(
+                                        (replacement, index) => (
+                                            <span key={replacement.id}>
+                                                {index > 0 && ', '}
+                                                <Link
+                                                    className="font-medium underline underline-offset-4"
+                                                    href={routes.propCalculator.accounts.detail(
+                                                        replacement.id,
+                                                    )}
+                                                >
+                                                    {replacement.label}
+                                                </Link>
+                                            </span>
+                                        ),
+                                    ),
+                            })}
                         </p>
                     )}
                     {view.lag !== null &&
@@ -1062,13 +1115,15 @@ function SnapshotHistory({
     readonly onFailure: (error: unknown) => void;
     readonly query: ListQuery<SnapshotRow>;
 }) {
+    const { format, t } = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const remove = useMutation(
         api.propAccounts.snapshot.remove.mutationOptions({
             onError: onFailure,
             onSuccess: () => {
-                toast.success('Snapshot deleted');
+                toast.success(t('state.history.deleted'));
                 return queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
                 );
@@ -1078,8 +1133,8 @@ function SnapshotHistory({
     const rows = query.data;
     const events = eventsQuery.data;
     const series = useMemo(
-        () => snapshotSeries(rows ?? [], events ?? []),
-        [rows, events],
+        () => snapshotSeries(accountsText, rows ?? [], events ?? []),
+        [accountsText, rows, events],
     );
     const [latest] = rows ?? [];
     return (
@@ -1089,15 +1144,29 @@ function SnapshotHistory({
                 <>
                     {latest !== undefined && (
                         <p className="text-sm">
-                            Latest balance{' '}
-                            <span className="font-medium tabular-nums">
-                                {formatUsdCents(latest.balanceCents)}
-                            </span>{' '}
-                            as of {formatDisplayDate(latest.asOf)}
-                            {latest.highestEodBalanceCents !== null &&
-                                `, highest end-of-day balance ${formatUsdCents(latest.highestEodBalanceCents)}`}
-                            {latest.tradingDays !== null &&
-                                `, ${String(latest.tradingDays)} trading days`}
+                            {t.rich('state.history.latest', {
+                                balance: usdCentsText(
+                                    format,
+                                    latest.balanceCents,
+                                ),
+                                date: format.date(latest.asOf),
+                                days:
+                                    latest.tradingDays === null
+                                        ? 'none'
+                                        : String(latest.tradingDays),
+                                highest:
+                                    latest.highestEodBalanceCents === null
+                                        ? 'none'
+                                        : usdCentsText(
+                                              format,
+                                              latest.highestEodBalanceCents,
+                                          ),
+                                strong: (chunks) => (
+                                    <span className="font-medium tabular-nums">
+                                        {chunks}
+                                    </span>
+                                ),
+                            })}
                         </p>
                     )}
                     <NearViewport
@@ -1112,18 +1181,23 @@ function SnapshotHistory({
                                 {
                                     cell: ({ row: { original: row } }) => (
                                         <div className="tabular-nums">
-                                            {formatDisplayDate(row.asOf)}
+                                            {format.date(row.asOf)}
                                         </div>
                                     ),
-                                    header: 'As of',
+                                    header: t('state.history.asOf'),
                                     id: AccountDetailViewColumn.AsOf,
                                     meta: { isRowHeader: true },
                                 },
                                 {
                                     cell: ({ row: { original: row } }) => (
-                                        <>{formatUsdCents(row.balanceCents)}</>
+                                        <>
+                                            {usdCentsText(
+                                                format,
+                                                row.balanceCents,
+                                            )}
+                                        </>
                                     ),
-                                    header: 'Balance',
+                                    header: t('state.history.balance'),
                                     id: AccountDetailViewColumn.Balance,
                                     meta: { align: DataTableAlign.End },
                                 },
@@ -1132,12 +1206,13 @@ function SnapshotHistory({
                                         <>
                                             {row.highestEodBalanceCents === null
                                                 ? ''
-                                                : formatUsdCents(
+                                                : usdCentsText(
+                                                      format,
                                                       row.highestEodBalanceCents,
                                                   )}
                                         </>
                                     ),
-                                    header: 'Highest end of day',
+                                    header: t('state.history.highestEod'),
                                     id: AccountDetailViewColumn.HighestEndOfDay,
                                     meta: { align: DataTableAlign.End },
                                 },
@@ -1145,26 +1220,31 @@ function SnapshotHistory({
                                     cell: ({ row: { original: row } }) => (
                                         <>{row.tradingDays ?? ''}</>
                                     ),
-                                    header: 'Trading days',
+                                    header: t('state.history.tradingDays'),
                                     id: AccountDetailViewColumn.TradingDays,
                                     meta: { align: DataTableAlign.End },
                                 },
                                 rowActionsColumn<SnapshotRow>({
                                     actionsOf: (row) => [
                                         deleteRowAction({
-                                            description:
-                                                'This permanently removes the balance snapshot.',
+                                            description: t(
+                                                'state.history.deleteDescription',
+                                            ),
                                             onDelete: () => {
                                                 remove.mutate({ id: row.id });
                                             },
-                                            title: 'Delete this snapshot?',
+                                            title: t(
+                                                'state.history.deleteTitle',
+                                            ),
                                         }),
                                     ],
                                     isPendingOf: (row) =>
                                         remove.isPending &&
                                         remove.variables.id === row.id,
                                     labelOf: (row) =>
-                                        `the snapshot of ${formatDisplayDate(row.asOf)}`,
+                                        t('state.history.row', {
+                                            date: format.date(row.asOf),
+                                        }),
                                 }),
                             ]}
                             data={[...rows]}
@@ -1284,6 +1364,7 @@ function StoredRecordNotice({
     readonly issue: StoredRecordIssue;
     readonly onResolved: () => void;
 }) {
+    const { t } = useText('propAccountDetail');
     return (
         <QueryErrorNotice
             actions={
@@ -1294,7 +1375,7 @@ function StoredRecordNotice({
                 />
             }
             message={issue.message}
-            title="A stored record needs your attention"
+            title={t('state.storedRecord.title')}
         />
     );
 }
@@ -1306,17 +1387,19 @@ function StoredRecordRemoval({
 }: {
     readonly isPending: boolean;
     readonly onConfirm: () => void;
-    readonly record: PropRecord;
+    readonly record: `${PropRecord}` &
+        keyof Messages['propAccountDetail']['state']['storedRecord'];
 }) {
+    const { t } = useText('propAccountDetail');
     return (
         <div className="mt-2">
             <RemoveRecordDialog
-                confirmText="Remove"
-                description={`This permanently removes the stored ${record} so you can enter it again.`}
+                confirmText={t('state.storedRecord.remove')}
+                description={t(`state.storedRecord.${record}.description`)}
                 isPending={isPending}
                 onConfirm={onConfirm}
-                title={`Remove this ${record}?`}
-                triggerLabel={`Remove the ${record}`}
+                title={t(`state.storedRecord.${record}.title`)}
+                triggerLabel={t(`state.storedRecord.${record}.trigger`)}
             />
         </div>
     );
@@ -1329,6 +1412,7 @@ function UpgradeToModeled({
     readonly account: StoredAccount;
     readonly externalFirms: readonly ExternalFirmName[];
 }) {
+    const { t } = useText('propAccountDetail');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -1343,9 +1427,10 @@ function UpgradeToModeled({
         ),
     );
     const [isConfirmed, setConfirmed] = useState(false);
-    const changes = upgradeChanges(account, selection).map(
-        (change) =>
-            `This changes ${upgradeChangeText(accountsText, change, externalFirms)}.`,
+    const changes = upgradeChanges(account, selection).map((change) =>
+        t('state.upgrade.change', {
+            change: upgradeChangeText(accountsText, change, externalFirms),
+        }),
     );
     const requiresConfirmation = changes.length > 0;
     const changesId = 'account-upgrade-changes';
@@ -1356,7 +1441,7 @@ function UpgradeToModeled({
                 confirmSizeOrFirmChange: requiresConfirmation,
                 id: account.id,
             });
-            toast.success(`${account.label} now follows a modeled plan`);
+            toast.success(t('state.upgrade.done', { account: account.label }));
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
         } catch (error) {
             toast.error(errorMessage(error));
@@ -1371,11 +1456,9 @@ function UpgradeToModeled({
                 void submit();
             }}
         >
-            <PanelSubheading>Upgrade to a modeled plan</PanelSubheading>
+            <PanelSubheading>{t('state.upgrade.title')}</PanelSubheading>
             <p className="text-sm text-muted-foreground">
-                Once its firm and size are modeled, pick the plan. The account
-                keeps its fees, payouts and events, its plan name is replaced by
-                the plan, and its stage must be one the plan offers.
+                {t('state.upgrade.intro')}
             </p>
             <AccountPlanPicker
                 errors={[]}
@@ -1391,8 +1474,8 @@ function UpgradeToModeled({
                 id={changesId}
                 role="status"
             >
-                {changes.map((change) => (
-                    <p key={change}>{change}</p>
+                {changes.map((change, index) => (
+                    <p key={String(index)}>{change}</p>
                 ))}
             </div>
             {requiresConfirmation && (
@@ -1400,7 +1483,7 @@ function UpgradeToModeled({
                     aria-describedby={changesId}
                     checked={isConfirmed}
                     id="account-upgrade-confirm"
-                    label="I confirm this change"
+                    label={t('state.upgrade.confirm')}
                     onCheckedChange={setConfirmed}
                 />
             )}
@@ -1414,7 +1497,7 @@ function UpgradeToModeled({
                 type="submit"
                 variant="outline"
             >
-                Upgrade
+                {t('state.upgrade.submit')}
             </Button>
         </form>
     );

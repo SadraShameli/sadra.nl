@@ -31,6 +31,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { type NextTradeRiskCheckResult } from '~/lib/prop-calculator/advisor/actions';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
@@ -108,7 +110,7 @@ function registryPlan(id: PlanId): Plan {
 describe('the advice view renders the advisor flag on the daily card (PT-36j, F-154)', () => {
     it('carries one placement per rung from the advisor', () => {
         const view = adviceViewModel(
-            ENGINE_TEXT,
+            ADVICE_TEXTS,
             advisorAt(InstrumentSymbol.NQ).assemble([]),
             NO_PERSONAL_LIMITS,
         );
@@ -125,7 +127,7 @@ describe('the advice view renders the advisor flag on the daily card (PT-36j, F-
 
     it('carries the risk of one contract the advisor computed, so the card needs no separate prop (PT-36m)', () => {
         const advice = advisorAt(InstrumentSymbol.NQ).assemble([]);
-        const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
+        const view = adviceViewModel(ADVICE_TEXTS, advice, NO_PERSONAL_LIMITS);
 
         if (view.kind !== AdviceDisplayKind.Ready) {
             throw new Error('expected ready advice');
@@ -138,7 +140,7 @@ describe('the advice view renders the advisor flag on the daily card (PT-36j, F-
 
     it('carries no risk of one contract when the advisor was given no stop (PT-36m)', () => {
         const view = adviceViewModel(
-            ENGINE_TEXT,
+            ADVICE_TEXTS,
             advisorAt(null).assemble([]),
             NO_PERSONAL_LIMITS,
         );
@@ -151,7 +153,7 @@ describe('the advice view renders the advisor flag on the daily card (PT-36j, F-
 
     it('carries not-checked placements when the advisor was given no stop', () => {
         const view = adviceViewModel(
-            ENGINE_TEXT,
+            ADVICE_TEXTS,
             advisorAt(null).assemble([]),
             NO_PERSONAL_LIMITS,
         );
@@ -168,6 +170,7 @@ describe('the advice view renders the advisor flag on the daily card (PT-36j, F-
 describe('the risk check renders the advisor flag (PT-36j, F-154)', () => {
     it('says the documented rung cannot be placed when it is below one contract', () => {
         const view = riskCheckViewOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             checkResult({
                 documentedRungPlacement: RungPlacement.BelowOneContract,
@@ -183,6 +186,7 @@ describe('the risk check renders the advisor flag (PT-36j, F-154)', () => {
         'says nothing about placement for a %s rung',
         (placement) => {
             const view = riskCheckViewOf(
+                ACCOUNT_DETAIL_TEXT,
                 ENGINE_TEXT,
                 checkResult({ documentedRungPlacement: placement }),
                 0,
@@ -194,13 +198,13 @@ describe('the risk check renders the advisor flag (PT-36j, F-154)', () => {
 
     it('takes the flag from the advisor that was given the entered stop', () => {
         const inputs = { losses: '0', risk: '200', wins: '0' };
-        const flagged = riskChecksOf(ENGINE_TEXT, {
+        const flagged = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor: advisorAt(InstrumentSymbol.NQ),
             decisions: [],
             inputs,
             today: '2026-09-26',
         });
-        const placed = riskChecksOf(ENGINE_TEXT, {
+        const placed = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor: advisorAt(InstrumentSymbol.MNQ),
             decisions: [],
             inputs,

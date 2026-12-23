@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { formatCurrency } from '~/lib/format';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import {
     type RuleViolationKind,
     type UsdCents,
@@ -146,6 +146,7 @@ export function parseDayCounts(
 }
 
 export function parseRiskCheckInputs(
+    { format, t }: AccountDetailText,
     inputs: RiskCheckInputs,
 ): ParsedRiskCheckInputs {
     if (inputs.risk.trim() === '') return { kind: RiskCheckInputKind.Empty };
@@ -153,7 +154,10 @@ export function parseRiskCheckInputs(
     if (!risk.success) {
         return {
             kind: RiskCheckInputKind.Invalid,
-            message: `Enter a risk above $0 and up to ${formatCurrency(MAX_RISK_CHECK_DOLLARS)}, in whole cents.`,
+            message: t('riskCheck.invalidRisk', {
+                max: format.currency(MAX_RISK_CHECK_DOLLARS),
+                zero: format.currency(0),
+            }),
         };
     }
     const wins = dayCountSchema.safeParse(inputs.wins);
@@ -161,7 +165,9 @@ export function parseRiskCheckInputs(
     if (!wins.success || !losses.success) {
         return {
             kind: RiskCheckInputKind.Invalid,
-            message: `Enter wins and losses as whole numbers from 0 to ${String(MAX_DAY_TRADE_COUNT)}.`,
+            message: t('riskCheck.invalidCounts', {
+                max: String(MAX_DAY_TRADE_COUNT),
+            }),
         };
     }
     return {
@@ -184,6 +190,7 @@ export function payoutFlagExcessOf(
 }
 
 export function riskChecksOf(
+    text: AccountDetailText,
     engineText: EngineText,
     args: {
         readonly advisor: SizingAdvisor;
@@ -194,7 +201,7 @@ export function riskChecksOf(
 ): RiskChecks {
     const { advisor, decisions, inputs, today } = args;
     const dayCounts = parseDayCounts(inputs);
-    const parsedRisk = parseRiskCheckInputs(inputs);
+    const parsedRisk = parseRiskCheckInputs(text, inputs);
     const proposedResult =
         parsedRisk.kind === RiskCheckInputKind.Valid
             ? advisor.checkNextTradeRisk(
@@ -208,10 +215,15 @@ export function riskChecksOf(
             : null;
     const proposed =
         proposedResult !== null && parsedRisk.kind === RiskCheckInputKind.Valid
-            ? riskCheckViewOf(engineText, proposedResult, parsedRisk.losses)
+            ? riskCheckViewOf(
+                  text,
+                  engineText,
+                  proposedResult,
+                  parsedRisk.losses,
+              )
             : null;
     const { recorded: recordedDecision } = todaysDecisionsOf(decisions, today);
-    const recorded = recordedRiskCheckOf(engineText, {
+    const recorded = recordedRiskCheckOf(text, engineText, {
         advisor,
         dayCounts,
         decision: recordedDecision,
@@ -229,6 +241,7 @@ export function riskChecksOf(
 }
 
 export function riskCheckViewOf(
+    text: AccountDetailText,
     engineText: EngineText,
     result: NextTradeRiskCheckResult,
     losses: number,
@@ -246,11 +259,13 @@ export function riskCheckViewOf(
         payoutEligibleAboveRung: result.payoutEligibleAboveRung,
         placementText:
             result.documentedRungPlacement === RungPlacement.BelowOneContract
-                ? `The documented rung ${engineText.t('advisor.engine.belowOneContract')}.`
+                ? text.t('riskCheck.placement', {
+                      reason: engineText.t('advisor.engine.belowOneContract'),
+                  })
                 : null,
         stopText,
         verdict: result.verdict,
-        verdictText: verdictTextOf(result, excess, stopText),
+        verdictText: verdictTextOf(text, result, excess, stopText),
     };
 }
 
@@ -271,29 +286,21 @@ export function todaysDecisionsOf<
     };
 }
 
-function countText(count: number, singular: string, plural: string): string {
-    return `${String(count)} ${count === 1 ? singular : plural}`;
-}
-
 function dayBasisTextOf(
+    { t }: AccountDetailText,
     dayCounts: null | { readonly losses: number; readonly wins: number },
 ): string {
-    if (dayCounts === null) {
-        return 'Judged as the first trade of the day: the wins and losses entered above are not valid.';
-    }
+    if (dayCounts === null) return t('riskCheck.basis.invalid');
     return dayCounts.wins + dayCounts.losses === 0
-        ? 'Judged as the first trade of the day: no wins or losses are entered above.'
-        : judgedAgainstText(dayCounts);
-}
-
-function judgedAgainstText(dayCounts: {
-    readonly losses: number;
-    readonly wins: number;
-}): string {
-    return `Judged against ${countText(dayCounts.wins, 'win', 'wins')} and ${countText(dayCounts.losses, 'loss', 'losses')} entered above.`;
+        ? t('riskCheck.basis.none')
+        : t('riskCheck.basis.entered', {
+              losses: dayCounts.losses,
+              wins: dayCounts.wins,
+          });
 }
 
 function recordedRiskCheckOf(
+    text: AccountDetailText,
     engineText: EngineText,
     args: {
         readonly advisor: SizingAdvisor;
@@ -318,14 +325,15 @@ function recordedRiskCheckOf(
     return result === null
         ? null
         : {
-              basisText: dayBasisTextOf(dayCounts),
+              basisText: dayBasisTextOf(text, dayCounts),
               decisionId: decision.id,
               risk,
-              view: riskCheckViewOf(engineText, result, counts.losses),
+              view: riskCheckViewOf(text, engineText, result, counts.losses),
           };
 }
 
 function verdictTextOf(
+    { format, t }: AccountDetailText,
     result: NextTradeRiskCheckResult,
     excess: number,
     stopText: null | string,
@@ -333,14 +341,22 @@ function verdictTextOf(
     switch (result.verdict) {
         case NextTradeRiskVerdict.AboveDocumented: {
             return result.documentedRung === null
-                ? `The documented plan has stopped for today${stopText === null ? '' : ` (${stopText})`}; this risk is above it by ${formatCurrency(excess, 2)}.`
-                : `Above the documented rung of ${formatCurrency(result.documentedRung, 2)} by ${formatCurrency(excess, 2)}.`;
+                ? t('riskCheck.verdict.aboveStoppedPlan', {
+                      excess: format.currency(excess, 2),
+                      stop: stopText ?? 'none',
+                  })
+                : t('riskCheck.verdict.aboveRung', {
+                      excess: format.currency(excess, 2),
+                      rung: format.currency(result.documentedRung, 2),
+                  });
         }
         case NextTradeRiskVerdict.AboveDp: {
-            return `Within the documented rung, but above the engine's suggested risk by ${formatCurrency(excess, 2)}.`;
+            return t('riskCheck.verdict.aboveSuggested', {
+                excess: format.currency(excess, 2),
+            });
         }
         case NextTradeRiskVerdict.WithinPlan: {
-            return 'Within your documented plan.';
+            return t('riskCheck.verdict.withinPlan');
         }
     }
 }

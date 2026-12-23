@@ -1,5 +1,6 @@
 import { describeSimulationFailure } from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
-import { formatCurrency } from '~/lib/format';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     DEFAULT_RUNG_SIZING,
     dollars,
@@ -99,16 +100,13 @@ interface SharedBasis {
     readonly winrate: Fraction0to1;
 }
 
-export const COPY_GROUP_TRIGGER_NOT_PRICED_TEXT =
-    "This group simulation does not price the firm's confirmed cumulative payout trigger: every account keeps collecting payouts past it, so the payout figures are optimistic once the trigger would have sent an account live.";
-
-const SHARED_BASIS_LABEL: Readonly<Record<keyof SharedBasis, string>> = {
-    commission: 'commission per round trip',
-    fundedHorizonDays: 'funded horizon',
-    intradayPathStepsPerR: 'intraday path resolution',
-    rrRatio: 'reward to risk ratio',
-    winrate: 'win rate',
-};
+const SHARED_BASIS_FIELDS = [
+    'commission',
+    'fundedHorizonDays',
+    'intradayPathStepsPerR',
+    'rrRatio',
+    'winrate',
+] as const satisfies readonly (keyof SharedBasis)[];
 
 export function copyGroupRequestCacheKey(
     request: CopyGroupWorkerRequest,
@@ -117,6 +115,7 @@ export function copyGroupRequestCacheKey(
 }
 
 export function copyGroupUnpricedTriggerNoteOf(
+    { format, t }: ToolsText,
     request: CopyGroupWorkerRequest,
 ): null | string {
     const triggers = new Set<string>();
@@ -129,12 +128,19 @@ export function copyGroupUnpricedTriggerNoteOf(
         );
         if (trigger === null) continue;
         triggers.add(
-            `${formatCurrency(trigger.amount, 0)} (source: ${trigger.source.url}, fetched ${trigger.source.fetchedOn})`,
+            t('copyGroup.triggerSource', {
+                amount: format.currency(trigger.amount),
+                date: trigger.source.fetchedOn,
+                url: trigger.source.url,
+            }),
         );
     }
     return triggers.size === 0
         ? null
-        : `${COPY_GROUP_TRIGGER_NOT_PRICED_TEXT} Confirmed trigger: ${triggers.values().toArray().join('; ')}.`;
+        : t('copyGroup.confirmedTrigger', {
+              note: t('copyGroup.triggerNotPriced'),
+              triggers: triggers.values().toArray().join('; '),
+          });
 }
 
 export function simulateGroupOutcomeOf(
@@ -270,7 +276,10 @@ function resolvedPlanOf(member: CopyGroupWorkerMember): Plan {
     const resolved = findMemberPlan(member);
     if (resolved === null) {
         throw new Error(
-            `Plan "${member.planSerial}" not found for firm "${member.firmId}".`,
+            errorText('propTools.copyGroup.planNotFound', {
+                firm: member.firmId,
+                plan: member.planSerial,
+            }),
         );
     }
     return resolved;
@@ -280,17 +289,18 @@ function sharedBasisOf(inputs: readonly SimInputs[]): SharedBasis {
     const bases = inputs.map(basisOf);
     const [first] = bases;
     if (first === undefined) {
-        throw new RangeError('a copy group needs at least one member');
+        throw new RangeError(errorText('propTools.copyGroup.noMembers'));
     }
-    for (const field of Object.keys(
-        SHARED_BASIS_LABEL,
-    ) as (keyof SharedBasis)[]) {
+    for (const field of SHARED_BASIS_FIELDS) {
         const distinct = distinctDefined<unknown>(
             bases.map((basis) => basis[field]),
         );
         if (distinct.length > 1) {
             throw new Error(
-                `Copy-group members must share one ${SHARED_BASIS_LABEL[field]} to trade one outcome stream, but they differ: ${distinct.map(String).join(', ')}.`,
+                errorText('propTools.copyGroup.mixedBasis', {
+                    basis: field,
+                    values: distinct.map(String).join(', '),
+                }),
             );
         }
     }

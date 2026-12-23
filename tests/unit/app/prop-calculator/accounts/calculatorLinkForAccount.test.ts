@@ -36,7 +36,10 @@ import { evalStartAccount } from '~/lib/prop-calculator/advisor/value';
 import { CalculatorUrlParameter } from '~/lib/schemas/url';
 import { routes } from '~/lib/site/routes';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { EM_DASH } from '../../../proseDashes';
+
+const FRESH_START_TEXT = ACCOUNT_DETAIL_TEXT.t('state.simulate.freshStart');
 
 interface FirmPlan {
     readonly firm: TradingFirm;
@@ -297,8 +300,8 @@ describe('calculatorLinkForAccount', () => {
         }
     });
 
-    it('says in its label that it is a fresh start', () => {
-        expect(linkOf(MFF_PRO).label.toLowerCase()).toContain('fresh start');
+    it('says next to it that it is a fresh start', () => {
+        expect(FRESH_START_TEXT.toLowerCase()).toContain('fresh start');
     });
 
     it('returns null for a live account, an unknown plan or an unknown firm', () => {
@@ -325,6 +328,6 @@ describe('calculatorLinkForAccount', () => {
     });
 
     it('does not use any em dash in its label', () => {
-        expect(linkOf(MFF_PRO).label).not.toContain(EM_DASH);
+        expect(FRESH_START_TEXT).not.toContain(EM_DASH);
     });
 });

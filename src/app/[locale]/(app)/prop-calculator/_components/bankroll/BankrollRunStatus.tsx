@@ -1,4 +1,5 @@
 import { Calculator } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
 import {
@@ -7,6 +8,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useErrorText } from '~/lib/i18n/useText';
 
 interface BankrollRunStatusProperties {
     readonly emptyText: string;
@@ -15,15 +17,14 @@ interface BankrollRunStatusProperties {
     readonly state: ToolsWorkerState;
 }
 
-const EMPTY_TITLE = 'No result yet';
-
 export function BankrollEmptyResult({ text }: { readonly text: string }) {
+    const t = useTranslations('propToolPages.bankroll');
     return (
         <EmptyState
             description={text}
             icon={Calculator}
             size={EmptyStateSize.Compact}
-            title={EMPTY_TITLE}
+            title={t('emptyTitle')}
         />
     );
 }
@@ -33,9 +34,10 @@ export function BankrollRunFailure({
 }: {
     readonly state: ToolsWorkerState;
 }) {
+    const writeError = useErrorText();
     return state.phase === ToolsWorkerPhase.Failed ? (
         <Alert variant="destructive">
-            <AlertDescription>{state.reason}</AlertDescription>
+            <AlertDescription>{writeError(state.reason)}</AlertDescription>
         </Alert>
     ) : null;
 }

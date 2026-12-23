@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildStressScenarios } from '~/app/[locale]/(app)/prop-calculator/_components/ruleStressScenarios';
+import {
+    buildStressScenarios,
+    StressScenarioKind,
+} from '~/app/[locale]/(app)/prop-calculator/_components/ruleStressScenarios';
 import {
     FirmId,
     FundedNextVariant,
@@ -10,6 +13,8 @@ import {
 } from '~/lib/prop-calculator';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
+
 function planFor(planId: PlanId): Plan {
     const plan = findFirm(planId.firm)?.findPlan(planId);
     if (!plan) throw new Error(`plan not found: ${JSON.stringify(planId)}`);
@@ -18,7 +23,7 @@ function planFor(planId: PlanId): Plan {
 
 function safetyNetPlan(base: Plan): Plan {
     const scenario = buildStressScenarios(base).find(
-        (candidate) => candidate.label === 'Safety net ×1.5',
+        (candidate) => candidate.kind === StressScenarioKind.SafetyNet,
     );
     if (!scenario) throw new Error('no safety net scenario');
     return scenario.plan;
@@ -38,7 +43,11 @@ const mffPro = planFor({
 
 describe('buildStressScenarios', () => {
     it('runs the baseline and four tightenings, in order', () => {
-        expect(buildStressScenarios(mffPro).map((s) => s.label)).toStrictEqual([
+        expect(
+            buildStressScenarios(mffPro).map((s) =>
+                TOOLS_TEXT.t(`ruleStress.scenario.${s.kind}`),
+            ),
+        ).toStrictEqual([
             'Baseline',
             'DLL ×0.5',
             'Payout share −20%',

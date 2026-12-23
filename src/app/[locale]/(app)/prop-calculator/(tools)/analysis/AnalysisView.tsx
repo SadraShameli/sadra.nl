@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 
 import {
@@ -8,13 +9,14 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
 import { DeferredPanel } from '~/app/[locale]/(app)/prop-calculator/_components/DeferredPanel';
 import { InputsSummary } from '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary';
-import { panelDescriptions } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+import { panelDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
 import { PanelSkeleton } from '~/app/[locale]/(app)/prop-calculator/_components/PanelSkeleton';
 import { currentBaseFailure } from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
 import { SimulationFailureNotice } from '~/app/[locale]/(app)/prop-calculator/_components/SimulationFailureNotice';
 import { ToolId } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading';
 import { ToolSection } from '~/app/[locale]/(app)/prop-calculator/_components/ToolSection';
+import { useText } from '~/lib/i18n/useText';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 
 const StrategyAnalysis = dynamic(
@@ -48,6 +50,8 @@ const RuleStressTestPanel = dynamic(
 );
 
 export function AnalysisView() {
+    const t = useTranslations('propToolPages.section.analysis');
+    const toolText = useText('propToolPages');
     const { simInputs } = useCalculatorInputs();
     const { error, isPending, result } = useBaseResult();
     const failure = currentBaseFailure(simInputs, {
@@ -66,10 +70,10 @@ export function AnalysisView() {
 
                 <ToolSection
                     id={ToolSectionId.Strategy}
-                    info={panelDescriptions.strategyAnalysis}
+                    info={panelDescription(toolText, 'strategyAnalysis')}
                     isComputing={isPending}
                     isPanel
-                    title="Strategy analysis"
+                    title={t('strategy')}
                 >
                     {failureNotice ??
                         (result === null || isPending ? (
@@ -84,10 +88,10 @@ export function AnalysisView() {
 
                 <ToolSection
                     id={ToolSectionId.TailRisk}
-                    info={panelDescriptions.tailRisk}
+                    info={panelDescription(toolText, 'tailRisk')}
                     isComputing={isPending}
                     isPanel
-                    title="Tail risk"
+                    title={t('tailRisk')}
                 >
                     {failureNotice ??
                         (result === null || isPending ? (
@@ -101,10 +105,10 @@ export function AnalysisView() {
 
                 <ToolSection
                     id={ToolSectionId.Drawdown}
-                    info={panelDescriptions.drawdownDuration}
+                    info={panelDescription(toolText, 'drawdownDuration')}
                     isComputing={isPending}
                     isPanel
-                    title="Drawdown duration and recovery"
+                    title={t('drawdown')}
                 >
                     {failureNotice ??
                         (result === null || isPending ? (
@@ -118,10 +122,10 @@ export function AnalysisView() {
 
                 <ToolSection
                     id={ToolSectionId.Resilience}
-                    info={panelDescriptions.resilience}
+                    info={panelDescription(toolText, 'resilience')}
                     isComputing={isPending}
                     isPanel
-                    title="Streak and drawdown resilience"
+                    title={t('resilience')}
                 >
                     {failureNotice ??
                         (result === null || isPending ? (
@@ -138,9 +142,9 @@ export function AnalysisView() {
 
                 <ToolSection
                     id={ToolSectionId.RuleStressTest}
-                    info={panelDescriptions.ruleStressTest}
+                    info={panelDescription(toolText, 'ruleStressTest')}
                     isPanel
-                    title="Rule stress test"
+                    title={t('ruleStressTest')}
                 >
                     <DeferredPanel>
                         <RuleStressTestPanel baseInputs={simInputs} />

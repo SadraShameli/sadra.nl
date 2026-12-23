@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { describeLadderGridFailure } from '~/app/[locale]/(app)/prop-calculator/_components/useLadderSearch';
+import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
 import {
     buildLadderGrid,
     defaultLadderGridMax,
@@ -273,8 +274,10 @@ describe('ladder grid errors are structured and name no front end control', () =
     });
 });
 
+const WEB_LABELS = propToolsMessages.ladderLab.field;
+
 function englishGridFailure(build: () => unknown): string {
-    return englishOf(describeLadderGridFailure(caught(build)));
+    return englishOf(describeLadderGridFailure(WEB_LABELS, caught(build)));
 }
 
 describe('describeLadderGridFailure words grid errors with the LadderLab field labels', () => {
@@ -299,6 +302,7 @@ describe('describeLadderGridFailure words grid errors with the LadderLab field l
 
     it('suggests only web controls for an oversized grid', () => {
         const reason = describeLadderGridFailure(
+            WEB_LABELS,
             caught(() =>
                 buildLadderGrid({ lo: 10, max: 800, slots: 4, step: 10 }),
             ),
@@ -323,7 +327,9 @@ describe('describeLadderGridFailure words grid errors with the LadderLab field l
     });
 
     it('passes other errors through by message', () => {
-        expect(describeLadderGridFailure(new Error('boom'))).toBe('boom');
-        expect(describeLadderGridFailure('plain')).toBe('plain');
+        expect(describeLadderGridFailure(WEB_LABELS, new Error('boom'))).toBe(
+            'boom',
+        );
+        expect(describeLadderGridFailure(WEB_LABELS, 'plain')).toBe('plain');
     });
 });

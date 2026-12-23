@@ -11,7 +11,9 @@ import {
 } from '~/lib/i18n/messages/nl/propAccounts/shared';
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
+import { dutchAccountPagesErrorMessages } from './accountPages';
 import { dutchCsvIssueErrorMessages } from './csv';
+import { dutchAccountFormMessages } from './form';
 import {
     dutchAccountMutationErrorMessages,
     dutchDatabaseErrorMessages,
@@ -39,10 +41,12 @@ export const dutchPropAccountsErrorMessages: Translated<
 > = {
     account: dutchAccountMutationErrorMessages,
     accountField: dutchAccountSchemaErrorMessages,
+    accountPages: dutchAccountPagesErrorMessages,
     csv: dutchCsvIssueErrorMessages,
     database: dutchDatabaseErrorMessages,
     entry: dutchEntryErrorMessages,
     event: dutchEventErrorMessages,
+    form: dutchAccountFormMessages,
     ledgerOnlyField: dutchLedgerOnlyFieldMessages,
     lifecycle: dutchLifecycleRejectionMessages,
     notOwned: dutchNotOwnedErrorMessages,

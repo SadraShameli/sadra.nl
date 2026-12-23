@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     CalculatorActionType,
     calculatorReducer,
-    defaultCalculatorState,
 } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
 import {
@@ -20,6 +19,7 @@ import {
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 import { InlineToolsWorker } from './labWorkerFixtures';
 
 vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
@@ -53,7 +53,7 @@ describe('StrategyLabPanel says when the lab scenarios of a link or saved scenar
 
     function render(
         labLink: LabLinkOutcome,
-        state: CalculatorState = defaultCalculatorState(),
+        state: CalculatorState = namedCalculatorState(),
     ) {
         act(() => {
             root.render(
@@ -115,7 +115,7 @@ describe('StrategyLabPanel says when the lab scenarios of a link or saved scenar
     });
 
     it('does not blame a shared link when a saved scenario with a stop the lab now refuses is loaded', () => {
-        const current = defaultCalculatorState();
+        const current = namedCalculatorState();
         const [first] = current.labScenarios;
         if (!first) throw new Error('no default lab scenario');
         const saved = encodeState({

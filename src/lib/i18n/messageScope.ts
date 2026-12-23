@@ -2,8 +2,12 @@ import { pickKeys } from '~/lib/utilities';
 
 import { type Messages } from './messages';
 
-export type ScopedCatalog = Omit<Partial<Messages>, 'errors'> & {
+export type ScopedCatalog = Omit<
+    Partial<Messages>,
+    'errors' | 'propAccountPages'
+> & {
     readonly errors: Partial<Messages['errors']>;
+    readonly propAccountPages?: Partial<Messages['propAccountPages']>;
 };
 
 export type ScopedNamespace = Exclude<
@@ -24,8 +28,13 @@ const SECTION_ERRORS: Readonly<Record<ScopedNamespace, readonly ErrorGroup[]>> =
         auth: ['auth'],
         lifting: ['lifting'],
         profile: ['auth', 'lifting', 'sensorHub', 'trading'],
+        propAccountDetail: ['propAccounts', 'propEngine', 'propTools'],
+        propAccountPages: ['propAccounts', 'propEngine', 'propTools'],
         propAccounts: ['propAccounts', 'propEngine'],
         propEngine: ['propEngine'],
+        propOverview: ['propAccounts', 'propEngine', 'propTools'],
+        propToolPages: ['propEngine', 'propTools'],
+        propTools: ['propEngine', 'propTools'],
         resume: ['resume'],
         sensorHub: ['sensorHub'],
         site: ['contact'],

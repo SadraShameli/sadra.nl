@@ -16,7 +16,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { useErrorText, useText } from '~/lib/i18n/useText';
+import { useText } from '~/lib/i18n/useText';
 import {
     findFirm,
     type FirmId,
@@ -57,6 +57,8 @@ export function AccountPlanPicker({
     onChange,
     value,
 }: AccountPlanPickerProperties) {
+    const text = useText('propAccountDetail');
+    const { t, writeError } = text;
     const accountsText = useText('propAccounts');
     const firm = findFirm(value.firmId);
     const plan = firm?.findPlanBySerial(value.planSerial) ?? null;
@@ -65,13 +67,12 @@ export function AccountPlanPicker({
     const sizeOptions =
         firm === undefined || plan === null
             ? []
-            : accountSizeOptions(firm, plan, mode);
+            : accountSizeOptions(text, firm, plan, mode);
     const isLedgerOnly = mode === AccountPlanMode.LedgerOnly;
     const optInOptions =
         plan === null || isLedgerOnly
             ? []
             : accountOptInOptions(accountsText, plan);
-    const writeError = useErrorText();
     const hasErrors = errors.length > 0;
     const errorProperties = hasErrors
         ? { 'aria-describedby': PLAN_ERRORS_ID, 'aria-invalid': true }
@@ -91,10 +92,14 @@ export function AccountPlanPicker({
             className="app-prop-accounts__plan-picker grid gap-4 md:grid-cols-3"
             disabled={disabled}
         >
-            <FieldLegend className="sr-only">Firm and plan</FieldLegend>
+            <FieldLegend className="sr-only">
+                {t('form.plan.title')}
+            </FieldLegend>
             {!isLedgerOnly && (
                 <Field>
-                    <FieldLabel htmlFor="account-firm">Firm</FieldLabel>
+                    <FieldLabel htmlFor="account-firm">
+                        {t('form.plan.firm')}
+                    </FieldLabel>
                     <Select
                         onValueChange={(next) => {
                             const firmId = parseFirmId(next);
@@ -147,7 +152,9 @@ export function AccountPlanPicker({
                 </Field>
             )}
             <Field className="md:col-span-2">
-                <FieldLabel htmlFor="account-plan">Plan and variant</FieldLabel>
+                <FieldLabel htmlFor="account-plan">
+                    {t('form.plan.planAndVariant')}
+                </FieldLabel>
                 <Select
                     onValueChange={(next) => {
                         const nextPlan = firm?.findPlanBySerial(next) ?? null;
@@ -157,7 +164,7 @@ export function AccountPlanPicker({
                     value={value.planSerial}
                 >
                     <SelectTrigger id="account-plan" {...errorProperties}>
-                        <SelectValue placeholder="Pick a plan">
+                        <SelectValue placeholder={t('form.plan.pickPlan')}>
                             {
                                 planOptions.find(
                                     (option) =>
@@ -176,7 +183,7 @@ export function AccountPlanPicker({
                                     {option.label}
                                     {option.tags.map((tag) => (
                                         <Badge key={tag}>
-                                            {planTagLabel(tag)}
+                                            {planTagLabel(text, tag)}
                                         </Badge>
                                     ))}
                                 </span>
@@ -186,7 +193,9 @@ export function AccountPlanPicker({
                 </Select>
             </Field>
             <Field>
-                <FieldLabel htmlFor="account-size">Account size</FieldLabel>
+                <FieldLabel htmlFor="account-size">
+                    {t('form.plan.accountSize')}
+                </FieldLabel>
                 <Select
                     onValueChange={(next) => {
                         const option = sizeOptions.find(
@@ -239,10 +248,12 @@ export function AccountPlanPicker({
             </Field>
             {!isLedgerOnly && (
                 <FieldSet className="gap-2 md:col-span-2">
-                    <FieldLegend variant="label">Plan options</FieldLegend>
+                    <FieldLegend variant="label">
+                        {t('form.plan.options')}
+                    </FieldLegend>
                     {optInOptions.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
-                            This plan offers no opt-in options.
+                            {t('form.plan.noOptIns')}
                         </p>
                     ) : (
                         <div className="grid gap-2 md:grid-cols-2">
@@ -254,7 +265,9 @@ export function AccountPlanPicker({
                                         checked={value.optIns[option.field]}
                                         id={id}
                                         key={option.optIn}
-                                        label={`Takes the ${option.label}`}
+                                        label={t('form.plan.optionTakes', {
+                                            option: option.label,
+                                        })}
                                         onCheckedChange={(isChecked) => {
                                             onChange({
                                                 ...value,

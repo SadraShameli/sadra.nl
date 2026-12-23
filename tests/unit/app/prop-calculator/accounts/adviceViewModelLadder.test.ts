@@ -31,7 +31,7 @@ import {
     runEngineOptimum,
 } from '~/lib/prop-calculator/advisor';
 
-import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 const APEX_EOD_ID = {
@@ -79,7 +79,7 @@ function freshEvalAdvisor(cushion: number, elapsedDays = 0): EvalSizingAdvisor {
 }
 
 function readyViewOf(advice: ReturnType<EvalSizingAdvisor['assemble']>) {
-    const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
+    const view = adviceViewModel(ADVICE_TEXTS, advice, NO_PERSONAL_LIMITS);
     if (view.kind !== AdviceDisplayKind.Ready) {
         throw new Error('expected ready advice');
     }

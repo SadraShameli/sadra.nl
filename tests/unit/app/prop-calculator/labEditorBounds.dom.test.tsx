@@ -10,8 +10,6 @@ import {
     vi,
 } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { CORRELATION_LABEL } from '~/app/[locale]/(app)/prop-calculator/_components/LabScenarioDialog';
 import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
 import {
     LabLinkStatus,
@@ -32,6 +30,8 @@ import {
     MAX_LAB_SCENARIOS,
 } from '~/lib/schemas/url';
 
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     cancelDialog,
     dialogControl,
@@ -155,7 +155,7 @@ function renderNothing(): null {
 function roundTrip(patched: LabScenario) {
     return decodeLabLink(
         encodeState({
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             labScenarios: [patched],
         }),
         [],
@@ -200,7 +200,7 @@ describe('StrategyLabPanel editors read CALCULATOR_SCALAR_BOUNDS (PT-53e)', () =
                     onReset={vi.fn()}
                     onUpdate={onUpdate}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={[scenario]}
@@ -345,7 +345,7 @@ describe('StrategyLabPanel editors read CALCULATOR_SCALAR_BOUNDS (PT-53e)', () =
                     onReset={vi.fn()}
                     onUpdate={onUpdate}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={Array.from(
@@ -454,7 +454,7 @@ describe('StrategyLabPanel editors read CALCULATOR_SCALAR_BOUNDS (PT-53e)', () =
         typeInto(input(EditorField.Accounts), '2');
         await pickOption(
             dialogControl(EditorField.Mode),
-            CORRELATION_LABEL[CorrelationMode.Grouped],
+            TOOLS_TEXT.t(`lab.correlation.${CorrelationMode.Grouped}`),
         );
         for (const text of ['0', '3']) {
             typeInto(dialogField(EditorField.Groups), text);
@@ -495,7 +495,7 @@ describe('StrategyLabPanel editors read CALCULATOR_SCALAR_BOUNDS (PT-53e)', () =
                     onReset={vi.fn()}
                     onUpdate={onUpdate}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={[

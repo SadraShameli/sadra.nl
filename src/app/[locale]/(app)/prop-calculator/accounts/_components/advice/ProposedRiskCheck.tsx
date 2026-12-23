@@ -9,7 +9,7 @@ import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { WarningNote } from '~/components/WarningNote';
 import { errorMessage } from '~/lib/errorMessage';
-import { formatCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { RuleViolationKind } from '~/lib/prop-accounts';
 import { useTRPC } from '~/trpc/react';
 
@@ -22,11 +22,11 @@ import {
 
 const VIOLATION_KIND = RuleViolationKind.ForcedRecovery;
 
-const FIELD_LABELS = {
-    losses: 'Losses today',
-    risk: 'Proposed risk ($)',
-    wins: 'Wins today',
-} as const satisfies Record<keyof RiskCheckInputs, string>;
+const RISK_CHECK_FIELDS = [
+    'losses',
+    'risk',
+    'wins',
+] as const satisfies readonly (keyof RiskCheckInputs)[];
 
 export function ProposedRiskCheck({
     accountId,
@@ -47,6 +47,7 @@ export function ProposedRiskCheck({
     readonly onChange: (inputs: RiskCheckInputs) => void;
     readonly recorded: null | RecordedRiskCheck;
 }) {
+    const { format, t } = useText('propAccountDetail');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const create = useMutation(
@@ -55,7 +56,7 @@ export function ProposedRiskCheck({
                 toast.error(errorMessage(error));
             },
             onSuccess: () => {
-                toast.success('Violation recorded');
+                toast.success(t('riskCheck.violationRecorded'));
                 return queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
                 );
@@ -82,27 +83,25 @@ export function ProposedRiskCheck({
     return (
         <div className="flex flex-col gap-3">
             <div className="grid gap-4 md:grid-cols-3">
-                {(Object.keys(FIELD_LABELS) as (keyof RiskCheckInputs)[]).map(
-                    (field) => (
-                        <Field key={field}>
-                            <FieldLabel htmlFor={`risk-check-${field}`}>
-                                {FIELD_LABELS[field]}
-                            </FieldLabel>
-                            <Input
-                                aria-label={FIELD_LABELS[field]}
-                                id={`risk-check-${field}`}
-                                inputMode="decimal"
-                                onChange={(event) => {
-                                    onChange({
-                                        ...inputs,
-                                        [field]: event.target.value,
-                                    });
-                                }}
-                                value={inputs[field]}
-                            />
-                        </Field>
-                    ),
-                )}
+                {RISK_CHECK_FIELDS.map((field) => (
+                    <Field key={field}>
+                        <FieldLabel htmlFor={`risk-check-${field}`}>
+                            {t(`riskCheck.field.${field}`)}
+                        </FieldLabel>
+                        <Input
+                            aria-label={t(`riskCheck.field.${field}`)}
+                            id={`risk-check-${field}`}
+                            inputMode="decimal"
+                            onChange={(event) => {
+                                onChange({
+                                    ...inputs,
+                                    [field]: event.target.value,
+                                });
+                            }}
+                            value={inputs[field]}
+                        />
+                    </Field>
+                ))}
             </div>
             {inputMessage !== null && <FieldError>{inputMessage}</FieldError>}
             {notRunReason !== null && (
@@ -112,7 +111,9 @@ export function ProposedRiskCheck({
             {recorded !== null && (
                 <div className="flex flex-col gap-1">
                     <p className="text-sm font-medium">
-                        Recorded actual risk {formatCurrency(recorded.risk, 2)}
+                        {t('riskCheck.recordedRisk', {
+                            risk: format.currency(recorded.risk, 2),
+                        })}
                     </p>
                     <p className="text-xs text-muted-foreground">
                         {recorded.basisText}
@@ -179,9 +180,12 @@ function ViolationControl({
         readonly onLog: () => void;
     };
 }) {
+    const { t } = useText('propAccountDetail');
     if (violation.isLogged) {
         return (
-            <p className="text-sm text-muted-foreground">Violation recorded</p>
+            <p className="text-sm text-muted-foreground">
+                {t('riskCheck.violationRecorded')}
+            </p>
         );
     }
     return (
@@ -192,7 +196,7 @@ function ViolationControl({
             type="button"
             variant="outline"
         >
-            Log violation
+            {t('riskCheck.logViolation')}
         </Button>
     );
 }

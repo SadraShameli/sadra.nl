@@ -25,13 +25,20 @@ export function useRiskCheck({
     readonly inputs: RiskCheckInputs;
     readonly setInputs: (inputs: RiskCheckInputs) => void;
 } {
+    const text = useText('propAccountDetail');
     const engineText = useText('propEngine');
     const [inputs, setInputs] = useState<RiskCheckInputs>(
         EMPTY_RISK_CHECK_INPUTS,
     );
     const checks = useMemo(
-        () => riskChecksOf(engineText, { advisor, decisions, inputs, today }),
-        [advisor, decisions, inputs, today],
+        () =>
+            riskChecksOf(text, engineText, {
+                advisor,
+                decisions,
+                inputs,
+                today,
+            }),
+        [advisor, decisions, engineText, inputs, text, today],
     );
     return { ...checks, inputs, setInputs };
 }

@@ -2,7 +2,6 @@
 
 import { type ReactNode } from 'react';
 
-import { CALCULATOR_FIELD_LABELS } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorFieldLabels';
 import { POSITION_SIZE_INSTRUMENTS } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeModel';
 import { parsePositionSizeInstrument } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
 import { Field, FieldLabel } from '~/components/ui/field';
@@ -14,6 +13,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { useText } from '~/lib/i18n/useText';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 
 export const DEFAULT_ENTRY_INSTRUMENT = InstrumentSymbol.NQ;
@@ -35,10 +35,14 @@ export function InstrumentStopEntry({
     readonly stopId: string;
     readonly stopInput: string;
 }) {
+    const { t } = useText('propAccountDetail');
+    const toolsText = useText('propTools');
     return (
         <div className="flex flex-wrap items-end gap-3">
             <Field className="w-auto">
-                <FieldLabel htmlFor={instrumentId}>Instrument</FieldLabel>
+                <FieldLabel htmlFor={instrumentId}>
+                    {t('advicePanel.instrument')}
+                </FieldLabel>
                 <Select
                     onValueChange={(value) => {
                         const next = parsePositionSizeInstrument(value);
@@ -60,7 +64,7 @@ export function InstrumentStopEntry({
             </Field>
             <Field className="w-auto">
                 <FieldLabel htmlFor={stopId}>
-                    {CALCULATOR_FIELD_LABELS.stopPoints}
+                    {toolsText.t('fieldLabel.stopPoints')}
                 </FieldLabel>
                 <Input
                     className="w-32"

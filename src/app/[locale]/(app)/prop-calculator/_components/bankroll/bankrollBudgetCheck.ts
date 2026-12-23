@@ -1,4 +1,4 @@
-import { formatWholeOrCentsCurrency } from '~/lib/format';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import { type Dollars } from '~/lib/prop-calculator';
 import {
     type BankrollMinimumBudget,
@@ -41,7 +41,13 @@ export function bankrollBudgetCheck(
         : { kind: BankrollBudgetCheckKind.Sufficient };
 }
 
-export function bankrollBudgetShortText(check: BankrollBudgetShort): string {
-    const noun = check.attempts === 1 ? 'attempt' : 'attempts';
-    return `you need at least ${formatWholeOrCentsCurrency(check.minimumBudget)} (${String(check.attempts)} ${noun}) at this plan for your threshold`;
+export function bankrollBudgetShortText(
+    { format, t }: ToolPagesText,
+    check: BankrollBudgetShort,
+): string {
+    return t('bankroll.setup.budgetShort', {
+        attempts: check.attempts,
+        attemptsText: String(check.attempts),
+        budget: format.wholeOrCentsCurrency(check.minimumBudget),
+    });
 }

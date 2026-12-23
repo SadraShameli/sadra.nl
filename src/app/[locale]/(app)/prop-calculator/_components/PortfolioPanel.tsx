@@ -17,14 +17,7 @@ import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
-import {
-    formatCompactCurrency,
-    formatCurrency,
-    formatDays,
-    formatOptionalPercent,
-    formatPercent,
-} from '~/lib/format';
-import { useText } from '~/lib/i18n/useText';
+import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
     annualisedRoiOnCost,
     type InstrumentSymbol,
@@ -42,7 +35,7 @@ import { cn } from '~/lib/utilities';
 
 import { ComputationId } from './ComputationId';
 import { toCouponDiscounts } from './couponDiscounts';
-import { panelDescriptions } from './kpiDescriptions';
+import { panelDescription } from './kpiDescriptions';
 import { portfolioCacheKey } from './portfolioCacheKey';
 import {
     hasCouponDiscount,
@@ -51,6 +44,7 @@ import {
 import { outputAt, runSimulation } from './runSimulation';
 import { partitionBySizing, type SizingRefusal } from './simulationFailure';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
+import { type ToolsText } from './ToolsText';
 import { type PortfolioEntry } from './types';
 import { useDebouncedComputation } from './useDebouncedSimulation';
 import { ValueOrMissing } from './ValueOrMissing';
@@ -92,8 +86,6 @@ const DEBOUNCE_MS = 600;
 const MAX_TRIALS = 500;
 const EMPTY_SIMMED: SimmedEntry[] = [];
 const NO_AWAITED_IDS: ReadonlySet<string> = new Set();
-const NOT_SIMULATED_REASON =
-    'This row was not simulated; the notice above the totals says why.';
 
 export default function PortfolioPanel({
     baseInputs,
@@ -104,6 +96,10 @@ export default function PortfolioPanel({
     planOptIns,
     portfolio,
 }: PortfolioPanelProperties) {
+    const toolsText = useText('propTools');
+    const { format, t } = toolsText;
+    const writeError = useErrorText();
+    const pagesText = useText('propToolPages');
     const engineText = useText('propEngine');
     const key = portfolioCacheKey(baseInputs, portfolio, planOptIns);
     const sizing = partitionBySizing(portfolio, (entry) => ({
@@ -197,7 +193,7 @@ export default function PortfolioPanel({
                             type="button"
                             variant="outline"
                         >
-                            Clear all
+                            {t('portfolio.clearAll')}
                         </Button>
                     )}
                     <Button
@@ -224,28 +220,33 @@ export default function PortfolioPanel({
                         type="button"
                         variant="outline"
                     >
-                        + Add firm
+                        {t('portfolio.add')}
                     </Button>
                 </>
             }
             className="app-prop-calculator__portfolio"
-            info={panelDescriptions.portfolio}
+            info={panelDescription(pagesText, 'portfolio')}
             isComputing={isPending}
-            title="Basket"
+            title={t('portfolio.title')}
             titleAs="h3"
         >
             {portfolio.length === 0 ? (
                 <EmptyState
-                    description="Add firms to build a cross-firm portfolio and see combined expected monthly income."
+                    description={t('portfolio.emptyDescription')}
                     icon={LayoutGrid}
-                    title="No firms in the planner yet"
+                    title={t('portfolio.emptyTitle')}
                 />
             ) : (
                 <div className="flex flex-col gap-4">
                     {sizing.refused.map((refusal) => (
                         <SimulationFailureNotice
                             key={refusal.item.id}
-                            message={describeRefusedEntry(firms, refusal)}
+                            message={describeRefusedEntry(
+                                toolsText,
+                                firms,
+                                refusal,
+                                writeError(refusal.issue),
+                            )}
                         />
                     ))}
                     <SimulationFailureNotice message={computation.error} />
@@ -257,36 +258,29 @@ export default function PortfolioPanel({
                                     id: 'combined-monthly-net',
                                     info: (
                                         <p>
-                                            Expected $ profit per month across
-                                            all portfolio accounts after fees.
-                                            Each row&apos;s expected monthly net
-                                            × its account count, summed.
-                                            Averaged over pass and bust
-                                            outcomes.
+                                            {t(
+                                                'portfolio.combinedMonthlyNetInfo',
+                                            )}
                                         </p>
                                     ),
-                                    label: 'Combined monthly net',
+                                    label: t('portfolio.combinedMonthlyNet'),
                                     value:
                                         totals === null
                                             ? null
-                                            : formatCurrency(totals.monthlyNet),
+                                            : format.currency(
+                                                  totals.monthlyNet,
+                                              ),
                                 },
                                 {
                                     id: 'total-funding',
                                     info: (
-                                        <p>
-                                            Combined account capital across all
-                                            portfolio rows. = sum of (account
-                                            size × account count) for each row.
-                                            Represents your total notional
-                                            exposure across firms.
-                                        </p>
+                                        <p>{t('portfolio.totalFundingInfo')}</p>
                                     ),
-                                    label: 'Total funding',
+                                    label: t('portfolio.totalFunding'),
                                     value:
                                         totals === null
                                             ? null
-                                            : formatCompactCurrency(
+                                            : format.compactCurrency(
                                                   totals.totalFunding,
                                               ),
                                 },
@@ -294,41 +288,30 @@ export default function PortfolioPanel({
                                     id: 'total-eval-cost',
                                     info: (
                                         <p>
-                                            Average all-in evaluation fees
-                                            you&apos;ll pay per cycle across all
-                                            accounts (eval, activation, monthly
-                                            subs, and resets), weighted by
-                                            account count. This is your expected
-                                            outlay before any payout.
+                                            {t('portfolio.totalEvalCostInfo')}
                                         </p>
                                     ),
-                                    label: 'Total eval cost',
+                                    label: t('portfolio.totalEvalCost'),
                                     value:
                                         totals === null
                                             ? null
-                                            : formatCurrency(totals.totalCost),
+                                            : format.currency(totals.totalCost),
                                 },
                                 {
                                     id: 'total-accounts',
                                     info: (
                                         <p>
-                                            Sum of account counts across the
-                                            simulated portfolio rows, the same
-                                            rows as the net and cost totals: a
-                                            row that is not simulated is not
-                                            counted. Each row&apos;s count
-                                            represents how many parallel funded
-                                            accounts of that firm/plan you are
-                                            running.
+                                            {t('portfolio.totalAccountsInfo')}
                                         </p>
                                     ),
-                                    label: 'Total accounts',
+                                    label: t('portfolio.totalAccounts'),
                                     value:
                                         totals === null
                                             ? null
                                             : String(totals.totalAccounts),
                                 },
                                 portfolioRoiItem(
+                                    toolsText,
                                     engineText,
                                     totals?.roi ?? null,
                                 ),
@@ -365,10 +348,16 @@ export default function PortfolioPanel({
                             saveEntry({ entry, isNew: editing.isNew });
                             setEditing(null);
                         }}
-                        submitLabel={editing.isNew ? 'Add' : 'Save'}
-                        title={
-                            editing.isNew ? 'Add firm' : 'Edit portfolio row'
-                        }
+                        submitLabel={t(
+                            editing.isNew
+                                ? 'portfolio.addSubmit'
+                                : 'portfolio.save',
+                        )}
+                        title={t(
+                            editing.isNew
+                                ? 'portfolio.addTitle'
+                                : 'portfolio.editTitle',
+                        )}
                     />
                 )}
             </Dialog>
@@ -377,28 +366,21 @@ export default function PortfolioPanel({
 }
 
 export function portfolioRoiItem(
+    { format, t }: ToolsText,
     engineText: EngineText,
     roi: null | Roi,
 ): StatStripItem {
     return {
-        caption: 'monthly net × 12 ÷ total eval cost',
+        caption: t('portfolio.roiCaption'),
         id: 'portfolio-roi',
-        info: (
-            <p>
-                Annualised net profit divided by total eval cost, expressed as a
-                percentage. = (combined monthly net × 12) ÷ total eval cost.
-                Above 0 % means the portfolio is expected to be net profitable
-                over the year, after fees. Shows a dash when the total eval cost
-                is $0, since a return on no outlay has no ratio.
-            </p>
-        ),
+        info: <p>{t('portfolio.roiInfo')}</p>,
         isLoading: roi === null,
         label: engineText.t(
             `core.roiBasis.${roi?.basis ?? RoiBasis.AnnualisedOnCost}`,
         ),
         value:
             roi === null ? null : (
-                <ValueOrMissing value={formatOptionalPercent(roi.value)} />
+                <ValueOrMissing value={format.optionalPercent(roi.value)} />
             ),
     };
 }
@@ -412,39 +394,50 @@ function ComputedCell({
     className?: string;
     row: PortfolioTableRow;
 }) {
+    const { t } = useText('propTools');
     if (!sim) {
         return isAwaitingResult ? (
             <Skeleton className="h-4 w-12" />
         ) : (
-            <MissingValue reason={NOT_SIMULATED_REASON} />
+            <MissingValue reason={t('portfolio.notSimulated')} />
         );
     }
     return <span className={className}>{children(sim.out)}</span>;
 }
 
 function describePositionSizing(
+    { format, t }: ToolsText,
     entry: PortfolioEntry,
     globalInstrument: InstrumentSymbol | null,
     globalStopPoints: null | number,
 ): string {
     const instrument = entry.instrument ?? globalInstrument;
-    if (instrument === null) return 'Not enforced';
+    if (instrument === null) return t('notEnforced');
     const stopPoints = entry.stopPoints ?? globalStopPoints;
-    const stop = stopPoints === null ? '' : ` @ ${stopPoints}pt`;
-    const scope = entry.instrument === null ? ' (global)' : '';
-    return `${instrument}${stop}${scope}`;
+    const sizing =
+        stopPoints === null
+            ? instrument
+            : t('portfolio.sizingStop', {
+                  instrument,
+                  stop: format.exact(stopPoints),
+              });
+    return entry.instrument === null
+        ? t('portfolio.sizingGlobal', { sizing })
+        : sizing;
 }
 
 function describeRefusedEntry(
+    { t }: ToolsText,
     firms: readonly TradingFirm[],
-    refusal: SizingRefusal<PortfolioEntry>,
+    { item }: SizingRefusal<PortfolioEntry>,
+    issue: string,
 ): string {
-    const firm = firms.find((f) => f.id === refusal.item.firmId);
-    const plan = firm?.findPlan(refusal.item.planId);
+    const firm = firms.find((f) => f.id === item.firmId);
+    const plan = firm?.findPlan(item.planId);
     const label = [firm?.displayName, plan?.label]
         .filter((part) => part !== undefined)
         .join(' ');
-    return `Not simulated and left out of the totals, ${label}: ${refusal.issue}`;
+    return t('portfolio.refused', { issue, label });
 }
 
 function entryPositionSizing(
@@ -478,6 +471,8 @@ function PortfolioTable({
     portfolio: PortfolioEntry[];
     simmed: SimmedEntry[];
 }) {
+    const toolsText = useText('propTools');
+    const { format, t } = toolsText;
     const rows: PortfolioTableRow[] = useMemo(
         () =>
             portfolio
@@ -504,13 +499,13 @@ function PortfolioTable({
         () => [
             {
                 cell: ({ row }) => row.original.firm.displayName,
-                header: 'Firm',
+                header: t('column.firm'),
                 id: 'firm',
                 meta: { isRowHeader: true },
             },
             {
                 cell: ({ row }) => row.original.plan.label,
-                header: 'Plan',
+                header: t('column.plan'),
                 id: 'plan',
             },
             {
@@ -525,43 +520,48 @@ function PortfolioTable({
                         </span>
                     </span>
                 ),
-                header: 'Accounts',
+                header: t('column.accounts'),
                 id: 'accounts',
             },
             {
                 cell: ({ row }) =>
-                    hasCouponDiscount(row.original.entry) ? 'Applied' : 'None',
-                header: 'Coupon',
+                    t(
+                        hasCouponDiscount(row.original.entry)
+                            ? 'portfolio.couponApplied'
+                            : 'portfolio.couponNone',
+                    ),
+                header: t('portfolio.coupon'),
                 id: 'coupon',
             },
             {
                 cell: ({ row }) =>
                     describePositionSizing(
+                        toolsText,
                         row.original.entry,
                         globalInstrument,
                         globalStopPoints,
                     ),
-                header: 'Sizing',
+                header: t('portfolio.sizing'),
                 id: 'sizing',
             },
             {
                 accessorFn: (r) => r.sim?.out.evalPassProbability ?? -1,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
-                        {(out) => formatPercent(out.evalPassProbability)}
+                        {(out) => format.percent(out.evalPassProbability)}
                     </ComputedCell>
                 ),
-                header: 'Eval pass',
+                header: t('column.evalPass'),
                 id: 'evalPass',
             },
             {
                 accessorFn: (r) => r.sim?.out.fundedSurvivalProbability ?? -1,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
-                        {(out) => formatPercent(out.fundedSurvivalProbability)}
+                        {(out) => format.percent(out.fundedSurvivalProbability)}
                     </ComputedCell>
                 ),
-                header: 'Funded survive',
+                header: t('column.fundedSurvive'),
                 id: 'fundedSurvive',
             },
             {
@@ -570,12 +570,12 @@ function PortfolioTable({
                     <ComputedCell row={row.original}>
                         {(out) => (
                             <ValueOrMissing
-                                value={formatDays(out.daysToPassP50)}
+                                value={format.days(out.daysToPassP50)}
                             />
                         )}
                     </ComputedCell>
                 ),
-                header: 'Days P50',
+                header: t('column.daysP50'),
                 id: 'days',
             },
             {
@@ -586,14 +586,14 @@ function PortfolioTable({
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
                         {(out) =>
-                            formatCurrency(
+                            format.currency(
                                 out.expectedMonthlyNet /
                                     row.original.entry.count,
                             )
                         }
                     </ComputedCell>
                 ),
-                header: 'Net/acct',
+                header: t('portfolio.netPerAccount'),
                 id: 'net',
             },
             {
@@ -603,10 +603,10 @@ function PortfolioTable({
                         className="font-semibold text-foreground"
                         row={row.original}
                     >
-                        {(out) => formatCurrency(out.expectedMonthlyNet)}
+                        {(out) => format.currency(out.expectedMonthlyNet)}
                     </ComputedCell>
                 ),
-                header: 'Combined net',
+                header: t('portfolio.combinedNet'),
                 id: 'combined',
             },
             {
@@ -620,14 +620,14 @@ function PortfolioTable({
                         row={row.original}
                     >
                         {(out) =>
-                            formatCurrency(
+                            format.currency(
                                 out.expectedTotalCost /
                                     row.original.entry.count,
                             )
                         }
                     </ComputedCell>
                 ),
-                header: 'Cost/acct',
+                header: t('portfolio.costPerAccount'),
                 id: 'cost',
             },
             rowActionsColumn<PortfolioTableRow>({
@@ -641,15 +641,16 @@ function PortfolioTable({
                     ),
                     {
                         confirm: {
-                            confirmLabel: 'Remove',
-                            description:
-                                'The row leaves the planner and its totals.',
-                            title: `Remove ${firm.displayName} ${plan.label}?`,
+                            confirmLabel: t('portfolio.remove'),
+                            description: t('portfolio.removeDescription'),
+                            title: t('portfolio.removeTitle', {
+                                label: `${firm.displayName} ${plan.label}`,
+                            }),
                         },
                         icon: Trash2,
                         isDestructive: true,
                         kind: RowActionKind.Select,
-                        label: 'Remove',
+                        label: t('portfolio.remove'),
                         onSelect: () => onRemove(entry.id),
                     },
                 ],
@@ -657,7 +658,15 @@ function PortfolioTable({
                     `${firm.displayName} ${plan.label}`,
             }),
         ],
-        [globalInstrument, globalStopPoints, onEdit, onRemove],
+        [
+            format,
+            globalInstrument,
+            globalStopPoints,
+            onEdit,
+            onRemove,
+            t,
+            toolsText,
+        ],
     );
 
     return (

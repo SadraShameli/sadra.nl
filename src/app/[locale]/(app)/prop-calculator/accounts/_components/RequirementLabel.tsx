@@ -1,7 +1,5 @@
 export const MONEY_UNIT = '$';
 
-export const OPTIONAL_REQUIREMENT = 'optional';
-
 export function RequirementLabel({
     label,
     requirement,

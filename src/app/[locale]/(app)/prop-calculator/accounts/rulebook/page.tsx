@@ -1,10 +1,12 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
+import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { RulebookSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
+import { serverText } from '~/lib/i18n/serverText';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 import { loadActiveTradingPlan } from '~/lib/trading/loadActiveTradingPlan';
@@ -14,29 +16,31 @@ import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 import { tradingPlanSourceFrom } from './rulebookFromTradingPlan';
 import { RulebookView } from './RulebookView';
 
-export const metadata: Metadata = {
-    description:
-        'Your documented sizing and payout rules, and every place they differ from the skill.',
-    title: 'Rulebook',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propAccountPages.rulebook');
+    return { description: t('metaDescription'), title: t('metaTitle') };
+}
 
-export default function PropRulebookPage() {
+export default async function PropRulebookPage() {
+    const { t } = await serverText('propAccountPages.rulebook');
     return (
         <PageTransition>
-            <main
-                className={cn(
-                    'app-prop-accounts__rulebook',
-                    'container pt-spacing pb-24',
-                )}
-            >
-                <AccountsPageHeader
-                    description="The documented rules the sizing suggester will use as its headline. Every value that differs from the skill is listed, with a preview of the custom rule label that headline will carry."
-                    title="Rulebook"
-                />
-                <Suspense fallback={<RulebookSkeleton />}>
-                    <PropRulebookContent />
-                </Suspense>
-            </main>
+            <AccountPageMessages namespaces={['propTools']} page="rulebook">
+                <main
+                    className={cn(
+                        'app-prop-accounts__rulebook',
+                        'container pt-spacing pb-24',
+                    )}
+                >
+                    <AccountsPageHeader
+                        description={t('lead')}
+                        title={t('title')}
+                    />
+                    <Suspense fallback={<RulebookSkeleton />}>
+                        <PropRulebookContent />
+                    </Suspense>
+                </main>
+            </AccountPageMessages>
         </PageTransition>
     );
 }

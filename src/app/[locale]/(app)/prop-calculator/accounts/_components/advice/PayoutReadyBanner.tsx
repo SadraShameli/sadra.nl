@@ -1,18 +1,14 @@
 import { uncertainCurrencyText } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
-import { formatCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
-import { PAYOUT_READY_LESSON_TEXT } from './accountActionModel';
 import {
     type PayoutStakeView,
     type ValueSection,
     ValueSectionKind,
 } from './adviceValueModel';
 import { LiveTransferNotesList } from './LiveTransferNotesList';
-
-const PAYOUT_HAZARD_LABEL =
-    'Live-transfer and payout-trigger assumptions behind the payout request';
 
 export function PayoutReadyBanner({
     flag,
@@ -21,21 +17,22 @@ export function PayoutReadyBanner({
     readonly flag: null | { readonly excess: number };
     readonly stake: null | ValueSection<PayoutStakeView>;
 }) {
+    const { format, t } = useText('propAccountDetail');
     return (
         <div className="flex flex-col gap-2 rounded-2xl border border-line p-4">
-            <PanelSubheading>Request payout</PanelSubheading>
-            <p className="text-sm">
-                This account can withdraw now. The documented rungs below are
-                unchanged: being eligible to withdraw does not change today's
-                sizing.
-            </p>
+            <PanelSubheading>
+                {t('advicePanel.payout.ready.title')}
+            </PanelSubheading>
+            <p className="text-sm">{t('advicePanel.payout.ready.body')}</p>
             <p className="text-sm text-muted-foreground">
-                {PAYOUT_READY_LESSON_TEXT}
+                {t('advicePanel.payout.ready.lesson')}
             </p>
             {flag !== null && (
                 <StatusRow
-                    detail={`The risk you entered or recorded is ${formatCurrency(flag.excess, 2)} above the documented rung while this account can withdraw.`}
-                    title="Flag: risk above the documented rung"
+                    detail={t('advicePanel.payout.ready.flag', {
+                        excess: format.currency(flag.excess, 2),
+                    })}
+                    title={t('advicePanel.payout.ready.flagTitle')}
                     tone={StatusTone.Warn}
                 />
             )}
@@ -49,18 +46,21 @@ function StakeLines({
 }: {
     readonly stake: ValueSection<PayoutStakeView>;
 }) {
+    const { format, t } = useText('propAccountDetail');
     switch (stake.kind) {
         case ValueSectionKind.Failed: {
             return (
                 <p className="text-sm text-muted-foreground">
-                    EV at stake: Left out: {stake.reason}
+                    {t('advicePanel.payout.stake.leftOut', {
+                        reason: stake.reason,
+                    })}
                 </p>
             );
         }
         case ValueSectionKind.NotModeled: {
             return (
                 <p className="text-sm text-muted-foreground">
-                    EV at stake is not modeled for this account.
+                    {t('advicePanel.payout.stake.notModeled')}
                 </p>
             );
         }
@@ -68,24 +68,43 @@ function StakeLines({
             const { view } = stake;
             return (
                 <div className="flex flex-col gap-1 text-sm">
-                    <p className="font-medium">EV at stake</p>
-                    <p>
-                        Requesting now: {uncertainCurrencyText(view.requestNow)}
+                    <p className="font-medium">
+                        {t('advicePanel.payout.stake.title')}
                     </p>
-                    <p>Continuing: {uncertainCurrencyText(view.continueNow)}</p>
                     <p>
-                        You receive {formatCurrency(view.traderReceivesNow, 2)}{' '}
-                        now, net of the payout split.
+                        {t('advicePanel.payout.stake.requesting', {
+                            value: uncertainCurrencyText(
+                                format,
+                                view.requestNow,
+                            ),
+                        })}
+                    </p>
+                    <p>
+                        {t('advicePanel.payout.stake.continuing', {
+                            value: uncertainCurrencyText(
+                                format,
+                                view.continueNow,
+                            ),
+                        })}
+                    </p>
+                    <p>
+                        {t('advicePanel.payout.stake.receive', {
+                            amount: format.currency(view.traderReceivesNow, 2),
+                        })}
                     </p>
                     {view.whatIf !== null && (
                         <p className="text-muted-foreground">
-                            {view.whatIf.label}: continuing at{' '}
-                            {formatCurrency(view.whatIf.risk, 2)} risk is worth{' '}
-                            {uncertainCurrencyText(view.whatIf.value)}.
+                            {t('advicePanel.payout.stake.whatIf', {
+                                risk: format.currency(view.whatIf.risk, 2),
+                                value: uncertainCurrencyText(
+                                    format,
+                                    view.whatIf.value,
+                                ),
+                            })}
                         </p>
                     )}
                     <LiveTransferNotesList
-                        label={PAYOUT_HAZARD_LABEL}
+                        label={t('advicePanel.payout.ready.hazardLabel')}
                         notes={view.liveTransferNotes}
                     />
                 </div>

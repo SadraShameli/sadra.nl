@@ -17,8 +17,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
 import { StatStrip } from '~/components/StatStrip';
 import { Skeleton } from '~/components/ui/skeleton';
-
-import { FROM_STATE_PERSONAL_RULES_NOTE } from './fromStateDetail';
+import { useText } from '~/lib/i18n/useText';
 
 export function DetailHeaderFigures({
     accountId,
@@ -27,6 +26,7 @@ export function DetailHeaderFigures({
     readonly accountId: string;
     readonly values: AccountValues;
 }) {
+    const { t } = useText('propAccountDetail');
     const columns = values.columns.get(accountId);
     if (values.notice !== null) {
         return (
@@ -40,7 +40,7 @@ export function DetailHeaderFigures({
         return (
             <div
                 aria-busy="true"
-                aria-label="Computing the value and next action"
+                aria-label={t('state.computingHeader')}
                 role="status"
             >
                 <Skeleton className="h-16 w-full" />
@@ -63,7 +63,7 @@ export function DetailHeaderFigures({
                                 ? undefined
                                 : sentenceOf(action.reason),
                         id: 'next-action',
-                        label: 'Next action',
+                        label: t('accounts.column.nextAction'),
                         value: <NextActionValue action={action} />,
                     },
                     {
@@ -71,7 +71,7 @@ export function DetailHeaderFigures({
                             <ValueDetailLines columns={columns} />
                         ) : undefined,
                         id: 'expected-payouts',
-                        label: 'Expected payouts',
+                        label: t('accounts.column.expectedPayouts'),
                         value: (
                             <ExpectedPayoutsValue
                                 expectedPayouts={expectedPayouts}
@@ -81,14 +81,14 @@ export function DetailHeaderFigures({
                     {
                         caption: nextPayout.note ?? undefined,
                         id: 'next-payout',
-                        label: 'Next payout',
+                        label: t('accounts.column.nextPayout'),
                         value: <NextPayoutValue nextPayout={nextPayout} />,
                     },
                 ]}
-                label="Value and next action"
+                label={t('state.valueStrip')}
             />
             <p className="text-xs text-muted-foreground">
-                {FROM_STATE_PERSONAL_RULES_NOTE}
+                {t('fromState.personalRules.note')}
             </p>
         </div>
     );

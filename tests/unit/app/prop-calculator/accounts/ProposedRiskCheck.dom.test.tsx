@@ -136,7 +136,6 @@ const STAKE: PayoutStakeView = {
     requestNow: { standardError: 9, value: 1300 },
     traderReceivesNow: 450,
     whatIf: {
-        label: 'what-if: your documented rung is unchanged (QV-18)',
         risk: 125,
         value: { standardError: 11, value: 900 },
     },

@@ -1,4 +1,5 @@
 import { planReferenceOf } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type DayPolicy,
     findFirm,
@@ -52,12 +53,13 @@ export function unpackInputs<T>({
     rules: string;
 }) {
     const original = resolvePlanReference(reference);
-    if (!original) throw new Error('The selected plan is unavailable.');
+    if (!original)
+        throw new Error(errorText('propTools.simulation.planUnavailable'));
     if (
         dollarCapScope !== null &&
         original.lifetimeConclusion.dollarCapScope === null
     ) {
-        throw new Error('This plan does not have a lifetime dollar cap.');
+        throw new Error(errorText('propTools.simulation.noLifetimeCap'));
     }
     const plan =
         original.lifetimeConclusion.dollarCapScope === dollarCapScope
@@ -66,9 +68,7 @@ export function unpackInputs<T>({
                   lifetimeDollarCapScope: dollarCapScope ?? undefined,
               });
     if (serializePlanRules(plan) !== rules) {
-        throw new Error(
-            'The plan rules have changed. Reload before simulating.',
-        );
+        throw new Error(errorText('propTools.simulation.planRulesChanged'));
     }
     return { ...inputs, plan };
 }
