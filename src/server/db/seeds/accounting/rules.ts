@@ -145,6 +145,13 @@ const RULES: SeedRule[] = [
     },
     {
         direction: 'OUT',
+        display: 'Exception-Host',
+        ledger: SOFTWARE,
+        match: 'e-h-d-l',
+        vatCode: VatCode.BiEuInk,
+    },
+    {
+        direction: 'OUT',
         display: 'TradeZella',
         ledger: SOFTWARE,
         match: 'tradezella',
