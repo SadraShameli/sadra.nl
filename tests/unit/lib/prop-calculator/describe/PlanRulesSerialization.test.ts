@@ -17,7 +17,7 @@ import {
     withPlanOptIns,
 } from '~/lib/prop-calculator';
 import { serializePlanRules } from '~/lib/prop-calculator/describe';
-import { findFirm } from '~/lib/prop-calculator/firms';
+import { CFD_FIRMS, findFirm } from '~/lib/prop-calculator/firms';
 import { stableJson } from '~/lib/stableJson';
 
 function lockedAt(offset: number) {
@@ -166,5 +166,34 @@ describe('serializePlanRules: canonical structural JSON of the rule values (PT-4
         };
         const plan = alphaStandard.withOverrides({ payoutLadder: ladder });
         expect(() => serializePlanRules(plan)).toThrow(/cannot serialize/);
+    });
+});
+
+describe('rules that only some firms state', () => {
+    const ADDED = [
+        'feeRefundWithFirstPayout',
+        'holdsOvernight',
+        'isSizedInContracts',
+        'sessionReset',
+    ];
+
+    it('are left out of a plan that has the usual ones, so an agreed plan stays agreed', () => {
+        for (const plan of registryPlans()) {
+            const rules = Object.keys(
+                JSON.parse(serializePlanRules(plan)) as object,
+            );
+            for (const name of ADDED) expect(rules).not.toContain(name);
+        }
+    });
+
+    it('are part of a plan that has others', () => {
+        const [plan] = CFD_FIRMS.flatMap((firm) => [...firm.plans]);
+        if (plan === undefined) throw new Error('no CFD plan');
+        const rules = Object.keys(
+            JSON.parse(serializePlanRules(plan)) as object,
+        );
+        expect(rules).toContain('holdsOvernight');
+        expect(rules).toContain('isSizedInContracts');
+        expect(rules).toContain('sessionReset');
     });
 });

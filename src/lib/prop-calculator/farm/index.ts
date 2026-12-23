@@ -31,6 +31,7 @@ export {
     type TrialMoney,
 } from './FarmSimulation';
 export {
+    riskAtRoom,
     type RiskStep,
     stageRiskTable,
     type StageRiskTable,

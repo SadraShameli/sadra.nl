@@ -22,6 +22,15 @@ import {
 
 const EXPORT_VERSION = 1;
 
+const HOW_TO_READ = {
+    contracts:
+        'under whole-contracts: round the risk down to whole contracts and keep to contractLimits, which some plans raise with the profit; a trade of which one contract risks more than the risk or the room is left out',
+    dailyLossLimit:
+        'the limit as the firm sets it, before the profit or loss of the day is added; some plans change it with the profit',
+    room: 'dollars from the balance to the drawdown floor, or to the daily limit with the profit or loss of the day added, whichever is nearer, less the risk of the open trades',
+    steps: 'take the highest step not above the room; above the last step the rule in risk holds: the dollars, or the share of the room',
+};
+
 const tradeFileSchema = z.object({ alias: z.string(), sha256: z.string() });
 
 const headerSchema = z.object({
@@ -61,7 +70,7 @@ const command = defineCommand({
         'room-step': {
             default: '50',
             description:
-                'Dollars between two steps of the risk table. A room between two steps takes the risk of the lower one; below the first step nothing is traded',
+                'Dollars between two steps of the risk table. A room between two steps takes the risk of the lower one; below the first step nothing is traded; above the last step the rule itself holds',
             type: 'string',
         },
     },
@@ -85,9 +94,9 @@ const command = defineCommand({
             const policy = {
                 calculatedBy: header,
                 farm: cell,
+                how: HOW_TO_READ,
                 plans: cell.plans.map((own) => planPolicy(cell, own, roomStep)),
                 result,
-                room: 'dollars from the balance to the drawdown floor or to the daily limit, whichever is nearer, less the risk of the open trades',
                 roomStep,
                 version: EXPORT_VERSION,
                 writtenBy: readEngineRef(),
@@ -109,6 +118,7 @@ function planPolicy(cell: FarmCell, own: FarmCellPlan, roomStep: number) {
     return {
         accountSize: plan.accountSize,
         botRules: botConductOf(plan),
+        contractLimits: plan.contractLimits,
         evalsPerFreePlace: own.evalsPerFreePlace ?? cell.evalsPerFreePlace,
         evaluation: plan.isInstantFunded
             ? null

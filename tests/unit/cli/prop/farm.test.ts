@@ -230,7 +230,7 @@ describe('prop bankroll farm', () => {
                         ]) as object,
                     },
                     funded: {
-                        dailyLossLimit: 1000,
+                        dailyLossLimit: { amount: 1000 },
                         steps: expect.arrayContaining([
                             { risk: 200, room: 1000 },
                         ]) as object,

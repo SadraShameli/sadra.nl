@@ -1,8 +1,12 @@
-import { dollars } from '~/lib/prop-calculator/core/lib/units';
+import {
+    DailyLossLimitBreachEffect,
+    type DailyLossLimitConfig,
+    DailyLossLimitKind,
+} from '~/lib/prop-calculator/core/DailyLossLimit';
 import { type Plan } from '~/lib/prop-calculator/core/Plan';
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
 
-import { farmDayPolicy, type FarmStage } from './FarmPolicy';
+import { farmDayPolicy, FarmRiskKind, type FarmStage } from './FarmPolicy';
 
 export interface RiskStep {
     readonly risk: number;
@@ -10,7 +14,7 @@ export interface RiskStep {
 }
 
 export interface StageRiskTable {
-    readonly dailyLossLimit: null | number;
+    readonly dailyLossLimit: DailyLossLimitConfig;
     readonly drawdown: number;
     readonly giveUpBelowRoom: number;
     readonly risk: FarmStage['risk'];
@@ -18,6 +22,22 @@ export interface StageRiskTable {
 }
 
 const DRAWDOWNS_COVERED = 2;
+
+export function riskAtRoom(table: StageRiskTable, room: number): number {
+    const { risk, steps } = table;
+    const last = steps.at(-1);
+    if (last === undefined || room <= last.room) {
+        return steps.findLast((step) => step.room <= room)?.risk ?? 0;
+    }
+    switch (risk.kind) {
+        case FarmRiskKind.Even: {
+            return Math.min(risk.dollars, room);
+        }
+        case FarmRiskKind.Room: {
+            return risk.share * room;
+        }
+    }
+}
 
 export function stageRiskTable(
     plan: Plan,
@@ -28,25 +48,27 @@ export function stageRiskTable(
     if (!(roomStep > 0)) {
         throw new RangeError(`The room step must be above zero: ${roomStep}`);
     }
-    const start = plan.initialState();
-    if (phase === TradingPhase.Funded) plan.beginFundedPhase(start);
-    const dailyLossLimit = plan.resolvedDailyLossLimit(start, phase);
     const drawdown = plan.drawdownFor(phase).amount;
-    const mostRoom = dailyLossLimit ?? drawdown * DRAWDOWNS_COVERED;
-    const count = Math.floor(mostRoom / roomStep + Number.EPSILON);
+    const count = Math.ceil((drawdown * DRAWDOWNS_COVERED) / roomStep);
+    const unlimited = plan.withOverrides({
+        evalDailyLossLimit: { kind: DailyLossLimitKind.None },
+        evalDailyLossLimitBreach: DailyLossLimitBreachEffect.Lockout,
+        fundedDailyLossLimit: { kind: DailyLossLimitKind.None },
+        fundedDailyLossLimitBreach: DailyLossLimitBreachEffect.Lockout,
+    });
     return {
-        dailyLossLimit,
+        dailyLossLimit: plan.dailyLossLimitFor(phase),
         drawdown,
         giveUpBelowRoom: stage.giveUpBelowRoom,
         risk: stage.risk,
         steps: Array.from({ length: count }, (_, index): RiskStep => {
             const room = (index + 1) * roomStep;
-            return { risk: riskAt(plan, phase, stage, room), room };
+            return { risk: riskOfRoom(unlimited, phase, stage, room), room };
         }),
     };
 }
 
-function riskAt(
+function riskOfRoom(
     plan: Plan,
     phase: TradingPhase,
     stage: FarmStage,
@@ -54,7 +76,7 @@ function riskAt(
 ): number {
     const state = plan.initialState();
     if (phase === TradingPhase.Funded) plan.beginFundedPhase(state);
-    state.balance = dollars(state.threshold + room);
+    state.balance = state.threshold + room;
     const policy = farmDayPolicy(plan, phase, stage.risk, 1);
     const asked = policy.computeRisk?.(state, 0) ?? policy.ladder[0] ?? 0;
     return Math.min(asked, plan.affordableRisk(state, phase, 0));
