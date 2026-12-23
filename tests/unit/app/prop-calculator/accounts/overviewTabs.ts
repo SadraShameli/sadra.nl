@@ -3,7 +3,7 @@ import { act, useSyncExternalStore } from 'react';
 import {
     OVERVIEW_TAB_LABEL,
     type OverviewTab,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
 
 const PAGE_ORIGIN = 'http://localhost';
 

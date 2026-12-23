@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ProfileNav } from '~/app/(app)/profile/_components/ProfileNav';
+import { ProfileNav } from '~/app/[locale]/(app)/profile/_components/ProfileNav';
 import { routes } from '~/lib/site/routes';
 
 import { stubLocationAssign } from '../stubLocationAssign';

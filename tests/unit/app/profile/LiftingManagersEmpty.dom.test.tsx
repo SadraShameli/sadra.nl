@@ -2,6 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+
+import { withMessages } from '../../../stubs/withMessages';
+
 const harness = vi.hoisted(() => ({
     idle: () => ({ isPending: false, mutate: vi.fn(), variables: undefined }),
 }));
@@ -40,9 +44,9 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ProgramsManager } =
-    await import('~/app/(app)/profile/_components/lifting/ProgramsManager');
+    await import('~/app/[locale]/(app)/profile/_components/lifting/ProgramsManager');
 const { WorkoutsManager } =
-    await import('~/app/(app)/profile/_components/lifting/WorkoutsManager');
+    await import('~/app/[locale]/(app)/profile/_components/lifting/WorkoutsManager');
 
 describe('empty lifting collections on the profile', () => {
     let container: HTMLDivElement;
@@ -77,6 +81,14 @@ describe('empty lifting collections on the profile', () => {
         expect(container.textContent).toContain('No workouts yet');
         expect(container.querySelector('input')).toBeNull();
         expect(container.querySelector('table')).toBeNull();
+    });
+
+    it('reads in Dutch on the Dutch site', () => {
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <WorkoutsManager />));
+        });
+        expect(linkTexts()).toEqual(['Training starten']);
+        expect(container.textContent).toContain('Nog geen trainingen');
     });
 
     it('links the programs page once across custom programs and enrollments', () => {

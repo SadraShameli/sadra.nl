@@ -4,13 +4,13 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { simInputsCacheKey } from '~/app/(app)/prop-calculator/_components/simInputsCacheKey';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { simInputsCacheKey } from '~/app/[locale]/(app)/prop-calculator/_components/simInputsCacheKey';
 import {
     decodeState,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { fraction } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';

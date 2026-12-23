@@ -42,7 +42,7 @@ vi.mock('~/trpc/react', () => ({
 }));
 
 const { SessionsList } =
-    await import('~/app/(app)/profile/_components/SessionsList');
+    await import('~/app/[locale]/(app)/profile/_components/SessionsList');
 
 function settle(): Promise<void> {
     return new Promise((resolve) => {

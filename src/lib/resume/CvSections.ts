@@ -1,8 +1,5 @@
-import {
-    type CvSection,
-    CvSectionKind,
-    ResumeLocale,
-} from '~/lib/schemas/resume';
+import { Locale } from '~/lib/i18n/Locale';
+import { type CvSection, CvSectionKind } from '~/lib/schemas/resume';
 
 import { CvDefaultSection, ResumeFormat } from './ResumeFormat';
 
@@ -32,7 +29,7 @@ export function createCvSection(
     }
 }
 
-export function defaultCvSections(locale: ResumeLocale): CvSection[] {
+export function defaultCvSections(locale: Locale): CvSection[] {
     const format = new ResumeFormat(locale);
     return DEFAULT_SECTIONS.map(({ id, kind }) =>
         createCvSection(kind, id, format.defaultSectionTitle(id)),
@@ -41,11 +38,11 @@ export function defaultCvSections(locale: ResumeLocale): CvSection[] {
 
 export function defaultSectionTitlesIn(
     sections: readonly Pick<CvSection, 'title'>[],
-    locale: ResumeLocale,
+    locale: Locale,
 ): string[] {
     const format = new ResumeFormat(locale);
     const defaultByTitle = new Map(
-        Object.values(ResumeLocale).flatMap((candidate) => {
+        Object.values(Locale).flatMap((candidate) => {
             const candidateFormat = new ResumeFormat(candidate);
             return Object.values(CvDefaultSection).map(
                 (id) => [candidateFormat.defaultSectionTitle(id), id] as const,

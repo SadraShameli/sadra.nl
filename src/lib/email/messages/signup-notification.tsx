@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { Heading, Text } from 'react-email';
 
 import { EmailMessage } from '~/lib/email/message';
+import { OWNER_TEXT } from '~/lib/email/ownerText';
 import { BaseEmail } from '~/lib/email/templates/base';
 
 interface SignUpNotificationTemplateProperties {
@@ -35,7 +36,7 @@ function SignUpNotificationTemplate({
     name,
 }: SignUpNotificationTemplateProperties) {
     return (
-        <BaseEmail preview={`New sign-up: ${email}`}>
+        <BaseEmail preview={`New sign-up: ${email}`} text={OWNER_TEXT}>
             <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
                 New sign-up
             </Heading>

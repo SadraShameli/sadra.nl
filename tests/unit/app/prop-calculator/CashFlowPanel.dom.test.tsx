@@ -2,15 +2,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import CashFlowPanel from '~/app/(app)/prop-calculator/_components/CashFlowPanel';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import CashFlowPanel from '~/app/[locale]/(app)/prop-calculator/_components/CashFlowPanel';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 
 import { hasComputingIndicator } from './computingIndicator';
 import { infoText } from './infoPopover';
 
 vi.mock(
-    import('~/app/(app)/prop-calculator/_components/useCashFlowSimulation'),
+    import('~/app/[locale]/(app)/prop-calculator/_components/useCashFlowSimulation'),
     async (importOriginal) => ({
         ...(await importOriginal()),
         useCashFlowSimulation: () => ({

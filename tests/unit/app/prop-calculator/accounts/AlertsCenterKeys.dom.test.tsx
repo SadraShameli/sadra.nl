@@ -2,16 +2,21 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { alertSubjectView } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { AlertsCenter } from '~/app/(app)/prop-calculator/accounts/_components/overview/AlertsCenter';
-import { type OverviewAlert } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { alertSubjectView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { AlertsCenter } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/AlertsCenter';
+import { type OverviewAlert } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     type AccountAlert,
+    accountsMessage,
     AlertKind,
     alertKindLabel,
+    alertMessage,
     AlertSeverity,
     AlertSubjectKind,
 } from '~/lib/prop-accounts';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 vi.mock('next/navigation', () => ({
     usePathname: () => '/prop-calculator/accounts',
@@ -26,8 +31,8 @@ function overviewAlertOf(alert: AccountAlert): OverviewAlert {
         href: null,
         key: subject.key,
         kind: alert.kind,
-        kindLabel: alertKindLabel(alert.kind),
-        message: alert.message,
+        kindLabel: alertKindLabel(ACCOUNTS_TEXT, alert.kind),
+        message: alertMessage(ACCOUNTS_TEXT, ENGINE_TEXT, alert),
         severity: alert.severity,
         subjectLabel: subject.label,
     };
@@ -40,7 +45,9 @@ function portfolioAlert(
     return {
         disclosures: [],
         kind: AlertKind.LargeDayLoss,
-        message,
+        message: accountsMessage('alerts.planRulesChanged', {
+            account: message,
+        }),
         severity: AlertSeverity.Warning,
         subject: { accountIds, kind: AlertSubjectKind.Portfolio },
     };

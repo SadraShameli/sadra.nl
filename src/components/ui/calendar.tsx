@@ -5,15 +5,21 @@ import {
     ChevronLeftIcon,
     ChevronRightIcon,
 } from 'lucide-react';
+import { useLocale } from 'next-intl';
 import * as React from 'react';
 import {
     type DayButton,
     DayPicker,
     getDefaultClassNames,
 } from 'react-day-picker';
+import { enUS } from 'react-day-picker/locale/en-US';
+import { nl } from 'react-day-picker/locale/nl';
 
 import { Button, buttonVariants } from '~/components/ui/button';
+import { Locale } from '~/lib/i18n/Locale';
 import { cn } from '~/lib/utilities';
+
+const DAY_PICKER_LOCALES = { [Locale.Dutch]: nl, [Locale.English]: enUS };
 
 function Calendar({
     buttonVariant = 'ghost',
@@ -28,6 +34,8 @@ function Calendar({
     buttonVariant?: React.ComponentProps<typeof Button>['variant'];
 }) {
     const defaultClassNames = getDefaultClassNames();
+    const locale = useLocale();
+    const dropdownMonth = new Intl.DateTimeFormat(locale, { month: 'short' });
 
     return (
         <DayPicker
@@ -180,10 +188,10 @@ function Calendar({
                 ...components,
             }}
             formatters={{
-                formatMonthDropdown: (date) =>
-                    date.toLocaleString('default', { month: 'short' }),
+                formatMonthDropdown: (date) => dropdownMonth.format(date),
                 ...formatters,
             }}
+            locale={DAY_PICKER_LOCALES[locale]}
             showOutsideDays={showOutsideDays}
             {...properties}
         />

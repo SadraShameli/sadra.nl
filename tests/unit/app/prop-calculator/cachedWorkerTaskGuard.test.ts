@@ -6,6 +6,7 @@ const PROP_CALCULATOR_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
 );

@@ -8,14 +8,14 @@ import {
     type OneStepTreeView,
     type RiskCandidatesView,
     ValueSectionKind,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { EvSwingRow } from '~/app/(app)/prop-calculator/accounts/_components/advice/EvSwingRow';
-import { OneStepTree } from '~/app/(app)/prop-calculator/accounts/_components/advice/OneStepTree';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
+import { EvSwingRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/EvSwingRow';
+import { OneStepTree } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/OneStepTree';
 import {
     DOCUMENTED_RUNG_MARK,
     ENGINE_OPTIMUM_MARK,
     RiskCandidatesTable,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
 
 const VIDEO_FIGURES = ['600', '350', '466'];
 

@@ -1,5 +1,8 @@
-import { formatDisplayDate } from '~/lib/format';
-import { AccountStage, accountStageLabel } from '~/lib/prop-accounts/core';
+import {
+    accountsMessage,
+    AccountStage,
+    datePart,
+} from '~/lib/prop-accounts/core';
 
 import { type AccountAlert } from './AccountAlert';
 import {
@@ -29,7 +32,7 @@ export class StaleSnapshotRule extends AccountAlertRule {
             return this.alertFor(
                 monitored,
                 AlertSeverity.Warning,
-                `No balance snapshot recorded yet for this ${accountStageLabel(stage)} account; enter its current balance`,
+                accountsMessage('alerts.staleSnapshot.missing', { stage }),
             );
         }
         switch (stage) {
@@ -47,7 +50,14 @@ export class StaleSnapshotRule extends AccountAlertRule {
                     ? this.alertFor(
                           monitored,
                           AlertSeverity.Warning,
-                          `Snapshot from ${formatDisplayDate(snapshot.asOf)} predates the last trading session ${formatDisplayDate(session.date)}; enter today's balance before sizing this ${accountStageLabel(stage)} account`,
+                          accountsMessage(
+                              'alerts.staleSnapshot.beforeSession',
+                              {
+                                  asOf: datePart(snapshot.asOf),
+                                  session: datePart(session.date),
+                                  stage,
+                              },
+                          ),
                           [session.disclosure],
                       )
                     : null;
@@ -67,7 +77,11 @@ export class StaleSnapshotRule extends AccountAlertRule {
                     ? this.alertFor(
                           monitored,
                           AlertSeverity.Warning,
-                          `Funded snapshot from ${formatDisplayDate(snapshot.asOf)} is ${age} days old (stale after ${staleDays} days); enter this week's balance`,
+                          accountsMessage('alerts.staleSnapshot.funded', {
+                              age,
+                              asOf: datePart(snapshot.asOf),
+                              staleDays,
+                          }),
                       )
                     : null;
             }

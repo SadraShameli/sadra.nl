@@ -4,8 +4,8 @@ import {
     type SeriesEvent,
     type SeriesSnapshot,
     snapshotSeries,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/snapshotSeries';
-import { accountEventKindLabel } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/snapshotSeries';
+import { accountEventKindLabel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     AccountEventKind,
     usdCents,

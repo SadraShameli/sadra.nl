@@ -7,7 +7,7 @@ import {
     overviewPlanOptInsOf,
     overviewRequestsFor,
     withPersonalPolicy,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import { type AccountPersonalPolicy } from '~/lib/prop-accounts';
 import {
     type Dollars,
@@ -27,7 +27,13 @@ import {
 } from '~/lib/prop-calculator/advisor';
 
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
-const APP_ROOT = path.join(SOURCE_ROOT, 'app', '(app)', 'prop-calculator');
+const APP_ROOT = path.join(
+    SOURCE_ROOT,
+    'app',
+    '[locale]',
+    '(app)',
+    'prop-calculator',
+);
 const WORKERS = path.join(APP_ROOT, '_workers');
 const SOURCE_FILE = /\.tsx?$/;
 const RUN = { maxEvalDays: 30, seed: 3, trials: 20 } as const;

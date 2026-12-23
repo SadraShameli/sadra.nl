@@ -32,6 +32,7 @@ const config = defineConfig({
                     ],
                     isolate: true,
                     name: 'unit',
+                    setupFiles: ['tests/stubs/intlSetup.ts'],
                 },
             },
             {
@@ -41,11 +42,15 @@ const config = defineConfig({
                     include: ['tests/unit/**/*.dom.test.tsx'],
                     isolate: true,
                     name: 'dom',
-                    setupFiles: ['tests/stubs/domSetup.ts'],
+                    setupFiles: [
+                        'tests/stubs/intlSetup.ts',
+                        'tests/stubs/domSetup.ts',
+                    ],
                 },
             },
         ],
         reporters: ['minimal'],
+        server: { deps: { inline: ['next-intl'] } },
     },
 });
 

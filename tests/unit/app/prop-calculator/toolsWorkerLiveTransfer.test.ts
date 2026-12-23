@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     parseToolsResult,
     ToolsResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import {
     AssumptionBias,
     AssumptionKind,
@@ -13,14 +13,17 @@ import {
     ValueChainStepKind,
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
-import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
+import {
+    LiveTransferContinuationKind,
+    LiveTransferNoteKind,
+} from '~/lib/prop-calculator/simulator';
 
 const LIVE_TRANSFER: LiveTransferHazardAssumption = {
     bias: AssumptionBias.Neutral,
     continuation: LiveTransferContinuationKind.NotModeled,
     hazard: 0.3,
     kind: AssumptionKind.LiveTransferHazard,
-    notes: ['A plan note.'],
+    notes: [{ kind: LiveTransferNoteKind.UnfollowedSettings }],
     sentLiveShare: 0.41,
 };
 

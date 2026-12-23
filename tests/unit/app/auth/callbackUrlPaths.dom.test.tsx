@@ -2,10 +2,10 @@ import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MagicLinkForm } from '~/app/(auth)/_components/MagicLinkForm';
-import { OAuthButtons } from '~/app/(auth)/_components/OAuthButtons';
-import { LoginForm } from '~/app/(auth)/login/LoginForm';
-import { SignupForm } from '~/app/(auth)/signup/SignupForm';
+import { MagicLinkForm } from '~/app/[locale]/(auth)/_components/MagicLinkForm';
+import { OAuthButtons } from '~/app/[locale]/(auth)/_components/OAuthButtons';
+import { LoginForm } from '~/app/[locale]/(auth)/login/LoginForm';
+import { SignupForm } from '~/app/[locale]/(auth)/signup/SignupForm';
 import { routes } from '~/lib/site/routes';
 
 import { stubLocationAssign } from '../stubLocationAssign';

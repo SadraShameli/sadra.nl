@@ -6,13 +6,13 @@ import {
     CalculatorProvider,
     useCalculatorActions,
     useLabSlots,
-} from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
-import { ladderSearchInputsFor } from '~/app/(app)/prop-calculator/_components/ladderLabRestore';
+} from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { ladderSearchInputsFor } from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderResultSlot,
     LadderSlotEvent,
-} from '~/app/(app)/prop-calculator/_components/ladderResultSlot';
-import { LadderRunPhase } from '~/app/(app)/prop-calculator/_components/ladderSearchTypes';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
+import { LadderRunPhase } from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
 import {
     ApexVariant,
     DayStopRuleKind,

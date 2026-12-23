@@ -6,12 +6,13 @@ import {
     inputHints,
     kpiDescriptions,
     panelDescriptions,
-} from '~/app/(app)/prop-calculator/_components/kpiDescriptions';
+} from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
 
 const COMPONENTS_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     '_components',

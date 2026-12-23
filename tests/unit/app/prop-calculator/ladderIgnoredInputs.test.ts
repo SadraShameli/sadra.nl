@@ -1,24 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeLadderIgnoredInputs } from '~/app/(app)/prop-calculator/_components/ladderIgnoredInputs';
-import {
-    LADDER_IGNORED_INPUT_REASONS,
-    LadderIgnoredInput,
-    SIM_DEFAULTS,
-} from '~/lib/prop-calculator';
+import { describeLadderIgnoredInputs } from '~/app/[locale]/(app)/prop-calculator/_components/ladderIgnoredInputs';
+import { LadderIgnoredInput, SIM_DEFAULTS } from '~/lib/prop-calculator';
+
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 
 describe('describeLadderIgnoredInputs (WP15 handoff: Ladder Lab says what it ignores)', () => {
     it('says nothing when every ignored input sits at its neutral value', () => {
         expect(
-            describeLadderIgnoredInputs({
+            describeLadderIgnoredInputs(ENGINE_TEXT, {
                 idleDayProbability: 0,
                 maxAttempts: 1,
                 rebuyLagDays: 0,
             }),
         ).toBeNull();
-        expect(describeLadderIgnoredInputs({})).toBeNull();
+        expect(describeLadderIgnoredInputs(ENGINE_TEXT, {})).toBeNull();
         expect(
-            describeLadderIgnoredInputs({
+            describeLadderIgnoredInputs(ENGINE_TEXT, {
                 idleDayProbability: SIM_DEFAULTS.idleDayProbability,
                 maxAttempts: SIM_DEFAULTS.maxAttempts,
                 rebuyLagDays: SIM_DEFAULTS.rebuyLagDays,
@@ -33,33 +31,41 @@ describe('describeLadderIgnoredInputs (WP15 handoff: Ladder Lab says what it ign
     ])(
         'reads the %s reason from the shared prop-calculator table',
         (input, inputs) => {
-            expect(describeLadderIgnoredInputs(inputs)).toContain(
-                `: it ${LADDER_IGNORED_INPUT_REASONS[input]}.`,
+            expect(describeLadderIgnoredInputs(ENGINE_TEXT, inputs)).toContain(
+                `: it ${ENGINE_TEXT.t(`core.ladderIgnoredInput.${input}`)}.`,
             );
         },
     );
 
     it('names the idle-day probability it ignores', () => {
-        expect(describeLadderIgnoredInputs({ idleDayProbability: 0.2 })).toBe(
+        expect(
+            describeLadderIgnoredInputs(ENGINE_TEXT, {
+                idleDayProbability: 0.2,
+            }),
+        ).toBe(
             'Ladder Lab ignores the idle-day probability of 20%: it trades every day and does not model idle days. The main simulation still applies it.',
         );
     });
 
     it('names the max reset attempts it ignores', () => {
-        expect(describeLadderIgnoredInputs({ maxAttempts: 3 })).toBe(
+        expect(
+            describeLadderIgnoredInputs(ENGINE_TEXT, { maxAttempts: 3 }),
+        ).toBe(
             'Ladder Lab ignores the max reset attempts of 3: it prices unlimited retries into the cost per funded account. The main simulation still applies it.',
         );
     });
 
     it('names a one-day rebuy lag in the singular', () => {
-        expect(describeLadderIgnoredInputs({ rebuyLagDays: 1 })).toBe(
+        expect(
+            describeLadderIgnoredInputs(ENGINE_TEXT, { rebuyLagDays: 1 }),
+        ).toBe(
             'Ladder Lab ignores the rebuy lag of 1 day: it does not model the days an account slot sits empty between attempts. The main simulation still applies it.',
         );
     });
 
     it('lists every ignored input in one note', () => {
         expect(
-            describeLadderIgnoredInputs({
+            describeLadderIgnoredInputs(ENGINE_TEXT, {
                 idleDayProbability: 0.05,
                 maxAttempts: 2,
                 rebuyLagDays: 2.5,
@@ -71,7 +77,7 @@ describe('describeLadderIgnoredInputs (WP15 handoff: Ladder Lab says what it ign
 
     it('never contains an em dash', () => {
         expect(
-            describeLadderIgnoredInputs({
+            describeLadderIgnoredInputs(ENGINE_TEXT, {
                 idleDayProbability: 0.5,
                 maxAttempts: 4,
                 rebuyLagDays: 3,

@@ -2,19 +2,21 @@ import { TRPCError } from '@trpc/server';
 import 'server-only';
 import { type z } from 'zod';
 
-import { formatConjunctionList } from '~/lib/format';
+import {
+    errorText,
+    type ErrorTextList,
+    errorTextList,
+} from '~/lib/i18n/ErrorText';
 import { isWithinRateLimit } from '~/lib/observability/rate-limit';
 import {
     AccountEventKind,
     AccountStage,
-    accountStageLabel,
     AccountTracking,
-    describeUnresolvedPlan,
     hasMixedStages,
     impliedEvalPassOn,
     isLedgerOnlyPlanKey,
-    LEDGER_ONLY_SNAPSHOT_FIELD_LIST,
     type LedgerOnlyPlanKey,
+    ledgerOnlySnapshotFieldErrors,
     type LifecycleRejection,
     liveStartEntryIssues,
     type PlanKeyInput,
@@ -23,6 +25,7 @@ import {
     resolvePlanKey,
     type SnapshotEntryAccount,
     stageCountsOf,
+    unresolvedPlanError,
 } from '~/lib/prop-accounts';
 import {
     type OwnedAccount,
@@ -116,37 +119,38 @@ export class PropMutationRejectionError
     }
 }
 
-const MODELED_OPERATION_TEXT: Readonly<Record<ModeledOperation, string>> = {
-    [ModeledOperation.CopyGroup]:
-        'cannot join a copy group, since a copy group sizes modeled accounts together',
-    [ModeledOperation.PlanRules]:
-        'cannot take a change that needs its plan rules',
-    [ModeledOperation.PlanSnapshotFields]: `takes only ${LEDGER_ONLY_SNAPSHOT_FIELD_LIST} in a snapshot; the other fields feed plan rules it does not have`,
-};
-
 const RATE_LIMIT_BUCKET_PREFIX = 'prop-accounts';
 const MAX_CAUSE_DEPTH = 5;
 
-const FIRM_STATUS_EXISTS =
-    'This firm already has a status; change that one instead';
+const FIRM_STATUS_EXISTS = errorText('propAccounts.database.firmStatusTaken');
 
 const CHECK_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
-    prop_payout_approved_after_request_ck:
-        'A payout cannot be approved before it was requested',
-    prop_payout_paid_after_approval_ck:
-        'A payout cannot be paid before it was approved',
+    prop_payout_approved_after_request_ck: errorText(
+        'propAccounts.database.approvedBeforeRequested',
+    ),
+    prop_payout_paid_after_approval_ck: errorText(
+        'propAccounts.database.paidBeforeApproved',
+    ),
 };
 
 const UNIQUE_CONSTRAINT_MESSAGES: Readonly<Record<string, string>> = {
-    prop_account_user_label_active_idx:
-        'An active account with this label already exists; pick another label or archive the other account',
-    prop_copy_group_user_name_idx: 'A copy group with this name already exists',
-    prop_external_firm_user_name_idx: 'One of your firms already has this name',
+    prop_account_user_label_active_idx: errorText(
+        'propAccounts.database.accountLabelTaken',
+    ),
+    prop_copy_group_user_name_idx: errorText(
+        'propAccounts.database.copyGroupNameTaken',
+    ),
+    prop_external_firm_user_name_idx: errorText(
+        'propAccounts.database.firmNameTaken',
+    ),
     prop_firm_engagement_user_external_firm_idx: FIRM_STATUS_EXISTS,
     prop_firm_engagement_user_firm_idx: FIRM_STATUS_EXISTS,
-    prop_round_user_label_idx: 'A round with this label already exists',
-    prop_saved_scenario_user_name_idx:
-        'A saved scenario with this name already exists',
+    prop_round_user_label_idx: errorText(
+        'propAccounts.database.roundLabelTaken',
+    ),
+    prop_saved_scenario_user_name_idx: errorText(
+        'propAccounts.database.scenarioNameTaken',
+    ),
 };
 
 export const propProcedure = protectedProcedure.use(async ({ next }) => {
@@ -172,24 +176,25 @@ export async function assertCopyGroupAcceptsStages(
     const stages = [...memberStages, ...joiningStages];
     if (!hasMixedStages(stages)) return;
     const stageNamesOf = (listed: readonly AccountStage[]) =>
-        formatConjunctionList(
-            stageCountsOf(listed).map(({ stage }) => accountStageLabel(stage)),
+        errorTextList(
+            stageCountsOf(listed).map(({ stage }) =>
+                errorText(`propAccounts.stage.${stage}`),
+            ),
         );
-    const joining =
-        joiningStages.length === 1
-            ? `the account joining is ${stageNamesOf(joiningStages)}`
-            : `the accounts joining are ${stageNamesOf(joiningStages)}`;
-    const conflict =
-        memberStages.length === 0
-            ? joining
-            : `it already has ${stageNamesOf(memberStages)} members and ${joining}`;
     throw new PropMutationRejectionError(
         PropMutationRejection.MixedStageCopyGroup,
-        `Copy group "${group.name}" would mix ${stageNamesOf(stages)} accounts: ${conflict}. The members of a group must share one stage, inactive and archived members included.`,
+        errorText('propAccounts.account.mixedCopyGroup', {
+            group: group.name,
+            joining: joiningStages.length,
+            joiningStages: stageNamesOf(joiningStages),
+            memberStages:
+                memberStages.length === 0 ? 'none' : stageNamesOf(memberStages),
+            stages: stageNamesOf(stages),
+        }),
     );
 }
 
-const EXTERNAL_FIRM_NOT_OWNED = 'The firm you picked is not one of your firms';
+const EXTERNAL_FIRM_NOT_OWNED = errorText('propAccounts.notOwned.firm');
 
 export async function assertExternalFirmOwned(
     repo: PropAccountRepo,
@@ -228,13 +233,17 @@ export function assertLiveStartsDocumented(
     });
     const [first] = implausible;
     if (first === undefined) return;
-    const others =
-        implausible.length > 1
-            ? ` (and ${String(implausible.length - 1)} more with a live start outside the documented range)`
-            : '';
+    const problems = first.issues.map((issue) => issue.message);
     throw new PropMutationRejectionError(
         PropMutationRejection.ImplausibleSnapshot,
-        `Account "${first.entry.label}" has a live start balance its plan does not document: ${first.issues.map((issue) => issue.message).join(' ')}${others}`,
+        errorText('propAccounts.account.implausibleLiveStart', {
+            account: first.entry.label,
+            others:
+                implausible.length > 1
+                    ? String(implausible.length - 1)
+                    : 'none',
+            problems: errorTextList(problems, ' '),
+        }),
     );
 }
 
@@ -253,7 +262,11 @@ export function assertStageMatchesAccount(
     if (account.stage === stage) return;
     throw new PropMutationRejectionError(
         PropMutationRejection.StageMismatch,
-        `Account "${account.label}" is ${accountStageLabel(account.stage)} now, but this decision was made for ${accountStageLabel(stage)}; reload the account and size it again`,
+        errorText('propAccounts.account.stageMismatch', {
+            account: account.label,
+            decisionStage: stageErrorOf(stage),
+            stage: stageErrorOf(account.stage),
+        }),
     );
 }
 
@@ -290,7 +303,7 @@ export async function ownedReferenceOrThrow<Row>(
 export function propMutationProcedure(bucket: PropRouterBucket) {
     return propRateLimitedProcedure(
         bucket,
-        'Too many changes in a short time; wait a minute and try again',
+        errorText('propAccounts.rateLimit.changes'),
     );
 }
 
@@ -327,7 +340,7 @@ export function resolvedPlanOrThrow(
         case PlanKeyResolutionKind.Unresolved: {
             throw new PropMutationRejectionError(
                 PropMutationRejection.UnresolvablePlan,
-                describeUnresolvedPlan(planKey, resolution.reason),
+                unresolvedPlanError(planKey, resolution.reason),
             );
         }
     }
@@ -339,6 +352,10 @@ export function returnedRowOrThrow<Row>(
 ): Row {
     if (row === undefined) throw new PropRecordNotFoundError(record);
     return row;
+}
+
+export function stageErrorOf(stage: AccountStage): ErrorTextList {
+    return errorTextList([errorText(`propAccounts.stage.${stage}`)]);
 }
 
 function databaseErrorOf(cause: unknown): DatabaseErrorFields | null {
@@ -371,22 +388,23 @@ function fromDatabaseError(
                     (error.constraint === null
                         ? undefined
                         : CHECK_CONSTRAINT_MESSAGES[error.constraint]) ??
-                    `A value is outside what the database accepts (check ${error.constraint ?? 'unknown'}); dates must be real days from 2000 through 2100 and amounts within range`,
+                    errorText('propAccounts.database.valueOutOfRange', {
+                        constraint: error.constraint ?? 'unknown',
+                    }),
             });
         }
         case PostgresErrorCode.ForeignKeyViolation: {
             return new TRPCError({
                 cause,
                 code: 'CONFLICT',
-                message:
-                    'The change refers to a record that no longer exists, or a record other entries still refer to',
+                message: errorText('propAccounts.database.reference'),
             });
         }
         case PostgresErrorCode.StringTooLong: {
             return new TRPCError({
                 cause,
                 code: 'BAD_REQUEST',
-                message: 'A text value is longer than the database accepts',
+                message: errorText('propAccounts.database.textTooLong'),
             });
         }
         case PostgresErrorCode.UniqueViolation: {
@@ -397,7 +415,7 @@ function fromDatabaseError(
                     (error.constraint === null
                         ? undefined
                         : UNIQUE_CONSTRAINT_MESSAGES[error.constraint]) ??
-                    'This record already exists',
+                    errorText('propAccounts.database.duplicate'),
             });
         }
     }
@@ -457,14 +475,40 @@ function notModeledError(
     label: null | string,
     operation: ModeledOperation,
 ): PropMutationRejectionError {
-    const subject =
-        label === null
-            ? 'This ledger-only account'
-            : `Ledger-only account "${label}"`;
     return new PropMutationRejectionError(
         PropMutationRejection.NotModeledForOperation,
-        `${subject} ${MODELED_OPERATION_TEXT[operation]}. Upgrade it to a modeled plan first, once its plan is modeled.`,
+        notModeledMessage(label, operation),
     );
+}
+
+function notModeledMessage(
+    label: null | string,
+    operation: ModeledOperation,
+): string {
+    const subject =
+        label === null
+            ? { account: '', named: 'no' as const }
+            : { account: label, named: 'yes' as const };
+    switch (operation) {
+        case ModeledOperation.CopyGroup: {
+            return errorText(
+                'propAccounts.account.ledgerOnlyCopyGroup',
+                subject,
+            );
+        }
+        case ModeledOperation.PlanRules: {
+            return errorText(
+                'propAccounts.account.ledgerOnlyPlanRules',
+                subject,
+            );
+        }
+        case ModeledOperation.PlanSnapshotFields: {
+            return errorText('propAccounts.account.ledgerOnlySnapshot', {
+                ...subject,
+                fields: ledgerOnlySnapshotFieldErrors(),
+            });
+        }
+    }
 }
 
 function toPropError(cause: unknown): null | TRPCError {

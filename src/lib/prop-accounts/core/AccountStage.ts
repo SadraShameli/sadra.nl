@@ -1,21 +1,41 @@
-import { SizingStage as AccountStage } from '~/lib/prop-calculator/advisor';
+import { type SizingStage as AccountStage } from '~/lib/prop-calculator/advisor';
+
+import {
+    accountsMessage,
+    type AccountsPart,
+    accountsPartText,
+    type AccountsText,
+    joinedParts,
+} from './AccountsMessage';
 
 export { SizingStage as AccountStage } from '~/lib/prop-calculator/advisor';
 
-const STAGE_LABEL: Readonly<Record<AccountStage, string>> = {
-    [AccountStage.Eval]: 'Evaluation',
-    [AccountStage.Funded]: 'Funded',
-    [AccountStage.Live]: 'Live',
-};
-
-export function accountStageBreakdown(
-    counts: readonly { readonly count: number; readonly stage: AccountStage }[],
-): string {
-    return counts
-        .map(({ count, stage }) => `${count} ${accountStageLabel(stage)}`)
-        .join(', ');
+export interface AccountStageCount {
+    readonly count: number;
+    readonly stage: AccountStage;
 }
 
-export function accountStageLabel(stage: AccountStage): string {
-    return STAGE_LABEL[stage];
+export function accountStageBreakdown(
+    text: AccountsText,
+    counts: readonly AccountStageCount[],
+): string {
+    return accountsPartText(text, accountStageBreakdownPart(counts));
+}
+
+export function accountStageBreakdownPart(
+    counts: readonly AccountStageCount[],
+): AccountsPart {
+    return joinedParts(
+        counts.map(({ count, stage }) =>
+            accountsMessage(`stageCount.${stage}`, { count }),
+        ),
+        ', ',
+    );
+}
+
+export function accountStageLabel(
+    text: AccountsText,
+    stage: AccountStage,
+): string {
+    return text.t(`stage.${stage}`);
 }

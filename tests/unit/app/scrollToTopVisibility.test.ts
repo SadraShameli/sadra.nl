@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isScrollToTopVisible } from '~/app/(app)/_components/scrollToTopVisibility';
+import { isScrollToTopVisible } from '~/app/[locale]/(app)/_components/scrollToTopVisibility';
 
 const VIEWPORT_HEIGHT_PX = 800;
 

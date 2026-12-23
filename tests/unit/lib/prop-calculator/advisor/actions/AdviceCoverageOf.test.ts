@@ -1,13 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
 import { ApexVariant, FirmId, type Plan } from '~/lib/prop-calculator';
-import { AccountSubstate, SizingStage } from '~/lib/prop-calculator/advisor';
+import {
+    AccountSubstate,
+    documentedRuleLabel,
+    SizingStage,
+} from '~/lib/prop-calculator/advisor';
 import {
     adviceCoverageOf,
     AdviceCoverageOutcomeKind,
     AdviceCoverageUnsupportedReason,
 } from '~/lib/prop-calculator/advisor/actions';
 import { findFirm } from '~/lib/prop-calculator/firms';
+
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 
 const TODAY = '2026-01-12';
 
@@ -44,7 +50,9 @@ describe('adviceCoverageOf (PT-24b: promoted from AdviceCoverage.test.ts)', () =
         );
         expect(outcome.kind).toBe(AdviceCoverageOutcomeKind.Advice);
         if (outcome.kind !== AdviceCoverageOutcomeKind.Advice) return;
-        expect(outcome.advice.headline.length).toBeGreaterThan(0);
+        expect(documentedRuleLabel(ENGINE_TEXT, outcome.advice.headline)).toBe(
+            'your documented rule',
+        );
         expect(outcome.advice.stage).toBe(SizingStage.Funded);
     });
 

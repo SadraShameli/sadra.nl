@@ -2,11 +2,13 @@ import 'server-only';
 import { z } from 'zod';
 
 import { AccountingApiClientBase } from '~/lib/accounting/core/api-client';
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import { MoneybirdApiError } from '~/lib/accounting/providers/moneybird/errors';
 import {
     administrationSchema,
     type MoneybirdAdministration,
 } from '~/lib/accounting/providers/moneybird/schemas';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const BASE_URL = 'https://moneybird.com/api/v2';
 
@@ -26,7 +28,9 @@ export class MoneybirdClient extends AccountingApiClientBase {
     ) {
         super(options);
         if (administrationId.trim().length === 0) {
-            throw new Error('MoneybirdClient requires an administrationId');
+            throw new ExplainedError(
+                errorText('accounting.moneybirdAdministrationMissing'),
+            );
         }
         this.token = token;
         this.baseUrl = `${BASE_URL}/${administrationId}`;

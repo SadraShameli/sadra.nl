@@ -1,5 +1,6 @@
 import { endOfDay, startOfDay, subDays } from 'date-fns';
 
+import { type MessageKey } from '~/lib/i18n/Translator';
 import { PR_KIND_VALUES, type PrKind } from '~/lib/lifting/types';
 
 export const PR_KIND_ALL = '__all__';
@@ -18,18 +19,18 @@ export type PrRangePreset = (typeof PrRangePreset)[keyof typeof PrRangePreset];
 
 export interface PrRangePresetDefinition {
     days: null | number;
-    label: string;
+    label: MessageKey<'lifting.labels.ranges'>;
 }
 
 const PR_RANGE_PRESET_DEFINITIONS: Record<
     PrRangePreset,
     PrRangePresetDefinition
 > = {
-    [PrRangePreset.All]: { days: null, label: 'All time' },
-    [PrRangePreset.Days7]: { days: 7, label: 'Last 7 days' },
-    [PrRangePreset.Days30]: { days: 30, label: 'Last 30 days' },
-    [PrRangePreset.Days90]: { days: 90, label: 'Last 90 days' },
-    [PrRangePreset.Days365]: { days: 365, label: 'Last year' },
+    [PrRangePreset.All]: { days: null, label: 'all' },
+    [PrRangePreset.Days7]: { days: 7, label: 'days7' },
+    [PrRangePreset.Days30]: { days: 30, label: 'days30' },
+    [PrRangePreset.Days90]: { days: 90, label: 'days90' },
+    [PrRangePreset.Days365]: { days: 365, label: 'days365' },
 };
 
 export const PR_RANGE_PRESETS: readonly PrRangePreset[] = [

@@ -4,7 +4,7 @@ import {
     type AccountListAccount,
     buildAccountListRows,
     readIssuesOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     AccountReadIssueKind,
     AccountStage,
@@ -22,7 +22,8 @@ import {
     type PlanId,
     serializePlanId,
 } from '~/lib/prop-calculator';
-import { STORED_DATA_OWNER_REPAIR } from '~/lib/schemas/propAccountOutputs';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 function apexPlanId(): PlanId {
     const plan = ALL_FIRMS.find((firm) => firm.id === FirmId.Apex)?.plans[0];
@@ -65,7 +66,7 @@ const CORRUPT_RULES = {
 } as const;
 
 function onlyRow(stored: ModeledAccountRow<AccountListAccount>) {
-    const [row] = buildAccountListRows([stored], []);
+    const [row] = buildAccountListRows(ACCOUNTS_TEXT, [stored], []);
     if (row === undefined) throw new Error('no row built');
     return row;
 }
@@ -82,7 +83,9 @@ describe('a corrupt stored tags value on an account row is a notice, not a read-
 
     it('does not send the user to the site owner or call the account read-only', () => {
         const { tagsNotice } = onlyRow(account({ hasCorruptTags: true }));
-        expect(tagsNotice).not.toContain(STORED_DATA_OWNER_REPAIR);
+        expect(tagsNotice).not.toContain(
+            ACCOUNTS_TEXT.t('storedAccount.ownerRepair'),
+        );
         expect(tagsNotice).not.toMatch(/read-only|cannot be edited|no sizing/i);
         expect(tagsNotice).not.toContain('\u{2014}');
     });

@@ -6,6 +6,8 @@ import * as alerts from '~/lib/prop-accounts/alerts';
 import * as core from '~/lib/prop-accounts/core';
 import * as metrics from '~/lib/prop-accounts/metrics';
 
+import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
+
 describe('the prop-accounts root barrel', () => {
     it.each([
         ['core', core],
@@ -37,10 +39,11 @@ describe('the prop-accounts root barrel', () => {
 
     it('describes an unresolved plan from the stored plan key as read, opt-ins included', () => {
         expectTypeOf(core.describeUnresolvedPlan)
-            .parameter(0)
+            .parameter(1)
             .toEqualTypeOf<Omit<core.PlanKeyInput, 'readIssues'>>();
         expect(
             core.describeUnresolvedPlan(
+                ACCOUNTS_TEXT,
                 {
                     accountSize: 50_000,
                     firmId: 'gone-firm',

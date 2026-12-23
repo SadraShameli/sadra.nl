@@ -1,12 +1,22 @@
-import { type Metadata, type Route } from 'next';
+import { type Metadata } from 'next';
+
+import { type AppRoute } from '~/lib/i18n/AppRoute';
+import { Locale } from '~/lib/i18n/Locale';
+import { languageAlternates, localizedPath } from '~/lib/i18n/localePath';
 
 import { BRAND_CARD_ALT, BRAND_CARD_SIZE } from './brandImage';
 import { siteContent } from './content';
 
+const OPEN_GRAPH_LOCALES: Readonly<Record<Locale, string>> = {
+    [Locale.Dutch]: 'nl_NL',
+    [Locale.English]: 'en_US',
+};
+
 interface PublicPageMetadataProperties {
     readonly absoluteTitle?: boolean;
-    readonly canonical: Route;
+    readonly canonical: AppRoute;
     readonly description: string;
+    readonly locale: Locale;
     readonly title: string;
 }
 
@@ -14,6 +24,7 @@ export function buildPublicPageMetadata({
     absoluteTitle = false,
     canonical,
     description,
+    locale,
     title,
 }: PublicPageMetadataProperties): Metadata {
     const shareTitle = absoluteTitle
@@ -26,15 +37,19 @@ export function buildPublicPageMetadata({
     };
 
     return {
-        alternates: { canonical },
+        alternates: {
+            canonical: localizedPath(canonical, locale),
+            languages: languageAlternates(canonical),
+        },
         description,
         openGraph: {
             description,
             images: [image],
+            locale: OPEN_GRAPH_LOCALES[locale],
             siteName: siteContent.manifest.name,
             title: shareTitle,
             type: 'website',
-            url: canonical,
+            url: localizedPath(canonical, locale),
         },
         title: absoluteTitle ? { absolute: title } : title,
         twitter: {

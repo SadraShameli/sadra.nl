@@ -9,6 +9,7 @@ const VIEW_MODEL = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     'accounts',

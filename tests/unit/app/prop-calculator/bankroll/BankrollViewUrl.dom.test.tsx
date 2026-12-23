@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { BankrollUrlParameter } from '~/lib/schemas/bankrollUrlParameter';
 
 const harness = vi.hoisted(() => ({
@@ -34,27 +34,36 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: (properties: unknown) => {
-        harness.headingProps.push(properties);
-        return null;
-    },
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: () => null,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useBaseResult: () => ({ error: null, isPending: false, result: null }),
-    useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: (properties: unknown) => {
+            harness.headingProps.push(properties);
+            return null;
+        },
+    }),
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: () => null,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useBaseResult: () => ({ error: null, isPending: false, result: null }),
+        useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
     async () => {
         const { ToolsWorkerPhase } =
-            await import('~/app/(app)/prop-calculator/_components/useToolsWorker');
+            await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
         return {
             useToolsRequest: () => ({
                 cancel: vi.fn(),
@@ -66,7 +75,7 @@ vi.mock(
 );
 
 const { BankrollView } =
-    await import('~/app/(app)/prop-calculator/(tools)/bankroll/BankrollView');
+    await import('~/app/[locale]/(app)/prop-calculator/(tools)/bankroll/BankrollView');
 
 function lastPageQuery(): URLSearchParams {
     const properties = harness.headingProps.at(-1) as

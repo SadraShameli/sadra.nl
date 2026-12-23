@@ -7,9 +7,9 @@ import {
     type CalculatorProviderActions,
     useCalculatorActions,
     useCalculatorInputs,
-} from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { encodeState } from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,

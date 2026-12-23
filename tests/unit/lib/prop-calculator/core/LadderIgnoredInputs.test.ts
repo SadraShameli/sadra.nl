@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    LADDER_IGNORED_INPUT_REASONS,
-    LadderIgnoredInput,
-} from '~/lib/prop-calculator';
+import { englishMessages } from '~/lib/i18n/messages/en';
+import { LadderIgnoredInput } from '~/lib/prop-calculator';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
+const LADDER_IGNORED_INPUT_REASONS =
+    englishMessages.propEngine.core.ladderIgnoredInput;
 
 describe('LADDER_IGNORED_INPUT_REASONS is the one table of what the ladder search ignores', () => {
     it('gives a reason for every ignored input', () => {
@@ -35,7 +38,9 @@ describe('LADDER_IGNORED_INPUT_REASONS is the one table of what the ladder searc
 
     it('states the retry model the ladder cost uses', () => {
         expect(
-            LADDER_IGNORED_INPUT_REASONS[LadderIgnoredInput.MaxAttempts],
+            ENGINE_TEXT.t(
+                `core.ladderIgnoredInput.${LadderIgnoredInput.MaxAttempts}`,
+            ),
         ).toBe('prices unlimited retries into the cost per funded account');
     });
 });

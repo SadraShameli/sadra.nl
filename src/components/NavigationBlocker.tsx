@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import {
     type ComponentProps,
     createContext,
@@ -12,6 +12,7 @@ import {
 } from 'react';
 
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
+import { Link } from '~/lib/i18n/navigation';
 
 interface NavigationBlockerState {
     readonly isBlocked: boolean;
@@ -34,6 +35,7 @@ export function BlockableLink({
     ...properties
 }: ComponentProps<typeof Link>) {
     const { isBlocked } = useNavigationBlocker();
+    const t = useTranslations('common.navigationBlocker');
     const linkReference = useRef<HTMLAnchorElement>(null);
     const leaveApproval = useRef(false);
     const [isConfirming, setIsConfirming] = useState(false);
@@ -53,15 +55,15 @@ export function BlockableLink({
                 ref={linkReference}
             />
             <ConfirmDialog
-                confirmLabel="Leave"
-                description="You have unsaved changes. Leaving now discards them."
+                confirmLabel={t('confirm')}
+                description={t('description')}
                 onConfirm={() => {
                     leaveApproval.current = true;
                     linkReference.current?.click();
                 }}
                 onOpenChange={setIsConfirming}
                 open={isConfirming}
-                title="Leave without saving?"
+                title={t('title')}
             />
         </>
     );

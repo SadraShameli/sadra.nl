@@ -1,87 +1,83 @@
-import type { ConfluenceGroup, Grade, TradingPlanConfig } from './types';
+import { type TextContext } from '~/lib/i18n/Translator';
+
+import type {
+    ConfluenceGroup,
+    Grade,
+    TradingPlanConfig,
+    WeightCategory,
+} from './types';
 
 import {
     DOL_CONFLUENCE_KEYS,
     DOL_TYPE_VALUES,
     ENTRY_CONFLUENCE_KEYS,
+    WEIGHT_CATEGORY_VALUES,
 } from './types';
 
-export const KNOCKOUT_RULES: readonly {
+type ChecklistText = Pick<TextContext<'tradeChecklist'>, 't'>;
+
+const KNOCKOUT_KEYS = [
+    'distracted',
+    'boredomHunt',
+    'revengeOrFomo',
+    'slNotProtected',
+    'dolAlreadyTaken',
+    'bothSidedLiquidity',
+    'outsideMacroWindow',
+] as const satisfies readonly (keyof TradingPlanConfig['knockouts'])[];
+
+export interface KnockoutRule {
     readonly key: keyof TradingPlanConfig['knockouts'];
     readonly label: string;
-}[] = [
-    { key: 'distracted', label: 'Distracted' },
-    { key: 'boredomHunt', label: 'Boredom-driven setup hunt' },
-    { key: 'revengeOrFomo', label: 'Revenge / FOMO impulse' },
-    { key: 'slNotProtected', label: 'Stop loss under-protected' },
-    { key: 'dolAlreadyTaken', label: 'DOL already taken / invalidated' },
-    { key: 'bothSidedLiquidity', label: 'Both-sided liquidity' },
-    { key: 'outsideMacroWindow', label: 'Outside macro window' },
-];
+}
 
-export const WEIGHT_CATEGORIES: {
-    hint: string;
-    key: keyof TradingPlanConfig['weights'];
-    label: string;
-}[] = [
-    {
-        hint: 'Clean execution mindset: no hesitation, boredom, revenge or distraction.',
-        key: 'mental',
-        label: 'Mental state',
-    },
-    {
-        hint: 'Inside a macro window, on the right account, with quota remaining.',
-        key: 'context',
-        label: 'Session context',
-    },
-    {
-        hint: 'Higher-timeframe alignment from weekly down to LTF.',
-        key: 'bias',
-        label: 'HTF bias',
-    },
-    {
-        hint: 'Singular, well-defined DOL with no conflicting bilateral targets.',
-        key: 'dol',
-        label: 'Draw on liquidity',
-    },
-    {
-        hint: 'Opposing sweep + displacement aligned with chosen setup type.',
-        key: 'state',
-        label: 'Market state',
-    },
-    {
-        hint: 'FVG entry stacked with entry PD arrays, liquidity targets, and opening gaps.',
-        key: 'entry',
-        label: 'Entry quality',
-    },
-    {
-        hint: 'Stop loss protected by the required count of PD arrays.',
-        key: 'sl',
-        label: 'Stop protection',
-    },
-    {
-        hint: 'Target R meets or exceeds the plan minimum after slippage.',
-        key: 'rr',
-        label: 'Risk / reward',
-    },
-];
+export interface WeightCategoryText {
+    readonly hint: string;
+    readonly key: WeightCategory;
+    readonly label: string;
+}
 
-export const CONFLUENCE_GROUPS: ConfluenceGroup[] = [
-    { items: [...ENTRY_CONFLUENCE_KEYS], label: 'Entry confluences' },
-    {
-        hint: 'Liquidity levels stacked at the entry, besides the main draw you picked in step 4.',
-        items: [...DOL_CONFLUENCE_KEYS],
-        label: 'DOL confluences present',
-    },
-];
+export function confluenceGroups({ t }: ChecklistText): ConfluenceGroup[] {
+    return [
+        {
+            items: [...ENTRY_CONFLUENCE_KEYS],
+            label: t('labels.confluenceGroups.entry'),
+        },
+        {
+            hint: t('labels.confluenceGroups.liquidityHint'),
+            items: [...DOL_CONFLUENCE_KEYS],
+            label: t('labels.confluenceGroups.liquidity'),
+        },
+    ];
+}
 
-export const CONFLUENCE_OPTIONS = CONFLUENCE_GROUPS.flatMap((g) => g.items);
+export function knockoutRules({ t }: ChecklistText): readonly KnockoutRule[] {
+    return KNOCKOUT_KEYS.map((key) => ({
+        key,
+        label: t(`labels.knockouts.${key}`),
+    }));
+}
+
+export function weightCategories({
+    t,
+}: ChecklistText): readonly WeightCategoryText[] {
+    return WEIGHT_CATEGORY_VALUES.map((key) => ({
+        hint: t(`labels.weightHints.${key}`),
+        key,
+        label: t(`labels.weights.${key}`),
+    }));
+}
 
 export const DEFAULT_DOL_TYPES = [...DOL_TYPE_VALUES];
 
 export const PLAN_TIMEZONE = 'America/New_York';
 
-export const DEFAULT_PLAN_NAME = 'My trading plan';
+const DEFAULT_WINDOWS = [
+    { end: '10:10', id: 'w1', label: 'AM first', start: '09:50' },
+    { end: '11:10', id: 'w2', label: 'AM second', start: '10:50' },
+    { end: '14:10', id: 'w3', label: 'PM first', start: '13:50' },
+    { end: '15:10', id: 'w4', label: 'PM second', start: '14:50' },
+] as const satisfies TradingPlanConfig['windows'];
 
 export const DEFAULT_PLAN: TradingPlanConfig = {
     knockouts: {
@@ -114,13 +110,18 @@ export const DEFAULT_PLAN: TradingPlanConfig = {
         sl: 10,
         state: 10,
     },
-    windows: [
-        { end: '10:10', id: 'w1', label: 'AM first', start: '09:50' },
-        { end: '11:10', id: 'w2', label: 'AM second', start: '10:50' },
-        { end: '14:10', id: 'w3', label: 'PM first', start: '13:50' },
-        { end: '15:10', id: 'w4', label: 'PM second', start: '14:50' },
-    ],
+    windows: [...DEFAULT_WINDOWS],
 };
+
+export function defaultPlan({ t }: ChecklistText): TradingPlanConfig {
+    return {
+        ...DEFAULT_PLAN,
+        windows: DEFAULT_WINDOWS.map((window) => ({
+            ...window,
+            label: t(`plan.windows.${window.id}`),
+        })),
+    };
+}
 
 export const GRADE_THRESHOLDS: {
     grade: Grade;

@@ -4,12 +4,12 @@ import {
     ComputationCache,
     DEFAULT_COMPUTATION_CACHE_CAPACITY,
     initialFor,
-} from '~/app/(app)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/(app)/prop-calculator/_components/ComputationId';
-import { type ScenarioRow } from '~/app/(app)/prop-calculator/_components/RuleStressTestPanel';
-import { type Cell } from '~/app/(app)/prop-calculator/_components/SensitivityHeatmap';
-import { simInputsCacheKey } from '~/app/(app)/prop-calculator/_components/simInputsCacheKey';
-import { type AdvisorWorkerResult } from '~/app/(app)/prop-calculator/_workers/advisorWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
+import { type ScenarioRow } from '~/app/[locale]/(app)/prop-calculator/_components/RuleStressTestPanel';
+import { type Cell } from '~/app/[locale]/(app)/prop-calculator/_components/SensitivityHeatmap';
+import { simInputsCacheKey } from '~/app/[locale]/(app)/prop-calculator/_components/simInputsCacheKey';
+import { type AdvisorWorkerResult } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
 import {
     ApexVariant,
     FirmId,

@@ -7,16 +7,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     copyGroupRuleTermsOf,
     type CopyGroupSizingSection,
     withPositionSizing,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     GroupSizingSection,
     GroupSizingViewKind,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
 import { formatCurrency } from '~/lib/format';
 import {
     AccountStage,
@@ -31,6 +31,8 @@ import {
     type ReconstructedFundedOrEvalAccount,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import {
     evalReconstructed,
     fundedReconstructed,
@@ -49,6 +51,7 @@ const COPY_GROUPS_DIRECTORY = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     'accounts',
@@ -108,6 +111,7 @@ function sectionOf(
     members: readonly CopyGroupSizingMember[],
 ): CopyGroupSizingSection {
     return withPositionSizing(
+        ENGINE_TEXT,
         {
             asOf: '2026-09-26',
             exposure: null,
@@ -141,7 +145,7 @@ describe('the copy group page names divergent members and every rung (PT-101, F-
         const accounts = section.inputs.members.map((member) =>
             accountRow(member.id, stage),
         );
-        const [row] = copyGroupRows([GROUP], accounts).groups;
+        const [row] = copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups;
         if (row === undefined) throw new Error('no row for the group');
         act(() => {
             root.render(
@@ -306,7 +310,7 @@ describe('the group page shows the rule terms behind the ladder and never an emp
         const accounts = section.inputs.members.map((member) =>
             accountRow(member.id, stage),
         );
-        const [row] = copyGroupRows([GROUP], accounts).groups;
+        const [row] = copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups;
         if (row === undefined) throw new Error('no row for the group');
         act(() => {
             root.render(
@@ -345,7 +349,7 @@ describe('the group page shows the rule terms behind the ladder and never an emp
             memberOf('b', evalAccount()),
         ]);
         const { sizing } = sizedOf(section);
-        const terms = copyGroupRuleTermsOf(sizing);
+        const terms = copyGroupRuleTermsOf(ENGINE_TEXT, sizing);
 
         render(section, AccountStage.Eval);
 
@@ -363,7 +367,10 @@ describe('the group page shows the rule terms behind the ladder and never an emp
             memberOf('a', fundedWithCushion(5000)),
             memberOf('b', fundedWithCushion(5000)),
         ]);
-        const terms = copyGroupRuleTermsOf(sizedOf(section).sizing);
+        const terms = copyGroupRuleTermsOf(
+            ENGINE_TEXT,
+            sizedOf(section).sizing,
+        );
 
         render(section, AccountStage.Funded);
 

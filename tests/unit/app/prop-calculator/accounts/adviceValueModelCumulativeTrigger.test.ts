@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     payoutStakeViewOf,
     riskCandidatesViewOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import {
     findFirm,
     FirmId,
@@ -19,13 +19,14 @@ import {
     RiskDisplayUnit,
 } from '~/lib/prop-calculator/advisor';
 import {
-    RISK_CANDIDATE_LABEL,
     RiskCandidateBasis,
     type RiskCandidateValuesResult,
     valueResult,
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 function topStep50k(): Plan {
     const found = findFirm(FirmId.TopStep)?.findPlan({
@@ -57,7 +58,6 @@ function candidatesOf(isPriced: boolean): RiskCandidateValuesResult {
         basis: RiskCandidateBasis.Simulator,
         ...(isPriced && { cumulativePayoutTrigger: TRIGGER }),
         kind: ValueResultKind.Candidates,
-        label: RISK_CANDIDATE_LABEL,
         rows: [],
     };
 }
@@ -90,31 +90,43 @@ function valueOf(creditFree: number, isPriced: boolean) {
 describe('the advice values name the cumulative trigger they priced (PT-36r, F-145)', () => {
     it('lists the trigger behind the payout stake comparison, with no hazard entered', () => {
         expect(
-            payoutStakeViewOf(stakeOf(true)).liveTransferNotes,
-        ).toStrictEqual([assumptionText(TRIGGER)]);
+            payoutStakeViewOf(ENGINE_TEXT, stakeOf(true)).liveTransferNotes,
+        ).toStrictEqual([assumptionText(ENGINE_TEXT, TRIGGER)]);
     });
 
     it('lists none for a payout stake that priced no trigger', () => {
         expect(
-            payoutStakeViewOf(stakeOf(false)).liveTransferNotes,
+            payoutStakeViewOf(ENGINE_TEXT, stakeOf(false)).liveTransferNotes,
         ).toStrictEqual([]);
     });
 
     it('lists the trigger behind the risk candidates', () => {
-        const view = riskCandidatesViewOf(candidatesOf(true), null, {
-            phase: TradingPhase.Funded,
-            plan: PLAN,
-            unit: RiskDisplayUnit.AccountDollars,
-        });
-        expect(view.liveTransferNotes).toStrictEqual([assumptionText(TRIGGER)]);
+        const view = riskCandidatesViewOf(
+            ENGINE_TEXT,
+            candidatesOf(true),
+            null,
+            {
+                phase: TradingPhase.Funded,
+                plan: PLAN,
+                unit: RiskDisplayUnit.AccountDollars,
+            },
+        );
+        expect(view.liveTransferNotes).toStrictEqual([
+            assumptionText(ENGINE_TEXT, TRIGGER),
+        ]);
     });
 
     it('lists none for risk candidates that priced no trigger', () => {
-        const view = riskCandidatesViewOf(candidatesOf(false), null, {
-            phase: TradingPhase.Funded,
-            plan: PLAN,
-            unit: RiskDisplayUnit.AccountDollars,
-        });
+        const view = riskCandidatesViewOf(
+            ENGINE_TEXT,
+            candidatesOf(false),
+            null,
+            {
+                phase: TradingPhase.Funded,
+                plan: PLAN,
+                unit: RiskDisplayUnit.AccountDollars,
+            },
+        );
         expect(view.liveTransferNotes).toStrictEqual([]);
     });
 });

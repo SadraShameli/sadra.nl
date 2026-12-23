@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { formatCurrency } from '~/lib/format';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     CENTS_PER_DOLLAR,
     type DayStopRule,
@@ -11,6 +11,7 @@ import {
     MAX_LADDER_SLOTS,
 } from '~/lib/prop-calculator/core';
 import { type PlausibilityThresholds } from '~/lib/prop-calculator/economics';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import { RiskDisplayUnit } from './RiskDisplayUnit';
 
@@ -39,7 +40,6 @@ export const HARD_RULE_2_MIN_RETAINED_CUSHION_CENTS = 200_000;
 export const HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS =
     HARD_RULE_2_MIN_RETAINED_CUSHION_CENTS / CENTS_PER_DOLLAR;
 
-export const MIN_RETAINED_CUSHION_TEXT = `the standard minimum cushion of ${formatCurrency(HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS)} kept after a payout`;
 export const LADDER_FRACTION_SUM_TOLERANCE = 1e-9;
 
 export interface AlertThresholds {
@@ -261,12 +261,21 @@ export function hardRule4Violation(
     const { maxRiskDailyCapMultiple, mode } = rulebook.eval;
     const { rr } = rulebook.strategy;
     return mode === EvalSizingMode.MaxRisk && rr > maxRiskDailyCapMultiple
-        ? `The daily cap multiple (${maxRiskDailyCapMultiple}) must be at least the reward to risk (${rr}), or one win overshoots the daily cap`
+        ? errorText('propEngine.rulebook.dailyCapMultiple', {
+              multiple: String(maxRiskDailyCapMultiple),
+              rr: String(rr),
+          })
         : null;
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+export function minRetainedCushionText({ format, t }: EngineText): string {
+    return t('advisor.rulebook.minRetainedCushion', {
+        amount: format.currency(HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS),
+    });
 }
 
 export function withRulebookDefaults(stored: unknown): unknown {
@@ -290,7 +299,9 @@ const ladderFractionsSchema = z
         if (Math.abs(total - 1) > LADDER_FRACTION_SUM_TOLERANCE) {
             context.addIssue({
                 code: 'custom',
-                message: `ladder fractions must sum to 1, got ${total}`,
+                message: errorText('propEngine.rulebook.ladderFractions', {
+                    total: String(total),
+                }),
             });
         }
     })
@@ -439,7 +450,9 @@ export const rulebookSchema = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message: `retained cushion below ${MIN_RETAINED_CUSHION_TEXT}; set allowBelowHardRule2 to keep it`,
+                message: errorText('propEngine.rulebook.retainedCushion', {
+                    minimum: HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
+                }),
                 path: ['payout', 'retainedCushionCents'],
             });
         }
@@ -448,7 +461,10 @@ export const rulebookSchema = z
         if (typicalMaxExpectancyR > strongMaxExpectancyR) {
             context.addIssue({
                 code: 'custom',
-                message: `the typical expectancy ceiling (${typicalMaxExpectancyR}R) must not exceed the strong one (${strongMaxExpectancyR}R)`,
+                message: errorText('propEngine.rulebook.expectancyCeiling', {
+                    strong: String(strongMaxExpectancyR),
+                    typical: String(typicalMaxExpectancyR),
+                }),
                 path: ['plausibility', 'typicalMaxExpectancyR'],
             });
         }

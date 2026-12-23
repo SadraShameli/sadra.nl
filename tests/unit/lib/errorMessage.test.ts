@@ -7,9 +7,9 @@ import { errorMessage } from '~/lib/errorMessage';
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../..');
 
 const FORMER_COPIES = [
-    'src/app/(app)/prop-calculator/_components/savedScenarioSync.ts',
-    'src/app/(app)/prop-calculator/accounts/_components/AccountForm.tsx',
-    'src/app/(app)/prop-calculator/accounts/rulebook/RulebookView.tsx',
+    'src/app/[locale]/(app)/prop-calculator/_components/savedScenarioSync.ts',
+    'src/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView.tsx',
 ];
 
 class NamedError extends Error {

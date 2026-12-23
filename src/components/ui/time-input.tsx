@@ -1,6 +1,7 @@
 'use client';
 
 import { Clock2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -109,6 +110,7 @@ function TimeInput({
     readonly onValueChange: (value: string) => void;
     readonly value: string;
 }) {
+    const t = useTranslations('common.time');
     const [isOpen, setIsOpen] = React.useState(false);
     const time = ClockTime.parse(value);
     const change = (next: ClockTime) => onValueChange(next.toString());
@@ -139,13 +141,13 @@ function TimeInput({
             >
                 <TimeColumn
                     count={HOURS_PER_DAY}
-                    label="Hour"
+                    label={t('hour')}
                     onSelect={(hour) => change(time.withHour(hour))}
                     selected={time.hour}
                 />
                 <TimeColumn
                     count={MINUTES_PER_HOUR}
-                    label="Minute"
+                    label={t('minute')}
                     onSelect={(minute) => change(time.withMinute(minute))}
                     selected={time.minute}
                 />

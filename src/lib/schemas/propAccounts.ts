@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     AccountEventKind,
     AccountStage,
@@ -9,13 +10,13 @@ import {
     BankrollTransferKind,
     BustCause,
     DashboardBalanceConvention,
-    describeLifecycleRejection,
     FeeKind,
     FirmEngagementReason,
     FirmEngagementStatus,
     INT4_MAX,
     isAccountDate,
     latestIsoDateAnywhere,
+    lifecycleRejectionError,
     MAX_ACCOUNT_DATE_YEAR,
     MAX_EVENT_NOTE_LENGTH,
     MIN_ACCOUNT_DATE_YEAR,
@@ -66,13 +67,17 @@ const EMOJI_MODIFIER = /^\p{Emoji_Modifier}$/u;
 const LETTER = /^\p{L}$/u;
 const LETTER_OR_MARK = /^[\p{L}\p{M}]$/u;
 
-const UNSAFE_NOTE_MESSAGE =
-    'must not contain control, bidirectional or zero-width characters other than word joiners';
-const UNSAFE_SINGLE_LINE_MESSAGE =
-    'must be one line without control, bidirectional or invisible characters';
-const UNSAFE_QUERY_MESSAGE = 'must not contain control characters';
-const EMPTY_TEXT_MESSAGE = 'must not be empty';
-const ACCOUNT_DATE_FORMAT_MESSAGE = 'must be a date written as YYYY-MM-DD';
+const UNSAFE_NOTE_MESSAGE = errorText(
+    'propAccounts.accountField.noteCharacters',
+);
+const UNSAFE_SINGLE_LINE_MESSAGE = errorText(
+    'propAccounts.accountField.singleLine',
+);
+const UNSAFE_QUERY_MESSAGE = errorText('propAccounts.accountField.control');
+const EMPTY_TEXT_MESSAGE = errorText('propAccounts.accountField.empty');
+const ACCOUNT_DATE_FORMAT_MESSAGE = errorText(
+    'propAccounts.accountField.dateFormat',
+);
 
 interface Neighbours {
     readonly next: string | undefined;
@@ -82,7 +87,10 @@ interface Neighbours {
 export const accountDateSchema = z.iso
     .date({ abort: true, error: ACCOUNT_DATE_FORMAT_MESSAGE })
     .refine(isAccountDate, {
-        error: `must be a date from ${MIN_ACCOUNT_DATE_YEAR} through ${MAX_ACCOUNT_DATE_YEAR}`,
+        error: errorText('propAccounts.accountField.dateYear', {
+            firstYear: String(MIN_ACCOUNT_DATE_YEAR),
+            lastYear: String(MAX_ACCOUNT_DATE_YEAR),
+        }),
     });
 
 function controlFreeTextSchema(maxLength: number) {
@@ -192,7 +200,9 @@ function singleLineTextSchema(maxLength: number) {
 }
 
 function tooLongMessage(maxLength: number): string {
-    return `must be ${String(maxLength)} characters or fewer`;
+    return errorText('propAccounts.accountField.tooLong', {
+        max: String(maxLength),
+    });
 }
 
 const idSchema = z.uuid().transform((id) => id.toLowerCase());
@@ -205,7 +215,9 @@ const dayCountSchema = z.number().int().min(0).max(MAX_TRADING_DAYS);
 export const accountTagsSchema = z
     .array(singleLineTextSchema(MAX_ACCOUNT_TAG_LENGTH))
     .max(MAX_ACCOUNT_TAGS, {
-        error: `must have ${String(MAX_ACCOUNT_TAGS)} tags or fewer`,
+        error: errorText('propAccounts.accountField.tooManyTags', {
+            max: String(MAX_ACCOUNT_TAGS),
+        }),
     });
 
 const accountDetailsShape = {
@@ -269,7 +281,9 @@ function refineAccountDates(
     if (account.fundedOn !== null && account.fundedOn < account.purchasedOn) {
         context.addIssue({
             code: 'custom',
-            message: 'an account cannot be funded before it was purchased',
+            message: errorText(
+                'propAccounts.accountField.fundedBeforePurchase',
+            ),
             path: ['fundedOn'],
         });
     }
@@ -280,10 +294,11 @@ function refineAccountDates(
     ) {
         context.addIssue({
             code: 'custom',
-            message:
+            message: errorText(
                 account.fundedOn === null
-                    ? 'the first funded trade cannot be before the purchase date'
-                    : 'the first funded trade cannot be before the funded date',
+                    ? 'propAccounts.accountField.firstFundedTradeBeforePurchase'
+                    : 'propAccounts.accountField.firstFundedTradeBeforeFunded',
+            ),
             path: ['firstFundedTradeOn'],
         });
     }
@@ -382,7 +397,7 @@ export const accountUpdateSchema = z
         if (account.replacesAccountId === account.id) {
             context.addIssue({
                 code: 'custom',
-                message: 'an account cannot replace itself',
+                message: errorText('propAccounts.accountField.replacesItself'),
                 path: ['replacesAccountId'],
             });
         }
@@ -408,7 +423,7 @@ function refineModeledStage(
     if (rejection !== null) {
         context.addIssue({
             code: 'custom',
-            message: describeLifecycleRejection(rejection, {
+            message: lifecycleRejectionError(rejection, {
                 facts: plan,
                 stage: account.stage,
             }),
@@ -463,8 +478,9 @@ export const snapshotBulkCreateSchema = z
             if (seen.has(key)) {
                 context.addIssue({
                     code: 'custom',
-                    message:
-                        'one batch holds only one snapshot per account and date',
+                    message: errorText(
+                        'propAccounts.recordField.snapshotTwice',
+                    ),
                     path: [index, 'asOf'],
                 });
             }
@@ -509,7 +525,7 @@ export function payoutDateOrderIssues(
     const { approvedOn, paidOn, requestedOn } = payout;
     if (paidOn !== null && paidOn < requestedOn) {
         issues.push({
-            message: 'a payout cannot be paid before it was requested',
+            message: errorText('propAccounts.recordField.paidBeforeRequested'),
             path: 'paidOn',
         });
     }
@@ -519,7 +535,9 @@ export function payoutDateOrderIssues(
         approvedOn < requestedOn
     ) {
         issues.push({
-            message: 'a payout cannot be approved before it was requested',
+            message: errorText(
+                'propAccounts.recordField.approvedBeforeRequested',
+            ),
             path: 'approvedOn',
         });
     }
@@ -530,7 +548,7 @@ export function payoutDateOrderIssues(
         paidOn < approvedOn
     ) {
         issues.push({
-            message: 'a payout cannot be paid before it was approved',
+            message: errorText('propAccounts.recordField.paidBeforeApproved'),
             path: 'paidOn',
         });
     }
@@ -545,14 +563,14 @@ function refinePayoutConsistency(
     if (isPaid && payout.paidOn === null) {
         context.addIssue({
             code: 'custom',
-            message: 'a paid payout needs its paid date',
+            message: errorText('propAccounts.recordField.paidDateMissing'),
             path: ['paidOn'],
         });
     }
     if (!isPaid && payout.paidOn !== null) {
         context.addIssue({
             code: 'custom',
-            message: 'only a paid payout has a paid date',
+            message: errorText('propAccounts.recordField.paidDateWithoutPaid'),
             path: ['paidOn'],
         });
     }
@@ -566,7 +584,7 @@ function refinePayoutConsistency(
     if (payout.netCents !== null && payout.netCents > payout.grossCents) {
         context.addIssue({
             code: 'custom',
-            message: 'the net amount cannot exceed the gross amount',
+            message: errorText('propAccounts.recordField.netAboveGross'),
             path: ['netCents'],
         });
     }
@@ -614,8 +632,9 @@ export const ledgerListSchema = z.object({ accountId: idSchema.optional() });
 const EVENT_NOTE_REQUIREMENT: Readonly<
     Partial<Record<AccountEventKind, string>>
 > = {
-    [AccountEventKind.BustReversed]:
-        'a bust reversal needs a note saying why the firm reversed it',
+    [AccountEventKind.BustReversed]: errorText(
+        'propAccounts.recordField.bustReversalNote',
+    ),
 };
 
 export const eventRecordSchema = z
@@ -637,7 +656,9 @@ export const eventRecordSchema = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message: 'only a bust has a bust cause',
+                message: errorText(
+                    'propAccounts.recordField.bustCauseWithoutBust',
+                ),
                 path: ['bustCause'],
             });
         }
@@ -646,23 +667,27 @@ export const eventRecordSchema = z
             if (event.kind !== AccountEventKind.MovedLive) {
                 context.addIssue({
                     code: 'custom',
-                    message:
-                        'only moving an account live can confirm effects on other accounts',
+                    message: errorText(
+                        'propAccounts.recordField.effectsWithoutMoveLive',
+                    ),
                     path: ['confirmedExclusivityAccountIds'],
                 });
             }
             if (confirmed.includes(event.accountId)) {
                 context.addIssue({
                     code: 'custom',
-                    message:
-                        'the account moving live cannot be one of the accounts it affects',
+                    message: errorText(
+                        'propAccounts.recordField.affectsItself',
+                    ),
                     path: ['confirmedExclusivityAccountIds'],
                 });
             }
             if (new Set(confirmed).size !== confirmed.length) {
                 context.addIssue({
                     code: 'custom',
-                    message: 'each affected account can be confirmed once',
+                    message: errorText(
+                        'propAccounts.recordField.affectedAccountTwice',
+                    ),
                     path: ['confirmedExclusivityAccountIds'],
                 });
             }
@@ -706,7 +731,7 @@ export const eventListSchema = z
         if (range.to < range.from) {
             context.addIssue({
                 code: 'custom',
-                message: 'the range ends before it starts',
+                message: errorText('propAccounts.recordField.rangeReversed'),
                 path: ['to'],
             });
         } else if (
@@ -714,7 +739,9 @@ export const eventListSchema = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message: `the range spans more than ${MAX_EVENT_LIST_YEARS} years`,
+                message: errorText('propAccounts.recordField.rangeTooLong', {
+                    years: String(MAX_EVENT_LIST_YEARS),
+                }),
                 path: ['to'],
             });
         }
@@ -785,8 +812,9 @@ export const weeklyReviewSubmitSchema = z
             if (withSnapshot.has(snapshot.accountId)) {
                 context.addIssue({
                     code: 'custom',
-                    message:
-                        'one weekly review submits at most one snapshot per account',
+                    message: errorText(
+                        'propAccounts.recordField.snapshotTwiceInReview',
+                    ),
                     path: ['snapshots', index, 'accountId'],
                 });
             }
@@ -796,8 +824,9 @@ export const weeklyReviewSubmitSchema = z
             if (!withSnapshot.has(decision.accountId)) {
                 context.addIssue({
                     code: 'custom',
-                    message:
-                        'a decision needs a snapshot for the same account in this submission',
+                    message: errorText(
+                        'propAccounts.recordField.decisionWithoutSnapshot',
+                    ),
                     path: ['decisions', index, 'accountId'],
                 });
             }
@@ -844,8 +873,7 @@ function refineAtMostOneFirm(
     if (firm.firmId !== null && firm.externalFirmId !== null) {
         context.addIssue({
             code: 'custom',
-            message:
-                'pick either a listed firm or one of your own firms, not both',
+            message: errorText('propAccounts.recordField.bothFirms'),
             path: ['externalFirmId'],
         });
     }
@@ -859,7 +887,7 @@ function refineExactlyOneFirm(
     if (firm.firmId === null && firm.externalFirmId === null) {
         context.addIssue({
             code: 'custom',
-            message: 'pick a listed firm or one of your own firms',
+            message: errorText('propAccounts.recordField.noFirm'),
             path: ['firmId'],
         });
     }
@@ -919,14 +947,16 @@ export const firmEngagementSetSchema = z
         if (!isActive && engagement.reason === null) {
             context.addIssue({
                 code: 'custom',
-                message: 'a paused or retired firm needs a reason',
+                message: errorText('propAccounts.recordField.reasonMissing'),
                 path: ['reason'],
             });
         }
         if (isActive && engagement.reason !== null) {
             context.addIssue({
                 code: 'custom',
-                message: 'an active firm has no pause or retirement reason',
+                message: errorText(
+                    'propAccounts.recordField.reasonWhileActive',
+                ),
                 path: ['reason'],
             });
         }
@@ -934,14 +964,18 @@ export const firmEngagementSetSchema = z
         if (isSentLive && engagement.sentLiveOn === null) {
             context.addIssue({
                 code: 'custom',
-                message: 'a firm retired for sending you live needs the date',
+                message: errorText(
+                    'propAccounts.recordField.sentLiveDateMissing',
+                ),
                 path: ['sentLiveOn'],
             });
         }
         if (!isSentLive && engagement.sentLiveOn !== null) {
             context.addIssue({
                 code: 'custom',
-                message: 'only a firm that sent you live has a sent-live date',
+                message: errorText(
+                    'propAccounts.recordField.onlySentLiveHasDate',
+                ),
                 path: ['sentLiveOn'],
             });
         }
@@ -951,8 +985,9 @@ export const firmEngagementSetSchema = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message:
-                    'the sent-live date cannot be after the date this status began',
+                message: errorText(
+                    'propAccounts.recordField.sentLiveAfterStatus',
+                ),
                 path: ['sentLiveOn'],
             });
         }

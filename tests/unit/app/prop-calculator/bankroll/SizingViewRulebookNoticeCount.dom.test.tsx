@@ -2,15 +2,15 @@ import { act, lazy, Suspense } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as DebouncedSimulationModule from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
+import type * as DebouncedSimulationModule from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
 
 import {
     RulebookSource,
     rulebookSourceNotice,
-} from '~/app/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
 interface Harness {
@@ -74,20 +74,26 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({
-        dispatch: vi.fn(),
-        setEvalDayPolicy: vi.fn(),
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({
+            dispatch: vi.fn(),
+            setEvalDayPolicy: vi.fn(),
+        }),
+        useCalculatorInputs: () => ({
+            simInputs: buildSimInputs(harness.state),
+            state: harness.state,
+        }),
+        useObjectiveChoice: () => ({
+            automaticBasis: null,
+            queryFailure: null,
+        }),
     }),
-    useCalculatorInputs: () => ({
-        simInputs: buildSimInputs(harness.state),
-        state: harness.state,
-    }),
-    useObjectiveChoice: () => ({ automaticBasis: null, queryFailure: null }),
-}));
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation',
     async (importOriginal) => ({
         ...(await importOriginal<typeof DebouncedSimulationModule>()),
         useDebouncedComputation: () => ({
@@ -99,7 +105,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: () => ({
             cancel: vi.fn(),
@@ -109,20 +115,29 @@ vi.mock(
     }),
 );
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: () => null,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: () => null,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/SensitivityHeatmap', () => ({
-    default: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/SensitivityHeatmap',
+    () => ({
+        default: () => null,
+    }),
+);
 
 const { SizingView } =
-    await import('~/app/(app)/prop-calculator/(tools)/sizing/SizingView');
+    await import('~/app/[locale]/(app)/prop-calculator/(tools)/sizing/SizingView');
 
 const FAILED_TEXT = rulebookSourceNotice(RulebookSource.DefaultFailed)?.text;
 const LOADING_TEXT = rulebookSourceNotice(RulebookSource.DefaultLoading)?.text;

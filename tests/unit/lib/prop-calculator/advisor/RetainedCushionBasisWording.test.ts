@@ -2,12 +2,17 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { englishMessages } from '~/lib/i18n/messages/en';
 import {
     personalPayoutOverrideWarningText,
-    RETAINED_CUSHION_BASIS_TEXT,
     RetainedCushionBasis,
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
+const RETAINED_CUSHION_BASIS_TEXT =
+    englishMessages.propEngine.advisor.sizing.retainedCushionBasis;
 
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
 
@@ -16,9 +21,9 @@ function sourceOf(...segments: string[]): string {
 }
 
 function warningOf(
-    overrides: Partial<Parameters<typeof personalPayoutOverrideWarningText>[0]>,
+    overrides: Partial<Parameters<typeof personalPayoutOverrideWarningText>[1]>,
 ): string {
-    return personalPayoutOverrideWarningText({
+    return personalPayoutOverrideWarningText(ENGINE_TEXT, {
         horizonDays: 252,
         optimumBustProbability: 0.12,
         optimumMonthlyNet: 4321,
@@ -65,6 +70,7 @@ describe('one retained-cushion basis wording for the planner, the value chain an
     it('keeps no second basis table in the payout planner view', () => {
         const source = sourceOf(
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             '(tools)',
@@ -78,7 +84,7 @@ describe('one retained-cushion basis wording for the planner, the value chain an
 
 describe('the payout override warning names its monthly net as the credit-inclusive figure (PT-19i LOW c)', () => {
     it('says credit-inclusive monthly net, the figure the sweep ranks by', () => {
-        const text = personalPayoutOverrideWarningText({
+        const text = personalPayoutOverrideWarningText(ENGINE_TEXT, {
             horizonDays: 252,
             optimumBustProbability: 0.12,
             optimumMonthlyNet: 4321,

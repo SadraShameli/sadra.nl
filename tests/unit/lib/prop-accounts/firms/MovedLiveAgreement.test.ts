@@ -12,6 +12,7 @@ import {
     recordedAtLiveText,
 } from '~/lib/prop-accounts/firms';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     account,
     EVAL_PLAN,
@@ -122,10 +123,10 @@ describe('the roster carries the count of accounts recorded straight at Live (QF
     });
 
     it('words the disclosure once for the Firms page and the rulebook', () => {
-        expect(recordedAtLiveText(1)).toBe(
+        expect(recordedAtLiveText(ACCOUNTS_TEXT, 1)).toBe(
             'includes 1 account recorded straight at Live',
         );
-        expect(recordedAtLiveText(2)).toBe(
+        expect(recordedAtLiveText(ACCOUNTS_TEXT, 2)).toBe(
             'includes 2 accounts recorded straight at Live',
         );
     });

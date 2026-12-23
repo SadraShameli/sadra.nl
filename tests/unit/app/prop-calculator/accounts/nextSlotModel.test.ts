@@ -9,13 +9,13 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     type PayoutSizeOptimumFigures,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { type OverviewEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+import { type OverviewEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     nextSlotModelOf,
     nextSlotRequestsOf,
-} from '~/app/(app)/prop-calculator/accounts/next-slot/nextSlotModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/next-slot/nextSlotModel';
 import { formatCurrency, formatPercent } from '~/lib/format';
 import {
     AccountEventKind,
@@ -46,12 +46,13 @@ import {
     type CumulativePayoutTriggerAssumption,
     DEFAULT_RULEBOOK,
     HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
-    RULE_SOURCE_LABEL,
     RuleSource,
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
 
+import { ACCOUNTS_TEXT, englishPart } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import {
     account,
     EVAL_PLAN,
@@ -172,7 +173,7 @@ function modelFor(
         const rulebook = options.rulebook ?? DEFAULT_RULEBOOK;
         const requests =
             options.requests ?? nextSlotRequestsOf(portfolio, rulebook, TODAY);
-        return nextSlotModelOf({
+        return nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
             engine: engineOf(requests, options.answer ?? answerAll()),
             ledger: portfolio,
             objective: options.objective,
@@ -230,7 +231,7 @@ describe('nextSlotModelOf with an unverified policy', () => {
                     firm.accountPolicy instanceof UnverifiedFirmAccountPolicy,
             ),
         ).toBe(true);
-        const model = nextSlotModelOf({
+        const model = nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
             engine: engineOf(requests, answerAll()),
             ledger: ledger({}),
             requests,
@@ -267,7 +268,7 @@ describe('nextSlotModelOf with an unverified policy', () => {
     });
 
     it('lists a plan whose engine run was refused as not rankable with the refusal text', () => {
-        const model = nextSlotModelOf({
+        const model = nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
             engine: engineOf(requests, (request) =>
                 request.kind === OverviewRequestKind.DocumentedRun
                     ? {
@@ -285,7 +286,7 @@ describe('nextSlotModelOf with an unverified policy', () => {
         });
         const refused = model.allocation.notRanked.filter((row) =>
             row.reasons.some((reason) =>
-                reason.detail.includes(
+                englishPart(reason.detail).includes(
                     'not rankable: the stop is below one tick',
                 ),
             ),
@@ -297,7 +298,7 @@ describe('nextSlotModelOf with an unverified policy', () => {
     });
 
     it('shows every plan as still computing before any engine run has answered and as provisional', () => {
-        const model = nextSlotModelOf({
+        const model = nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
             engine: { ...uniformSlotEngine(null), outcomes: new Map() },
             ledger: ledger({}),
             requests,
@@ -344,7 +345,7 @@ function verifiedModelWith(engine: OverviewEngine) {
     return withAllFirmsVerified(() => {
         const portfolio = ledger({});
         const requests = nextSlotRequestsOf(portfolio, DEFAULT_RULEBOOK, TODAY);
-        return nextSlotModelOf({
+        return nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
             engine,
             ledger: portfolio,
             requests,
@@ -451,7 +452,11 @@ describe('nextSlotModelOf ranked rows', () => {
         ).toBe(true);
         const warned = model.ranked.filter((row) =>
             row.notes.some((note) =>
-                note.includes(RULE_SOURCE_LABEL[RuleSource.HardRule2]),
+                note.includes(
+                    ENGINE_TEXT.t(
+                        `advisor.rulebook.ruleSource.${RuleSource.HardRule2}`,
+                    ),
+                ),
             ),
         );
         expect(warned.length).toBeGreaterThan(0);
@@ -1056,7 +1061,7 @@ describe('nextSlotModelOf assumptions', () => {
         expect(text).toContain('Commission is zero, which is optimistic');
         expect(text).toContain('assumed rebuy lag of 0 days');
         expect(text).toContain(
-            `from your payout sizing and ${RULE_SOURCE_LABEL[RuleSource.HardRule2]}`,
+            `from your payout sizing and ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)}`,
         );
     });
 
@@ -1119,8 +1124,8 @@ describe('nextSlotModelOf names the cumulative trigger it priced (PT-36r, F-145)
     it('lists the trigger behind the documented and the optimum figure of a ranked row', () => {
         const [first] = modelFor({ answer: answerWithTrigger }).ranked;
         expect(first?.liveTransferNotes).toStrictEqual([
-            `Documented policy. ${assumptionText(TRIGGER)}`,
-            `Payout-size optimum. ${assumptionText(TRIGGER)}`,
+            `Documented policy. ${assumptionText(ENGINE_TEXT, TRIGGER)}`,
+            `Payout-size optimum. ${assumptionText(ENGINE_TEXT, TRIGGER)}`,
         ]);
     });
 

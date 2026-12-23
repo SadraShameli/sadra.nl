@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     AdviceDisplayKind,
     adviceViewModel,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { DailyPlanCardView } from '~/app/(app)/prop-calculator/accounts/_components/advice/DailyPlanCardView';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { DailyPlanCardView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/DailyPlanCardView';
 import {
     type AccountState,
     dollars,
@@ -29,6 +29,7 @@ import {
     SizingConstraint,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 function baseAdvice() {
@@ -290,7 +291,7 @@ function cardViewOf(card: DailyPlanCard) {
         ...baseAdvice(),
         dailyPlanCard: card,
     };
-    const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+    const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
     if (view.kind !== AdviceDisplayKind.Ready || view.dailyPlanCard === null) {
         throw new Error('expected a ready card');
     }

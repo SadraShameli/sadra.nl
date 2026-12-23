@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import 'server-only';
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type AccountEventChange,
     AccountEventKind,
@@ -11,13 +12,13 @@ import {
     AccountTracking,
     applyLifecycleEvent,
     compareText,
-    describeLedgerOnlyLifecycleRejection,
-    describeLifecycleRejection,
     exclusivityAccountsOf,
     type ExclusivitySibling,
     isExclusivitySiblingReadable,
     LEDGER_ONLY_LIFECYCLE_FACTS,
+    ledgerOnlyLifecycleRejectionError,
     LifecycleOutcomeKind,
+    lifecycleRejectionError,
     liveExclusivityEffectsOf,
     type PlanLifecycleFacts,
     suspendedAccountIdsOf,
@@ -98,11 +99,11 @@ export const propEventRouter = createTRPCRouter({
                     throw new PropMutationRejectionError(
                         PropMutationRejection.LifecycleTransition,
                         plan === null
-                            ? describeLedgerOnlyLifecycleRejection(
+                            ? ledgerOnlyLifecycleRejectionError(
                                   outcome.reason,
                                   stored.stage,
                               )
-                            : describeLifecycleRejection(outcome.reason, {
+                            : lifecycleRejectionError(outcome.reason, {
                                   facts: plan,
                                   stage: stored.stage,
                               }),
@@ -249,19 +250,28 @@ function assertInOrder(
     if (compareText(occurredOn, stored.purchasedOn) < 0) {
         throw new PropMutationRejectionError(
             PropMutationRejection.OutOfOrderEvent,
-            `The event date ${occurredOn} is before the purchase date ${stored.purchasedOn}; fix the purchase date first`,
+            errorText('propAccounts.event.beforePurchase', {
+                eventOn: occurredOn,
+                purchasedOn: stored.purchasedOn,
+            }),
         );
     }
     if (latestEventOn !== null && compareText(occurredOn, latestEventOn) < 0) {
         throw new PropMutationRejectionError(
             PropMutationRejection.OutOfOrderEvent,
-            `The event date ${occurredOn} is before the latest recorded lifecycle event on ${latestEventOn}; record events in date order`,
+            errorText('propAccounts.event.beforeLatest', {
+                eventOn: occurredOn,
+                latestOn: latestEventOn,
+            }),
         );
     }
     if (impliedPassOn !== null && compareText(occurredOn, impliedPassOn) < 0) {
         throw new PropMutationRejectionError(
             PropMutationRejection.OutOfOrderEvent,
-            `The event date ${occurredOn} is before the funded date ${impliedPassOn}, where the account passed its evaluation; pick a date on or after it, or fix the funded date first`,
+            errorText('propAccounts.event.beforeFunded', {
+                eventOn: occurredOn,
+                fundedOn: impliedPassOn,
+            }),
         );
     }
 }
@@ -325,7 +335,7 @@ async function lockedSiblingsOf(
     for (const id of ids.toSorted(compareText)) {
         const account = await ownedReferenceOrThrow(
             () => repo.loadOwnedAccountOrThrow(id, true),
-            'An account you confirmed is not one of your accounts',
+            errorText('propAccounts.notOwned.confirmedAccount'),
         );
         const plan = lifecyclePlanOf(account);
         loaded.set(id, {
@@ -406,7 +416,10 @@ async function suspensionsOf({
     );
     if (outside !== undefined) {
         throw exclusivityRejection(
-            `Account "${outside.account.label}" (${outside.account.id}) is not one of the accounts the firm's verified policy suspends when an account moves live`,
+            errorText('propAccounts.event.notSuspended', {
+                account: outside.account.label,
+                id: outside.account.id,
+            }),
         );
     }
     const confirmedIds = new Set(siblings.map((sibling) => sibling.account.id));
@@ -416,7 +429,10 @@ async function suspensionsOf({
     if (leftOut !== undefined) {
         const [leftOutId, leftOutLabel] = leftOut;
         throw exclusivityRejection(
-            `Account "${leftOutLabel}" (${leftOutId}) is one of the accounts the firm's verified policy suspends when an account moves live; confirm it too, or leave this move live unrecorded`,
+            errorText('propAccounts.event.suspensionLeftOut', {
+                account: leftOutLabel,
+                id: leftOutId,
+            }),
         );
     }
     if (siblings.length === 0) return [];
@@ -430,11 +446,11 @@ async function suspensionsOf({
             throw new PropMutationRejectionError(
                 PropMutationRejection.LifecycleTransition,
                 sibling.plan === null
-                    ? describeLedgerOnlyLifecycleRejection(
+                    ? ledgerOnlyLifecycleRejectionError(
                           outcome.reason,
                           sibling.account.stage,
                       )
-                    : describeLifecycleRejection(outcome.reason, {
+                    : lifecycleRejectionError(outcome.reason, {
                           facts: sibling.plan,
                           stage: sibling.account.stage,
                       }),

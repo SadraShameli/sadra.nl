@@ -16,7 +16,7 @@ import {
     rulebookToFormValues,
     TEXT_FIELDS,
     type TextFieldName,
-} from '~/app/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
 import {
     AccountStage,
     AccountTracking,
@@ -38,6 +38,7 @@ import {
     rulebookSchema,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     account,
     EVAL_PLAN,
@@ -596,7 +597,7 @@ describe('measuredHazardsOf: the count of accounts recorded straight at Live (PT
             movedLiveCount: 1,
             recordedAtLiveCount: 1,
         });
-        expect(recordedAtLiveText(1)).toBe(
+        expect(recordedAtLiveText(ACCOUNTS_TEXT, 1)).toBe(
             'includes 1 account recorded straight at Live',
         );
     });
@@ -617,7 +618,7 @@ describe('measuredHazardsOf: the count of accounts recorded straight at Live (PT
             built,
         );
         expect(measured[EVAL_PLAN.firm.id]?.recordedAtLiveCount).toBe(2);
-        expect(recordedAtLiveText(2)).toBe(
+        expect(recordedAtLiveText(ACCOUNTS_TEXT, 2)).toBe(
             'includes 2 accounts recorded straight at Live',
         );
     });
@@ -647,14 +648,14 @@ describe('measuredHazardsOf: the count of accounts recorded straight at Live (PT
     });
 
     it('never uses an em dash in the disclosure', () => {
-        expect(recordedAtLiveText(3)).not.toContain(EM_DASH);
+        expect(recordedAtLiveText(ACCOUNTS_TEXT, 3)).not.toContain(EM_DASH);
     });
 });
 
 describe('the modeled-firm loop of the measured hazards (PT-87b)', () => {
     const RULEBOOK_DIR = path.join(
         process.cwd(),
-        'src/app/(app)/prop-calculator/accounts/rulebook',
+        'src/app/[locale]/(app)/prop-calculator/accounts/rulebook',
     );
 
     it('parses a stored firm id against the FirmId enum in exactly one place', () => {

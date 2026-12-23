@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { RulebookSource } from '~/app/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
+import { RulebookSource } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
+import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 import {
     calculatorFieldLabelOf,
     dollarRangeText,
@@ -25,8 +25,8 @@ import {
     valueChainCardFailures,
     valueChainCardSteps,
     valueChainToolsRequest,
-} from '~/app/(app)/prop-calculator/_components/value/valueCardsModel';
-import { ToolsRequestKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
+import { ToolsRequestKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { CENTS_PER_DOLLAR, findFirm, FirmId } from '~/lib/prop-calculator';
 import {
     AssumptionBias,
@@ -38,6 +38,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import {
     CreditBasis,
+    type ValueAssumption,
+    ValueAssumptionKind,
     type ValueChainResult,
     type ValueChainStep,
     ValueChainStepKind,
@@ -45,7 +47,12 @@ import {
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { TopStepVariant } from '~/lib/prop-calculator/core';
-import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
+import {
+    LiveTransferContinuationKind,
+    LiveTransferNoteKind,
+} from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT, englishOf } from '../../../stubs/engineText';
 
 function calculatorInputs(
     overrides: Partial<ValueCardsCalculatorInputs> = {},
@@ -159,7 +166,9 @@ describe('valueCardsInputFor (PT-66)', () => {
             DEFAULT_RULEBOOK,
         );
         const reason =
-            input.kind === ValueCardsInputKind.Refused ? input.reason : '';
+            input.kind === ValueCardsInputKind.Refused
+                ? englishOf(input.reason)
+                : '';
         expect(reason).toContain('Payout request size ($)');
         expect(reason).toContain('must be more than zero');
         expect(reason).not.toContain('payoutRequestOverride');
@@ -244,7 +253,7 @@ function chainStep(
     kind: ValueChainStepKind,
     creditFree: number,
     creditInclusive: number,
-    assumptions: readonly string[] = [],
+    assumptions: readonly ValueAssumption[] = [],
 ): ValueChainStep {
     return {
         assumptions,
@@ -410,7 +419,7 @@ describe('valueChainCardSteps with failed steps (PT-67d)', () => {
             steps: [
                 chainStep(ValueChainStepKind.EvalStart, 90, 100),
                 chainStep(ValueChainStepKind.FirstPayoutEligible, 1200, 1400, [
-                    '3 equal winning sessions',
+                    { kind: ValueAssumptionKind.OneTradePerSession },
                 ]),
             ],
         };
@@ -418,13 +427,17 @@ describe('valueChainCardSteps with failed steps (PT-67d)', () => {
         const steps = valueChainCardSteps(result);
 
         expect(steps[0]?.assumptions).toEqual([]);
-        expect(steps[1]?.assumptions).toEqual(['3 equal winning sessions']);
+        expect(steps[1]?.assumptions).toEqual([
+            { kind: ValueAssumptionKind.OneTradePerSession },
+        ]);
     });
 });
 
 describe('valueChainCardFailures (PT-67d)', () => {
     it('is empty when every step built', () => {
-        expect(valueChainCardFailures(valueChainResult())).toEqual([]);
+        expect(valueChainCardFailures(ENGINE_TEXT, valueChainResult())).toEqual(
+            [],
+        );
     });
 
     it('names every failed step by its label with the reason, in the fixed step order', () => {
@@ -443,7 +456,7 @@ describe('valueChainCardFailures (PT-67d)', () => {
             steps: [],
         };
 
-        expect(valueChainCardFailures(result)).toEqual([
+        expect(valueChainCardFailures(ENGINE_TEXT, result)).toEqual([
             {
                 kind: ValueChainStepKind.FirstPayoutEligible,
                 text: 'First payout eligible: no account passes',
@@ -487,7 +500,6 @@ describe('value figure text (PT-66)', () => {
     it('shows the sample range as lower to upper, and nothing until a sample size exists', () => {
         expect(
             sampleRangeText({
-                label: 'what your own n accounts could show by chance',
                 lower: 0.5,
                 sampleSize: 10,
                 upper: 1.75,
@@ -521,16 +533,16 @@ describe('dollar sample range text (F-V17, PT-82)', () => {
     });
 
     it('names the label and n under a range', () => {
-        expect(sampleRangeCaption(range)).toBe(
+        expect(sampleRangeCaption(ENGINE_TEXT, range)).toBe(
             'what your own n accounts could show by chance, n = 10',
         );
     });
 
     it('says why there is no range when n is set but the run had too few funded trials for a standard error', () => {
-        expect(sampleRangeCaption(null)).toBe(
+        expect(sampleRangeCaption(ENGINE_TEXT, null)).toBe(
             'too few funded trials for a standard error',
         );
-        expect(sampleRangeCaption(undefined)).toBe(
+        expect(sampleRangeCaption(ENGINE_TEXT, undefined)).toBe(
             'too few funded trials for a standard error',
         );
     });
@@ -640,7 +652,7 @@ describe('valueChainCardSteps keeps each step live-transfer assumption (PT-63d, 
         continuation: LiveTransferContinuationKind.NotModeled,
         hazard: 0.3,
         kind: AssumptionKind.LiveTransferHazard,
-        notes: ['A plan note.'],
+        notes: [{ kind: LiveTransferNoteKind.UnfollowedSettings }],
         sentLiveShare: 0.41,
     };
 
@@ -673,7 +685,7 @@ describe('valueChainCardSteps keeps each step live-transfer assumption (PT-63d, 
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/(app)/prop-calculator/_components/value/ValueChainCard.tsx',
+                'src/app/[locale]/(app)/prop-calculator/_components/value/ValueChainCard.tsx',
             ),
             'utf8',
         );

@@ -7,13 +7,13 @@ import {
     takeProfitWhatIfRequest,
     takeProfitWhatIfRowViews,
     YOUR_DOCUMENTED_RR_LABEL,
-} from '~/app/(app)/prop-calculator/_components/takeProfitWhatIfModel';
-import { computeToolsResult } from '~/app/(app)/prop-calculator/_workers/toolsWorker';
+} from '~/app/[locale]/(app)/prop-calculator/_components/takeProfitWhatIfModel';
+import { computeToolsResult } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
 import {
     type BankrollPlanVariantInputs,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     LifetimePayoutCapBasis,

@@ -1,9 +1,11 @@
-import { formatDisplayDate } from '~/lib/format';
 import {
+    accountsMessage,
     CentsDisplay,
+    centsPart,
+    datePart,
     firmKeyId,
     firmKeyOf,
-    formatUsdCents,
+    joinedParts,
 } from '~/lib/prop-accounts/core';
 import { firmColumnsOf } from '~/lib/prop-accounts/metrics';
 
@@ -30,19 +32,45 @@ export class FirmPayoutTotalMismatchRule extends AlertRule {
                         ) === targetKey,
                 )
                 .map((monitored) => monitored.account.id);
-            const decrease = entry.decreasedFromPrevious
-                ? '; the reported figure went down from the previous statement'
-                : '';
-            const grossNote =
-                entry.grossOnlyCount > 0
-                    ? ` (${entry.grossOnlyCount} counted at gross)`
-                    : '';
+            const reportedValues = {
+                asOf: datePart(entry.asOf),
+                reported: centsPart(
+                    entry.reportedPayoutCents,
+                    CentsDisplay.Always,
+                ),
+            };
+            const statement = isOutOfTolerance
+                ? accountsMessage('alerts.firmPayoutTotal.mismatch', {
+                      ...reportedValues,
+                      grossOnly:
+                          entry.grossOnlyCount > 0
+                              ? entry.grossOnlyCount
+                              : 'none',
+                      ledger: centsPart(
+                          entry.ledgerPaidCents,
+                          CentsDisplay.Always,
+                      ),
+                  })
+                : accountsMessage(
+                      'alerts.firmPayoutTotal.reported',
+                      reportedValues,
+                  );
             return {
                 disclosures: [],
                 kind: this.kind,
-                message: isOutOfTolerance
-                    ? `The statement from ${formatDisplayDate(entry.asOf)} reports ${formatUsdCents(entry.reportedPayoutCents, CentsDisplay.Always)}, the ledger's paid payouts through that date sum to ${formatUsdCents(entry.ledgerPaidCents, CentsDisplay.Always)}${grossNote}${decrease}`
-                    : `The statement from ${formatDisplayDate(entry.asOf)} reports ${formatUsdCents(entry.reportedPayoutCents, CentsDisplay.Always)}${decrease}`,
+                message: joinedParts(
+                    [
+                        statement,
+                        ...(entry.decreasedFromPrevious
+                            ? [
+                                  accountsMessage(
+                                      'alerts.firmPayoutTotal.decreased',
+                                  ),
+                              ]
+                            : []),
+                    ],
+                    '; ',
+                ),
                 severity: AlertSeverity.Warning,
                 subject: {
                     accountIds,

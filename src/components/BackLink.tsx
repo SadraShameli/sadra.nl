@@ -1,9 +1,9 @@
 'use client';
 
 import { ArrowLeft } from 'lucide-react';
-import Link from 'next/link';
 
-import { useIntentPrefetch } from '~/app/(app)/_components/useIntentPrefetch';
+import { useIntentPrefetch } from '~/app/[locale]/(app)/_components/useIntentPrefetch';
+import { Link } from '~/lib/i18n/navigation';
 
 import type { PageHeaderBackLink } from './PageHeader';
 

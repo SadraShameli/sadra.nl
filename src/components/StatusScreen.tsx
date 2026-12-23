@@ -1,5 +1,5 @@
 import { ArrowUpRight, RotateCcw } from 'lucide-react';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -12,6 +12,7 @@ import {
     EmptyMedia,
     EmptyTitle,
 } from '~/components/ui/empty';
+import { Link } from '~/lib/i18n/navigation';
 import { siteTools } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
@@ -21,9 +22,9 @@ export enum StatusCode {
 }
 
 const QUICK_LINKS = [
-    { href: routes.home, label: 'Home' },
-    ...siteTools.map((tool) => ({ href: tool.href, label: tool.title })),
-];
+    { href: routes.home, labelKey: 'menu.home' },
+    ...siteTools.map(({ href, titleKey }) => ({ href, labelKey: titleKey })),
+] as const;
 
 export function StatusScreen({
     code,
@@ -36,6 +37,8 @@ export function StatusScreen({
     readonly retry?: () => void;
     readonly title: ReactNode;
 }) {
+    const t = useTranslations('common');
+    const navigation = useTranslations('navigation');
     return (
         <main className="app-status-screen flex min-h-[calc(100svh-var(--app-header-height,0px))] flex-1 items-center justify-center px-4 py-16">
             <Card className="w-full max-w-xl px-6 py-12 md:px-10">
@@ -62,7 +65,7 @@ export function StatusScreen({
                                 variant="outline"
                             >
                                 <RotateCcw aria-hidden />
-                                Try again
+                                {t('actions.tryAgain')}
                             </Button>
                         )}
                         {QUICK_LINKS.map((link) => (
@@ -74,7 +77,7 @@ export function StatusScreen({
                                 variant="outline"
                             >
                                 <Link href={link.href}>
-                                    {link.label}
+                                    {navigation(link.labelKey)}
                                     <ArrowUpRight
                                         aria-hidden
                                         className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 motion-reduce:transition-none"

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import * as accountListFilters from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
+import * as accountListFilters from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     ACCOUNT_LIST_INPUT,
     type AccountListAccount,
@@ -23,8 +23,8 @@ import {
     readOnlyAlertTitle,
     sortAccountRows,
     SortDirection,
-} from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { portfolioAlerts } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { portfolioAlerts } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     type AccountReadIssue,
     AccountReadIssueKind,
@@ -56,6 +56,8 @@ import {
     type UsdCents,
     usdCents,
 } from '~/lib/prop-accounts';
+import { type AccountAlert, alertMessage } from '~/lib/prop-accounts/alerts';
+import { accountsMessage } from '~/lib/prop-accounts/core';
 import {
     ALL_FIRMS,
     FirmId,
@@ -70,6 +72,9 @@ import {
     PayoutWaitBasis,
     ReconstructionErrorReason,
 } from '~/lib/prop-calculator/advisor';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const GROUP_A = '0f3e2d1c-0000-4000-8000-00000000000a';
 const GROUP_B = '0f3e2d1c-0000-4000-8000-00000000000b';
@@ -156,10 +161,9 @@ function reasonsOf(
     boards: AccountListBoards | null,
 ): ReadonlyMap<string, null | string> {
     return new Map(
-        buildAccountListRows(accounts, snapshots, boards).map((row) => [
-            row.account.id,
-            row.cushionMissingReason,
-        ]),
+        buildAccountListRows(ACCOUNTS_TEXT, accounts, snapshots, boards).map(
+            (row) => [row.account.id, row.cushionMissingReason],
+        ),
     );
 }
 
@@ -200,6 +204,11 @@ function unresolvablePlanAlerts(accounts: readonly AccountListAccount[]) {
     }).filter((alert) => alert.kind === AlertKind.UnresolvablePlan);
 }
 
+function writtenMessageOf(alert: AccountAlert | undefined): string {
+    if (alert === undefined) throw new Error('no alert was raised');
+    return alertMessage(ACCOUNTS_TEXT, ENGINE_TEXT, alert);
+}
+
 const ACCOUNTS: readonly AccountListAccount[] = [
     account('alpha', {
         copyGroupId: GROUP_A,
@@ -234,7 +243,7 @@ const SNAPSHOTS: readonly AccountListSnapshot[] = [
     snapshot('charlie', '2026-09-24', 5_050_000, null),
 ];
 
-const ROWS = buildAccountListRows(ACCOUNTS, SNAPSHOTS);
+const ROWS = buildAccountListRows(ACCOUNTS_TEXT, ACCOUNTS, SNAPSHOTS);
 
 describe('buildAccountListRows', () => {
     it('attaches the latest snapshot of each account', () => {
@@ -247,6 +256,7 @@ describe('buildAccountListRows', () => {
 
     it('breaks a same-day tie by the later entry', () => {
         const rows = buildAccountListRows(
+            ACCOUNTS_TEXT,
             [account('echo')],
             [
                 snapshot(
@@ -305,12 +315,17 @@ describe('buildAccountListRows', () => {
             planSerial: 'apex-50000-retired',
         });
         const wrongSize = account('golf', { accountSize: 123_456 });
-        const rows = buildAccountListRows([broken, wrongSize], []);
+        const rows = buildAccountListRows(
+            ACCOUNTS_TEXT,
+            [broken, wrongSize],
+            [],
+        );
         const [brokenRow, wrongSizeRow] = rows;
         expect(brokenRow?.isReadOnly).toBe(true);
         expect(brokenRow?.plan.kind).toBe(PlanKeyResolutionKind.Unresolved);
         expect(brokenRow?.planIssue).toBe(
             describeUnresolvedPlan(
+                ACCOUNTS_TEXT,
                 broken,
                 UnresolvedPlanReason.UnknownPlanSerial,
             ),
@@ -318,6 +333,7 @@ describe('buildAccountListRows', () => {
         expect(wrongSizeRow?.isReadOnly).toBe(true);
         expect(wrongSizeRow?.planIssue).toBe(
             describeUnresolvedPlan(
+                ACCOUNTS_TEXT,
                 wrongSize,
                 UnresolvedPlanReason.AccountSizeMismatch,
             ),
@@ -330,7 +346,7 @@ describe('buildAccountListRows', () => {
                 takesFundedReset: 'yes',
             } as unknown as typeof NO_PLAN_OPT_INS,
         });
-        const [row] = buildAccountListRows([corrupt], []);
+        const [row] = buildAccountListRows(ACCOUNTS_TEXT, [corrupt], []);
         expect(row?.isReadOnly).toBe(true);
         expect(row?.planIssue).not.toBeNull();
     });
@@ -349,16 +365,21 @@ describe('buildAccountListRows with read issues', () => {
         const unreadable = account('mike', {
             readIssues: [corruptPersonalRules],
         });
-        const [row] = buildAccountListRows([unreadable], []);
+        const [row] = buildAccountListRows(ACCOUNTS_TEXT, [unreadable], []);
         expect(row?.plan.kind).toBe(PlanKeyResolutionKind.Resolved);
         expect(row?.isReadOnly).toBe(true);
         expect(row?.planIssue).toBe(
-            describeAccountReadIssue(unreadable, corruptPersonalRules),
+            describeAccountReadIssue(
+                ACCOUNTS_TEXT,
+                unreadable,
+                corruptPersonalRules,
+            ),
         );
     });
 
     it('carries the full read-only notice of every read issue on the row, so the table can show it', () => {
         const rows = buildAccountListRows(
+            ACCOUNTS_TEXT,
             [
                 account('mike', { readIssues: [corruptPersonalRules] }),
                 account('november', {
@@ -370,23 +391,30 @@ describe('buildAccountListRows with read issues', () => {
         );
         const [mike, november, oscar] = rows;
         expect(mike?.readOnlyNotice).toBe(
-            readOnlyAccountNotice(mike?.account ?? account('mike'), [
-                corruptPersonalRules,
-            ]),
+            readOnlyAccountNotice(
+                ACCOUNTS_TEXT,
+                mike?.account ?? account('mike'),
+                [corruptPersonalRules],
+            ),
         );
         expect(november?.readOnlyNotice).toBe(
-            readOnlyAccountNotice(november?.account ?? account('november'), [
-                corruptOptIns,
-                corruptPersonalRules,
-            ]),
+            readOnlyAccountNotice(
+                ACCOUNTS_TEXT,
+                november?.account ?? account('november'),
+                [corruptOptIns, corruptPersonalRules],
+            ),
         );
         expect(oscar?.readOnlyNotice).toBe(
-            readOnlyAccountNotice(oscar?.account ?? account('oscar'), [
-                {
-                    kind: AccountReadIssueKind.UnresolvablePlan,
-                    reason: UnresolvedPlanReason.UnknownPlanSerial,
-                },
-            ]),
+            readOnlyAccountNotice(
+                ACCOUNTS_TEXT,
+                oscar?.account ?? account('oscar'),
+                [
+                    {
+                        kind: AccountReadIssueKind.UnresolvablePlan,
+                        reason: UnresolvedPlanReason.UnknownPlanSerial,
+                    },
+                ],
+            ),
         );
     });
 
@@ -394,7 +422,7 @@ describe('buildAccountListRows with read issues', () => {
         const both = account('november', {
             readIssues: [corruptOptIns, corruptPersonalRules],
         });
-        const [row] = buildAccountListRows([both], []);
+        const [row] = buildAccountListRows(ACCOUNTS_TEXT, [both], []);
         expect(row?.isReadOnly).toBe(true);
         expect(row?.plan).toEqual({
             kind: PlanKeyResolutionKind.Unresolved,
@@ -402,17 +430,20 @@ describe('buildAccountListRows with read issues', () => {
         });
         expect(row?.planIssue).toBe(
             [corruptOptIns, corruptPersonalRules]
-                .map((issue) => describeAccountReadIssue(both, issue))
+                .map((issue) =>
+                    describeAccountReadIssue(ACCOUNTS_TEXT, both, issue),
+                )
                 .join('; '),
         );
     });
 
     it('still flags a plan that stops resolving on the client with no read issue from the server', () => {
         const retired = account('oscar', { planSerial: 'apex-50000-retired' });
-        const [row] = buildAccountListRows([retired], []);
+        const [row] = buildAccountListRows(ACCOUNTS_TEXT, [retired], []);
         expect(row?.isReadOnly).toBe(true);
         expect(row?.planIssue).toBe(
             describeUnresolvedPlan(
+                ACCOUNTS_TEXT,
                 retired,
                 UnresolvedPlanReason.UnknownPlanSerial,
             ),
@@ -427,7 +458,7 @@ describe('buildAccountListRows with read issues', () => {
         });
         const alerts = unresolvablePlanAlerts([flagged]);
         expect(alerts).toHaveLength(1);
-        expect(alerts[0]?.message).toContain('opt-ins');
+        expect(writtenMessageOf(alerts[0])).toContain('opt-ins');
     });
 
     it('titles the alert of an account whose plan exists but whose stored data is bad without claiming the plan is missing', () => {
@@ -457,7 +488,7 @@ describe('buildAccountListRows with read issues', () => {
         const table = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/(app)/prop-calculator/accounts/_components/AccountsTable.tsx',
+                'src/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsTable.tsx',
             ),
             'utf8',
         );
@@ -468,6 +499,7 @@ describe('buildAccountListRows with read issues', () => {
     it('filters a row with a removed firm id by firm without narrowing it to a modeled firm', () => {
         const removed: StoredFirmId = 'gone-firm';
         const rows = buildAccountListRows(
+            ACCOUNTS_TEXT,
             [account('quebec', { firmId: removed })],
             [],
         );
@@ -495,9 +527,11 @@ describe('readOnlyAccountNotice', () => {
             UnresolvedPlanReason.UnknownFirm,
             UnresolvedPlanReason.UnknownPlanSerial,
         ]) {
-            const notice = readOnlyAccountNotice(account('romeo'), [
-                { kind: AccountReadIssueKind.UnresolvablePlan, reason },
-            ]);
+            const notice = readOnlyAccountNotice(
+                ACCOUNTS_TEXT,
+                account('romeo'),
+                [{ kind: AccountReadIssueKind.UnresolvablePlan, reason }],
+            );
             expect(notice, reason).toMatch(NOT_MODELED);
         }
     });
@@ -532,7 +566,7 @@ describe('readOnlyAccountNotice', () => {
             ],
         ];
         const notices = cases.map(([issue, what]) => {
-            const notice = readOnlyAccountNotice(key, [issue]);
+            const notice = readOnlyAccountNotice(ACCOUNTS_TEXT, key, [issue]);
             expect(notice, issue.kind).not.toMatch(NOT_MODELED);
             expect(notice, issue.kind).toMatch(what);
             expect(notice, issue.kind).toMatch(/site owner to repair/i);
@@ -551,9 +585,11 @@ describe('readOnlyAccountNotice', () => {
     });
 
     it('never advises adding again an account whose plan still resolves, since the ledger would count it twice', () => {
-        const notice = readOnlyAccountNotice(account('whiskey'), [
-            { kind: AccountReadIssueKind.CorruptPersonalRules },
-        ]);
+        const notice = readOnlyAccountNotice(
+            ACCOUNTS_TEXT,
+            account('whiskey'),
+            [{ kind: AccountReadIssueKind.CorruptPersonalRules }],
+        );
         expect(notice).toMatch(/site owner to repair the stored data/i);
         expect(notice).not.toMatch(/add it again|new account|re-?add/i);
     });
@@ -569,7 +605,11 @@ describe('readOnlyAccountNotice', () => {
             ),
         ];
         for (const issue of issues) {
-            const notice = readOnlyAccountNotice(account('uniform'), [issue]);
+            const notice = readOnlyAccountNotice(
+                ACCOUNTS_TEXT,
+                account('uniform'),
+                [issue],
+            );
             const sentences = notice.split(/(?<=\.)\s+/);
             const archiveAt = sentences.findIndex((sentence) =>
                 /archiv/i.test(sentence),
@@ -605,7 +645,11 @@ describe('readOnlyAccountNotice', () => {
             ),
         ];
         for (const issue of issues) {
-            const notice = readOnlyAccountNotice(account('victor'), [issue]);
+            const notice = readOnlyAccountNotice(
+                ACCOUNTS_TEXT,
+                account('victor'),
+                [issue],
+            );
             expect(notice, JSON.stringify(issue)).not.toMatch(
                 /\b(until then|after that|then)\b/i,
             );
@@ -617,7 +661,7 @@ describe('readOnlyAccountNotice', () => {
 
     it('covers every issue of a row with more than one', () => {
         const key = account('tango');
-        const notice = readOnlyAccountNotice(key, [
+        const notice = readOnlyAccountNotice(ACCOUNTS_TEXT, key, [
             {
                 kind: AccountReadIssueKind.UnresolvablePlan,
                 reason: UnresolvedPlanReason.CorruptOptIns,
@@ -683,6 +727,7 @@ describe('filterAccountRows', () => {
     it('filters a ledger-only account at one of your firms the same as a listed firm', () => {
         const externalFirmId = '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6';
         const rows = buildAccountListRows(
+            ACCOUNTS_TEXT,
             [
                 ledgerAccount('hola-account', {
                     externalFirmId,
@@ -795,6 +840,7 @@ describe('sortAccountRows', () => {
 
     it('sorts by cushion with unknown cushions last in both directions', () => {
         const rows = buildAccountListRows(
+            ACCOUNTS_TEXT,
             [account('a1'), account('a2'), account('a3'), account('a4')],
             [
                 snapshot('a1', '2026-09-24', 5_000_000, 4_900_000),
@@ -842,6 +888,7 @@ describe('sortAccountRows', () => {
 
     it('handles a large list', () => {
         const many = buildAccountListRows(
+            ACCOUNTS_TEXT,
             Array.from({ length: 10_000 }, (_, index) =>
                 account(`acct-${String(index).padStart(5, '0')}`),
             ),
@@ -895,7 +942,7 @@ describe('unresolvable plan alerts through the portfolio evaluator', () => {
             kind: AlertSubjectKind.Account,
             label: 'India',
         });
-        expect(alert?.message).toContain('read-only');
+        expect(writtenMessageOf(alert)).toContain('read-only');
     });
 
     it('raises nothing when every plan resolves', () => {
@@ -919,7 +966,9 @@ describe('unresolvable plan alerts through the portfolio evaluator', () => {
         );
         const alerts = unresolvablePlanAlerts(broken);
         expect(alerts).toHaveLength(2);
-        expect(new Set(alerts.map((alert) => alert.message)).size).toBe(1);
+        expect(
+            new Set(alerts.map((alert) => writtenMessageOf(alert))).size,
+        ).toBe(1);
         const views = alerts.map((alert) => alertSubjectView(alert));
         expect(new Set(views.map((view) => view.key)).size).toBe(2);
         expect(views.map((view) => view.label).toSorted(compareText)).toEqual([
@@ -939,6 +988,7 @@ describe('buildAccountListRows snapshot order', () => {
     it('breaks a tie on the same day and the same creation time by the larger snapshot id', () => {
         const createdAt = new Date('2026-09-24T12:00:00Z');
         const rows = buildAccountListRows(
+            ACCOUNTS_TEXT,
             [account('echo')],
             [
                 snapshot('echo', '2026-09-24', 100, null, createdAt, 'snap-b'),
@@ -956,8 +1006,13 @@ describe('buildAccountListRows snapshot order', () => {
             snapshot('echo', '2026-09-24', 100, null, createdAt, 'snap-b'),
             snapshot('echo', '2026-09-24', 200, null, createdAt, 'snap-a'),
         ];
-        const forward = buildAccountListRows([account('echo')], entries);
+        const forward = buildAccountListRows(
+            ACCOUNTS_TEXT,
+            [account('echo')],
+            entries,
+        );
         const reversed = buildAccountListRows(
+            ACCOUNTS_TEXT,
             [account('echo')],
             entries.toReversed(),
         );
@@ -1048,7 +1103,12 @@ describe('buildAccountListRows with the cushion and payout readiness boards (F-8
         },
     };
 
-    const rows = buildAccountListRows(ACCOUNTS, SNAPSHOTS, boards);
+    const rows = buildAccountListRows(
+        ACCOUNTS_TEXT,
+        ACCOUNTS,
+        SNAPSHOTS,
+        boards,
+    );
     const byId = new Map(rows.map((row) => [row.account.id, row]));
 
     it('takes the cushion from the board, not from the dashboard floor on the latest snapshot', () => {
@@ -1088,7 +1148,12 @@ describe('buildAccountListRows with the cushion and payout readiness boards (F-8
                 ],
             },
         };
-        const [first] = buildAccountListRows(ACCOUNTS, SNAPSHOTS, pending);
+        const [first] = buildAccountListRows(
+            ACCOUNTS_TEXT,
+            ACCOUNTS,
+            SNAPSHOTS,
+            pending,
+        );
         expect(first?.readiness).toBe(PayoutReadinessTier.Waiting);
     });
 
@@ -1123,7 +1188,11 @@ describe('buildAccountListRows with the cushion and payout readiness boards (F-8
     });
 
     it('keeps the snapshot stand-in cushion only while no boards are given', () => {
-        const without = buildAccountListRows(ACCOUNTS, SNAPSHOTS);
+        const without = buildAccountListRows(
+            ACCOUNTS_TEXT,
+            ACCOUNTS,
+            SNAPSHOTS,
+        );
         expect(
             without.find((row) => row.account.id === 'alpha')?.cushionCents,
         ).toBe(200_000);
@@ -1157,15 +1226,19 @@ describe('expected value ordering (F-V18, PT-68)', () => {
         'mid-eligible': PayoutReadinessTier.Eligible,
         'mid-waiting': PayoutReadinessTier.Waiting,
     };
-    const rows = buildAccountListRows(accounts, [], null, values).map(
-        (row) => ({ ...row, readiness: tiers[row.account.id] ?? null }),
-    );
+    const rows = buildAccountListRows(
+        ACCOUNTS_TEXT,
+        accounts,
+        [],
+        null,
+        values,
+    ).map((row) => ({ ...row, readiness: tiers[row.account.id] ?? null }));
 
     it('carries the credit-free expected value on each row, null when none is known', () => {
         const byId = new Map(rows.map((row) => [row.account.id, row]));
         expect(byId.get('high')?.expectedValueDollars).toBe(4000);
         expect(byId.get('unvalued')?.expectedValueDollars).toBeNull();
-        const without = buildAccountListRows(accounts, []);
+        const without = buildAccountListRows(ACCOUNTS_TEXT, accounts, []);
         expect(without.every((row) => row.expectedValueDollars === null)).toBe(
             true,
         );
@@ -1210,6 +1283,7 @@ describe('expected value ordering (F-V18, PT-68)', () => {
 
     it('breaks a remaining tie by label', () => {
         const tied = buildAccountListRows(
+            ACCOUNTS_TEXT,
             [
                 account('b', { label: 'Bravo' }),
                 account('a', { label: 'alpha' }),
@@ -1259,7 +1333,9 @@ function portfolioAlert(
     return {
         disclosures: [],
         kind,
-        message,
+        message: accountsMessage('alerts.planRulesChanged', {
+            account: message,
+        }),
         severity: AlertSeverity.Warning,
         subject: { accountIds, kind: AlertSubjectKind.Portfolio },
     } as const;

@@ -2,28 +2,33 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 
 import {
     type ValueCardsInput,
     ValueCardsInputKind,
     type ValueCardsSpec,
-} from '~/app/(app)/prop-calculator/_components/value/valueCardsModel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
 import {
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     buildEnginePolicy,
     DEFAULT_RULEBOOK,
 } from '~/lib/prop-calculator/advisor';
 import {
+    SessionReasonKind,
+    type ValueAssumption,
+    ValueAssumptionKind,
+    valueAssumptionText,
     ValueChainStepKind,
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { MffuVariant } from '~/lib/prop-calculator/core';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { hasComputingIndicator } from './computingIndicator';
 import { infoContent } from './infoPopover';
 
@@ -38,7 +43,7 @@ const toolsWorkerBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const React = await import('react');
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
@@ -72,11 +77,11 @@ vi.mock(
 );
 
 const { FundedValueCard } =
-    await import('~/app/(app)/prop-calculator/_components/value/FundedValueCard');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/value/FundedValueCard');
 const { ValueChainCard } =
-    await import('~/app/(app)/prop-calculator/_components/value/ValueChainCard');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/value/ValueChainCard');
 const { ToolsWorkerPhase: RealToolsWorkerPhase } =
-    await import('~/app/(app)/prop-calculator/_components/useToolsWorker');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
 
 function fakeCards(): ValueCardsSpec {
     const firm = findFirm(FirmId.Mffu);
@@ -133,6 +138,16 @@ function valueResult(creditInclusive: number) {
         trials: 500,
     };
 }
+
+const EVAL_ASSUMPTION: ValueAssumption = {
+    kind: ValueAssumptionKind.RebuyLag,
+    measuredDays: 4,
+};
+const PAYOUT_ASSUMPTION: ValueAssumption = {
+    debited: 500,
+    kind: ValueAssumptionKind.Settlement,
+    traderReceives: 450,
+};
 
 describe('ValueChainCard (PT-66)', () => {
     let root: Root;
@@ -373,8 +388,19 @@ describe('ValueChainCard (PT-66)', () => {
                             },
                             {
                                 assumptions: [
-                                    '1 equal winning session: the plan payout day gate needs 1 session',
-                                    'One closed trade per session',
+                                    {
+                                        kind: ValueAssumptionKind.EqualSessions,
+                                        reasons: [
+                                            {
+                                                kind: SessionReasonKind.DayGate,
+                                                sessions: 1,
+                                            },
+                                        ],
+                                        sessions: 1,
+                                    },
+                                    {
+                                        kind: ValueAssumptionKind.OneTradePerSession,
+                                    },
                                 ],
                                 kind: ValueChainStepKind.FirstPayoutEligible,
                                 value: valueResult(1400),
@@ -395,8 +421,8 @@ describe('ValueChainCard (PT-66)', () => {
                 (item) => item.textContent,
             ),
         ).toEqual([
-            '1 equal winning session: the plan payout day gate needs 1 session',
-            'One closed trade per session',
+            "1 equal winning session: the plan's payout day gate needs 1 session",
+            'One closed trade per session, each closed through the same day close as a simulated session; this is a stylised state, not a path at your rulebook sizing',
         ]);
         expect(
             infoContent(container, 'Value chain').querySelector(
@@ -421,12 +447,12 @@ describe('ValueChainCard (PT-66)', () => {
                         failedSteps: [],
                         steps: [
                             {
-                                assumptions: ['Eval basis line'],
+                                assumptions: [EVAL_ASSUMPTION],
                                 kind: ValueChainStepKind.EvalStart,
                                 value: valueResult(100),
                             },
                             {
-                                assumptions: ['Post payout line'],
+                                assumptions: [PAYOUT_ASSUMPTION],
                                 kind: ValueChainStepKind.PostFirstPayout,
                                 value: valueResult(950),
                             },
@@ -441,11 +467,11 @@ describe('ValueChainCard (PT-66)', () => {
         expect(
             info.querySelector('[aria-label="Eval start assumptions"]')
                 ?.textContent,
-        ).toBe('Eval basis line');
+        ).toBe(valueAssumptionText(ENGINE_TEXT, EVAL_ASSUMPTION));
         expect(
             info.querySelector('[aria-label="Post first payout assumptions"]')
                 ?.textContent,
-        ).toBe('Post payout line');
+        ).toBe(valueAssumptionText(ENGINE_TEXT, PAYOUT_ASSUMPTION));
         expect(
             info.querySelector('[aria-label="Fresh funded assumptions"]'),
         ).toBeNull();

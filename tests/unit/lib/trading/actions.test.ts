@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { LOCALE_HEADER } from '~/lib/i18n/localeHeader';
 import {
     createDefaultTradingPlan,
     deleteAllAssessments,
@@ -10,7 +12,7 @@ import {
     savePrep,
     setActiveTradingPlan,
 } from '~/lib/trading/actions';
-import { DEFAULT_PLAN, DEFAULT_PLAN_NAME } from '~/lib/trading/defaults';
+import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
 import {
     assertInsertedForUser,
@@ -42,6 +44,12 @@ const fake = vi.hoisted(() => {
 
 const refresh = vi.hoisted(() => vi.fn());
 
+const request = vi.hoisted(() => ({ headers: new Headers() }));
+
+vi.mock('next/headers', () => ({
+    headers: () => Promise.resolve(request.headers),
+}));
+
 vi.mock('next/cache', () => ({ refresh }));
 
 vi.mock('~/lib/auth/server', () => ({
@@ -67,6 +75,7 @@ describe('createDefaultTradingPlan', () => {
         fake.queries.length = 0;
         fake.respond = () => [];
         refresh.mockClear();
+        request.headers = new Headers();
     });
 
     it('creates the active default plan for a user who has none', async () => {
@@ -76,13 +85,26 @@ describe('createDefaultTradingPlan', () => {
         expect(writeTable(insert)).toMatch(TRADING_PLAN_TABLE);
         assertInsertedForUser(insert, USER_ID);
         expect(insertedColumnValues(insert, 'name')).toEqual([
-            DEFAULT_PLAN_NAME,
+            'My trading plan',
         ]);
         expect(insertedColumnValues(insert, 'is_active')).toEqual([true]);
         expect(insertedColumnValues(insert, 'config')).toEqual([
             JSON.stringify(DEFAULT_PLAN),
         ]);
         expect(refresh).toHaveBeenCalledOnce();
+    });
+
+    it('names the plan and its windows in the language of the request', async () => {
+        request.headers = new Headers({ [LOCALE_HEADER]: Locale.Dutch });
+        await createDefaultTradingPlan();
+        const [insert] = inserts();
+        if (!insert) throw new Error('no insert issued');
+        expect(insertedColumnValues(insert, 'name')).toEqual([
+            'Mijn tradingplan',
+        ]);
+        const [config] = insertedColumnValues(insert, 'config');
+        expect(config).toContain('Ochtend, eerste');
+        expect(config).not.toContain('AM first');
     });
 
     it('takes a per-user lock before checking, inside one transaction', async () => {

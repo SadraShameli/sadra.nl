@@ -26,7 +26,7 @@ export enum VatCode {
     VerlVerkL9 = 'VERL_VERK_L9',
 }
 
-export const VAT_CODE_LABEL: Record<VatCode, string> = {
+export const VAT_CODE_LABEL = {
     [VatCode.AfstVerk]: 'Distance sales',
     [VatCode.Afw]: 'Deviating',
     [VatCode.AfwVerk]: 'Deviating sales',
@@ -43,7 +43,7 @@ export const VAT_CODE_LABEL: Record<VatCode, string> = {
     [VatCode.VerlInk]: 'Reverse charge purchase',
     [VatCode.VerlVerk]: 'Reverse charge sales',
     [VatCode.VerlVerkL9]: 'Reverse charge sales 9%',
-};
+} as const satisfies Record<VatCode, string>;
 
 const REVERSE_CHARGE_CODES = new Set<VatCode>([
     VatCode.BiEuInk,
@@ -115,7 +115,7 @@ export enum LedgerCategory {
     Vw = 'VW',
 }
 
-export const LEDGER_CATEGORY_LABEL: Record<LedgerCategory, string> = {
+export const LEDGER_CATEGORY_LABEL = {
     [LedgerCategory.Af]: 'VAT payable',
     [LedgerCategory.Af6]: 'VAT payable, low rate',
     [LedgerCategory.Af19]: 'VAT payable, high rate',
@@ -127,7 +127,7 @@ export const LEDGER_CATEGORY_LABEL: Record<LedgerCategory, string> = {
     [LedgerCategory.Fin]: 'Liquid assets',
     [LedgerCategory.Voor]: 'Input VAT',
     [LedgerCategory.Vw]: 'Profit & loss',
-};
+} as const satisfies Record<LedgerCategory, string>;
 
 export enum MutationType {
     GeneralJournal = '7',

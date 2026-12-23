@@ -3,6 +3,9 @@ import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
 import { UAParser } from 'ua-parser-js';
 import { z } from 'zod';
 
+import { localeFromHeaders } from '~/lib/i18n/requestLocale';
+import { textIn } from '~/lib/i18n/textIn';
+import { type TextContext } from '~/lib/i18n/Translator';
 import { createTRPCRouter, protectedProcedure } from '~/server/api/trpc';
 import { session } from '~/server/db/schemas/auth';
 
@@ -45,9 +48,13 @@ export const sessionsRouter = createTRPCRouter({
                 .orderBy(desc(current), desc(session.updatedAt), session.id);
             if (rows.every((row) => !row.current))
                 throw new TRPCError({ code: 'UNAUTHORIZED' });
+            const text = textIn(
+                localeFromHeaders(ctx.headers),
+                'profile.sessions',
+            );
             return rows.map(({ userAgent, ...row }) => ({
                 ...row,
-                device: describeUserAgent(userAgent),
+                device: describeUserAgent(text, userAgent),
             }));
         }),
     revoke: protectedProcedure
@@ -73,14 +80,17 @@ export const sessionsRouter = createTRPCRouter({
         }),
 });
 
-function describeUserAgent(ua: null | string | undefined): {
+function describeUserAgent(
+    { t }: TextContext<'profile.sessions'>,
+    ua: null | string | undefined,
+): {
     isMobile: boolean;
     label: string;
 } {
-    if (!ua) return { isMobile: false, label: 'Unknown device' };
+    if (!ua) return { isMobile: false, label: t('unknownDevice') };
     const parsed = new UAParser(ua).getResult();
-    const browser = parsed.browser.name ?? 'Browser';
-    const os = parsed.os.name ?? 'Unknown OS';
+    const browser = parsed.browser.name ?? t('unknownBrowser');
+    const system = parsed.os.name ?? t('unknownSystem');
     const isMobile = parsed.device.type === 'mobile';
-    return { isMobile, label: `${browser} on ${os}` };
+    return { isMobile, label: t('device', { browser, system }) };
 }

@@ -2,16 +2,17 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
 import {
     CV_LANGUAGE_CODES,
     defaultCvSections,
     ResumeFormat,
     ResumePdfKind,
 } from '~/lib/resume';
-import { CvSectionKind, ResumeLocale } from '~/lib/schemas/resume';
+import { CvSectionKind } from '~/lib/schemas/resume';
 
-const english = new ResumeFormat(ResumeLocale.English);
-const dutch = new ResumeFormat(ResumeLocale.Dutch);
+const english = new ResumeFormat(Locale.English);
+const dutch = new ResumeFormat(Locale.Dutch);
 
 const AUTHOR = 'Sadra Shameli';
 const JUNE_2024 = { month: 6, year: 2024 };
@@ -19,8 +20,8 @@ const DECEMBER_2021 = { month: 12, year: 2021 };
 
 describe('ResumeFormat', () => {
     it('creates new sections with titles in the document language', () => {
-        const englishSections = defaultCvSections(ResumeLocale.English);
-        const dutchSections = defaultCvSections(ResumeLocale.Dutch);
+        const englishSections = defaultCvSections(Locale.English);
+        const dutchSections = defaultCvSections(Locale.Dutch);
         expect(englishSections.map(({ title }) => title)).toEqual([
             'Experience',
             'Projects',
@@ -119,12 +120,12 @@ describe('ResumeFormat', () => {
 
     it('offers each document language by name', () => {
         expect(english.localeOptions()).toEqual([
-            { code: ResumeLocale.Dutch, name: 'Dutch' },
-            { code: ResumeLocale.English, name: 'English' },
+            { code: Locale.Dutch, name: 'Dutch' },
+            { code: Locale.English, name: 'English' },
         ]);
         expect(dutch.localeOptions()).toEqual([
-            { code: ResumeLocale.English, name: 'Engels' },
-            { code: ResumeLocale.Dutch, name: 'Nederlands' },
+            { code: Locale.English, name: 'Engels' },
+            { code: Locale.Dutch, name: 'Nederlands' },
         ]);
     });
 
@@ -138,7 +139,7 @@ describe('ResumeFormat', () => {
         expect(options).toHaveLength(CV_LANGUAGE_CODES.length);
         expect(new Set(names).size).toBe(names.length);
         expect(names).toEqual(
-            names.toSorted(new Intl.Collator(ResumeLocale.English).compare),
+            names.toSorted(new Intl.Collator(Locale.English).compare),
         );
     });
 });

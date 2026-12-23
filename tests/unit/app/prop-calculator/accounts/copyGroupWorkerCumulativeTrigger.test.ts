@@ -5,7 +5,7 @@ import {
     type CopyGroupWorkerMember,
     CopyGroupWorkerOutcomeKind,
     simulateGroupOutcomeOf,
-} from '~/app/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
 import {
     CumulativeAmountTrigger,
     dollars,

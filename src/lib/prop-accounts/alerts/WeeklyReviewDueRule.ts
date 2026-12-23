@@ -1,4 +1,4 @@
-import { formatDisplayWeekdayDate } from '~/lib/format';
+import { accountsMessage, weekdayDatePart } from '~/lib/prop-accounts/core';
 
 import { type AccountAlert, AlertSubjectKind } from './AccountAlert';
 import { type AlertContext, isActive } from './AlertContext';
@@ -27,7 +27,11 @@ export class WeeklyReviewDueRule extends AlertRule {
             {
                 disclosures: [],
                 kind: this.kind,
-                message: `Weekly review due since ${formatDisplayWeekdayDate(reviewDay)}: ${pending.length} of ${active.length} active accounts have no snapshot since then`,
+                message: accountsMessage('alerts.weeklyReviewDue', {
+                    active: active.length,
+                    pending: pending.length,
+                    since: weekdayDatePart(reviewDay),
+                }),
                 severity: AlertSeverity.Info,
                 subject: {
                     accountIds: pending.map(

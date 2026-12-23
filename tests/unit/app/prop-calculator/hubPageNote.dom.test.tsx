@@ -2,34 +2,43 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PropertyCalculatorPage from '~/app/(app)/prop-calculator/page';
+import PropertyCalculatorPage from '~/app/[locale]/(app)/prop-calculator/page';
+
+import { resolveServerTree } from '../resolveServerTree';
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/hub/HubAccountsTeaser',
+    '~/app/[locale]/(app)/prop-calculator/_components/hub/HubAccountsTeaser',
     () => ({
         HubAccountsTeaser: () => null,
     }),
 );
 
-vi.mock('~/app/(app)/prop-calculator/_components/hub/HubRecentTools', () => ({
-    HubRecentTools: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/hub/HubRecentTools',
+    () => ({
+        HubRecentTools: () => null,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/HubToolCards', () => ({
-    HubToolCards: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/HubToolCards',
+    () => ({
+        HubToolCards: () => null,
+    }),
+);
 
 describe('the hub page note', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    beforeEach(() => {
+    beforeEach(async () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
+        const page = await resolveServerTree(PropertyCalculatorPage());
         act(() => {
-            root.render(<PropertyCalculatorPage />);
+            root.render(page);
         });
     });
 

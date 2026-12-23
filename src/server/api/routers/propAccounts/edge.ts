@@ -2,6 +2,7 @@ import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import 'server-only';
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     COUNTED_OUTCOMES,
     edgeRangeSchema,
@@ -26,7 +27,7 @@ const journalDay = sql`(${tradeAssessments.createdAt} at time zone ${PLAN_TIMEZO
 
 const edgeProcedure = propRateLimitedProcedure(
     PropRouterBucket.Edge,
-    'Too many requests in a short time; wait a minute and try again',
+    errorText('propAccounts.rateLimit.requests'),
 );
 
 export const propEdgeRouter = createTRPCRouter({

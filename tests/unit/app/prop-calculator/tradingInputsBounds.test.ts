@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import { EVAL_DISCOUNT_REBUY_NOTE } from '~/app/(app)/prop-calculator/_components/evalDiscountRebuyNote';
-import { tradingInputBounds } from '~/app/(app)/prop-calculator/_components/tradingInputBounds';
+import { EVAL_DISCOUNT_REBUY_NOTE } from '~/app/[locale]/(app)/prop-calculator/_components/evalDiscountRebuyNote';
+import { tradingInputBounds } from '~/app/[locale]/(app)/prop-calculator/_components/tradingInputBounds';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
 import { EM_DASH } from '../../proseDashes';
@@ -12,6 +12,7 @@ const COMPONENTS_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     '_components',

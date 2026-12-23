@@ -9,7 +9,7 @@ import {
     rulebookFormSchema,
     rulebookToFormValues,
     TEXT_FIELDS,
-} from '~/app/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
 import {
     describeTradingPlanImportChange,
     rulebookFromTradingPlan,
@@ -19,7 +19,7 @@ import {
     type TradingPlanRisk,
     tradingPlanSourceFrom,
     TradingPlanSourceKind,
-} from '~/app/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
 import { DayStopRuleKind, FirmId, fraction } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
@@ -28,7 +28,6 @@ import {
     LadderFractionSource,
     ReviewWeekday,
     RiskDisplayUnit,
-    RULE_SOURCE_LABEL,
     rulebookDeviation,
     type RulebookParameters,
     rulebookSchema,
@@ -36,6 +35,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { EM_DASH } from '../../../proseDashes';
 
 function changeOf(
@@ -565,22 +565,27 @@ describe('describeTradingPlanImportChange', () => {
                 );
             }
         }
-        expect(documentedRuleLabel([RuleSource.HardRule2])).not.toContain(
-            EM_DASH,
-        );
+        expect(
+            documentedRuleLabel(ENGINE_TEXT, [RuleSource.HardRule2]),
+        ).not.toContain(EM_DASH);
     });
 });
 
 describe('documentedRuleLabel', () => {
     it('labels a rulebook that matches the skill as the documented rule', () => {
-        expect(documentedRuleLabel([])).toBe('your documented rule');
+        expect(documentedRuleLabel(ENGINE_TEXT, [])).toBe(
+            'your documented rule',
+        );
     });
 
     it('names every deviation in a custom rule label', () => {
         expect(
-            documentedRuleLabel([RuleSource.HardRule5, RuleSource.HardRule6]),
+            documentedRuleLabel(ENGINE_TEXT, [
+                RuleSource.HardRule5,
+                RuleSource.HardRule6,
+            ]),
         ).toBe(
-            `your custom rule (differs from ${RULE_SOURCE_LABEL[RuleSource.HardRule5]}, ${RULE_SOURCE_LABEL[RuleSource.HardRule6]})`,
+            `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)}, ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule6}`)})`,
         );
     });
 });
@@ -853,7 +858,7 @@ describe('rulebook form codec module', () => {
     it('lives outside the client view so server code and tests can import it', () => {
         const source = readFileSync(
             new URL(
-                '../../../../../src/app/(app)/prop-calculator/accounts/rulebook/rulebookFormValues.ts',
+                '../../../../../src/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues.ts',
                 import.meta.url,
             ),
             'utf8',

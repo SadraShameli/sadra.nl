@@ -2,12 +2,12 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { ComputationCache } from '~/app/(app)/prop-calculator/_components/computationCache';
-import { type LabScenario } from '~/app/(app)/prop-calculator/_components/types';
-import { ComputationCacheContext } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
-import { useLabSimulation } from '~/app/(app)/prop-calculator/_components/useLabSimulation';
-import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { ComputationCache } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
+import { type LabScenario } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
+import { useLabSimulation } from '~/app/[locale]/(app)/prop-calculator/_components/useLabSimulation';
+import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import {
     CorrelationMode,
     DayStopRuleKind,

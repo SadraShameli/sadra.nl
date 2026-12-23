@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseAccountAdviceModule from '~/app/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
 import {
     AccountStage,
@@ -122,7 +122,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -140,7 +140,7 @@ vi.mock(
 );
 
 const { AdvicePanel } =
-    await import('~/app/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
 
 function account(overrides: Record<string, unknown> = {}) {
     return {

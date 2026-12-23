@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     UNSAVED_CHANGES_PROMPT,
     useUnsavedChangesGuard,
-} from '~/app/(app)/prop-calculator/accounts/_components/useUnsavedChangesGuard';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useUnsavedChangesGuard';
 
 function answerLeaving(willLeave: boolean): string[] {
     const asked: string[] = [];

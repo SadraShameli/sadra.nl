@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { cashFlowRoiOnSpend } from '~/app/(app)/prop-calculator/_components/cashFlowRoi';
+import { cashFlowRoiOnSpend } from '~/app/[locale]/(app)/prop-calculator/_components/cashFlowRoi';
 
 describe('cashFlowRoiOnSpend (R1-29)', () => {
     it('leaves the figure empty, not n/a text, at zero spend instead of a 0%', () => {

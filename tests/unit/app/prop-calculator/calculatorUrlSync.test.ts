@@ -4,11 +4,11 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { nextUrl } from '~/app/(app)/prop-calculator/_components/calculatorUrlSync';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
-import { encodeState } from '~/app/(app)/prop-calculator/_components/urlState';
-import { initialStateFromSearch } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { nextUrl } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorUrlSync';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { initialStateFromSearch } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { routes } from '~/lib/site/routes';
 
 const {

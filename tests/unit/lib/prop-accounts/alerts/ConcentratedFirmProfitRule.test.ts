@@ -27,6 +27,7 @@ import {
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     fundedReconstructed,
     mffProPlan,
@@ -168,12 +169,14 @@ describe('ConcentratedFirmProfitRule', () => {
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.message).toContain(
             firmKeyLabel(
+                ACCOUNTS_TEXT,
                 { firmId: FirmId.Mffu, kind: FirmKeyKind.Modeled },
                 [],
             ),
         );
         expect(alerts[0]?.message).toContain(
             firmKeyLabel(
+                ACCOUNTS_TEXT,
                 { firmId: FirmId.Apex, kind: FirmKeyKind.Modeled },
                 [],
             ),

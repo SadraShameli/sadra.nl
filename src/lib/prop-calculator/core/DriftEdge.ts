@@ -1,3 +1,5 @@
+import { errorText } from '~/lib/i18n/ErrorText';
+
 import { EdgeModel } from './EdgeModel';
 import { fraction, type Fraction0to1 } from './lib/units';
 
@@ -9,12 +11,16 @@ export class DriftEdge extends EdgeModel {
     static fittedTo(winrate: number, anchorRrRatio: number): DriftEdge {
         if (!(winrate > 0 && winrate < 1)) {
             throw new DriftEdgeFitError(
-                `a win rate to fit must be a number strictly between 0 and 1, got ${winrate}`,
+                errorText('propEngine.driftEdge.winrate', {
+                    winrate: String(winrate),
+                }),
             );
         }
         if (!(anchorRrRatio > 0)) {
             throw new DriftEdgeFitError(
-                `the anchor reward-to-risk ratio must be positive, got ${anchorRrRatio}`,
+                errorText('propEngine.driftEdge.anchor', {
+                    rr: String(anchorRrRatio),
+                }),
             );
         }
         const mu = solveMu(winrate, anchorRrRatio);
@@ -23,7 +29,10 @@ export class DriftEdge extends EdgeModel {
             MU_FIT_TOLERANCE
         ) {
             throw new DriftEdgeFitError(
-                `could not fit a drift edge to win rate ${winrate} at rr ${anchorRrRatio}`,
+                errorText('propEngine.driftEdge.noFit', {
+                    rr: String(anchorRrRatio),
+                    winrate: String(winrate),
+                }),
             );
         }
         return new DriftEdge(mu);

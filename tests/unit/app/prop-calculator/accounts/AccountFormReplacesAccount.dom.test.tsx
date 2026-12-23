@@ -13,7 +13,7 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/(app)/prop-calculator/accounts/_components/AccountForm';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
 import {
     AccountStage,
     AccountStatus,

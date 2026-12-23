@@ -1,20 +1,20 @@
 import { expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     buildLiveToolModel,
     LiveToolStatus,
-} from '~/app/(app)/prop-calculator/_components/live/liveToolModel';
-import { buildStressScenarios } from '~/app/(app)/prop-calculator/_components/ruleStressScenarios';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/live/liveToolModel';
+import { buildStressScenarios } from '~/app/[locale]/(app)/prop-calculator/_components/ruleStressScenarios';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import {
     packInputs,
     unpackInputs,
-} from '~/app/(app)/prop-calculator/_workers/simulationInputs';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/simulationInputs';
 import {
     answerSimulation,
     simulationJobs,
-} from '~/app/(app)/prop-calculator/_workers/simulationJobs';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/simulationJobs';
 import {
     ALL_FIRMS,
     dollars,

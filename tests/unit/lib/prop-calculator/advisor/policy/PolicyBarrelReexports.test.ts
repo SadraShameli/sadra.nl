@@ -8,25 +8,25 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../../..');
 const POLICY_SPECIFIER = '~/lib/prop-calculator/advisor/policy';
 const IMPORT_BLOCK = /import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*'([^']+)'/g;
 
-const LABEL_IMPORTERS = [
-    'src/app/(app)/prop-calculator/_components/copySplitModel.ts',
-    'src/app/(app)/prop-calculator/_components/objectiveRanking.ts',
+const LABEL_USERS = [
+    'src/app/[locale]/(app)/prop-calculator/_components/copySplitModel.ts',
+    'src/app/[locale]/(app)/prop-calculator/_components/objectiveRanking.ts',
     'src/cli/commands/prop/ladder/command.ts',
     'src/cli/commands/prop/shared.ts',
 ];
 const RISK_FIGURES_IMPORTERS = [
     [
-        'src/app/(app)/prop-calculator/_components/OptimalRiskTable.tsx',
+        'src/app/[locale]/(app)/prop-calculator/_components/OptimalRiskTable.tsx',
         'BankrollRiskFigures',
     ],
     [
-        'src/app/(app)/prop-calculator/_workers/simulationJobs.ts',
+        'src/app/[locale]/(app)/prop-calculator/_workers/simulationJobs.ts',
         'bankrollRiskFigures',
     ],
 ];
 const ECONOMICS_SPECIFIER = '~/lib/prop-calculator/economics';
 const SHARED_PRICING_IMPORTERS = [
-    'src/app/(app)/prop-calculator/_components/objectiveRanking.ts',
+    'src/app/[locale]/(app)/prop-calculator/_components/objectiveRanking.ts',
     'src/cli/commands/prop/compare/command.ts',
 ];
 const SHARED_PRICING_NAMES = ['priceBatchLoss', 'rankRuinFirst'];
@@ -51,7 +51,7 @@ function namesImportedFrom(relativePath: string, specifier: string): string[] {
 }
 
 describe('the advisor policy barrel drops its compatibility re-exports (PT-63c)', () => {
-    it('no longer re-exports SIZING_OBJECTIVE_LABEL, which lives in the advisor barrel', () => {
+    it('no longer re-exports SIZING_OBJECTIVE_LABEL, which lives in the message catalog', () => {
         expect(policy).not.toHaveProperty('SIZING_OBJECTIVE_LABEL');
     });
 
@@ -59,15 +59,15 @@ describe('the advisor policy barrel drops its compatibility re-exports (PT-63c)'
         expect(policy).not.toHaveProperty('bankrollRiskFigures');
     });
 
-    it.each(LABEL_IMPORTERS)(
-        '%s takes SIZING_OBJECTIVE_LABEL from the advisor barrel',
+    it.each(LABEL_USERS)(
+        '%s takes the objective label from the message catalog',
         (file) => {
             expect(namesImportedFrom(file, POLICY_SPECIFIER)).not.toContain(
                 'SIZING_OBJECTIVE_LABEL',
             );
-            expect(
-                namesImportedFrom(file, '~/lib/prop-calculator/advisor'),
-            ).toContain('SIZING_OBJECTIVE_LABEL');
+            expect(readFileSync(path.join(REPO_ROOT, file), 'utf8')).toContain(
+                'advisor.objective.label.',
+            );
         },
     );
 

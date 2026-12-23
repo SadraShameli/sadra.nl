@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ConnectionsManager } from '~/app/(app)/accounting/_components/ConnectionsManager';
+import { ConnectionsManager } from '~/app/[locale]/(app)/accounting/_components/ConnectionsManager';
 import { formatDisplayDate } from '~/lib/format';
 
 import { dialogTitled, submitDialog } from '../../components/formDialog';

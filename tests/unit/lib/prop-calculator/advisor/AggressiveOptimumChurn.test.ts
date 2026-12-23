@@ -36,6 +36,13 @@ import {
     type ReconstructedFundedOrEvalAccount,
     runEngineOptimum,
 } from '~/lib/prop-calculator/advisor';
+import { type FundedCandidateLabel } from '~/lib/prop-calculator/optimize';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import {
+    flatLabel,
+    percentLabel,
+} from '../../../../stubs/fundedCandidateLabels';
 
 const VERIFIED_QUOTE = 'a synthetic verified conduct quote';
 
@@ -265,6 +272,7 @@ describe('EvalSizingAdvisor.assemble AggressiveOptimumChurn (PT-19g, F-124)', ()
         expect(reasons[0]?.pattern).toBe(AGGRESSIVE_CONFIRMED);
         expect(
             differenceReasonText(
+                ENGINE_TEXT,
                 reasons[0] ?? { kind: DifferenceReason.AssumedInputs },
             ),
         ).toContain(VERIFIED_QUOTE);
@@ -339,7 +347,7 @@ function fundedResultsOf(
 
 function relabelledWinner(
     results: readonly EngineOptimumRunnerResult[],
-    label: string,
+    label: FundedCandidateLabel,
 ): readonly EngineOptimumRunnerResult[] {
     return results.map((result) => {
         if (
@@ -379,7 +387,10 @@ describe('FundedSizingAdvisor.assemble AggressiveOptimumChurn (PT-19g, F-124)', 
                 REBUY_CONFIRMED,
             ]),
         );
-        const results = relabelledWinner(fundedResultsOf(advisor), 'flat $500');
+        const results = relabelledWinner(
+            fundedResultsOf(advisor),
+            flatLabel(500),
+        );
 
         const reasons = churnReasons(
             advisor.assemble(results).differenceReasons,
@@ -395,7 +406,7 @@ describe('FundedSizingAdvisor.assemble AggressiveOptimumChurn (PT-19g, F-124)', 
         );
         const results = fundedResultsOf(advisor);
 
-        for (const label of ['flat $250', 'flat $150']) {
+        for (const label of [flatLabel(250), flatLabel(150)]) {
             expect(churnAt(advisor, relabelledWinner(results, label))).toEqual(
                 [],
             );
@@ -408,7 +419,7 @@ describe('FundedSizingAdvisor.assemble AggressiveOptimumChurn (PT-19g, F-124)', 
         );
         const results = relabelledWinner(
             fundedResultsOf(advisor),
-            'flat $9999',
+            flatLabel(9999),
         );
 
         expect(
@@ -423,18 +434,16 @@ describe('FundedSizingAdvisor.assemble AggressiveOptimumChurn (PT-19g, F-124)', 
         );
         const results = fundedResultsOf(advisor);
 
-        expect(
-            churnAt(advisor, relabelledWinner(results, '15% cushion')),
-        ).toHaveLength(1);
-        expect(
-            churnAt(advisor, relabelledWinner(results, '5% cushion')),
-        ).toEqual([]);
+        const fifteenPercent = relabelledWinner(results, percentLabel(15));
+        const fivePercent = relabelledWinner(results, percentLabel(5));
+        expect(churnAt(advisor, fifteenPercent)).toHaveLength(1);
+        expect(churnAt(advisor, fivePercent)).toEqual([]);
     });
 
     it('stays silent without a verified pattern or without a sweep optimum', () => {
         const results = relabelledWinner(
             fundedResultsOf(fundedAdvisor()),
-            'flat $500',
+            flatLabel(500),
         );
 
         expect(

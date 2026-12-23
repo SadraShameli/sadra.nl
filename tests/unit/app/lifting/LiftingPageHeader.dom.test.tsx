@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LiftingPageHeader } from '~/app/(app)/lifting/_components/LiftingPageHeader';
+import { LiftingPageHeader } from '~/app/[locale]/(app)/lifting/_components/LiftingPageHeader';
 import { routes } from '~/lib/site/routes';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));

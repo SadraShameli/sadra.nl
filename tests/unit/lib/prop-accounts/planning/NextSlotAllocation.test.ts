@@ -13,10 +13,10 @@ import {
     FirmEngagementStatus,
 } from '~/lib/prop-accounts/core';
 import {
-    type NextSlotAllocation,
     nextSlotAllocation,
     type NextSlotCandidate,
     nextSlotCandidatePlans,
+    nextSlotDisclosureText,
     type NextSlotDocumentedFigures,
     NextSlotEngineKind,
     type NextSlotEngineSlot,
@@ -68,6 +68,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { batchLossClosedForm } from '~/lib/prop-calculator/economics';
 
+import { ACCOUNTS_TEXT, englishPart } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import {
     account,
     EVAL_PLAN,
@@ -108,6 +110,8 @@ const ENGINE_POLICY: EnginePolicy = {
     retainedCushionRequest: 2000,
 };
 
+type WrittenAllocation = ReturnType<typeof allocate>;
+
 class VerifiedPolicy extends FirmAccountPolicy {
     constructor(
         private readonly options: {
@@ -136,8 +140,8 @@ class VerifiedPolicy extends FirmAccountPolicy {
     }
 }
 
-function allocate(overrides: Partial<NextSlotInputs> = {}): NextSlotAllocation {
-    return nextSlotAllocation({
+function allocate(overrides: Partial<NextSlotInputs> = {}) {
+    const allocation = nextSlotAllocation({
         availableCents: null,
         bankroll: DEFAULT_RULEBOOK.bankroll,
         candidates: [],
@@ -148,6 +152,19 @@ function allocate(overrides: Partial<NextSlotInputs> = {}): NextSlotAllocation {
         today: TODAY,
         ...overrides,
     });
+    return {
+        ...allocation,
+        disclosures: allocation.disclosures.map((disclosure) =>
+            nextSlotDisclosureText(ACCOUNTS_TEXT, ENGINE_TEXT, disclosure),
+        ),
+        notRanked: allocation.notRanked.map((row) => ({
+            ...row,
+            reasons: row.reasons.map((entry) => ({
+                ...entry,
+                detail: englishPart(entry.detail),
+            })),
+        })),
+    };
 }
 
 function candidateOf(
@@ -267,7 +284,7 @@ function needing(
     );
 }
 
-function notRankedRow(allocation: NextSlotAllocation, entry: PlanEntry) {
+function notRankedRow(allocation: WrittenAllocation, entry: PlanEntry) {
     const row = allocation.notRanked.find(
         (candidate) => candidate.planSerial === entry.serial,
     );
@@ -292,7 +309,7 @@ function optimumFigures(
     };
 }
 
-function rankedRow(allocation: NextSlotAllocation, entry: PlanEntry) {
+function rankedRow(allocation: WrittenAllocation, entry: PlanEntry) {
     const row = allocation.ranked.find(
         (candidate) => candidate.planSerial === entry.serial,
     );
@@ -302,7 +319,7 @@ function rankedRow(allocation: NextSlotAllocation, entry: PlanEntry) {
     return row;
 }
 
-function rankedSerials(allocation: NextSlotAllocation): readonly string[] {
+function rankedSerials(allocation: WrittenAllocation): readonly string[] {
     return allocation.ranked.map((row) => row.planSerial);
 }
 
@@ -1073,7 +1090,7 @@ describe('nextSlotAllocation exclusions', () => {
     });
 });
 
-function disclosureOf(allocation: NextSlotAllocation): string | undefined {
+function disclosureOf(allocation: WrittenAllocation): string | undefined {
     return allocation.disclosures.find((text) => text.includes('ledger-only'));
 }
 
@@ -1095,7 +1112,7 @@ describe('nextSlotAllocation ledger-only disclosure (PT-84, F-V27)', () => {
     function ledgerOnlyAllocation(
         accounts: ReturnType<typeof ledgerOnlyAccount>[],
         bankroll: RulebookParameters['bankroll'] = capped,
-    ): NextSlotAllocation {
+    ): WrittenAllocation {
         return verified([EVAL_PLAN], () =>
             allocate({
                 bankroll,

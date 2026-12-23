@@ -1,18 +1,23 @@
-import { formatCurrency, formatDisplayDate } from '~/lib/format';
 import {
     type ScaleGate,
     ScaleGateStatus,
     type ScaleGateUnmetCondition,
 } from '~/lib/prop-accounts/bankroll';
 import {
+    type AccountsMessage,
+    accountsMessage,
+    accountsPartText,
     AccountStage,
+    type AccountsText,
     dailyCapacityUnitsOf,
+    datePart,
     type ExclusivityAccount,
     FirmEngagementStatus,
     firmKeyOf,
     isActiveAccountRow,
     purchaseBlockedFirms,
     PurchaseBlockReason,
+    wholeDollarsPart,
 } from '~/lib/prop-accounts/core';
 import { firmEngagementFor } from '~/lib/prop-accounts/firms';
 import {
@@ -44,7 +49,6 @@ import {
     firmMinimumNotice,
     HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
     LifetimePayoutCapBasis,
-    OPTIMUM_MISSING_DISCLOSURE,
     payoutPolicySensitivity,
     type PayoutPolicySensitivityPlanEntry,
     type PayoutPolicySensitivityRankedEntry,
@@ -56,10 +60,15 @@ import {
     bankrollNoPayoutAt,
     netPerScreenHour,
 } from '~/lib/prop-calculator/economics';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import {
     type Estimate,
     type UncertainValue,
 } from '~/lib/prop-calculator/stats';
+
+export enum NextSlotEngineDisclosure {
+    OptimumMissing = 'optimum-missing',
+}
 
 export enum NextSlotEngineKind {
     Failed = 'failed',
@@ -111,7 +120,7 @@ export enum NextSlotSortKey {
 
 export interface NextSlotAllocation {
     readonly capacity: NextSlotCapacity | null;
-    readonly disclosures: readonly string[];
+    readonly disclosures: readonly NextSlotDisclosure[];
     readonly hardRule2MinCushion: number;
     readonly ledgerOnlyAccounts: number;
     readonly notRanked: readonly NextSlotNotRankedRow[];
@@ -134,6 +143,8 @@ export interface NextSlotCapacity {
     readonly limit: number;
     readonly remaining: number;
 }
+
+export type NextSlotDisclosure = AccountsMessage | NextSlotEngineDisclosure;
 
 export interface NextSlotDocumentedFigures {
     readonly anyPayoutGivenFundedProbability: UncertainValue;
@@ -260,7 +271,7 @@ export interface NextSlotRankedRow {
 }
 
 export interface NextSlotReason {
-    readonly detail: string;
+    readonly detail: AccountsMessage;
     readonly reason: NextSlotExclusionReason;
 }
 
@@ -307,21 +318,6 @@ const PENDING_REASONS: ReadonlySet<NextSlotExclusionReason> = new Set([
 ]);
 
 const MAX_LOSING_PAYOUT_COUNT = 2000;
-
-const UNSIZED_DISCLOSURE =
-    'The documented runs use no instrument or stop, so they are unsized (no whole-contract rounding and no contract cap) and optimistic.';
-
-const NO_BANKROLL_DISCLOSURE =
-    'No bankroll deposits are recorded, so affordability and the batch loss risk are not applied.';
-
-const BATCH_LOSS_DISCLOSURE =
-    'The batch loss risk draws the number of payouts per funded account from the simulated spread but takes every payout at the average payout size, so it ignores the spread of payout sizes and is optimistic.';
-
-const OPTIMUM_BUST_DISCLOSURE =
-    'The payout-size optimum maximises the expected monthly net and can carry a high chance of losing the funded account; read its funded bust figure, a share of all simulated attempts including those that never pass the evaluation, before using its request size.';
-
-const SLOTS_UPPER_BOUND_DISCLOSURE =
-    "Slots to fill is an upper bound: it fills slots from the top of the ranking and counts only funded accounts, so evaluations in progress that pass will take funded slots too. Spreading purchases across firms limits your exposure to one firm's rule changes, bans and payout delays.";
 
 enum PlacementKind {
     Listed = 'listed',
@@ -441,6 +437,16 @@ export function nextSlotCandidatePlans(
     return firms.flatMap((firm) =>
         rankablePlans(firm.plans, false).map((plan) => ({ firm, plan })),
     );
+}
+
+export function nextSlotDisclosureText(
+    text: AccountsText,
+    engineText: EngineText,
+    disclosure: NextSlotDisclosure,
+): string {
+    return disclosure === NextSlotEngineDisclosure.OptimumMissing
+        ? engineText.t('advisor.payoutPolicySensitivity.optimumMissing')
+        : accountsPartText(text, disclosure);
 }
 
 export function nextSlotPlansNeedingOptimum(
@@ -620,7 +626,7 @@ function disclosuresOf(
     ranked: readonly NextSlotRankedRow[],
     notRanked: readonly NextSlotNotRankedRow[],
     isOptimumComparable: boolean,
-): readonly string[] {
+): readonly NextSlotDisclosure[] {
     const withFigures = [
         ...ranked.map((row) => row.figures),
         ...notRanked.flatMap((row) =>
@@ -632,19 +638,23 @@ function disclosuresOf(
         ...(withFigures.some(
             (figures) => figures.sizingBasis === NextSlotSizingBasis.Unsized,
         )
-            ? [UNSIZED_DISCLOSURE]
+            ? [accountsMessage('nextSlot.disclosure.unsized')]
             : []),
         ...(!isOptimumComparable && ranked.length > 0
-            ? [OPTIMUM_MISSING_DISCLOSURE]
+            ? [NextSlotEngineDisclosure.OptimumMissing]
             : []),
         ...(ranked.some((row) => row.figures.optimum !== null)
-            ? [OPTIMUM_BUST_DISCLOSURE]
+            ? [accountsMessage('nextSlot.disclosure.optimumBust')]
             : []),
-        ...(inputs.availableCents === null ? [NO_BANKROLL_DISCLOSURE] : []),
+        ...(inputs.availableCents === null
+            ? [accountsMessage('nextSlot.disclosure.noBankroll')]
+            : []),
         ...(ranked.some((row) => row.figures.batchLossProbability !== null)
-            ? [BATCH_LOSS_DISCLOSURE]
+            ? [accountsMessage('nextSlot.disclosure.batchLoss')]
             : []),
-        ...(ranked.length > 0 ? [SLOTS_UPPER_BOUND_DISCLOSURE] : []),
+        ...(ranked.length > 0
+            ? [accountsMessage('nextSlot.disclosure.slotsUpperBound')]
+            : []),
         ...(ledgerOnly > 0
             ? [ledgerOnlyDisclosureOf(ledgerOnly, inputs.bankroll)]
             : []),
@@ -659,7 +669,9 @@ function engineReasonsOf(
         case NextSlotEngineKind.Failed: {
             return [
                 {
-                    detail: `the engine run failed: ${documented.reason}`,
+                    detail: accountsMessage('nextSlot.engineFailed', {
+                        reason: documented.reason,
+                    }),
                     reason: NextSlotExclusionReason.EngineFailed,
                 },
             ];
@@ -668,7 +680,7 @@ function engineReasonsOf(
         case NextSlotEngineKind.Pending: {
             return [
                 {
-                    detail: 'the engine run is still in progress',
+                    detail: accountsMessage('nextSlot.enginePending'),
                     reason: NextSlotExclusionReason.EnginePending,
                 },
             ];
@@ -679,7 +691,9 @@ function engineReasonsOf(
         case NextSlotEngineKind.Refused: {
             return [
                 {
-                    detail: `not rankable: ${documented.reason}`,
+                    detail: accountsMessage('nextSlot.notRankable', {
+                        reason: documented.reason,
+                    }),
                     reason: NextSlotExclusionReason.NotRankable,
                 },
             ];
@@ -803,13 +817,13 @@ function isNonPositive(entry: RankableEntry): boolean {
 function ledgerOnlyDisclosureOf(
     count: number,
     bankroll: BankrollParameters,
-): string {
-    const isSingular = count === 1;
-    const subject = `${String(count)} ledger-only ${isSingular ? 'account' : 'accounts'}`;
-    const verb = isSingular ? 'is' : 'are';
-    return bankroll.dailyAccountCapacity === null
-        ? `${subject} ${verb} not in the slots in use.`
-        : `${subject} ${isSingular ? 'counts' : 'count'} in your capacity because ${isSingular ? 'it' : 'they'} still ${isSingular ? 'has' : 'have'} to be managed, but not in the slots in use.`;
+): AccountsMessage {
+    return accountsMessage(
+        bankroll.dailyAccountCapacity === null
+            ? 'nextSlot.disclosure.ledgerOnly'
+            : 'nextSlot.disclosure.ledgerOnlyInCapacity',
+        { count },
+    );
 }
 
 function listedRow(
@@ -905,7 +919,12 @@ function placementOf(
             candidate,
             [
                 {
-                    detail: `the attempt cost ${formatCurrency(attemptCost)} is above your available bankroll ${formatCurrency(availableCents / CENTS_PER_DOLLAR)}`,
+                    detail: accountsMessage('nextSlot.unaffordable', {
+                        available: wholeDollarsPart(
+                            availableCents / CENTS_PER_DOLLAR,
+                        ),
+                        cost: wholeDollarsPart(attemptCost),
+                    }),
                     reason: NextSlotExclusionReason.Unaffordable,
                 },
             ],
@@ -944,7 +963,10 @@ function preEngineReasonsOf(
         const isRetired = engagement.status === FirmEngagementStatus.Retired;
         return [
             {
-                detail: `you marked ${firmName} ${isRetired ? 'Retired' : 'Paused'} on ${formatDisplayDate(engagement.sinceOn)}`,
+                detail: accountsMessage(
+                    isRetired ? 'nextSlot.firmRetired' : 'nextSlot.firmPaused',
+                    { firm: firmName, since: datePart(engagement.sinceOn) },
+                ),
                 reason: isRetired
                     ? NextSlotExclusionReason.FirmRetired
                     : NextSlotExclusionReason.FirmPaused,
@@ -956,11 +978,15 @@ function preEngineReasonsOf(
         return [
             blockedReason === PurchaseBlockReason.Cooldown
                 ? {
-                      detail: `${firmName} is in its verified cooldown after a live bust, so new purchases are blocked`,
+                      detail: accountsMessage('nextSlot.cooldown', {
+                          firm: firmName,
+                      }),
                       reason: NextSlotExclusionReason.Cooldown,
                   }
                 : {
-                      detail: `a live account at ${firmName} is active and the firm's verified rule blocks new evaluation purchases`,
+                      detail: accountsMessage('nextSlot.liveExclusivity', {
+                          firm: firmName,
+                      }),
                       reason: NextSlotExclusionReason.LiveExclusivity,
                   },
         ];
@@ -971,7 +997,7 @@ function preEngineReasonsOf(
         const cap = candidate.firm.maxFundedAccounts(candidate.plan);
         return [
             {
-                detail: `no free funded slot: ${String(used)} of ${String(cap)} in use`,
+                detail: accountsMessage('nextSlot.noFreeSlot', { cap, used }),
                 reason: NextSlotExclusionReason.NoFreeSlot,
             },
         ];
@@ -981,7 +1007,9 @@ function preEngineReasonsOf(
             ? []
             : [
                   {
-                      detail: `${firmName}'s account cap scope is not verified, so its free slots cannot be trusted`,
+                      detail: accountsMessage('nextSlot.capScopeUnverified', {
+                          firm: firmName,
+                      }),
                       reason: NextSlotExclusionReason.CapScopeUnverified,
                   },
               ]),
@@ -1099,7 +1127,9 @@ function triggerReasonsOf(
     if (isUnverified) {
         return [
             {
-                detail: `live trigger unverified: ${firmName}'s live transition triggers are not confirmed, so payouts may stop sooner than modeled and the figures are optimistic`,
+                detail: accountsMessage('nextSlot.liveTriggerUnverified', {
+                    firm: firmName,
+                }),
                 reason: NextSlotExclusionReason.LiveTriggerUnverified,
             },
         ];
@@ -1109,7 +1139,9 @@ function triggerReasonsOf(
     )
         ? [
               {
-                  detail: `${firmName} may move an account live at its discretion, so payouts can stop at any time and the figures are optimistic`,
+                  detail: accountsMessage('nextSlot.liveTriggerDiscretionary', {
+                      firm: firmName,
+                  }),
                   reason: NextSlotExclusionReason.LiveTriggerDiscretionary,
               },
           ]

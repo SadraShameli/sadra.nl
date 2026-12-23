@@ -1,4 +1,8 @@
-import { type FundedCandidate } from '~/lib/prop-calculator/optimize';
+import {
+    type FundedCandidate,
+    fundedCandidateKey,
+    type FundedCandidateLabel,
+} from '~/lib/prop-calculator/optimize';
 
 import {
     type FundedWinnerPolicy,
@@ -10,14 +14,15 @@ const PERCENT_SIGNIFICANT_DIGITS = 12;
 
 export function fundedWinnerPolicyOf(
     candidates: readonly FundedCandidate[],
-    label: string,
+    label: FundedCandidateLabel,
 ): FundedWinnerPolicy {
+    const key = fundedCandidateKey(label);
     const overrides = candidates.find(
-        (candidate) => candidate.label === label,
+        (candidate) => fundedCandidateKey(candidate.label) === key,
     )?.overrides;
     if (overrides === undefined) {
         throw new Error(
-            `fundedWinnerPolicyOf: the winning candidate "${label}" is not among the built candidates`,
+            `fundedWinnerPolicyOf: the winning candidate "${key}" is not among the built candidates`,
         );
     }
     const { fundedCushionPercent, fundedDayPolicy, fundedRiskPerTrade } =

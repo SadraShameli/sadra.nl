@@ -12,11 +12,11 @@ import {
     contentDisposition,
     ContentDispositionType,
 } from '~/lib/contentDisposition';
+import { type Locale } from '~/lib/i18n/Locale';
 import { ResumeFormat, ResumePdfKind } from '~/lib/resume';
 import {
     coverLetterBodySchema,
     cvDocumentSchema,
-    type ResumeLocale,
     resumeNameSchema,
     resumeSearchSchema,
 } from '~/lib/schemas/resume';
@@ -27,7 +27,7 @@ const PDF_EXTENSION = '.pdf';
 
 type ResumePdf = {
     content: ResumePdfContent;
-    locale: ResumeLocale;
+    locale: Locale;
     title: string;
 };
 

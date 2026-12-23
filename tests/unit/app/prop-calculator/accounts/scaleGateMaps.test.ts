@@ -2,10 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import {
-    SCALE_GATE_STATUS_TEXT,
-    ScaleGateStatus,
-} from '~/lib/prop-accounts/bankroll';
+import { propAccountsMessages } from '~/lib/i18n/messages/en/propAccounts';
+import { ScaleGateStatus } from '~/lib/prop-accounts/bankroll';
 
 function byName(a: string, b: string): number {
     return a.localeCompare(b);
@@ -13,7 +11,15 @@ function byName(a: string, b: string): number {
 
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
 const SOURCE_FILE = /\.tsx?$/;
-const TEXT_HOME = path.join('lib', 'prop-accounts', 'bankroll', 'ScaleGate.ts');
+const SCALE_GATE_STATUS_TEXT = propAccountsMessages.scaleGate;
+const TEXT_HOME = path.join(
+    'lib',
+    'i18n',
+    'messages',
+    'en',
+    'propAccounts',
+    'metrics.ts',
+);
 
 function filesMatching(pattern: RegExp): string[] {
     return sourceFiles(SOURCE_ROOT)
@@ -34,7 +40,7 @@ function sourceFiles(directory: string): string[] {
 }
 
 describe('one scale gate label map and no badge variant map (PT-68b)', () => {
-    it('words every scale gate status once, next to the status enum', () => {
+    it('words every scale gate status once, in the catalog', () => {
         expect(Object.keys(SCALE_GATE_STATUS_TEXT).toSorted(byName)).toEqual(
             Object.values(ScaleGateStatus).toSorted(byName),
         );

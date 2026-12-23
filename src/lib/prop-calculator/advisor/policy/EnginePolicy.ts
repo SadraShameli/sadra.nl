@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type PersonalCaps,
     personalCapsSchema,
@@ -45,14 +46,16 @@ export interface EnginePolicy {
 const wholeCentDollarsSchema = z
     .number()
     .nonnegative()
-    .refine(isWholeCents, { error: 'must be a whole number of cents' });
+    .refine(isWholeCents, { error: errorText('propEngine.policy.wholeCents') });
 
 export const enginePolicySchema = z
     .strictObject({
         commissionPerRoundTrip: wholeCentDollarsSchema.max(
             MAX_COMMISSION_PER_ROUND_TRIP,
             {
-                error: `must be at most $${MAX_COMMISSION_PER_ROUND_TRIP} per round trip, in dollars, not cents`,
+                error: errorText('propEngine.policy.commissionTooHigh', {
+                    maximum: MAX_COMMISSION_PER_ROUND_TRIP,
+                }),
             },
         ),
         fundedHorizonDays: z.number().int().nonnegative(),
@@ -67,7 +70,7 @@ export const enginePolicySchema = z
         lifetimePayoutCapOverride: z.number().int().positive().nullable(),
         payoutRequestOverride: wholeCentDollarsSchema
             .refine((amount) => amount > 0, {
-                error: 'must be more than zero',
+                error: errorText('propEngine.policy.moreThanZero'),
             })
             .nullable(),
         personalCaps: personalCapsSchema.optional(),
@@ -84,8 +87,7 @@ export const enginePolicySchema = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message:
-                    'stopPoints needs an instrument: a stop in points has no dollar size without one',
+                message: errorText('propEngine.policy.stopNeedsInstrument'),
                 path: ['stopPoints'],
             });
         }
@@ -95,9 +97,11 @@ export const enginePolicySchema = z
         if (hasCountTrigger !== (policy.lifetimePayoutCapOverride !== null)) {
             context.addIssue({
                 code: 'custom',
-                message: hasCountTrigger
-                    ? 'a verified count trigger needs its lifetime payout count'
-                    : 'a lifetime payout cap override needs a verified count trigger as its basis',
+                message: errorText(
+                    hasCountTrigger
+                        ? 'propEngine.policy.countTriggerNeedsCount'
+                        : 'propEngine.policy.capNeedsCountTrigger',
+                ),
                 path: ['lifetimePayoutCapOverride'],
             });
         }
@@ -107,8 +111,7 @@ export const enginePolicySchema = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message:
-                    'an assumed-zero rebuy lag must be 0 days; a measured lag needs the measured basis',
+                message: errorText('propEngine.policy.rebuyLagBasis'),
                 path: ['rebuyLagDays'],
             });
         }

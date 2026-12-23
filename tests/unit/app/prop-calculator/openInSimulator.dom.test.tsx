@@ -20,20 +20,20 @@ import {
     CalculatorProvider,
     useCalculatorActions,
     useCalculatorInputs,
-} from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+} from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
 import {
     type CalculatorAction,
     CalculatorActionType,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import FirmComparisonTable from '~/app/(app)/prop-calculator/_components/FirmComparisonTable';
-import PlanComparisonTable from '~/app/(app)/prop-calculator/_components/PlanComparisonTable';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
-import { encodeState } from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import FirmComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable';
+import PlanComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     type OpenInSimulator,
     useOpenInSimulator,
-} from '~/app/(app)/prop-calculator/_components/useOpenInSimulator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/useOpenInSimulator';
 import {
     findFirm,
     FirmId,

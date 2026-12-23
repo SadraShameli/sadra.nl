@@ -1,0 +1,19 @@
+import { type liftingAnalyticsMessages } from '~/lib/i18n/messages/en/lifting/analytics';
+import { type Translated } from '~/lib/i18n/messages/Translated';
+
+export const dutchLiftingAnalyticsMessages: Translated<
+    typeof liftingAnalyticsMessages
+> = {
+    emptyDescription: 'Log een training om de heatmap te vullen.',
+    emptySetsDescription:
+        'Log een training om te zien hoe je sets over je spieren verdeeld zijn.',
+    emptySetsTitle: 'Nog geen sets',
+    emptyTitle: 'Nog geen activiteit',
+    frequencyHeatmap: 'Heatmap van je frequentie',
+    longestStreak: 'Langste reeks',
+    sessionsPerWeek: 'Trainingen / week',
+    setsPerMuscle: 'Sets per spier',
+    setsPerMuscleTitle: 'Sets per spier (laatste 90 dagen)',
+    tonnage: 'Tonnage (90d)',
+    trainingStats: 'Trainingsstatistieken',
+};

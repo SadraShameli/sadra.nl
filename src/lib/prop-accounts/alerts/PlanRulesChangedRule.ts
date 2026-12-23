@@ -1,4 +1,7 @@
-import { PlanKeyResolutionKind } from '~/lib/prop-accounts/core';
+import {
+    accountsMessage,
+    PlanKeyResolutionKind,
+} from '~/lib/prop-accounts/core';
 
 import { type AccountAlert } from './AccountAlert';
 import { isModeledMonitored, type MonitoredAccount } from './AlertContext';
@@ -20,7 +23,9 @@ export class PlanRulesChangedRule extends AccountAlertRule {
             : this.alertFor(
                   monitored,
                   AlertSeverity.Warning,
-                  `The plan rules for "${monitored.account.label}" changed since this account was purchased; check the plan page and re-check its sizing advice`,
+                  accountsMessage('alerts.planRulesChanged', {
+                      account: monitored.account.label,
+                  }),
               );
     }
 }

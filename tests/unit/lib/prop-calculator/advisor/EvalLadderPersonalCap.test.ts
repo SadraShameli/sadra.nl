@@ -25,6 +25,8 @@ import {
     runEngineOptimum,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const APEX_EOD_ID = {
     accountSize: 50_000,
     firm: FirmId.Apex,
@@ -177,7 +179,7 @@ describe('the eval ladder search never looks above the personal max risk per tra
         } as const;
 
         expect(personalCapReasons(capped)).toEqual([reason]);
-        expect(differenceReasonText(reason)).toContain('$250.00');
+        expect(differenceReasonText(ENGINE_TEXT, reason)).toContain('$250.00');
         const loose = advisorWith(dollars(5000));
         const uncapped = advisorWith(null);
         expect(personalCapReasons(loose)).toEqual([]);

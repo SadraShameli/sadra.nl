@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { type KeyValueStorage } from '~/app/(app)/prop-calculator/_components/browserStorage';
+import { type KeyValueStorage } from '~/app/[locale]/(app)/prop-calculator/_components/browserStorage';
 import {
     accountScenarioRecords,
     clearAccountScenarios,
@@ -20,8 +20,8 @@ import {
     scenarioStoreFor,
     type StoredScenario,
     validateAccountScenario,
-} from '~/app/(app)/prop-calculator/_components/savedScenarioSync';
-import { type SavedScenarioRecord } from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/savedScenarioSync';
+import { type SavedScenarioRecord } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import { PROP_QUOTA_LIMITS } from '~/lib/prop-accounts/server';
 import {
     MAX_SAVED_SCENARIOS,

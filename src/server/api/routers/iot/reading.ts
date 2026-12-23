@@ -2,6 +2,9 @@ import { and, desc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { LoudnessAlertEmail, ReadingCreatedEmail } from '~/lib/email';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { localeFromHeaders } from '~/lib/i18n/requestLocale';
+import { textIn } from '~/lib/i18n/textIn';
 import { scheduleFanOut } from '~/lib/notify';
 import {
     adminProcedure,
@@ -78,30 +81,12 @@ function shouldAlert(deviceId: number): boolean {
     return true;
 }
 
-const PERIOD_BY_GRANULARITY: Record<
-    Granularity,
-    { label: string; ms: number }
-> = {
-    day: {
-        label: '30d',
-        ms: 30 * 24 * 60 * 60 * 1000,
-    },
-    hour: {
-        label: '24h',
-        ms: 24 * 60 * 60 * 1000,
-    },
-    month: {
-        label: '12mo',
-        ms: 12 * 30 * 24 * 60 * 60 * 1000,
-    },
-    raw: {
-        label: '1h',
-        ms: 1 * 60 * 60 * 1000,
-    },
-    week: {
-        label: '12w',
-        ms: 12 * 7 * 24 * 60 * 60 * 1000,
-    },
+const PERIOD_MS: Record<Granularity, number> = {
+    day: 30 * 24 * 60 * 60 * 1000,
+    hour: 24 * 60 * 60 * 1000,
+    month: 12 * 30 * 24 * 60 * 60 * 1000,
+    raw: 1 * 60 * 60 * 1000,
+    week: 12 * 7 * 24 * 60 * 60 * 1000,
 };
 
 enum DeviceFilterKind {
@@ -134,7 +119,7 @@ async function resolveDateRange(
     input: z.infer<typeof readingsQueryProperties>,
     context: ContextType,
 ): Promise<{ from: Date; to: Date }> {
-    const periodMs = PERIOD_BY_GRANULARITY[input.granularity].ms;
+    const periodMs = PERIOD_MS[input.granularity];
 
     if (
         input.date_from &&
@@ -196,7 +181,11 @@ export const readingRouter = createTRPCRouter({
                 where: (d) => eq(d.id, input.deviceId),
             });
             if (!development)
-                throw new Error(`Device ${input.deviceId} not found`);
+                throw new Error(
+                    errorText('sensorHub.deviceNotFoundById', {
+                        id: String(input.deviceId),
+                    }),
+                );
             const [row] = await ctx.db
                 .insert(reading)
                 .values({
@@ -263,10 +252,11 @@ export const readingRouter = createTRPCRouter({
                 .where(eq(location.id, ctx.device.location_id))
                 .limit(1);
 
+            const text = textIn(localeFromHeaders(ctx.headers), 'email');
             scheduleFanOut(
                 'reading_created',
                 (to) =>
-                    new ReadingCreatedEmail(to, {
+                    new ReadingCreatedEmail(text, to, {
                         deviceName: ctx.device.name,
                         locationName: loc?.name ?? undefined,
                         sensorReadings: resolved.map((r) => ({
@@ -291,7 +281,7 @@ export const readingRouter = createTRPCRouter({
                     scheduleFanOut(
                         'loudness_alert',
                         (to) =>
-                            new LoudnessAlertEmail(to, {
+                            new LoudnessAlertEmail(text, to, {
                                 deviceName: ctx.device.name,
                                 locationName: loc?.name ?? undefined,
                                 threshold,
@@ -357,8 +347,6 @@ export const readingRouter = createTRPCRouter({
                 return { error: NO_READINGS };
             }
             const { from, to } = await resolveDateRange(input, ctx);
-            const { label: periodLabel } =
-                PERIOD_BY_GRANULARITY[input.granularity];
 
             const baseWhere = and(
                 eq(reading.location_id, input.location_id),
@@ -425,11 +413,11 @@ export const readingRouter = createTRPCRouter({
                 const highestValue = Math.max(...sensorRows.map((r) => r.max));
                 const lowestValue = Math.min(...sensorRows.map((r) => r.min));
                 out.push({
+                    granularity: input.granularity,
                     highest: Math.round(highestValue * 100) / 100,
                     latestReading: lastPoint,
                     lowest: Math.round(lowestValue * 100) / 100,
                     period: 24,
-                    period_label: periodLabel,
                     readings: points,
                     sensor: s,
                 });

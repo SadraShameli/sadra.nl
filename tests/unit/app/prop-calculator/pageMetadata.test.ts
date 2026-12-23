@@ -3,14 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
     buildHubMetadata,
     buildToolMetadata,
-} from '~/app/(app)/prop-calculator/_components/pageMetadata';
+} from '~/app/[locale]/(app)/prop-calculator/_components/pageMetadata';
 import {
     TOOL_CATALOG,
     toolCatalogEntry,
     ToolId,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { ALL_FIRMS } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
+
+import { navigationLabel } from '../navigationLabel';
 
 describe('buildToolMetadata', () => {
     it('gives the simulator a title, a description and a query-free canonical', () => {
@@ -26,7 +28,7 @@ describe('buildToolMetadata', () => {
         for (const entry of TOOL_CATALOG) {
             const metadata = buildToolMetadata(entry.id);
             expect(metadata.title).toEqual(
-                expect.stringContaining(entry.label),
+                expect.stringContaining(navigationLabel(entry.labelKey)),
             );
             expect(metadata.alternates?.canonical).toBe(entry.route);
             expect(metadata.description).toEqual(
@@ -45,8 +47,9 @@ describe('buildToolMetadata', () => {
     });
 
     it('uses the catalog label for the planner', () => {
+        const { labelKey } = toolCatalogEntry(ToolId.Planner);
         expect(buildToolMetadata(ToolId.Planner).title).toEqual(
-            expect.stringContaining(toolCatalogEntry(ToolId.Planner).label),
+            expect.stringContaining(navigationLabel(labelKey)),
         );
     });
 });

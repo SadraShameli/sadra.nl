@@ -11,7 +11,7 @@ const PLANNING_FILE = path.join(
 );
 const MODEL_FILE = path.join(
     SRC_ROOT,
-    'app/(app)/prop-calculator/accounts/next-slot/nextSlotModel.ts',
+    'app/[locale]/(app)/prop-calculator/accounts/next-slot/nextSlotModel.ts',
 );
 const IMPORT_SPECIFIER = /\bfrom\s+['"]([^'"]+)['"]/gu;
 

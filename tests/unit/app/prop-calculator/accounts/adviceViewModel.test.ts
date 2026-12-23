@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { payoutBlockReasonText as plannerPayoutBlockReasonText } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { payoutBlockReasonText as plannerPayoutBlockReasonText } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     AdviceDisplayKind,
     adviceViewModel,
@@ -9,7 +9,7 @@ import {
     payoutBlockReasonText,
     type PersonalLimits,
     STALE_ADVICE_MESSAGE,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     type Dollars,
@@ -38,7 +38,6 @@ import {
     EvalSizingAdvisor,
     FundedSizingAdvisor,
     LiveTriggerScope,
-    NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT,
     type NextPayoutProjection,
     NextTradeKind,
     NO_PENDING_PAYOUT_COUNTS,
@@ -55,6 +54,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { PayoutGate } from '~/lib/prop-calculator/core';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 const TOPSTEP_STANDARD_ID: PlanId = {
@@ -201,7 +201,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
         const advisor = fundedAdvisor();
         const advice = advisor.assemble([]);
 
-        const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+        const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
 
         expect(view.kind).toBe(AdviceDisplayKind.Ready);
         expect(view.headline).toContain('your documented rule');
@@ -220,7 +220,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
         });
         const advice = advisor.assemble([]);
 
-        const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+        const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
 
         if (view.kind !== AdviceDisplayKind.Stale) {
             throw new Error('expected stale advice');
@@ -238,7 +238,11 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
             const { advisor, results } = fundedOptimumResults();
 
             const advice = advisor.assemble(results);
-            const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+            const view = adviceViewModel(
+                ENGINE_TEXT,
+                advice,
+                NO_PERSONAL_LIMITS,
+            );
 
             if (view.kind !== AdviceDisplayKind.Ready) {
                 throw new Error('expected ready advice');
@@ -278,7 +282,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
         const result = runEngineOptimum(plan, noCandidatesRequest);
         const advice = advisor.assemble([result]);
 
-        const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+        const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
 
         if (view.kind !== AdviceDisplayKind.Ready) {
             throw new Error('expected ready advice');
@@ -309,7 +313,11 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
             const { advisor, results } = fundedOptimumResults();
             const advice = advisor.assemble(results);
 
-            const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+            const view = adviceViewModel(
+                ENGINE_TEXT,
+                advice,
+                NO_PERSONAL_LIMITS,
+            );
 
             if (view.kind !== AdviceDisplayKind.Ready) {
                 throw new Error('expected ready advice');
@@ -333,7 +341,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
         const advisor = fundedAdvisor();
         const advice = advisor.assemble([]);
 
-        const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+        const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
 
         if (view.kind !== AdviceDisplayKind.Ready) {
             throw new Error('expected ready advice');
@@ -351,14 +359,19 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
 
     it('gives non-empty text for every PayoutGate and every PayoutBlockReasonKind (exhaustive)', () => {
         for (const gate of Object.values(PayoutGate)) {
-            const text = payoutBlockReasonText(payoutBlockReasonFromGate(gate));
+            const text = payoutBlockReasonText(
+                ENGINE_TEXT,
+                payoutBlockReasonFromGate(gate),
+            );
             expect(text.length).toBeGreaterThan(0);
         }
         expect(
-            payoutBlockReasonText(payoutPendingBlockReason()).length,
+            payoutBlockReasonText(ENGINE_TEXT, payoutPendingBlockReason())
+                .length,
         ).toBeGreaterThan(0);
         expect(
             payoutBlockReasonText(
+                ENGINE_TEXT,
                 wouldTriggerLiveBlockReason({
                     payoutsTaken: 2,
                     scope: LiveTriggerScope.Account,
@@ -370,6 +383,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
 
     it('words the would-trigger-live block per scope: this account for a per-account limit, the firm since its last live account for a firm total (PT-36d)', () => {
         const account = payoutBlockReasonText(
+            ENGINE_TEXT,
             wouldTriggerLiveBlockReason({
                 payoutsTaken: 2,
                 scope: LiveTriggerScope.Account,
@@ -377,6 +391,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
             }),
         );
         const firm = payoutBlockReasonText(
+            ENGINE_TEXT,
             wouldTriggerLiveBlockReason({
                 payoutsTaken: 9,
                 scope: LiveTriggerScope.Firm,
@@ -400,7 +415,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
         const advisor = fundedAdvisor();
         const advice = advisor.assemble([]);
 
-        const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+        const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
 
         if (view.kind !== AdviceDisplayKind.Ready) {
             throw new Error('expected ready advice');
@@ -453,12 +468,14 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
         'never mentions Kelly in the funded or eval advice view model',
         () => {
             const fundedView = adviceViewModel(
+                ENGINE_TEXT,
                 fundedAdvisor().assemble(fundedOptimumResults().results),
                 NO_PERSONAL_LIMITS,
             );
 
             const evalResults = smallLadderResults(evalAdvisor());
             const evalView = adviceViewModel(
+                ENGINE_TEXT,
                 evalAdvisor().assemble(evalResults),
                 NO_PERSONAL_LIMITS,
             );
@@ -478,6 +495,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
         const results = smallLadderResults(advisor);
 
         const view = adviceViewModel(
+            ENGINE_TEXT,
             advisor.assemble(results),
             NO_PERSONAL_LIMITS,
         );
@@ -496,7 +514,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
         const advisor = fundedAdvisor();
         const advice = advisor.assemble([]);
 
-        const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+        const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
 
         if (view.kind !== AdviceDisplayKind.Ready) {
             throw new Error('expected ready advice');
@@ -514,6 +532,7 @@ describe('adviceViewModel (PT-34, F-125 to F-128)', () => {
 describe('adviceViewModel next action and daily card values (PT-67)', () => {
     it('carries the next action: Trade for a fresh funded account that can place a trade', () => {
         const view = adviceViewModel(
+            ENGINE_TEXT,
             fundedAdvisor().assemble([]),
             NO_PERSONAL_LIMITS,
         );
@@ -532,7 +551,11 @@ describe('adviceViewModel next action and daily card values (PT-67)', () => {
             trials: 20,
         });
 
-        const view = adviceViewModel(advisor.assemble([]), NO_PERSONAL_LIMITS);
+        const view = adviceViewModel(
+            ENGINE_TEXT,
+            advisor.assemble([]),
+            NO_PERSONAL_LIMITS,
+        );
 
         expect(view.kind).toBe(AdviceDisplayKind.Stale);
         expect(view.action).toBe(AccountAction.EnterSnapshot);
@@ -548,13 +571,14 @@ describe('adviceViewModel next action and daily card values (PT-67)', () => {
                     : { ...advice.dailyPlanCard, rungs: [] },
         };
 
-        expect(adviceViewModel(stopped, NO_PERSONAL_LIMITS).action).toBe(
-            AccountAction.StopForToday,
-        );
+        expect(
+            adviceViewModel(ENGINE_TEXT, stopped, NO_PERSONAL_LIMITS).action,
+        ).toBe(AccountAction.StopForToday);
     });
 
     it('leaves the daily card values null until the value run fills them', () => {
         const view = adviceViewModel(
+            ENGINE_TEXT,
             fundedAdvisor().assemble([]),
             NO_PERSONAL_LIMITS,
         );
@@ -582,7 +606,7 @@ describe('adviceViewModel next action and daily card values (PT-67)', () => {
                       },
         };
 
-        const view = adviceViewModel(filled, NO_PERSONAL_LIMITS);
+        const view = adviceViewModel(ENGINE_TEXT, filled, NO_PERSONAL_LIMITS);
 
         if (view.kind !== AdviceDisplayKind.Ready) {
             throw new Error('expected ready advice');
@@ -597,7 +621,7 @@ function nextPayoutRowText(projection: NextPayoutProjection): string {
     const advice = fundedAdvisor().assemble([
         { projection, source: AdviceSource.NextPayoutProjection },
     ]);
-    const view = adviceViewModel(advice, NO_PERSONAL_LIMITS);
+    const view = adviceViewModel(ENGINE_TEXT, advice, NO_PERSONAL_LIMITS);
     if (view.kind !== AdviceDisplayKind.Ready) {
         throw new Error('expected ready advice');
     }
@@ -650,9 +674,11 @@ describe('the next payout row of the advice panel reads the engine eligibility (
         const eligible = nextPayoutRowText(
             projectionWith({ alreadyEligible: true, payingTrials: 200 }),
         );
-        expect(eligible).toContain(NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT);
+        expect(eligible).toContain(
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat'),
+        );
         expect(nextPayoutRowText(projectionWith({}))).not.toContain(
-            NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat'),
         );
     });
 
@@ -795,7 +821,7 @@ describe('the engine figures name the personal limits they do not apply (PT-68f,
         advice: ReturnType<typeof fundedAdviceWith>,
         limits: PersonalLimits,
     ) {
-        const view = adviceViewModel(advice, limits);
+        const view = adviceViewModel(ENGINE_TEXT, advice, limits);
         if (view.kind !== AdviceDisplayKind.Ready) {
             throw new Error('expected ready advice');
         }

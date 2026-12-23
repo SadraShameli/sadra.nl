@@ -7,6 +7,7 @@ import {
     notificationSettingsUrl,
 } from '~/lib/email/NotificationEmail';
 import { BaseEmail } from '~/lib/email/templates/base';
+import { type TextContext } from '~/lib/i18n/Translator';
 
 interface RecordingCreatedTemplateProperties {
     deviceName?: string;
@@ -16,19 +17,23 @@ interface RecordingCreatedTemplateProperties {
 }
 
 export class RecordingCreatedEmail extends NotificationEmail {
-    readonly subject = 'New recording';
+    readonly subject: string;
     readonly to: string;
 
     constructor(
+        private readonly text: TextContext<'email'>,
         to: string,
         private readonly parameters: RecordingCreatedTemplateProperties,
     ) {
         super();
+        this.subject = text.t('recording.subject');
         this.to = to;
     }
 
     protected content(): ReactElement {
-        return <RecordingCreatedTemplate {...this.parameters} />;
+        return (
+            <RecordingCreatedTemplate text={this.text} {...this.parameters} />
+        );
     }
 }
 
@@ -41,28 +46,31 @@ function RecordingCreatedTemplate({
     durationSeconds,
     fileName,
     locationName = '-',
-}: RecordingCreatedTemplateProperties) {
+    text,
+}: RecordingCreatedTemplateProperties & { text: TextContext<'email'> }) {
+    const { t } = text;
     return (
         <BaseEmail
             notificationSettingsUrl={notificationSettingsUrl()}
-            preview={`New recording: ${fileName}`}
+            preview={t('recording.preview', { file: fileName })}
+            text={text}
         >
             <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
-                New recording
+                {t('recording.subject')}
             </Heading>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                File
+                {t('recording.file')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">
                 {fileName}
                 {formatDuration(durationSeconds)}
             </Text>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                Device
+                {t('labels.device')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">{deviceName}</Text>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                Location
+                {t('labels.location')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">
                 {locationName}

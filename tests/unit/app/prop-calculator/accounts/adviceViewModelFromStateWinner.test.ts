@@ -4,7 +4,7 @@ import {
     AdviceDisplayKind,
     adviceViewModel,
     type PersonalLimits,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     findFirm,
@@ -26,7 +26,13 @@ import {
     FundedWinnerPolicyKind,
     NO_PENDING_PAYOUT_COUNTS,
 } from '~/lib/prop-calculator/advisor';
+import { type FundedCandidateLabel } from '~/lib/prop-calculator/optimize';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import {
+    flatLabel,
+    percentLabel,
+} from '../../../../stubs/fundedCandidateLabels';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 const CUSHION = 1700;
@@ -71,7 +77,7 @@ function advisor(): FundedSizingAdvisor {
 }
 
 function fromStateOptimumWith(
-    label: string,
+    label: FundedCandidateLabel,
     policy: FundedWinnerPolicy,
 ): FundedFromStateEngineOptimumResult {
     return {
@@ -107,7 +113,11 @@ function rowFor(
     result: FundedFromStateEngineOptimumResult,
     limits: PersonalLimits = NO_PERSONAL_LIMITS,
 ) {
-    const view = adviceViewModel(advisor().assemble([result]), limits);
+    const view = adviceViewModel(
+        ENGINE_TEXT,
+        advisor().assemble([result]),
+        limits,
+    );
     if (view.kind !== AdviceDisplayKind.Ready) {
         throw new Error('expected ready advice');
     }
@@ -119,7 +129,7 @@ function rowFor(
 describe('the from-state funded sweep row shows its winner at the current cushion (PT-109b step 5, F-121)', () => {
     it("reads a '7.5% cushion' winner at a $1,700 cushion as $127.50", () => {
         const row = rowFor(
-            fromStateOptimumWith('7.5% cushion', {
+            fromStateOptimumWith(percentLabel(7.5), {
                 kind: FundedWinnerPolicyKind.PercentOfCushion,
                 percent: 7.5,
             }),
@@ -132,7 +142,7 @@ describe('the from-state funded sweep row shows its winner at the current cushio
 
     it('reads a flat $250 winner as $250 whatever the cushion', () => {
         const row = rowFor(
-            fromStateOptimumWith('flat $250', {
+            fromStateOptimumWith(flatLabel(250), {
                 dollars: 250,
                 kind: FundedWinnerPolicyKind.Flat,
             }),
@@ -143,7 +153,7 @@ describe('the from-state funded sweep row shows its winner at the current cushio
 
     it('states whole contracts at the entered stop', () => {
         const row = rowFor(
-            fromStateOptimumWith('10% cushion', {
+            fromStateOptimumWith(percentLabel(10), {
                 kind: FundedWinnerPolicyKind.PercentOfCushion,
                 percent: 10,
             }),

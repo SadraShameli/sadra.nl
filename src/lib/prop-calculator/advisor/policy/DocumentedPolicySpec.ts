@@ -1,8 +1,9 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     HARD_RULE_2_MIN_RETAINED_CUSHION_CENTS,
-    MIN_RETAINED_CUSHION_TEXT,
+    HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
     type RulebookParameters,
     rulebookSchema,
 } from '~/lib/prop-calculator/advisor/Rulebook';
@@ -77,7 +78,9 @@ export const documentedPolicySpecSchema = z
         }
         context.addIssue({
             code: 'custom',
-            message: `a retained cushion request below ${MIN_RETAINED_CUSHION_TEXT}; set the rulebook allowBelowHardRule2 to keep it`,
+            message: errorText('propEngine.rulebook.retainedCushionRequest', {
+                minimum: HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
+            }),
             path: ['enginePolicy', 'retainedCushionRequest'],
         });
     }) satisfies z.ZodType<DocumentedPolicySpec>;

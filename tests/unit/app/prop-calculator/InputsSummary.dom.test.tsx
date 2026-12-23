@@ -10,15 +10,15 @@ import {
     vi,
 } from 'vitest';
 
-import { EvalLadderScope } from '~/app/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { InputsSummary } from '~/app/(app)/prop-calculator/_components/InputsSummary';
+import { EvalLadderScope } from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { InputsSummary } from '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary';
 import {
     describeAppliedEvalLadder,
     InputsSummaryField,
     inputsSummaryRows,
-} from '~/app/(app)/prop-calculator/_components/inputsSummaryRows';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/inputsSummaryRows';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import { formatCurrency } from '~/lib/format';
 import {
     type DayPolicy,
@@ -29,6 +29,7 @@ import {
     RungSizing,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
 import { EM_DASH } from '../../proseDashes';
 
 interface SummaryHarness {
@@ -45,24 +46,30 @@ const harness = vi.hoisted((): SummaryHarness => ({
     state: null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({
-        setEvalDayPolicy: harness.setEvalDayPolicy,
-        setRungSizing: harness.setRungSizing,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({
+            setEvalDayPolicy: harness.setEvalDayPolicy,
+            setRungSizing: harness.setRungSizing,
+        }),
+        useCalculatorInputs: () => ({ state: harness.state }),
     }),
-    useCalculatorInputs: () => ({ state: harness.state }),
-}));
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/EditInputsDialog', () => ({
-    EditInputsDialog: ({
-        evalLadderScope,
-    }: {
-        evalLadderScope?: EvalLadderScope;
-    }) => {
-        harness.dialogScope = evalLadderScope;
-        return <span data-testid="edit-inputs-dialog" />;
-    },
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/EditInputsDialog',
+    () => ({
+        EditInputsDialog: ({
+            evalLadderScope,
+        }: {
+            evalLadderScope?: EvalLadderScope;
+        }) => {
+            harness.dialogScope = evalLadderScope;
+            return <span data-testid="edit-inputs-dialog" />;
+        },
+    }),
+);
 
 const LADDER: DayPolicy = {
     ladder: [200, 300, 400],
@@ -139,7 +146,7 @@ describe('describeAppliedEvalLadder', () => {
 });
 
 function rungSizingRow(state: CalculatorState) {
-    return inputsSummaryRows(state).find(
+    return inputsSummaryRows(ACCOUNTS_TEXT, state).find(
         (row) => row.label === 'Unaffordable rung',
     );
 }
@@ -168,11 +175,14 @@ describe('the unaffordable rung summary row', () => {
 
     it('comes after every other row, so the fixed rows keep their order', () => {
         const fields = inputsSummaryRows(
+            ACCOUNTS_TEXT,
             stateWith(null, RungSizing.SkipIfUnaffordable),
         ).map((row) => row.field);
         expect(fields.at(-1)).toBe(InputsSummaryField.RungSizing);
         expect(fields.slice(0, -1)).toEqual(
-            inputsSummaryRows(stateWith(null)).map((row) => row.field),
+            inputsSummaryRows(ACCOUNTS_TEXT, stateWith(null)).map(
+                (row) => row.field,
+            ),
         );
     });
 });
@@ -278,7 +288,7 @@ describe('InputsSummary', () => {
         render(state);
         const strips = container.querySelectorAll('.app-stat-strip');
         expect(strips).toHaveLength(1);
-        const rows = inputsSummaryRows(state);
+        const rows = inputsSummaryRows(ACCOUNTS_TEXT, state);
         expect(
             [...(strips[0]?.querySelectorAll('dt') ?? [])].map(
                 (term) => term.textContent,

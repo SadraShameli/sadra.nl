@@ -2,17 +2,17 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 
-import { AnalysisView } from '~/app/(app)/prop-calculator/(tools)/analysis/AnalysisView';
-import { SimulatorView } from '~/app/(app)/prop-calculator/(tools)/simulator/SimulatorView';
-import { CalculatorProvider } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
-import { PropCalculatorSubnav } from '~/app/(app)/prop-calculator/_components/PropCalculatorSubnav';
+import { AnalysisView } from '~/app/[locale]/(app)/prop-calculator/(tools)/analysis/AnalysisView';
+import { SimulatorView } from '~/app/[locale]/(app)/prop-calculator/(tools)/simulator/SimulatorView';
+import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { PropCalculatorSubnav } from '~/app/[locale]/(app)/prop-calculator/_components/PropCalculatorSubnav';
 import {
     LINKED_TOOL_CATALOG,
     toolsByGroup,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
-import { SIM_DEBOUNCE_MS } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { SIM_INPUTS_REFUSAL_PREFIX, simulate } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
@@ -36,20 +36,29 @@ vi.mock(import('~/lib/prop-calculator'), async (importOriginal) => {
 
 vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: renderNothing,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: renderNothing,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorInputsForm', () => ({
-    CalculatorInputsForm: ({ aside }: { aside: ReactNode }) => aside,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: renderNothing,
+    }),
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: renderNothing,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm',
+    () => ({
+        CalculatorInputsForm: ({ aside }: { aside: ReactNode }) => aside,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
         return {

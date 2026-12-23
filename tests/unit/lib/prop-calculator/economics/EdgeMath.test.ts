@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { dollars, fraction } from '~/lib/prop-calculator/core';
 import {
     compoundedMultiple,
-    ECONOMICS_DISCLOSURE_TEXT,
-    ECONOMICS_REASON_TEXT,
     EconomicsDisclosure,
     EconomicsReason,
+    economicsReasonText,
     evalPace,
     expectancyPerTradeR,
     fullKellyFraction,
@@ -15,6 +14,8 @@ import {
     MAX_WALK_RATIO_DENOMINATOR,
     MAX_WALK_WORK,
 } from '~/lib/prop-calculator/economics';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const MAX_ONE_DECIMAL_TENTHS = 100;
 const SMALLEST_LAB_RISK = dollars(50);
@@ -93,7 +94,9 @@ describe('fullKellyFraction', () => {
             EconomicsDisclosure.KellyNotPropSizing,
         ]);
         expect(
-            ECONOMICS_DISCLOSURE_TEXT[EconomicsDisclosure.KellyNotPropSizing],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.KellyNotPropSizing}`,
+            ),
         ).toBe(
             'growth optimum for an irreplaceable bankroll; not the prop eval or funded sizing rule',
         );
@@ -171,7 +174,7 @@ describe('compoundedMultiple', () => {
 describe('disclosure text', () => {
     it('states every disclosure in plain words without em dashes', () => {
         for (const disclosure of Object.values(EconomicsDisclosure)) {
-            const text = ECONOMICS_DISCLOSURE_TEXT[disclosure];
+            const text = ENGINE_TEXT.t(`economics.disclosure.${disclosure}`);
             expect(text.length).toBeGreaterThan(0);
             expect(text).not.toContain(String.fromCodePoint(0x20_14));
         }
@@ -179,46 +182,45 @@ describe('disclosure text', () => {
 
     it('names the approximations with the wording the cards show', () => {
         expect(
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.NearFreshEvalApproximation
-            ],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.NearFreshEvalApproximation}`,
+            ),
         ).toBe('approximation, valid near a fresh eval');
         expect(
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.RandomWalkApproximation
-            ],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
+            ),
         ).toBe(
             'random-walk approximation with a fixed drawdown floor at the starting balance minus the drawdown, so a trailing or end-of-day drawdown is not modelled and the value is optimistic for it; it uses a flat risk per trade with no eval ladder, commissions or contract rounding, and a trade taken with less than one risk of cushion left still wins the full reward, where the simulation by default caps that trade to the remaining cushion, so the value is also optimistic when the drawdown is not a whole multiple of the risk or the reward:risk is not a whole number; it ignores the consistency rule, daily loss limit, daily profit cap, day-stop rule, trades per day and contract limits; the simulated pass rate and trades per pass stay authoritative',
         );
         expect(
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.NoPayoutIgnoresPayoutSize
-            ],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.NoPayoutIgnoresPayoutSize}`,
+            ),
         ).toBe('P(no payout from N attempts); ignores payout size');
         expect(
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.OneValuePerPayingAttempt
-            ],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.OneValuePerPayingAttempt}`,
+            ),
         ).toBe('one value per paying attempt; cross-check only');
         expect(
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.OnePayoutPerPayingAccount
-            ],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.OnePayoutPerPayingAccount}`,
+            ),
         ).toBe('one payout per paying account');
         expect(
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.DeterministicIllustration
-            ],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.DeterministicIllustration}`,
+            ),
         ).toBe(
             'not a forecast: all payouts inside the cycle, constant multiple, no caps, no variance',
         );
     });
 
     it('says the random walk holds the drawdown floor fixed and leaves out the lab execution settings', () => {
-        const text =
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.RandomWalkApproximation
-            ];
+        const text = ENGINE_TEXT.t(
+            `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
+        );
         expect(text).toContain('fixed drawdown floor');
         expect(text).toContain(
             'trailing or end-of-day drawdown is not modelled',
@@ -231,10 +233,9 @@ describe('disclosure text', () => {
     });
 
     it('says a trade with less than one risk of cushion left still wins the full reward, so a drawdown off the risk grid is optimistic', () => {
-        const text =
-            ECONOMICS_DISCLOSURE_TEXT[
-                EconomicsDisclosure.RandomWalkApproximation
-            ];
+        const text = ENGINE_TEXT.t(
+            `economics.disclosure.${EconomicsDisclosure.RandomWalkApproximation}`,
+        );
         expect(text).toContain(
             'a trade taken with less than one risk of cushion left still wins the full reward',
         );
@@ -250,21 +251,24 @@ describe('disclosure text', () => {
 describe('reason text', () => {
     it('states every reason in plain words without em dashes', () => {
         for (const reason of Object.values(EconomicsReason)) {
-            const text = ECONOMICS_REASON_TEXT[reason];
+            const text = economicsReasonText(ENGINE_TEXT, reason);
             expect(text.length).toBeGreaterThan(0);
             expect(text).not.toContain(String.fromCodePoint(0x20_14));
         }
     });
 
     it('gives every reason its own text', () => {
-        const texts = Object.values(EconomicsReason).map(
-            (reason) => ECONOMICS_REASON_TEXT[reason],
+        const texts = Object.values(EconomicsReason).map((reason) =>
+            economicsReasonText(ENGINE_TEXT, reason),
         );
         expect(new Set(texts).size).toBe(texts.length);
     });
 
     it('advises a one-decimal reward:risk, which the walk solves on realistic evals across the lab risk range', () => {
-        const text = ECONOMICS_REASON_TEXT[EconomicsReason.UnsupportedRatio];
+        const text = economicsReasonText(
+            ENGINE_TEXT,
+            EconomicsReason.UnsupportedRatio,
+        );
         expect(text).toContain('one decimal');
         expect(text).toContain('1.3 instead of 1.333');
         expect(evalPace({ ...ONE_R_EVAL, rrRatio: 1.333 }).reason).toBe(
@@ -302,7 +306,10 @@ describe('reason text', () => {
     });
 
     it('states the reward:risk denominator limit the walk actually uses', () => {
-        const text = ECONOMICS_REASON_TEXT[EconomicsReason.UnsupportedRatio];
+        const text = economicsReasonText(
+            ENGINE_TEXT,
+            EconomicsReason.UnsupportedRatio,
+        );
         expect(MAX_WALK_RATIO_DENOMINATOR).toBe(100);
         expect(text).toContain(
             `a denominator of at most ${String(MAX_WALK_RATIO_DENOMINATOR)}`,
@@ -315,7 +322,10 @@ describe('reason text', () => {
     });
 
     it('states the work and memory limits the walk actually uses', () => {
-        const text = ECONOMICS_REASON_TEXT[EconomicsReason.WalkGridTooLarge];
+        const text = economicsReasonText(
+            ENGINE_TEXT,
+            EconomicsReason.WalkGridTooLarge,
+        );
         const grouped = new Intl.NumberFormat('en-US');
         expect(MAX_WALK_WORK).toBe(100_000_000);
         expect(MAX_WALK_CELLS).toBe(4_000_000);
@@ -326,7 +336,10 @@ describe('reason text', () => {
     });
 
     it('names too many reward:risk decimals as the cause of a walk grid that is too large, with no advice to change risk', () => {
-        const text = ECONOMICS_REASON_TEXT[EconomicsReason.WalkGridTooLarge];
+        const text = economicsReasonText(
+            ENGINE_TEXT,
+            EconomicsReason.WalkGridTooLarge,
+        );
         expect(text).toContain('too many decimals');
         expect(text).toContain('2.4 instead of 2.37');
         expect(text).toContain('the simulated pass rate stays authoritative');

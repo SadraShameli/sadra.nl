@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeLadderGridFailure } from '~/app/(app)/prop-calculator/_components/useLadderSearch';
+import { describeLadderGridFailure } from '~/app/[locale]/(app)/prop-calculator/_components/useLadderSearch';
 import {
     buildLadderGrid,
     defaultLadderGridMax,
@@ -14,6 +14,8 @@ import {
     MAX_LADDER_SLOTS,
     validateLadderGrid,
 } from '~/lib/prop-calculator/core';
+
+import { englishOf, inEnglish } from '../../../../stubs/engineText';
 
 const valid: LadderGridConfig = { lo: 100, max: 800, slots: 4, step: 100 };
 
@@ -89,15 +91,19 @@ describe('buildLadderGrid fails fast instead of hanging or running out of memory
     it('rejects a 41.5M ladder grid before allocating it', () => {
         expect(MAX_LADDER_GRID_SIZE).toBe(1_000_000);
         const started = performance.now();
-        expect(() =>
-            buildLadderGrid({ lo: 10, max: 800, slots: 4, step: 10 }),
+        expect(
+            inEnglish(() =>
+                buildLadderGrid({ lo: 10, max: 800, slots: 4, step: 10 }),
+            ),
         ).toThrow(/above the 1,000,000 limit/);
         expect(performance.now() - started).toBeLessThan(100);
     });
 
     it('accepts a grid above the default limit when a larger limit is passed', () => {
         const config = { lo: 100, max: 300, slots: 3, step: 100 };
-        expect(() => buildLadderGrid(config, 10)).toThrow(/above the 10 limit/);
+        expect(inEnglish(() => buildLadderGrid(config, 10))).toThrow(
+            /above the 10 limit/,
+        );
         expect(buildLadderGrid(config, 39)).toHaveLength(39);
     });
 
@@ -161,7 +167,7 @@ describe('the rung count is bounded before any sizing or building (N-50)', () =>
             const error = caught(() => ladderGridSize({ ...oneValue, slots }));
             expect(error).toBeInstanceOf(LadderGridFieldError);
             expect(error).toMatchObject({ field: 'slots', value: slots });
-            expect((error as LadderGridError).describe(labels)).toBe(
+            expect(englishOf((error as LadderGridError).describe(labels))).toBe(
                 `Count must be <= 20, got "${String(slots)}"`,
             );
             expect(performance.now() - started).toBeLessThan(100);
@@ -173,7 +179,7 @@ describe('the rung count is bounded before any sizing or building (N-50)', () =>
             buildLadderGrid({ ...oneValue, slots: 100_000 }),
         );
         expect(error).toBeInstanceOf(LadderGridFieldError);
-        expect((error as Error).message).toBe(
+        expect(englishOf((error as Error).message)).toBe(
             'ladder grid slots must be <= 20, got "100000"',
         );
     });
@@ -221,14 +227,14 @@ describe('ladder grid errors are structured and name no front end control', () =
         expect(error).toBeInstanceOf(LadderGridError);
         expect(error).toBeInstanceOf(RangeError);
         expect(error).toMatchObject({ field: 'step', value: 0 });
-        expect((error as Error).message).not.toContain('--');
+        expect(englishOf((error as Error).message)).not.toContain('--');
     });
 
     it('describes a field error with the caller labels', () => {
         const error = caught(() =>
             validateLadderGrid({ ...valid, slots: 2.5 }),
         ) as LadderGridError;
-        expect(error.describe(labels)).toBe(
+        expect(englishOf(error.describe(labels))).toBe(
             'Count must be a whole number, got "2.5"',
         );
     });
@@ -238,7 +244,9 @@ describe('ladder grid errors are structured and name no front end control', () =
             validateLadderGrid({ lo: 300, max: 200, slots: 2, step: 100 }),
         ) as LadderGridError;
         expect(error).toMatchObject({ field: 'max', value: 200 });
-        expect(error.describe(labels)).toBe('High must be >= Low, got "200"');
+        expect(englishOf(error.describe(labels))).toBe(
+            'High must be >= Low, got "200"',
+        );
     });
 
     it('throws a LadderGridSizeError carrying size and limit, with no flag names', () => {
@@ -247,7 +255,7 @@ describe('ladder grid errors are structured and name no front end control', () =
         );
         expect(error).toBeInstanceOf(LadderGridSizeError);
         expect(error).toMatchObject({ limit: 1_000_000, size: 41_478_480 });
-        expect((error as Error).message).toBe(
+        expect(englishOf((error as Error).message)).toBe(
             'ladder grid has 41,478,480 ladders, above the 1,000,000 limit',
         );
     });
@@ -256,30 +264,35 @@ describe('ladder grid errors are structured and name no front end control', () =
         const error = caught(() =>
             buildLadderGrid({ lo: 100, max: 300, slots: 3, step: 100 }, 10),
         ) as LadderGridError;
-        expect(error.describe(labels)).toBe(
+        expect(englishOf(error.describe(labels))).toBe(
             'ladder grid has 39 ladders, above the 10 limit: raise Gap, lower Count or narrow Low/High',
         );
-        expect(error.describe({ ...labels, limit: 'Cap' })).toBe(
+        expect(englishOf(error.describe({ ...labels, limit: 'Cap' }))).toBe(
             'ladder grid has 39 ladders, above the 10 limit: raise Gap, lower Count, narrow Low/High or raise Cap',
         );
     });
 });
 
+function englishGridFailure(build: () => unknown): string {
+    return englishOf(describeLadderGridFailure(caught(build)));
+}
+
 describe('describeLadderGridFailure words grid errors with the LadderLab field labels', () => {
     it('names the Step field for a zero step', () => {
         expect(
-            describeLadderGridFailure(
-                caught(() => buildLadderGrid({ ...valid, step: 0 })),
-            ),
+            englishGridFailure(() => buildLadderGrid({ ...valid, step: 0 })),
         ).toBe('Step must be > 0, got "0"');
     });
 
     it('names Max rung and Min rung when max is below lo', () => {
         expect(
-            describeLadderGridFailure(
-                caught(() =>
-                    buildLadderGrid({ lo: 300, max: 200, slots: 2, step: 100 }),
-                ),
+            englishGridFailure(() =>
+                buildLadderGrid({
+                    lo: 300,
+                    max: 200,
+                    slots: 2,
+                    step: 100,
+                }),
             ),
         ).toBe('Max rung must be >= Min rung, got "200"');
     });
@@ -290,23 +303,21 @@ describe('describeLadderGridFailure words grid errors with the LadderLab field l
                 buildLadderGrid({ lo: 10, max: 800, slots: 4, step: 10 }),
             ),
         );
-        expect(reason).toBe(
+        expect(englishOf(reason)).toBe(
             'ladder grid has 41,478,480 ladders, above the 1,000,000 limit: raise Step, lower Rungs or narrow Min rung/Max rung',
         );
-        expect(reason).not.toContain('--');
+        expect(englishOf(reason)).not.toContain('--');
     });
 
     it('names the Rungs field when the rung count is above the bound', () => {
         expect(
-            describeLadderGridFailure(
-                caught(() =>
-                    buildLadderGrid({
-                        lo: 800,
-                        max: 800,
-                        slots: 100_000,
-                        step: 100,
-                    }),
-                ),
+            englishGridFailure(() =>
+                buildLadderGrid({
+                    lo: 800,
+                    max: 800,
+                    slots: 100_000,
+                    step: 100,
+                }),
             ),
         ).toBe('Rungs must be <= 20, got "100000"');
     });

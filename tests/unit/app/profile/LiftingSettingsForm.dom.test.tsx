@@ -38,7 +38,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { LiftingSettingsForm } =
-    await import('~/app/(app)/profile/_components/LiftingSettingsForm');
+    await import('~/app/[locale]/(app)/profile/_components/LiftingSettingsForm');
 
 const INITIAL = {
     availablePlatesKg: [25, 20, 15, 10, 5, 2.5, 1.25],

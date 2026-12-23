@@ -5,17 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     COPY_GROUP_PAYOUT_COUNT_CONCURRENT_TEXT,
     COPY_GROUP_PAYOUT_COUNT_NOT_CHECKED_TEXT,
     type CopyGroupSizingSection,
     withPositionSizing,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     GroupSizingSection,
     GroupSizingViewKind,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
 import {
     AccountStage,
     AccountStatus,
@@ -38,6 +38,8 @@ import {
     DEFAULT_RULEBOOK,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { fundedReconstructed } from '../../../lib/prop-accounts/reconstructionFixtures';
 import { withInfoTexts } from '../infoPopover';
 
@@ -129,6 +131,7 @@ function sectionOf(
     members: readonly CopyGroupSizingMember[],
 ): CopyGroupSizingSection {
     return withPositionSizing(
+        ENGINE_TEXT,
         {
             asOf: '2026-09-26',
             exposure: null,
@@ -151,6 +154,7 @@ describe('the copy-group card shows its firm payout limit check (PT-36n, F-145)'
 
     function render(section: CopyGroupSizingSection) {
         const [row] = copyGroupRows(
+            ACCOUNTS_TEXT,
             [GROUP],
             [accountRow('a'), accountRow('b')],
         ).groups;

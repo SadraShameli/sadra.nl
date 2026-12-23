@@ -7,8 +7,9 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const OWNED_FILES = [
     'src/lib/prop-calculator/economics/EdgePlausibilityText.ts',
     'src/cli/commands/prop/shared.ts',
-    'src/app/(app)/prop-calculator/_components/TradingInputs.tsx',
-    'src/app/(app)/prop-calculator/accounts/rulebook/RulebookView.tsx',
+    'src/app/[locale]/(app)/prop-calculator/_components/TradingInputs.tsx',
+    'src/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView.tsx',
+    'src/lib/i18n/messages/en/propEngine/economics.ts',
 ] as const;
 
 function occurrencesAcrossOwnedFiles(pattern: RegExp): number {
@@ -22,14 +23,12 @@ function occurrencesAcrossOwnedFiles(pattern: RegExp): number {
 describe('one plausibility note wording for CLI and web (PT-61d, F-V22)', () => {
     it('declares the level-label map in exactly one place', () => {
         expect(
-            occurrencesAcrossOwnedFiles(/PLAUSIBILITY_LEVEL_TEXT: Readonly</),
+            occurrencesAcrossOwnedFiles(/implausible: 'Implausible edge'/),
         ).toBe(1);
     });
 
     it('assembles the plausibility sentence in exactly one place', () => {
-        expect(
-            occurrencesAcrossOwnedFiles(/R per trade at \$\{winratePercent\}/),
-        ).toBe(1);
+        expect(occurrencesAcrossOwnedFiles(/R per trade at [{$]/)).toBe(1);
     });
 
     it('states the trading skill second source in exactly one place', () => {

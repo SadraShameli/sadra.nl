@@ -24,6 +24,8 @@ import {
     MutationHistoryCoverage,
     ProviderRegistry,
 } from '~/lib/accounting/providers/provider';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 
 const store = vi.hoisted(() => {
     const runs = new Map<string, AccountingRun>();
@@ -86,6 +88,8 @@ vi.mock('~/lib/accounting/runs/repo', () => {
 
 const { runPush } = await import('~/lib/accounting/runner');
 
+const DUPLICATE_IN_ENGLISH =
+    'Possible duplicate: Moneybird already has mutation 77 on 2026-01-03 for the same amount and ledger. Not posted.';
 const USER = UserId('user-1');
 const RUN = RunId('run-1');
 const TARGET = CredentialId('moneybird-target');
@@ -228,7 +232,9 @@ describe('runPush', () => {
 
         const run = store.runs.get(RUN);
         expect(run?.status).toBe('failed');
-        expect(run?.errorMessage).toContain('Rejected credentials');
+        expect(run?.errorMessage).toBe(
+            'Could not connect to Moneybird: Rejected credentials',
+        );
     });
 
     it('refuses to post a run with a credential other than its saved target', async () => {
@@ -270,13 +276,16 @@ describe('runPush', () => {
         const events = await drain(push(TARGET));
 
         expect(provider.posted).toEqual([]);
-        expect(events).toContainEqual(
-            expect.objectContaining({
-                error: expect.stringContaining('Possible duplicate') as string,
-                kind: 'failed',
-            }),
+        const failed = events.find((event) => event.kind === 'failed');
+        expect(errorTextIn(Locale.English)(failed?.error ?? '')).toBe(
+            DUPLICATE_IN_ENGLISH,
         );
-        expect(store.runs.get(RUN)?.status).toBe('failed');
+        expect(errorTextIn(Locale.Dutch)(failed?.error ?? '')).toBe(
+            'Mogelijk dubbel: Moneybird heeft al mutatie 77 op 2026-01-03 voor hetzelfde bedrag en dezelfde grootboekrekening. Niet geboekt.',
+        );
+        const run = store.runs.get(RUN);
+        expect(run?.status).toBe('failed');
+        expect(run?.outcomes['txn-a']?.error).toBe(DUPLICATE_IN_ENGLISH);
     });
 
     it('posts nothing and keeps the run plannable when the duplicate lookup fails', async () => {
@@ -292,6 +301,8 @@ describe('runPush', () => {
         const run = store.runs.get(RUN);
         expect(provider.posted).toEqual([]);
         expect(run?.status).toBe('planned');
-        expect(run?.errorMessage).toContain('lookup unavailable');
+        expect(run?.errorMessage).toBe(
+            'Could not check Moneybird for existing payouts, so nothing was posted: lookup unavailable',
+        );
     });
 });

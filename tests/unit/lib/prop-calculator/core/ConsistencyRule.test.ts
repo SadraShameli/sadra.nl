@@ -10,6 +10,8 @@ import {
     fraction,
 } from '~/lib/prop-calculator/core';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 function ruleWith(
     boundary?: ConsistencyBoundary,
     nonPositiveProfit?: ConsistencyNonPositiveProfit,
@@ -181,9 +183,9 @@ describe('ConsistencyRule.shareLabel shows the boundary and the net-losing cycle
     ])(
         '$boundary boundary with $nonPositiveProfit non-positive profit reads "$expected"',
         ({ boundary, expected, nonPositiveProfit }) => {
-            expect(ruleWith(boundary, nonPositiveProfit).shareLabel()).toBe(
-                expected,
-            );
+            expect(
+                ruleWith(boundary, nonPositiveProfit).shareLabel(ENGINE_TEXT),
+            ).toBe(expected);
         },
     );
 
@@ -195,7 +197,7 @@ describe('ConsistencyRule.shareLabel shows the boundary and the net-losing cycle
             ConsistencyViolationEffect.DoubleTarget,
             ConsistencyBoundary.Inclusive,
         );
-        expect(rule.shareLabel()).toBe(
+        expect(rule.shareLabel(ENGINE_TEXT)).toBe(
             '50% (inclusive, raises the goal above 2x the best day on violation)',
         );
     });
@@ -210,7 +212,7 @@ describe('ConsistencyRule.shareLabel shows the boundary and the net-losing cycle
             new ConsistencyRule(
                 ConsistencyScope.Eval,
                 fraction(share),
-            ).shareLabel(),
+            ).shareLabel(ENGINE_TEXT),
         ).toBe(expected);
     });
 });

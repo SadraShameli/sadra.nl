@@ -21,6 +21,7 @@ import {
     paidPayout,
     planWhere,
     snapshotFor,
+    writtenAlerts,
 } from './alertFixtures';
 
 const CAPPED = planWhere((plan) => plan.maxLifetimePayouts !== null);
@@ -70,7 +71,7 @@ function alertsOnPlan(plan: Plan, payoutsTaken: number) {
             plan: { kind: PlanKeyResolutionKind.Resolved, plan },
         })),
     };
-    return rule.evaluate(resolved);
+    return writtenAlerts(rule.evaluate(resolved));
 }
 
 function exhaustingLadderPlan(maxLifetimePayouts?: number): Plan {

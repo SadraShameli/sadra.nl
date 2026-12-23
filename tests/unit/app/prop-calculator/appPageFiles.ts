@@ -10,6 +10,7 @@ export function propCalculatorAppDir(...segments: string[]): string {
         process.cwd(),
         'src',
         'app',
+        '[locale]',
         '(app)',
         'prop-calculator',
         ...segments,

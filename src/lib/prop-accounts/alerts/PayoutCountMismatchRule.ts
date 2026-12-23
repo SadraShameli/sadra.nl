@@ -1,4 +1,4 @@
-import { formatDisplayDate } from '~/lib/format';
+import { accountsMessage, datePart } from '~/lib/prop-accounts/core';
 
 import { type AccountAlert } from './AccountAlert';
 import { type MonitoredAccount, paidPayoutsThrough } from './AlertContext';
@@ -20,7 +20,11 @@ export class PayoutCountMismatchRule extends AccountAlertRule {
             : this.alertFor(
                   monitored,
                   AlertSeverity.Warning,
-                  `Snapshot from ${formatDisplayDate(snapshot.asOf)} says ${snapshot.payoutsTaken} payouts taken, the ledger has ${paidCount} paid payouts on or before that date`,
+                  accountsMessage('alerts.payoutCountMismatch', {
+                      asOf: datePart(snapshot.asOf),
+                      paid: paidCount,
+                      taken: snapshot.payoutsTaken,
+                  }),
               );
     }
 }

@@ -1,4 +1,6 @@
 import {
+    type AccountsMessage,
+    accountsMessage,
     isoMonthOf,
     type RuleViolationKind,
     type UsdCents,
@@ -36,15 +38,16 @@ export interface ViolationStats {
     readonly byKind: readonly KindViolationStats[];
     readonly byMonth: readonly MonthViolationStats[];
     readonly detectedCount: number;
-    readonly disclosures: readonly string[];
+    readonly disclosures: readonly AccountsMessage[];
     readonly manualCount: number;
     readonly netCostCents: number;
     readonly netCostShareOfNetCash: null | number;
     readonly uncostedCount: number;
 }
 
-const NO_RECORDED_COST_DISCLOSURE =
-    'A violation with no recorded cost counts toward its count only, never its cost total.';
+const NO_RECORDED_COST_DISCLOSURE = accountsMessage(
+    'metricNote.noRecordedCost',
+);
 
 export function violationStatsOf(
     violations: readonly ViolationRecord[],

@@ -1,5 +1,10 @@
-import { type ConductPattern, type Dollars } from '~/lib/prop-calculator/core';
+import {
+    type ConductPattern,
+    type Dollars,
+    type FundedDpModelGap,
+} from '~/lib/prop-calculator/core';
 
+import { type DpIneligibility } from './DpAdviceStoredText';
 import { type LiveTriggerInfo } from './PayoutBlockReason';
 
 export enum DifferenceReason {
@@ -120,7 +125,10 @@ export type DifferenceReasonDetail =
           readonly kind: DifferenceReason.WithinNoise;
           readonly threshold: Dollars;
       }
-    | { readonly gap: string; readonly kind: DifferenceReason.DpModelGap }
+    | {
+          readonly gap: FundedDpModelGap;
+          readonly kind: DifferenceReason.DpModelGap;
+      }
     | {
           readonly horizonDays: number;
           readonly kind: DifferenceReason.HorizonCreditOneRequest;
@@ -145,7 +153,10 @@ export type DifferenceReasonDetail =
           readonly kind: DifferenceReason.DocumentedLadderNotScored;
           readonly sims: number;
       }
-    | { readonly kind: DifferenceReason.DpIneligible; readonly reason: string }
+    | {
+          readonly kind: DifferenceReason.DpIneligible;
+          readonly reason: DpIneligibility;
+      }
     | {
           readonly kind: DifferenceReason.EngineInputsRefused;
           readonly refusal: EngineInputsRefusalKind;

@@ -1,9 +1,11 @@
 import { accountSubstateOf } from '~/lib/prop-accounts/advice';
 import {
+    accountsMessage,
+    type AccountsPart,
+    centsPart,
     compareText,
-    formatUsdCents,
+    dollarsPart,
     usdCents,
-    usdCentsFromDollars,
     usdCentsToDollars,
 } from '~/lib/prop-accounts/core';
 import {
@@ -124,14 +126,19 @@ export class PayoutReadyOpenRiskRule extends AccountAlertRule {
         }
         const basis =
             decision.actualRiskCents === null ? 'accepted' : 'recorded';
-        const excess = formatUsdCents(usdCents(check.excessCents));
         const documentedRung = hasPersonalLimits(policy)
             ? (checkWith(NO_PERSONAL_CAPS, null)?.documentedRung ?? null)
             : check.documentedRung;
+        const excessCents = usdCents(check.excessCents);
         return this.alertFor(
             monitored,
             AlertSeverity.Warning,
-            `A payout is available on this account and the ${basis} risk of ${formatUsdCents(riskCents)} is ${excess} above ${rungClauseOf(check.documentedRung, documentedRung)}; requesting the payout leaves the documented rung unchanged`,
+            accountsMessage('alerts.payoutReadyOpenRisk.message', {
+                basis,
+                excess: centsPart(excessCents),
+                risk: centsPart(riskCents),
+                rung: rungPart(check.documentedRung, documentedRung),
+            }),
             liveTriggerDisclosuresOf(
                 row.liveTriggerCoverage,
                 pendingPayoutCounts,
@@ -181,24 +188,33 @@ function latestDecisionOf(
         );
 }
 
-function rungClauseOf(
+function rungPart(
     appliedRung: Dollars | null,
     documentedRung: Dollars | null,
-): string {
+): AccountsPart {
     if (appliedRung === documentedRung) {
         return appliedRung === null
-            ? 'the documented rung (the documented plan has stopped for the day)'
-            : `the documented rung of ${rungText(appliedRung)}`;
+            ? accountsMessage(
+                  'alerts.payoutReadyOpenRisk.overDocumentedStopped',
+              )
+            : accountsMessage('alerts.payoutReadyOpenRisk.overDocumented', {
+                  rung: dollarsPart(appliedRung),
+              });
     }
     const documented =
         documentedRung === null
-            ? 'the documented plan has stopped for the day'
-            : `documented rung ${rungText(documentedRung)}`;
+            ? accountsMessage(
+                  'alerts.payoutReadyOpenRisk.documentedPlanStopped',
+              )
+            : accountsMessage('alerts.payoutReadyOpenRisk.documentedRung', {
+                  rung: dollarsPart(documentedRung),
+              });
     return appliedRung === null
-        ? `your personal limits (they stopped the plan for the day; ${documented})`
-        : `your personal rung of ${rungText(appliedRung)} (${documented})`;
-}
-
-function rungText(rung: Dollars): string {
-    return formatUsdCents(usdCentsFromDollars(rung));
+        ? accountsMessage('alerts.payoutReadyOpenRisk.overPersonalStopped', {
+              documented,
+          })
+        : accountsMessage('alerts.payoutReadyOpenRisk.overPersonal', {
+              documented,
+              rung: dollarsPart(appliedRung),
+          });
 }

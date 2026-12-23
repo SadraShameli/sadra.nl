@@ -2,11 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { StrategyLabView } from '~/app/(app)/prop-calculator/(tools)/strategy-lab/StrategyLabView';
-import { CalculatorProvider } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { type LabScenario } from '~/app/(app)/prop-calculator/_components/types';
-import { encodeState } from '~/app/(app)/prop-calculator/_components/urlState';
+import { StrategyLabView } from '~/app/[locale]/(app)/prop-calculator/(tools)/strategy-lab/StrategyLabView';
+import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { type LabScenario } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     CorrelationMode,
     DayStopRuleKind,
@@ -24,17 +24,23 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('next/dynamic', async () => {
     const panel =
-        await import('~/app/(app)/prop-calculator/_components/StrategyLabPanel');
+        await import('~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel');
     return { default: () => panel.default };
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: renderNothing,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: renderNothing,
+    }),
+);
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () => ({ data: null, error: null, isPending: false }),

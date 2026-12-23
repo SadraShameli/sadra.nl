@@ -15,6 +15,7 @@ import {
 } from '~/lib/prop-accounts';
 import { ALL_FIRMS, type Plan } from '~/lib/prop-calculator';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { EM_DASH } from '../../../proseDashes';
 
 const PLANS: readonly Plan[] = ALL_FIRMS.flatMap((firm) => firm.plans);
@@ -684,6 +685,7 @@ function stayBustedText(
     stage: AccountStage,
 ): string {
     return describeLifecycleRejection(
+        ACCOUNTS_TEXT,
         LifecycleRejection.BustedAccountStaysBusted,
         { facts, stage },
     );
@@ -700,7 +702,7 @@ describe('describeLifecycleRejection', () => {
     it('gives distinct plain text for every reason in every context', () => {
         for (const context of CONTEXTS) {
             const texts = Object.values(LifecycleRejection).map((reason) =>
-                describeLifecycleRejection(reason, context),
+                describeLifecycleRejection(ACCOUNTS_TEXT, reason, context),
             );
             for (const text of texts) {
                 expect(text.length).toBeGreaterThan(0);

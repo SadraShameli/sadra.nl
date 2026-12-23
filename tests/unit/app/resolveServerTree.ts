@@ -32,7 +32,7 @@ function isNodeList(node: ReactNode): node is readonly ReactNode[] {
 }
 
 async function renderAsyncComponents(node: ReactNode): Promise<ReactNode> {
-    let current = node;
+    let current = await node;
     while (
         isValidElement<ElementProperties>(current) &&
         isAsyncServerComponent(current.type)

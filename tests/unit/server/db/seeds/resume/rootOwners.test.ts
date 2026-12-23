@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/pg-proxy';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ResumeLocale } from '~/lib/schemas/resume';
+import { Locale } from '~/lib/i18n/Locale';
 import { resumeCoverLetter, resumeCv } from '~/server/db';
 import {
     seedForRootOwners,
@@ -25,8 +25,8 @@ vi.mock('~/server/db', async () => {
 
 const ROOT_OWNER_ID = 'root-owner';
 const STORED_GROUP_ID = '0f1e2d3c-4b5a-4968-8776-655443322110';
-const ENGLISH = { locale: ResumeLocale.English, title: 'Backend roles' };
-const DUTCH = { locale: ResumeLocale.Dutch, title: 'Backendfuncties' };
+const ENGLISH = { locale: Locale.English, title: 'Backend roles' };
+const DUTCH = { locale: Locale.Dutch, title: 'Backendfuncties' };
 
 function respondWith(rows: string[][]) {
     query.mockReset();

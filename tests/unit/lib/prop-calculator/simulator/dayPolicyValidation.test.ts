@@ -19,6 +19,8 @@ import {
 } from '~/lib/prop-calculator';
 import { buildApexLivePlan, findFirm } from '~/lib/prop-calculator/firms';
 
+import { englishOf } from '../../../../stubs/engineText';
+
 function apexEod50k(): Plan {
     const found = findFirm(FirmId.Apex)?.findPlan({
         accountSize: 50_000,
@@ -58,7 +60,7 @@ function mnqRun(overrides: Partial<SimInputs>): () => unknown {
 }
 
 function raiseItTo(issue: null | string): number {
-    const match = /Raise it to at least \$([\d,.]+),/.exec(issue ?? '');
+    const match = /Raise it to at least \$([\d,.]+),/.exec(englishOf(issue));
     if (match?.[1] === undefined) throw new Error(`no minimum in ${issue}`);
     return Number(match[1].replaceAll(',', ''));
 }
@@ -142,10 +144,12 @@ describe('the below-one-contract refusal agrees with the cent-tolerant whole-con
 
     it('refuses $54.99 there, printing both amounts in whole cents', () => {
         const issue = esAtOnePointOne(54.99);
-        expect(issue).toContain('riskPerTrade $54.99 is below one ES contract');
-        expect(issue).toContain('at a 1.1 point stop ($55)');
-        expect(issue).toContain('Raise it to at least $55,');
-        expect(issue).not.toMatch(/55\.0000/);
+        expect(englishOf(issue)).toContain(
+            'riskPerTrade $54.99 is below one ES contract',
+        );
+        expect(englishOf(issue)).toContain('at a 1.1 point stop ($55)');
+        expect(englishOf(issue)).toContain('Raise it to at least $55,');
+        expect(englishOf(issue)).not.toMatch(/55\.0000/);
     });
 
     it('simulate runs a $55 funded risk as one ES contract at a 1.1 point stop', () => {
@@ -162,21 +166,25 @@ describe('the below-one-contract refusal agrees with the cent-tolerant whole-con
 
     it('prints a fractional refused risk in cents through the currency formatter', () => {
         expect(
-            simInputsSizingIssue({
-                instrument: InstrumentSymbol.NQ,
-                riskPerTrade: 12.5,
-                stopPoints: 10,
-            }),
+            englishOf(
+                simInputsSizingIssue({
+                    instrument: InstrumentSymbol.NQ,
+                    riskPerTrade: 12.5,
+                    stopPoints: 10,
+                }),
+            ),
         ).toContain('riskPerTrade $12.50 is below one NQ contract');
     });
 
     it('prints a thousands separator on a large contract risk', () => {
         expect(
-            simInputsSizingIssue({
-                instrument: InstrumentSymbol.NQ,
-                riskPerTrade: 1000,
-                stopPoints: 60,
-            }),
+            englishOf(
+                simInputsSizingIssue({
+                    instrument: InstrumentSymbol.NQ,
+                    riskPerTrade: 1000,
+                    stopPoints: 60,
+                }),
+            ),
         ).toContain('at a 60 point stop ($1,200)');
     });
 });
@@ -209,8 +217,10 @@ describe('the below-one-contract refusal rounds the one-contract minimum up to w
                 riskPerTrade: risk,
                 stopPoints,
             });
-            expect(issue).toContain(`point stop (${minimum})`);
-            expect(issue).toContain(`Raise it to at least ${minimum},`);
+            expect(englishOf(issue)).toContain(`point stop (${minimum})`);
+            expect(englishOf(issue)).toContain(
+                `Raise it to at least ${minimum},`,
+            );
             expect(
                 simInputsSizingIssue({
                     instrument,
@@ -258,11 +268,11 @@ describe('one position-sizing refusal for funded and live percent-of-cushion ris
             riskPerTrade: 250,
         });
 
-        expect(funded).toBe(
+        expect(englishOf(funded)).toBe(
             'fundedCushionPercent needs position sizing: set stopPoints (a positive stop distance in points) and instrument, so percent-of-cushion risk is placed in whole contracts, at least one and at most the funded contract limit.',
         );
-        expect(liveRefusalAtStop(0)).toBe(
-            `${SIM_INPUTS_REFUSAL_PREFIX}${(funded ?? '')
+        expect(englishOf(liveRefusalAtStop(0))).toBe(
+            `${SIM_INPUTS_REFUSAL_PREFIX}${englishOf(funded)
                 .replace('fundedCushionPercent', 'live cushionPercent')
                 .replace('funded contract limit', 'live contract limit')}`,
         );

@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { activeSubnavGroup } from '~/app/(app)/_components/routeSubnavLinks';
-import { LIFTING_NAV } from '~/app/(app)/lifting/_components/liftingNav';
+import { activeSubnavGroup } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { LIFTING_NAV } from '~/app/[locale]/(app)/lifting/_components/liftingNav';
 import { compareText } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
 
+import { navigationLabel } from '../navigationLabel';
 import { currentSubnavLabels, subnavPages } from '../subnavPages';
 
 const { lifting } = routes;
@@ -22,7 +23,9 @@ function currentLabels(pathname: string): string[] {
 
 describe('LIFTING_NAV', () => {
     it('lists the short section nav in order', () => {
-        expect(LIFTING_NAV.map((item) => item.label)).toEqual([
+        expect(
+            LIFTING_NAV.map((item) => navigationLabel(item.labelKey)),
+        ).toEqual([
             'Today',
             'Log',
             'History',
@@ -36,8 +39,11 @@ describe('LIFTING_NAV', () => {
         const groups = LIFTING_NAV.filter((item) => item.pages !== undefined);
         expect(
             groups.map((item) => [
-                item.label,
-                item.pages?.map((page) => [page.label, page.href]),
+                navigationLabel(item.labelKey),
+                item.pages?.map((page) => [
+                    navigationLabel(page.labelKey),
+                    page.href,
+                ]),
             ]),
         ).toEqual([
             [
@@ -92,8 +98,8 @@ describe('LIFTING_NAV', () => {
         expect(
             activeSubnavGroup(lifting.exercises, LIFTING_NAV),
         ).toBeUndefined();
-        expect(activeSubnavGroup(lifting.body, LIFTING_NAV)?.label).toBe(
-            'Progress',
+        expect(activeSubnavGroup(lifting.body, LIFTING_NAV)?.labelKey).toBe(
+            'lifting.progress',
         );
     });
 });

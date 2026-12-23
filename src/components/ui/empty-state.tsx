@@ -1,6 +1,7 @@
 import type * as React from 'react';
 
 import { type LucideIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { Card, CardContent } from '~/components/ui/card';
 import {
@@ -75,12 +76,13 @@ export function NoMatchesState({
     readonly icon: LucideIcon;
     readonly noun: string;
 }) {
+    const t = useTranslations('common.emptyState');
     return (
         <EmptyState
-            description="Try a different search or clear the filters."
+            description={t('noMatchesHint')}
             icon={icon}
             size={EmptyStateSize.Compact}
-            title={`No matching ${noun}`}
+            title={t('noMatches', { noun })}
         />
     );
 }

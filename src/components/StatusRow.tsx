@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { type ReactNode } from 'react';
 
+import { ErrorTextLine } from '~/components/ErrorTextLine';
 import { cn } from '~/lib/utilities';
 
 export enum StatusTone {
@@ -56,11 +57,19 @@ export function StatusRow({
                 </span>
                 <div className="flex min-w-0 flex-1 basis-48 flex-col gap-0.5">
                     <p className="m-0 text-sm font-medium text-foreground">
-                        {title}
+                        {typeof title === 'string' ? (
+                            <ErrorTextLine text={title} />
+                        ) : (
+                            title
+                        )}
                     </p>
                     {detail !== undefined && (
                         <p className="m-0 text-xs text-muted-foreground">
-                            {detail}
+                            {typeof detail === 'string' ? (
+                                <ErrorTextLine text={detail} />
+                            ) : (
+                                detail
+                            )}
                         </p>
                     )}
                 </div>

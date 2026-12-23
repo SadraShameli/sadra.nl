@@ -2,9 +2,10 @@ export {
     type MissingSnapshotField,
     missingSnapshotFields,
     SnapshotField,
-    type SnapshotFieldLabel,
+    snapshotFieldLabel,
     SnapshotFieldRequirement,
     type SnapshotFieldRule,
     snapshotFieldRules,
+    type SnapshotHint,
     SnapshotInputKind,
 } from './SnapshotFieldRules';

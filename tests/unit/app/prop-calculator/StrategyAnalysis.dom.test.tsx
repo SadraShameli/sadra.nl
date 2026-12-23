@@ -2,13 +2,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     KellyIndexStatus,
     kellySizing,
-} from '~/app/(app)/prop-calculator/_components/kellySizing';
-import StrategyAnalysis from '~/app/(app)/prop-calculator/_components/StrategyAnalysis';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/kellySizing';
+import StrategyAnalysis from '~/app/[locale]/(app)/prop-calculator/_components/StrategyAnalysis';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { formatCurrency, formatPercent } from '~/lib/format';
 import {
     dollars,
@@ -17,12 +17,12 @@ import {
     simulate,
 } from '~/lib/prop-calculator';
 import {
-    ECONOMICS_DISCLOSURE_TEXT,
     EconomicsDisclosure,
     fullKellyFraction,
     requiredR,
 } from '~/lib/prop-calculator/economics';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { missingValueText } from './missingValue';
 import { statStripValue } from './statStripValue';
 
@@ -214,7 +214,9 @@ describe('StrategyAnalysis Kelly as information only (PT-53 handoff, PT-86)', ()
     it('prints the Kelly is not prop sizing disclosure beside the Kelly figures', () => {
         renderAnalysis(inputsOf());
         expect(container.textContent).toContain(
-            ECONOMICS_DISCLOSURE_TEXT[EconomicsDisclosure.KellyNotPropSizing],
+            ENGINE_TEXT.t(
+                `economics.disclosure.${EconomicsDisclosure.KellyNotPropSizing}`,
+            ),
         );
     });
 

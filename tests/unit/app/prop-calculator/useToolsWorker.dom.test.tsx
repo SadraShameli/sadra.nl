@@ -5,8 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     ToolsWorkerPhase,
     useToolsWorker,
-} from '~/app/(app)/prop-calculator/_components/useToolsWorker';
-import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 
 import {
     FakeWorker,

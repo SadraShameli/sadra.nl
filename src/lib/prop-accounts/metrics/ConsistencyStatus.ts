@@ -4,8 +4,6 @@ import {
     type Plan,
 } from '~/lib/prop-calculator';
 
-const DOUBLE_TARGET_LABEL = 'target doubles';
-
 export enum ConsistencyStatusKind {
     Evaluated = 'evaluated',
     NoRule = 'no-rule',
@@ -15,11 +13,11 @@ export enum ConsistencyStatusKind {
 export type ConsistencyStatus =
     | {
           readonly bestDayProfit: number;
+          readonly doublesTarget: boolean;
           readonly isViolated: boolean;
           readonly kind: ConsistencyStatusKind.Evaluated;
           readonly rule: ConsistencyRule;
           readonly totalProfit: number;
-          readonly violationEffectLabel: null | string;
       }
     | { readonly kind: ConsistencyStatusKind.NoRule }
     | {
@@ -38,14 +36,12 @@ export function consistencyStatusOf(
     }
     return {
         bestDayProfit,
+        doublesTarget:
+            rule.violationEffect === ConsistencyViolationEffect.DoubleTarget,
         isViolated: rule.isViolated(bestDayProfit, totalProfit),
         kind: ConsistencyStatusKind.Evaluated,
         rule,
         totalProfit,
-        violationEffectLabel:
-            rule.violationEffect === ConsistencyViolationEffect.DoubleTarget
-                ? DOUBLE_TARGET_LABEL
-                : null,
     };
 }
 

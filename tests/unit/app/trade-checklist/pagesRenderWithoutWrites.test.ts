@@ -10,7 +10,7 @@ import {
 import { posixPath } from '../../posixPath';
 
 const SOURCE_ROOT = fileURLToPath(new URL('../../../../src/', import.meta.url));
-const APP_ROOT = path.join(SOURCE_ROOT, 'app', '(app)');
+const APP_ROOT = path.join(SOURCE_ROOT, 'app', '[locale]', '(app)');
 const TRADING_ACTIONS = path.join(SOURCE_ROOT, 'lib', 'trading', 'actions.ts');
 
 function pagesUnder(directory: string): string[] {

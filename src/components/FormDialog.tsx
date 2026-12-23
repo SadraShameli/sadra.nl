@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 import { type FieldValues, type UseFormReturn } from 'react-hook-form';
 
@@ -23,7 +24,7 @@ export function FormDialog<
     onCancel,
     onSubmit,
     pending,
-    pendingLabel = 'Saving…',
+    pendingLabel,
     submitDisabled = false,
     submitLabel,
     title,
@@ -40,6 +41,7 @@ export function FormDialog<
     submitLabel: string;
     title: string;
 }) {
+    const t = useTranslations('common.actions');
     return (
         <DialogContent className={className}>
             <form
@@ -56,10 +58,10 @@ export function FormDialog<
                 <div className="flex flex-col gap-4">{children}</div>
                 <DialogFooter>
                     <Button onClick={onCancel} type="button" variant="ghost">
-                        Cancel
+                        {t('cancel')}
                     </Button>
                     <Button disabled={pending || submitDisabled} type="submit">
-                        {pending ? pendingLabel : submitLabel}
+                        {pending ? (pendingLabel ?? t('saving')) : submitLabel}
                     </Button>
                 </DialogFooter>
             </form>

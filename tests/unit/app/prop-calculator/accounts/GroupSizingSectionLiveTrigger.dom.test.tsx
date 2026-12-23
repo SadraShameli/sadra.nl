@@ -5,20 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     type OverviewAccountRow,
     type OverviewSnapshotRow,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     COPY_GROUP_LIVE_TRIGGERS_ENFORCED_TEXT,
     COPY_GROUP_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
     copyGroupSizingSectionsOf,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     GroupSizingSection,
     GroupSizingViewKind,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
 import { formatCurrency } from '~/lib/format';
 import {
     AccountStage,
@@ -42,6 +42,8 @@ import {
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { withInfoTexts } from '../infoPopover';
 
 const USER_ID = 'user-a';
@@ -148,6 +150,8 @@ function sectionFor(triggers: null | readonly LiveTransitionTrigger[]) {
     const accounts = [accountRow('a'), accountRow('b')];
     if (triggers !== null) mffu.accountPolicy = new StubTriggerPolicy(triggers);
     const sections = copyGroupSizingSectionsOf(
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
         DEFAULT_RULEBOOK,
         USER_ID,
         TODAY,
@@ -155,10 +159,10 @@ function sectionFor(triggers: null | readonly LiveTransitionTrigger[]) {
         [],
         [],
         accounts.map((account) => snapshotRow(account.id)),
-        copyGroupRows([GROUP], accounts).groups,
+        copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups,
     );
     const section = sections.get(GROUP.id);
-    const [row] = copyGroupRows([GROUP], accounts).groups;
+    const [row] = copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups;
     if (section === undefined || row === undefined) {
         throw new Error('no section for the group');
     }

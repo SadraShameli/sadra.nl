@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { payoutPathStepText } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { payoutPathStepText } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
     type OverviewOutcome,
     OverviewOutcomeKind,
@@ -11,7 +11,7 @@ import {
     type ValueChainFigures,
     type ValueChainStepFigures,
     ValueChainStepOutcomeKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     ChainPositionViewKind,
     chainPositionViewOf,
@@ -21,8 +21,8 @@ import {
     RetireViewKind,
     retireViewOf,
     valueChainPositionOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
 import { type PersonalRules, usdCents } from '~/lib/prop-accounts';
 import {
     type Dollars,
@@ -54,9 +54,15 @@ import {
     RetireComparisonReason,
     type RetireComparisonResult,
     RetireComparisonVerdict,
+    SessionReasonKind,
+    type ValueAssumption,
+    ValueAssumptionKind,
+    valueAssumptionText,
     ValueChainStepKind,
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
+
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 
 function topStep(): Plan {
     const plan = findFirm(FirmId.TopStep)?.findPlan({
@@ -191,6 +197,7 @@ function chainPositionViewFor(chain: null | string | ValueChainFigures) {
               ],
     );
     return chainPositionViewOf(
+        ENGINE_TEXT,
         { ...uniformSlotEngine(null), outcomes },
         requests,
     );
@@ -331,7 +338,9 @@ describe('fromStateDetailRequestsOf (PT-37, F-87)', () => {
                         step.kind === ValueChainStepKind.FirstPayoutEligible,
                 );
                 if (eligible === undefined) throw new Error('no eligible step');
-                return eligible.assumptions;
+                return eligible.assumptions.map((assumption) =>
+                    valueAssumptionText(ENGINE_TEXT, assumption),
+                );
             };
             const personal = eligibleAssumptionsOf(
                 requestsFor(FUNDED, null, PERSONAL_RULES),
@@ -570,11 +579,14 @@ describe('payoutPathLinesOf (PT-37)', () => {
 
 describe('retireViewOf (PT-37, QV-19 information)', () => {
     it('is pending until the engine answers, and failed when the engine failed', () => {
-        expect(retireViewOf(engineWith(undefined), retireRequest())).toEqual({
+        expect(
+            retireViewOf(ENGINE_TEXT, engineWith(undefined), retireRequest()),
+        ).toEqual({
             kind: RetireViewKind.Pending,
         });
         expect(
             retireViewOf(
+                ENGINE_TEXT,
                 engineWith(undefined, 'workers are down'),
                 retireRequest(),
             ),
@@ -588,10 +600,12 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
             kind: OverviewOutcomeKind.Failed,
             reason: 'the stop is too wide',
         };
-        expect(retireViewOf(engineWith(outcome), request)).toEqual({
-            kind: RetireViewKind.Refused,
-            reason: 'the stop is too wide',
-        });
+        expect(retireViewOf(ENGINE_TEXT, engineWith(outcome), request)).toEqual(
+            {
+                kind: RetireViewKind.Refused,
+                reason: 'the stop is too wide',
+            },
+        );
     });
 
     it('states the comparison as information with both rates, the switch cost, the basis and the reason', () => {
@@ -604,7 +618,7 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
                 kind: OverviewRequestKind.RetireComparison,
             },
         };
-        const view = retireViewOf(engineWith(outcome), request);
+        const view = retireViewOf(ENGINE_TEXT, engineWith(outcome), request);
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
         expect(view.model.keepRate).toBe('$12.35 per day (SE $0.40)');
@@ -627,7 +641,7 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
                 kind: OverviewRequestKind.RetireComparison,
             },
         };
-        const view = retireViewOf(engineWith(outcome), request);
+        const view = retireViewOf(ENGINE_TEXT, engineWith(outcome), request);
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
         expect(view.model.reason).toBe(
@@ -650,7 +664,7 @@ describe('retireViewOf (PT-37, QV-19 information)', () => {
                 kind: OverviewRequestKind.RetireComparison,
             },
         };
-        const view = retireViewOf(engineWith(outcome), request);
+        const view = retireViewOf(ENGINE_TEXT, engineWith(outcome), request);
         if (view.kind !== RetireViewKind.Ready)
             throw new Error('expected ready');
         expect(view.model.verdict.toLowerCase()).toContain('beat');
@@ -684,7 +698,11 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
     };
 
     it('places the account between the chain steps it is worth more and less than, by credit-free value', () => {
-        const position = valueChainPositionOf(valueOf(1800), chain);
+        const position = valueChainPositionOf(
+            ENGINE_TEXT,
+            valueOf(1800),
+            chain,
+        );
         expect(position.above).toEqual(['Eval start', 'Fresh funded']);
         expect(position.below).toEqual([
             'First payout eligible',
@@ -694,13 +712,17 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
     });
 
     it('puts an account worth more than every step above all of them', () => {
-        const position = valueChainPositionOf(valueOf(5000), chain);
+        const position = valueChainPositionOf(
+            ENGINE_TEXT,
+            valueOf(5000),
+            chain,
+        );
         expect(position.below).toEqual([]);
         expect(position.above).toHaveLength(4);
     });
 
     it('lists a step the engine could not start from as unavailable with its reason, never as above or below', () => {
-        const position = valueChainPositionOf(valueOf(1800), {
+        const position = valueChainPositionOf(ENGINE_TEXT, valueOf(1800), {
             ...chain,
             steps: [
                 ...chain.steps.slice(0, 3),
@@ -724,7 +746,7 @@ describe('valueChainPositionOf (PT-37, F-V18)', () => {
 
 function chainWith(eligible: null | ValueChainStepFigures): ValueChainFigures {
     const evalStart: ValueChainStepFigures = {
-        assumptions: ['basis'],
+        assumptions: [{ kind: ValueAssumptionKind.OneTradePerSession }],
         kind: ValueChainStepKind.EvalStart,
         outcome: {
             kind: ValueChainStepOutcomeKind.Value,
@@ -738,13 +760,18 @@ function chainWith(eligible: null | ValueChainStepFigures): ValueChainFigures {
 }
 
 describe('the first payout eligible assumptions on the chain position (PT-67e, F-V17)', () => {
-    const ELIGIBLE_ASSUMPTIONS = [
-        '5 equal winning sessions, because the plan needs 5 qualifying days',
-        'A stylised state, not a path at your sizing',
+    const ELIGIBLE_ASSUMPTIONS: readonly ValueAssumption[] = [
+        {
+            kind: ValueAssumptionKind.EqualSessions,
+            reasons: [{ kind: SessionReasonKind.DayGate, sessions: 5 }],
+            sessions: 5,
+        },
+        { kind: ValueAssumptionKind.OneTradePerSession },
     ];
 
     it('lists the eligible step assumptions under the step label, as the tools card does', () => {
         const position = valueChainPositionOf(
+            ENGINE_TEXT,
             valueOf(1800),
             chainWith({
                 assumptions: ELIGIBLE_ASSUMPTIONS,
@@ -757,13 +784,17 @@ describe('the first payout eligible assumptions on the chain position (PT-67e, F
         );
         expect(position.eligibleAssumptions).toEqual({
             heading: 'First payout eligible assumptions',
-            lines: ELIGIBLE_ASSUMPTIONS,
+            lines: [
+                "5 equal winning sessions: the plan's payout day gate needs 5 sessions",
+                'One closed trade per session, each closed through the same day close as a simulated session; this is a stylised state, not a path at your rulebook sizing',
+            ],
         });
     });
 
     it('shows no assumptions for the eligible step when it failed, and none for the other steps', () => {
         expect(
             valueChainPositionOf(
+                ENGINE_TEXT,
                 valueOf(1800),
                 chainWith({
                     assumptions: [],
@@ -776,7 +807,7 @@ describe('the first payout eligible assumptions on the chain position (PT-67e, F
             ).eligibleAssumptions,
         ).toBeNull();
         expect(
-            valueChainPositionOf(valueOf(1800), chainWith(null))
+            valueChainPositionOf(ENGINE_TEXT, valueOf(1800), chainWith(null))
                 .eligibleAssumptions,
         ).toBeNull();
     });

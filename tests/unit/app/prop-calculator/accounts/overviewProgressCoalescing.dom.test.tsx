@@ -2,16 +2,16 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { WorkerTaskEventKind } from '~/app/(app)/prop-calculator/_components/workerTaskState';
+import { WorkerTaskEventKind } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
 import {
     overviewAccountRequestsFor,
     type OverviewOutcome,
     OverviewOutcomeKind,
     type OverviewRequest,
     overviewRequestKey,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { type OverviewEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { useOverviewWorker } from '~/app/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { type OverviewEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { useOverviewWorker } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker';
 import {
     dollars,
     findFirm,

@@ -3,8 +3,8 @@ import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { buildSimInputs as pureBuildSimInputs } from '~/app/(app)/prop-calculator/_components/calculatorSimInputs';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { buildSimInputs as pureBuildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorSimInputs';
 import {
     type FundedOptimizerCalculatorInputs,
     fundedOptimizerRanking,
@@ -13,10 +13,10 @@ import {
     fundedOptimizerSweep,
     fundedSweepPlan,
     fundedSweepSimInputs,
-} from '~/app/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
-import { SizingMode } from '~/app/(app)/prop-calculator/_components/types';
-import { buildSimInputs as hookBuildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
-import { type FundedSweepResult } from '~/app/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+import { SizingMode } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { buildSimInputs as hookBuildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { type FundedSweepResult } from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
 import {
     readFundedCandidates,
     resolveFundedSort,
@@ -54,8 +54,10 @@ import {
     runFundedCandidateSweep,
 } from '~/lib/prop-calculator/optimize';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+
 const SCANNED_FOLDERS = [
-    path.join('app', '(app)', 'prop-calculator'),
+    path.join('app', '[locale]', '(app)', 'prop-calculator'),
     'cli',
     path.join('lib', 'prop-calculator'),
 ];
@@ -184,6 +186,7 @@ function cliCells(): string[][] {
         TOPSTEP_50K,
     );
     return fundedOptimizerRows(
+        ENGINE_TEXT,
         runFundedCandidateSweep(base, candidates, FundedSortKey.Monthly),
         FundedSortKey.Monthly,
         TRIALS,
@@ -202,9 +205,12 @@ function webCells(inputs: FundedOptimizerCalculatorInputs): string[][] {
     const request = fundedOptimizerRequest(inputs, DEFAULT_RULEBOOK);
     const plan = requirePlan(fundedSweepPlan(request), 'plan did not resolve');
     const { rows } = builtSweep(fundedOptimizerSweep(plan, request));
-    return fundedOptimizerRows(rows, FundedSortKey.Monthly, TRIALS).map(
-        (row) => [...row.cells],
-    );
+    return fundedOptimizerRows(
+        ENGINE_TEXT,
+        rows,
+        FundedSortKey.Monthly,
+        TRIALS,
+    ).map((row) => [...row.cells]);
 }
 
 describe('the funded optimizer page runs the inputs the CLI runs (F-27 (1), (2), (4), (9))', () => {
@@ -291,7 +297,9 @@ describe('the CLI and the page give the same sort for every objective (PT-83 re-
                 { objective: flag, sort: FundedSortKey.Monthly },
                 false,
             );
-            expect(cliSort).toBe(fundedOptimizerRanking(objective).sort);
+            expect(cliSort).toBe(
+                fundedOptimizerRanking(ENGINE_TEXT, objective).sort,
+            );
             expect(cliSort).toBe(fundedSortOfObjective(objective));
         },
     );
@@ -303,9 +311,9 @@ describe('the CLI and the page give the same sort for every objective (PT-83 re-
                 false,
             ),
         ).toThrow(ObjectiveNotApplicable);
-        expect(fundedOptimizerRanking(SizingObjective.RuinFirst).sort).toBe(
-            FundedSortKey.Monthly,
-        );
+        expect(
+            fundedOptimizerRanking(ENGINE_TEXT, SizingObjective.RuinFirst).sort,
+        ).toBe(FundedSortKey.Monthly);
     });
 
     it('writes the objective to sort mapping once in src', async () => {

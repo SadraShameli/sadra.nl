@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     ACCOUNT_TYPE_VALUES,
     BIAS_DIRECTION_VALUES,
@@ -39,13 +40,15 @@ export const confluenceKeySchema = z.enum(CONFLUENCE_KEY_VALUES);
 
 export const timeWindowSchema = z
     .object({
-        end: z.string().regex(/^\d{2}:\d{2}$/, 'HH:MM'),
+        end: z.string().regex(/^\d{2}:\d{2}$/, errorText('trading.timeFormat')),
         id: z.string().min(1),
         label: z.string().max(64),
-        start: z.string().regex(/^\d{2}:\d{2}$/, 'HH:MM'),
+        start: z
+            .string()
+            .regex(/^\d{2}:\d{2}$/, errorText('trading.timeFormat')),
     })
     .refine((w) => w.start < w.end, {
-        error: 'Start must be before end',
+        error: errorText('trading.windowOrder'),
         path: ['start'],
     });
 
@@ -175,17 +178,33 @@ export const assessmentResultSchema = z.object({
 
 export type AssessmentResult = z.infer<typeof assessmentResultSchema>;
 
+export const storedAssessmentResultSchema = assessmentResultSchema.extend({
+    messages: z.record(z.string(), z.string()).optional(),
+});
+
+export type StoredAssessmentResult = z.infer<
+    typeof storedAssessmentResultSchema
+>;
+
 export const planIdSchema = z.uuid();
 
 export const tradingPlanCreationSchema = z.object({
-    name: z.string().trim().min(1, 'Plan name is required').max(128),
+    name: z
+        .string()
+        .trim()
+        .min(1, errorText('trading.planNameRequired'))
+        .max(128),
 });
 
 export type CreateTradingPlanInput = z.infer<typeof tradingPlanCreationSchema>;
 
 export const updateTradingPlanInputSchema = z.object({
     config: tradingPlanConfigSchema,
-    name: z.string().trim().min(1, 'Plan name is required').max(128),
+    name: z
+        .string()
+        .trim()
+        .min(1, errorText('trading.planNameRequired'))
+        .max(128),
     planId: planIdSchema,
 });
 
@@ -244,7 +263,9 @@ export const prepChecksSchema = z.object({
 
 export type PrepChecksParsed = z.infer<typeof prepChecksSchema>;
 
-const dateStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
+const dateStringSchema = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, errorText('trading.dateFormat'));
 
 export const savePrepInputSchema = z.object({
     checks: prepChecksSchema,

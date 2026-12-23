@@ -11,7 +11,7 @@ import {
     overviewRequestsFor,
     type PayoutSizeOptimumFigures,
     type PlanValuesFigures,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     findFirm,
     FirmId,
@@ -25,6 +25,8 @@ import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 function topStep50k(): Plan {
     const plan = findFirm(FirmId.TopStep)?.findPlan({
@@ -122,7 +124,9 @@ describe('the overview figures priced with the rulebook live-transfer hazard say
 
         expect(liveTransfer).toMatchObject({ hazard: 0.3 });
         expect(liveTransfer.sentLiveShare).toBeGreaterThan(0);
-        expect(assumptionText(liveTransfer)).toContain('30.0% per paid payout');
+        expect(assumptionText(ENGINE_TEXT, liveTransfer)).toContain(
+            '30.0% per paid payout',
+        );
     });
 
     it('carries none on the documented run of a firm without a hazard', () => {

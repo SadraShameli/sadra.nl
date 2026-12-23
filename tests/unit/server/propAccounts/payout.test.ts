@@ -170,7 +170,7 @@ describe('propAccounts.payout', () => {
             ]) {
                 const error = await rejectionOf(call());
                 expect(errorShapeOf(error).data.code).toBe('BAD_REQUEST');
-                expect(String(error)).toContain(message);
+                expect(errorShapeOf(error).message).toContain(message);
             }
             expect(queries).toHaveLength(0);
         },

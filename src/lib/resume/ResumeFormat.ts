@@ -6,21 +6,21 @@ import {
     type DateTimeFormatOptions,
 } from 'use-intl/core';
 
+import { Locale } from '~/lib/i18n/Locale';
 import {
     type CvLanguageLevel,
     type CvMonth,
     cvMonthDate,
     type CvPeriod,
-    ResumeLocale,
 } from '~/lib/schemas/resume';
 
 import { englishResumeMessages, type ResumeMessages } from './messages/en';
 import { dutchResumeMessages } from './messages/nl';
 import { ResumePdfKind } from './ResumePdfKind';
 
-const RESUME_MESSAGES: Record<ResumeLocale, ResumeMessages> = {
-    [ResumeLocale.Dutch]: dutchResumeMessages,
-    [ResumeLocale.English]: englishResumeMessages,
+const RESUME_MESSAGES: Record<Locale, ResumeMessages> = {
+    [Locale.Dutch]: dutchResumeMessages,
+    [Locale.English]: englishResumeMessages,
 };
 
 const TIME_ZONE = 'UTC';
@@ -67,7 +67,7 @@ function claimLanguageName(
 }
 
 function distinctlyNamedLanguageCodes(): LanguageCode[] {
-    const locales: LocaleLanguageNames[] = Object.values(ResumeLocale).map(
+    const locales: LocaleLanguageNames[] = Object.values(Locale).map(
         (locale) => ({
             displayNames: new Intl.DisplayNames([locale], {
                 ...LANGUAGE_NAME_FORMAT,
@@ -100,7 +100,7 @@ export class ResumeFormat {
         typeof createTranslator<ResumeMessages>
     >;
 
-    constructor(readonly locale: ResumeLocale) {
+    constructor(readonly locale: Locale) {
         this.collator = new Intl.Collator(locale);
         this.format = createFormatter({ locale, timeZone: TIME_ZONE });
         this.translate = createTranslator({
@@ -109,7 +109,7 @@ export class ResumeFormat {
         });
     }
 
-    private sortedByName<TCode extends LanguageCode | ResumeLocale>(
+    private sortedByName<TCode extends LanguageCode | Locale>(
         codes: readonly TCode[],
     ): NamedCode<TCode>[] {
         return codes
@@ -160,7 +160,7 @@ export class ResumeFormat {
         return this.translate(`cv.languageLevels.${level}`);
     }
 
-    languageName(code: LanguageCode | ResumeLocale): string {
+    languageName(code: LanguageCode | Locale): string {
         return this.format.displayName(code, LANGUAGE_NAME_FORMAT);
     }
 
@@ -176,8 +176,8 @@ export class ResumeFormat {
         return this.format.list(items, LIST_FORMAT);
     }
 
-    localeOptions(): NamedCode<ResumeLocale>[] {
-        return this.sortedByName(Object.values(ResumeLocale));
+    localeOptions(): NamedCode<Locale>[] {
+        return this.sortedByName(Object.values(Locale));
     }
 
     month(month: CvMonth): string {

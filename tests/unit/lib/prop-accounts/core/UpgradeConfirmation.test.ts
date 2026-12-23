@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
     FirmKeyKind,
-    UNLISTED_FIRM_LABEL,
     UpgradeChangeKind,
     upgradeChanges,
     upgradeChangeText,
 } from '~/lib/prop-accounts';
 import { findFirm, FirmId } from '~/lib/prop-calculator';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 const OWN_FIRM = {
     id: '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6',
@@ -100,6 +101,7 @@ describe('upgradeChangeText', () => {
     it('words a size change in whole dollars', () => {
         expect(
             upgradeChangeText(
+                ACCOUNTS_TEXT,
                 { from: 150_000, kind: UpgradeChangeKind.Size, to: 50_000 },
                 [],
             ),
@@ -109,6 +111,7 @@ describe('upgradeChangeText', () => {
     it('words a firm move with the firm display names', () => {
         expect(
             upgradeChangeText(
+                ACCOUNTS_TEXT,
                 {
                     from: listed(FirmId.Apex),
                     kind: UpgradeChangeKind.Firm,
@@ -124,6 +127,7 @@ describe('upgradeChangeText', () => {
     it('names the firm of your own that the account moves away from', () => {
         expect(
             upgradeChangeText(
+                ACCOUNTS_TEXT,
                 {
                     from: {
                         externalFirmId: OWN_FIRM.id,
@@ -140,6 +144,7 @@ describe('upgradeChangeText', () => {
     it('still words a move from a firm of your own whose name is not loaded', () => {
         expect(
             upgradeChangeText(
+                ACCOUNTS_TEXT,
                 {
                     from: {
                         externalFirmId: OWN_FIRM.id,
@@ -151,13 +156,14 @@ describe('upgradeChangeText', () => {
                 [],
             ),
         ).toBe(
-            `the firm from ${UNLISTED_FIRM_LABEL} to ${displayName(FirmId.Mffu)}`,
+            `the firm from ${ACCOUNTS_TEXT.t('firm.unlisted')} to ${displayName(FirmId.Mffu)}`,
         );
     });
 
     it('keeps an unknown stored firm id readable instead of failing', () => {
         expect(
             upgradeChangeText(
+                ACCOUNTS_TEXT,
                 {
                     from: { firmId: 'retired-firm', kind: FirmKeyKind.Modeled },
                     kind: UpgradeChangeKind.Firm,
@@ -171,6 +177,7 @@ describe('upgradeChangeText', () => {
     it('words the largest ledger-only size without failing', () => {
         expect(
             upgradeChangeText(
+                ACCOUNTS_TEXT,
                 {
                     from: 2_147_483_647,
                     kind: UpgradeChangeKind.Size,

@@ -2,6 +2,7 @@ import type { ArgsDef } from 'citty';
 
 import { z } from 'zod';
 
+import { ENGINE_TEXT } from '~/cli/commands/prop/engineText';
 import { ui } from '~/cli/ui';
 import { formatCurrency, formatPercent, NOT_APPLICABLE } from '~/lib/format';
 import {
@@ -22,8 +23,6 @@ import {
     fraction,
     type Fraction0to1,
     fractionSchema,
-    FUNDED_RESET_MECHANICS,
-    FUNDED_START_TIER_CONTRACT_LIMIT,
     INSTRUMENTS,
     type InstrumentSpec,
     InstrumentSymbol,
@@ -35,7 +34,6 @@ import {
     percentSchema,
     placedFundedRisk,
     type Plan,
-    PLAN_AVAILABILITY_LABEL,
     type PlanOptIns,
     PolicySizing,
     rankablePlans,
@@ -52,9 +50,7 @@ import {
     assumptionText,
     DEFAULT_RULEBOOK,
     rulebookSchema,
-    SIZING_OBJECTIVE_LABEL,
     SizingObjective,
-    sizingObjectiveText,
     verifiedCumulativeTriggerOf,
 } from '~/lib/prop-calculator/advisor';
 import {
@@ -70,7 +66,10 @@ import {
     edgePlausibilityNoteText,
     type PlausibilityThresholds,
 } from '~/lib/prop-calculator/economics';
-import { liveTransferDisclosureLines } from '~/lib/prop-calculator/simulator';
+import {
+    liveTransferDisclosureLines,
+    type LiveTransferNote,
+} from '~/lib/prop-calculator/simulator';
 
 export enum ObjectiveFlag {
     CycleCash = 'cycle',
@@ -661,7 +660,9 @@ export function groupByAvailabilityLabel(
 ): ReadonlyMap<string, Plan[]> {
     const groups = new Map<string, Plan[]>();
     for (const plan of plans) {
-        const label = PLAN_AVAILABILITY_LABEL[plan.availability];
+        const label = ENGINE_TEXT.t(
+            `core.planAvailability.${plan.availability}`,
+        );
         const group = groups.get(label);
         if (group === undefined) {
             groups.set(label, [plan]);
@@ -871,7 +872,7 @@ export function edgePlausibilityNote(
     inputs: EdgeInputs,
     thresholds: PlausibilityThresholds = DEFAULT_RULEBOOK.plausibility,
 ): null | string {
-    return edgePlausibilityNoteText(inputs, thresholds);
+    return edgePlausibilityNoteText(ENGINE_TEXT, inputs, thresholds);
 }
 
 export function liveTransferRunLines(
@@ -880,10 +881,10 @@ export function liveTransferRunLines(
         SimOutputs,
         'liveTransferContinuation' | 'liveTransferProbability'
     >,
-    notes: readonly string[],
+    notes: readonly LiveTransferNote[],
 ): readonly string[] {
     if (hazard === undefined || hazard <= 0) return [];
-    return liveTransferDisclosureLines({
+    return liveTransferDisclosureLines(ENGINE_TEXT, {
         continuation: out.liveTransferContinuation,
         hazard,
         notes,
@@ -894,10 +895,10 @@ export function liveTransferRunLines(
 export function liveTransferSweepLines(
     hazard: number | undefined,
     continuation: LiveTransferContinuationKind,
-    notes: readonly string[],
+    notes: readonly LiveTransferNote[],
 ): readonly string[] {
     if (hazard === undefined || hazard <= 0) return [];
-    return liveTransferDisclosureLines({
+    return liveTransferDisclosureLines(ENGINE_TEXT, {
         continuation,
         hazard,
         notes,
@@ -906,7 +907,7 @@ export function liveTransferSweepLines(
 }
 
 export function objectiveHeadingLine(objective: SizingObjective): string {
-    return `objective: ${SIZING_OBJECTIVE_LABEL[objective]}. ${sizingObjectiveText(objective)}`;
+    return `objective: ${ENGINE_TEXT.t(`advisor.objective.label.${objective}`)}. ${ENGINE_TEXT.t(`advisor.objective.text.${objective}`)}`;
 }
 
 export function printEdgePlausibilityNotes(
@@ -1149,9 +1150,9 @@ export function fundedResetFlagDescription(plans: readonly Plan[]): string {
     const offers = plans.flatMap((plan) =>
         plan.fundedReset === null
             ? []
-            : `--firm ${plan.id.firm} --variant ${planVariant(plan)} at ${formatCurrency(plan.accountSize)} (${describeFundedResetTerms(plan.fundedReset)})`,
+            : `--firm ${plan.id.firm} --variant ${planVariant(plan)} at ${formatCurrency(plan.accountSize)} (${describeFundedResetTerms(ENGINE_TEXT, plan.fundedReset)})`,
     );
-    return `Buy the funded reset on plans that offer it: ${offers.join('; ')}. ${FUNDED_RESET_MECHANICS} Off by default; plans without it ignore it`;
+    return `Buy the funded reset on plans that offer it: ${offers.join('; ')}. ${ENGINE_TEXT.t('core.fundedReset.mechanics')} Off by default; plans without it ignore it`;
 }
 
 export function hasEvalPass(
@@ -1167,7 +1168,7 @@ export function placedFundedRiskNote(
     const placed = placedFundedRisk(inputs, plan);
     if (placed === null) return '';
     const { instrument, stopPoints } = placed.positionSizing;
-    return ` (placed ${formatWholeCentDollars(placed.risk)}: ${placed.contracts} ${instrument.symbol} at ${stopPoints} pt${placedCapNote(plan, placed.isCapped)})`;
+    return ` (placed ${formatWholeCentDollars(ENGINE_TEXT, placed.risk)}: ${placed.contracts} ${instrument.symbol} at ${stopPoints} pt${placedCapNote(plan, placed.isCapped)})`;
 }
 
 export function planVariant(plan: Plan): string {
@@ -1180,7 +1181,7 @@ export function pricedTriggerLines(
 ): readonly string[] {
     const assumption = pricedCumulativeTriggerAssumptionOf(inputs);
     if (assumption === undefined) return [];
-    const text = assumptionText(assumption);
+    const text = assumptionText(ENGINE_TEXT, assumption);
     return [label === undefined ? `  ${text}` : `  ${label}: ${text}`];
 }
 
@@ -1306,7 +1307,9 @@ export function unrestatedLines(
 
 function placedCapNote(plan: Plan | undefined, isCapped: boolean): string {
     if (plan === undefined) return ', before any contract limit';
-    return isCapped ? `, capped at ${FUNDED_START_TIER_CONTRACT_LIMIT}` : '';
+    return isCapped
+        ? `, capped at ${ENGINE_TEXT.t('core.fundedStartTierContractLimit')}`
+        : '';
 }
 
 export const MAX_PATH_GRANULARITY = MAX_INTRADAY_PATH_STEPS_PER_R;

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     type FundedOptimizerCalculatorInputs,
     fundedOptimizerLiveTransferLines,
+    fundedOptimizerPlacementNotes,
     fundedOptimizerPolicyBasis,
     fundedOptimizerRanking,
     fundedOptimizerRequest,
@@ -13,8 +14,8 @@ import {
     FundedPolicyBasis,
     fundedSweepPlan,
     PERCENT_CANDIDATES_NEED_STOP_NOTE,
-} from '~/app/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
-import { MAX_FUNDED_SWEEP_TRIALS } from '~/app/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+import { MAX_FUNDED_SWEEP_TRIALS } from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
 import { formatCurrency, formatPercent } from '~/lib/format';
 import {
     CENTS_PER_DOLLAR,
@@ -38,15 +39,19 @@ import {
     buildFundedCandidates,
     DEFAULT_FUNDED_FLAT_CANDIDATES,
     FundedCandidateBuildKind,
+    FundedCandidateLabelKind,
     fundedRowStandardErrors,
     FundedSortKey,
     type FundedSweepRow,
     runFundedCandidateSweep,
 } from '~/lib/prop-calculator/optimize';
 import {
-    LIVE_TRANSFER_CONTINUATION_TEXT,
+    liveTransferContinuationText,
     simulate,
 } from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { flatLabel } from '../../../stubs/fundedCandidateLabels';
 
 function requireDefined<T>(value: T | undefined, message: string): T {
     if (value === undefined) throw new Error(message);
@@ -180,11 +185,13 @@ describe('fundedOptimizerSweep', () => {
         );
 
         const actualRows = fundedOptimizerRows(
+            ENGINE_TEXT,
             result.rows,
             FundedSortKey.Monthly,
             request.base.trials,
         );
         const expectedRows = fundedOptimizerRows(
+            ENGINE_TEXT,
             referenceRows,
             FundedSortKey.Monthly,
             request.base.trials,
@@ -210,6 +217,7 @@ describe('fundedOptimizerSweep', () => {
         }
         for (const sort of [FundedSortKey.Monthly, FundedSortKey.Cycle]) {
             const rows = fundedOptimizerRows(
+                ENGINE_TEXT,
                 result.rows,
                 sort,
                 request.base.trials,
@@ -237,6 +245,7 @@ describe('fundedOptimizerSweep', () => {
             throw new Error('expected a built sweep');
         }
         const rows = fundedOptimizerRows(
+            ENGINE_TEXT,
             result.rows,
             FundedSortKey.Monthly,
             request.base.trials,
@@ -262,7 +271,7 @@ describe('fundedOptimizerSweep', () => {
                 fundedSurvivalProbability: { standardError: 0.05, value: 0.5 },
             },
         };
-        expect(fundedRowStandardErrors(out, 200)).toStrictEqual([
+        expect(fundedRowStandardErrors(ENGINE_TEXT, out, 200)).toStrictEqual([
             null,
             formatCurrency(1234.5),
             formatCurrency(12.4),
@@ -283,9 +292,13 @@ describe('fundedOptimizerSweep', () => {
         if (result.kind !== FundedCandidateBuildKind.Built) {
             throw new Error('expected a built sweep');
         }
-        expect(result.notes).toContain(PERCENT_CANDIDATES_NEED_STOP_NOTE);
+        expect(
+            fundedOptimizerPlacementNotes(ENGINE_TEXT, plan, request, result),
+        ).toContain(PERCENT_CANDIDATES_NEED_STOP_NOTE);
         for (const row of result.rows) {
-            expect(row.candidate.label).not.toContain('% cushion');
+            expect(row.candidate.label.kind).not.toBe(
+                FundedCandidateLabelKind.Percent,
+            );
         }
     });
 
@@ -307,9 +320,14 @@ describe('fundedOptimizerSweep', () => {
         expect(result.rows.length).toBeLessThan(
             DEFAULT_FUNDED_FLAT_CANDIDATES.length,
         );
-        expect(result.notes.some((note) => note.includes('left out'))).toBe(
-            true,
-        );
+        expect(
+            fundedOptimizerPlacementNotes(
+                ENGINE_TEXT,
+                plan,
+                request,
+                result,
+            ).some((note) => note.includes('left out')),
+        ).toBe(true);
     });
 
     it('clamps trials to the stated maximum', () => {
@@ -355,10 +373,10 @@ const SORT_ROW_OUTPUTS = simulate({
 });
 
 function fundedRowsWith(
-    figures: readonly (readonly [string, number, number])[],
+    figures: readonly (readonly [number, number, number])[],
 ): FundedSweepRow[] {
-    return figures.map(([label, monthly, cycle]) => ({
-        candidate: { label, overrides: {} },
+    return figures.map(([amount, monthly, cycle]) => ({
+        candidate: { label: flatLabel(amount), overrides: {} },
         out: {
             ...SORT_ROW_OUTPUTS,
             expectedMonthlyNet: monthly,
@@ -369,49 +387,59 @@ function fundedRowsWith(
 
 describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V15)', () => {
     it('maps MonthlyNet to the monthly sort and names it in the heading', () => {
-        const ranking = fundedOptimizerRanking(SizingObjective.MonthlyNet);
+        const ranking = fundedOptimizerRanking(
+            ENGINE_TEXT,
+            SizingObjective.MonthlyNet,
+        );
         expect(ranking.sort).toBe(FundedSortKey.Monthly);
         expect(ranking.heading).toBe('Candidates, ranked by monthly net');
     });
 
     it('maps CycleCash to the cycle sort and names it in the heading', () => {
-        const ranking = fundedOptimizerRanking(SizingObjective.CycleCash);
+        const ranking = fundedOptimizerRanking(
+            ENGINE_TEXT,
+            SizingObjective.CycleCash,
+        );
         expect(ranking.sort).toBe(FundedSortKey.Cycle);
         expect(ranking.heading).toBe('Candidates, ranked by cycle cash');
     });
 
     it('keeps RuinFirst on the monthly sort and names monthly net, never ruin first (Hard Rule 3)', () => {
-        const ranking = fundedOptimizerRanking(SizingObjective.RuinFirst);
+        const ranking = fundedOptimizerRanking(
+            ENGINE_TEXT,
+            SizingObjective.RuinFirst,
+        );
         expect(ranking.sort).toBe(FundedSortKey.Monthly);
         expect(ranking.heading).toBe('Candidates, ranked by monthly net');
     });
 
     it('sorts the swept rows by cycle net under CycleCash and by monthly net under MonthlyNet', () => {
         const rows = fundedRowsWith([
-            ['high-monthly', 300, 100],
-            ['high-cycle', 100, 300],
-            ['middle', 200, 200],
+            [301, 300, 100],
+            [103, 100, 300],
+            [202, 200, 200],
         ]);
         const labelsOf = (objective: SizingObjective) =>
             fundedOptimizerRows(
+                ENGINE_TEXT,
                 rows,
-                fundedOptimizerRanking(objective).sort,
+                fundedOptimizerRanking(ENGINE_TEXT, objective).sort,
                 SORT_ROW_TRIALS,
             ).map((row) => row.cells[0]);
         expect(labelsOf(SizingObjective.CycleCash)).toStrictEqual([
-            'high-cycle',
-            'middle',
-            'high-monthly',
+            'flat $103',
+            'flat $202',
+            'flat $301',
         ]);
         expect(labelsOf(SizingObjective.MonthlyNet)).toStrictEqual([
-            'high-monthly',
-            'middle',
-            'high-cycle',
+            'flat $301',
+            'flat $202',
+            'flat $103',
         ]);
         expect(labelsOf(SizingObjective.RuinFirst)).toStrictEqual([
-            'high-monthly',
-            'middle',
-            'high-cycle',
+            'flat $301',
+            'flat $202',
+            'flat $103',
         ]);
     });
 });
@@ -443,16 +471,17 @@ describe('fundedOptimizerRequest carries the hazard and says when it reduced the
 });
 
 describe('fundedOptimizerLiveTransferLines (F-27 (5))', () => {
-    const rows = fundedRowsWith([['flat $200', 100, 100]]);
+    const rows = fundedRowsWith([[200, 100, 100]]);
 
     it('prints nothing without a hazard', () => {
         expect(
-            fundedOptimizerLiveTransferLines(TOPSTEP_50K, 0, rows),
+            fundedOptimizerLiveTransferLines(ENGINE_TEXT, TOPSTEP_50K, 0, rows),
         ).toStrictEqual([]);
     });
 
     it('prints the hazard as an assumption and the continuation notes of the plan under a hazard', () => {
         const [first, ...rest] = fundedOptimizerLiveTransferLines(
+            ENGINE_TEXT,
             TOPSTEP_50K,
             0.25,
             rows,
@@ -460,16 +489,22 @@ describe('fundedOptimizerLiveTransferLines (F-27 (5))', () => {
         expect(first).toContain('25');
         expect(first).toContain('your assumption, not a firm rule');
         expect(rest.join(' ')).toContain(
-            LIVE_TRANSFER_CONTINUATION_TEXT[
+            liveTransferContinuationText(
+                ENGINE_TEXT,
                 rows[0]?.out.liveTransferContinuation ??
-                    LiveTransferContinuationKind.Off
-            ],
+                    LiveTransferContinuationKind.Off,
+            ),
         );
     });
 
     it('prints nothing when there are no rows to read the continuation from', () => {
         expect(
-            fundedOptimizerLiveTransferLines(TOPSTEP_50K, 0.25, []),
+            fundedOptimizerLiveTransferLines(
+                ENGINE_TEXT,
+                TOPSTEP_50K,
+                0.25,
+                [],
+            ),
         ).toStrictEqual([]);
     });
 });

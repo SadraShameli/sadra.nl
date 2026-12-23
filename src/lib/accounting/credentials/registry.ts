@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import type { MessageKey } from '~/lib/i18n/Translator';
+
 export enum CredentialKind {
     EBoekhouden = 'eboekhouden',
     Moneybird = 'moneybird',
@@ -22,7 +24,7 @@ export enum MetaFieldType {
 
 export interface CredentialDescriptor {
     readonly accountingProviderId?: string;
-    readonly description?: string;
+    readonly descriptionKey?: CredentialTextKey;
     readonly id: CredentialKind;
     readonly label: string;
     readonly metaFields: readonly CredentialMetaField[];
@@ -31,7 +33,7 @@ export interface CredentialDescriptor {
     readonly requiresSecret?: boolean;
     readonly role: CredentialRole;
     readonly secret?: {
-        label: string;
+        labelKey: CredentialTextKey;
         minLength: number;
         placeholder?: string;
     };
@@ -41,13 +43,16 @@ export interface CredentialDescriptor {
 
 export interface CredentialMetaField {
     defaultValue?: boolean | number | string;
-    description?: string;
+    descriptionKey?: CredentialTextKey;
     key: string;
-    label: string;
+    labelKey: CredentialTextKey;
     placeholder?: string;
     required?: boolean;
     type: MetaFieldType;
 }
+
+export type CredentialTextKey =
+    MessageKey<'accounting.connections.credentials'>;
 
 export class CredentialRegistry {
     private static instanceValue: CredentialRegistry | null = null;

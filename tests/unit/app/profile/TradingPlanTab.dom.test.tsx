@@ -29,11 +29,11 @@ vi.mock('next/navigation', () => ({
     useRouter: () => ({ replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
 }));
-vi.mock('~/app/(app)/profile/_components/PlanEditor', () => ({
+vi.mock('~/app/[locale]/(app)/profile/_components/PlanEditor', () => ({
     PlanEditor: () => null,
 }));
 vi.mock(
-    '~/app/(app)/trade-checklist/_components/DefaultTradingPlanSetup',
+    '~/app/[locale]/(app)/trade-checklist/_components/DefaultTradingPlanSetup',
     () => ({ DefaultTradingPlanSetup: () => null }),
 );
 vi.mock('~/lib/trading/actions', () => ({
@@ -54,7 +54,7 @@ vi.mock('~/lib/trading/actions', () => ({
 }));
 
 const { TradingPlanTab } =
-    await import('~/app/(app)/profile/_components/TradingPlanTab');
+    await import('~/app/[locale]/(app)/profile/_components/TradingPlanTab');
 const { NavigationBlockerProvider } =
     await import('~/components/NavigationBlocker');
 

@@ -40,6 +40,7 @@ import {
     formatOptionalPercent,
     formatPercent,
 } from '~/lib/format';
+import { englishMessages } from '~/lib/i18n/messages/en';
 import {
     type Dollars,
     dollars,
@@ -57,7 +58,6 @@ import {
 } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import {
-    COPY_SPLIT_CORRELATION_NOTE,
     type CopySplitRow,
     CopySplitRowKind,
 } from '~/lib/prop-calculator/advisor/policy';
@@ -71,21 +71,20 @@ import {
     noPayoutProbability,
     noPayoutProbabilityFromDistribution,
     priceBatchLoss,
-    RUIN_FIRST_FALLBACK_NOTE,
-    RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-    RUIN_FIRST_NO_ATTEMPT_NOTE,
-    RUIN_FIRST_NO_POSITIVE_EV_NOTE,
-    RUIN_FIRST_UNPRICED_NOTE,
     RuinFirstFallback,
 } from '~/lib/prop-calculator/economics';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import {
     mffProLifetimeCapFixture,
     WINNING_TRADER,
 } from '../../lib/prop-calculator/fixtures/mffProLifetimeCapFixture';
 import { capturedExitCode, resetExitCode, restoreExitCode } from './exitCode';
 import { acceptedFlags, flagsNamedButNotAccepted } from './helpFlags';
+
+const RUIN_FIRST_FALLBACK_NOTE =
+    englishMessages.propEngine.economics.ruinFirstFallback;
 
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../..');
 
@@ -1211,6 +1210,12 @@ describe('compare has one RuinFirst ordering, shared with the web tables (PT-83b
     });
 });
 
+function fallbackText(fallback: null | RuinFirstFallback): string {
+    return fallback === null
+        ? ''
+        : ENGINE_TEXT.t(`economics.ruinFirstFallback.${fallback}`);
+}
+
 const rankedNote = (
     rows: readonly ReturnType<typeof ruinRow>[],
     bankroll: Dollars | null = RUIN_BANKROLL,
@@ -1229,9 +1234,12 @@ describe('compare ruin-first never reads as a lowest-ruin pick without a ruin fi
             },
         ]);
         expect(ranked.fallback).toBe(RuinFirstFallback.NoAttempt);
-        expect(ranked.note).toBe(RUIN_FIRST_NO_ATTEMPT_NOTE);
-        expect(ranked.note).toContain('bankroll affords no attempt');
-        expect(ranked.note).toContain('fell back to monthly net');
+        expect(fallbackText(ranked.fallback)).toContain(
+            'bankroll affords no attempt',
+        );
+        expect(fallbackText(ranked.fallback)).toContain(
+            'fell back to monthly net',
+        );
         expect(labels(ranked.rows)).toStrictEqual(['a', 'b']);
     });
 
@@ -1241,13 +1249,11 @@ describe('compare ruin-first never reads as a lowest-ruin pick without a ruin fi
             ruinRow('b', 20, null, 100),
         ]);
         expect(ranked.fallback).toBeNull();
-        expect(ranked.note).toBeNull();
     });
 
     it('keeps the no positive EV message when no plan has EV per attempt above zero', () => {
         const ranked = rankedNote([ruinRow('a', -1, null, 900)]);
         expect(ranked.fallback).toBe(RuinFirstFallback.NoPositiveEv);
-        expect(ranked.note).toBe(RUIN_FIRST_NO_POSITIVE_EV_NOTE);
     });
 
     it('returns no rows for no rows', () => {
@@ -1257,15 +1263,15 @@ describe('compare ruin-first never reads as a lowest-ruin pick without a ruin fi
     it('says the risk could not be priced, not that no attempt is affordable, when attempts are affordable but no loss figure exists', () => {
         const ranked = rankedNote([ruinRow('a', 10, null, 900)]);
         expect(ranked.fallback).toBe(RuinFirstFallback.Unpriced);
-        expect(ranked.note).toBe(RUIN_FIRST_UNPRICED_NOTE);
-        expect(ranked.note).toContain('could not price');
-        expect(ranked.note).not.toContain('affords no attempt');
+        expect(fallbackText(ranked.fallback)).toContain('could not price');
+        expect(fallbackText(ranked.fallback)).not.toContain(
+            'affords no attempt',
+        );
     });
 
     it('needs a bankroll to rank ruin first at all', () => {
         const ranked = rankedNote([ruinRow('a', 10, 0.1, 900)], null);
         expect(ranked.fallback).toBe(RuinFirstFallback.NeedsBankroll);
-        expect(ranked.note).toBe(RUIN_FIRST_NEEDS_BANKROLL_NOTE);
     });
 
     it('prints the could-not-price warning for a bankroll far above every cost per attempt', async () => {
@@ -1432,7 +1438,9 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
             '--winrate',
             '0.3',
         ]);
-        expect(stdout).toContain(RUIN_FIRST_NO_POSITIVE_EV_NOTE);
+        expect(stdout).toContain(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-positive-ev'),
+        );
         expect(stdout).not.toContain('best by ruin-first');
     });
 
@@ -1483,7 +1491,7 @@ describe('prop compare names the objective and runs split vs concentrate (PT-63,
         expect(stdout).toContain('the fixed funded amount');
         expect(stdout).toContain('payout request');
         expect(stdout).toContain('rebuy lag is assumed zero');
-        expect(stdout).toContain(COPY_SPLIT_CORRELATION_NOTE);
+        expect(stdout).toContain(ENGINE_TEXT.t('advisor.copySplit.sameTrades'));
     });
 
     it('divides an after-target day cap in the eval and runs the funded phase on the default rulebook funded stop', async () => {

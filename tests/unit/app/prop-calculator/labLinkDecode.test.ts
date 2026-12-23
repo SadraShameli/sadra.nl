@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     LabLinkStatus,
     type LabScenario,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     decodeLabLink,
     decodeState,
     encodeState,
     type LabLinkDecode,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import { CorrelationMode, DayStopRuleKind } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 

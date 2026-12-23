@@ -4,7 +4,7 @@ import {
     buildSizingAdvisor,
     personalAdvisorOptionsOf,
     SizingAdvisorBuildKind,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { AccountStatus } from '~/lib/prop-accounts';
 import {
     dollars,

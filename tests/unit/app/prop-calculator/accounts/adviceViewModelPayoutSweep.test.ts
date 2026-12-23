@@ -5,7 +5,7 @@ import {
     adviceViewModel,
     OptimumFigureKind,
     type OptimumRowView,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import { formatCurrency } from '~/lib/format';
 import {
     type AccountState,
@@ -29,6 +29,7 @@ import {
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 const HEAVY_TEST_TIMEOUT_MS = 10_000;
@@ -112,7 +113,11 @@ function payoutSweep() {
     if (result.source !== AdviceSource.PayoutSizeSweep) {
         throw new Error('expected a payout-size result');
     }
-    const view = adviceViewModel(sized.assemble([result]), NO_PERSONAL_LIMITS);
+    const view = adviceViewModel(
+        ENGINE_TEXT,
+        sized.assemble([result]),
+        NO_PERSONAL_LIMITS,
+    );
     if (view.kind !== AdviceDisplayKind.Ready) {
         throw new Error('expected ready advice');
     }

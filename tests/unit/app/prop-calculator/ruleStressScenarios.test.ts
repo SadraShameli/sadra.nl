@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildStressScenarios } from '~/app/(app)/prop-calculator/_components/ruleStressScenarios';
+import { buildStressScenarios } from '~/app/[locale]/(app)/prop-calculator/_components/ruleStressScenarios';
 import {
     FirmId,
     FundedNextVariant,

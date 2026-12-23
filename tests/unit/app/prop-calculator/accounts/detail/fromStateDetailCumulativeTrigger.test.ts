@@ -6,17 +6,17 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     fromStateDetailRequestsOf,
     RetireViewKind,
     retireViewOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
 import {
     AccountFromStateViewKind,
     accountFromStateViewOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
-import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
+import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     dollars,
     findFirm,
@@ -46,6 +46,8 @@ import {
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 
 function topStep(): Plan {
     const plan = findFirm(FirmId.TopStep)?.findPlan({
@@ -131,6 +133,7 @@ function accountModelOf(
         },
     };
     const view = accountFromStateViewOf(
+        ENGINE_TEXT,
         { ...uniformSlotEngine(null), outcomes: new Map([[key, outcome]]) },
         account,
     );
@@ -163,6 +166,7 @@ function retireModelOf(figures: RetireComparisonResult) {
         result: { figures, kind: OverviewRequestKind.RetireComparison },
     };
     const view = retireViewOf(
+        ENGINE_TEXT,
         { ...uniformSlotEngine(null), outcomes: new Map([[key, outcome]]) },
         retire,
     );
@@ -204,8 +208,8 @@ describe('the from-state account figures name the cumulative trigger they priced
         );
 
         expect(model.liveTransferNotes).toEqual([
-            `Value from this state. ${assumptionText(triggerOf(100_000))}`,
-            `Value at the milestone. ${assumptionText(triggerOf(90_000))}`,
+            `Value from this state. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
+            `Value at the milestone. ${assumptionText(ENGINE_TEXT, triggerOf(90_000))}`,
         ]);
     });
 
@@ -225,8 +229,8 @@ describe('the retire comparison names the cumulative trigger it priced (PT-36r, 
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keeping this account. ${assumptionText(triggerOf(100_000))}`,
-            `A fresh account. ${assumptionText(triggerOf(100_000))}`,
+            `Keeping this account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
+            `A fresh account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
         ]);
     });
 
@@ -239,7 +243,7 @@ describe('the retire comparison names the cumulative trigger it priced (PT-36r, 
         });
 
         expect(model.liveTransferNotes).toStrictEqual([
-            `Keeping this account. ${assumptionText(triggerOf(100_000))}`,
+            `Keeping this account. ${assumptionText(ENGINE_TEXT, triggerOf(100_000))}`,
             SLOT_RATE_TRIGGER_TEXT,
         ]);
     });

@@ -38,6 +38,7 @@ import {
     TradeTotals,
 } from '~/lib/prop-calculator/simulator/PhaseStats';
 
+import { englishOf, inEnglish } from '../../../stubs/engineText';
 import { scriptedRng } from './scriptedRng';
 
 const MNQ_CONTRACT_RISK = 20;
@@ -329,7 +330,9 @@ describe('a funded flat risk below one contract is refused, never rounded up (T3
             fundedCushionPercent: undefined,
             fundedRiskPerTrade: 12.5,
         });
-        expect(() => resolveDayPolicy(inputs, TradingPhase.Funded)).toThrow(
+        expect(
+            inEnglish(() => resolveDayPolicy(inputs, TradingPhase.Funded)),
+        ).toThrow(
             /fundedRiskPerTrade \$12\.5[\s\S]*one MNQ contract[\s\S]*\$20/,
         );
     });
@@ -340,20 +343,22 @@ describe('a funded flat risk below one contract is refused, never rounded up (T3
             instrument: InstrumentSymbol.NQ,
             riskPerTrade: 150,
         });
-        expect(() => resolveDayPolicy(inputs, TradingPhase.Funded)).toThrow(
-            /riskPerTrade \$150[\s\S]*one NQ contract[\s\S]*\$200/,
-        );
+        expect(
+            inEnglish(() => resolveDayPolicy(inputs, TradingPhase.Funded)),
+        ).toThrow(/riskPerTrade \$150[\s\S]*one NQ contract[\s\S]*\$200/);
     });
 
     it('simulate refuses the same sub-contract funded risk instead of trading a bigger one', () => {
-        expect(() =>
-            simulate(
-                percentInputs(lucidProNoDll(), 0.25, {
-                    fundedCushionPercent: undefined,
-                    fundedRiskPerTrade: 150,
-                    instrument: InstrumentSymbol.NQ,
-                    trials: 1,
-                }),
+        expect(
+            inEnglish(() =>
+                simulate(
+                    percentInputs(lucidProNoDll(), 0.25, {
+                        fundedCushionPercent: undefined,
+                        fundedRiskPerTrade: 150,
+                        instrument: InstrumentSymbol.NQ,
+                        trials: 1,
+                    }),
+                ),
             ),
         ).toThrow(/whole contracts/);
     });
@@ -507,8 +512,10 @@ describe('simInputsSizingIssue is the one sizing check simulate and its callers 
         const issue = simInputsSizingIssue(
             percentInputs(lucidProNoDll(), 0.25, { stopPoints: undefined }),
         );
-        expect(issue).toMatch(/fundedCushionPercent needs position sizing/);
-        expect(issue).toMatch(/stopPoints/);
+        expect(englishOf(issue)).toMatch(
+            /fundedCushionPercent needs position sizing/,
+        );
+        expect(englishOf(issue)).toMatch(/stopPoints/);
     });
 
     it('names the one-contract risk for a funded flat risk below it', () => {
@@ -518,7 +525,7 @@ describe('simInputsSizingIssue is the one sizing check simulate and its callers 
                 fundedRiskPerTrade: 12.5,
             }),
         );
-        expect(issue).toMatch(
+        expect(englishOf(issue)).toMatch(
             /fundedRiskPerTrade \$12\.5[\s\S]*one MNQ contract[\s\S]*\$20/,
         );
     });
@@ -616,18 +623,20 @@ describe('percent-of-cushion sizing needs position sizing (T33)', () => {
             instrument: undefined,
             stopPoints: undefined,
         });
-        expect(() => resolveDayPolicy(inputs, TradingPhase.Funded)).toThrow(
-            /stopPoints/,
-        );
+        expect(
+            inEnglish(() => resolveDayPolicy(inputs, TradingPhase.Funded)),
+        ).toThrow(/stopPoints/);
     });
 
     it('simulate rejects fundedCushionPercent with an instrument but no stop', () => {
-        expect(() =>
-            simulate(
-                percentInputs(lucidProNoDll(), 0.25, {
-                    stopPoints: undefined,
-                    trials: 1,
-                }),
+        expect(
+            inEnglish(() =>
+                simulate(
+                    percentInputs(lucidProNoDll(), 0.25, {
+                        stopPoints: undefined,
+                        trials: 1,
+                    }),
+                ),
             ),
         ).toThrow(/stopPoints/);
     });

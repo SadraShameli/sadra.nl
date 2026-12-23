@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TradeAssessmentRow, TradingPlanRow } from '~/lib/trading/types';
 
-import { assessmentLabel } from '~/app/(app)/trade-checklist/_components/AssessmentBadges';
-import { ChecklistShell } from '~/app/(app)/trade-checklist/_components/ChecklistShell';
+import { assessmentLabel } from '~/app/[locale]/(app)/trade-checklist/_components/AssessmentBadges';
+import { ChecklistShell } from '~/app/[locale]/(app)/trade-checklist/_components/ChecklistShell';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
 import {
@@ -149,7 +151,10 @@ describe('ChecklistShell history', () => {
     it('deletes a past assessment only after confirming in its row menu', async () => {
         const row = assessment();
         render([row]);
-        chooseRowAction(assessmentLabel(row), 'Delete');
+        chooseRowAction(
+            assessmentLabel(textIn(Locale.English, 'tradeChecklist'), row),
+            'Delete',
+        );
         expect(actions.deleteAssessment).not.toHaveBeenCalled();
         expect(document.body.textContent).toContain('Delete assessment?');
         await act(async () => {

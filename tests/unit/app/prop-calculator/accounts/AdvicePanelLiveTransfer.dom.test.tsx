@@ -2,10 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseAccountAdviceModule from '~/app/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
-import { AdvisorRequestOutcomeKind } from '~/app/(app)/prop-calculator/_workers/advisorWorkerMessages';
-import { PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT } from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
+import { AdvisorRequestOutcomeKind } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
+import { PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import {
     AccountStage,
     AccountStatus,
@@ -23,9 +23,11 @@ import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import * as advisorValue from '~/lib/prop-calculator/advisor/value';
 import {
     LiveTransferContinuationKind,
+    LiveTransferNoteKind,
     liveTransferSentLiveText,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { withInfoTexts } from '../infoPopover';
 
 const USER_ID = 'user-a';
@@ -208,7 +210,7 @@ const adviceBox = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -234,9 +236,9 @@ vi.mock(
 );
 
 const { AccountAdvicePhase } =
-    await import('~/app/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice');
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice');
 const { AdvicePanel } =
-    await import('~/app/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
 
 function account() {
     return {
@@ -359,7 +361,6 @@ function valuesFor(risk: number, overrides: Record<string, unknown> = {}) {
         afterLossBusted: false,
         afterLossRebuyLagDays: null,
         afterWin,
-        assumption: advisorValue.TRADE_VALUE_SWING_ASSUMPTION,
         deltaLoss: advisorValue.valueGap(now, afterLoss),
         deltaWin: advisorValue.valueGap(now, afterWin),
         kind: advisorValue.ValueResultKind.Swing,
@@ -377,7 +378,6 @@ function valuesFor(risk: number, overrides: Record<string, unknown> = {}) {
         candidates: succeeded({
             basis: advisorValue.RiskCandidateBasis.Simulator,
             kind: advisorValue.ValueResultKind.Candidates,
-            label: advisorValue.RISK_CANDIDATE_LABEL,
             rows: [candidateRow(risk / 2, 1500), candidateRow(risk, 900)],
         }),
         now: succeeded(now),
@@ -395,7 +395,7 @@ const LIVE_TRANSFER = {
     continuation: LiveTransferContinuationKind.NotModeled,
     hazard: 0.3,
     kind: advisorLib.AssumptionKind.LiveTransferHazard,
-    notes: ['A plan note.'],
+    notes: [{ kind: LiveTransferNoteKind.UnfollowedSettings }],
     sentLiveShare: 0.37,
 } satisfies advisorLib.LiveTransferHazardAssumption;
 
@@ -580,7 +580,7 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         );
         expect(text).toContain(HAZARD_LINE);
         expect(text).toContain(
-            liveTransferSentLiveText(LIVE_TRANSFER.sentLiveShare),
+            liveTransferSentLiveText(ENGINE_TEXT, LIVE_TRANSFER.sentLiveShare),
         );
     });
 
@@ -612,7 +612,7 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
 
         expect(
             withInfoTexts(sectionOf('What the next trade does to value')),
-        ).toContain(advisorLib.assumptionText(PRICED_TRIGGER));
+        ).toContain(advisorLib.assumptionText(ENGINE_TEXT, PRICED_TRIGGER));
     });
 
     it('prints no trigger line beside the next-trade values that priced none', () => {
@@ -637,7 +637,9 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         );
         expect(list).not.toBeNull();
         expect(list?.textContent).toContain(HAZARD_LINE);
-        expect(list?.textContent).toContain('A plan note.');
+        expect(list?.textContent).toContain(
+            ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
+        );
     });
 
     it('prints no live-transfer line under the risk candidates of an account with no hazard', () => {
@@ -664,10 +666,18 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
             sectionOf('What the next trade does to value'),
         );
         const candidates = withInfoTexts(sectionOf('One-step risk candidates'));
-        expect(nextTrade).toContain(liveTransferSentLiveText(0.37));
-        expect(nextTrade).not.toContain(liveTransferSentLiveText(0.5));
-        expect(candidates).toContain(liveTransferSentLiveText(0.5));
-        expect(candidates).not.toContain(liveTransferSentLiveText(0.37));
+        expect(nextTrade).toContain(
+            liveTransferSentLiveText(ENGINE_TEXT, 0.37),
+        );
+        expect(nextTrade).not.toContain(
+            liveTransferSentLiveText(ENGINE_TEXT, 0.5),
+        );
+        expect(candidates).toContain(
+            liveTransferSentLiveText(ENGINE_TEXT, 0.5),
+        );
+        expect(candidates).not.toContain(
+            liveTransferSentLiveText(ENGINE_TEXT, 0.37),
+        );
     });
 
     it('prints the hazard once in the risk candidates section, not once in the run note and once in the list', () => {
@@ -703,10 +713,10 @@ describe('AdvicePanel live-transfer disclosure (PT-73f)', () => {
         const text = list?.textContent ?? '';
         expect(text).toContain(HAZARD_LINE);
         expect(text).toContain(
-            `Continuing: ${liveTransferSentLiveText(CONTINUE_SHARE)}`,
+            `Continuing: ${liveTransferSentLiveText(ENGINE_TEXT, CONTINUE_SHARE)}`,
         );
         expect(text).toContain(
-            `Request now: ${liveTransferSentLiveText(REQUEST_NOW_SHARE)}`,
+            `Request now: ${liveTransferSentLiveText(ENGINE_TEXT, REQUEST_NOW_SHARE)}`,
         );
         expect(text).toContain(PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT);
     });

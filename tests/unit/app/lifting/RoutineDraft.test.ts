@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     RoutineDraft,
     type RoutineSourceExercise,
-} from '~/app/(app)/lifting/_components/RoutineDraft';
+} from '~/app/[locale]/(app)/lifting/_components/RoutineDraft';
 import { routineInputSchema } from '~/lib/lifting/schemas';
 
 function exercise(

@@ -5,7 +5,10 @@ import { Eur } from '~/lib/accounting/core/money';
 import { returnOnCost } from '~/lib/finance/returnOnCost';
 
 import type { AccountingChartPeriod } from './AccountingPeriod';
-import type { LedgerMovementReport } from './LedgerMovementReport';
+import type {
+    LabelledLedgerMovementReport,
+    LedgerMovementReport,
+} from './LedgerMovementReport';
 
 export interface LedgerPeriod extends AccountingChartPeriod, LedgerMetrics {
     readonly cumulativeIncome: number;
@@ -74,7 +77,7 @@ class LedgerTotals {
 }
 
 export function analyzeLedgerMovements(
-    report: LedgerMovementReport,
+    report: LabelledLedgerMovementReport,
     scope: ReturnScope,
 ): LedgerAnalytics {
     const total = new LedgerTotals(scope);

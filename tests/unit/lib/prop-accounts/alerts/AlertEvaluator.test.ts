@@ -12,11 +12,14 @@ import {
     AlertSubjectKind,
     DEFAULT_ALERT_RULES,
 } from '~/lib/prop-accounts/alerts';
+import { accountsMessage } from '~/lib/prop-accounts/core';
 import { AccountStage } from '~/lib/prop-accounts/core';
 import { type PropAccountRow } from '~/server/db/schemas/prop';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     accountFor,
+    alertsOf,
     ANY_EVAL_PLAN,
     contextOf,
     FRIDAY,
@@ -58,7 +61,13 @@ function alertOf(
     subject: AlertSubject,
     kind = AlertKind.StaleSnapshot,
 ): AccountAlert {
-    return { disclosures: [], kind, message: kind, severity, subject };
+    return {
+        disclosures: [],
+        kind,
+        message: accountsMessage(`alertKind.${kind}`),
+        severity,
+        subject,
+    };
 }
 
 const DEFAULT_KINDS = [
@@ -98,7 +107,7 @@ const DEFAULT_KINDS = [
 
 describe('alertKindLabel', () => {
     it('labels a tier change as a DLL or contract tier change, not just a payout tier', () => {
-        expect(alertKindLabel(AlertKind.TierChange)).toBe(
+        expect(alertKindLabel(ACCOUNTS_TEXT, AlertKind.TierChange)).toBe(
             'DLL or contract tier change',
         );
     });
@@ -198,15 +207,13 @@ describe('AlertEvaluator', () => {
             planSerial: 'retired-plan',
             stage: AccountStage.Funded,
         });
-        const alerts = new AlertEvaluator().evaluate(
-            contextOf({
-                accounts: [staleEval, unresolved],
-                snapshots: [
-                    snapshotFor(staleEval, { asOf: FRIDAY }),
-                    snapshotFor(unresolved, { asOf: MONDAY }),
-                ],
-            }),
-        );
+        const alerts = alertsOf(new AlertEvaluator(), {
+            accounts: [staleEval, unresolved],
+            snapshots: [
+                snapshotFor(staleEval, { asOf: FRIDAY }),
+                snapshotFor(unresolved, { asOf: MONDAY }),
+            ],
+        });
         expect(alerts.map((alert) => alert.kind)).toEqual([
             AlertKind.StaleSnapshot,
             AlertKind.UnresolvablePlan,
@@ -231,17 +238,15 @@ describe('AlertEvaluator', () => {
             label: 'Bad snapshot date',
             stage: AccountStage.Funded,
         });
-        const alerts = new AlertEvaluator().evaluate(
-            contextOf({
-                accounts: [capped, corruptOptIns, badPurchase, badSnapshot],
-                snapshots: [
-                    snapshotFor(capped, { asOf: TUESDAY }),
-                    snapshotFor(corruptOptIns, { asOf: TUESDAY }),
-                    snapshotFor(badPurchase, { asOf: TUESDAY }),
-                    snapshotFor(badSnapshot, { asOf: 'yesterday' }),
-                ],
-            }),
-        );
+        const alerts = alertsOf(new AlertEvaluator(), {
+            accounts: [capped, corruptOptIns, badPurchase, badSnapshot],
+            snapshots: [
+                snapshotFor(capped, { asOf: TUESDAY }),
+                snapshotFor(corruptOptIns, { asOf: TUESDAY }),
+                snapshotFor(badPurchase, { asOf: TUESDAY }),
+                snapshotFor(badSnapshot, { asOf: 'yesterday' }),
+            ],
+        });
         expect(alerts[0]).toMatchObject({
             kind: AlertKind.EvalDayCapNear,
             severity: AlertSeverity.Critical,

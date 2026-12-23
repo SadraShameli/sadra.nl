@@ -1,4 +1,8 @@
-import { AccountStage, PlanKeyResolutionKind } from '~/lib/prop-accounts/core';
+import {
+    accountsMessage,
+    AccountStage,
+    PlanKeyResolutionKind,
+} from '~/lib/prop-accounts/core';
 import {
     type LifetimePayoutCountGate,
     lifetimePayoutCountLimit,
@@ -33,28 +37,28 @@ export class LifetimePayoutCountRule extends AccountAlertRule {
         );
         const taken = payoutsTakenOf(monitored);
         if (limit === null || taken < limit.count - 1) return null;
-        const progress = `${taken} of ${limit.count} payouts taken under ${payoutCountSource(limit.gate)}`;
+        const values = { gate: gateOf(limit.gate), limit: limit.count, taken };
         return taken < limit.count
             ? this.alertFor(
                   monitored,
                   AlertSeverity.Warning,
-                  `${progress}; the next payout is the last one this limit allows`,
+                  accountsMessage('alerts.lifetimePayoutCount.last', values),
               )
             : this.alertFor(
                   monitored,
                   AlertSeverity.Critical,
-                  `${progress}; the plan allows no further payout`,
+                  accountsMessage('alerts.lifetimePayoutCount.reached', values),
               );
     }
 }
 
-function payoutCountSource(gate: LifetimePayoutCountGate): string {
+function gateOf(gate: LifetimePayoutCountGate): 'ladder' | 'lifetime' {
     switch (gate) {
         case PayoutGate.AccountConcluded: {
-            return "the plan's lifetime payout limit";
+            return 'lifetime';
         }
         case PayoutGate.LadderExhausted: {
-            return "the plan's payout ladder, which ends at its last step";
+            return 'ladder';
         }
     }
 }

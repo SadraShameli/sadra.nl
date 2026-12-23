@@ -1,15 +1,15 @@
-import { AccountStage, accountStageBreakdown } from '~/lib/prop-accounts/core';
+import {
+    accountsMessage,
+    AccountStage,
+    accountStageBreakdownPart,
+    type AccountStageCount,
+} from '~/lib/prop-accounts/core';
 
 import { type AccountAlert, AlertSubjectKind } from './AccountAlert';
 import { type AlertContext, isActive } from './AlertContext';
 import { AlertKind } from './AlertKind';
 import { AlertRule } from './AlertRule';
 import { AlertSeverity } from './AlertSeverity';
-
-export interface StageCount {
-    readonly count: number;
-    readonly stage: AccountStage;
-}
 
 export class MixedStageCopyGroupRule extends AlertRule {
     readonly kind = AlertKind.MixedStageCopyGroup;
@@ -23,11 +23,13 @@ export class MixedStageCopyGroupRule extends AlertRule {
             );
             const stages = members.map((monitored) => monitored.account.stage);
             if (!hasMixedStages(stages)) return [];
-            const breakdown = accountStageBreakdown(stageCountsOf(stages));
             return {
                 disclosures: [],
                 kind: this.kind,
-                message: `Copy group "${group.name}" mixes stages (${breakdown}); group sizing needs every member in one stage`,
+                message: accountsMessage('alerts.mixedStages', {
+                    group: group.name,
+                    stages: accountStageBreakdownPart(stageCountsOf(stages)),
+                }),
                 severity: AlertSeverity.Warning,
                 subject: {
                     accountIds: members.map(
@@ -48,7 +50,7 @@ export function hasMixedStages(stages: readonly AccountStage[]): boolean {
 
 export function stageCountsOf(
     stages: readonly AccountStage[],
-): readonly StageCount[] {
+): readonly AccountStageCount[] {
     return Object.values(AccountStage)
         .map((stage) => ({
             count: stages.filter((candidate) => candidate === stage).length,

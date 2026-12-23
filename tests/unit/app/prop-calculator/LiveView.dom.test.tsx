@@ -4,15 +4,15 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LiveView } from '~/app/(app)/prop-calculator/(tools)/live/LiveView';
-import { EvalLadderScope } from '~/app/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { LiveView } from '~/app/[locale]/(app)/prop-calculator/(tools)/live/LiveView';
+import { EvalLadderScope } from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     LIVE_APPROXIMATION_NOTE,
     LIVE_TOOL_PAYOUT_REQUEST_REFUSAL,
     LIVE_TOOL_SIZING_REFUSAL,
-} from '~/app/(app)/prop-calculator/_components/live/liveToolModel';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/live/liveToolModel';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     ALL_FIRMS,
     FirmId,
@@ -63,28 +63,37 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: renderNothing,
+    }),
+);
 
 const inputsSummaryProps = vi.hoisted(() => ({
     calls: [] as { evalLadderScope?: unknown }[],
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: (props: { evalLadderScope?: unknown }) => {
-        inputsSummaryProps.calls.push(props);
-        return null;
-    },
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: (props: { evalLadderScope?: unknown }) => {
+            inputsSummaryProps.calls.push(props);
+            return null;
+        },
+    }),
+);
 
 const currentState = vi.hoisted(() => ({
     state: null as CalculatorState | null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorInputs: () => ({ state: currentState.state }),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorInputs: () => ({ state: currentState.state }),
+    }),
+);
 
 const NOTICE = '.app-prop-calculator__simulation-failure';
 const SKELETON = '.animate-pulse';
@@ -305,6 +314,7 @@ function readLiveViewSource(): string {
             process.cwd(),
             'src',
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             '(tools)',

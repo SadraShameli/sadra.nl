@@ -7,6 +7,7 @@ import { WiseClient } from '~/lib/accounting/wise/client';
 import '~/lib/accounting/credentials/eboekhouden';
 import '~/lib/accounting/credentials/moneybird';
 import '~/lib/accounting/credentials/wise';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 export type CredentialTestFunction = (options: {
     fetchImpl?: typeof fetch;
@@ -75,14 +76,16 @@ async function defaultAccountingTest(
 ): Promise<CredentialTestResult> {
     const descriptor = CredentialRegistry.instance.get(credentialId);
     if (!descriptor?.accountingProviderId) {
-        return { detail: 'No accounting provider registered', ok: false };
+        return { detail: errorText('accounting.providerMissing'), ok: false };
     }
     const provider = ProviderRegistry.instance().get(
         descriptor.accountingProviderId,
     );
     if (!provider) {
         return {
-            detail: `Provider ${descriptor.accountingProviderId} not registered`,
+            detail: errorText('accounting.testProviderNotRegistered', {
+                provider: descriptor.accountingProviderId,
+            }),
             ok: false,
         };
     }
@@ -92,7 +95,12 @@ async function defaultAccountingTest(
     });
     try {
         const ledgers = await session.listLedgers();
-        return { detail: `${ledgers.length} ledger(s) reachable`, ok: true };
+        return {
+            detail: errorText('accounting.ledgersReachable', {
+                count: String(ledgers.length),
+            }),
+            ok: true,
+        };
     } finally {
         try {
             await session.close();
@@ -131,7 +139,12 @@ async function defaultAccountingTest(
             sandbox: isSandbox,
         });
         const profiles = await client.profiles();
-        return { detail: `${profiles.length} profile(s) reachable`, ok: true };
+        return {
+            detail: errorText('accounting.profilesReachable', {
+                count: String(profiles.length),
+            }),
+            ok: true,
+        };
     });
 
     registerFieldOptionsLoader('wise', 'profileId', async (options) => {

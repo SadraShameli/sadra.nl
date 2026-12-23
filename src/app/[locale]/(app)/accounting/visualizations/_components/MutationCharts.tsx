@@ -1,0 +1,233 @@
+'use client';
+
+import { useTranslations } from 'next-intl';
+
+import type {
+    analyzeMutationActivity,
+    MutationHistory,
+    MutationPeriod,
+} from '~/lib/accounting/visualization';
+
+import { InfoNote } from '~/components/InfoNote';
+import { ToolPanel } from '~/components/ToolPanel';
+import { EmptyState } from '~/components/ui/empty-state';
+import { MutationHistoryCoverage } from '~/lib/accounting/providers/provider';
+import { useText } from '~/lib/i18n/useText';
+
+import {
+    AccountingChart,
+    type AccountingMetric,
+    MetricKey,
+    MetricStyle,
+    MetricUnit,
+} from './AccountingChart';
+import { AccountingRanking } from './AccountingRanking';
+import { AccountingStats } from './AccountingStats';
+
+type MutationView = ReturnType<typeof analyzeMutationActivity>;
+
+export function AccountingBookingCharts({
+    history,
+    view,
+}: {
+    readonly history: MutationHistory;
+    readonly view: MutationView;
+}) {
+    const { format, t } = useText('accounting.visualizations.bookings');
+    const kindText = useTranslations('accounting.labels.mutationKinds');
+    const countMetrics: readonly AccountingMetric<MutationPeriod>[] = [
+        {
+            color: 'var(--chart-1)',
+            key: MetricKey.Count,
+            label: t('mutations'),
+            style: MetricStyle.Bar,
+            unit: MetricUnit.Count,
+            value: (point) => point.count,
+        },
+    ];
+    const invoiceMetrics: readonly AccountingMetric<MutationPeriod>[] = [
+        {
+            color: 'var(--chart-1)',
+            key: MetricKey.Sales,
+            label: t('salesInvoices'),
+            style: MetricStyle.Bar,
+            unit: MetricUnit.Euros,
+            value: (point) => point.sales,
+        },
+        {
+            color: 'var(--chart-3)',
+            key: MetricKey.Purchases,
+            label: t('purchaseInvoices'),
+            style: MetricStyle.Bar,
+            unit: MetricUnit.Euros,
+            value: (point) => point.purchases,
+        },
+    ];
+    const ledgerById = new Map(
+        history.ledgerNames.map((ledger) => [ledger.id, ledger]),
+    );
+    return (
+        <div className="grid gap-6">
+            <AccountingChart
+                description={t(
+                    history.coverage === MutationHistoryCoverage.AllMutations
+                        ? 'activityAll'
+                        : 'activityInvoices',
+                )}
+                metrics={countMetrics}
+                points={view.series}
+                title={t('activityTitle')}
+            />
+            <div className="grid gap-6 lg:grid-cols-2">
+                <AccountingRanking
+                    description={t('byTypeDescription')}
+                    items={view.byType.map(({ count, kind }) => ({
+                        id: kind,
+                        label: kindText(kind),
+                        value: count,
+                    }))}
+                    title={t('byTypeTitle')}
+                    unit={MetricUnit.Count}
+                />
+                <AccountingRanking
+                    description={t('byLedgerDescription')}
+                    items={view.byLedger.map(({ count, ledgerId }) => {
+                        if (ledgerId === null) {
+                            return {
+                                id: 'unassigned',
+                                label: t('unassigned'),
+                                value: count,
+                            };
+                        }
+                        const ledger = ledgerById.get(ledgerId);
+                        return {
+                            id: ledgerId,
+                            label:
+                                ledger === undefined
+                                    ? t('ledger', { ledgerId })
+                                    : `${ledger.code} · ${ledger.name}`,
+                            value: count,
+                        };
+                    })}
+                    title={t('byLedgerTitle')}
+                    unit={MetricUnit.Count}
+                />
+            </div>
+            {view.total.missingInvoiceAmounts > 0 && (
+                <InfoNote>
+                    {t('missingInvoiceAmounts', {
+                        count: format.count(view.total.missingInvoiceAmounts),
+                    })}
+                </InfoNote>
+            )}
+            {view.total.invoiceCount > view.total.missingInvoiceAmounts && (
+                <AccountingChart
+                    description={t('invoicesDescription')}
+                    metrics={invoiceMetrics}
+                    points={view.series}
+                    title={t('invoicesTitle')}
+                />
+            )}
+        </div>
+    );
+}
+
+export function AccountingOverview({ view }: { readonly view: MutationView }) {
+    const { format, t } = useText('accounting.visualizations.overview');
+    const recordedMetrics: readonly AccountingMetric<MutationPeriod>[] = [
+        {
+            color: 'var(--chart-1)',
+            key: MetricKey.Received,
+            label: t('receipts'),
+            style: MetricStyle.Bar,
+            unit: MetricUnit.Euros,
+            value: (point) => point.received,
+        },
+        {
+            color: 'var(--chart-3)',
+            key: MetricKey.Sent,
+            label: t('payments'),
+            style: MetricStyle.Bar,
+            unit: MetricUnit.Euros,
+            value: (point) => point.sent,
+        },
+        {
+            color: 'var(--chart-2)',
+            key: MetricKey.Net,
+            label: t('netMovement'),
+            style: MetricStyle.Line,
+            unit: MetricUnit.Euros,
+            value: (point) => point.net,
+        },
+    ];
+    const cumulativeMetrics: readonly AccountingMetric<MutationPeriod>[] = [
+        {
+            color: 'var(--chart-1)',
+            key: MetricKey.CumulativeNet,
+            label: t('runningNet'),
+            style: MetricStyle.Line,
+            unit: MetricUnit.Euros,
+            value: (point) => point.cumulativeNet,
+        },
+    ];
+    const { series, total } = view;
+    const hasCashAmounts = total.cashCount > total.missingCashAmounts;
+    return (
+        <div className="grid gap-6">
+            <AccountingStats
+                stats={[
+                    {
+                        label: t('receipts'),
+                        unit: MetricUnit.Euros,
+                        value: hasCashAmounts ? total.received : null,
+                    },
+                    {
+                        label: t('payments'),
+                        unit: MetricUnit.Euros,
+                        value: hasCashAmounts ? total.sent : null,
+                    },
+                    {
+                        label: t('recordedNet'),
+                        unit: MetricUnit.Euros,
+                        value: hasCashAmounts ? total.net : null,
+                    },
+                    {
+                        label: t('mutations'),
+                        unit: MetricUnit.Count,
+                        value: total.count,
+                    },
+                ]}
+            />
+            {total.missingCashAmounts > 0 && (
+                <InfoNote>
+                    {t('missingPaymentAmounts', {
+                        count: format.count(total.missingCashAmounts),
+                    })}
+                </InfoNote>
+            )}
+            {hasCashAmounts ? (
+                <>
+                    <AccountingChart
+                        description={t('movementDescription')}
+                        metrics={recordedMetrics}
+                        points={series}
+                        title={t('movementTitle')}
+                    />
+                    <AccountingChart
+                        description={t('runningDescription')}
+                        metrics={cumulativeMetrics}
+                        points={series}
+                        title={t('recordedNet')}
+                    />
+                </>
+            ) : (
+                <ToolPanel title={t('movementTitle')}>
+                    <EmptyState
+                        description={t('noAmountsDescription')}
+                        title={t('noAmountsTitle')}
+                    />
+                </ToolPanel>
+            )}
+        </div>
+    );
+}

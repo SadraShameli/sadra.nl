@@ -2,12 +2,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { SectionPageTabs } from '~/app/(app)/_components/SectionPageTabs';
+import { SectionPageTabs } from '~/app/[locale]/(app)/_components/SectionPageTabs';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
-import { useToolNavItems } from '~/app/(app)/prop-calculator/_components/useToolNavItems';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+import { useToolNavItems } from '~/app/[locale]/(app)/prop-calculator/_components/useToolNavItems';
+
+import { navigationLabel } from '../navigationLabel';
 
 const harness = vi.hoisted(() => ({
     debouncedQuery: 'firm=apex&lab=LAB&pf=PF',
@@ -18,9 +20,12 @@ vi.mock('next/navigation', () => ({
     usePathname: () => harness.pathname,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorInputs: () => ({ debouncedQuery: harness.debouncedQuery }),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorInputs: () => ({ debouncedQuery: harness.debouncedQuery }),
+    }),
+);
 
 const TABS_LABEL = 'Calculator tabs under test';
 
@@ -43,7 +48,11 @@ describe('the calculator page tabs built from useToolNavItems', () => {
         return [
             ...container.querySelectorAll<HTMLAnchorElement>(':scope nav a'),
         ]
-            .find((tab) => tab.textContent === toolCatalogEntry(id).label)
+            .find(
+                (tab) =>
+                    tab.textContent ===
+                    navigationLabel(toolCatalogEntry(id).labelKey),
+            )
             ?.getAttribute('href');
     }
 

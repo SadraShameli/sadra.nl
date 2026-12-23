@@ -42,6 +42,8 @@ import {
     livePlanApplicability,
 } from '~/lib/prop-calculator/firms';
 
+import { inEnglish } from '../../../../../stubs/engineText';
+
 function e8SignaturePlan(): Plan {
     const plan = findFirm(FirmId.E8Futures)?.findPlan({
         accountSize: 50_000,
@@ -323,7 +325,7 @@ describe('milestoneState (F-V17, PT-65a step 2)', () => {
         };
         const account = fundedAccount(plan, { balance: 51_500 });
 
-        expect(() => milestoneState(account, spec)).toThrow(
+        expect(inEnglish(() => milestoneState(account, spec))).toThrow(
             /below the standard minimum cushion of \$2,000 kept after a payout/,
         );
     });

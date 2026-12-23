@@ -2,7 +2,9 @@ import type { CurrencyCode, RawTransaction } from '~/lib/accounting/core/types';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import { CsvTable } from '~/lib/accounting/providers/csv-table';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const COLUMNS = {
     amount: 'Total payment',
@@ -20,9 +22,7 @@ export class PlaneCsvParser {
     parse(content: string, payer: string | undefined): RawTransaction[] {
         const payerName = payer?.trim() ?? '';
         if (payerName === '') {
-            throw new Error(
-                'Plane.com CSV has no payer: pick which firm paid this export',
-            );
+            throw new ExplainedError(errorText('accounting.payerMissing'));
         }
 
         const rows = CsvTable.parse(

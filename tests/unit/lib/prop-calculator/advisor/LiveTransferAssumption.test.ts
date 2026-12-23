@@ -18,10 +18,12 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { LiveApplicabilityNote } from '~/lib/prop-calculator/firms';
 import {
-    LIVE_TRANSFER_NOTE_TEXT,
     LiveTransferContinuationKind,
     liveTransferHazardLines,
+    LiveTransferNoteKind,
 } from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 function planOf(firm: FirmId, variant: FundedNextVariant | MffuVariant): Plan {
     const plan = findFirm(firm)?.plans.find(
@@ -75,11 +77,11 @@ describe('the live-transfer hazard is a typed assumption (PT-73d step 1)', () =>
             kind: AssumptionKind.LiveTransferHazard,
             sentLiveShare: 0.413,
         });
-        expect(assumption?.notes).toContain(
-            LIVE_TRANSFER_NOTE_TEXT[
-                LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed
-            ],
-        );
+        expect(assumption?.notes).toContainEqual({
+            applicability:
+                LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed,
+            kind: LiveTransferNoteKind.Applicability,
+        });
     });
 
     it('reads as the one hazard wording, joined into a sentence run', () => {
@@ -89,8 +91,9 @@ describe('the live-transfer hazard is a typed assumption (PT-73d step 1)', () =>
         );
         if (assumption === undefined) throw new Error('expected an assumption');
 
-        expect(assumptionText(assumption)).toBe(
+        expect(assumptionText(ENGINE_TEXT, assumption)).toBe(
             liveTransferHazardLines(
+                ENGINE_TEXT,
                 mffuRapidEod,
                 HAZARD,
                 InstrumentSymbol.MNQ,
@@ -110,9 +113,11 @@ describe('the live-transfer hazard is a typed assumption (PT-73d step 1)', () =>
             LiveTransferContinuationKind.NotModeled,
         );
         expect(assumption?.notes).toEqual([
-            LIVE_TRANSFER_NOTE_TEXT[
-                LiveApplicabilityNote.FundedNextFlexTriggerConflict
-            ],
+            {
+                applicability:
+                    LiveApplicabilityNote.FundedNextFlexTriggerConflict,
+                kind: LiveTransferNoteKind.Applicability,
+            },
         ]);
     });
 

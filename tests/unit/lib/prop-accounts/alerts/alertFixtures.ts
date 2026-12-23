@@ -6,6 +6,7 @@ import {
     type AlertCopyGroupRow,
     type AlertEventRow,
     type AlertInputs,
+    alertMessage,
     type AlertPayoutRow,
     type AlertRule,
     type AlertSnapshotRow,
@@ -28,12 +29,19 @@ import {
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 export const WEDNESDAY = '2026-09-23';
 export const TUESDAY = '2026-09-22';
 export const MONDAY = '2026-09-21';
 export const SUNDAY = '2026-09-20';
 export const SATURDAY = '2026-09-19';
 export const FRIDAY = '2026-09-18';
+
+export type WrittenAlert = Omit<AccountAlert, 'message'> & {
+    readonly message: string;
+};
 
 interface PlanEntry {
     readonly firmId: FirmId;
@@ -76,10 +84,10 @@ export function accountFor(
 }
 
 export function alertsOf(
-    rule: AlertRule,
+    rule: Pick<AlertRule, 'evaluate'>,
     inputs: Partial<AlertInputs>,
-): readonly AccountAlert[] {
-    return rule.evaluate(contextOf(inputs));
+): readonly WrittenAlert[] {
+    return writtenAlerts(rule.evaluate(contextOf(inputs)));
 }
 
 export function contextOf(inputs: Partial<AlertInputs>): AlertContext {
@@ -175,4 +183,13 @@ export function movedLiveEvent(
         kind: AccountEventKind.MovedLive,
         occurredOn,
     };
+}
+
+export function writtenAlerts(
+    alerts: readonly AccountAlert[],
+): readonly WrittenAlert[] {
+    return alerts.map((alert) => ({
+        ...alert,
+        message: alertMessage(ACCOUNTS_TEXT, ENGINE_TEXT, alert),
+    }));
 }

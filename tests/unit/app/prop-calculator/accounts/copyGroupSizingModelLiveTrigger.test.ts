@@ -3,17 +3,17 @@ import { afterEach, describe, expect, it } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     type OverviewAccountRow,
     type OverviewPayoutRow,
     type OverviewSnapshotRow,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     type CopyGroupSizingSection,
     copyGroupSizingSectionsOf,
     withPositionSizing,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     AccountEventKind,
     AccountStage,
@@ -46,6 +46,8 @@ import {
     SizingConstraint,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { soloRungSumOf } from './copyGroupSizedRungs';
 
 const USER_ID = 'user-a';
@@ -167,6 +169,8 @@ function sectionFor(
         accountRow(id, ledger.personalRules?.get(id) ?? {}),
     );
     const sections = copyGroupSizingSectionsOf(
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
         DEFAULT_RULEBOOK,
         USER_ID,
         TODAY,
@@ -174,7 +178,7 @@ function sectionFor(
         ledger.events ?? [],
         ledger.payouts ?? [],
         accounts.map((account) => snapshotRow(account.id)),
-        copyGroupRows([GROUP], accounts).groups,
+        copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups,
     );
     const section = sections.get(GROUP.id);
     if (section === undefined) throw new Error('no section for the group');
@@ -268,7 +272,11 @@ describe('the copy-group page prices a verified live trigger (PT-36h, F-145, F-1
 
     it('rounds the capped group rung to whole contracts at an entered stop', () => {
         const section = withPolicy([singleDay], () =>
-            withPositionSizing(sectionFor(['a', 'b']), MNQ_AT_20_POINTS),
+            withPositionSizing(
+                ENGINE_TEXT,
+                sectionFor(['a', 'b']),
+                MNQ_AT_20_POINTS,
+            ),
         );
         const result = sizedResultOf(section);
 
@@ -281,7 +289,7 @@ describe('the copy-group page prices a verified live trigger (PT-36h, F-145, F-1
         const section = sectionFor(['a']);
 
         expect(sizedResultOf(section).contractPlacement).toBeNull();
-        expect(withPositionSizing(section, null).result).toEqual(
+        expect(withPositionSizing(ENGINE_TEXT, section, null).result).toEqual(
             section.result,
         );
     });

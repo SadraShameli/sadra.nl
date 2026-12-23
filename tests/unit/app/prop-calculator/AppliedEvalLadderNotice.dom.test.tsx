@@ -13,14 +13,14 @@ import {
 import {
     AppliedEvalLadderNotice,
     EvalLadderScope,
-} from '~/app/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { InputsSummary } from '~/app/(app)/prop-calculator/_components/InputsSummary';
+} from '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { InputsSummary } from '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary';
 import {
     describeAppliedEvalLadder,
     describeNonDefaultRungSizing,
-} from '~/app/(app)/prop-calculator/_components/inputsSummaryRows';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/inputsSummaryRows';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     type DayPolicy,
     DayStopRuleKind,
@@ -43,17 +43,23 @@ const harness = vi.hoisted((): NoticeHarness => ({
     state: null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({
-        setEvalDayPolicy: harness.setEvalDayPolicy,
-        setRungSizing: harness.setRungSizing,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({
+            setEvalDayPolicy: harness.setEvalDayPolicy,
+            setRungSizing: harness.setRungSizing,
+        }),
+        useCalculatorInputs: () => ({ state: harness.state }),
     }),
-    useCalculatorInputs: () => ({ state: harness.state }),
-}));
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/EditInputsDialog', () => ({
-    EditInputsDialog: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/EditInputsDialog',
+    () => ({
+        EditInputsDialog: () => null,
+    }),
+);
 
 const APPLIED_LEAD = 'Eval ladder applied from the ladder lab:';
 const NOT_USED_LEAD =

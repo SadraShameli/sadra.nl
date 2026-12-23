@@ -2,7 +2,7 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountingDashboard } from '~/app/(app)/accounting/_components/AccountingDashboard';
+import { AccountingDashboard } from '~/app/[locale]/(app)/accounting/_components/AccountingDashboard';
 import { formatDisplayDate } from '~/lib/format';
 
 const harness = vi.hoisted(() => ({

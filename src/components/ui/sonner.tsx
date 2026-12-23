@@ -7,6 +7,7 @@ import {
     OctagonX,
     TriangleAlert,
 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { Toaster as Sonner } from 'sonner';
 
@@ -19,11 +20,13 @@ const toastStyle = {
     '--normal-text': 'var(--popover-foreground)',
 } satisfies Record<string, string>;
 const Toaster = ({ style, ...properties }: ToasterProperties) => {
+    const t = useTranslations('common.notifications');
     const { theme = 'system' } = useTheme();
 
     return (
         <Sonner
             className="toaster group"
+            containerAriaLabel={t('label')}
             icons={{
                 error: <OctagonX className="size-4" />,
                 info: <Info className="size-4" />,

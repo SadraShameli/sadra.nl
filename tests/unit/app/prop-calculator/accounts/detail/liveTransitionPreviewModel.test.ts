@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     LiveTransitionPreviewCardKind,
     liveTransitionPreviewCardOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/liveTransitionPreviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/liveTransitionPreviewModel';
 import { dollars } from '~/lib/prop-calculator';
 import {
     type LiveTransitionPreview,
@@ -15,8 +15,8 @@ import {
     LiveNotModeledReason,
     LiveStateApproximation,
 } from '~/lib/prop-calculator/firms';
-import { LIVE_TRANSFER_NOTE_TEXT } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 import { EM_DASH } from '../../../../proseDashes';
 
 const TOPSTEP_INERT: LiveTransitionPreview = {
@@ -42,13 +42,13 @@ const LUCID_CREDIT: LiveTransitionPreview = {
 };
 
 function textOf(preview: LiveTransitionPreview): string {
-    const model = liveTransitionPreviewCardOf(preview);
+    const model = liveTransitionPreviewCardOf(ENGINE_TEXT, preview);
     return [model.headline, ...model.lines, ...model.caveats].join(' | ');
 }
 
 describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
     it('states the TopStep live start and says it is always the same amount at this size', () => {
-        const model = liveTransitionPreviewCardOf(TOPSTEP_INERT);
+        const model = liveTransitionPreviewCardOf(ENGINE_TEXT, TOPSTEP_INERT);
         expect(model.kind).toBe(LiveTransitionPreviewCardKind.LiveStart);
         expect(model.headline).toContain('$10,000');
         expect(model.lines.join(' ')).toContain('always $10,000');
@@ -69,7 +69,7 @@ describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
     });
 
     it('states the Lucid transition credit with the gross and net amounts, the buffer and the profit above it', () => {
-        const model = liveTransitionPreviewCardOf(LUCID_CREDIT);
+        const model = liveTransitionPreviewCardOf(ENGINE_TEXT, LUCID_CREDIT);
         expect(model.kind).toBe(LiveTransitionPreviewCardKind.Credit);
         expect(model.headline).toContain('$7,110');
         const text = textOf(LUCID_CREDIT);
@@ -99,7 +99,7 @@ describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
         ];
         const texts = new Set<string>();
         for (const reason of reasons) {
-            const model = liveTransitionPreviewCardOf({
+            const model = liveTransitionPreviewCardOf(ENGINE_TEXT, {
                 kind: LiveTransitionPreviewKind.NotModeled,
                 reason,
             });
@@ -119,20 +119,21 @@ describe('liveTransitionPreviewCardOf (PT-37, F-90)', () => {
 });
 
 describe('the Lucid Daily credit card carries the engine caveats (N-92)', () => {
-    const SHARED =
-        LIVE_TRANSFER_NOTE_TEXT[
-            LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash
-        ];
+    const SHARED = ENGINE_TEXT.t(
+        `simulator.liveTransfer.note.${LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash}`,
+    );
 
     it('uses the one shared engine note as its caveat, not a second, weaker text', () => {
-        const model = liveTransitionPreviewCardOf(LUCID_CREDIT);
+        const model = liveTransitionPreviewCardOf(ENGINE_TEXT, LUCID_CREDIT);
 
         expect(model.caveats).toContain(SHARED);
     });
 
     it('says the 90/10 split is the tool own reading and the payout may wait on KYC and sub account approval', () => {
-        const caveats =
-            liveTransitionPreviewCardOf(LUCID_CREDIT).caveats.join(' ');
+        const caveats = liveTransitionPreviewCardOf(
+            ENGINE_TEXT,
+            LUCID_CREDIT,
+        ).caveats.join(' ');
 
         expect(caveats).toContain("tool's own reading");
         expect(caveats).toContain('does not state');

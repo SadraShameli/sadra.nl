@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     EQUIPMENT_VALUES,
     FORCE_VALUES,
@@ -44,7 +45,7 @@ export const exerciseSlugSchema = z
     .string()
     .min(1)
     .max(96)
-    .regex(slugRegex, 'Lowercase letters, numbers, and hyphens only.');
+    .regex(slugRegex, errorText('lifting.slugFormat'));
 
 export const customExerciseInputSchema = z.object({
     defaultRestSeconds: z.number().int().min(0).max(3600).optional(),
@@ -107,7 +108,9 @@ export const updateSettingsInputSchema = settingsFormSchema.partial();
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsInputSchema>;
 
-const dateStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
+const dateStringSchema = z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, errorText('lifting.dateFormat'));
 
 const restSecondsSchema = z.number().int().min(0).max(3600).optional();
 const positiveCountSchema = z.number().int().positive();
@@ -264,7 +267,7 @@ export const workoutSetInputSchema = z.object({
     rpe: z.number().min(1).max(10).nullable().optional(),
     tempo: z
         .string()
-        .regex(/^\d-\d-\d-\d$/, 'Use 4-0-1-0 format.')
+        .regex(/^\d-\d-\d-\d$/, errorText('lifting.tempoFormat'))
         .nullable()
         .optional(),
     type: workoutSetTypeSchema,

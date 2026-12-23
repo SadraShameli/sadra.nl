@@ -49,9 +49,11 @@ describe('the server and lib import boundary', () => {
 
     it('catches a relative path that climbs into src/app', () => {
         const file = path.join(SOURCE_ROOT, 'server', 'api', 'example.ts');
-        expect(isAppSpecifier(file, '../../app/(app)/page')).toBe(true);
+        expect(isAppSpecifier(file, '../../app/[locale]/(app)/page')).toBe(
+            true,
+        );
         expect(isAppSpecifier(file, '../../lib/format')).toBe(false);
-        expect(isAppSpecifier(file, '~/app/(app)/page')).toBe(true);
+        expect(isAppSpecifier(file, '~/app/[locale]/(app)/page')).toBe(true);
         expect(isAppSpecifier(file, '~/application')).toBe(false);
     });
 });

@@ -26,7 +26,7 @@ export {
     NO_PERSONAL_POLICY,
     NO_REALIZED_LOSS_RISK,
     NO_ROUNDS,
-    personalCushionSourceOf,
+    personalCushionPart,
     personalPolicyIn,
     personalRulebookOf,
     type ResolvedFirmAccount,
@@ -39,6 +39,11 @@ export {
     DEFAULT_ALERT_RULES,
 } from './AlertEvaluator';
 export { AlertKind, alertKindLabel } from './AlertKind';
+export {
+    type AlertMessage,
+    alertMessage,
+    alertMessageKey,
+} from './AlertMessage';
 export { AccountAlertRule, AlertRule } from './AlertRule';
 export { AlertSeverity, alertSeverityRank } from './AlertSeverity';
 export { BankrollLossRiskAboveThresholdRule } from './BankrollLossRiskAboveThresholdRule';
@@ -69,7 +74,6 @@ export { LiveTriggerNearRule } from './LiveTriggerNearRule';
 export {
     hasMixedStages,
     MixedStageCopyGroupRule,
-    type StageCount,
     stageCountsOf,
 } from './MixedStageCopyGroupRule';
 export { NearFloorRule } from './NearFloorRule';

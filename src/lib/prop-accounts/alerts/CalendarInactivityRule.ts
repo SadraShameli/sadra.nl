@@ -1,4 +1,5 @@
 import {
+    accountsMessage,
     AccountStage,
     isAccountDate,
     isEndedStatus,
@@ -19,6 +20,7 @@ import {
     resolvedFirmAccountsOf,
 } from './AlertContext';
 import { AlertKind } from './AlertKind';
+import { type AlertMessage } from './AlertMessage';
 import { AlertRule } from './AlertRule';
 import { AlertSeverity } from './AlertSeverity';
 
@@ -57,9 +59,11 @@ export class CalendarInactivityRule extends AlertRule {
                     this.kind,
                     monitored,
                     AlertSeverity.Info,
-                    lastTradedOn === null
-                        ? 'not checked: no last-traded date is on file to compare against the verified calendar inactivity policy'
-                        : "not checked: this account's stored last-traded date is invalid; fix the account's stored data",
+                    accountsMessage(
+                        lastTradedOn === null
+                            ? 'alerts.calendarInactivity.noDate'
+                            : 'alerts.calendarInactivity.invalidDate',
+                    ),
                 ),
             ];
         }
@@ -82,7 +86,12 @@ export class CalendarInactivityRule extends AlertRule {
                         this.kind,
                         monitored,
                         severity,
-                        `${idleDays} idle calendar days since the last trade on ${lastTradedOn}, of the verified ${policy.maxIdleDays}-day inactivity limit (quote: "${policy.source.quote}")`,
+                        accountsMessage('alerts.calendarInactivity.idleDays', {
+                            idleDays,
+                            lastTradedOn,
+                            limit: policy.maxIdleDays,
+                            quote: policy.source.quote,
+                        }),
                     ),
                 ];
             }
@@ -93,7 +102,12 @@ export class CalendarInactivityRule extends AlertRule {
                         this.kind,
                         monitored,
                         AlertSeverity.Warning,
-                        `${idleDays} idle calendar days since the last trade on ${lastTradedOn}, short of the verified ${policy.sessionsPerWeek} trade(s) per calendar week; enforcement is discretionary (quote: "${policy.source.quote}")`,
+                        accountsMessage('alerts.calendarInactivity.weekly', {
+                            idleDays,
+                            lastTradedOn,
+                            quote: policy.source.quote,
+                            sessions: policy.sessionsPerWeek,
+                        }),
                     ),
                 ];
             }
@@ -158,7 +172,7 @@ function singleAccountAlert(
     kind: AlertKind,
     monitored: ModeledMonitoredAccount,
     severity: AlertSeverity,
-    message: string,
+    message: AlertMessage,
 ): AccountAlert {
     return {
         disclosures: [],

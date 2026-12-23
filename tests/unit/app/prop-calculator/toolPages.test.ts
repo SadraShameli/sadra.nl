@@ -2,15 +2,15 @@ import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-import { hubCardHref } from '~/app/(app)/prop-calculator/_components/HubToolCards';
+import { hubCardHref } from '~/app/[locale]/(app)/prop-calculator/_components/HubToolCards';
 import {
     PanelSkeleton,
     PanelSkeletonSize,
-} from '~/app/(app)/prop-calculator/_components/PanelSkeleton';
+} from '~/app/[locale]/(app)/prop-calculator/_components/PanelSkeleton';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { indexableRoutes, routes } from '~/lib/site/routes';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 
@@ -26,6 +26,7 @@ const CALCULATOR_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
 );
@@ -299,7 +300,7 @@ const RESOLVED_IMPORTS = new Map<string, null | string>();
 const STATIC_IMPORTS = new Map<string, string[]>();
 
 const PANEL_SKELETON_IMPORT =
-    /^import \{[^}]*\bPanelSkeleton\b[^}]*\} from '~\/app\/\(app\)\/prop-calculator\/_components\/PanelSkeleton';$/m;
+    /^import \{[^}]*\bPanelSkeleton\b[^}]*\} from '~\/app\/\[locale\]\/\(app\)\/prop-calculator\/_components\/PanelSkeleton';$/m;
 
 function actionHandlers(props: string): string[] {
     return props
@@ -711,7 +712,7 @@ describe.each(PAGES)('the $folder tool page', (spec) => {
         for (const panel of heavyPanels) {
             expect(view).toMatch(
                 new RegExp(
-                    String.raw`const ${panel} = dynamic\(\s*\(\) =>\s*import\(\s*'~/app/\(app\)/prop-calculator/_components/${panel}',?\s*\),\s*\{\s*loading: \(\) => <\w*Skeleton`,
+                    String.raw`const ${panel} = dynamic\(\s*\(\) =>\s*import\(\s*'~/app/\[locale\]/\(app\)/prop-calculator/_components/${panel}',?\s*\),\s*\{\s*loading: \(\) => <\w*Skeleton`,
                 ),
             );
             expect(view).not.toMatch(new RegExp(`^import ${panel} from`, 'm'));

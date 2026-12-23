@@ -1,4 +1,5 @@
 import {
+    accountsMessage,
     AccountStage,
     findStoredFirm,
     isEndedStatus,
@@ -42,7 +43,10 @@ export class PooledCapReachedRule extends AlertRule {
             return {
                 disclosures: [],
                 kind: this.kind,
-                message: `${group.accounts.length} funded ${group.plan.label} slot${group.accounts.length === 1 ? '' : 's'} used; no free slots remain`,
+                message: accountsMessage('alerts.pooledCapReached', {
+                    count: group.accounts.length,
+                    plan: group.plan.label,
+                }),
                 severity: AlertSeverity.Warning,
                 subject: {
                     accountIds: group.accounts.map(

@@ -16,6 +16,7 @@ import {
     movedLiveCountOf,
 } from '~/lib/prop-accounts/firms';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     account,
     EVAL_PLAN,
@@ -260,30 +261,35 @@ describe('liveTransferRate', () => {
         if (firm === undefined) throw new Error('no firm row');
         expect(
             liveTransferUnavailableText(
+                ACCOUNTS_TEXT,
                 LiveTransferRateUnavailable.MoreTransfersThanPayouts,
                 firm,
             ),
         ).toBe('2 transfers against 1 paid payout');
         expect(
             liveTransferUnavailableText(
+                ACCOUNTS_TEXT,
                 LiveTransferRateUnavailable.NoPaidPayouts,
                 firm,
             ),
         ).toBe('no paid payouts yet');
         expect(
             liveTransferUnavailableText(
+                ACCOUNTS_TEXT,
                 LiveTransferRateUnavailable.NoFundedMonths,
                 firm,
             ),
         ).toBe('no funded account-months yet');
         expect(
             liveTransferUnavailableText(
+                ACCOUNTS_TEXT,
                 LiveTransferRateUnavailable.MoreTransfersThanPayouts,
                 { ...firm, movedLiveCount: 1, paidPayoutCount: 0 },
             ),
         ).toBe('1 transfer against 0 paid payouts');
         expect(
             liveTransferUnavailableText(
+                ACCOUNTS_TEXT,
                 LiveTransferRateUnavailable.MoreTransfersThanFundedMonths,
                 { ...firm, fundedAccountMonths: 1, movedLiveCount: 2 },
             ),

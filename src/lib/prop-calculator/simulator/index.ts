@@ -47,16 +47,17 @@ export {
     simulateLiveAccount,
 } from './livePhase';
 export {
-    LIVE_TRANSFER_CONCLUDING_PAYOUT_TEXT,
-    LIVE_TRANSFER_CONTINUATION_TEXT,
-    LIVE_TRANSFER_NOTE_TEXT,
-    LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT,
     liveTransferContinuationKindFor,
     liveTransferContinuationNotes,
+    liveTransferContinuationText,
     type LiveTransferDisclosure,
     liveTransferDisclosureLines,
     liveTransferHazardLines,
     liveTransferHazardPercentText,
+    type LiveTransferNote,
+    LiveTransferNoteKind,
+    liveTransferNoteSchema,
+    liveTransferNoteText,
     liveTransferSentLiveText,
 } from './LiveTransfer';
 export {

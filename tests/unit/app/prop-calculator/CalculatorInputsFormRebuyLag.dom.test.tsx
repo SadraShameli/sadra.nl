@@ -2,8 +2,8 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CalculatorInputsForm } from '~/app/(app)/prop-calculator/_components/CalculatorInputsForm';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { CalculatorInputsForm } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
 import { infoText } from './infoPopover';
@@ -19,10 +19,10 @@ const harness = vi.hoisted(() => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { defaultCalculatorState: defaults } =
-            await import('~/app/(app)/prop-calculator/_components/calculatorReducer');
+            await import('~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer');
         return {
             useCalculatorActions: () => ({
                 setFundedHorizonDays: vi.fn(),
@@ -36,20 +36,29 @@ vi.mock(
     },
 );
 
-vi.mock('~/app/(app)/prop-calculator/_components/TradingInputs', () => ({
-    default: ({ children }: { children?: ReactNode }) => children,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/FirmPlanPicker', () => ({
-    default: () => null,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/PlanStatsBadges', () => ({
-    default: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/TradingInputs',
+    () => ({
+        default: ({ children }: { children?: ReactNode }) => children,
+    }),
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/AppliedEvalLadderNotice',
+    '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker',
+    () => ({
+        default: () => null,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/PlanStatsBadges',
+    () => ({
+        default: () => null,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/AppliedEvalLadderNotice',
     async (importOriginal) => ({
         ...(await importOriginal<object>()),
         AppliedEvalLadderNotice: () => null,

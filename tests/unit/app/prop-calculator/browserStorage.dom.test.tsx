@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     localStorageOrNull,
     sessionStorageOrNull,
-} from '~/app/(app)/prop-calculator/_components/browserStorage';
+} from '~/app/[locale]/(app)/prop-calculator/_components/browserStorage';
 
 describe('browser storage accessors in the browser', () => {
     afterEach(() => {

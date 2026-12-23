@@ -1,6 +1,7 @@
 import {
     AccountEventKind,
     AccountStage,
+    type AccountsText,
     AccountTracking,
     compareText,
     type FirmKey,
@@ -55,22 +56,27 @@ export function liveTransferRate(
 }
 
 export function liveTransferUnavailableText(
+    text: AccountsText,
     reason: LiveTransferRateUnavailable,
     rate: FirmLiveTransferRate,
 ): string {
-    const transfers = countOf(rate.movedLiveCount, 'transfer');
+    const transfers = rate.movedLiveCount;
     switch (reason) {
         case LiveTransferRateUnavailable.MoreTransfersThanFundedMonths: {
-            return `${transfers} against ${countOf(rate.fundedAccountMonths, 'funded account-month')}`;
+            return text.t(`liveTransfer.${reason}`, {
+                count: rate.fundedAccountMonths,
+                transfers,
+            });
         }
         case LiveTransferRateUnavailable.MoreTransfersThanPayouts: {
-            return `${transfers} against ${countOf(rate.paidPayoutCount, 'paid payout')}`;
+            return text.t(`liveTransfer.${reason}`, {
+                count: rate.paidPayoutCount,
+                transfers,
+            });
         }
-        case LiveTransferRateUnavailable.NoFundedMonths: {
-            return 'no funded account-months yet';
-        }
+        case LiveTransferRateUnavailable.NoFundedMonths:
         case LiveTransferRateUnavailable.NoPaidPayouts: {
-            return 'no paid payouts yet';
+            return text.t(`liveTransfer.${reason}`);
         }
     }
 }
@@ -80,10 +86,6 @@ export function movedLiveCountOf(entry: LedgerAccount): number {
         return entry.row.stage === AccountStage.Live ? 1 : 0;
     }
     return movedLiveTransitions(entry).length;
-}
-
-function countOf(count: number, noun: string): string {
-    return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 function firmLiveTransferRate(

@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RulebookSource } from '~/app/(app)/prop-calculator/_components/bankroll/rulebookSource';
+import { RulebookSource } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
 import {
     type ToolRulebook,
     ToolRulebookStatus,
     useToolRulebook,
-} from '~/app/(app)/prop-calculator/_components/useToolRulebook';
+} from '~/app/[locale]/(app)/prop-calculator/_components/useToolRulebook';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,

@@ -22,7 +22,13 @@ import {
     type Plan,
 } from '~/lib/prop-calculator/core';
 import { findFirm } from '~/lib/prop-calculator/firms';
-import { liveTransferValueAfterPayout } from '~/lib/prop-calculator/simulator';
+import {
+    type LiveTransferNote,
+    liveTransferNoteText,
+    liveTransferValueAfterPayout,
+} from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 
 const HAZARD = 0.3;
 
@@ -105,6 +111,12 @@ function specWith(trials: number): DocumentedPolicySpec {
 
 const CAPPED_TRIALS = REQUEST_NOW_LIVE_TRIAL_CAP + 100;
 
+function notesText(notes: readonly LiveTransferNote[] = []): string {
+    return notes
+        .map((note) => liveTransferNoteText(ENGINE_TEXT, note))
+        .join(' ');
+}
+
 describe('the request-now live continuations are capped so the priced figure stays cheap (PT-73g step 7)', () => {
     it('names the cap, set from a measurement on the PC at 2000 trials (MFFU Rapid EOD, 30% hazard, MNQ 10): the continuation took about 2.6 to 3.1 s, the live runs about 0.9 to 1.3 s uncapped (30% to 48% extra, over the 20% limit) and about 0.2 to 0.3 s at 500 (about 8% to 10%)', () => {
         expect(REQUEST_NOW_LIVE_TRIAL_CAP).toBe(500);
@@ -140,7 +152,7 @@ describe('the request-now live continuations are capped so the priced figure sta
         it('says in the request-now hazard note that the live part ran fewer trials than the rest', () => {
             const { liveTransfer } = live.requestNow.requestNow;
 
-            expect(liveTransfer?.notes).toContain(
+            expect(notesText(liveTransfer?.notes)).toContain(
                 `The requested payout's own transfer chance is priced from ${REQUEST_NOW_LIVE_TRIAL_CAP} runs, fewer than the ${CAPPED_TRIALS} behind the rest of this figure, so that part carries a wider error.`,
             );
         });
@@ -148,9 +160,9 @@ describe('the request-now live continuations are capped so the priced figure sta
         it('leaves the continuation hazard note without the cap line', () => {
             const { continuation } = live.requestNow;
 
-            expect(
-                continuation.liveTransfer?.notes.join(' ') ?? '',
-            ).not.toContain('own transfer chance');
+            expect(notesText(continuation.liveTransfer?.notes)).not.toContain(
+                'own transfer chance',
+            );
         });
     });
 
@@ -167,7 +179,7 @@ describe('the request-now live continuations are capped so the priced figure sta
 
         it('adds no cap line to the hazard note', () => {
             expect(
-                live.requestNow.requestNow.liveTransfer?.notes.join(' ') ?? '',
+                notesText(live.requestNow.requestNow.liveTransfer?.notes),
             ).not.toContain('own transfer chance');
         });
     });

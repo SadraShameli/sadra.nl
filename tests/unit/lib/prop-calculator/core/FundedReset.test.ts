@@ -9,7 +9,6 @@ import {
     describeFundedResetTerms,
     dollars,
     FirmId,
-    FUNDED_RESET_MECHANICS,
     fundedResetDpModelSentence,
     FundedResetEligibility,
     fundedResetFee,
@@ -25,6 +24,8 @@ import * as core from '~/lib/prop-calculator/core';
 import { fundedDpModelGaps } from '~/lib/prop-calculator/core/FundedDpModelGaps';
 import { AlphaFutures } from '~/lib/prop-calculator/firms/alphafutures/AlphaFutures';
 import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFutures';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const firm = new AlphaFutures();
 
@@ -219,7 +220,7 @@ describe('fundedResetFee applies the reset discount (T9) and no bundle discount'
 
 describe('describeFundedReset', () => {
     it('names the price, the per-account count, the payout condition and the window, without em dashes', () => {
-        const text = describeFundedReset(POLICY);
+        const text = describeFundedReset(ENGINE_TEXT, POLICY);
         for (const fact of [
             'Qualified Reset',
             '$499',
@@ -233,7 +234,7 @@ describe('describeFundedReset', () => {
     });
 
     it('explains how a reset changes funded survival and funded bust (D2), so the raised survival is never silent', () => {
-        const text = describeFundedReset(POLICY);
+        const text = describeFundedReset(ENGINE_TEXT, POLICY);
 
         expect(text).toContain(
             'A reset account that then survives counts as surviving; funded bust counts only a breach that could not be reset.',
@@ -241,10 +242,12 @@ describe('describeFundedReset', () => {
     });
 
     it('starts with the plan terms alone, so other surfaces can list them without the mechanics', () => {
-        expect(describeFundedReset(POLICY)).toBe(
-            `${describeFundedResetTerms(POLICY)}. ${FUNDED_RESET_MECHANICS}`,
+        expect(describeFundedReset(ENGINE_TEXT, POLICY)).toBe(
+            `${describeFundedResetTerms(ENGINE_TEXT, POLICY)}. ${ENGINE_TEXT.t('core.fundedReset.mechanics')}`,
         );
-        expect(describeFundedResetTerms(POLICY)).not.toContain('When taken');
+        expect(describeFundedResetTerms(ENGINE_TEXT, POLICY)).not.toContain(
+            'When taken',
+        );
     });
 });
 
@@ -285,7 +288,7 @@ describe('fundedResetDpModelSentence is the one sentence on how the funded DP va
     });
 
     it('is not part of the sim mechanics text, which describes the simulator only', () => {
-        expect(FUNDED_RESET_MECHANICS).not.toContain(
+        expect(ENGINE_TEXT.t('core.fundedReset.mechanics')).not.toContain(
             'a breach before the first payout is worth',
         );
     });

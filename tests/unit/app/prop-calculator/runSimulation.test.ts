@@ -1,13 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/calculatorSimInputs';
-import { runSimulation } from '~/app/(app)/prop-calculator/_components/runSimulation';
-import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorSimInputs';
+import { runSimulation } from '~/app/[locale]/(app)/prop-calculator/_components/runSimulation';
+import { packInputs } from '~/app/[locale]/(app)/prop-calculator/_workers/simulationInputs';
 import {
     type JobRequest,
     simulationJobs,
-} from '~/app/(app)/prop-calculator/_workers/simulationJobs';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/simulationJobs';
 
 const instances: TestWorker[] = [];
 

@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BankrollCard } from '~/app/(app)/prop-calculator/accounts/_components/overview/BankrollCard';
+import { BankrollCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/BankrollCard';
 import {
     type BankrollCardModel,
     BankrollLossRiskKind,
     scaleModelAtBudget,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { ScaleAtMultipleKind } from '~/lib/prop-accounts/bankroll';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 

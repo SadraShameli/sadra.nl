@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     BankrollField,
     BankrollFieldKind,
-} from '~/app/(app)/prop-calculator/_components/bankroll/BankrollField';
+} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/BankrollField';
 
 const FIELD_ID = 'bankroll-field-under-test';
 

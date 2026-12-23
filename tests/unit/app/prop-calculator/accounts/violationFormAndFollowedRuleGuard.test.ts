@@ -8,6 +8,7 @@ const SOURCE_ROOT = path.join(process.cwd(), 'src');
 const ACCOUNTS_ROOT = path.join(
     SOURCE_ROOT,
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     'accounts',

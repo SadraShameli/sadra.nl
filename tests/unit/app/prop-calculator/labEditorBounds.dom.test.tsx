@@ -10,17 +10,17 @@ import {
     vi,
 } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { CORRELATION_LABEL } from '~/app/(app)/prop-calculator/_components/LabScenarioDialog';
-import StrategyLabPanel from '~/app/(app)/prop-calculator/_components/StrategyLabPanel';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { CORRELATION_LABEL } from '~/app/[locale]/(app)/prop-calculator/_components/LabScenarioDialog';
+import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
 import {
     LabLinkStatus,
     type LabScenario,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     decodeLabLink,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     CorrelationMode,
     DayStopRuleKind,

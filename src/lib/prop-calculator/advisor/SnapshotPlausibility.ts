@@ -1,4 +1,4 @@
-import { formatWholeOrCentsCurrency } from '~/lib/format';
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     dollars,
     type Dollars,
@@ -92,24 +92,13 @@ const BALANCE_FIELDS: readonly BalanceField[] = [
     SnapshotInputField.HighestIntradayBalance,
 ];
 
-const FIELD_LABELS: Readonly<Record<BalanceField | FloorField, string>> = {
-    [SnapshotInputField.Balance]: 'balance',
-    [SnapshotInputField.BalanceAtLastPayout]: 'balance at the last payout',
-    [SnapshotInputField.DashboardFloor]: 'dashboard floor',
-    [SnapshotInputField.FloorAtLastPayout]: 'floor at the last payout',
-    [SnapshotInputField.HighestEodBalance]: 'highest end-of-day balance',
-    [SnapshotInputField.HighestIntradayBalance]: 'highest intraday balance',
-};
-
-const CLOSE_DEFINITION =
-    'The snapshot balance is the end-of-day close of the snapshot date.';
-
 export class ImplausibleSnapshotError extends Error {
     constructor(readonly issues: readonly SnapshotPlausibilityIssue[]) {
+        const texts = issues.map(fieldIssueText);
         super(
-            `Implausible account snapshot: ${issues
-                .map((issue) => `${issue.field}: ${issue.message}`)
-                .join(' ')}`,
+            errorText('propEngine.snapshot.implausible', {
+                issues: errorTextList(texts, ' '),
+            }),
         );
         this.name = 'ImplausibleSnapshotError';
     }
@@ -165,17 +154,6 @@ export function snapshotInputIssues(
     );
 }
 
-function accountNoun(phase: TradingPhase): string {
-    switch (phase) {
-        case TradingPhase.Eval: {
-            return 'an evaluation account';
-        }
-        case TradingPhase.Funded: {
-            return 'a funded account';
-        }
-    }
-}
-
 function balanceCeilingProfit(
     context: DraftContext,
     phase: TradingPhase,
@@ -189,6 +167,35 @@ function balanceCeilingProfit(
         }
         case TradingPhase.Funded: {
             return context.accountSize;
+        }
+    }
+}
+
+function balanceFarAboveText(
+    context: DraftContext,
+    phase: TradingPhase,
+    field: BalanceField,
+    amount: Dollars,
+): string {
+    const { accountSize, convention } = context;
+    const nominal = nominalBalanceOf(amount, convention, accountSize);
+    const values = {
+        above: nominal - accountSize,
+        accountSize,
+        amount,
+        ceiling: balanceCeilingProfit(context, phase),
+        field,
+        phase,
+    };
+    switch (convention) {
+        case DashboardBalanceConvention.Nominal: {
+            return errorText('propEngine.snapshot.balanceFarAbove', values);
+        }
+        case DashboardBalanceConvention.ZeroBased: {
+            return errorText('propEngine.snapshot.balanceFarAboveZeroBased', {
+                ...values,
+                nominal,
+            });
         }
     }
 }
@@ -247,7 +254,7 @@ function ceilingIssue(
     return {
         field,
         kind: SnapshotPlausibilityIssueKind.BalanceFarAboveAccountSize,
-        message: `A ${FIELD_LABELS[field]} of ${enteredAmountText(context, amount)} is ${money(nominal - accountSize)} above the ${money(accountSize)} account size, more than the ${money(ceilingProfit)} ${accountNoun(phase)} plausibly gains. Check the account size and the amount.`,
+        message: balanceFarAboveText(context, phase, field, amount),
         severity: SnapshotIssueSeverity.Unlikely,
     };
 }
@@ -264,14 +271,16 @@ function conventionIssue(
         amount,
         startingFloor,
     );
-    const label = FIELD_LABELS[field];
     switch (convention) {
         case DashboardBalanceConvention.Nominal: {
             return isAtOrBelowStartingFloor
                 ? {
                       field,
                       kind: SnapshotPlausibilityIssueKind.BalanceLooksZeroBased,
-                      message: `A ${label} of ${money(amount)} is at or below the ${money(startingFloor)} starting floor of a ${money(accountSize)} account, so the account would already be breached. If the firm dashboard shows profit from $0, set the dashboard convention to $0-based.`,
+                      message: errorText(
+                          'propEngine.snapshot.balanceLooksZeroBased',
+                          { accountSize, amount, field, startingFloor },
+                      ),
                       severity: SnapshotIssueSeverity.Unlikely,
                   }
                 : null;
@@ -282,15 +291,23 @@ function conventionIssue(
                 : {
                       field,
                       kind: SnapshotPlausibilityIssueKind.BalanceLooksNominal,
-                      message: `A $0-based ${label} of ${money(amount)} would put this ${money(accountSize)} account at ${money(nominalBalanceOf(amount, convention, accountSize))}. If the firm dashboard shows the full account balance, set the dashboard convention to nominal.`,
+                      message: errorText(
+                          'propEngine.snapshot.balanceLooksNominal',
+                          {
+                              accountSize,
+                              amount,
+                              field,
+                              nominal: nominalBalanceOf(
+                                  amount,
+                                  convention,
+                                  accountSize,
+                              ),
+                          },
+                      ),
                       severity: SnapshotIssueSeverity.Unlikely,
                   };
         }
     }
-}
-
-function countText(count: number): string {
-    return `${count} funded reset${count === 1 ? '' : 's'}`;
 }
 
 function cushionIssues(
@@ -304,29 +321,32 @@ function cushionIssues(
     const cushion = balance - dashboardFloor;
     if (isAtOrBelowWithinCentTolerance(cushion, drawdown.amount + ONE_CENT))
         return [];
-    const closeNote =
-        drawdown.kind === DrawdownKind.EodTrailing
-            ? ` ${CLOSE_DEFINITION}`
-            : '';
+    const values = {
+        balance,
+        cushion,
+        drawdown: drawdown.amount,
+        floor: dashboardFloor,
+    };
     return [
         {
             field: SnapshotInputField.DashboardFloor,
             kind: SnapshotPlausibilityIssueKind.CushionAboveDrawdown,
-            message: `A dashboard floor of ${money(dashboardFloor)} leaves ${money(cushion)} of cushion under the ${money(balance)} balance, more than the ${money(drawdown.amount)} trailing drawdown allows before it locks.${closeNote}`,
+            message: errorText(
+                drawdown.kind === DrawdownKind.EodTrailing
+                    ? 'propEngine.snapshot.cushionAboveDrawdownAtClose'
+                    : 'propEngine.snapshot.cushionAboveDrawdown',
+                values,
+            ),
             severity: SnapshotIssueSeverity.Impossible,
         },
     ];
 }
 
-function enteredAmountText(context: DraftContext, amount: Dollars): string {
-    switch (context.convention) {
-        case DashboardBalanceConvention.Nominal: {
-            return money(amount);
-        }
-        case DashboardBalanceConvention.ZeroBased: {
-            return `${money(amount)} ($0-based, ${money(nominalBalanceOf(amount, context.convention, context.accountSize))} in full)`;
-        }
-    }
+function fieldIssueText({ field, message }: SnapshotPlausibilityIssue): string {
+    return errorText('propEngine.snapshot.issue', {
+        field,
+        issue: errorTextList([message]),
+    });
 }
 
 function floorAboveBalanceIssue(
@@ -342,7 +362,12 @@ function floorAboveBalanceIssue(
     return {
         field: floorField,
         kind: SnapshotPlausibilityIssueKind.FloorAtOrAboveBalance,
-        message: `A ${FIELD_LABELS[floorField]} of ${money(floor)} is at or above the ${money(balance)} ${FIELD_LABELS[balanceField]}, so the account would already be breached.`,
+        message: errorText('propEngine.snapshot.floorAtOrAboveBalance', {
+            balance,
+            balanceField,
+            field: floorField,
+            floor,
+        }),
         severity: SnapshotIssueSeverity.Impossible,
     };
 }
@@ -362,9 +387,29 @@ function floorBelowStartIssue(
     return {
         field: floorField,
         kind: SnapshotPlausibilityIssueKind.FloorBelowStartingFloor,
-        message: `A ${FIELD_LABELS[floorField]} of ${enteredAmountText(context, floor)} is below the ${money(startingFloor)} starting floor of a ${money(accountSize)} account, but a floor never drops below where it starts. Check the amount and the dashboard convention.`,
+        message: floorBelowStartText(context, floorField, floor, startingFloor),
         severity: SnapshotIssueSeverity.Impossible,
     };
+}
+
+function floorBelowStartText(
+    { accountSize, convention }: DraftContext,
+    field: FloorField,
+    amount: Dollars,
+    startingFloor: number,
+): string {
+    const values = { accountSize, amount, field, startingFloor };
+    switch (convention) {
+        case DashboardBalanceConvention.Nominal: {
+            return errorText('propEngine.snapshot.floorBelowStart', values);
+        }
+        case DashboardBalanceConvention.ZeroBased: {
+            return errorText('propEngine.snapshot.floorBelowStartZeroBased', {
+                ...values,
+                nominal: nominalBalanceOf(amount, convention, accountSize),
+            });
+        }
+    }
 }
 
 function floorIssues(
@@ -419,13 +464,22 @@ function fundedResetIssues(
 }
 
 function fundedResetMessage(plan: Plan, used: number, allowed: number): string {
-    const usedText = countText(used);
     if (plan.fundedReset === null) {
-        return `${plan.label} offers no funded reset, so ${usedText} cannot have been used.`;
+        return errorText('propEngine.snapshot.fundedResetNotOffered', {
+            plan: plan.label,
+            used,
+        });
     }
     return plan.takesFundedReset
-        ? `${plan.label} allows at most ${countText(allowed)} before the first payout, not ${used}.`
-        : `This account did not take the ${plan.fundedReset.label} option, so ${usedText} cannot have been used.`;
+        ? errorText('propEngine.snapshot.fundedResetsAboveAllowed', {
+              allowed,
+              plan: plan.label,
+              used: String(used),
+          })
+        : errorText('propEngine.snapshot.fundedResetNotTaken', {
+              option: plan.fundedReset.label,
+              used,
+          });
 }
 
 function isAcknowledged(
@@ -497,15 +551,23 @@ function liveStartIssues(
         isAtOrBelowWithinCentTolerance(liveStart, range.highest + ONE_CENT)
     )
         return [];
-    const documented =
-        range.lowest === range.highest
-            ? money(range.lowest)
-            : `between ${money(range.lowest)} and ${money(range.highest)}`;
     return [
         {
             field: SnapshotInputField.LiveStartBalance,
             kind: SnapshotPlausibilityIssueKind.LiveStartOutsideDocumented,
-            message: `A live account after ${plan.label} starts at ${documented}, not ${money(liveStart)}.`,
+            message:
+                range.lowest === range.highest
+                    ? errorText('propEngine.snapshot.liveStart', {
+                          entered: liveStart,
+                          plan: plan.label,
+                          start: range.lowest,
+                      })
+                    : errorText('propEngine.snapshot.liveStartRange', {
+                          entered: liveStart,
+                          highest: range.highest,
+                          lowest: range.lowest,
+                          plan: plan.label,
+                      }),
             severity: SnapshotIssueSeverity.Impossible,
         },
     ];
@@ -530,10 +592,6 @@ function modeledLivePlan(
     }
 }
 
-function money(amount: number): string {
-    return formatWholeOrCentsCurrency(amount);
-}
-
 function peakIssues(
     fields: SnapshotDraftFields,
 ): readonly SnapshotPlausibilityIssue[] {
@@ -547,7 +605,10 @@ function peakIssues(
         issues.push({
             field: SnapshotInputField.HighestEodBalance,
             kind: SnapshotPlausibilityIssueKind.HighestEodBelowBalance,
-            message: `The highest end-of-day balance of ${money(highestEodBalance)} is below the ${money(balance)} balance. ${CLOSE_DEFINITION} No close can be above the highest close, so enter the balance at the close, not a reading taken during the session.`,
+            message: errorText('propEngine.snapshot.highestEodBelowBalance', {
+                balance,
+                highest: highestEodBalance,
+            }),
             severity: SnapshotIssueSeverity.Impossible,
         });
     }
@@ -566,7 +627,10 @@ function peakIssues(
         issues.push({
             field: SnapshotInputField.HighestIntradayBalance,
             kind: SnapshotPlausibilityIssueKind.HighestIntradayBelowClose,
-            message: `The highest intraday balance of ${money(highestIntradayBalance)} is below ${money(highestClose)}, a balance the account already reached, but the intraday high includes every close.`,
+            message: errorText(
+                'propEngine.snapshot.highestIntradayBelowClose',
+                { close: highestClose, highest: highestIntradayBalance },
+            ),
             severity: SnapshotIssueSeverity.Impossible,
         });
     }

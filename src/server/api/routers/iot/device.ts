@@ -3,6 +3,9 @@ import { and, asc, eq, lt, sql } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { DeviceCreatedEmail } from '~/lib/email';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { localeFromHeaders } from '~/lib/i18n/requestLocale';
+import { textIn } from '~/lib/i18n/textIn';
 import { scheduleFanOut } from '~/lib/notify';
 import {
     deviceCreateSchema,
@@ -68,7 +71,7 @@ export const deviceRouter = createTRPCRouter({
             if (!loc) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Location not found',
+                    message: errorText('sensorHub.locationNotFound'),
                 });
             }
             const [inserted] = await ctx.db
@@ -82,10 +85,11 @@ export const deviceRouter = createTRPCRouter({
                 })
                 .returning({ id: device.id });
 
+            const text = textIn(localeFromHeaders(ctx.headers), 'email');
             scheduleFanOut(
                 'device_created',
                 (to) =>
-                    new DeviceCreatedEmail(to, {
+                    new DeviceCreatedEmail(text, to, {
                         deviceId: input.device_id,
                         deviceName: input.name,
                         locationName: loc.name,
@@ -212,7 +216,7 @@ export const deviceRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Device not found',
+                    message: errorText('sensorHub.deviceNotFound'),
                 });
             }
             return { token };

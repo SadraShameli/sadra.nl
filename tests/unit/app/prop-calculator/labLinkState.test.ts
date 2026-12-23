@@ -6,19 +6,19 @@ import {
     calculatorReducer,
     defaultCalculatorState,
     nextLabScenario,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     type CalculatorState,
     type LabLinkOutcome,
     LabLinkStatus,
     type LabScenario,
     LinkParameter,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     decodeState,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
-import { initialStateFromSearch } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { initialStateFromSearch } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import {
     ApexVariant,
     CorrelationMode,

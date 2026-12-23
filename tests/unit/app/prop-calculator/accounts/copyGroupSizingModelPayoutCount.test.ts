@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     type OverviewAccountRow,
     type OverviewPayoutRow,
     type OverviewSnapshotRow,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { copyGroupSizingSectionsOf } from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { copyGroupSizingSectionsOf } from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     AccountStage,
     AccountStatus,
@@ -30,6 +30,9 @@ import {
     CopyGroupSizingResultKind,
     DEFAULT_RULEBOOK,
 } from '~/lib/prop-calculator/advisor';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const USER_ID = 'user-a';
 const TODAY = '2026-09-26';
@@ -105,6 +108,8 @@ function sectionFor(
     payouts: readonly OverviewPayoutRow[] = [],
 ) {
     const sections = copyGroupSizingSectionsOf(
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
         DEFAULT_RULEBOOK,
         USER_ID,
         TODAY,
@@ -112,7 +117,7 @@ function sectionFor(
         [],
         payouts,
         accounts.map((account) => snapshotRow(account.id)),
-        copyGroupRows([GROUP], accounts).groups,
+        copyGroupRows(ACCOUNTS_TEXT, [GROUP], accounts).groups,
     );
     const section = sections.get(GROUP.id);
     if (section === undefined) throw new Error('no section for the group');

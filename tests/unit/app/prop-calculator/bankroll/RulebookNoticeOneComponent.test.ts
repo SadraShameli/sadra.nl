@@ -2,7 +2,10 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const APP_ROOT = path.join(process.cwd(), 'src/app/(app)/prop-calculator');
+const APP_ROOT = path.join(
+    process.cwd(),
+    'src/app/[locale]/(app)/prop-calculator',
+);
 const SOURCE_FILE = /\.tsx?$/;
 const NOTICE_CALL = /(?<![.\w])rulebookSourceNotice\(/;
 const COMPONENT_HOME = '_components/bankroll/RulebookSourceNotice.tsx';

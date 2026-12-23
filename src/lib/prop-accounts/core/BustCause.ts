@@ -1,3 +1,5 @@
+import { type AccountsText } from './AccountsMessage';
+
 export enum BustCause {
     ConsistencyBreach = 'consistency-breach',
     DailyLossLimit = 'daily-loss-limit',
@@ -7,15 +9,6 @@ export enum BustCause {
     Unknown = 'unknown',
 }
 
-const BUST_CAUSE_LABEL: Readonly<Record<BustCause, string>> = {
-    [BustCause.ConsistencyBreach]: 'Consistency rule',
-    [BustCause.DailyLossLimit]: 'Daily loss limit',
-    [BustCause.FirmRuleViolation]: 'Another firm rule',
-    [BustCause.Inactivity]: 'Inactivity',
-    [BustCause.MaxDrawdown]: 'Maximum drawdown',
-    [BustCause.Unknown]: 'Unknown',
-};
-
-export function bustCauseLabel(value: BustCause): string {
-    return BUST_CAUSE_LABEL[value];
+export function bustCauseLabel(text: AccountsText, value: BustCause): string {
+    return text.t(`bustCause.${value}`);
 }

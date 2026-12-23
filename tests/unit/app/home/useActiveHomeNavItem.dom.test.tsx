@@ -7,7 +7,7 @@ import {
     type ActiveHomeNavItem,
     HomeNavTarget,
     useActiveHomeNavItem,
-} from '~/app/(app)/_components/useActiveHomeNavItem';
+} from '~/app/[locale]/(app)/_components/useActiveHomeNavItem';
 import { HOME_SECTIONS, HomeSectionId } from '~/lib/site/homeSections';
 
 const page = { isHome: true };

@@ -2,14 +2,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CalculatorProvider } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
 import {
     toolCatalogEntry,
     ToolId,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
-import { ToolPageHeading } from '~/app/(app)/prop-calculator/_components/ToolPageHeading';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+import { ToolPageHeading } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading';
 import { routes } from '~/lib/site/routes';
 
+import { navigationLabel } from '../navigationLabel';
 import { basePath } from './toolPageFiles';
 
 const navigation = vi.hoisted(() => ({
@@ -43,13 +44,19 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/ShareLinkButton', () => ({
-    default: () => <button data-testid="share-link" type="button" />,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ShareLinkButton',
+    () => ({
+        default: () => <button data-testid="share-link" type="button" />,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/SavedScenarios', () => ({
-    default: () => <div data-testid="saved-scenarios" />,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/SavedScenarios',
+    () => ({
+        default: () => <div data-testid="saved-scenarios" />,
+    }),
+);
 
 describe('ToolPageHeading', () => {
     let container: HTMLDivElement;
@@ -92,7 +99,7 @@ describe('ToolPageHeading', () => {
         render(<ToolPageHeading toolId={ToolId.Analysis} />);
         expect(container.querySelectorAll(':scope h1')).toHaveLength(1);
         expect(container.querySelector(':scope h1')?.textContent).toBe(
-            entry.label,
+            navigationLabel(entry.labelKey),
         );
         expect(container.querySelector(':scope header p')?.textContent).toBe(
             entry.blurb,
@@ -122,7 +129,7 @@ describe('ToolPageHeading', () => {
             />,
         );
         expect(container.querySelector(':scope h1')?.textContent).toBe(
-            entry.label,
+            navigationLabel(entry.labelKey),
         );
         expect(
             container.querySelectorAll('[data-testid="share-link"]'),
@@ -137,7 +144,7 @@ describe('ToolPageHeading', () => {
         expect(entry.sharesState).toBe(false);
         render(<ToolPageHeading toolId={ToolId.Rules} />);
         expect(container.querySelector(':scope h1')?.textContent).toBe(
-            entry.label,
+            navigationLabel(entry.labelKey),
         );
         expect(container.querySelector(':scope header p')?.textContent).toBe(
             entry.blurb,
@@ -167,14 +174,16 @@ describe('ToolPageHeading', () => {
             />,
         );
         expect(tabs().map((tab) => tab.textContent)).toEqual([
-            toolCatalogEntry(ToolId.Sizing).label,
-            toolCatalogEntry(ToolId.PositionSize).label,
+            navigationLabel(toolCatalogEntry(ToolId.Sizing).labelKey),
+            navigationLabel(toolCatalogEntry(ToolId.PositionSize).labelKey),
         ]);
         expect(
             tabs()
                 .filter((tab) => tab.getAttribute('aria-current') === 'page')
                 .map((tab) => tab.textContent),
-        ).toEqual([toolCatalogEntry(ToolId.PositionSize).label]);
+        ).toEqual([
+            navigationLabel(toolCatalogEntry(ToolId.PositionSize).labelKey),
+        ]);
         expect(basePath(tabs()[0]?.getAttribute('href') ?? '')).toBe(
             routes.propCalculator.sizing,
         );
@@ -187,8 +196,8 @@ describe('ToolPageHeading', () => {
         navigation.pathname = routes.propCalculator.rules;
         render(<ToolPageHeading toolId={ToolId.Rules} />);
         expect(tabs().map((tab) => tab.textContent)).toEqual([
-            toolCatalogEntry(ToolId.Compare).label,
-            toolCatalogEntry(ToolId.Rules).label,
+            navigationLabel(toolCatalogEntry(ToolId.Compare).labelKey),
+            navigationLabel(toolCatalogEntry(ToolId.Rules).labelKey),
         ]);
     });
 

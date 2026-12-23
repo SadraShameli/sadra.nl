@@ -4,8 +4,8 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
+import { Locale } from '~/lib/i18n/Locale';
 import { defaultCvSections } from '~/lib/resume';
-import { ResumeLocale } from '~/lib/schemas/resume';
 import { plainRichTextDocument } from '~/lib/schemas/richText';
 import { loadResumeSeedDocuments } from '~/server/db/seeds/resume/ResumeSeedDocuments';
 
@@ -14,17 +14,17 @@ vi.mock('~/environment', () => ({ environment: { NODE_ENV: 'test' } }));
 const EXAMPLE_CV = {
     document: {
         headline: 'Developer',
-        sections: defaultCvSections(ResumeLocale.English),
+        sections: defaultCvSections(Locale.English),
         summary: plainRichTextDocument('Builds things.'),
     },
-    locale: ResumeLocale.English,
+    locale: Locale.English,
     title: 'Example CV',
 };
 
 const EXAMPLE_LETTER = {
     body: plainRichTextDocument('Dear team,'),
     company: '',
-    locale: ResumeLocale.English,
+    locale: Locale.English,
     title: 'Example letter',
 };
 

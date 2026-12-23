@@ -1,4 +1,8 @@
-import { formatUsdCents, usdCentsFromDollars } from '~/lib/prop-accounts/core';
+import {
+    type AccountsMessage,
+    accountsMessage,
+    dollarsPart,
+} from '~/lib/prop-accounts/core';
 import {
     AccountStateKind,
     type CushionRatio,
@@ -16,12 +20,6 @@ import {
 import { AlertKind } from './AlertKind';
 import { AccountAlertRule } from './AlertRule';
 import { AlertSeverity } from './AlertSeverity';
-
-const STAGE_NOUN: Readonly<Record<CushionRatioBasis, string>> = {
-    [CushionRatioBasis.Eval]: 'the eval drawdown',
-    [CushionRatioBasis.Funded]: 'the documented funded risk',
-    [CushionRatioBasis.Live]: 'the live retained cushion',
-};
 
 export class NearFloorRule extends AccountAlertRule {
     readonly kind = AlertKind.NearFloor;
@@ -48,17 +46,15 @@ export class NearFloorRule extends AccountAlertRule {
     }
 }
 
-function messageFor(ratio: CushionRatio): string {
-    const cushion = usdCentsFromDollars(ratio.cushion ?? 0);
-    const basisAmount = usdCentsFromDollars(ratio.basisAmount ?? 0);
-    const noun = nounFor(ratio);
-    return `Cushion of ${formatUsdCents(cushion)} is close to the floor: below ${noun} of ${formatUsdCents(basisAmount)}`;
-}
-
-function nounFor(ratio: CushionRatio): string {
-    return ratio.fundedRiskBasis === FundedRiskBasis.PersonalMaxRiskPerTrade
-        ? 'the personal max risk per trade'
-        : STAGE_NOUN[ratio.basis];
+function messageFor(ratio: CushionRatio): AccountsMessage {
+    return accountsMessage('alerts.nearFloor', {
+        amount: dollarsPart(ratio.basisAmount ?? 0),
+        basis:
+            ratio.fundedRiskBasis === FundedRiskBasis.PersonalMaxRiskPerTrade
+                ? 'personal'
+                : ratio.basis,
+        cushion: dollarsPart(ratio.cushion ?? 0),
+    });
 }
 
 function thresholdFor(ratio: CushionRatio, context: AlertContext): number {

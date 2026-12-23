@@ -20,7 +20,7 @@ CredentialRegistry.instance.register({
     metaFields: [
         {
             key: 'administrationId',
-            label: 'Administration',
+            labelKey: 'moneybirdAdministration',
             required: true,
             type: MetaFieldType.Select,
         },
@@ -28,7 +28,7 @@ CredentialRegistry.instance.register({
     metaSchema,
     role: CredentialRole.Accounting,
     secret: {
-        label: 'Personal access token',
+        labelKey: 'moneybirdSecret',
         minLength: 16,
         placeholder: 'eyJxxx…',
     },

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 import {
     CV_SECTIONS_MAX,
     cvDocumentSchema,
@@ -8,7 +10,6 @@ import {
     cvPeriodSchema,
     CvSectionKind,
     cvSkillGroupSchema,
-    ResumeLocale,
     resumeLocaleSchema,
     resumeTranslateSchema,
 } from '~/lib/schemas/resume';
@@ -45,9 +46,11 @@ describe('cvPeriodSchema', () => {
             start: { month: 6, year: NaN },
         });
 
-        expect(result.error?.issues.map((issue) => issue.message)).toEqual([
-            'Enter a year',
-        ]);
+        expect(
+            result.error?.issues.map((issue) =>
+                errorTextIn(Locale.English)(issue.message),
+            ),
+        ).toEqual(['Enter a year']);
     });
 });
 
@@ -153,9 +156,7 @@ describe('cvLanguageSchema', () => {
 
 describe('resumeLocaleSchema', () => {
     it('only takes the languages a CV or letter is written in', () => {
-        expect(resumeLocaleSchema.safeParse(ResumeLocale.Dutch).success).toBe(
-            true,
-        );
+        expect(resumeLocaleSchema.safeParse(Locale.Dutch).success).toBe(true);
         expect(resumeLocaleSchema.safeParse('de').success).toBe(false);
     });
 

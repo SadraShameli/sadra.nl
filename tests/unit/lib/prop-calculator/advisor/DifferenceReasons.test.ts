@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { englishMessages } from '~/lib/i18n/messages/en';
 import { dollars } from '~/lib/prop-calculator';
 import {
-    DAY_STOP_REASON_TEXT,
     DayStopReason,
     DEFAULT_RULEBOOK,
     DifferenceReason,
@@ -13,14 +13,22 @@ import {
     LiveTriggerScope,
     personalPayoutOverrideWarningText,
     RetainedCushionBasis,
-    RULE_SOURCE_LABEL,
     RuleSource,
-    SIZING_ASSUMPTION_TEXT,
-    SIZING_CONSTRAINT_TEXT,
     SizingAssumption,
     SizingConstraint,
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
+const SIZING_CONSTRAINT_TEXT =
+    englishMessages.propEngine.advisor.sizing.constraint;
+
+const DAY_STOP_REASON_TEXT =
+    englishMessages.propEngine.advisor.sizing.dayStopReason;
+
+const SIZING_ASSUMPTION_TEXT =
+    englishMessages.propEngine.advisor.assumption.sizing;
 
 function digitsOf(text: string): string {
     return (text.match(/\d/g) ?? []).join('');
@@ -28,7 +36,7 @@ function digitsOf(text: string): string {
 
 describe('differenceReasonHeadline (F-124, PD-32)', () => {
     it('names the documented rule when the rulebook matches every default', () => {
-        expect(differenceReasonHeadline(DEFAULT_RULEBOOK)).toBe(
+        expect(differenceReasonHeadline(ENGINE_TEXT, DEFAULT_RULEBOOK)).toBe(
             'your documented rule',
         );
     });
@@ -38,15 +46,15 @@ describe('differenceReasonHeadline (F-124, PD-32)', () => {
             ...DEFAULT_RULEBOOK,
             funded: { ...DEFAULT_RULEBOOK.funded, riskCents: 30_000 },
         };
-        expect(differenceReasonHeadline(custom)).toBe(
-            `your custom rule (differs from ${RULE_SOURCE_LABEL[RuleSource.HardRule5]})`,
+        expect(differenceReasonHeadline(ENGINE_TEXT, custom)).toBe(
+            `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule5}`)})`,
         );
     });
 });
 
 describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     it('builds text only from the typed fields: the sentinel numbers appear and no others', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             gap: dollars(1234.56),
             kind: DifferenceReason.WithinNoise,
             threshold: dollars(7.25),
@@ -55,13 +63,15 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('says a suspended account is not sized, with no number in the text (PT-19i, F-118)', () => {
-        const text = differenceReasonText({ kind: DifferenceReason.Suspended });
+        const text = differenceReasonText(ENGINE_TEXT, {
+            kind: DifferenceReason.Suspended,
+        });
         expect(text).toContain('suspended');
         expect(digitsOf(text)).toBe('');
     });
 
     it('builds the DocumentedLadderNeverFunded text only from the typed simulation count (PT-19i, F-119)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             kind: DifferenceReason.DocumentedLadderNeverFunded,
             sims: 4321,
         });
@@ -71,7 +81,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('builds the EngineLadderNeverFunded text only from the typed simulation count and names the engine ladder, not the documented one (PT-36h)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             kind: DifferenceReason.EngineLadderNeverFunded,
             sims: 654,
         });
@@ -82,7 +92,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('builds the DocumentedLadderNotScored text only from the typed simulation count (PT-19i, F-119)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             kind: DifferenceReason.DocumentedLadderNotScored,
             sims: 987,
         });
@@ -92,7 +102,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('builds the CeilingCap text only from the typed ceiling field (PT-36b F-154)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             ceiling: dollars(9950.5),
             kind: DifferenceReason.CeilingCap,
         });
@@ -100,7 +110,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('builds the WouldTriggerLive text only from the typed count, limit and scope fields (PT-36d)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             kind: DifferenceReason.WouldTriggerLive,
             trigger: {
                 payoutsTaken: 2,
@@ -115,7 +125,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('names the firm scope in the WouldTriggerLive text (PT-36d)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             kind: DifferenceReason.WouldTriggerLive,
             trigger: {
                 payoutsTaken: 9,
@@ -128,7 +138,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('says a live account on its still-alive floor is offered one contract at the entered stop, and that any loss breaches the floor, from its typed fields only (PT-73h)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             affordableRisk: dollars(450),
             isPlacedAtEnteredStop: true,
             kind: DifferenceReason.LiveFloorMinimumTrade,
@@ -141,7 +151,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('names the minimum-trade convention and that a live account cannot be repurchased (PT-73h)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             affordableRisk: dollars(450),
             isPlacedAtEnteredStop: true,
             kind: DifferenceReason.LiveFloorMinimumTrade,
@@ -154,7 +164,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('says the caps leave less than the minimum trade, with the bounded risk from its typed field (PT-73h)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             affordableRisk: dollars(200),
             isPlacedAtEnteredStop: true,
             kind: DifferenceReason.LiveFloorMinimumTrade,
@@ -165,7 +175,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('says no trade is offered when the caps leave no room (PT-73h)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             affordableRisk: dollars(0),
             isPlacedAtEnteredStop: true,
             kind: DifferenceReason.LiveFloorMinimumTrade,
@@ -176,7 +186,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('says the floor trade is one cent when no instrument and stop are entered (PT-73h)', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             affordableRisk: dollars(0.01),
             isPlacedAtEnteredStop: false,
             kind: DifferenceReason.LiveFloorMinimumTrade,
@@ -189,7 +199,7 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
     });
 
     it('reports the DpNotValidated cause including SolveCapReached', () => {
-        const text = differenceReasonText({
+        const text = differenceReasonText(ENGINE_TEXT, {
             cause: DpNotValidatedCause.SolveCapReached,
             kind: DifferenceReason.DpNotValidated,
         });
@@ -226,7 +236,9 @@ describe('differenceReasonText (F-124, PD-32 sentinel test)', () => {
             PlanRulesChanged: { kind: DifferenceReason.PlanRulesChanged },
         };
         for (const detail of Object.values(bareDetails)) {
-            expect(differenceReasonText(detail).length).toBeGreaterThan(0);
+            expect(
+                differenceReasonText(ENGINE_TEXT, detail).length,
+            ).toBeGreaterThan(0);
         }
     });
 });
@@ -265,7 +277,7 @@ describe('exhaustive text maps (PT-19 step 8)', () => {
 });
 
 describe('differenceReasonText: FlatRiskIgnoresState (PT-67b step 4)', () => {
-    const text = differenceReasonText({
+    const text = differenceReasonText(ENGINE_TEXT, {
         documentedFlatRisk: dollars(250),
         fromStateOptimum: dollars(913.5),
         gapInCombinedSEs: 4.2,
@@ -286,7 +298,7 @@ describe('differenceReasonText: FlatRiskIgnoresState (PT-67b step 4)', () => {
     it('keeps the measured gap, or states an exact difference when there is no uncertainty', () => {
         expect(text).toContain('4.2 combined SEs apart');
         expect(
-            differenceReasonText({
+            differenceReasonText(ENGINE_TEXT, {
                 documentedFlatRisk: dollars(250),
                 fromStateOptimum: dollars(913.5),
                 gapInCombinedSEs: null,
@@ -315,7 +327,7 @@ describe('personalPayoutOverrideWarningText (PT-19i review, one text for every s
     };
 
     it('names both request sizes, the funded horizon, both figures and the retained cushion with its basis', () => {
-        const text = personalPayoutOverrideWarningText(warning);
+        const text = personalPayoutOverrideWarningText(ENGINE_TEXT, warning);
         expect(text).toContain('payout-size sweep over 252 funded days');
         expect(text).toContain('$1,234 at a $750 request');
         expect(text).toContain('$4,321 at $2,000');
@@ -327,13 +339,13 @@ describe('personalPayoutOverrideWarningText (PT-19i review, one text for every s
 
     it('names the standard minimum cushion and the personal override as the basis in their own words', () => {
         expect(
-            personalPayoutOverrideWarningText({
+            personalPayoutOverrideWarningText(ENGINE_TEXT, {
                 ...warning,
                 retainedCushionBasis: RetainedCushionBasis.HardRule2Default,
             }),
         ).toContain('(the standard minimum cushion)');
         expect(
-            personalPayoutOverrideWarningText({
+            personalPayoutOverrideWarningText(ENGINE_TEXT, {
                 ...warning,
                 retainedCushionBasis: RetainedCushionBasis.PersonalOverride,
             }),
@@ -341,9 +353,9 @@ describe('personalPayoutOverrideWarningText (PT-19i review, one text for every s
     });
 
     it('builds the text only from its typed fields: the sentinel numbers appear and no others', () => {
-        expect(digitsOf(personalPayoutOverrideWarningText(warning))).toBe(
-            '2521234750432120003401202750',
-        );
+        expect(
+            digitsOf(personalPayoutOverrideWarningText(ENGINE_TEXT, warning)),
+        ).toBe('2521234750432120003401202750');
     });
 });
 
@@ -362,7 +374,7 @@ describe('personalPayoutOverrideWarningText names the basis of its figures (PT-1
     };
 
     it('says credit-inclusive monthly net for a fresh-start sweep row', () => {
-        const text = personalPayoutOverrideWarningText({
+        const text = personalPayoutOverrideWarningText(ENGINE_TEXT, {
             ...warning,
             startBasis: StartBasis.Fresh,
         });
@@ -371,7 +383,7 @@ describe('personalPayoutOverrideWarningText names the basis of its figures (PT-1
     });
 
     it('says expected cash over the funded window for a from-state sweep row, never a monthly figure', () => {
-        const text = personalPayoutOverrideWarningText({
+        const text = personalPayoutOverrideWarningText(ENGINE_TEXT, {
             ...warning,
             startBasis: StartBasis.FromState,
         });
@@ -383,11 +395,11 @@ describe('personalPayoutOverrideWarningText names the basis of its figures (PT-1
     });
 
     it('keeps the sentinel digits the same for both bases', () => {
-        const fresh = personalPayoutOverrideWarningText({
+        const fresh = personalPayoutOverrideWarningText(ENGINE_TEXT, {
             ...warning,
             startBasis: StartBasis.Fresh,
         });
-        const fromState = personalPayoutOverrideWarningText({
+        const fromState = personalPayoutOverrideWarningText(ENGINE_TEXT, {
             ...warning,
             startBasis: StartBasis.FromState,
         });

@@ -24,12 +24,12 @@ import {
     bankrollVariantWithRisk,
     parseBankrollCandidateList,
     parseBankrollDollarCandidateList,
-} from '~/app/(app)/prop-calculator/_components/bankroll/bankrollModel';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     type BankrollPlanVariantInputs,
     ToolsRequestKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import {
     dollars,
     findFirm,

@@ -1,12 +1,12 @@
-import { type Route } from 'next';
 import { type ComponentProps, type ReactNode, type Ref } from 'react';
 
+import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { cn } from '~/lib/utilities';
 
 import { BackLink } from './BackLink';
 
 export interface PageHeaderBackLink {
-    readonly href: Route;
+    readonly href: AppRoute;
     readonly label: string;
 }
 

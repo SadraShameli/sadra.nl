@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TradingPlanRow } from '~/lib/trading/types';
 
-import { WizardStepper } from '~/app/(app)/trade-checklist/_components/WizardStepper';
-import { DEFAULT_PLAN, DEFAULT_PLAN_NAME } from '~/lib/trading/defaults';
+import { WizardStepper } from '~/app/[locale]/(app)/trade-checklist/_components/WizardStepper';
+import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
 vi.mock('framer-motion', () => ({
     AnimatePresence: ({ children }: { children: ReactNode }) => children,
@@ -25,7 +25,7 @@ const PLAN: TradingPlanRow = {
     createdAt: new Date('2026-10-01T00:00:00Z'),
     id: 'plan',
     isActive: true,
-    name: DEFAULT_PLAN_NAME,
+    name: 'My trading plan',
     sortOrder: 0,
     updatedAt: new Date('2026-10-01T00:00:00Z'),
     userId: 'user',

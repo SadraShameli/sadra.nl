@@ -1,8 +1,8 @@
 import { renderToString } from 'react-dom/server';
 import { expect, it, vi } from 'vitest';
 
-import Navbar from '~/app/(app)/_components/Navbar';
-import { RouteSubnavLayout } from '~/app/(app)/_components/RouteSubnav';
+import Navbar from '~/app/[locale]/(app)/_components/Navbar';
+import { RouteSubnavLayout } from '~/app/[locale]/(app)/_components/RouteSubnav';
 import { routes } from '~/lib/site/routes';
 
 const pathnameReady = vi.hoisted(() => Promise.withResolvers<undefined>());
@@ -24,7 +24,9 @@ it('renders the section links ahead of the page while the pathname is pending', 
             <Navbar accountLink={null} menuExtras={{}} />
             <RouteSubnavLayout
                 ariaLabel="Lifting"
-                items={[{ href: routes.lifting.body, label: 'Body' }]}
+                items={[
+                    { href: routes.lifting.body, labelKey: 'lifting.body' },
+                ]}
             >
                 <main>Page content</main>
             </RouteSubnavLayout>

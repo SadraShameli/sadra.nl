@@ -2,13 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     kpiDescriptions,
     panelDescriptions,
-} from '~/app/(app)/prop-calculator/_components/kpiDescriptions';
-import { PtddBench } from '~/app/(app)/prop-calculator/_components/ptddBench';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+import { PtddBench } from '~/app/[locale]/(app)/prop-calculator/_components/ptddBench';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import {
     ALL_FIRMS,
     DayStopRuleKind,
@@ -40,6 +40,7 @@ const PROP_CALCULATOR_WEB_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
 );
@@ -152,7 +153,7 @@ describe('monthlyNet tooltip matches the engine for every plan and form input (T
             TRADING_DAYS_PER_MONTH: mockedTradingDaysPerMonth,
         }));
         const reloaded =
-            await import('~/app/(app)/prop-calculator/_components/kpiDescriptions');
+            await import('~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions');
         expect(reloaded.kpiDescriptions.monthlyNet).toContain(
             `× ${mockedTradingDaysPerMonth} ÷ avg trial duration in trading days,`,
         );

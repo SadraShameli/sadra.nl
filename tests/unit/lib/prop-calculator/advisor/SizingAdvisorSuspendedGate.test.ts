@@ -29,6 +29,8 @@ import {
     type SizingAdvisor,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const ZERO_DAY = {
     dayPnL: dollars(0),
     losses: 0,
@@ -229,7 +231,9 @@ describe('createSizingAdvisor substate gate for every stage (PT-19h, F-118)', ()
                     { kind: DifferenceReason.Suspended },
                 ]);
                 expect(
-                    differenceReasonText({ kind: DifferenceReason.Suspended }),
+                    differenceReasonText(ENGINE_TEXT, {
+                        kind: DifferenceReason.Suspended,
+                    }),
                 ).toContain('suspended');
             });
         });

@@ -4,10 +4,10 @@ import {
     AccountTracking,
     BankrollTransferKind,
     FeeKind,
-    FirmKeyKind,
-    firmKeyLabel,
+    firmKeyName,
     firmKeyOf,
     isAccountDate,
+    modeledFirmName,
 } from '~/lib/prop-accounts/core';
 import { type FirmId } from '~/lib/prop-calculator';
 import { type RulebookParameters } from '~/lib/prop-calculator/advisor';
@@ -64,7 +64,7 @@ export interface SetupChecklistInputs {
 export type SetupMissingItem =
     | {
           readonly accountId: string;
-          readonly firm: string;
+          readonly firm: null | string;
           readonly kind: SetupMissingKind.Account;
           readonly label: string;
           readonly note: null | string;
@@ -232,7 +232,7 @@ function firmRulesStep(inputs: SetupChecklistInputs): SetupStepResult {
             missing.push({
                 firmId,
                 kind: SetupMissingKind.Firm,
-                label: firmKeyLabel({ firmId, kind: FirmKeyKind.Modeled }, []),
+                label: modeledFirmName(firmId),
             });
         }
     }
@@ -265,7 +265,7 @@ function missingAccountOf(
 ): SetupMissingItem {
     return {
         accountId: entry.row.id,
-        firm: firmKeyLabel(firmKeyOf(entry.row), []),
+        firm: firmKeyName(firmKeyOf(entry.row), []),
         kind: SetupMissingKind.Account,
         label: entry.row.label,
         note,

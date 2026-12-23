@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-import { formatCurrency } from '~/lib/format';
+import { Locale } from '~/lib/i18n/Locale';
+import { type LocaleFormat, localeFormat } from '~/lib/i18n/LocaleFormat';
 import { CENTS_PER_DOLLAR, type Dollars, dollars } from '~/lib/prop-calculator';
 
 export enum CentsDisplay {
@@ -47,13 +48,7 @@ export function formatUsdCents(
     cents: UsdCents,
     display = CentsDisplay.WhenFractional,
 ): string {
-    return formatCurrency(
-        usdCentsToDollars(cents),
-        display === CentsDisplay.WhenFractional &&
-            cents % CENTS_PER_DOLLAR === 0
-            ? 0
-            : CENT_DIGITS,
-    );
+    return usdCentsText(localeFormat(Locale.English), cents, display);
 }
 
 export function parseUsdCents(text: string): UsdCents {
@@ -105,6 +100,20 @@ export function usdCentsFromDollars(value: number): UsdCents {
     const magnitude = roundedCentMagnitude(Math.abs(value));
     if (magnitude === 0) return brand(0);
     return usdCents(value < 0 ? -magnitude : magnitude);
+}
+
+export function usdCentsText(
+    format: LocaleFormat,
+    cents: UsdCents,
+    display = CentsDisplay.WhenFractional,
+): string {
+    return format.currency(
+        usdCentsToDollars(cents),
+        display === CentsDisplay.WhenFractional &&
+            cents % CENTS_PER_DOLLAR === 0
+            ? 0
+            : CENT_DIGITS,
+    );
 }
 
 export function usdCentsToDollars(value: UsdCents): Dollars {

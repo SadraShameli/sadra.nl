@@ -3,6 +3,8 @@ import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import { siteContent } from '~/lib/site/content';
 import { SITE_NAME } from '~/lib/site/siteName';
 
@@ -36,7 +38,9 @@ export const BRAND_APPLE_ICON: BrandIconSpec = {
     size: BRAND_APPLE_ICON_SIZE,
 };
 
-export const BRAND_CARD_ALT = `${siteContent.metaTitle}: ${siteContent.manifest.description}`;
+const JOB_TITLE = textIn(Locale.English, 'site.identity').t('jobTitle');
+
+export const BRAND_CARD_ALT = `${siteContent.metaTitle}: ${JOB_TITLE}`;
 
 enum BrandColor {
     Background = '#000000',
@@ -96,7 +100,7 @@ export async function brandCardImage(): Promise<ImageResponse> {
                         fontSize: 44,
                     }}
                 >
-                    {siteContent.manifest.description}
+                    {JOB_TITLE}
                 </div>
             </div>
         </div>,

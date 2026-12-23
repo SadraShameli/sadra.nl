@@ -9,23 +9,21 @@ import {
 import simCommand, { simArguments } from '~/cli/commands/prop/sim/command';
 import { LiveApplicabilityNote } from '~/lib/prop-calculator/firms';
 import {
-    LIVE_TRANSFER_CONTINUATION_TEXT,
-    LIVE_TRANSFER_NOTE_TEXT,
-    LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT,
     LiveTransferContinuationKind,
+    liveTransferContinuationText,
+    type LiveTransferNote,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { restoreExitCode } from './exitCode';
 
-const FLEX_NOTE =
-    LIVE_TRANSFER_NOTE_TEXT[
-        LiveApplicabilityNote.FundedNextFlexTriggerConflict
-    ];
+const FLEX_NOTE = ENGINE_TEXT.t(
+    `simulator.liveTransfer.note.${LiveApplicabilityNote.FundedNextFlexTriggerConflict}`,
+);
 
-const RAPID_EOD_NOTE =
-    LIVE_TRANSFER_NOTE_TEXT[
-        LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed
-    ];
+const RAPID_EOD_NOTE = ENGINE_TEXT.t(
+    `simulator.liveTransfer.note.${LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed}`,
+);
 
 const FLEX_SIM = [
     '--firm',
@@ -138,9 +136,10 @@ describe('prop sim names the live-continuation notes beside the hazard (PT-73f)'
         const stdout = await capturedSimRun(FLEX_SIM);
         expect(stdout).toContain('Live transfer: 30.0% per paid payout');
         expect(stdout).toContain(
-            LIVE_TRANSFER_CONTINUATION_TEXT[
-                LiveTransferContinuationKind.NotModeled
-            ],
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.NotModeled,
+            ),
         );
         expect(stdout).toContain(FLEX_NOTE);
     });
@@ -151,7 +150,9 @@ describe('prop sim names the live-continuation notes beside the hazard (PT-73f)'
             '--stop-points',
             '10',
         ]);
-        expect(stdout).toContain(LIVE_TRANSFER_UNFOLLOWED_SETTINGS_TEXT);
+        expect(stdout).toContain(
+            ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
+        );
         expect(stdout).toContain(RAPID_EOD_NOTE);
     });
 
@@ -168,9 +169,10 @@ describe('prop optimize funded names the live-continuation notes beside the haza
         const stdout = await capturedOptimizeFundedRun(FLEX_FUNDED_SWEEP);
         expect(stdout).toContain('Live transfer: 30.0% per paid payout');
         expect(stdout).toContain(
-            LIVE_TRANSFER_CONTINUATION_TEXT[
-                LiveTransferContinuationKind.NotModeled
-            ],
+            liveTransferContinuationText(
+                ENGINE_TEXT,
+                LiveTransferContinuationKind.NotModeled,
+            ),
         );
         expect(stdout).toContain(FLEX_NOTE);
     });
@@ -180,9 +182,9 @@ describe('the CLI hazard line builders require their notes (PT-73f)', () => {
     it('takes the notes as a required argument', () => {
         expectTypeOf(liveTransferRunLines)
             .parameter(2)
-            .toEqualTypeOf<readonly string[]>();
+            .toEqualTypeOf<readonly LiveTransferNote[]>();
         expectTypeOf(liveTransferSweepLines)
             .parameter(2)
-            .toEqualTypeOf<readonly string[]>();
+            .toEqualTypeOf<readonly LiveTransferNote[]>();
     });
 });

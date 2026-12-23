@@ -1,10 +1,6 @@
 import { z } from 'zod';
 
-const ENTER_A_NUMBER = 'Enter a number';
-
-const ENTER_A_WHOLE_NUMBER = 'Enter a whole number';
-
-const PICK_ONE = 'Pick one';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 export function formBoundedNumberSchema({
     isInteger,
@@ -17,28 +13,35 @@ export function formBoundedNumberSchema({
 }) {
     const base = isInteger ? formWholeNumberSchema() : formNumberSchema();
     return base
-        .min(min, { error: `Enter ${String(min)} or more` })
-        .max(max, { error: `Enter ${String(max)} or less` });
+        .min(min, { error: errorText('validation.atLeast', { min }) })
+        .max(max, { error: errorText('validation.atMost', { max }) });
 }
 
 export function formChoiceIdSchema() {
-    return z.number({ error: PICK_ONE }).int().positive({ error: PICK_ONE });
+    return z
+        .number({ error: errorText('validation.pickOne') })
+        .int()
+        .positive({ error: errorText('validation.pickOne') });
 }
 
 export function formNonNegativeWholeNumberSchema() {
-    return formWholeNumberSchema().nonnegative({ error: 'Enter 0 or more' });
+    return formWholeNumberSchema().nonnegative({
+        error: errorText('validation.atLeast', { min: 0 }),
+    });
 }
 
 export function formNumberSchema() {
-    return z.number({ error: ENTER_A_NUMBER });
+    return z.number({ error: errorText('validation.enterNumber') });
 }
 
 export function formPositiveWholeNumberSchema() {
     return formWholeNumberSchema().positive({
-        error: 'Enter a number above 0',
+        error: errorText('validation.enterPositiveNumber'),
     });
 }
 
 export function formWholeNumberSchema() {
-    return formNumberSchema().int({ error: ENTER_A_WHOLE_NUMBER });
+    return formNumberSchema().int({
+        error: errorText('validation.enterWholeNumber'),
+    });
 }

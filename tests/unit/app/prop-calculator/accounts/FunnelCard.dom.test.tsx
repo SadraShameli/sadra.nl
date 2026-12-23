@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FunnelCard } from '~/app/(app)/prop-calculator/accounts/_components/overview/FunnelCard';
-import { type FunnelCardModel } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { FunnelCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/FunnelCard';
+import { type FunnelCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 
 import { infoText } from '../infoPopover';
 

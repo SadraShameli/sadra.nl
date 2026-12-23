@@ -2,13 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { CALCULATOR_FIELD_LABELS } from '~/app/(app)/prop-calculator/_components/calculatorFieldLabels';
-import { calculatorFieldLabelOf } from '~/app/(app)/prop-calculator/_components/value/valueCardsModel';
+import { CALCULATOR_FIELD_LABELS } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorFieldLabels';
+import { calculatorFieldLabelOf } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
 
 const SOURCE_ROOT = path.resolve(import.meta.dirname, '../../../../src');
 
 const LABEL_MODULE =
-    'app/(app)/prop-calculator/_components/calculatorFieldLabels.ts';
+    'app/[locale]/(app)/prop-calculator/_components/calculatorFieldLabels.ts';
 
 function sourceFiles(directory: string): string[] {
     return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -41,7 +41,7 @@ describe('calculator field labels (PT-67b step 5)', () => {
         const form = readFileSync(
             path.join(
                 SOURCE_ROOT,
-                'app/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
+                'app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
             ),
             'utf8',
         );
@@ -57,7 +57,7 @@ describe('calculator field labels (PT-67b step 5)', () => {
         const form = readFileSync(
             path.join(
                 SOURCE_ROOT,
-                'app/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
+                'app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
             ),
             'utf8',
         );

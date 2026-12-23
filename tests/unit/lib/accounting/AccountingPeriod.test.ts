@@ -8,6 +8,11 @@ import {
     defaultAccountingGrouping,
     MAX_ACCOUNTING_PERIODS,
 } from '~/lib/accounting/visualization/AccountingPeriod';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
+
+const PERIODS = 'accounting.visualizations.periods';
+const ENGLISH = textIn(Locale.English, PERIODS);
 
 describe('accountingDateRangeSchema', () => {
     it('accepts an inclusive single leap day', () => {
@@ -30,6 +35,7 @@ describe('accountingDateRangeSchema', () => {
 describe('accountingChartPeriods', () => {
     it('includes each calendar day across a leap day', () => {
         const periods = accountingChartPeriods(
+            ENGLISH,
             { from: '2024-02-28', to: '2024-03-01' },
             AccountingGrouping.Day,
         );
@@ -43,6 +49,7 @@ describe('accountingChartPeriods', () => {
 
     it('splits weeks on Mondays and clips both edges across a clock change', () => {
         const periods = accountingChartPeriods(
+            ENGLISH,
             { from: '2024-03-30', to: '2024-04-09' },
             AccountingGrouping.Week,
         );
@@ -56,6 +63,7 @@ describe('accountingChartPeriods', () => {
 
     it('uses calendar months and clips both ends of the selected range', () => {
         const periods = accountingChartPeriods(
+            ENGLISH,
             { from: '2024-01-31', to: '2024-03-02' },
             AccountingGrouping.Month,
         );
@@ -77,7 +85,11 @@ describe('accountingChartPeriods', () => {
         ]);
         expect(defaultAccountingGrouping(range)).toBe(AccountingGrouping.Year);
 
-        const periods = accountingChartPeriods(range, AccountingGrouping.Month);
+        const periods = accountingChartPeriods(
+            ENGLISH,
+            range,
+            AccountingGrouping.Month,
+        );
         expect(periods).toHaveLength(72);
         expect(periods[0]).toEqual({
             from: range.from,
@@ -104,18 +116,23 @@ describe('accountingChartPeriods', () => {
             AccountingGrouping.Month,
         );
         expect(
-            accountingChartPeriods(range, AccountingGrouping.Month),
+            accountingChartPeriods(ENGLISH, range, AccountingGrouping.Month),
         ).toHaveLength(120);
         expect(accountingGroupingOptions(oversized)).not.toContain(
             AccountingGrouping.Month,
         );
         expect(() =>
-            accountingChartPeriods(oversized, AccountingGrouping.Month),
+            accountingChartPeriods(
+                ENGLISH,
+                oversized,
+                AccountingGrouping.Month,
+            ),
         ).toThrow(RangeError);
     });
 
     it('uses calendar quarters in chronological order across a year boundary', () => {
         const periods = accountingChartPeriods(
+            ENGLISH,
             { from: '2023-12-15', to: '2024-10-01' },
             AccountingGrouping.Quarter,
         );
@@ -131,6 +148,7 @@ describe('accountingChartPeriods', () => {
 
     it('uses calendar years without the native Date constructor offset for low years', () => {
         const periods = accountingChartPeriods(
+            ENGLISH,
             { from: '0099-12-31', to: '0100-01-02' },
             AccountingGrouping.Year,
         );
@@ -141,17 +159,38 @@ describe('accountingChartPeriods', () => {
         ]);
     });
 
+    it('labels periods in the language of the reader with the same dates', () => {
+        const dutch = textIn(Locale.Dutch, PERIODS);
+        const range = { from: '2024-03-01', to: '2024-05-31' };
+
+        expect(
+            accountingChartPeriods(dutch, range, AccountingGrouping.Month).map(
+                ({ label }) => label,
+            ),
+        ).toEqual(['mrt. 2024', 'apr. 2024', 'mei 2024']);
+        expect(
+            accountingChartPeriods(dutch, range, AccountingGrouping.Quarter),
+        ).toEqual([
+            { from: '2024-03-01', label: 'K1 2024', to: '2024-03-31' },
+            { from: '2024-04-01', label: 'K2 2024', to: '2024-05-31' },
+        ]);
+    });
+
     it('rejects an oversized fine grouping before emitting partial results', () => {
         const range = { from: '1900-01-01', to: '9999-12-31' };
 
         expect(() =>
-            accountingChartPeriods(range, AccountingGrouping.Day),
+            accountingChartPeriods(ENGLISH, range, AccountingGrouping.Day),
         ).toThrow(RangeError);
     });
 
     it('covers an unusually long range with bounded and accurately labeled multi-year periods', () => {
         const range = { from: '0000-12-20', to: '9999-01-07' };
-        const periods = accountingChartPeriods(range, AccountingGrouping.Year);
+        const periods = accountingChartPeriods(
+            ENGLISH,
+            range,
+            AccountingGrouping.Year,
+        );
 
         expect(periods.length).toBeLessThanOrEqual(MAX_ACCOUNTING_PERIODS);
         expect(periods[0]?.from).toBe(range.from);
@@ -179,7 +218,7 @@ describe('accounting grouping choices', () => {
             AccountingGrouping.Year,
         ]);
         expect(
-            accountingChartPeriods(range, AccountingGrouping.Day),
+            accountingChartPeriods(ENGLISH, range, AccountingGrouping.Day),
         ).toHaveLength(MAX_ACCOUNTING_PERIODS);
         expect(
             accountingGroupingOptions({ ...range, to: '2024-02-18' }),

@@ -20,8 +20,8 @@ import {
     planTagLabel,
     upgradePlanSelection,
     usdCentsToText,
-} from '~/app/(app)/prop-calculator/accounts/_components/accountPlanOptions';
-import * as accountPlanOptionsModule from '~/app/(app)/prop-calculator/accounts/_components/accountPlanOptions';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
+import * as accountPlanOptionsModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
 import {
     AccountStage,
     compareText,
@@ -43,6 +43,8 @@ import {
     serializePlanId,
     type TradingFirm,
 } from '~/lib/prop-calculator';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 interface FirmPlan {
     readonly firm: TradingFirm;
@@ -195,12 +197,14 @@ describe('accountPlanOptions', () => {
 describe('accountOptInOptions', () => {
     it('offers exactly the opt-ins the plan offers, labelled by describePlanOptIn', () => {
         for (const { plan } of ALL_FIRM_PLANS) {
-            const options = accountOptInOptions(plan);
+            const options = accountOptInOptions(ACCOUNTS_TEXT, plan);
             expect(options.map((option) => option.optIn)).toEqual(
                 offeredPlanOptIns(plan),
             );
             for (const option of options) {
-                expect(option.label).toBe(describePlanOptIn(option.optIn));
+                expect(option.label).toBe(
+                    describePlanOptIn(ACCOUNTS_TEXT, option.optIn),
+                );
             }
         }
     });
@@ -208,7 +212,7 @@ describe('accountOptInOptions', () => {
     it('maps each opt-in to its PlanOptIns field', () => {
         const withReset = findFirmPlan((p) => p.fundedReset !== null).plan;
         expect(
-            accountOptInOptions(withReset).find(
+            accountOptInOptions(ACCOUNTS_TEXT, withReset).find(
                 (option) => option.optIn === PlanOptIn.FundedReset,
             )?.field,
         ).toBe('takesFundedReset');
@@ -216,7 +220,7 @@ describe('accountOptInOptions', () => {
             (p) => p.oneTimeEarlyWithdrawal !== null,
         ).plan;
         expect(
-            accountOptInOptions(withEarly).find(
+            accountOptInOptions(ACCOUNTS_TEXT, withEarly).find(
                 (option) => option.optIn === PlanOptIn.OneTimeEarlyWithdrawal,
             )?.field,
         ).toBe('takesOneTimeEarlyWithdrawal');
@@ -226,7 +230,7 @@ describe('accountOptInOptions', () => {
         const plain = findFirmPlan(
             (p) => p.fundedReset === null && p.oneTimeEarlyWithdrawal === null,
         ).plan;
-        expect(accountOptInOptions(plain)).toEqual([]);
+        expect(accountOptInOptions(ACCOUNTS_TEXT, plain)).toEqual([]);
     });
 });
 
@@ -321,22 +325,28 @@ describe('accountSizeOptions', () => {
 describe('accountStageOptions', () => {
     it('excludes Eval on an instant-funded plan', () => {
         const { plan } = findFirmPlan((p) => p.isInstantFunded);
-        expect(accountStageOptions(plan).map((option) => option.stage)).toEqual(
-            [AccountStage.Funded, AccountStage.Live],
-        );
+        expect(
+            accountStageOptions(ACCOUNTS_TEXT, plan).map(
+                (option) => option.stage,
+            ),
+        ).toEqual([AccountStage.Funded, AccountStage.Live]);
     });
 
     it('offers every stage on a plan with an evaluation', () => {
         const { plan } = findFirmPlan((p) => !p.isInstantFunded);
-        expect(accountStageOptions(plan).map((option) => option.stage)).toEqual(
-            [AccountStage.Eval, AccountStage.Funded, AccountStage.Live],
-        );
+        expect(
+            accountStageOptions(ACCOUNTS_TEXT, plan).map(
+                (option) => option.stage,
+            ),
+        ).toEqual([AccountStage.Eval, AccountStage.Funded, AccountStage.Live]);
     });
 
     it('offers exactly the stages the router accepts for every plan', () => {
         for (const { plan } of ALL_FIRM_PLANS) {
             const offered = new Set(
-                accountStageOptions(plan).map((option) => option.stage),
+                accountStageOptions(ACCOUNTS_TEXT, plan).map(
+                    (option) => option.stage,
+                ),
             );
             for (const stage of Object.values(AccountStage)) {
                 expect(offered.has(stage)).toBe(
@@ -348,9 +358,11 @@ describe('accountStageOptions', () => {
 
     it('labels every offered stage', () => {
         const { plan } = findFirmPlan((p) => !p.isInstantFunded);
-        expect(accountStageOptions(plan).map((option) => option.label)).toEqual(
-            ['Evaluation', 'Funded', 'Live'],
-        );
+        expect(
+            accountStageOptions(ACCOUNTS_TEXT, plan).map(
+                (option) => option.label,
+            ),
+        ).toEqual(['Evaluation', 'Funded', 'Live']);
     });
 });
 

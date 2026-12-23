@@ -1,3 +1,5 @@
+import { errorText } from '~/lib/i18n/ErrorText';
+
 import { parseUsdCents, type UsdCents } from './UsdCents';
 
 export enum EntryTextKind {
@@ -16,9 +18,8 @@ export type MoneyText =
     | { readonly kind: EntryTextKind.Empty }
     | { readonly kind: EntryTextKind.Invalid; readonly message: string };
 
-export const COUNT_ENTRY_MESSAGE = 'Enter a whole number of 0 or more';
-export const MONEY_ENTRY_MESSAGE =
-    'Enter a dollar amount with at most 2 decimals';
+export const COUNT_ENTRY_MESSAGE = errorText('propAccounts.entry.count');
+export const MONEY_ENTRY_MESSAGE = errorText('propAccounts.entry.money');
 
 const COUNT_PATTERN = /^\d+$/;
 const MONEY_PATTERN = /^(-?)\$?((?:\d{1,3}(?:,\d{3})+)|\d+)(\.\d{1,2})?$/;
@@ -40,19 +41,17 @@ export function parseMoneyText(text: string): MoneyText {
         return { kind: EntryTextKind.Invalid, message: MONEY_ENTRY_MESSAGE };
     }
     const [, sign = '', whole = '', fraction = ''] = match;
+    const amount = `${sign}${whole.replaceAll(',', '')}${fraction}`;
     try {
-        return {
-            cents: parseUsdCents(
-                `${sign}${whole.replaceAll(',', '')}${fraction}`,
-            ),
-            kind: EntryTextKind.Valid,
-        };
+        return { cents: parseUsdCents(amount), kind: EntryTextKind.Valid };
     } catch (error) {
         return {
             kind: EntryTextKind.Invalid,
             message:
                 error instanceof RangeError
-                    ? error.message
+                    ? errorText('propAccounts.entry.moneyOutOfRange', {
+                          amount,
+                      })
                     : MONEY_ENTRY_MESSAGE,
         };
     }

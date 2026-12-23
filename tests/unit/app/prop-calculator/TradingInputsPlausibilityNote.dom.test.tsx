@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TradingInputs, {
     PLAUSIBILITY_NOTE_ID,
-} from '~/app/(app)/prop-calculator/_components/TradingInputs';
+} from '~/app/[locale]/(app)/prop-calculator/_components/TradingInputs';
 
 import { tradingInputsProperties } from './tradingInputsFixture';
 

@@ -6,7 +6,7 @@ import {
     ledgerRecordedLadderRowOf,
     OptimumRowStatus,
     type PersonalLimits,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import {
     type AccountState,
     ApexVariant,
@@ -28,6 +28,7 @@ import {
     NO_PENDING_PAYOUT_COUNTS,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 function apexEod(): Plan {
@@ -124,7 +125,7 @@ function rowsOf(
     advice: ReturnType<EvalSizingAdvisor['assemble']>,
     limits: PersonalLimits,
 ) {
-    const view = adviceViewModel(advice, limits);
+    const view = adviceViewModel(ENGINE_TEXT, advice, limits);
     if (view.kind !== AdviceDisplayKind.Ready) {
         throw new Error('expected ready advice');
     }
@@ -153,7 +154,7 @@ describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12
 
     it('puts the ledger row after the engine rows', () => {
         const advice = evalAdvisor().assemble([]);
-        const view = adviceViewModel(advice, WITH_PLAN);
+        const view = adviceViewModel(ENGINE_TEXT, advice, WITH_PLAN);
         if (view.kind !== AdviceDisplayKind.Ready) {
             throw new Error('expected ready advice');
         }

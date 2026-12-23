@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 
 const APP_ROOT = path.join(process.cwd(), 'src', 'app');
 const SHARED_TEXT = path.join(
+    '[locale]',
     '(app)',
     'prop-calculator',
     'accounts',

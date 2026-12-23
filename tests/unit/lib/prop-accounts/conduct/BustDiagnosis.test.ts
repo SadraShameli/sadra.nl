@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { type BustEvidenceItem } from '~/lib/prop-accounts/conduct';
 import {
     BustDiagnosisKind,
     bustDiagnosisOf,
     BustEvidenceKind,
 } from '~/lib/prop-accounts/conduct';
+import { accountsMessage } from '~/lib/prop-accounts/core';
 import {
     BustCause,
     RuleViolationKind,
@@ -12,8 +14,15 @@ import {
     usdCents,
 } from '~/lib/prop-accounts/core';
 
+import { ACCOUNTS_TEXT, englishPart } from '../../../../stubs/accountsText';
+
 const NO_DECISIONS: never[] = [];
 const NO_VIOLATIONS: never[] = [];
+
+function writtenDetail(item: BustEvidenceItem | undefined): string {
+    if (item === undefined) throw new Error('the evidence item is missing');
+    return englishPart(item.detail);
+}
 
 describe('bustDiagnosisOf', () => {
     it('is Structural when the bust cause is a rule-driven cause, even with no violations or decisions', () => {
@@ -31,7 +40,9 @@ describe('bustDiagnosisOf', () => {
             expect(diagnosis.kind).toBe(BustDiagnosisKind.Structural);
             expect(diagnosis.evidence).toEqual([
                 {
-                    detail: expect.any(String) as string,
+                    detail: accountsMessage('bustEvidence.ruleBreach', {
+                        cause: accountsMessage(`bustCause.${cause}`),
+                    }),
                     kind: BustEvidenceKind.BustCause,
                 },
             ]);
@@ -69,10 +80,13 @@ describe('bustDiagnosisOf', () => {
         const violationEvidence = diagnosis.evidence.find(
             (item) => item.kind === BustEvidenceKind.Violation,
         );
-        expect(violationEvidence?.detail).toContain(
-            ruleViolationKindLabel(RuleViolationKind.ForcedRecovery),
+        expect(writtenDetail(violationEvidence)).toContain(
+            ruleViolationKindLabel(
+                ACCOUNTS_TEXT,
+                RuleViolationKind.ForcedRecovery,
+            ),
         );
-        expect(violationEvidence?.detail).not.toContain(
+        expect(writtenDetail(violationEvidence)).not.toContain(
             RuleViolationKind.ForcedRecovery,
         );
     });
@@ -114,7 +128,9 @@ describe('bustDiagnosisOf', () => {
         expect(diagnosis).toEqual({
             evidence: [
                 {
-                    detail: '2 recorded decisions, none above the accepted risk; the bust cause is max drawdown',
+                    detail: accountsMessage('bustEvidence.decisionsFollowed', {
+                        count: 2,
+                    }),
                     kind: BustEvidenceKind.DecisionsFollowed,
                 },
             ],
@@ -133,7 +149,7 @@ describe('bustDiagnosisOf', () => {
             ],
             violations: NO_VIOLATIONS,
         });
-        expect(diagnosis.evidence[0]?.detail).toBe(
+        expect(writtenDetail(diagnosis.evidence[0])).toBe(
             '1 recorded decision, none above the accepted risk; the bust cause is max drawdown',
         );
     });
@@ -152,7 +168,7 @@ describe('bustDiagnosisOf', () => {
         const risk = diagnosis.evidence.find(
             (item) => item.kind === BustEvidenceKind.RiskAboveAccepted,
         );
-        expect(risk?.detail).toBe(
+        expect(writtenDetail(risk)).toBe(
             'Actual risk $125.00 exceeded the accepted risk $100.00',
         );
     });

@@ -87,7 +87,7 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 const { AccountManagement } =
-    await import('~/app/(app)/profile/_components/AccountManagement');
+    await import('~/app/[locale]/(app)/profile/_components/AccountManagement');
 
 function settle(): Promise<void> {
     return new Promise((resolve) => {

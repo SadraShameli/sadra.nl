@@ -2,6 +2,7 @@ import { TRPCError } from '@trpc/server';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     sensorCreateSchema,
     sensorUpdateSchema,
@@ -49,7 +50,7 @@ async function assertUnitExists(
     if (!found) {
         throw new TRPCError({
             code: 'BAD_REQUEST',
-            message: `Unknown unit "${value}"`,
+            message: errorText('sensorHub.unitUnknown', { unit: value }),
         });
     }
 }

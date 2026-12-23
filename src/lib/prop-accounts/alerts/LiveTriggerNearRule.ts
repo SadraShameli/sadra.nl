@@ -1,4 +1,8 @@
 import {
+    type AccountsMessage,
+    accountsMessage,
+} from '~/lib/prop-accounts/core';
+import {
     type ConfirmedFirmPolicySource,
     type FirmPolicySource,
     PayoutCountPerAccountTrigger,
@@ -72,7 +76,7 @@ export class LiveTriggerNearRule extends AlertRule {
                 message: liveTriggerMessage(
                     taken,
                     trigger.cap,
-                    'this account',
+                    'account',
                     trigger.source,
                     requested,
                 ),
@@ -140,7 +144,7 @@ export class LiveTriggerNearRule extends AlertRule {
                 message: liveTriggerMessage(
                     taken,
                     trigger.cap,
-                    "this firm's accounts",
+                    'firm',
                     trigger.source,
                     requested,
                 ),
@@ -171,19 +175,19 @@ function isConfirmed(
 function liveTriggerMessage(
     taken: number,
     cap: number,
-    scope: string,
+    scope: 'account' | 'firm',
     source: ConfirmedFirmPolicySource,
-    requested = 0,
-): string {
-    const breakdown =
-        requested > 0
-            ? ` (${String(taken - requested)} paid, ${String(requested)} requested)`
-            : '';
-    const outcome =
-        taken < cap
-            ? 'the next payout would trigger the move to live'
-            : 'a further payout has already triggered the move to live';
-    return `${taken} of ${cap} payouts taken${breakdown} toward the verified live-transition trigger for ${scope}; ${outcome} (quote: "${source.quote}")`;
+    requested: number,
+): AccountsMessage {
+    return accountsMessage('alerts.liveTrigger.progress', {
+        cap,
+        outcome: taken < cap ? 'next' : 'triggered',
+        paid: taken - requested,
+        quote: source.quote,
+        requested: requested > 0 ? requested : 'none',
+        scope,
+        taken,
+    });
 }
 
 function severityFor(taken: number, cap: number): AlertSeverity {
@@ -193,13 +197,19 @@ function severityFor(taken: number, cap: number): AlertSeverity {
 function unreadableAccountCountMessage(
     cap: number,
     source: ConfirmedFirmPolicySource,
-): string {
-    return `The verified live-transition trigger for this account (cap ${String(cap)}) is not checked: a payout or an account at this firm cannot be read, so the requested payouts it counts are unknown (quote: "${source.quote}")`;
+): AccountsMessage {
+    return accountsMessage('alerts.liveTrigger.uncheckedAccount', {
+        cap,
+        quote: source.quote,
+    });
 }
 
 function unreadableCountMessage(
     cap: number,
     source: ConfirmedFirmPolicySource,
-): string {
-    return `The verified live-transition trigger for this firm's accounts (cap ${String(cap)}) is not checked: a payout or an account at this firm cannot be read, so its payout count is unknown (quote: "${source.quote}")`;
+): AccountsMessage {
+    return accountsMessage('alerts.liveTrigger.uncheckedFirm', {
+        cap,
+        quote: source.quote,
+    });
 }

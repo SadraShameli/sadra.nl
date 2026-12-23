@@ -19,6 +19,8 @@ import {
     DP_ADVICE_SOLVER_VERSION,
     DpAdviceGap,
     DpGateFailureCode,
+    DpGateMetric,
+    DpGateResultKind,
     DpNotValidatedCause,
     fundedRetainedCushionResolution,
 } from '~/lib/prop-calculator/advisor';
@@ -36,6 +38,7 @@ import {
 } from '~/lib/prop-calculator/core/AverageRewardSolver';
 import { DpValueStateKind } from '~/lib/schemas/propAccountOutputs';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import {
     assertInsertedForUser,
     assertUserScopedWhere,
@@ -57,6 +60,12 @@ import {
     USER_ID,
 } from '../../server/propAccounts/propRouterHarness';
 import { capturedExitCode, resetExitCode, restoreExitCode } from './exitCode';
+
+const GATE_RESULT = {
+    kind: DpGateResultKind.BelowFlat,
+    metric: DpGateMetric.CreditFree,
+    ratio: 0.99,
+} as const;
 
 const holder = vi.hoisted(() => ({ database: {} }));
 
@@ -447,7 +456,7 @@ describe('prop advise --dp from snapshot flags (PT-30c step 14)', () => {
         expect(dp).toBeGreaterThan(headline);
         expect(run.stdout).toContain('not validated');
         expect(run.stdout).toContain(
-            differenceReasonText({
+            differenceReasonText(ENGINE_TEXT, {
                 cause: DpNotValidatedCause.NoGateRun,
                 kind: DifferenceReason.DpNotValidated,
             }),
@@ -779,7 +788,7 @@ describe('prop advise --dp --store (PT-30c step 14, the DB write path)', () => {
                 row: 'row-3',
             },
             failure: DpGateFailureCode.BelowBestFlat,
-            result: '0.99x best flat (credit-free)',
+            result: GATE_RESULT,
             validated: false,
         });
 

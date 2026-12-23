@@ -1,5 +1,8 @@
 import Papa from 'papaparse';
 
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
+import { errorText } from '~/lib/i18n/ErrorText';
+
 const BYTE_ORDER_MARK = String.fromCodePoint(0xfe_ff);
 
 export type CsvRow = Record<string, string>;
@@ -18,8 +21,8 @@ export const CsvTable = {
         if (fields.length === 0) return [];
         for (const column of requiredColumns) {
             if (!fields.includes(column)) {
-                throw new Error(
-                    `${label} CSV is missing expected column "${column}"`,
+                throw new ExplainedError(
+                    errorText('accounting.csvColumnMissing', { column, label }),
                 );
             }
         }

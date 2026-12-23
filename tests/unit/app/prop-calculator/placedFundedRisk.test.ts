@@ -2,15 +2,15 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     describePlacedFundedRisk,
     placedFundedRisk,
-} from '~/app/(app)/prop-calculator/_components/placedFundedRisk';
+} from '~/app/[locale]/(app)/prop-calculator/_components/placedFundedRisk';
 import {
     describeSimulationFailure,
     partitionBySizing,
-} from '~/app/(app)/prop-calculator/_components/simulationFailure';
+} from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
 import {
     placedFundedRisk as enginePlacedFundedRisk,
     INSTRUMENTS,
@@ -19,10 +19,12 @@ import {
 } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+
 const PLAN = defaultCalculatorState().plan;
 const COMPONENTS_ROOT = path.join(
     process.cwd(),
-    'src/app/(app)/prop-calculator/_components',
+    'src/app/[locale]/(app)/prop-calculator/_components',
 );
 
 function componentSource(file: string): string {
@@ -104,7 +106,11 @@ describe('placedFundedRisk (PT-11f)', () => {
         });
         expect(placed?.contracts).toBe(7);
         expect(placed?.risk).toBe(140);
-        expect(placed === null ? '' : describePlacedFundedRisk(placed)).toBe(
+        expect(
+            placed === null
+                ? ''
+                : describePlacedFundedRisk(ENGINE_TEXT, placed),
+        ).toBe(
             'Funded risk placed in whole contracts: 7 MNQ at a 10 point stop, $140 per trade.',
         );
     });

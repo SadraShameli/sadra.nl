@@ -5,7 +5,7 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     type CalculatorState,
     type LabLinkOutcome,
@@ -13,12 +13,12 @@ import {
     type LabScenario,
     LinkParameter,
     type PortfolioEntry,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     decodeLabLink,
     decodeState,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     CorrelationMode,
     type DayPolicy,

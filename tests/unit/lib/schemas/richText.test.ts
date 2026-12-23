@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 import {
     isAllowedRichTextHref,
     isRichTextBlank,
@@ -223,14 +226,19 @@ describe('isRichTextBlank', () => {
 
 describe('richTextWithin', () => {
     it('caps the visible text, not the stored markup', () => {
-        const schema = richTextWithin(5, 'summary');
+        const schema = richTextWithin(
+            5,
+            errorText('resume.summaryTooLong', { max: 5 }),
+        );
 
         expect(schema.safeParse(plainRichTextDocument('12345')).success).toBe(
             true,
         );
-        expect(
-            schema.safeParse(plainRichTextDocument('123456')).error?.issues[0]
-                ?.message,
-        ).toBe('Keep the summary under 5 characters');
+        const [issue] =
+            schema.safeParse(plainRichTextDocument('123456')).error?.issues ??
+            [];
+        expect(errorTextIn(Locale.English)(issue?.message ?? '')).toBe(
+            'Keep the summary under 5 characters',
+        );
     });
 });

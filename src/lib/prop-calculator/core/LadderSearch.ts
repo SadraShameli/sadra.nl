@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { deriveSubSeed, mulberry32, type Rng } from '~/lib/prop-calculator/rng';
 import {
     binomialStandardError,
@@ -179,22 +180,37 @@ const DEFAULT_MAX_RUNG_SHARE_OF_CUSHION = 0.4;
 const GRID_VALUE_PRECISION = 12;
 export const GRID_COUNT_TOLERANCE = 1e-9;
 
+export enum LadderGridRequirement {
+    AtLeastBound = 'atLeastBound',
+    AtLeastOne = 'atLeastOne',
+    AtMost = 'atMost',
+    FiniteNumber = 'finiteNumber',
+    Positive = 'positive',
+    WholeNumber = 'wholeNumber',
+}
+
 export const ladderGridConfigSchema = z
     .object({
-        lo: z.number('must be a finite number').positive('must be > 0'),
-        max: z.number('must be a finite number'),
+        lo: z
+            .number(LadderGridRequirement.FiniteNumber)
+            .positive(LadderGridRequirement.Positive),
+        max: z.number(LadderGridRequirement.FiniteNumber),
         slots: z
-            .number('must be a finite number')
-            .int('must be a whole number')
-            .positive('must be >= 1')
-            .max(MAX_LADDER_SLOTS, `must be <= ${MAX_LADDER_SLOTS}`),
-        step: z.number('must be a finite number').positive('must be > 0'),
+            .number(LadderGridRequirement.FiniteNumber)
+            .int(LadderGridRequirement.WholeNumber)
+            .positive(LadderGridRequirement.AtLeastOne)
+            .max(MAX_LADDER_SLOTS, LadderGridRequirement.AtMost),
+        step: z
+            .number(LadderGridRequirement.FiniteNumber)
+            .positive(LadderGridRequirement.Positive),
     })
     .refine((config) => config.max >= config.lo, {
-        error: 'must be >=',
+        error: LadderGridRequirement.AtLeastBound,
         params: { bound: 'lo' },
         path: ['max'],
     });
+
+const ladderGridRequirementSchema = z.enum(LadderGridRequirement);
 
 const ladderGridFieldSchema = ladderGridConfigSchema.keyof();
 
@@ -223,13 +239,13 @@ export abstract class LadderGridError extends RangeError {
 export class LadderGridFieldError extends LadderGridError {
     readonly bound: keyof LadderGridConfig | undefined;
     readonly field: keyof LadderGridConfig;
-    readonly requirement: string;
+    readonly requirement: LadderGridRequirement;
     readonly value: number;
 
     constructor(options: {
         bound?: keyof LadderGridConfig;
         field: keyof LadderGridConfig;
-        requirement: string;
+        requirement: LadderGridRequirement;
         value: number;
     }) {
         super('');
@@ -238,15 +254,58 @@ export class LadderGridFieldError extends LadderGridError {
         this.field = options.field;
         this.requirement = options.requirement;
         this.value = options.value;
-        this.message = `ladder grid ${this.describe(LADDER_GRID_FIELD_NAMES)}`;
+        this.message = this.describeAs(
+            `ladder grid ${LADDER_GRID_FIELD_NAMES[this.field]}`,
+            LADDER_GRID_FIELD_NAMES,
+        );
+    }
+
+    private describeAs(field: string, labels: LadderGridLabels): string {
+        const value = String(this.value);
+        switch (this.requirement) {
+            case LadderGridRequirement.AtLeastBound: {
+                return errorText('propEngine.ladderGrid.atLeastBound', {
+                    bound: this.bound === undefined ? '' : labels[this.bound],
+                    field,
+                    value,
+                });
+            }
+            case LadderGridRequirement.AtLeastOne: {
+                return errorText('propEngine.ladderGrid.atLeastOne', {
+                    field,
+                    value,
+                });
+            }
+            case LadderGridRequirement.AtMost: {
+                return errorText('propEngine.ladderGrid.atMost', {
+                    field,
+                    limit: String(MAX_LADDER_SLOTS),
+                    value,
+                });
+            }
+            case LadderGridRequirement.FiniteNumber: {
+                return errorText('propEngine.ladderGrid.finiteNumber', {
+                    field,
+                    value,
+                });
+            }
+            case LadderGridRequirement.Positive: {
+                return errorText('propEngine.ladderGrid.positive', {
+                    field,
+                    value,
+                });
+            }
+            case LadderGridRequirement.WholeNumber: {
+                return errorText('propEngine.ladderGrid.wholeNumber', {
+                    field,
+                    value,
+                });
+            }
+        }
     }
 
     describe(labels: LadderGridLabels): string {
-        const requirement =
-            this.bound === undefined
-                ? this.requirement
-                : `${this.requirement} ${labels[this.bound]}`;
-        return `${labels[this.field]} ${requirement}, got "${String(this.value)}"`;
+        return this.describeAs(labels[this.field], labels);
     }
 }
 
@@ -255,22 +314,22 @@ export class LadderGridSizeError extends LadderGridError {
     readonly size: number;
 
     constructor(size: number, limit: number) {
-        super(
-            `ladder grid has ${size.toLocaleString('en-US')} ladders, above the ${limit.toLocaleString('en-US')} limit`,
-        );
+        super(errorText('propEngine.ladderGrid.tooLarge', { limit, size }));
         this.name = 'LadderGridSizeError';
         this.limit = limit;
         this.size = size;
     }
 
     describe(labels: LadderGridLabels): string {
-        const remedies = [
-            `raise ${labels.step}`,
-            `lower ${labels.slots}`,
-            `narrow ${labels.lo}/${labels.max}`,
-            ...(labels.limit === undefined ? [] : [`raise ${labels.limit}`]),
-        ];
-        return `${this.message}: ${remedies.slice(0, -1).join(', ')} or ${remedies.at(-1) ?? ''}`;
+        const { limit, size } = this;
+        const { limit: limitField, lo, max, slots, step } = labels;
+        const values = { limit, lo, max, size, slots, step };
+        return limitField === undefined
+            ? errorText('propEngine.ladderGrid.tooLargeRemedies', values)
+            : errorText('propEngine.ladderGrid.tooLargeRemediesWithLimit', {
+                  ...values,
+                  limitField,
+              });
     }
 }
 
@@ -618,7 +677,7 @@ export function validateLadderGrid(config: LadderGridConfig): LadderGridConfig {
         throw new LadderGridFieldError({
             bound,
             field,
-            requirement: issue?.message ?? 'is invalid',
+            requirement: ladderGridRequirementSchema.parse(issue?.message),
             value: config[field],
         });
     }

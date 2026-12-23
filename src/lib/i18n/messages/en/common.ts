@@ -1,0 +1,152 @@
+export const commonMessages = {
+    actions: {
+        cancel: 'Cancel',
+        close: 'Close',
+        delete: 'Delete',
+        edit: 'Edit',
+        next: 'Next',
+        previous: 'Previous',
+        saving: 'Saving…',
+        tryAgain: 'Try again',
+    },
+    carousel: {
+        next: 'Next slide',
+        previous: 'Previous slide',
+        role: 'carousel',
+        slide: 'slide',
+    },
+    colorMode: {
+        toggle: 'Toggle light and dark mode',
+    },
+    command: {
+        description: 'Search through commands and pick one.',
+        title: 'Command Menu',
+    },
+    datePicker: {
+        isoPlaceholder: 'YYYY-MM-DD',
+        openCalendar: 'Open calendar',
+        pickDate: 'Pick a date',
+        pickRange: 'Pick a date range',
+    },
+    editor: {
+        applyLink: 'Apply link',
+        blockquote: 'Quote',
+        blockType: 'Block type',
+        bold: 'Bold',
+        bulletList: 'Bullet list',
+        code: 'Code',
+        codeBlock: 'Code block',
+        commands: 'Commands',
+        content: 'Editor',
+        heading1: 'Heading 1',
+        heading2: 'Heading 2',
+        heading3: 'Heading 3',
+        horizontalRule: 'Divider',
+        italic: 'Italic',
+        link: 'Link',
+        linkPlaceholder: 'Paste a link',
+        linkUrl: 'URL',
+        noResults: 'No results',
+        orderedList: 'Numbered list',
+        paragraph: 'Text',
+        redo: 'Redo',
+        removeLink: 'Remove link',
+        strike: 'Strikethrough',
+        taskList: 'Task list',
+        toolbar: 'Formatting',
+        underline: 'Underline',
+        undo: 'Undo',
+    },
+    emailLink: {
+        sent: {
+            'account-deletion':
+                "We've sent you an account deletion link. Click it to continue. The link expires in {lifetime}.",
+            'sign-in':
+                "We've sent you a sign-in link. Click it to continue. The link expires in {lifetime}.",
+            verification:
+                "We've sent you a verification link. Click it to continue. The link expires in {lifetime}.",
+        },
+    },
+    emptyState: {
+        noMatches: 'No matching {noun}',
+        noMatchesHint: 'Try a different search or clear the filters.',
+    },
+    error: {
+        globalLead:
+            'The site hit an unexpected error. Your data is safe. Try again, and if it keeps happening, come back in a few minutes.',
+        globalTitle: 'Something went wrong',
+        sectionLead:
+            'Something went wrong while loading {scope, select, page {this page} other {this section}}. Your data is safe. Try again, and if it keeps happening, reload the page or come back in a few minutes.',
+        sectionTitle: '{section} could not load',
+    },
+    filePicker: {
+        choose: 'Choose file',
+        drop: 'or drop it here',
+        rejected: 'That file type is not accepted here',
+        replace: 'Choose or drop another file to replace it',
+    },
+    info: {
+        about: 'About {title}',
+        aboutPanel: 'About this panel',
+        aboutPart: 'About this part',
+    },
+    languagePicker: {
+        current: 'Language: {language}',
+    },
+    navigationBlocker: {
+        confirm: 'Leave',
+        description: 'You have unsaved changes. Leaving now discards them.',
+        title: 'Leave without saving?',
+    },
+    notifications: {
+        label: 'Notifications',
+    },
+    pagination: {
+        label: 'pagination',
+        morePages: 'More pages',
+        next: 'Go to next page',
+        previous: 'Go to previous page',
+    },
+    rowActions: {
+        column: 'Actions',
+        menu: 'Actions for {label}',
+    },
+    sortable: {
+        cancelled:
+            'Cancelled. {label} is back at position {position, number} of {total, number}.',
+        dropped:
+            'Dropped {label} at position {position, number} of {total, number}.',
+        droppedInPlace:
+            'Dropped {label}. It stays at position {position, number} of {total, number}.',
+        grabbed:
+            'Grabbed {label}, position {position, number} of {total, number}.',
+        grabbedByKeyboard:
+            'Grabbed {label}, position {position, number} of {total, number}. Use the {orientation, select, horizontal {left and right arrow keys} vertical {up and down arrow keys} other {arrow keys}} to move it, Space or Enter to drop it, or Escape to cancel.',
+        instructions:
+            'To pick up an item, press Space or Enter. Use the {orientation, select, horizontal {left and right arrow keys} vertical {up and down arrow keys} other {arrow keys}} to move it, Space or Enter to drop it, or Escape to cancel.',
+        outside: '{label} is outside the list.',
+        over: '{label}, position {position, number} of {total, number}.',
+    },
+    status: {
+        computing: 'Computing',
+        loading: 'Loading',
+        notAvailable: 'Not available',
+    },
+    table: {
+        clearFilters: 'Clear filters',
+        columns: 'Columns',
+        empty: 'No rows.',
+        expand: 'Expand',
+        hideDetails: 'Hide details',
+        noResults: 'No results',
+        range: '{first} to {last}',
+        rangeOfTotal: '{first} to {last} of {total}',
+        search: 'Search…',
+        showDetails: 'Show details',
+        toggleColumns: 'Toggle columns',
+    },
+    time: {
+        hour: 'Hour',
+        minute: 'Minute',
+    },
+} as const;

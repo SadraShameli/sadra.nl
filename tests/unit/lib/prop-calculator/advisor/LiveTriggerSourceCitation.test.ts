@@ -39,6 +39,8 @@ import {
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const MFF_PRO_ID: PlanId = {
     accountSize: 50_000,
     firm: FirmId.Mffu,
@@ -255,7 +257,7 @@ describe('WouldTriggerLive cites the verified trigger source (PT-36f, step 5)', 
         );
         expect(reason).toBeDefined();
         if (reason === undefined) return;
-        const text = differenceReasonText(reason);
+        const text = differenceReasonText(ENGINE_TEXT, reason);
         expect(text).toContain(FIRST_QUOTE.url);
         expect(text).toContain(FIRST_QUOTE.quote);
         expect(text).toContain(formatDisplayDate(FIRST_QUOTE.fetchedOn));
@@ -277,12 +279,12 @@ describe('WouldTriggerLive cites the verified trigger source (PT-36f, step 5)', 
     });
 
     it('words the count with its citation only when a source is present', () => {
-        const bare = liveTriggerCountText({
+        const bare = liveTriggerCountText(ENGINE_TEXT, {
             payoutsTaken: 2,
             scope: LiveTriggerScope.Account,
             triggerAtPayoutCount: 3,
         });
-        const cited = liveTriggerCountText({
+        const cited = liveTriggerCountText(ENGINE_TEXT, {
             payoutsTaken: 2,
             scope: LiveTriggerScope.Account,
             source: {

@@ -7,7 +7,7 @@ import {
     type OverviewRequest,
     OverviewRequestKind,
     withPersonalPolicy,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     accountFromStateRequestOf,
     buildSizingAdvisor,
@@ -20,7 +20,7 @@ import {
     readinessOverridesOf,
     reconstructedMaxRiskOf,
     SizingAdvisorBuildKind,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import {
     AccountStage,
     AccountStatus,
@@ -53,6 +53,7 @@ const COMPONENTS_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     'accounts',
@@ -62,6 +63,7 @@ const OVERVIEW_WORKER_MESSAGES = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     '_workers',

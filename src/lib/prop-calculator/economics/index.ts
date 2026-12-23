@@ -10,6 +10,7 @@ export {
     type FundedValueToAttemptCost,
     fundedValueToAttemptCostLabel,
     NetBasis,
+    ratioToOneText,
     type RunAttemptEconomics,
     type RunAttemptOutputs,
 } from './AttemptEconomics';
@@ -74,11 +75,10 @@ export {
 } from './CohortOutcome';
 export {
     compoundedMultiple,
-    ECONOMICS_DISCLOSURE_TEXT,
-    ECONOMICS_REASON_TEXT,
     EconomicsDisclosure,
     type EconomicsEstimate,
     EconomicsReason,
+    economicsReasonText,
     expectancyPerTradeR,
     fullKellyFraction,
     kellyGrowthPerTrade,
@@ -94,7 +94,6 @@ export {
 export {
     type EdgePlausibilityNoteInputs,
     edgePlausibilityNoteText,
-    PLAUSIBILITY_LEVEL_TEXT,
 } from './EdgePlausibilityText';
 export {
     evalPace,
@@ -144,11 +143,6 @@ export {
     hasPositiveEvPerAttempt,
     priceBatchLoss,
     rankRuinFirst,
-    RUIN_FIRST_FALLBACK_NOTE,
-    RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-    RUIN_FIRST_NO_ATTEMPT_NOTE,
-    RUIN_FIRST_NO_POSITIVE_EV_NOTE,
-    RUIN_FIRST_UNPRICED_NOTE,
     RuinFirstFallback,
     type RuinFirstRankable,
     type RuinFirstRanking,

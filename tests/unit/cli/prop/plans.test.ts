@@ -28,6 +28,8 @@ import {
 } from '~/lib/prop-calculator/describe';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+
 function linesFor(planId: PlanId): string[] {
     return planRuleLines(planFor(planId));
 }
@@ -151,7 +153,7 @@ describe('planRuleLines renders the shared describe library (PT-31a)', () => {
         const plans = planResolver.resolveMany({});
         for (const plan of plans) {
             expect(planRuleLines(plan)).toEqual(
-                describePlanRules(plan).map(
+                describePlanRules(ENGINE_TEXT, plan).map(
                     (line) => `    ${formatPlanRuleLine(line)}`,
                 ),
             );
@@ -383,7 +385,7 @@ describe('planRuleLines: contract caps', () => {
 describe('describePayoutSplit (R1-31)', () => {
     it('prints a single split as one percentage', () => {
         const split = new PayoutCountTieredPayoutSplit([singleSplit(0.9)]);
-        expect(describePayoutSplit(split)).toBe('90%');
+        expect(describePayoutSplit(ENGINE_TEXT, split)).toBe('90%');
     });
 
     it('prints a payout-number schedule with 1-based payout ranges', () => {
@@ -392,7 +394,7 @@ describe('describePayoutSplit (R1-31)', () => {
             splitStep(2, 0.8),
             splitStep(4, 0.9),
         ]);
-        expect(describePayoutSplit(split)).toBe(
+        expect(describePayoutSplit(ENGINE_TEXT, split)).toBe(
             '70% (payouts 1 to 2), 80% (payouts 3 to 4), 90% (payout 5 onward)',
         );
     });
@@ -402,7 +404,7 @@ describe('describePayoutSplit (R1-31)', () => {
             singleSplit(0.5),
             splitStep(1, 0.9),
         ]);
-        expect(describePayoutSplit(split)).toBe(
+        expect(describePayoutSplit(ENGINE_TEXT, split)).toBe(
             '50% (payout 1), 90% (payout 2 onward)',
         );
     });

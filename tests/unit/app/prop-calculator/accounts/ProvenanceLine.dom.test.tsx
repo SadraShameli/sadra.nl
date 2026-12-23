@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type AssumptionView,
     provenanceTextOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
-import { AssumptionsList } from '~/app/(app)/prop-calculator/accounts/_components/advice/AssumptionsList';
-import { ProvenanceLine } from '~/app/(app)/prop-calculator/accounts/_components/advice/ProvenanceLine';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
+import { AssumptionsList } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AssumptionsList';
+import { ProvenanceLine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/ProvenanceLine';
 import { FirmId } from '~/lib/prop-calculator';
 import {
     type AdviceProvenance,
@@ -18,6 +18,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { firmDataProvenance } from '~/lib/prop-calculator/describe';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { openDisclosure } from './openDisclosure';
 
 const PROVENANCE: AdviceProvenance = {
@@ -152,6 +153,7 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         const items = openDisclosure(
             container,
             provenanceTextOf(
+                ENGINE_TEXT,
                 PROVENANCE,
                 firmDataProvenance(FirmId.Apex).openItems,
             ).openItemsSummary,
@@ -163,20 +165,22 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
 
 describe('provenanceTextOf (PT-108 step 5)', () => {
     it('says a firm with no open items has none', () => {
-        const text = provenanceTextOf(PROVENANCE, []);
+        const text = provenanceTextOf(ENGINE_TEXT, PROVENANCE, []);
 
         expect(text.openItemsSummary).toBe('no open items');
         expect(text.openItems).toEqual([]);
     });
 
     it('counts one open item in the singular', () => {
-        const text = provenanceTextOf(PROVENANCE, ['U1: a question']);
+        const text = provenanceTextOf(ENGINE_TEXT, PROVENANCE, [
+            'alphaAdvancedMaxLoss',
+        ]);
 
         expect(text.openItemsSummary).toBe('1 open item');
     });
 
     it('carries the source and start labels among its parts', () => {
-        const text = provenanceTextOf(PROVENANCE, []);
+        const text = provenanceTextOf(ENGINE_TEXT, PROVENANCE, []);
 
         expect(text.parts).toContain('Fresh funded sweep');
         expect(text.parts).toContain('fresh start');

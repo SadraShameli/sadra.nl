@@ -6,17 +6,17 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import StrategyLabPanel from '~/app/(app)/prop-calculator/_components/StrategyLabPanel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import StrategyLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/StrategyLabPanel';
 import {
     type CalculatorState,
     type LabLinkOutcome,
     LabLinkStatus,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     decodeState,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 

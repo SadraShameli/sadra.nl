@@ -24,6 +24,7 @@ import {
     flatsBelowOneContractNote,
     type FundedCandidateBuild,
     FundedCandidateBuildKind,
+    fundedCandidateLabelText,
     fundedCandidateListsSchema,
     type FundedCandidateOptions,
     FundedCandidateRefusal,
@@ -35,6 +36,9 @@ import {
     ladderRungsBelowOneContractText,
     type RefusedFundedCandidates,
 } from '~/lib/prop-calculator/optimize';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { labelText } from '../../../../stubs/fundedCandidateLabels';
 
 const stopRule = { kind: DayStopRuleKind.DayGreen } as const;
 
@@ -70,7 +74,9 @@ function isRefused(
 }
 
 function labelsFor(overrides: Partial<FundedCandidateOptions>): string[] {
-    return builtFor(overrides).candidates.map((candidate) => candidate.label);
+    return builtFor(overrides).candidates.map((candidate) =>
+        fundedCandidateLabelText(ENGINE_TEXT, candidate.label),
+    );
 }
 
 function mffPlan(variant: MffuVariant): Plan {
@@ -191,7 +197,9 @@ describe('buildFundedCandidates rows and overrides', () => {
             percent: [5, 10],
             positionSizing: mnqAtTen,
         });
-        expect(candidates.map((candidate) => candidate.label)).toStrictEqual([
+        expect(
+            candidates.map((candidate) => labelText(candidate.label)),
+        ).toStrictEqual([
             'flat $150 (7 MNQ = $140)',
             'flat $200 (10 MNQ = $200)',
             '5% cushion',
@@ -232,7 +240,9 @@ describe('buildFundedCandidates rows and overrides', () => {
                 percent: [pct],
                 positionSizing: nqAtTen,
             }).candidates;
-            expect(candidate?.label).toBe(`${pct}% cushion`);
+            expect(candidate && labelText(candidate.label)).toBe(
+                `${pct}% cushion`,
+            );
             expect(candidate?.overrides.fundedCushionPercent).toBe(
                 fraction(pct / 100),
             );
@@ -245,10 +255,9 @@ describe('buildFundedCandidates rows and overrides', () => {
             fundedLadder: [400, 600],
             percent: [],
         });
-        expect(candidates.map((candidate) => candidate.label)).toStrictEqual([
-            'flat $150',
-            'ladder 400/600',
-        ]);
+        expect(
+            candidates.map((candidate) => labelText(candidate.label)),
+        ).toStrictEqual(['flat $150', 'ladder 400/600']);
         expect(candidates[1]?.overrides.fundedDayPolicy).toStrictEqual({
             ladder: [400, 600],
             maxLossesPerDay: null,
@@ -264,7 +273,7 @@ describe('buildFundedCandidates rows and overrides', () => {
             positionSizing: nqAtTen,
         });
         expect(
-            build.candidates.map((candidate) => candidate.label),
+            build.candidates.map((candidate) => labelText(candidate.label)),
         ).toStrictEqual(['flat $250 (1 NQ = $200)', 'flat $500 (2 NQ = $400)']);
         expect(build.flatsBelowOneContract).toStrictEqual([150]);
         expect(build.placedFlats).toStrictEqual([250, 500]);
@@ -480,7 +489,7 @@ describe('buildFundedCandidates agrees with simInputsSizingIssue (WP40 parity)',
 
 describe('funded candidate text', () => {
     it('builds the below-one-contract clause once', () => {
-        expect(belowOneContractClause(nqAtTen)).toBe(
+        expect(belowOneContractClause(ENGINE_TEXT, nqAtTen)).toBe(
             "below one NQ contract's risk at a 10 point stop ($200)",
         );
     });
@@ -497,7 +506,10 @@ describe('funded candidate text', () => {
         'rounds the one-contract amount up to whole cents ($minimum)',
         ({ minimum, stopPoints, symbol }) => {
             expect(
-                belowOneContractClause(sizingAt(symbol, stopPoints)),
+                belowOneContractClause(
+                    ENGINE_TEXT,
+                    sizingAt(symbol, stopPoints),
+                ),
             ).toContain(`point stop (${minimum})`);
         },
     );
@@ -513,15 +525,23 @@ describe('funded candidate text', () => {
     });
 
     it('words the flat note like the CLI and gives null when nothing is left out or there is no stop', () => {
-        expect(flatsBelowOneContractNote([150, 199.99], nqAtTen)).toBe(
+        expect(
+            flatsBelowOneContractNote(ENGINE_TEXT, [150, 199.99], nqAtTen),
+        ).toBe(
             "flat $150, $199.99 left out: below one NQ contract's risk at a 10 point stop ($200), and funded flat risk is rounded down to whole contracts, never up",
         );
-        expect(flatsBelowOneContractNote([], nqAtTen)).toBeNull();
-        expect(flatsBelowOneContractNote([150], null)).toBeNull();
+        expect(flatsBelowOneContractNote(ENGINE_TEXT, [], nqAtTen)).toBeNull();
+        expect(flatsBelowOneContractNote(ENGINE_TEXT, [150], null)).toBeNull();
     });
 
     it('words the ladder refusal without any flag name', () => {
-        expect(ladderRungsBelowOneContractText([54.99], esAtOnePointOne)).toBe(
+        expect(
+            ladderRungsBelowOneContractText(
+                ENGINE_TEXT,
+                [54.99],
+                esAtOnePointOne,
+            ),
+        ).toBe(
             "$54.99 below one ES contract's risk at a 1.1 point stop ($55), and funded ladder rungs are rounded down to whole contracts, never up. Raise the rung, or use a micro instrument or a tighter stop.",
         );
     });
@@ -531,9 +551,9 @@ describe('funded candidate text', () => {
         const placed = [80, 50].map((dollar) =>
             placedFundedRiskAt(dollar, positionSizing),
         );
-        expect(fundedPlacementText(placed, positionSizing)).toBe(
-            '3/2 MNQ = $73.80/$49.20',
-        );
+        expect(
+            fundedPlacementText(ENGINE_TEXT, placed, InstrumentSymbol.MNQ),
+        ).toBe('3/2 MNQ = $73.80/$49.20');
     });
 
     it('notes a left-out flat, the whole-contract placement and the MFF Pro flats that collapse to one policy', () => {
@@ -544,7 +564,9 @@ describe('funded candidate text', () => {
             plan,
             positionSizing: mnqAtTen,
         });
-        expect(fundedPlacementNotes(build, mnqAtTen, plan)).toStrictEqual([
+        expect(
+            fundedPlacementNotes(ENGINE_TEXT, build, mnqAtTen, plan),
+        ).toStrictEqual([
             "flat $10 left out: below one MNQ contract's risk at a 10 point stop ($20), and funded flat risk is rounded down to whole contracts, never up",
             PLACEMENT_NOTE_AT_MNQ_TEN,
             'flat $150 and $1,000 place the same 5 MNQ = $100, so their rows are one policy',
@@ -559,8 +581,8 @@ describe('funded candidate text', () => {
             plan,
             positionSizing: mnqAtTen,
         });
-        expect(fundedPlacementNotes(build, mnqAtTen, plan)).toStrictEqual([
-            PLACEMENT_NOTE_AT_MNQ_TEN,
-        ]);
+        expect(
+            fundedPlacementNotes(ENGINE_TEXT, build, mnqAtTen, plan),
+        ).toStrictEqual([PLACEMENT_NOTE_AT_MNQ_TEN]);
     });
 });

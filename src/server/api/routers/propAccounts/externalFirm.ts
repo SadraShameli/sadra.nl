@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import 'server-only';
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { PropAccountRepo, PropQuotaGuard } from '~/lib/prop-accounts/server';
 import {
     okOutputSchema,
@@ -60,7 +61,9 @@ export const propExternalFirmRouter = createTRPCRouter({
                 if (await repo.isExternalFirmInUse(firm.id)) {
                     throw new PropMutationRejectionError(
                         PropMutationRejection.RecordInUse,
-                        `Firm "${firm.name}" is still used by an account, a round, a firm status or a firm statement; move or remove those first`,
+                        errorText('propAccounts.round.firmInUse', {
+                            firm: firm.name,
+                        }),
                     );
                 }
                 await tx

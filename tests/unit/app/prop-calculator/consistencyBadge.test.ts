@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeConsistencyBadge } from '~/app/(app)/prop-calculator/_components/consistencyBadge';
+import { describeConsistencyBadge } from '~/app/[locale]/(app)/prop-calculator/_components/consistencyBadge';
 import {
     ALL_FIRMS,
     AlphaFuturesVariant,
@@ -14,6 +14,8 @@ import {
     TradeifyVariant,
 } from '~/lib/prop-calculator';
 import { findFirm } from '~/lib/prop-calculator/firms';
+
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 
 function alphaPlan(variant: AlphaFuturesVariant): Plan {
     return planFor({ accountSize: 50_000, firm: FirmId.AlphaFutures, variant });
@@ -36,7 +38,10 @@ const apexEod = planFor({
 describe("describeConsistencyBadge shows the eval and funded consistency rules from the plan's phase accessors", () => {
     it('shows Alpha Standard Evaluation 50% next to its stricter Qualified 40% rule', () => {
         expect(
-            describeConsistencyBadge(alphaPlan(AlphaFuturesVariant.Standard)),
+            describeConsistencyBadge(
+                ENGINE_TEXT,
+                alphaPlan(AlphaFuturesVariant.Standard),
+            ),
         ).toBe(
             'Eval 50% · Funded 40% (inclusive, fails on a net-losing cycle)',
         );
@@ -44,19 +49,26 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
 
     it('shows Alpha Zero Qualified 40% rule as a funded rule', () => {
         expect(
-            describeConsistencyBadge(alphaPlan(AlphaFuturesVariant.Zero)),
+            describeConsistencyBadge(
+                ENGINE_TEXT,
+                alphaPlan(AlphaFuturesVariant.Zero),
+            ),
         ).toBe('Funded 40% (inclusive, fails on a net-losing cycle)');
     });
 
     it('shows Alpha Advanced as an eval-only rule', () => {
         expect(
-            describeConsistencyBadge(alphaPlan(AlphaFuturesVariant.Advanced)),
+            describeConsistencyBadge(
+                ENGINE_TEXT,
+                alphaPlan(AlphaFuturesVariant.Advanced),
+            ),
         ).toBe('Eval 40%');
     });
 
     it('shows the first step of the Tradeify Lightning funded consistency ladder', () => {
         expect(
             describeConsistencyBadge(
+                ENGINE_TEXT,
                 planFor({
                     accountSize: 50_000,
                     firm: FirmId.Tradeify,
@@ -69,6 +81,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('shows a rule that binds both phases once, without a phase prefix', () => {
         expect(
             describeConsistencyBadge(
+                ENGINE_TEXT,
                 apexEod.withOverrides({
                     consistency: bothPhases30,
                 }),
@@ -79,6 +92,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('drops the eval side of an instant-funded plan', () => {
         expect(
             describeConsistencyBadge(
+                ENGINE_TEXT,
                 apexEod.withOverrides({
                     consistency: bothPhases30,
                     isInstantFunded: true,
@@ -90,6 +104,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('returns null when neither phase has a consistency rule', () => {
         expect(
             describeConsistencyBadge(
+                ENGINE_TEXT,
                 apexEod.withOverrides({ consistency: null }),
             ),
         ).toBeNull();
@@ -101,7 +116,7 @@ describe('describeConsistencyBadge for every registry plan (PT-31a pin)', () => 
         const badges = Object.fromEntries(
             ALL_FIRMS.flatMap((firm) => firm.plans).map((plan) => [
                 `${plan.id.firm} ${plan.label}`,
-                describeConsistencyBadge(plan),
+                describeConsistencyBadge(ENGINE_TEXT, plan),
             ]),
         );
         expect(badges).toMatchInlineSnapshot(`

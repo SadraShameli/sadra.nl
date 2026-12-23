@@ -2,23 +2,21 @@ import {
     type FundedDpModelGap,
     FundedDpModelGapKind,
 } from './FundedDpModelGapKind';
-import {
-    defaultPayoutRegimeCap,
-    fundedCalendarWeekInactivityDpGap,
-} from './FundedStateValue';
+import { defaultPayoutRegimeCap } from './FundedStateValue';
 import { PayoutCountTieredPayoutCap } from './PayoutCap';
 import { PayoutFloorEffect } from './PayoutFloorEffect';
 import { type Plan } from './Plan';
+import { TradingPhase } from './TradingPhase';
 
 export const FUNDED_GRID_SATURATION_WARNING_SHARE = 0.01;
 
 export function fundedDpModelGaps(plan: Plan): FundedDpModelGap[] {
     const gaps: FundedDpModelGap[] = [];
-    const calendarWeekGap = fundedCalendarWeekInactivityDpGap(plan);
-    if (calendarWeekGap !== null) {
+    const calendarWeek = plan.calendarWeekInactivityFor(TradingPhase.Funded);
+    if (calendarWeek !== null) {
         gaps.push({
             kind: FundedDpModelGapKind.CalendarWeekInactivityIgnored,
-            message: withoutLeadingPlanLabel(plan, calendarWeekGap),
+            sessionsPerWeek: calendarWeek.sessionsPerWeek,
         });
     }
     if (plan.maxLifetimePayoutDollars !== null) {
@@ -62,13 +60,6 @@ export function fundedGridSaturationGap(
               shareAtOrAboveTop,
           }
         : null;
-}
-
-function withoutLeadingPlanLabel(plan: Plan, message: string): string {
-    const planLabelPrefix = `${plan.label} `;
-    return message.startsWith(planLabelPrefix)
-        ? message.slice(planLabelPrefix.length)
-        : message;
 }
 
 export {

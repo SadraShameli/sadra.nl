@@ -8,9 +8,11 @@ import {
     runLadderSearch,
     scoreLadder,
 } from '~/lib/prop-calculator/core';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import {
     buildFundedCandidates,
     FundedCandidateBuildKind,
+    FundedCandidateLabelKind,
     FundedSortKey,
     sortFundedResults,
     survivorCount,
@@ -114,8 +116,14 @@ export interface PayoutSizeSweepEngineOptimumResult {
     readonly sweep: PayoutSizeSweepResult;
 }
 
-export function ladderRefusalText(refusal: LadderGridRefusal): string {
-    return `ladder search not run: grid too large (${refusal.size.toLocaleString('en-US')} ladders, above the ${refusal.limit.toLocaleString('en-US')} limit)`;
+export function ladderRefusalText(
+    { format, t }: EngineText,
+    refusal: LadderGridRefusal,
+): string {
+    return t('advisor.engine.ladderRefused', {
+        limit: format.count(refusal.limit),
+        size: format.count(refusal.size),
+    });
 }
 
 export function runEngineOptimum(
@@ -266,7 +274,11 @@ function runFundedSweepOptimum(
     const refusedRows: EngineOptimumRefusedRow[] =
         build.flatsBelowOneContract.map((dollar): EngineOptimumRefusedRow => ({
             kind: EngineOptimumRowKind.Refused,
-            label: `flat $${dollar}`,
+            label: {
+                dollars: dollar,
+                kind: FundedCandidateLabelKind.Flat,
+                placement: null,
+            },
             reason: {
                 dollar,
                 kind: EngineOptimumRefusalKind.FlatBelowOneContract,

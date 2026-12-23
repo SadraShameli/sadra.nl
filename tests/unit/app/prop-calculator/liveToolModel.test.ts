@@ -10,7 +10,7 @@ import {
     liveToolModelCacheKey,
     LiveToolStatus,
     modeledLiveTool,
-} from '~/app/(app)/prop-calculator/_components/live/liveToolModel';
+} from '~/app/[locale]/(app)/prop-calculator/_components/live/liveToolModel';
 import {
     ALL_FIRMS,
     effectivePayoutRequest,

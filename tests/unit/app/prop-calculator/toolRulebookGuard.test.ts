@@ -3,7 +3,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SRC_ROOT = path.join(process.cwd(), 'src');
-const CALCULATOR_ROOT = path.join(SRC_ROOT, 'app', '(app)', 'prop-calculator');
+const CALCULATOR_ROOT = path.join(
+    SRC_ROOT,
+    'app',
+    '[locale]',
+    '(app)',
+    'prop-calculator',
+);
 const COMPONENTS_ROOT = path.join(CALCULATOR_ROOT, '_components');
 const HOOK_FILE = path.join(COMPONENTS_ROOT, 'useToolRulebook.ts');
 const PROVIDER_FILE = path.join(COMPONENTS_ROOT, 'CalculatorProvider.tsx');

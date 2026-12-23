@@ -5,27 +5,27 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { simInputsCacheKey } from '~/app/(app)/prop-calculator/_components/simInputsCacheKey';
-import { tradingInputBounds } from '~/app/(app)/prop-calculator/_components/tradingInputBounds';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { simInputsCacheKey } from '~/app/[locale]/(app)/prop-calculator/_components/simInputsCacheKey';
+import { tradingInputBounds } from '~/app/[locale]/(app)/prop-calculator/_components/tradingInputBounds';
 import {
     type CalculatorState,
     SizingMode,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     decodeState,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     baseSimulationKey,
     shouldRunBaseSimulation,
-} from '~/app/(app)/prop-calculator/_components/useBaseSimulation';
+} from '~/app/[locale]/(app)/prop-calculator/_components/useBaseSimulation';
 import {
     buildSimInputs,
     createCalculatorActions,
     initialStateFromSearch,
     pinScenario,
-} from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import {
     ALL_FIRMS,
     FirmId,

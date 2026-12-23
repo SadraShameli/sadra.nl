@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     liveExclusivityPreviewOf,
     type LivePreviewAccount,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/liveExclusivityPreview';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/liveExclusivityPreview';
 import {
     AccountStage,
     AccountStatus,

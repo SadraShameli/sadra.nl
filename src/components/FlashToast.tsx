@@ -1,9 +1,10 @@
 'use client';
 
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 
+import { usePathname, useRouter } from '~/lib/i18n/navigation';
 import { sameOriginRoute } from '~/lib/site/routes';
 
 const FLASH_PARAMETER = 'success';

@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { readLastToolQuery } from '~/app/(app)/prop-calculator/_components/lastToolQuery';
+import { readLastToolQuery } from '~/app/[locale]/(app)/prop-calculator/_components/lastToolQuery';
 import {
     isScenarioImportDone,
     markScenarioImportDone,
-} from '~/app/(app)/prop-calculator/_components/savedScenarioSync';
+} from '~/app/[locale]/(app)/prop-calculator/_components/savedScenarioSync';
 
 class MemoryStorage {
     readonly values = new Map<string, string>();
@@ -23,10 +23,13 @@ const stores = vi.hoisted(() => ({
     session: null as MemoryStorage | null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/browserStorage', () => ({
-    localStorageOrNull: () => stores.local,
-    sessionStorageOrNull: () => stores.session,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/browserStorage',
+    () => ({
+        localStorageOrNull: () => stores.local,
+        sessionStorageOrNull: () => stores.session,
+    }),
+);
 
 describe('storage helpers read through the shared browser storage accessors', () => {
     beforeEach(() => {

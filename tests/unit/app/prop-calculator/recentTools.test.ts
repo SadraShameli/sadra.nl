@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 
-import { type KeyValueStorage } from '~/app/(app)/prop-calculator/_components/browserStorage';
+import { type KeyValueStorage } from '~/app/[locale]/(app)/prop-calculator/_components/browserStorage';
 import {
     readRecentTools,
     RECENT_TOOLS_LIMIT,
     recentToolLinks,
     recordToolVisit,
     withRecentTool,
-} from '~/app/(app)/prop-calculator/_components/hub/recentTools';
+} from '~/app/[locale]/(app)/prop-calculator/_components/hub/recentTools';
 import {
     TOOL_CATALOG,
     type ToolCatalogEntry,
     toolCatalogEntry,
     ToolId,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { routes } from '~/lib/site/routes';
 
 class MemoryStorage implements KeyValueStorage {

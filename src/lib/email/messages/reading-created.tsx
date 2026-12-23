@@ -3,10 +3,12 @@ import type { ReactElement } from 'react';
 import { Heading, Text } from 'react-email';
 
 import {
+    ALL_FRACTION_DIGITS,
     NotificationEmail,
     notificationSettingsUrl,
 } from '~/lib/email/NotificationEmail';
 import { BaseEmail } from '~/lib/email/templates/base';
+import { type TextContext } from '~/lib/i18n/Translator';
 
 interface ReadingCreatedTemplateProperties {
     deviceName?: string;
@@ -21,19 +23,21 @@ interface SensorReading {
 }
 
 export class ReadingCreatedEmail extends NotificationEmail {
-    readonly subject = 'New reading';
+    readonly subject: string;
     readonly to: string;
 
     constructor(
+        private readonly text: TextContext<'email'>,
         to: string,
         private readonly parameters: ReadingCreatedTemplateProperties,
     ) {
         super();
+        this.subject = text.t('reading.subject');
         this.to = to;
     }
 
     protected content(): ReactElement {
-        return <ReadingCreatedTemplate {...this.parameters} />;
+        return <ReadingCreatedTemplate text={this.text} {...this.parameters} />;
     }
 }
 
@@ -41,27 +45,30 @@ function ReadingCreatedTemplate({
     deviceName = '-',
     locationName = '-',
     sensorReadings,
-}: ReadingCreatedTemplateProperties) {
+    text,
+}: ReadingCreatedTemplateProperties & { text: TextContext<'email'> }) {
+    const { format, t } = text;
     return (
         <BaseEmail
             notificationSettingsUrl={notificationSettingsUrl()}
-            preview="New sensor reading received"
+            preview={t('reading.preview')}
+            text={text}
         >
             <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
-                New sensor reading
+                {t('reading.title')}
             </Heading>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                Device
+                {t('labels.device')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">{deviceName}</Text>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                Location
+                {t('labels.location')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">
                 {locationName}
             </Text>
             <Text className="mt-4 mb-2 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                Readings
+                {t('reading.readings')}
             </Text>
             {sensorReadings.map((r) => (
                 <Text
@@ -69,7 +76,7 @@ function ReadingCreatedTemplate({
                     key={r.name}
                 >
                     <span className="text-ink-muted">{r.name}: </span>
-                    {r.value}
+                    {format.decimal(r.value, ALL_FRACTION_DIGITS)}
                     {r.unit ? ` ${r.unit}` : ''}
                 </Text>
             ))}

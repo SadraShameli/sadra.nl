@@ -17,16 +17,18 @@ import {
 import {
     type Advice,
     DEFAULT_RULEBOOK,
+    documentedRuleLabel,
     EvalSizingAdvisor,
     FundedSizingAdvisor,
     LiveSizingAdvisor,
     NO_PENDING_PAYOUT_COUNTS,
     type ReconstructedFundedOrEvalAccount,
     ReconstructedLiveKind,
-    RULE_SOURCE_LABEL,
     type RulebookParameters,
     RuleSource,
 } from '~/lib/prop-calculator/advisor';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 function registryPlan(id: PlanId): Plan {
     const found = findFirm(id.firm)?.findPlan(id);
@@ -61,7 +63,7 @@ const DEVIATING_RULEBOOK: RulebookParameters = {
     },
 };
 
-const CUSTOM_HEADLINE = `your custom rule (differs from ${RULE_SOURCE_LABEL[RuleSource.HardRule2]})`;
+const CUSTOM_HEADLINE = `your custom rule (differs from ${ENGINE_TEXT.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)})`;
 const DOCUMENTED_HEADLINE = 'your documented rule';
 
 function evalAccount(): ReconstructedFundedOrEvalAccount {
@@ -100,6 +102,10 @@ function fundedAccount(): ReconstructedFundedOrEvalAccount {
         state: at,
         ...NO_PENDING_PAYOUT_COUNTS,
     };
+}
+
+function headlineOf(advice: Advice): string {
+    return documentedRuleLabel(ENGINE_TEXT, advice.headline);
 }
 
 function state(overrides: Partial<AccountState> = {}): AccountState {
@@ -177,14 +183,16 @@ describe('the advice headline names the rule it was sized on (PT-104, F-144)', (
     it.each(ADVICE_OF)(
         'a %s advice under a rulebook with a retained cushion below the Hard Rule 2 minimum is headlined as a custom rule',
         (_stage, adviceOf) => {
-            expect(adviceOf(DEVIATING_RULEBOOK).headline).toBe(CUSTOM_HEADLINE);
+            expect(headlineOf(adviceOf(DEVIATING_RULEBOOK))).toBe(
+                CUSTOM_HEADLINE,
+            );
         },
     );
 
     it.each(ADVICE_OF)(
         'a %s advice under the default rulebook is headlined as the documented rule',
         (_stage, adviceOf) => {
-            expect(adviceOf(DEFAULT_RULEBOOK).headline).toBe(
+            expect(headlineOf(adviceOf(DEFAULT_RULEBOOK))).toBe(
                 DOCUMENTED_HEADLINE,
             );
         },

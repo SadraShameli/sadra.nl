@@ -5,43 +5,60 @@ import { Button, Heading, Text } from 'react-email';
 import { EmailLink, emailLinkLifetimeText } from '~/lib/auth/EmailLink';
 import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
+import { type TextContext } from '~/lib/i18n/Translator';
 import { SITE_NAME } from '~/lib/site/siteName';
 
 export class AccountDeletionEmail extends EmailMessage {
-    readonly subject = `Confirm deleting your ${SITE_NAME} account`;
+    readonly subject: string;
     readonly to: string;
 
     constructor(
+        private readonly text: TextContext<'email'>,
         to: string,
         private readonly url: string,
     ) {
         super();
+        this.subject = text.t('accountDeletion.subject', { site: SITE_NAME });
         this.to = to;
     }
 
     protected content(): ReactElement {
-        return <AccountDeletionTemplate url={this.url} />;
+        return <AccountDeletionTemplate text={this.text} url={this.url} />;
     }
 }
 
-function AccountDeletionTemplate({ url }: { url: string }) {
+function AccountDeletionTemplate({
+    text,
+    url,
+}: {
+    text: TextContext<'email'>;
+    url: string;
+}) {
+    const { format, t } = text;
     return (
-        <BaseEmail preview={`Confirm deleting your ${SITE_NAME} account`}>
+        <BaseEmail
+            preview={t('accountDeletion.subject', { site: SITE_NAME })}
+            text={text}
+        >
             <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
-                Delete your account
+                {t('accountDeletion.title')}
             </Heading>
             <Text className="mt-0 mb-6 text-sm/6 text-ink-soft">
-                {`Click the button below to permanently delete your account and all of its data. Open it in the browser where you are signed in. This link expires in ${emailLinkLifetimeText(EmailLink.AccountDeletion)}.`}
+                {t('accountDeletion.body', {
+                    lifetime: emailLinkLifetimeText(
+                        format,
+                        EmailLink.AccountDeletion,
+                    ),
+                })}
             </Text>
             <Button
                 className="block rounded-full bg-danger px-6 py-3 text-center text-sm font-semibold text-on-camel no-underline"
                 href={url}
             >
-                Delete my account
+                {t('accountDeletion.button')}
             </Button>
             <Text className="mt-5 mb-0 text-xs text-ink-muted">
-                If you didn't ask for this, ignore this email and change your
-                password; your account stays as it is.
+                {t('accountDeletion.ignore')}
             </Text>
         </BaseEmail>
     );

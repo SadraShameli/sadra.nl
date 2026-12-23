@@ -11,6 +11,7 @@ import {
     useTable,
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { Fragment, useRef, useState } from 'react';
 
 import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
@@ -52,10 +53,6 @@ import { DATA_TABLE_PAGE_SIZE } from './data-table-page-size';
 export { DATA_TABLE_PAGE_SIZE } from './data-table-page-size';
 
 const DATA_TABLE_ROW_HEIGHT_REM = 2.25;
-
-const SHOW_DETAILS_LABEL = 'Show details';
-
-const HIDE_DETAILS_LABEL = 'Hide details';
 
 const CURRENT_ROW_CLASS =
     'data-[current=true]:bg-primary/10 data-[current=true]:font-semibold data-[current=true]:text-foreground';
@@ -140,9 +137,9 @@ export function DataTable<TData extends RowData>({
     className,
     columns,
     data,
-    emptyMessage = 'No rows.',
+    emptyMessage,
     emptyState,
-    filterPlaceholder = 'Search…',
+    filterPlaceholder,
     filterPosition = 'top',
     getRowCanExpand,
     hasExternalFilters = false,
@@ -172,6 +169,7 @@ export function DataTable<TData extends RowData>({
     tableClassName,
     toolbarEnd,
 }: DataTableProperties<TData>) {
+    const t = useTranslations('common.table');
     const [sorting, setSorting] = useState<SortingState>(initialSorting ?? []);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
@@ -262,10 +260,10 @@ export function DataTable<TData extends RowData>({
 
     const searchField = showFilter ? (
         <Input
-            aria-label={filterPlaceholder}
+            aria-label={filterPlaceholder ?? t('search')}
             className={SEARCH_FIELD_CLASS}
             onChange={(event) => changeSearch(event.target.value)}
-            placeholder={filterPlaceholder}
+            placeholder={filterPlaceholder ?? t('search')}
             value={searchValue}
         />
     ) : null;
@@ -466,7 +464,9 @@ export function DataTable<TData extends RowData>({
                                     }
                                 >
                                     {renderDataTableSlot(emptyState, table) ?? (
-                                        <EmptyState title={emptyMessage} />
+                                        <EmptyState
+                                            title={emptyMessage ?? t('empty')}
+                                        />
                                     )}
                                 </TableCell>
                             </TableRow>
@@ -662,27 +662,13 @@ export function dataTableExpanderColumn<
     return {
         cell: ({ row }) =>
             row.getCanExpand() && (
-                <button
-                    aria-expanded={row.getIsExpanded()}
-                    aria-label={
-                        row.getIsExpanded()
-                            ? HIDE_DETAILS_LABEL
-                            : SHOW_DETAILS_LABEL
-                    }
-                    className="flex size-6 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
-                    onClick={row.getToggleExpandedHandler()}
-                    type="button"
-                >
-                    <ChevronRight
-                        className={cn(
-                            'size-4 transition-transform',
-                            row.getIsExpanded() && 'rotate-90',
-                        )}
-                    />
-                </button>
+                <ExpandButton
+                    isExpanded={row.getIsExpanded()}
+                    onToggle={row.getToggleExpandedHandler()}
+                />
             ),
         enableSorting: false,
-        header: () => <span className="sr-only">Expand</span>,
+        header: ExpandHeader,
         id: 'expander',
     };
 }
@@ -709,6 +695,37 @@ function DataTableCellContent<TContext>({
         ((context: TContext) => React.ReactNode) | React.ReactNode | undefined;
 }) {
     return typeof render === 'function' ? render(context) : render;
+}
+
+function ExpandButton({
+    isExpanded,
+    onToggle,
+}: {
+    readonly isExpanded: boolean;
+    readonly onToggle: () => void;
+}) {
+    const t = useTranslations('common.table');
+    return (
+        <button
+            aria-expanded={isExpanded}
+            aria-label={t(isExpanded ? 'hideDetails' : 'showDetails')}
+            className="flex size-6 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
+            onClick={onToggle}
+            type="button"
+        >
+            <ChevronRight
+                className={cn(
+                    'size-4 transition-transform',
+                    isExpanded && 'rotate-90',
+                )}
+            />
+        </button>
+    );
+}
+
+function ExpandHeader() {
+    const t = useTranslations('common.table');
+    return <span className="sr-only">{t('expand')}</span>;
 }
 
 function phoneLabelOf<TData extends RowData>(

@@ -1,6 +1,7 @@
-import { formatCurrency } from '~/lib/format';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     objectiveApplicability,
+    ObjectiveApplicabilityVerdict,
     RankingSurface,
 } from '~/lib/prop-calculator/advisor/actions/ObjectiveApplicability';
 import { applyEnginePolicy } from '~/lib/prop-calculator/advisor/EnginePolicyBuilder';
@@ -17,14 +18,15 @@ import {
     DayStopRuleKind,
     evalContractLimit,
     flatDayPolicy,
-    formatOneContractRisk,
-    formatWholeCentDollars,
+    floorToWholeCents,
     isBelowOneContract,
+    oneContractRiskToTheCent,
     policySizingOf,
     type PositionSizingConfig,
     resolvePositionSizing,
     TradingPhase,
 } from '~/lib/prop-calculator/core';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import {
     type SimInputs,
     simInputsSizingIssue,
@@ -50,6 +52,24 @@ export enum CopySplitRowKind {
     Simulated = 'simulated',
 }
 
+export interface CopySplitBasis {
+    readonly evalStop: DayStopRule | null;
+    readonly fundedHorizonDays: number;
+    readonly fundedRisk: number;
+    readonly fundedRr: number;
+    readonly fundedSource: CopySplitFundedSource;
+    readonly fundedStop: DayStopRule;
+    readonly fundedTradesPerDay: number;
+    readonly isFundedRiskGiven: boolean;
+    readonly isLifetimeCapUnchecked: boolean;
+    readonly isSizedInContracts: boolean;
+    readonly measuredRebuyLagDays: null | number;
+    readonly payoutRequest: null | number;
+    readonly retainedCushionRequest: null | number;
+    readonly rr: number;
+    readonly winrate: number;
+}
+
 export type CopySplitCandidate =
     CopySplitRefusedCandidate | CopySplitSimulatedCandidate;
 
@@ -73,7 +93,7 @@ export interface CopySplitRefusedCandidate {
 export type CopySplitRefusedRow = CopySplitRefusedCandidate;
 
 export interface CopySplitResult extends RankedCopySplitRows {
-    readonly basisLines: readonly string[];
+    readonly basis: CopySplitBasis;
     readonly trialsPerSplit: number;
 }
 
@@ -103,7 +123,7 @@ export interface CopySplitSimulatedRow {
 
 export interface RankedCopySplitRows {
     readonly indistinguishableSplits: readonly number[];
-    readonly note: null | string;
+    readonly isObjectiveNotApplicable: boolean;
     readonly objective: SizingObjective;
     readonly requestedObjective: SizingObjective;
     readonly rows: readonly CopySplitRow[];
@@ -115,39 +135,69 @@ export const DEFAULT_COPY_SPLIT_FUNDED: CopySplitFundedSizing = {
     parameters: DEFAULT_RULEBOOK.funded,
     source: CopySplitFundedSource.DefaultRulebook,
 };
-export const COPY_SPLIT_CORRELATION_NOTE =
-    'the copies are engine copies that take identical trades, so they win and bust together: splitting does not diversify the group, it only changes the size of each account';
 
-export function copySplitBasisLines(
+export function copySplitBasis(
     base: SimInputs,
     policy: EnginePolicy,
     funded: CopySplitFundedSizing = DEFAULT_COPY_SPLIT_FUNDED,
-): string[] {
-    const lines = [
-        `win rate ${(base.winrate * 100).toFixed(0)}% at 1:${base.rrRatio}, ${base.fundedHorizonDays} funded days`,
-        fundedRiskLine(base, funded.parameters),
-        fundedStrategyLine(base),
-        payoutLine(base, policy),
-        ...dayStopBasisLines(base.dayStop, funded),
-        policy.rebuyLagBasis === RebuyLagBasis.AssumedZero
-            ? 'rebuy lag is assumed zero, which is optimistic'
-            : `rebuy lag ${policy.rebuyLagDays} days, measured`,
+): CopySplitBasis {
+    return {
+        evalStop: base.dayStop ?? null,
+        fundedHorizonDays: base.fundedHorizonDays,
+        fundedRisk: fundedRiskPerAccount(base, funded.parameters),
+        fundedRr: base.fundedRrRatio ?? base.rrRatio,
+        fundedSource: funded.source,
+        fundedStop: fundedStopRuleToDayStopRule(funded.parameters.stopRule),
+        fundedTradesPerDay: base.fundedTradesPerDay ?? base.tradesPerDay,
+        isFundedRiskGiven: base.fundedRiskPerTrade !== undefined,
+        isLifetimeCapUnchecked:
+            policy.lifetimePayoutCapBasis ===
+            LifetimePayoutCapBasis.LiveTriggersNotChecked,
+        isSizedInContracts:
+            resolvePositionSizing(base.instrument, base.stopPoints) !== null,
+        measuredRebuyLagDays:
+            policy.rebuyLagBasis === RebuyLagBasis.AssumedZero
+                ? null
+                : policy.rebuyLagDays,
+        payoutRequest:
+            policy.payoutRequestOverride ?? base.payoutRequestSize ?? null,
+        retainedCushionRequest: policy.retainedCushionRequest,
+        rr: base.rrRatio,
+        winrate: base.winrate,
+    };
+}
+
+export function copySplitBasisLines(
+    text: EngineText,
+    basis: CopySplitBasis,
+): readonly string[] {
+    const { format, t } = text;
+    return [
+        t('advisor.copySplit.strategy', {
+            days: format.exact(basis.fundedHorizonDays),
+            rr: format.exact(basis.rr),
+            winrate: format.fixed(basis.winrate * 100, 0),
+        }),
+        fundedRiskLine(text, basis),
+        t('advisor.copySplit.fundedStrategy', {
+            rr: format.exact(basis.fundedRr),
+            trades: format.exact(basis.fundedTradesPerDay),
+        }),
+        payoutLine(text, basis),
+        ...dayStopBasisLines(text, basis),
+        basis.measuredRebuyLagDays === null
+            ? t('advisor.copySplit.rebuyLagZero')
+            : t('advisor.copySplit.rebuyLagMeasured', {
+                  days: format.exact(basis.measuredRebuyLagDays),
+              }),
+        ...(basis.isLifetimeCapUnchecked
+            ? [t('advisor.copySplit.lifetimeCapNotChecked')]
+            : []),
+        ...(basis.isSizedInContracts
+            ? []
+            : [t('advisor.copySplit.noPositionSizing')]),
+        t('advisor.copySplit.sameTrades'),
     ];
-    if (
-        policy.lifetimePayoutCapBasis ===
-        LifetimePayoutCapBasis.LiveTriggersNotChecked
-    ) {
-        lines.push(
-            'lifetime payout cap triggers are not checked against the live help center',
-        );
-    }
-    if (resolvePositionSizing(base.instrument, base.stopPoints) === null) {
-        lines.push(
-            'no instrument and stop, so risk is not rounded to whole contracts',
-        );
-    }
-    lines.push(COPY_SPLIT_CORRELATION_NOTE);
-    return lines;
 }
 
 export function copySplitCandidates(
@@ -205,7 +255,9 @@ export function rankCopySplitRows(
             simulated,
             objective,
         ),
-        note: applicability.reason,
+        isObjectiveNotApplicable:
+            applicability.verdict ===
+            ObjectiveApplicabilityVerdict.NotApplicable,
         objective,
         requestedObjective,
         rows: [...simulated, ...refused],
@@ -234,7 +286,7 @@ export function runCopySplit(
     );
     return {
         ...rankCopySplitRows(rows, objective),
-        basisLines: copySplitBasisLines(base, policy, funded),
+        basis: copySplitBasis(base, policy, funded),
         trialsPerSplit: copySplitTrials(base.trials, splits),
     };
 }
@@ -271,7 +323,12 @@ function belowOneContractReason(
     return positionSizing === null ||
         !isBelowOneContract(riskPerAccount, positionSizing)
         ? null
-        : `risk per account ${formatWholeCentDollars(riskPerAccount)} is below one ${positionSizing.instrument.symbol} contract's risk at a ${positionSizing.stopPoints} point stop (${formatOneContractRisk(positionSizing)}): this split would never trade in whole contracts, and rounding it up would risk more than asked`;
+        : errorText('propEngine.copySplit.belowOneContract', {
+              contractRisk: oneContractRiskToTheCent(positionSizing),
+              risk: floorToWholeCents(riskPerAccount),
+              stop: String(positionSizing.stopPoints),
+              symbol: positionSizing.instrument.symbol,
+          });
 }
 
 function candidateFor(
@@ -327,38 +384,70 @@ function compareRows(
 }
 
 function dayStopBasisLines(
-    rule: DayStopRule | undefined,
-    funded: CopySplitFundedSizing,
-): string[] {
-    const fundedStop = fundedStopText(
-        fundedStopRuleToDayStopRule(funded.parameters.stopRule),
+    text: EngineText,
+    { evalStop, fundedSource, fundedStop }: CopySplitBasis,
+): readonly string[] {
+    const { format, t } = text;
+    const stop = dayStopText(text, fundedStop);
+    const fundedLine = t(
+        fundedSource === CopySplitFundedSource.UserRulebook
+            ? 'advisor.copySplit.fundedStopOwn'
+            : 'advisor.copySplit.fundedStopDefault',
+        { stop },
     );
-    const owner =
-        funded.source === CopySplitFundedSource.UserRulebook
-            ? 'your rulebook'
-            : 'the default rulebook';
-    const fundedLine = `the funded phase uses ${owner} funded stop (${fundedStop}) per account`;
-    if (rule?.kind === DayStopRuleKind.AfterTarget) {
+    if (evalStop?.kind === DayStopRuleKind.AfterTarget) {
         return [
-            `after-target day cap ${formatCurrency(rule.dollars)} is a group total, so each account gets its share of it together with the risk in the eval; ${fundedLine}, not the divided cap`,
+            t('advisor.copySplit.afterTargetDayCap', {
+                amount: format.currency(evalStop.dollars),
+                fundedStop: fundedLine,
+            }),
         ];
     }
-    return rule === undefined || rule.kind === DayStopRuleKind.None
+    return evalStop === null || evalStop.kind === DayStopRuleKind.None
         ? [fundedLine]
         : [
-              `the eval phase uses the day stop entered (${fundedStopText(rule)})`,
+              t('advisor.copySplit.evalStop', {
+                  stop: dayStopText(text, evalStop),
+              }),
               fundedLine,
           ];
 }
 
+function dayStopText({ format, t }: EngineText, rule: DayStopRule): string {
+    switch (rule.kind) {
+        case DayStopRuleKind.AfterKLosses: {
+            return t('advisor.copySplit.dayStop.afterLosses', {
+                count: format.exact(rule.k),
+            });
+        }
+        case DayStopRuleKind.AfterTarget: {
+            return t('advisor.copySplit.dayStop.afterTarget', {
+                amount: format.currency(rule.dollars),
+            });
+        }
+        case DayStopRuleKind.DayGreen: {
+            return t('advisor.copySplit.dayStop.dayGreen');
+        }
+        case DayStopRuleKind.FirstWin: {
+            return t('advisor.copySplit.dayStop.firstWin');
+        }
+        case DayStopRuleKind.None: {
+            return t('advisor.copySplit.dayStop.none');
+        }
+    }
+}
+
 function fundedRiskLine(
-    base: SimInputs,
-    funded: FundedSizingParameters,
+    { format, t }: EngineText,
+    { fundedRisk, isFundedRiskGiven }: CopySplitBasis,
 ): string {
-    const amount = formatCurrency(fundedRiskPerAccount(base, funded));
-    return base.fundedRiskPerTrade === undefined
-        ? `funded risk ${amount} per account, the fixed funded amount, not divided by the split`
-        : `funded risk ${amount} per account as given, not divided by the split`;
+    const amount = format.currency(fundedRisk);
+    return t(
+        isFundedRiskGiven
+            ? 'advisor.copySplit.fundedRiskGiven'
+            : 'advisor.copySplit.fundedRiskFixed',
+        { amount },
+    );
 }
 
 function fundedRiskPerAccount(
@@ -366,32 +455,6 @@ function fundedRiskPerAccount(
     funded: FundedSizingParameters,
 ): number {
     return base.fundedRiskPerTrade ?? funded.riskCents / CENTS_PER_DOLLAR;
-}
-
-function fundedStopText(rule: DayStopRule): string {
-    switch (rule.kind) {
-        case DayStopRuleKind.AfterKLosses: {
-            return `after ${rule.k} losses`;
-        }
-        case DayStopRuleKind.AfterTarget: {
-            return `after-target ${formatCurrency(rule.dollars)}`;
-        }
-        case DayStopRuleKind.DayGreen: {
-            return 'day green';
-        }
-        case DayStopRuleKind.FirstWin: {
-            return 'first win';
-        }
-        case DayStopRuleKind.None: {
-            return 'none';
-        }
-    }
-}
-
-function fundedStrategyLine(base: SimInputs): string {
-    const trades = base.fundedTradesPerDay ?? base.tradesPerDay;
-    const rr = base.fundedRrRatio ?? base.rrRatio;
-    return `funded trades per day ${trades} and reward multiple 1:${rr} follow the strategy entered, not the rulebook funded trades per day`;
 }
 
 function indistinguishableFromBest(
@@ -435,18 +498,24 @@ function objectiveFigure(
         : row.totalMonthlyNet;
 }
 
-function payoutLine(base: SimInputs, policy: EnginePolicy): string {
-    const request = policy.payoutRequestOverride ?? base.payoutRequestSize;
-    const cushion = policy.retainedCushionRequest;
-    const requestText =
-        request === undefined
-            ? 'payout request not set'
-            : `payout request ${formatCurrency(request)}`;
-    const cushionText =
-        cushion === null
-            ? 'retained cushion at the documented minimum'
-            : `retained cushion request ${formatCurrency(cushion)}`;
-    return `${requestText}, ${cushionText}`;
+function payoutLine(
+    { format, t }: EngineText,
+    { payoutRequest, retainedCushionRequest }: CopySplitBasis,
+): string {
+    return t('advisor.copySplit.payout', {
+        cushion:
+            retainedCushionRequest === null
+                ? t('advisor.copySplit.cushionAtMinimum')
+                : t('advisor.copySplit.cushionRequest', {
+                      amount: format.currency(retainedCushionRequest),
+                  }),
+        request:
+            payoutRequest === null
+                ? t('advisor.copySplit.payoutRequestNotSet')
+                : t('advisor.copySplit.payoutRequest', {
+                      amount: format.currency(payoutRequest),
+                  }),
+    });
 }
 
 function placementOf(

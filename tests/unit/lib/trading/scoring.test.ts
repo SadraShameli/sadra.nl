@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import type { Answers } from '~/lib/trading/types';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
+import { readAssessmentText } from '~/lib/trading/AssessmentText';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 import { findCurrentWindow, scoreAssessment } from '~/lib/trading/scoring';
 
@@ -18,6 +21,11 @@ const cleanDol: Answers['dol'] = {
     singular: true,
     type: 'None',
 };
+
+function inEnglish(stored: readonly string[]): string[] {
+    const text = textIn(Locale.English, 'tradeChecklist');
+    return stored.map((reason) => readAssessmentText(text, reason));
+}
 
 function makeAnswers(overrides: Partial<Answers> = {}): Answers {
     return {
@@ -96,7 +104,9 @@ describe('scoreAssessment knockouts', () => {
             DEFAULT_PLAN,
             makeAnswers({ mental: { ...cleanMental, revengeOrFomo: true } }),
         );
-        expect(result.redFlags.some((f) => /revenge|fomo/i.test(f))).toBe(true);
+        expect(
+            inEnglish(result.redFlags).some((f) => /revenge|fomo/i.test(f)),
+        ).toBe(true);
     });
 
     it('both-sided DOL produces a knockout flag', () => {
@@ -104,7 +114,9 @@ describe('scoreAssessment knockouts', () => {
             DEFAULT_PLAN,
             makeAnswers({ dol: { ...cleanDol, bothSided: true } }),
         );
-        expect(result.redFlags.some((f) => /both-sided/i.test(f))).toBe(true);
+        expect(
+            inEnglish(result.redFlags).some((f) => /both-sided/i.test(f)),
+        ).toBe(true);
     });
 });
 
@@ -146,9 +158,11 @@ describe('scoreAssessment risk / reward minimum', () => {
             result.componentScores.rr.max,
         );
         expect(
-            result.strengths.some((text) => text.includes('exceptional')),
+            inEnglish(result.strengths).some((text) =>
+                text.includes('exceptional'),
+            ),
         ).toBe(false);
-        expect(result.weaknesses).toContain(
+        expect(inEnglish(result.weaknesses)).toContain(
             'Expected 3.0R is below plan minimum of 4R.',
         );
     });

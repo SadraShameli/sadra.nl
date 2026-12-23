@@ -2,18 +2,16 @@ import { act, type ComponentType } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CompareView } from '~/app/(app)/prop-calculator/(tools)/compare/CompareView';
-import { CalculatorProvider } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
-import {
-    RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-    RUIN_FIRST_RISK_TABLE_NOTE,
-} from '~/app/(app)/prop-calculator/_components/objectiveRanking';
+import { CompareView } from '~/app/[locale]/(app)/prop-calculator/(tools)/compare/CompareView';
+import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { RUIN_FIRST_RISK_TABLE_NOTE } from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import {
     chosenObjective,
     hasObjectiveSelect,
@@ -112,25 +110,36 @@ function stubTable(testId: string) {
     };
 }
 
-vi.mock('~/app/(app)/prop-calculator/_components/PlanComparisonTable', () =>
-    stubTable('plan-table'),
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable',
+    () => stubTable('plan-table'),
 );
 
-vi.mock('~/app/(app)/prop-calculator/_components/FirmComparisonTable', () =>
-    stubTable('firm-table'),
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/FirmComparisonTable',
+    () => stubTable('firm-table'),
 );
 
-vi.mock('~/app/(app)/prop-calculator/_components/CopySplitSection', () => ({
-    default: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CopySplitSection',
+    () => ({
+        default: () => null,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: () => null,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: () => null,
+    }),
+);
 
 function withSwitch(objectiveSwitchCents: null | number): RulebookParameters {
     return {
@@ -237,7 +246,7 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         expect(container.textContent).not.toContain(RUIN_FIRST_RISK_TABLE_NOTE);
         expect(container.textContent).not.toContain('sizing stays on');
         expect(container.textContent).not.toContain(
-            RUIN_FIRST_NEEDS_BANKROLL_NOTE,
+            ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
         );
         act(() => {
             root.unmount();

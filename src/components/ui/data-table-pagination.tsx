@@ -1,15 +1,14 @@
 'use client';
 
 import { type ReactTable, type RowData } from '@tanstack/react-table';
+import { useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
 import {
     type dataTableFeatures,
     type DataTableServerPagination,
 } from '~/components/ui/data-table.features';
-import { formatCount } from '~/lib/format';
-
-const NO_RESULTS_LABEL = 'No results';
+import { useText } from '~/lib/i18n/useText';
 
 export function DataTableClientPagination<TData extends RowData>({
     table,
@@ -19,15 +18,16 @@ export function DataTableClientPagination<TData extends RowData>({
     const { pageIndex, pageSize } = table.state.pagination;
     const total = table.getRowCount();
     const first = pageIndex * pageSize + 1;
+    const label = usePageRangeLabel(
+        first,
+        Math.min(total, first + pageSize - 1),
+        total,
+    );
     return (
         <DataTablePaginationFooter
             canNext={table.getCanNextPage()}
             canPrevious={table.getCanPreviousPage()}
-            label={pageRangeLabel(
-                first,
-                Math.min(total, first + pageSize - 1),
-                total,
-            )}
+            label={label}
             onNext={() => table.nextPage()}
             onPrevious={() => table.previousPage()}
         />
@@ -50,11 +50,12 @@ export function DataTableServerPaginationControls({
         totalCount,
     } = pagination;
     const offset = pageIndex * pageSize;
+    const label = usePageRangeLabel(offset + 1, offset + rowCount, totalCount);
     return (
         <DataTablePaginationFooter
             canNext={hasNextPage && !isPending}
             canPrevious={pageIndex > 0 && !isPending}
-            label={pageRangeLabel(offset + 1, offset + rowCount, totalCount)}
+            label={label}
             onNext={() => onPageIndexChange(pageIndex + 1)}
             onPrevious={() => onPageIndexChange(Math.max(0, pageIndex - 1))}
         />
@@ -74,6 +75,7 @@ function DataTablePaginationFooter({
     readonly onNext: () => void;
     readonly onPrevious: () => void;
 }) {
+    const t = useTranslations('common.actions');
     return (
         <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
             <span className="tabular-nums">{label}</span>
@@ -84,7 +86,7 @@ function DataTablePaginationFooter({
                     size="sm"
                     variant="outline"
                 >
-                    Previous
+                    {t('previous')}
                 </Button>
                 <Button
                     disabled={!canNext}
@@ -92,15 +94,22 @@ function DataTablePaginationFooter({
                     size="sm"
                     variant="outline"
                 >
-                    Next
+                    {t('next')}
                 </Button>
             </div>
         </div>
     );
 }
 
-function pageRangeLabel(first: number, last: number, total?: number): string {
-    if (last < first) return NO_RESULTS_LABEL;
-    const range = `${formatCount(first)} to ${formatCount(last)}`;
-    return total === undefined ? range : `${range} of ${formatCount(total)}`;
+function usePageRangeLabel(
+    first: number,
+    last: number,
+    total?: number,
+): string {
+    const { format, t } = useText('common.table');
+    if (last < first) return t('noResults');
+    const range = { first: format.count(first), last: format.count(last) };
+    return total === undefined
+        ? t('range', range)
+        : t('rangeOfTotal', { ...range, total: format.count(total) });
 }

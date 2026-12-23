@@ -25,6 +25,7 @@ import {
 } from '~/lib/site/stage/StageCanvas';
 import { circlePath, extrude, lathe } from '~/lib/site/stage/StageGeometry';
 import { type StagePalette } from '~/lib/site/stage/StagePalette';
+import { type WatchContent } from '~/lib/site/stage/StageRecipe';
 
 import { type WatchMaterials } from './WatchMaterials';
 
@@ -50,7 +51,7 @@ export class WatchDial {
 
     constructor(
         materials: WatchMaterials,
-        private readonly fonts: DialFonts,
+        private readonly content: WatchContent,
         private palette: StagePalette,
     ) {
         this.print.colorSpace = SRGBColorSpace;
@@ -126,11 +127,11 @@ export class WatchDial {
         context.textAlign = 'center';
         context.textBaseline = 'middle';
         context.fillStyle = `#${camel.getHexString()}`;
-        context.font = `italic 500 ${String(unit * 0.13)}px ${this.fonts.serif}`;
+        context.font = `italic 500 ${String(unit * 0.13)}px ${this.content.serif}`;
         context.fillText('New York', 0, -unit * 0.33);
         context.fillStyle = `#${inkMuted.getHexString()}`;
         context.letterSpacing = `${String(unit * 0.018)}px`;
-        context.font = `500 ${String(unit * 0.038)}px ${this.fonts.mono}`;
+        context.font = `500 ${String(unit * 0.038)}px ${this.content.mono}`;
         context.fillText('AUTOMATIC', unit * 0.009, -unit * 0.22);
         this.paintStatus(context, unit, `#${ink.getHexString()}`);
         this.print.needsUpdate = true;
@@ -149,8 +150,12 @@ export class WatchDial {
         context.strokeRect(-width / 2, y - height / 2, width, height);
         context.fillStyle = ink;
         context.letterSpacing = `${String(unit * 0.012)}px`;
-        context.font = `500 ${String(unit * 0.045)}px ${this.fonts.mono}`;
-        context.fillText(`NYSE ${this.status}`, unit * 0.006, y);
+        context.font = `500 ${String(unit * 0.045)}px ${this.content.mono}`;
+        context.fillText(
+            `NYSE ${this.content.status[this.status]}`,
+            unit * 0.006,
+            y,
+        );
         context.letterSpacing = '0px';
     }
 

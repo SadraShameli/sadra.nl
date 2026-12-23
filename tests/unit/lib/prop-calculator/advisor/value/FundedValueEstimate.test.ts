@@ -8,10 +8,7 @@ import {
     type DocumentedPolicySpec,
     type EnginePolicy,
 } from '~/lib/prop-calculator/advisor/policy';
-import {
-    FUNDED_VALUE_SAMPLE_RANGE_LABEL,
-    fundedValueEstimate,
-} from '~/lib/prop-calculator/advisor/value/FundedValueEstimate';
+import { fundedValueEstimate } from '~/lib/prop-calculator/advisor/value/FundedValueEstimate';
 import { FirmId, MffuVariant, type Plan } from '~/lib/prop-calculator/core';
 import { findFirm } from '~/lib/prop-calculator/firms';
 import { NINETY_FIVE_PERCENT_Z } from '~/lib/prop-calculator/stats';
@@ -97,8 +94,6 @@ describe('fundedValueEstimate (F-V17, PT-65b step 6)', () => {
         if (large.sampleRange === null || small.sampleRange === null) {
             throw new Error('expected sample ranges');
         }
-
-        expect(large.sampleRange.label).toBe(FUNDED_VALUE_SAMPLE_RANGE_LABEL);
         const largeWidth = large.sampleRange.upper - large.sampleRange.lower;
         const smallWidth = small.sampleRange.upper - small.sampleRange.lower;
         expect(smallWidth).toBeGreaterThan(largeWidth);
@@ -131,7 +126,6 @@ describe('fundedValueEstimate (F-V17, PT-65b step 6)', () => {
             NINETY_FIVE_PERCENT_Z *
             ((fundedValue.standardError * Math.sqrt(result.trials)) /
                 Math.sqrt(25));
-        expect(dollarSampleRange.label).toBe(FUNDED_VALUE_SAMPLE_RANGE_LABEL);
         expect(dollarSampleRange.sampleSize).toBe(25);
         expect(dollarSampleRange.lower).toBeCloseTo(
             fundedValue.value - halfWidth,

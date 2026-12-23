@@ -61,6 +61,7 @@ import {
     Undo2Icon,
     UnlinkIcon,
 } from 'lucide-react';
+import { useMessages } from 'next-intl';
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 
@@ -79,6 +80,7 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { Separator } from '~/components/ui/separator';
+import { type Messages } from '~/lib/i18n/messages';
 import { cn } from '~/lib/utilities';
 
 const ROOT_NAME = 'Editor';
@@ -148,37 +150,9 @@ const DEFAULT_SCHEMA_EXTENSIONS: AnyExtension[] = [
     TaskItem.configure({ nested: true }),
 ];
 
-const DEFAULT_LABELS = {
-    applyLink: 'Apply link',
-    blockquote: 'Quote',
-    blockType: 'Block type',
-    bold: 'Bold',
-    bulletList: 'Bullet list',
-    code: 'Code',
-    codeBlock: 'Code block',
-    commands: 'Commands',
-    content: 'Editor',
-    heading1: 'Heading 1',
-    heading2: 'Heading 2',
-    heading3: 'Heading 3',
-    horizontalRule: 'Divider',
-    italic: 'Italic',
-    link: 'Link',
-    linkPlaceholder: 'Paste a link',
-    linkUrl: 'URL',
-    noResults: 'No results',
-    orderedList: 'Numbered list',
-    paragraph: 'Text',
-    redo: 'Redo',
-    removeLink: 'Remove link',
-    strike: 'Strikethrough',
-    taskList: 'Task list',
-    toolbar: 'Formatting',
-    underline: 'Underline',
-    undo: 'Undo',
-};
-
-type EditorLabels = typeof DEFAULT_LABELS;
+type EditorLabels = Readonly<
+    Record<keyof Messages['common']['editor'], string>
+>;
 
 const BLOCK_COMMANDS: Record<
     EditorBlockType,
@@ -514,9 +488,10 @@ function Editor<TFormat extends EditorFormat>({
         editor.setEditable(isEditable, false);
     }, [editor, isEditable]);
 
+    const { editor: defaultLabels } = useMessages().common;
     const labels = React.useMemo<EditorLabels>(
-        () => ({ ...DEFAULT_LABELS, ...labelsProp }),
-        [labelsProp],
+        () => ({ ...defaultLabels, ...labelsProp }),
+        [defaultLabels, labelsProp],
     );
 
     const contextValue = React.useMemo<EditorContextValue>(

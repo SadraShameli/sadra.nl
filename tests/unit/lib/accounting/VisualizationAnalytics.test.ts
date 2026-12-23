@@ -7,7 +7,7 @@ import {
     type AccountingChartPeriod,
     analyzeLedgerMovements,
     analyzeMutationActivity,
-    type LedgerMovementReport,
+    type LabelledLedgerMovementReport,
     type MutationActivity,
 } from '~/lib/accounting/visualization';
 
@@ -79,7 +79,7 @@ describe('accounting visualization arithmetic', () => {
 
     it('uses signed ledger costs, excludes unselected accounts and divides cumulative totals', () => {
         const pnl = LedgerMovementCategory.ProfitLoss;
-        const report: LedgerMovementReport = [
+        const report: LabelledLedgerMovementReport = [
             {
                 ...FIRST,
                 movements: [

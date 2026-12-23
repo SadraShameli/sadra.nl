@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     DEFAULT_ENTRY_INSTRUMENT,
     InstrumentStopEntry,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/InstrumentStopEntry';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/InstrumentStopEntry';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
 
 vi.mock('~/components/ui/select', () => ({

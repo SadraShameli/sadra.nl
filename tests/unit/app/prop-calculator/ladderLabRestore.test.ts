@@ -11,21 +11,21 @@ import {
     LadderRowActionKind,
     ladderSearchInputsFor,
     settledSlotEvent,
-} from '~/app/(app)/prop-calculator/_components/ladderLabRestore';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderLabForm,
     type LadderResultSlot,
     LadderSlotEvent,
     ladderSlotFor,
     restoreForm,
-} from '~/app/(app)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchInputs,
     type LadderSearchRun,
     type LadderSearchState,
-} from '~/app/(app)/prop-calculator/_components/ladderSearchTypes';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
 import {
     ApexVariant,
     type CouponDiscounts,

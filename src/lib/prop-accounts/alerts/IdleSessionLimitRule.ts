@@ -1,4 +1,5 @@
 import {
+    accountsMessage,
     AccountStage,
     findStoredFirm,
     PlanKeyResolutionKind,
@@ -60,7 +61,11 @@ export class IdleSessionLimitRule extends AccountAlertRule {
         return this.alertFor(
             monitored,
             severity,
-            `${idleDays} idle calendar days since the last trade on ${lastTradedOn}, of a ${limit}-day inactivity limit`,
+            accountsMessage('alerts.idleSessionLimit', {
+                idleDays,
+                lastTradedOn,
+                limit,
+            }),
             [AlertDisclosure.SessionLimitApproximatedAsCalendarDays],
         );
     }

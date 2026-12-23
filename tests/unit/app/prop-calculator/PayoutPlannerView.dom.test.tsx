@@ -5,21 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     ComputationCache,
     initialFor,
-} from '~/app/(app)/prop-calculator/_components/computationCache';
-import { ComputationId } from '~/app/(app)/prop-calculator/_components/ComputationId';
+} from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
+import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
 import {
     PAST_PAYOUTS_NOT_COUNTED_TEXT,
     PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
-} from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
-import { decodePayoutPlannerUrlState } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
-import { ComputationCacheContext } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
+} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { decodePayoutPlannerUrlState } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
+import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
 import {
     IDLE_WORKER_TASK,
     reduceWorkerTask,
     type WorkerTaskEvent,
     WorkerTaskEventKind,
     type WorkerTaskState,
-} from '~/app/(app)/prop-calculator/_components/workerTaskState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
 import {
     payoutOutlookCacheKey,
     type PayoutOutlookRequest,
@@ -27,8 +27,8 @@ import {
     payoutSweepCacheKey,
     type PayoutSweepRequest,
     type PayoutSweepResult,
-} from '~/app/(app)/prop-calculator/_workers/payoutSweepWorkerMessages';
-import { payoutStakeViewOf } from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/payoutSweepWorkerMessages';
+import { payoutStakeViewOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import { formatWholeOrCentsCurrency } from '~/lib/format';
 import {
     ALL_FIRMS,
@@ -71,10 +71,14 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import {
     LiveTransferContinuationKind,
+    type LiveTransferNote,
+    LiveTransferNoteKind,
+    liveTransferNoteText,
     liveTransferSentLiveText,
 } from '~/lib/prop-calculator/simulator';
 import { PayoutPlannerUrlParameter } from '~/lib/schemas/payoutPlannerUrlParameter';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { hasComputingIndicator } from './computingIndicator';
 import { infoText, withInfoTexts } from './infoPopover';
 import { statStripValue } from './statStripValue';
@@ -134,52 +138,61 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: renderNothing,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/FirmPlanPicker', () => ({
-    default: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker',
+    () => ({
+        default: renderNothing,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/useWorkerTask', async () => {
-    const React = await import('react');
-    return {
-        useWorkerTask: () => {
-            type AnyRequest = PayoutOutlookRequest | PayoutSweepRequest;
-            const [state, dispatch] = React.useReducer<
-                WorkerTaskState<never, unknown>,
-                [WorkerTaskEvent<never, unknown>]
-            >(reduceWorkerTask, IDLE_WORKER_TASK);
-            const instanceReference = React.useRef({
-                dispatch,
-                runId: 0,
-            });
-            const run = React.useCallback((request: AnyRequest) => {
-                const instance = instanceReference.current;
-                instance.runId += 1;
-                if ('balance' in request) {
-                    fakeWorker.outlookRequests.push(request);
-                    fakeWorker.latest.outlook = instance;
-                } else {
-                    fakeWorker.sweepRequests.push(request);
-                    fakeWorker.latest.sweep = instance;
-                }
-                dispatch({
-                    kind: WorkerTaskEventKind.Start,
-                    runId: instance.runId,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/useWorkerTask',
+    async () => {
+        const React = await import('react');
+        return {
+            useWorkerTask: () => {
+                type AnyRequest = PayoutOutlookRequest | PayoutSweepRequest;
+                const [state, dispatch] = React.useReducer<
+                    WorkerTaskState<never, unknown>,
+                    [WorkerTaskEvent<never, unknown>]
+                >(reduceWorkerTask, IDLE_WORKER_TASK);
+                const instanceReference = React.useRef({
+                    dispatch,
+                    runId: 0,
                 });
-            }, []);
-            const cancel = React.useCallback(() => {
-                dispatch({ kind: WorkerTaskEventKind.Cancel });
-            }, []);
-            return { cancel, run, state };
-        },
-    };
-});
+                const run = React.useCallback((request: AnyRequest) => {
+                    const instance = instanceReference.current;
+                    instance.runId += 1;
+                    if ('balance' in request) {
+                        fakeWorker.outlookRequests.push(request);
+                        fakeWorker.latest.outlook = instance;
+                    } else {
+                        fakeWorker.sweepRequests.push(request);
+                        fakeWorker.latest.sweep = instance;
+                    }
+                    dispatch({
+                        kind: WorkerTaskEventKind.Start,
+                        runId: instance.runId,
+                    });
+                }, []);
+                const cancel = React.useCallback(() => {
+                    dispatch({ kind: WorkerTaskEventKind.Cancel });
+                }, []);
+                return { cancel, run, state };
+            },
+        };
+    },
+);
 
 const { PayoutPlannerView } =
-    await import('~/app/(app)/prop-calculator/(tools)/payout-planner/PayoutPlannerView');
+    await import('~/app/[locale]/(app)/prop-calculator/(tools)/payout-planner/PayoutPlannerView');
 
 const BASE_OPTIMUM = buildBaseOptimum();
 const FIX_FIELD_TEXT = 'Fix the highlighted field to see the readiness.';
@@ -1595,10 +1608,13 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             const text = container.textContent;
             expect(text).toContain(
-                assumptionKindText(AssumptionKind.LiveTriggersNotChecked),
+                assumptionKindText(
+                    ENGINE_TEXT,
+                    AssumptionKind.LiveTriggersNotChecked,
+                ),
             );
             expect(text).toContain(
-                assumptionKindText(AssumptionKind.RebuyLagAssumed),
+                assumptionKindText(ENGINE_TEXT, AssumptionKind.RebuyLagAssumed),
             );
         });
 
@@ -1901,7 +1917,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             finish('sweep', sweepResult({ liveTransfer: hazardAssumption() }));
 
             const text = sectionText('Payout-size sweep');
-            expect(text).toContain(assumptionText(hazardAssumption()));
+            expect(text).toContain(
+                assumptionText(ENGINE_TEXT, hazardAssumption()),
+            );
             expect(text).toContain('30.0% per paid payout');
             expect(text).toContain('your assumption, not a firm rule');
         });
@@ -1933,7 +1951,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             );
 
             const text = sectionText('Path to payout');
-            const continueLines = liveTransferAssumptionLines({
+            const continueLines = liveTransferAssumptionLines(ENGINE_TEXT, {
                 ...hazardAssumption(),
                 sentLiveShare: null,
             });
@@ -1941,7 +1959,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 expect(text).toContain(line);
             }
             expect(text).toContain(
-                `Continuing: ${liveTransferSentLiveText(0.41)}`,
+                `Continuing: ${liveTransferSentLiveText(ENGINE_TEXT, 0.41)}`,
             );
         });
 
@@ -1970,13 +1988,13 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             const text = sectionText('Path to payout');
             expect(text).toContain(
-                `Continuing: ${liveTransferSentLiveText(0.41)}`,
+                `Continuing: ${liveTransferSentLiveText(ENGINE_TEXT, 0.41)}`,
             );
             expect(text).toContain(
                 "The request-now figure prices the requested payout's own transfer chance at this hazard.",
             );
             expect(text).toContain(
-                `Request now: ${liveTransferSentLiveText(0.58)}`,
+                `Request now: ${liveTransferSentLiveText(ENGINE_TEXT, 0.58)}`,
             );
             expect(text).not.toContain('one transfer chance fewer');
         });
@@ -1985,8 +2003,12 @@ describe('PayoutPlannerView (PT-31e)', () => {
             searchState.query = READY_QUERY;
             render(<PayoutPlannerView />);
             const comparison = stakeComparison(1500, 1450, 80);
-            const capLine =
-                'Request now: a live trial caps the payouts that can be requested before the account must go live.';
+            const capNote: LiveTransferNote = {
+                kind: LiveTransferNoteKind.RequestNowTrials,
+                liveTrials: 100,
+                trials: 400,
+            };
+            const capLine = liveTransferNoteText(ENGINE_TEXT, capNote);
             const priced = {
                 ...comparison,
                 continueNow: {
@@ -1997,7 +2019,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                     ...comparison.requestNow,
                     liveTransfer: {
                         ...hazardAssumption(),
-                        notes: [...hazardAssumption().notes, capLine],
+                        notes: [...hazardAssumption().notes, capNote],
                         sentLiveShare: 0.58,
                     },
                 },
@@ -2008,7 +2030,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
             const text = sectionText('Path to payout');
             expect(text).toContain(capLine);
             expect(occurrences(text, capLine)).toBe(1);
-            const bannerNotes = payoutStakeViewOf(priced).liveTransferNotes;
+            const bannerNotes = payoutStakeViewOf(
+                ENGINE_TEXT,
+                priced,
+            ).liveTransferNotes;
             for (const note of bannerNotes) {
                 expect(text).toContain(note);
             }
@@ -2035,7 +2060,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             );
 
             expect(sectionText('Path to payout')).not.toContain(
-                'a live trial caps',
+                'own transfer chance is priced from',
             );
         });
 
@@ -2133,7 +2158,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             );
 
             expect(sectionText('Payout-size sweep')).toContain(
-                assumptionText(PRICED_TRIGGER),
+                assumptionText(ENGINE_TEXT, PRICED_TRIGGER),
             );
         });
 
@@ -2193,7 +2218,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             });
 
             const text = sectionText('Path to payout');
-            expect(text).toContain(assumptionText(PRICED_TRIGGER));
+            expect(text).toContain(assumptionText(ENGINE_TEXT, PRICED_TRIGGER));
             expect(text).toContain(PAST_PAYOUTS_NOT_COUNTED_TEXT);
         });
 
@@ -2215,7 +2240,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             });
 
             const text = sectionText('Path to payout');
-            expect(occurrences(text, assumptionText(PRICED_TRIGGER))).toBe(1);
+            expect(
+                occurrences(text, assumptionText(ENGINE_TEXT, PRICED_TRIGGER)),
+            ).toBe(1);
         });
 
         it('says nothing about a trigger beside an outlook that priced none', () => {
@@ -2274,7 +2301,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             finish('sweep', sweepResultWithOverride(0.6, warning));
 
             const text = sectionText('Payout-size sweep');
-            expect(text).toContain(personalPayoutOverrideWarningText(warning));
+            expect(text).toContain(
+                personalPayoutOverrideWarningText(ENGINE_TEXT, warning),
+            );
             expect(text).toContain('credit-inclusive monthly net');
         });
     });

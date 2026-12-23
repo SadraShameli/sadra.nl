@@ -5,13 +5,13 @@ import type {
     PropAccountSnapshotRow,
 } from '~/server/db/schemas/prop';
 
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     accountStageOn,
     AccountTracking,
     checkSnapshotEntry,
-    describeUnresolvedPlan,
     isLedgerOnlySnapshotField,
-    LEDGER_ONLY_SNAPSHOT_FIELD_LIST,
+    ledgerOnlySnapshotFieldErrors,
     NO_RECORDED_STAGE_STARTS,
     type PlanKeyInput,
     PlanKeyResolutionKind,
@@ -19,6 +19,7 @@ import {
     snapshotEntryIssueMessage,
     SnapshotSource,
     trackedAccountOf,
+    unresolvedPlanError,
 } from '~/lib/prop-accounts/core';
 import {
     SnapshotInputField,
@@ -125,10 +126,10 @@ export const SNAPSHOT_CSV_COLUMNS: readonly SnapshotCsvColumn[] = [
     SnapshotCsvColumn.LastTradedOn,
 ];
 
-const LEDGER_ONLY_FIELD_MESSAGE = `a ledger-only account takes only ${LEDGER_ONLY_SNAPSHOT_FIELD_LIST}; this field feeds plan rules it does not have`;
-
-const UNRESOLVED_PLAN_MESSAGE =
-    'the plan cannot be resolved, so the balances cannot be checked';
+const LEDGER_ONLY_FIELD_MESSAGE = errorText(
+    'propAccounts.csv.ledgerOnlyField',
+    { fields: ledgerOnlySnapshotFieldErrors() },
+);
 
 const PLAUSIBILITY_COLUMNS: Readonly<
     Record<SnapshotInputField, SnapshotCsvColumn>
@@ -164,8 +165,7 @@ const PLAUSIBILITY_COLUMNS: Readonly<
     [SnapshotInputField.TradingDays]: SnapshotCsvColumn.TradingDays,
 };
 
-const STORED_SNAPSHOT_MESSAGE =
-    'a snapshot for this account and date is already stored; remove it first or use another date';
+const STORED_SNAPSHOT_MESSAGE = errorText('propAccounts.csv.snapshotStored');
 
 const SNAPSHOT_FIELDS: Readonly<
     Record<SnapshotValueColumn, keyof SnapshotImportRow>
@@ -320,7 +320,7 @@ function readAccountId(
         reader.addIssue(
             SnapshotCsvColumn.Account,
             CsvIssueKind.Cell,
-            `no active account is labeled "${label}"`,
+            errorText('propAccounts.csv.accountUnknown', { label }),
         );
     }
     return accountId;
@@ -402,7 +402,11 @@ function rowPlausibility(
                 {
                     column: SnapshotCsvColumn.Account,
                     kind: CsvIssueKind.Cell,
-                    message: `${UNRESOLVED_PLAN_MESSAGE}: ${describeUnresolvedPlan(account, resolution.reason)}`,
+                    message: errorText('propAccounts.csv.planUnresolved', {
+                        problem: errorTextList([
+                            unresolvedPlanError(account, resolution.reason),
+                        ]),
+                    }),
                     rowNumber,
                 },
             ],

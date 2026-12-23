@@ -4,6 +4,7 @@ import { and, desc, eq, gte, inArray, isNull, lt, max, sql } from 'drizzle-orm';
 
 import type { RoutineBlock } from '~/lib/lifting/types';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { rangeEnd } from '~/lib/lifting/date-range';
 import {
     exerciseToWorkoutInputSchema,
@@ -48,7 +49,7 @@ export const liftingWorkoutRouter = createTRPCRouter({
             if (!workout) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Workout not found',
+                    message: errorText('lifting.workoutNotFound'),
                 });
             }
             await assertExerciseVisible(ctx.db, ctx.userId, input.exerciseId);
@@ -74,7 +75,7 @@ export const liftingWorkoutRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not add exercise',
+                    message: errorText('lifting.exerciseNotAdded'),
                 });
             }
             return { id: row.id };
@@ -133,7 +134,7 @@ export const liftingWorkoutRouter = createTRPCRouter({
             if (!source) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Workout not found',
+                    message: errorText('lifting.workoutNotFound'),
                 });
             }
 
@@ -148,7 +149,7 @@ export const liftingWorkoutRouter = createTRPCRouter({
             if (!created) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not duplicate workout',
+                    message: errorText('lifting.workoutNotDuplicated'),
                 });
             }
 
@@ -228,7 +229,7 @@ export const liftingWorkoutRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Workout not found',
+                    message: errorText('lifting.workoutNotFound'),
                 });
             }
             return row;
@@ -282,7 +283,7 @@ export const liftingWorkoutRouter = createTRPCRouter({
             if (wex?.workout.userId !== ctx.userId) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Workout exercise not found',
+                    message: errorText('lifting.workoutExerciseNotFound'),
                 });
             }
             await ctx.db
@@ -308,7 +309,7 @@ export const liftingWorkoutRouter = createTRPCRouter({
             if (!workout) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Workout not found',
+                    message: errorText('lifting.workoutNotFound'),
                 });
             }
             if (input.orderedIds.length === 0) return { ok: true };
@@ -383,7 +384,7 @@ export const liftingWorkoutRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not start workout',
+                    message: errorText('lifting.workoutNotStarted'),
                 });
             }
 

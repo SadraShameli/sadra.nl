@@ -1,4 +1,4 @@
-import { formatWholeOrCentsCurrency } from '~/lib/format';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import { type InstrumentSymbol } from './Instruments';
 import {
@@ -33,22 +33,20 @@ export interface PlacedFundedRiskInputs {
     stopPoints?: number | undefined;
 }
 
-export const FUNDED_START_TIER_CONTRACT_LIMIT =
-    'the funded contract limit at the start tier';
-
 export function formatOneContractRisk(
+    { format }: EngineText,
     positionSizing: PositionSizingConfig,
 ): string {
-    return formatWholeOrCentsCurrency(
-        Math.ceil(
-            oneContractRisk(positionSizing) * CENTS_PER_DOLLAR -
-                CENT_ROUNDING_TOLERANCE_IN_CENTS,
-        ) / CENTS_PER_DOLLAR,
+    return format.wholeOrCentsCurrency(
+        oneContractRiskToTheCent(positionSizing),
     );
 }
 
-export function formatWholeCentDollars(amount: number): string {
-    return formatWholeOrCentsCurrency(floorToWholeCents(amount));
+export function formatWholeCentDollars(
+    { format }: EngineText,
+    amount: number,
+): string {
+    return format.wholeOrCentsCurrency(floorToWholeCents(amount));
 }
 
 export function fundedStartContractLimit(
@@ -62,6 +60,17 @@ export function fundedStartContractLimit(
         TradingPhase.Funded,
         positionSizing.instrument.isMicro,
         plan.tierProfitContext(state),
+    );
+}
+
+export function oneContractRiskToTheCent(
+    positionSizing: PositionSizingConfig,
+): number {
+    return (
+        Math.ceil(
+            oneContractRisk(positionSizing) * CENTS_PER_DOLLAR -
+                CENT_ROUNDING_TOLERANCE_IN_CENTS,
+        ) / CENTS_PER_DOLLAR
     );
 }
 

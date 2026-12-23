@@ -55,7 +55,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { HistoryView } =
-    await import('~/app/(app)/lifting/_components/HistoryView');
+    await import('~/app/[locale]/(app)/lifting/_components/HistoryView');
 
 describe('HistoryView row menu', () => {
     let container: HTMLDivElement;

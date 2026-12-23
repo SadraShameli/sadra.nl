@@ -9,7 +9,7 @@ import {
     NextRoundRecommendation,
     nextRoundResultSummaryOf,
     roundsPageModel,
-} from '~/app/(app)/prop-calculator/accounts/rounds/roundsModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/rounds/roundsModel';
 import { NOT_APPLICABLE } from '~/lib/format';
 import {
     AccountEventKind,
@@ -29,6 +29,7 @@ import { findFirm, FirmId, fraction } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK, RebuyLagBasis } from '~/lib/prop-calculator/advisor';
 import { type BankrollTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import {
     account,
     EVAL_PLAN,
@@ -134,6 +135,7 @@ describe('roundsPageModel', () => {
             roundId: openRound.id,
         });
         const model = roundsPageModel(
+            ACCOUNTS_TEXT,
             ledger({ accounts: [member], rounds: [openRound] }),
             THRESHOLDS,
             14,
@@ -179,6 +181,7 @@ describe('roundsPageModel', () => {
             roundId: openRound.id,
         });
         const model = roundsPageModel(
+            ACCOUNTS_TEXT,
             ledger({
                 accounts: [closedMember, busted, stillOpen],
                 events: [
@@ -237,6 +240,7 @@ describe('roundsPageModel', () => {
         );
         const payoutCents = [100_000, 25_000, 100_000];
         const model = roundsPageModel(
+            ACCOUNTS_TEXT,
             ledger({
                 accounts: members,
                 fees: members.map((member, index) =>
@@ -292,6 +296,7 @@ describe('roundsPageModel', () => {
             account(EVAL_PLAN, { roundId: r.id }),
         );
         const model = roundsPageModel(
+            ACCOUNTS_TEXT,
             ledger({
                 accounts: [winnerMember, ...openMembers],
                 fees: [
@@ -342,6 +347,7 @@ describe('roundsPageModel', () => {
             { externalFirmId: null, firmId: null },
         );
         const model = roundsPageModel(
+            ACCOUNTS_TEXT,
             ledger({ rounds: [unassigned] }),
             THRESHOLDS,
             14,
@@ -366,6 +372,7 @@ describe('roundsPageModel', () => {
             status: AccountStatus.Busted,
         });
         const model = roundsPageModel(
+            ACCOUNTS_TEXT,
             ledger({
                 accounts: [member],
                 events: [event(member, AccountEventKind.Busted, '2026-06-15')],
@@ -399,6 +406,7 @@ describe('roundsPageModel', () => {
             roundId: null,
         });
         const model = roundsPageModel(
+            ACCOUNTS_TEXT,
             ledger({ accounts: [first, second, otherFirm] }),
             THRESHOLDS,
             14,
@@ -420,6 +428,7 @@ describe('roundsPageModel', () => {
             roundId: null,
         });
         const model = roundsPageModel(
+            ACCOUNTS_TEXT,
             ledger({ accounts: [alone] }),
             THRESHOLDS,
             14,
@@ -882,17 +891,17 @@ describe('roundsModel duplication guards (PT-62e)', () => {
     const roundsModelSource = readFileSync(
         path.join(
             process.cwd(),
-            'src/app/(app)/prop-calculator/accounts/rounds/roundsModel.ts',
+            'src/app/[locale]/(app)/prop-calculator/accounts/rounds/roundsModel.ts',
         ),
         'utf8',
     );
 
     it('reads the shared default eval and funded day constants, not its own copy', () => {
         expect(roundsModelSource).toMatch(
-            /import\s*{[^}]*DEFAULT_FUNDED_HORIZON_DAYS[^}]*}\s*from\s*'~\/app\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
+            /import\s*{[^}]*DEFAULT_FUNDED_HORIZON_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
         );
         expect(roundsModelSource).toMatch(
-            /import\s*{[^}]*DEFAULT_MAX_EVAL_DAYS[^}]*}\s*from\s*'~\/app\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
+            /import\s*{[^}]*DEFAULT_MAX_EVAL_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
         );
         expect(roundsModelSource).not.toMatch(/=\s*60;/);
     });

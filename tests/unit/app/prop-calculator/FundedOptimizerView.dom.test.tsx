@@ -2,18 +2,19 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { FundedSweepResult } from '~/app/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
+import type { FundedSweepResult } from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
 import type * as PropCalculatorModule from '~/lib/prop-calculator';
 
 import {
     CalculatorActionType,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { RUIN_FIRST_RISK_TABLE_NOTE } from '~/app/(app)/prop-calculator/_components/objectiveRanking';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
-import { WorkerTaskPhase } from '~/app/(app)/prop-calculator/_components/workerTaskState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { RUIN_FIRST_RISK_TABLE_NOTE } from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { WorkerTaskPhase } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 
+import { flatLabel } from '../../../stubs/fundedCandidateLabels';
 import { chosenObjective, pickObjective } from './objectiveSelect';
 
 const box = vi.hoisted(() => ({
@@ -62,13 +63,19 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: renderNothing,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: renderNothing,
+    }),
+);
 
 const currentState = vi.hoisted(() => ({
     state: null as CalculatorState | null,
@@ -78,26 +85,32 @@ const dispatched = vi.hoisted(() => ({
     actions: [] as unknown[],
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    ObjectiveQueryFailure: {
-        BankrollSummary: 'bankroll-summary',
-        Rulebook: 'rulebook',
-    },
-    useCalculatorActions: () => ({
-        dispatch: (action: unknown) => {
-            dispatched.actions.push(action);
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        ObjectiveQueryFailure: {
+            BankrollSummary: 'bankroll-summary',
+            Rulebook: 'rulebook',
         },
+        useCalculatorActions: () => ({
+            dispatch: (action: unknown) => {
+                dispatched.actions.push(action);
+            },
+        }),
+        useCalculatorInputs: () => ({ state: currentState.state }),
+        useObjectiveChoice: () => ({
+            automaticBasis: null,
+            queryFailure: null,
+        }),
     }),
-    useCalculatorInputs: () => ({ state: currentState.state }),
-    useObjectiveChoice: () => ({ automaticBasis: null, queryFailure: null }),
-}));
+);
 
 const sweepBox = vi.hoisted(() => ({
     result: null as FundedSweepResult | null,
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/fundedOptimizer/useFundedSweep',
+    '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/useFundedSweep',
     () => ({
         useFundedSweep: () =>
             sweepBox.result === null
@@ -132,7 +145,7 @@ const { FundedCandidateBuildKind } =
 const { simulate } = await import('~/lib/prop-calculator/simulator');
 const { TopStepVariant } = await import('~/lib/prop-calculator/core');
 const { FundedOptimizerView } =
-    await import('~/app/(app)/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
+    await import('~/app/[locale]/(app)/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
 
 class VerifiedNoCountTriggerPolicy extends FirmAccountPolicy {
     override lifetimePayoutCapOverride() {
@@ -230,14 +243,15 @@ describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V
         winrate: 0.5,
     });
     const sweep: FundedSweepResult = {
+        flatsBelowOneContract: [],
         kind: FundedCandidateBuildKind.Built,
-        notes: [],
+        placedFlats: [],
         rows: [
-            ['high-monthly', 300, 100],
-            ['high-cycle', 100, 300],
-            ['middle', 200, 200],
-        ].map(([label, monthly, cycle]) => ({
-            candidate: { label: String(label), overrides: {} },
+            [301, 300, 100],
+            [103, 100, 300],
+            [202, 200, 200],
+        ].map(([amount, monthly, cycle]) => ({
+            candidate: { label: flatLabel(Number(amount)), overrides: {} },
             out: {
                 ...sweptOutputs,
                 expectedMonthlyNet: Number(monthly),
@@ -245,8 +259,8 @@ describe('FundedOptimizerView follows and names the shared objective (PT-83, F-V
             },
         })),
     };
-    const monthlyOrder = ['high-monthly', 'middle', 'high-cycle'];
-    const cycleOrder = ['high-cycle', 'middle', 'high-monthly'];
+    const monthlyOrder = ['flat $301', 'flat $202', 'flat $103'];
+    const cycleOrder = ['flat $103', 'flat $202', 'flat $301'];
 
     function renderView(objective: SizingObjective): void {
         currentState.state = { ...swept, objective };

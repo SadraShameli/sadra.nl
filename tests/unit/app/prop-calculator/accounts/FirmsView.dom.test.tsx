@@ -4,7 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { FirmsView } from '~/app/(app)/prop-calculator/accounts/firms/FirmsView';
+import { FirmsView } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView';
 import {
     AccountStage,
     AccountStatus,
@@ -600,7 +600,7 @@ describe('FirmsView', () => {
         const source = readFileSync(
             path.join(
                 process.cwd(),
-                'src/app/(app)/prop-calculator/accounts/firms/FirmsView.tsx',
+                'src/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView.tsx',
             ),
             'utf8',
         );

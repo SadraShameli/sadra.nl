@@ -3,14 +3,14 @@ import { createRoot, type Root } from 'react-dom/client';
 import { useForm } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { CvEntryList } from '~/app/(app)/resume/_components/cvEditor/CvEntryList';
-import { EMPTY_CV_ENTRY } from '~/app/(app)/resume/_components/cvEditor/cvPaths';
+import { CvEntryList } from '~/app/[locale]/(app)/resume/_components/cvEditor/CvEntryList';
+import { EMPTY_CV_ENTRY } from '~/app/[locale]/(app)/resume/_components/cvEditor/cvPaths';
+import { Locale } from '~/lib/i18n/Locale';
 import { schemaResolver } from '~/lib/schemaResolver';
 import {
     type CvInput,
     cvInputSchema,
     CvSectionKind,
-    ResumeLocale,
 } from '~/lib/schemas/resume';
 import { plainRichTextDocument } from '~/lib/schemas/richText';
 
@@ -59,7 +59,7 @@ function ExperienceForm({ title }: { title: string }) {
                 ],
                 summary: plainRichTextDocument(''),
             },
-            locale: ResumeLocale.English,
+            locale: Locale.English,
             title: 'Software Engineer',
         },
         resolver: schemaResolver(cvInputSchema),

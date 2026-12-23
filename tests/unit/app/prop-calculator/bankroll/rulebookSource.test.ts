@@ -6,7 +6,7 @@ import {
     RulebookSource,
     rulebookSourceNotice,
     rulebookSourceOf,
-} from '~/app/(app)/prop-calculator/_components/bankroll/rulebookSource';
+} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
 import { CopySplitFundedSource } from '~/lib/prop-calculator/advisor/policy';
 
 describe('rulebookSourceOf (PT-63d)', () => {

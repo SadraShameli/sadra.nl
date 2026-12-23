@@ -10,7 +10,7 @@ import {
     OverviewSectionId,
     OverviewTab,
     overviewTabSections,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
 import { routes } from '~/lib/site/routes';
 
 function sorted(values: readonly string[]): string[] {

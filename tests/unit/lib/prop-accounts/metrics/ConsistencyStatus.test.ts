@@ -20,6 +20,8 @@ import {
     type PlanId,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+
 const MFF_PRO_ID: PlanId = {
     accountSize: 50_000,
     firm: FirmId.Mffu,
@@ -57,11 +59,11 @@ describe('consistencyStatusOf', () => {
         );
         expect(consistencyStatusOf(rule, 300, 500)).toEqual({
             bestDayProfit: 300,
+            doublesTarget: false,
             isViolated: true,
             kind: ConsistencyStatusKind.Evaluated,
             rule,
             totalProfit: 500,
-            violationEffectLabel: null,
         });
         expect(consistencyStatusOf(rule, 100, 500)).toMatchObject({
             isViolated: false,
@@ -77,9 +79,10 @@ describe('consistencyStatusOf', () => {
             ConsistencyViolationEffect.DoubleTarget,
         );
         const status = consistencyStatusOf(rule, 400, 500);
-        expect(status).toMatchObject({
-            violationEffectLabel: 'target doubles',
-        });
+        expect(status).toMatchObject({ doublesTarget: true });
+        expect(ACCOUNTS_TEXT.t('metricNote.consistencyTargetDoubles')).toBe(
+            'target doubles',
+        );
     });
 });
 

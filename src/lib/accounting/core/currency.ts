@@ -1,6 +1,8 @@
 import * as currencies from 'dinero.js/currencies';
 import { z } from 'zod';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+
 const KNOWN_CURRENCY_CODES = new Set<string>(
     Object.values(currencies).map((c) => c.code),
 );
@@ -8,7 +10,7 @@ const KNOWN_CURRENCY_CODES = new Set<string>(
 export const currencyCodeSchema = z
     .string()
     .refine((value) => KNOWN_CURRENCY_CODES.has(value), {
-        error: 'Not a known ISO 4217 currency code',
+        error: errorText('accounting.currencyUnknown'),
     })
     .brand('CurrencyCode');
 export type CurrencyCode = z.infer<typeof currencyCodeSchema>;

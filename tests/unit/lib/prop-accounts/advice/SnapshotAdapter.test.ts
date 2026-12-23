@@ -41,6 +41,7 @@ import {
     PendingPayoutCountsStatus,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { EM_DASH } from '../../../proseDashes';
 
 function accountRow(): ModeledAccountRow<SnapshotAccountRow> {
@@ -685,7 +686,7 @@ describe('snapshotInputFrom: an unknown firm count travels as a typed assumption
     it('words the assumption for the people reading the advice', () => {
         const texts = notCheckedAssumptions(
             resultFor(PENDING_PAYOUT_COUNTS_NOT_CHECKED),
-        ).map((assumption) => assumptionText(assumption));
+        ).map((assumption) => assumptionText(ENGINE_TEXT, assumption));
         expect(texts).toEqual([expect.stringContaining('other accounts')]);
         expect(texts.join(' ')).not.toContain(EM_DASH);
     });
@@ -877,7 +878,7 @@ describe('snapshotInputFrom: a request the balance may not show is counted and d
 
     it('words the assumption as the decision states it', () => {
         expect(
-            assumptionText({
+            assumptionText(ENGINE_TEXT, {
                 bias: AssumptionBias.Optimistic,
                 kind: AssumptionKind.PendingPayoutAssumedInBalance,
             }),

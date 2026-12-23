@@ -1,4 +1,4 @@
-import { IsoDateError } from '~/lib/prop-accounts/core';
+import { accountsMessage, IsoDateError } from '~/lib/prop-accounts/core';
 
 import {
     type AccountAlert,
@@ -6,7 +6,8 @@ import {
     AlertSubjectKind,
 } from './AccountAlert';
 import { type AlertContext, type MonitoredAccount } from './AlertContext';
-import { type AlertKind, alertKindLabel } from './AlertKind';
+import { type AlertKind } from './AlertKind';
+import { type AlertMessage } from './AlertMessage';
 import { AlertSeverity } from './AlertSeverity';
 
 export abstract class AlertRule {
@@ -23,13 +24,19 @@ export abstract class AccountAlertRule extends AlertRule {
         try {
             return this.evaluateAccount(monitored, context);
         } catch (error) {
-            const label = alertKindLabel(this.kind);
+            const alert = accountsMessage(`alertKind.${this.kind}`);
             return this.alertFor(
                 monitored,
                 AlertSeverity.Warning,
                 error instanceof IsoDateError
-                    ? `The ${label} alert could not be checked because this account's stored data is invalid (${error.message}); fix the account's stored data`
-                    : `The ${label} alert failed in the code for this account (${String(error)}); this is a bug to report, not a problem with the account's data`,
+                    ? accountsMessage('alerts.uncheckedData', {
+                          alert,
+                          error: error.message,
+                      })
+                    : accountsMessage('alerts.uncheckedBug', {
+                          alert,
+                          error: String(error),
+                      }),
             );
         }
     }
@@ -49,7 +56,7 @@ export abstract class AccountAlertRule extends AlertRule {
     protected alertFor(
         monitored: MonitoredAccount,
         severity: AlertSeverity,
-        message: string,
+        message: AlertMessage,
         disclosures: readonly AlertDisclosure[] = [],
     ): AccountAlert {
         return {

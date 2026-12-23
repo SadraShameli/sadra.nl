@@ -10,12 +10,12 @@ import {
     vi,
 } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { type LabScenario } from '~/app/(app)/prop-calculator/_components/types';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { type LabScenario } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     type LabResult,
     useLabSimulation,
-} from '~/app/(app)/prop-calculator/_components/useLabSimulation';
+} from '~/app/[locale]/(app)/prop-calculator/_components/useLabSimulation';
 import {
     CorrelationMode,
     DayStopRuleKind,

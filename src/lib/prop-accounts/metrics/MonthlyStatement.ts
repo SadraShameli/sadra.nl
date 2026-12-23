@@ -24,9 +24,6 @@ import {
     summarizeCash,
 } from './SpendAndPayouts';
 
-export const MONTHLY_MULTIPLE_CAVEAT =
-    'calendar months mix purchase cohorts; see By purchase cohort';
-
 const TRAILING_MULTIPLE_MONTHS = 3;
 
 export enum TimelineEntryKind {

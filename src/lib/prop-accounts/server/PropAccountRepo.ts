@@ -15,6 +15,11 @@ import {
 import 'server-only';
 import { ZodError } from 'zod';
 
+import {
+    errorText,
+    type ErrorTextList,
+    errorTextList,
+} from '~/lib/i18n/ErrorText';
 import { captureError } from '~/lib/observability/logger';
 import {
     type AccountEventChange,
@@ -53,7 +58,6 @@ import {
     type PropRejection,
     type PropRejectionSource,
     PropStoredRecordRejection,
-    STORED_DATA_OWNER_REPAIR,
 } from '~/lib/schemas/propAccountOutputs';
 import { stableJson } from '~/lib/stableJson';
 import { type db } from '~/server/db';
@@ -1167,13 +1171,11 @@ export class PropInvalidStoredRecordError
 
     constructor(
         readonly record: PropRecord,
-        detail: string,
+        problems: readonly string[],
         recordId: null | string,
         label: null | string,
     ) {
-        super(
-            `Your stored ${record}${label === null ? '' : ` "${label}"`} is not valid: ${detail}. ${storedRecordRemedy(record)}`,
-        );
+        super(invalidRecordError(record, problems, label));
         this.name = 'PropInvalidStoredRecordError';
         this.propRejection = {
             lifecycleRejection: null,
@@ -1196,9 +1198,7 @@ export class PropListTooLargeError
         readonly record: PropRecord,
         readonly limit: number,
     ) {
-        super(
-            `More than ${limit} ${record} rows match; ${narrowingHint(record)}`,
-        );
+        super(listTooLargeError(record, limit));
         this.name = 'PropListTooLargeError';
         this.propRejection = {
             lifecycleRejection: null,
@@ -1213,7 +1213,7 @@ export class PropListTooLargeError
 
 export class PropRecordNotFoundError extends Error {
     constructor(readonly record: PropRecord) {
-        super(`${capitalized(record)} not found`);
+        super(errorText(`propAccounts.recordNotFound.${record}`));
         this.name = 'PropRecordNotFoundError';
     }
 }
@@ -1289,10 +1289,6 @@ function boundedRows<Row>(
     return rows;
 }
 
-function capitalized(text: string): string {
-    return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-}
-
 async function currentFingerprintOf(
     account: ListedAccount | OwnedAccount,
     cache: Map<string, Promise<string>>,
@@ -1320,7 +1316,25 @@ async function currentFingerprintOf(
     return pending;
 }
 
-function narrowingHint(record: PropRecord): string {
+function invalidRecordError(
+    record: PropRecord,
+    problems: readonly string[],
+    label: null | string,
+): string {
+    const values = {
+        problems: errorTextList(problems, '; '),
+        record: recordErrorOf(record),
+        remedy: errorTextList([storedRecordRemedy(record)]),
+    };
+    return label === null
+        ? errorText('propAccounts.storedRecord.invalid', values)
+        : errorText('propAccounts.storedRecord.invalidLabeled', {
+              ...values,
+              label,
+          });
+}
+
+function listTooLargeError(record: PropRecord, limit: number): string {
     switch (record) {
         case PropRecord.Account:
         case PropRecord.BankrollTransfer:
@@ -1336,10 +1350,15 @@ function narrowingHint(record: PropRecord): string {
         case PropRecord.Scenario:
         case PropRecord.Snapshot:
         case PropRecord.Violation: {
-            return `remove some ${record} entries to get back under the limit`;
+            return errorText('propAccounts.storedRecord.listTooLarge', {
+                limit: String(limit),
+                record: recordErrorOf(record),
+            });
         }
         case PropRecord.Event: {
-            return 'narrow the date range or pick one account';
+            return errorText('propAccounts.storedRecord.listTooLargeEvents', {
+                limit: String(limit),
+            });
         }
     }
 }
@@ -1420,7 +1439,7 @@ function readStored<Value>(
         if (error instanceof ZodError) {
             throw new PropInvalidStoredRecordError(
                 record,
-                error.issues.map((issue) => issue.message).join('; '),
+                error.issues.map((issue) => issue.message),
                 recordId,
                 label,
             );
@@ -1439,6 +1458,10 @@ function readTolerantTags(row: PropAccountRow): {
     return { hasCorruptTags: true, tags: [] };
 }
 
+function recordErrorOf(record: PropRecord): ErrorTextList {
+    return errorTextList([errorText(`propAccounts.record.${record}`)]);
+}
+
 function reportCorruptTagsOnce(row: PropAccountRow): void {
     const version = `${row.id}:${row.updatedAt.getTime()}`;
     if (reportedCorruptTags.has(version)) return;
@@ -1449,7 +1472,7 @@ function reportCorruptTagsOnce(row: PropAccountRow): void {
     captureError(
         new PropInvalidStoredRecordError(
             PropRecord.Account,
-            'the stored tags are not a list of strings',
+            [errorText('propAccounts.storedRecord.corruptTags')],
             row.id,
             row.label,
         ),
@@ -1460,7 +1483,7 @@ function reportCorruptTagsOnce(row: PropAccountRow): void {
 function storedRecordRemedy(record: PropRecord): string {
     switch (record) {
         case PropRecord.Account: {
-            return STORED_DATA_OWNER_REPAIR;
+            return errorText('propAccounts.storedRecord.remedyAccount');
         }
         case PropRecord.BankrollTransfer:
         case PropRecord.CopyGroup:
@@ -1474,13 +1497,15 @@ function storedRecordRemedy(record: PropRecord): string {
         case PropRecord.Scenario:
         case PropRecord.Snapshot:
         case PropRecord.Violation: {
-            return `Remove the ${record} and enter it again, or contact the site owner`;
+            return errorText('propAccounts.storedRecord.remedyReenter', {
+                record: recordErrorOf(record),
+            });
         }
         case PropRecord.Event: {
-            return 'There is nothing to do: the event is still counted, and its note and change details are left out and reported';
+            return errorText('propAccounts.storedRecord.remedyEvent');
         }
         case PropRecord.Rulebook: {
-            return 'Save a valid rulebook or reset it to the defaults';
+            return errorText('propAccounts.storedRecord.remedyRulebook');
         }
     }
 }

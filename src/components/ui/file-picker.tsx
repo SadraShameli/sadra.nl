@@ -1,16 +1,11 @@
 'use client';
 
 import { Upload } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 
 import { FIELD_SURFACE_CLASS } from '~/components/ui/field-surface';
 import { cn } from '~/lib/utilities';
-
-const DROP_HINT = 'or drop it here';
-
-const REPLACE_HINT = 'Choose or drop another file to replace it';
-
-const REJECTED_HINT = 'That file type is not accepted here';
 
 const ACCEPT_SEPARATOR = ',';
 
@@ -23,7 +18,7 @@ const WILDCARD = '*';
 export function FilePicker({
     accept,
     'aria-invalid': ariaInvalid,
-    buttonLabel = 'Choose file',
+    buttonLabel,
     className,
     disabled,
     fileName,
@@ -39,6 +34,7 @@ export function FilePicker({
     readonly id: string;
     readonly onFile: (file: File) => void;
 }) {
+    const t = useTranslations('common.filePicker');
     const inputReference = React.useRef<HTMLInputElement>(null);
     const [isDragging, setIsDragging] = React.useState(false);
     const [isRejected, setIsRejected] = React.useState(false);
@@ -96,10 +92,10 @@ export function FilePicker({
                 />
                 <span className="flex min-w-0 flex-col gap-0.5">
                     <span className="truncate font-medium text-ink">
-                        {fileName ?? buttonLabel}
+                        {fileName ?? buttonLabel ?? t('choose')}
                     </span>
                     <span className="text-xs text-ink-muted" id={hintId}>
-                        {pickerHint(fileName, isRejected)}
+                        {t(pickerHint(fileName, isRejected))}
                     </span>
                 </span>
             </button>
@@ -120,7 +116,7 @@ function isAcceptedFile(file: File, accept: string): boolean {
         });
 }
 
-function pickerHint(fileName: null | string, isRejected: boolean): string {
-    if (isRejected) return REJECTED_HINT;
-    return fileName === null ? DROP_HINT : REPLACE_HINT;
+function pickerHint(fileName: null | string, isRejected: boolean) {
+    if (isRejected) return 'rejected';
+    return fileName === null ? 'drop' : 'replace';
 }
