@@ -1,5 +1,4 @@
-import { NextIntlClientProvider } from 'next-intl';
-import { act, type ReactNode } from 'react';
+import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,13 +7,10 @@ import { PositionSizeView } from '~/app/[locale]/(app)/prop-calculator/(tools)/p
 import { PositionSizeUrlParameter } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
 import { Locale } from '~/lib/i18n/Locale';
 import { messagesIn } from '~/lib/i18n/messages';
-import {
-    type ScopedNamespace,
-    sectionCatalog,
-    sharedCatalog,
-} from '~/lib/i18n/messageScope';
+import { type ScopedNamespace } from '~/lib/i18n/sectionCatalog';
 import { PayoutPlannerUrlParameter } from '~/lib/schemas/payoutPlannerUrlParameter';
 
+import { withPageMessages } from '../../../stubs/withMessages';
 import { propCalculatorAppDir } from './appPageFiles';
 import { sourceText } from './toolPageFiles';
 
@@ -77,27 +73,6 @@ function scopedNamespaces(...segments: string[]): readonly ScopedNamespace[] {
 
 const LAYOUT_NAMESPACES = scopedNamespaces('(tools)', 'layout.tsx');
 
-function inDutch(
-    children: ReactNode,
-    namespaces: readonly ScopedNamespace[],
-): ReactNode {
-    const shared = sharedCatalog(dutch);
-    const section = sectionCatalog(dutch, namespaces);
-    return (
-        <NextIntlClientProvider
-            locale={Locale.Dutch}
-            messages={{
-                ...shared,
-                ...section,
-                errors: { ...shared.errors, ...section.errors },
-            }}
-            timeZone="Europe/Amsterdam"
-        >
-            {children}
-        </NextIntlClientProvider>
-    );
-}
-
 describe('the tool pages in Dutch, with only the texts their pages send', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -122,7 +97,13 @@ describe('the tool pages in Dutch, with only the texts their pages send', () => 
             [PositionSizeUrlParameter.Stop]: '7.5',
         }).toString();
         act(() =>
-            root.render(inDutch(<PositionSizeView />, LAYOUT_NAMESPACES)),
+            root.render(
+                withPageMessages(
+                    Locale.Dutch,
+                    LAYOUT_NAMESPACES,
+                    <PositionSizeView />,
+                ),
+            ),
         );
         const text = container.textContent.replaceAll('\u{A0}', ' ');
         expect(text).toContain('Risico per trade ($)');
@@ -137,14 +118,18 @@ describe('the tool pages in Dutch, with only the texts their pages send', () => 
         }).toString();
         act(() =>
             root.render(
-                inDutch(<PayoutPlannerView />, [
-                    ...LAYOUT_NAMESPACES,
-                    ...scopedNamespaces(
-                        '(tools)',
-                        'payout-planner',
-                        'page.tsx',
-                    ),
-                ]),
+                withPageMessages(
+                    Locale.Dutch,
+                    [
+                        ...LAYOUT_NAMESPACES,
+                        ...scopedNamespaces(
+                            '(tools)',
+                            'payout-planner',
+                            'page.tsx',
+                        ),
+                    ],
+                    <PayoutPlannerView />,
+                ),
             ),
         );
         const text = container.textContent.replaceAll('\u{A0}', ' ');

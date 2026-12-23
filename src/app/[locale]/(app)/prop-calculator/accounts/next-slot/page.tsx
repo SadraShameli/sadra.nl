@@ -2,7 +2,7 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
+import { ScopedMessages } from '~/components/ScopedMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { NextSlotSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
@@ -29,7 +29,7 @@ export default async function PropAccountsNextSlotPage() {
     const { t } = await serverText('propAccountPages.nextSlot');
     return (
         <PageTransition>
-            <AccountPageMessages namespaces={['propTools']} page="nextSlot">
+            <ScopedMessages namespaces={['propAccountPages', 'propTools']}>
                 <main
                     className={cn(
                         'app-prop-accounts__next-slot',
@@ -44,7 +44,7 @@ export default async function PropAccountsNextSlotPage() {
                         <PropAccountsNextSlotContent />
                     </Suspense>
                 </main>
-            </AccountPageMessages>
+            </ScopedMessages>
         </PageTransition>
     );
 }

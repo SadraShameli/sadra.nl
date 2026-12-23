@@ -130,13 +130,13 @@ cushion, consistency (`consistency-regel`), high-water mark, sets, reps, 1RM.
 
 ## Prop calculator screens
 
-| Namespace | Folder it belongs to (under `prop-calculator/`) |
-| --- | --- |
-| `propTools` | `_components/*` (top-level files), `_workers` |
-| `propToolPages` | `(tools)/**`, `page.tsx`, `_components/<subfolder>/**`, `kpiDescriptions.ts`, `toolCatalog.ts`, `pageMetadata.ts` |
-| `propOverview` | `accounts/page.tsx`, `accounts/_components/overview/**` |
-| `propAccountDetail` | `accounts/[id]/**`, `accounts/new/**`, `accounts/_components/**` except `overview` |
-| `propAccountPages` | every other folder of `accounts/` |
+| Namespace           | Folder it belongs to (under `prop-calculator/`)                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `propTools`         | `_components/*` (top-level files), `_workers`                                                                     |
+| `propToolPages`     | `(tools)/**`, `page.tsx`, `_components/<subfolder>/**`, `kpiDescriptions.ts`, `toolCatalog.ts`, `pageMetadata.ts` |
+| `propOverview`      | `accounts/page.tsx`, `accounts/_components/overview/**`                                                           |
+| `propAccountDetail` | `accounts/[id]/**`, `accounts/new/**`, `accounts/_components/**` except `overview`                                |
+| `propAccountPages`  | every other folder of `accounts/`                                                                                 |
 
 - A component keeps the text of its own namespace. One that is used in another
   area still reads its own namespace, so that namespace is added to the

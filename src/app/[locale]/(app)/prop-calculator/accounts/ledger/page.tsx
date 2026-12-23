@@ -2,7 +2,7 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
+import { ScopedMessages } from '~/components/ScopedMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { AccountsDataSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
@@ -24,7 +24,7 @@ export default async function PropAccountsLedgerPage() {
     const { t } = await serverText('propAccountPages.ledger');
     return (
         <PageTransition>
-            <AccountPageMessages page="ledger">
+            <ScopedMessages namespaces={['propAccountPages']}>
                 <main
                     className={cn(
                         'app-prop-accounts__ledger',
@@ -39,7 +39,7 @@ export default async function PropAccountsLedgerPage() {
                         <PropAccountsLedgerContent />
                     </Suspense>
                 </main>
-            </AccountPageMessages>
+            </ScopedMessages>
         </PageTransition>
     );
 }

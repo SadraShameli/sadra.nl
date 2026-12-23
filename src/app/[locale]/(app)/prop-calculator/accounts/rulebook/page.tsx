@@ -1,7 +1,7 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
+import { ScopedMessages } from '~/components/ScopedMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { RulebookSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
@@ -25,7 +25,7 @@ export default async function PropRulebookPage() {
     const { t } = await serverText('propAccountPages.rulebook');
     return (
         <PageTransition>
-            <AccountPageMessages namespaces={['propTools']} page="rulebook">
+            <ScopedMessages namespaces={['propAccountPages', 'propTools']}>
                 <main
                     className={cn(
                         'app-prop-accounts__rulebook',
@@ -40,7 +40,7 @@ export default async function PropRulebookPage() {
                         <PropRulebookContent />
                     </Suspense>
                 </main>
-            </AccountPageMessages>
+            </ScopedMessages>
         </PageTransition>
     );
 }

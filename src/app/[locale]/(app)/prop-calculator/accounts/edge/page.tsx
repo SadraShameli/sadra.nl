@@ -1,7 +1,7 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
+import { ScopedMessages } from '~/components/ScopedMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { AccountsDataSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
@@ -24,7 +24,7 @@ export default async function PropAccountsEdgePage() {
     const { t } = await serverText('propAccountPages.edge');
     return (
         <PageTransition>
-            <AccountPageMessages page="edge">
+            <ScopedMessages namespaces={['propAccountPages']}>
                 <main
                     className={cn(
                         'app-prop-accounts__edge',
@@ -39,7 +39,7 @@ export default async function PropAccountsEdgePage() {
                         <PropAccountsEdgeContent />
                     </Suspense>
                 </main>
-            </AccountPageMessages>
+            </ScopedMessages>
         </PageTransition>
     );
 }

@@ -1,4 +1,5 @@
 import type { Route } from 'next';
+import type { ReactNode } from 'react';
 import type * as ReactDomClient from 'react-dom/client';
 import type * as ReactDomServer from 'react-dom/server';
 
@@ -75,3 +76,7 @@ vi.mock('next-intl/server', async () => {
             ),
     };
 });
+
+vi.mock('~/components/ScopedMessages', () => ({
+    ScopedMessages: ({ children }: { children: ReactNode }) => children,
+}));

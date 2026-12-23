@@ -2,6 +2,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { messagesIn } from '~/lib/i18n/messages';
+
+const LIVE_NOT_MODELED = 'sizing is not modeled yet for live accounts';
+
 const APP_ROOT = path.join(process.cwd(), 'src', 'app');
 const SHARED_TEXT = path.join(
     '[locale]',
@@ -28,9 +33,16 @@ function sourceFiles(directory: string): string[] {
 
 describe('one exposure reason text for the overview, the copy groups and the accounts pages', () => {
     it('spells the live exposure text only in the shared reason module', () => {
+        const { exposureLiveNotModeled } = messagesIn(Locale.English)
+            .propAccounts.accountState;
+        expect(exposureLiveNotModeled).toBe(LIVE_NOT_MODELED);
+        expect(filesMatching(new RegExp(LIVE_NOT_MODELED, 'u'))).toEqual([]);
+        expect(filesMatching(/accountState\.exposureLiveNotModeled/u)).toEqual([
+            SHARED_TEXT,
+        ]);
         expect(
-            filesMatching(/sizing is not modeled yet for live accounts/u),
-        ).toEqual([SHARED_TEXT]);
+            JSON.stringify(messagesIn(Locale.English)).split(LIVE_NOT_MODELED),
+        ).toHaveLength(2);
     });
 
     it('defines the exposure reason text only in the shared reason module', () => {

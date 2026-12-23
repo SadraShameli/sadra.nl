@@ -1,14 +1,14 @@
 import { NextIntlClientProvider } from 'next-intl';
 import { type ReactNode } from 'react';
 
-import { MessagesScope } from '~/components/MessagesScope';
 import { Locale } from '~/lib/i18n/Locale';
 import { messagesIn } from '~/lib/i18n/messages';
+import { sharedCatalog } from '~/lib/i18n/messageScope';
 import {
     type ScopedNamespace,
-    sectionCatalog,
-    sharedCatalog,
-} from '~/lib/i18n/messageScope';
+    sectionErrorGroups,
+} from '~/lib/i18n/sectionCatalog';
+import { pickKeys } from '~/lib/utilities';
 
 export function withEnglishMessages(children: ReactNode): ReactNode {
     return withMessages(Locale.English, children);
@@ -32,18 +32,27 @@ export function withPageMessages(
     children: ReactNode,
 ): ReactNode {
     const messages = messagesIn(locale);
+    const shared = sharedCatalog(messages);
     return (
         <NextIntlClientProvider
             locale={locale}
-            messages={sharedCatalog(messages)}
+            messages={{
+                ...shared,
+                ...pickKeys(messages, namespaces),
+                errors: {
+                    ...shared.errors,
+                    ...pickKeys(
+                        messages.errors,
+                        sectionErrorGroups(namespaces),
+                    ),
+                },
+            }}
             onError={(error) => {
                 throw error;
             }}
             timeZone="Europe/Amsterdam"
         >
-            <MessagesScope messages={sectionCatalog(messages, namespaces)}>
-                {children}
-            </MessagesScope>
+            {children}
         </NextIntlClientProvider>
     );
 }

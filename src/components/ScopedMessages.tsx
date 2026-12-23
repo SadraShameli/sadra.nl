@@ -1,22 +1,33 @@
-import { getMessages } from 'next-intl/server';
-import { type ReactNode } from 'react';
+'use client';
 
-import { type ScopedNamespace, sectionCatalog } from '~/lib/i18n/messageScope';
+import { NextIntlClientProvider, useLocale, useMessages } from 'next-intl';
+import { type ReactNode, use } from 'react';
 
-import { MessagesScope } from './MessagesScope';
+import {
+    type ScopedNamespace,
+    sectionCatalog,
+} from '~/lib/i18n/sectionCatalog';
 
-export async function ScopedMessages({
+export function ScopedMessages({
     children,
     namespaces,
 }: {
     readonly children: ReactNode;
     readonly namespaces: readonly ScopedNamespace[];
 }) {
+    const inherited = useMessages();
+    const locale = useLocale();
+    const section = use(sectionCatalog(locale, namespaces));
     return (
-        <MessagesScope
-            messages={sectionCatalog(await getMessages(), namespaces)}
+        <NextIntlClientProvider
+            locale={locale}
+            messages={{
+                ...inherited,
+                ...section,
+                errors: { ...inherited.errors, ...section.errors },
+            }}
         >
             {children}
-        </MessagesScope>
+        </NextIntlClientProvider>
     );
 }

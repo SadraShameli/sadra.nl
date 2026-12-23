@@ -2,7 +2,7 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
+import { ScopedMessages } from '~/components/ScopedMessages';
 import { AccountsDataSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
     EVENT_LIST_INPUT,
@@ -26,9 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function PropAccountsCopyGroupsPage() {
     return (
         <PageTransition>
-            <AccountPageMessages
-                namespaces={['propTools', 'propToolPages']}
-                page="copyGroups"
+            <ScopedMessages
+                namespaces={['propAccountPages', 'propToolPages', 'propTools']}
             >
                 <main
                     className={cn(
@@ -40,7 +39,7 @@ export default function PropAccountsCopyGroupsPage() {
                         <PropAccountsCopyGroupsContent />
                     </Suspense>
                 </main>
-            </AccountPageMessages>
+            </ScopedMessages>
         </PageTransition>
     );
 }

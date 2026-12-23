@@ -22,18 +22,10 @@ selects of the CV and cover letter lists are gone: they follow the picker.
 
 ## Status
 
-| Area                                                                   | State |
-| ---------------------------------------------------------------------- | ----- |
-| Foundation, routing, picker, errors, SEO helpers                       | done  |
-| Shell: navigation, footer, home, shared components, legal, auth, email | open  |
-| Resume, profile, sensor hub                                            | open  |
-| Accounting                                                             | open  |
-| Lifting, trade checklist                                               | open  |
-| Prop engine text and CLI                                               | open  |
-| Prop accounts library, routers and schemas                             | open  |
-| Prop calculator tools                                                  | open  |
-| Prop accounts pages                                                    | open  |
-| Firm research notes                                                    | open  |
+Every area is converted. Checked in a browser: all public pages, in both
+languages, desktop and phone, Day and Night. Not checked in a browser: the pages
+behind the login (profile dashboard, accounts, accounting, lifting, trade
+checklist, CV); those have Dutch render tests.
 
 ## Notes
 
@@ -43,5 +35,8 @@ selects of the CV and cover letter lists are gone: they follow the picker.
   their sentence (`src/lib/prop-calculator/advisor/DpAdviceStoredText.ts`).
 - `tests/unit/lib/i18n/clientBoundary.test.ts` keeps the full catalogs out of
   the browser and client text hooks out of server components.
-- A nested `ScopedMessages` adds its own namespaces and error groups to those of
-  the page around it (`src/lib/i18n/messageScope.ts`).
+- The HTML carries only `common`, `navigation` and two error groups
+  (`src/lib/i18n/messageScope.ts`). `ScopedMessages` loads the namespaces of a
+  section, with their error groups, as separate files the browser caches
+  (`src/lib/i18n/sectionCatalog.ts`).
+- Number inputs keep the dot notation in Dutch, so saved values cannot shift.

@@ -1,7 +1,7 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
+import { ScopedMessages } from '~/components/ScopedMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { WeeklyReviewSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
@@ -23,7 +23,7 @@ export default async function PropAccountsReviewPage() {
     const { t } = await serverText('propAccountPages.review');
     return (
         <PageTransition>
-            <AccountPageMessages page="review">
+            <ScopedMessages namespaces={['propAccountPages']}>
                 <main
                     className={cn(
                         'app-prop-accounts__review',
@@ -38,7 +38,7 @@ export default async function PropAccountsReviewPage() {
                         <PropAccountsReviewContent />
                     </Suspense>
                 </main>
-            </AccountPageMessages>
+            </ScopedMessages>
         </PageTransition>
     );
 }
