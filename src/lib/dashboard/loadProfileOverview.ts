@@ -5,6 +5,7 @@ import {
     desc,
     eq,
     gte,
+    inArray,
     isNotNull,
     isNull,
     type SQL,
@@ -149,10 +150,21 @@ async function loadAssessments(
 async function loadFinishedWorkouts(
     userId: string,
 ): Promise<OverviewWorkout[]> {
+    const newest = db
+        .select({ id: liftingWorkout.id })
+        .from(liftingWorkout)
+        .where(
+            and(
+                eq(liftingWorkout.userId, userId),
+                isNotNull(liftingWorkout.endedAt),
+            ),
+        )
+        .orderBy(desc(liftingWorkout.endedAt))
+        .limit(ACTIVITY_LIMIT);
     return namedWorkouts(
-        await workoutQuery(userId, isNotNull(liftingWorkout.endedAt))
-            .orderBy(desc(liftingWorkout.endedAt))
-            .limit(ACTIVITY_LIMIT),
+        await workoutQuery(userId, inArray(liftingWorkout.id, newest)).orderBy(
+            desc(liftingWorkout.endedAt),
+        ),
     );
 }
 

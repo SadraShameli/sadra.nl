@@ -14,7 +14,7 @@ import {
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -130,23 +130,17 @@ export function SubscriptionsPanel() {
         [notificationPrefMutation],
     );
 
-    if (prefs.isError)
-        return (
-            <LoadErrorNotice
-                noun="email subscriptions"
-                onRetry={() => void prefs.refetch()}
-            />
-        );
-
     return (
-        <DataTable
-            columns={columns}
-            data={rows}
-            isFlat
-            isLoading={prefs.isLoading}
-            pageSize={null}
-            rowId={(r) => r.eventType}
-            skeletonRows={EVENT_TYPES.length}
-        />
+        <LoadedContent noun="email subscriptions" query={prefs}>
+            <DataTable
+                columns={columns}
+                data={rows}
+                isFlat
+                isLoading={prefs.isLoading}
+                pageSize={null}
+                rowId={(r) => r.eventType}
+                skeletonRows={EVENT_TYPES.length}
+            />
+        </LoadedContent>
     );
 }

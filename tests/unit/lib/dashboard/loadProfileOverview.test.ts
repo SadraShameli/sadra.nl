@@ -128,6 +128,23 @@ describe('loadProfileOverview', () => {
         expect(overview.totals.devices).toBe(2);
     });
 
+    it('picks the newest finished workouts before it counts their sets', async () => {
+        await loadProfileOverview({
+            isAdmin: false,
+            now: NOW,
+            userId: USER_ID,
+        });
+        const query = fake.queries.find(({ text }) =>
+            /"ended_at" is not null/i.test(text),
+        );
+        expect(query?.text).toMatch(
+            /"id" in \(select "id" from "sadranl_lifting_workout" where .*"ended_at" is not null.* order by .*"ended_at" desc limit \$\d+\)/i,
+        );
+        expect(
+            query?.params.filter((parameter) => parameter === USER_ID),
+        ).toHaveLength(2);
+    });
+
     it('opens every check when today has no preparation', async () => {
         respondWith({ trading_plan: [PLAN_ROW] });
         const { prep } = await loadProfileOverview({

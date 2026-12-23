@@ -118,9 +118,9 @@ test('password login, aged sessions, revocation and logout share one account', a
             ),
         );
         await expect(
-            page.getByText('Could not load active sessions.'),
+            page.getByText('Could not refresh active sessions.'),
         ).toBeVisible();
-        await expect(page.getByText('No active sessions')).toHaveCount(0);
+        await expect(current).toBeVisible();
         await page
             .getByRole('button', { exact: true, name: 'Try again' })
             .click();

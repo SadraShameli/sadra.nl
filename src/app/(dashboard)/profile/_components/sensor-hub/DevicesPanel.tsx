@@ -8,7 +8,7 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { idSelectKey } from '~/app/(dashboard)/profile/_components/idSelectKey';
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -270,38 +270,37 @@ export function DevicesPanel() {
         <>
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction noun="device" />
-                {devices.isError ? (
-                    <LoadErrorNotice
-                        noun="devices"
-                        onRetry={() => void devices.refetch()}
-                    />
-                ) : !devices.isLoading && allRows.length === 0 ? (
-                    <ProfileCollectionEmpty
-                        description="Register a sensor device to start collecting readings."
-                        icon={Cpu}
-                        noun="devices"
-                    />
-                ) : (
-                    <DataTable
-                        columns={columns}
-                        data={allRows}
-                        emptyState={
-                            <NoMatchesState icon={Cpu} noun="devices" />
-                        }
-                        filterPlaceholder="Search devices…"
-                        headerActions={(table) => (
-                            <DataTableFacetSelect
-                                column={table.getColumn(DeviceColumn.Location)}
-                                label="Location"
-                                placeholder="All locations"
-                            />
-                        )}
-                        isFlat
-                        isLoading={devices.isLoading}
-                        rowId={(r) => String(r.id)}
-                        showFilter
-                    />
-                )}
+                <LoadedContent noun="devices" query={devices}>
+                    {!devices.isLoading && allRows.length === 0 ? (
+                        <ProfileCollectionEmpty
+                            description="Register a sensor device to start collecting readings."
+                            icon={Cpu}
+                            noun="devices"
+                        />
+                    ) : (
+                        <DataTable
+                            columns={columns}
+                            data={allRows}
+                            emptyState={
+                                <NoMatchesState icon={Cpu} noun="devices" />
+                            }
+                            filterPlaceholder="Search devices…"
+                            headerActions={(table) => (
+                                <DataTableFacetSelect
+                                    column={table.getColumn(
+                                        DeviceColumn.Location,
+                                    )}
+                                    label="Location"
+                                    placeholder="All locations"
+                                />
+                            )}
+                            isFlat
+                            isLoading={devices.isLoading}
+                            rowId={(r) => String(r.id)}
+                            showFilter
+                        />
+                    )}
+                </LoadedContent>
                 {newOpen && (
                     <DeviceDialog
                         initial={null}

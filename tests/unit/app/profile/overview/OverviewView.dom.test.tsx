@@ -229,7 +229,12 @@ describe('OverviewView', () => {
         const today = show(FULL);
         expect(today).toContain('1 trade assessed, 1 workout');
         expect(choose('radio', 'Lifting')).not.toContain('Assessment, 09:35');
-        expect(choose('tab', 'Tue 22')).toContain('Nothing logged');
+        const hidden = choose('tab', 'Tue 22');
+        expect(hidden).toContain('No workouts this day');
+        expect(hidden).toContain('Hidden by the filter: 1 trade assessed.');
+        expect(hidden).not.toContain('Nothing logged');
+        expect(choose('tab', 'Mon 21')).toContain('Choose another day.');
+        choose('tab', 'Tue 22');
         expect(choose('radio', 'All')).toContain('Assessment, 09:45');
     });
 

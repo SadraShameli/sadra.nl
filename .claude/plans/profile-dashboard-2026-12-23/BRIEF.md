@@ -44,11 +44,10 @@ If a shared block is missing something, say so in your report instead of editing
 
 ## Checks
 
-- Dev server is running on `http://localhost:3100` with a throwaway local database. Do not start another one
-  and never stop it. Do not touch `.env` or `next.config.js`.
-- Screenshots: `bun /tmp/sadra-shots/shot.ts <tag> 1440x1000,390x844 light,dark /profile/<page>` writes
-  `/tmp/sadra-shots/<tag>-<page>-<width>-<theme>.png` and prints console errors and horizontal overflow. It
-  signs in by itself as a root user. Look at the images and compare them with the mockup. Use your own tag.
+- Run the site against a throwaway local database, never the remote one. Do not touch `.env` or
+  `next.config.js`.
+- Compare each page with the mockup in a browser at 1440x1000 and 390x844, in the light and the dark theme.
+  Look for console errors and sideways overflow as well.
 - Tests: only the ones for files you changed, from the worktree root: `bunx vitest run <files>`. Update
   tests that your change makes outdated; add tests for new logic. Never the full suite.
 - `bun lint --no-script <your files>` (add `--fix` for sorting), then `bun run typecheck`. Errors in files

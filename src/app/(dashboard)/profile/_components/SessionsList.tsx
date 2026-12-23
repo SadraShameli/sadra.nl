@@ -5,7 +5,7 @@ import { LogOut, Monitor, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { Badge } from '~/components/ui/badge';
@@ -33,12 +33,7 @@ const STATUS_LABEL: Record<StatusFilter, string> = {
 export function SessionsList({ userId }: { readonly userId: string }) {
     const api = useTRPC();
     const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-    const {
-        data,
-        error,
-        isPending: loading,
-        refetch,
-    } = useQuery(
+    const sessions = useQuery(
         api.user.sessions.list.queryOptions(
             { userId },
             {
@@ -51,6 +46,7 @@ export function SessionsList({ userId }: { readonly userId: string }) {
             },
         ),
     );
+    const { data, error, isPending: loading, refetch } = sessions;
     const { isPending: pending, mutate } = useMutation(
         api.user.sessions.revoke.mutationOptions({
             onError: () =>
@@ -162,71 +158,69 @@ export function SessionsList({ userId }: { readonly userId: string }) {
         [pending, revoke],
     );
 
-    if (error)
-        return (
-            <LoadErrorNotice
-                noun="active sessions"
-                onRetry={() => void refetch()}
-            />
-        );
-
     return (
         <div className={cn('app-profile__sessions', 'flex flex-col gap-3')}>
-            <DataTable<Row>
-                columns={columns}
-                data={rows}
-                emptyState={(table) =>
-                    hasFilters || hasActiveTableFilter(table) ? (
-                        <NoMatchesState icon={Monitor} noun="sessions" />
-                    ) : (
-                        <EmptyState icon={Monitor} title="No active sessions" />
-                    )
-                }
-                filterPlaceholder="Search sessions…"
-                hasExternalFilters={hasFilters}
-                headerActions={
-                    <>
-                        <FilterSelect
-                            label="Session"
-                            onValueChange={(v) =>
-                                setStatusFilter(
-                                    STATUS_VALUES.find((s) => s === v) ?? 'all',
-                                )
-                            }
-                            options={STATUS_VALUES.filter(
-                                (s) => s !== 'all',
-                            ).map((s) => ({
-                                label: STATUS_LABEL[s],
-                                value: s,
-                            }))}
-                            placeholder={STATUS_LABEL.all}
-                            value={
-                                statusFilter === 'all'
-                                    ? undefined
-                                    : statusFilter
-                            }
-                        />
-                        {hasOthers && (
-                            <Button
-                                className="order-last ml-auto"
-                                disabled={pending}
-                                onClick={() => revoke(null)}
-                                size="sm"
-                                variant="outline"
-                            >
-                                <LogOut className="size-3.5" />
-                                Sign out everywhere else
-                            </Button>
-                        )}
-                    </>
-                }
-                isFlat
-                isLoading={loading}
-                onResetFilters={reset}
-                pageSize={null}
-                rowId={(r) => r.id}
-                showFilter
-            />
+            <LoadedContent noun="active sessions" query={sessions}>
+                <DataTable<Row>
+                    columns={columns}
+                    data={rows}
+                    emptyState={(table) =>
+                        hasFilters || hasActiveTableFilter(table) ? (
+                            <NoMatchesState icon={Monitor} noun="sessions" />
+                        ) : (
+                            <EmptyState
+                                icon={Monitor}
+                                title="No active sessions"
+                            />
+                        )
+                    }
+                    filterPlaceholder="Search sessions…"
+                    hasExternalFilters={hasFilters}
+                    headerActions={
+                        <>
+                            <FilterSelect
+                                label="Session"
+                                onValueChange={(v) =>
+                                    setStatusFilter(
+                                        STATUS_VALUES.find((s) => s === v) ??
+                                            'all',
+                                    )
+                                }
+                                options={STATUS_VALUES.filter(
+                                    (s) => s !== 'all',
+                                ).map((s) => ({
+                                    label: STATUS_LABEL[s],
+                                    value: s,
+                                }))}
+                                placeholder={STATUS_LABEL.all}
+                                value={
+                                    statusFilter === 'all'
+                                        ? undefined
+                                        : statusFilter
+                                }
+                            />
+                            {hasOthers && (
+                                <Button
+                                    className="order-last ml-auto"
+                                    disabled={pending}
+                                    onClick={() => revoke(null)}
+                                    size="sm"
+                                    variant="outline"
+                                >
+                                    <LogOut className="size-3.5" />
+                                    Sign out everywhere else
+                                </Button>
+                            )}
+                        </>
+                    }
+                    isFlat
+                    isLoading={loading}
+                    onResetFilters={reset}
+                    pageSize={null}
+                    rowId={(r) => r.id}
+                    showFilter
+                />
+            </LoadedContent>
         </div>
     );
 }

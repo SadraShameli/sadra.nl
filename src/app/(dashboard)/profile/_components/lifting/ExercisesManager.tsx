@@ -8,7 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { type z } from 'zod';
 
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -188,52 +188,51 @@ export function ExercisesManager() {
                     New exercise
                 </Button>
             </DashboardActions>
-            {query.isError ? (
-                <LoadErrorNotice
-                    noun="exercises"
-                    onRetry={() => void query.refetch()}
-                />
-            ) : !query.isLoading && rows.length === 0 ? (
-                <ProfileCollectionEmpty
-                    description="Add an exercise the built-in library is missing."
-                    icon={Dumbbell}
-                    noun="custom exercises"
-                />
-            ) : (
-                <DataTable
-                    columns={columns}
-                    data={rows}
-                    emptyState={
-                        <NoMatchesState
-                            icon={Dumbbell}
-                            noun="custom exercises"
-                        />
-                    }
-                    filterPlaceholder="Search exercises…"
-                    headerActions={(table) => (
-                        <>
-                            <DataTableFacetSelect
-                                column={table.getColumn(ExerciseColumn.Muscle)}
-                                format={capitalized}
-                                label="Muscle"
-                                placeholder="All muscles"
+            <LoadedContent noun="exercises" query={query}>
+                {!query.isLoading && rows.length === 0 ? (
+                    <ProfileCollectionEmpty
+                        description="Add an exercise the built-in library is missing."
+                        icon={Dumbbell}
+                        noun="custom exercises"
+                    />
+                ) : (
+                    <DataTable
+                        columns={columns}
+                        data={rows}
+                        emptyState={
+                            <NoMatchesState
+                                icon={Dumbbell}
+                                noun="custom exercises"
                             />
-                            <DataTableFacetSelect
-                                column={table.getColumn(
-                                    ExerciseColumn.Equipment,
-                                )}
-                                format={capitalized}
-                                label="Equipment"
-                                placeholder="All equipment"
-                            />
-                        </>
-                    )}
-                    isFlat
-                    isLoading={query.isLoading}
-                    rowId={(r) => r.id}
-                    showFilter
-                />
-            )}
+                        }
+                        filterPlaceholder="Search exercises…"
+                        headerActions={(table) => (
+                            <>
+                                <DataTableFacetSelect
+                                    column={table.getColumn(
+                                        ExerciseColumn.Muscle,
+                                    )}
+                                    format={capitalized}
+                                    label="Muscle"
+                                    placeholder="All muscles"
+                                />
+                                <DataTableFacetSelect
+                                    column={table.getColumn(
+                                        ExerciseColumn.Equipment,
+                                    )}
+                                    format={capitalized}
+                                    label="Equipment"
+                                    placeholder="All equipment"
+                                />
+                            </>
+                        )}
+                        isFlat
+                        isLoading={query.isLoading}
+                        rowId={(r) => r.id}
+                        showFilter
+                    />
+                )}
+            </LoadedContent>
 
             <ExerciseDialog
                 onClose={() => setIsCreateOpen(false)}

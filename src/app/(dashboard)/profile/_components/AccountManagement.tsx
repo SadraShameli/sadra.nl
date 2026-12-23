@@ -1,12 +1,13 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
 import { Plus, UserCog, Users } from 'lucide-react';
 import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
@@ -50,6 +51,13 @@ const ROLE_LABEL: Record<Role, string> = {
     user: 'User',
 };
 
+const USERS_PAGE_SIZE = 200;
+const USERS_QUERY = {
+    queryFn: loadUsers,
+    queryKey: ['admin', 'users'],
+    refetchOnMount: 'always',
+} as const;
+
 interface UserRow {
     createdAt: Date | string;
     email: string;
@@ -59,25 +67,20 @@ interface UserRow {
     role?: null | string;
 }
 
+class UserListError extends Error {
+    constructor(message = 'Could not load users') {
+        super(message);
+        this.name = 'UserListError';
+    }
+}
+
 export function AccountManagement({ callerRole }: { callerRole: Role }) {
     const isRoot = callerRole === 'root';
-    const [rows, setRows] = useState<UserRow[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [hasFailed, setHasFailed] = useState(false);
+    const users = useQuery(USERS_QUERY);
+    const { refetch } = users;
+    const rows = useMemo(() => users.data ?? [], [users.data]);
     const [pending, setPending] = useState(false);
     const [isCreateOpen, setIsCreateOpen] = useState(false);
-
-    const refetch = useCallback(async () => {
-        const result = await authClient.admin.listUsers({
-            query: { limit: 200 },
-        });
-        setHasFailed(result.data === null);
-        if (result.data) setRows(result.data.users);
-    }, []);
-
-    useEffect(() => {
-        void refetch().finally(() => setLoading(false));
-    }, [refetch]);
 
     const onSetRole = useCallback(
         async (userId: string, role: 'admin' | 'user') => {
@@ -227,37 +230,31 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                     </Button>
                 </DashboardActions>
             )}
-            {hasFailed && (
-                <div className="mb-3">
-                    <LoadErrorNotice
-                        noun="users"
-                        onRetry={() => void refetch()}
-                    />
-                </div>
-            )}
-            <DataTable
-                columns={columns}
-                data={rows}
-                emptyState={(table) =>
-                    hasFailed ? null : hasActiveTableFilter(table) ? (
-                        <NoMatchesState icon={Users} noun="users" />
-                    ) : (
-                        <EmptyState icon={Users} title="No users yet" />
-                    )
-                }
-                filterPlaceholder="Search users…"
-                headerActions={(table) => (
-                    <DataTableFacetSelect
-                        column={table.getColumn('role')}
-                        format={roleLabel}
-                        placeholder="All roles"
-                    />
-                )}
-                isFlat
-                isLoading={loading}
-                rowId={(r) => r.id}
-                showFilter
-            />
+            <LoadedContent noun="users" query={users}>
+                <DataTable
+                    columns={columns}
+                    data={rows}
+                    emptyState={(table) =>
+                        hasActiveTableFilter(table) ? (
+                            <NoMatchesState icon={Users} noun="users" />
+                        ) : (
+                            <EmptyState icon={Users} title="No users yet" />
+                        )
+                    }
+                    filterPlaceholder="Search users…"
+                    headerActions={(table) => (
+                        <DataTableFacetSelect
+                            column={table.getColumn('role')}
+                            format={roleLabel}
+                            placeholder="All roles"
+                        />
+                    )}
+                    isFlat
+                    isLoading={users.isPending}
+                    rowId={(r) => r.id}
+                    showFilter
+                />
+            </LoadedContent>
 
             {isRoot && (
                 <CreateUserDialog
@@ -390,6 +387,23 @@ function CreateUserDialog({
             </FormDialog>
         </Dialog>
     );
+}
+
+async function loadUsers(): Promise<UserRow[]> {
+    const users: UserRow[] = [];
+    for (;;) {
+        const { data, error } = await authClient.admin.listUsers({
+            query: {
+                limit: USERS_PAGE_SIZE,
+                offset: users.length,
+                sortBy: 'email',
+                sortDirection: 'asc',
+            },
+        });
+        if (error) throw new UserListError(error.message);
+        users.push(...data.users);
+        if (data.users.length < USERS_PAGE_SIZE) return users;
+    }
 }
 
 function RoleBadge({ role }: { role: string }) {

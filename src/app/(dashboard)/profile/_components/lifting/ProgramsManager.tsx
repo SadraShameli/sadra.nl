@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     LINKED_ROW_CLASS,
     MutedCell,
@@ -232,92 +232,90 @@ export function ProgramsManager() {
                 </Button>
             </DashboardActions>
             <DashboardSection isDivided={false} title="Enrollments">
-                {mine.isError ? (
-                    <LoadErrorNotice
-                        noun="enrollments"
-                        onRetry={() => void mine.refetch()}
-                    />
-                ) : !mine.isLoading && enrollments.length === 0 ? (
-                    <ProfileCollectionEmpty
-                        description="Enroll in a program from the programs page."
-                        icon={LibraryBig}
-                        noun="enrollments"
-                    />
-                ) : (
-                    <DataTable
-                        columns={enrollmentColumns}
-                        data={enrollments}
-                        emptyState={
-                            <NoMatchesState
-                                icon={LibraryBig}
-                                noun="enrollments"
-                            />
-                        }
-                        filterPlaceholder="Search enrollments…"
-                        headerActions={(table) => (
-                            <DataTableFacetSelect
-                                column={table.getColumn(ProgramColumn.Status)}
-                                format={(value) => (
-                                    <span className="capitalize">{value}</span>
-                                )}
-                                label="Status"
-                                placeholder="All statuses"
-                            />
-                        )}
-                        isFlat
-                        isLoading={mine.isLoading}
-                        rowId={(r) => r.id}
-                        showFilter
-                    />
-                )}
-            </DashboardSection>
-            <DashboardSection isDivided={false} title="Custom programs">
-                {mine.isError ? (
-                    <LoadErrorNotice
-                        noun="custom programs"
-                        onRetry={() => void mine.refetch()}
-                    />
-                ) : !mine.isLoading && ownedRows.length === 0 ? (
-                    <ProfileCollectionEmpty
-                        description="Build one on the programs page, or duplicate an official program to customize it."
-                        icon={LibraryBig}
-                        noun="custom programs"
-                    />
-                ) : (
-                    <DataTable
-                        columns={ownedColumns}
-                        data={ownedRows}
-                        emptyState={
-                            <NoMatchesState
-                                icon={LibraryBig}
-                                noun="custom programs"
-                            />
-                        }
-                        filterPlaceholder="Search programs…"
-                        headerActions={(table) => (
-                            <>
+                <LoadedContent noun="enrollments" query={mine}>
+                    {!mine.isLoading && enrollments.length === 0 ? (
+                        <ProfileCollectionEmpty
+                            description="Enroll in a program from the programs page."
+                            icon={LibraryBig}
+                            noun="enrollments"
+                        />
+                    ) : (
+                        <DataTable
+                            columns={enrollmentColumns}
+                            data={enrollments}
+                            emptyState={
+                                <NoMatchesState
+                                    icon={LibraryBig}
+                                    noun="enrollments"
+                                />
+                            }
+                            filterPlaceholder="Search enrollments…"
+                            headerActions={(table) => (
                                 <DataTableFacetSelect
                                     column={table.getColumn(
-                                        ProgramColumn.Category,
+                                        ProgramColumn.Status,
                                     )}
                                     format={(value) => (
                                         <span className="capitalize">
                                             {value}
                                         </span>
                                     )}
-                                    label="Category"
-                                    placeholder="All categories"
+                                    label="Status"
+                                    placeholder="All statuses"
                                 />
-                                <FrequencySelect table={table} />
-                            </>
-                        )}
-                        isFlat
-                        isLoading={mine.isLoading}
-                        rowClassName={() => LINKED_ROW_CLASS}
-                        rowId={(r) => r.id}
-                        showFilter
-                    />
-                )}
+                            )}
+                            isFlat
+                            isLoading={mine.isLoading}
+                            rowId={(r) => r.id}
+                            showFilter
+                        />
+                    )}
+                </LoadedContent>
+            </DashboardSection>
+            <DashboardSection isDivided={false} title="Custom programs">
+                <LoadedContent noun="custom programs" query={mine}>
+                    {!mine.isLoading && ownedRows.length === 0 ? (
+                        <ProfileCollectionEmpty
+                            description="Build one on the programs page, or duplicate an official program to customize it."
+                            icon={LibraryBig}
+                            noun="custom programs"
+                        />
+                    ) : (
+                        <DataTable
+                            columns={ownedColumns}
+                            data={ownedRows}
+                            emptyState={
+                                <NoMatchesState
+                                    icon={LibraryBig}
+                                    noun="custom programs"
+                                />
+                            }
+                            filterPlaceholder="Search programs…"
+                            headerActions={(table) => (
+                                <>
+                                    <DataTableFacetSelect
+                                        column={table.getColumn(
+                                            ProgramColumn.Category,
+                                        )}
+                                        format={(value) => (
+                                            <span className="capitalize">
+                                                {value}
+                                            </span>
+                                        )}
+                                        label="Category"
+                                        placeholder="All categories"
+                                    />
+                                    <FrequencySelect table={table} />
+                                </>
+                            )}
+                            isFlat
+                            isLoading={mine.isLoading}
+                            rowClassName={() => LINKED_ROW_CLASS}
+                            rowId={(r) => r.id}
+                            showFilter
+                        />
+                    )}
+                </LoadedContent>
             </DashboardSection>
         </div>
     );

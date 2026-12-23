@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -173,31 +173,31 @@ export function LocationsPanel() {
         <>
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction noun="location" />
-                {locs.isError ? (
-                    <LoadErrorNotice
-                        noun="locations"
-                        onRetry={() => void locs.refetch()}
-                    />
-                ) : !locs.isLoading && rows.length === 0 ? (
-                    <ProfileCollectionEmpty
-                        description="Add a location to group readings by where they were captured."
-                        icon={MapPin}
-                        noun="locations"
-                    />
-                ) : (
-                    <DataTable
-                        columns={columns}
-                        data={rows}
-                        emptyState={
-                            <NoMatchesState icon={MapPin} noun="locations" />
-                        }
-                        filterPlaceholder="Search locations…"
-                        isFlat
-                        isLoading={locs.isLoading}
-                        rowId={(r) => String(r.id)}
-                        showFilter
-                    />
-                )}
+                <LoadedContent noun="locations" query={locs}>
+                    {!locs.isLoading && rows.length === 0 ? (
+                        <ProfileCollectionEmpty
+                            description="Add a location to group readings by where they were captured."
+                            icon={MapPin}
+                            noun="locations"
+                        />
+                    ) : (
+                        <DataTable
+                            columns={columns}
+                            data={rows}
+                            emptyState={
+                                <NoMatchesState
+                                    icon={MapPin}
+                                    noun="locations"
+                                />
+                            }
+                            filterPlaceholder="Search locations…"
+                            isFlat
+                            isLoading={locs.isLoading}
+                            rowId={(r) => String(r.id)}
+                            showFilter
+                        />
+                    )}
+                </LoadedContent>
                 {newOpen && (
                     <NewLocationDialog
                         onClose={() => setNewOpen(false)}

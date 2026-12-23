@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,6 +23,30 @@ import {
 
 const JOINED = new Date('2026-08-01T00:00:00Z');
 
+const USERS = [
+    {
+        createdAt: JOINED,
+        email: 'root@example.test',
+        id: 'user-root',
+        name: 'Rooted Owner',
+        role: 'root',
+    },
+    {
+        createdAt: JOINED,
+        email: 'admin@example.test',
+        id: 'user-admin',
+        name: 'Ada Admin',
+        role: 'admin',
+    },
+    {
+        createdAt: JOINED,
+        email: 'user@example.test',
+        id: 'user-plain',
+        name: 'Ulla User',
+        role: 'user',
+    },
+];
+
 const NEW_USER = {
     email: 'nina@example.test',
     name: 'Nina New',
@@ -29,12 +54,18 @@ const NEW_USER = {
     role: ROLE.USER,
 };
 
+interface ListRequest {
+    readonly query: { readonly limit: number; readonly offset: number };
+}
+
 const harness = vi.hoisted(() => ({
     created: [] as unknown[],
     isListFailing: false,
+    listed: [] as number[],
     pendingCreates: [] as ((result: unknown) => void)[],
     removed: [] as unknown[],
     roles: [] as unknown[],
+    users: [] as unknown[],
 }));
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -48,38 +79,22 @@ vi.mock('~/lib/auth/client', () => ({
                     harness.pendingCreates.push(resolve);
                 });
             },
-            listUsers: () =>
-                Promise.resolve(
+            listUsers: ({ query }: ListRequest) => {
+                harness.listed.push(query.offset);
+                return Promise.resolve(
                     harness.isListFailing
                         ? { data: null, error: { message: 'down' } }
                         : {
                               data: {
-                                  users: [
-                                      {
-                                          createdAt: JOINED,
-                                          email: 'root@example.test',
-                                          id: 'user-root',
-                                          name: 'Rooted Owner',
-                                          role: 'root',
-                                      },
-                                      {
-                                          createdAt: JOINED,
-                                          email: 'admin@example.test',
-                                          id: 'user-admin',
-                                          name: 'Ada Admin',
-                                          role: 'admin',
-                                      },
-                                      {
-                                          createdAt: JOINED,
-                                          email: 'user@example.test',
-                                          id: 'user-plain',
-                                          name: 'Ulla User',
-                                          role: 'user',
-                                      },
-                                  ],
+                                  users: harness.users.slice(
+                                      query.offset,
+                                      query.offset + query.limit,
+                                  ),
                               },
+                              error: null,
                           },
-                ),
+                );
+            },
             removeUser: (input: unknown) => {
                 harness.removed.push(input);
                 return Promise.resolve({});
@@ -103,26 +118,35 @@ function settle(): Promise<void> {
 
 describe('AccountManagement row menu', () => {
     let container: HTMLDivElement;
+    let queryClient: QueryClient;
     let root: Root;
 
     async function renderAs(callerRole: Role) {
         await act(async () => {
             root.render(
-                <DashboardPage description="Everyone" title="Users">
-                    <AccountManagement callerRole={callerRole} />
-                </DashboardPage>,
+                <QueryClientProvider client={queryClient}>
+                    <DashboardPage description="Everyone" title="Users">
+                        <AccountManagement callerRole={callerRole} />
+                    </DashboardPage>
+                </QueryClientProvider>,
             );
             await settle();
         });
+        await act(settle);
     }
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.created.length = 0;
         harness.isListFailing = false;
+        harness.listed.length = 0;
         harness.pendingCreates.length = 0;
         harness.removed.length = 0;
         harness.roles.length = 0;
+        harness.users = [...USERS];
+        queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false } },
+        });
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -205,8 +229,35 @@ describe('AccountManagement row menu', () => {
             retry?.click();
             await settle();
         });
+        await act(settle);
         expect(container.querySelector('[role="alert"]')).toBeNull();
         expect(container.textContent).toContain('Ada Admin');
+    });
+
+    it('keeps the loaded users when a refresh fails', async () => {
+        await renderAs(ROLE.ROOT);
+        harness.isListFailing = true;
+        chooseRowAction('Ulla User', 'Change role to Admin');
+        await act(settle);
+        await act(settle);
+        expect(
+            container.querySelector('[role="alert"]')?.textContent,
+        ).toContain('Could not refresh users.');
+        expect(container.textContent).toContain('Ada Admin');
+    });
+
+    it('loads every user when there are more than one request returns', async () => {
+        harness.users = Array.from({ length: 401 }, (_, index) => ({
+            createdAt: JOINED,
+            email: `member-${index}@example.test`,
+            id: `member-${index}`,
+            name: `Member ${index}`,
+            role: 'user',
+        }));
+        await renderAs(ROLE.ROOT);
+        await act(settle);
+        expect(harness.listed).toEqual([0, 200, 400]);
+        expect(container.textContent).toContain('401');
     });
 
     it('lets an admin delete plain users only, after confirming', async () => {

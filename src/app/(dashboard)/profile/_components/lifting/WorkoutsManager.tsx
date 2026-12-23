@@ -9,7 +9,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     LINKED_ROW_CLASS,
     MutedCell,
@@ -20,6 +20,7 @@ import {
 } from '~/app/(dashboard)/profile/_components/ProfileTable';
 import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
+import { ListLimitNote } from '~/components/ListLimitNote';
 import {
     deleteRowAction,
     editRowAction,
@@ -69,6 +70,7 @@ const WORKOUT_STATUS_LABEL = new Map<string, string>([
     [WorkoutStatus.InProgress, 'In progress'],
 ]);
 
+const WORKOUT_LIMIT = 200;
 const STILL_OPEN_LABEL = 'Still open';
 
 const workoutEditSchema = z.object({
@@ -85,7 +87,7 @@ export function WorkoutsManager() {
     const workouts = useQuery(
         api.lifting.workout.list.queryOptions({
             from: new Date(0),
-            limit: 200,
+            limit: WORKOUT_LIMIT,
             offset: 0,
         }),
     );
@@ -204,50 +206,55 @@ export function WorkoutsManager() {
                     </Link>
                 </Button>
             </DashboardActions>
-            {workouts.isError ? (
-                <LoadErrorNotice
+            <LoadedContent noun="workouts" query={workouts}>
+                {!workouts.isLoading && rows.length === 0 ? (
+                    <ProfileCollectionEmpty
+                        description="Workouts you log appear here."
+                        icon={Calendar}
+                        noun="workouts"
+                    />
+                ) : (
+                    <DataTable
+                        columns={columns}
+                        data={rows}
+                        emptyState={
+                            <NoMatchesState icon={Calendar} noun="workouts" />
+                        }
+                        filterPlaceholder="Search workouts…"
+                        headerActions={(table) => (
+                            <>
+                                <DataTableFacetSelect
+                                    column={table.getColumn(
+                                        WorkoutColumn.Status,
+                                    )}
+                                    format={workoutStatusLabel}
+                                    label="Status"
+                                    placeholder="All statuses"
+                                />
+                                <DurationSelect table={table} />
+                                <DataTableDateRange
+                                    align="end"
+                                    column={table.getColumn(WorkoutColumn.Date)}
+                                    label="Workout date"
+                                    maxDate={new Date()}
+                                    placeholder="Any time"
+                                />
+                            </>
+                        )}
+                        isFlat
+                        isLoading={workouts.isLoading}
+                        rowClassName={() => LINKED_ROW_CLASS}
+                        rowId={(r) => r.id}
+                        showFilter
+                    />
+                )}
+                <ListLimitNote
+                    className="mt-3"
+                    count={rows.length}
+                    limit={WORKOUT_LIMIT}
                     noun="workouts"
-                    onRetry={() => void workouts.refetch()}
                 />
-            ) : !workouts.isLoading && rows.length === 0 ? (
-                <ProfileCollectionEmpty
-                    description="Workouts you log appear here."
-                    icon={Calendar}
-                    noun="workouts"
-                />
-            ) : (
-                <DataTable
-                    columns={columns}
-                    data={rows}
-                    emptyState={
-                        <NoMatchesState icon={Calendar} noun="workouts" />
-                    }
-                    filterPlaceholder="Search workouts…"
-                    headerActions={(table) => (
-                        <>
-                            <DataTableFacetSelect
-                                column={table.getColumn(WorkoutColumn.Status)}
-                                format={workoutStatusLabel}
-                                label="Status"
-                                placeholder="All statuses"
-                            />
-                            <DurationSelect table={table} />
-                            <DataTableDateRange
-                                align="end"
-                                column={table.getColumn(WorkoutColumn.Date)}
-                                label="Workout date"
-                                maxDate={new Date()}
-                                placeholder="Any time"
-                            />
-                        </>
-                    )}
-                    isFlat
-                    isLoading={workouts.isLoading}
-                    rowClassName={() => LINKED_ROW_CLASS}
-                    rowId={(r) => r.id}
-                    showFilter
-                />
-            )}
+            </LoadedContent>
 
             {editing && (
                 <WorkoutEditDialog

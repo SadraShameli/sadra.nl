@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useId, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -27,6 +27,7 @@ import { routes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
 
 const EMPTY_PASSWORDS = { confirm: '', current: '', password: '' } as const;
+const PASSWORD_FIELDS = ['confirm', 'current', 'password'] as const;
 
 export function AccountDetailsForm({
     currentName,
@@ -42,6 +43,10 @@ export function AccountDetailsForm({
     const queryClient = useQueryClient();
     const formId = useId();
     const [pending, startTransition] = useTransition();
+    const [saved, setSaved] = useState({
+        email: email ?? '',
+        name: currentName.trim(),
+    });
     const form = useForm<UpdateAccountInput>({
         defaultValues: {
             ...EMPTY_PASSWORDS,
@@ -52,53 +57,82 @@ export function AccountDetailsForm({
         resolver: zodResolver(updateAccountInputSchema),
     });
 
+    const savePassword = async (data: UpdateAccountInput) => {
+        const { error } = await authClient.changePassword({
+            currentPassword: data.current,
+            newPassword: data.password,
+            revokeOtherSessions: true,
+        });
+        if (error) return error.message ?? 'Current password is incorrect.';
+        for (const field of PASSWORD_FIELDS) {
+            form.resetField(field, { defaultValue: '' });
+        }
+        await queryClient.invalidateQueries(
+            api.user.sessions.list.pathFilter(),
+        );
+        return null;
+    };
+
+    const saveName = async ({ name }: UpdateAccountInput) => {
+        const { error } = await authClient.updateUser({ name });
+        if (error) return error.message ?? 'Could not save name.';
+        setSaved((current) => ({ ...current, name }));
+        form.resetField('name', { defaultValue: name });
+        return null;
+    };
+
+    const requestEmail = async ({ email: newEmail }: UpdateAccountInput) => {
+        const { error } = await authClient.changeEmail({
+            callbackURL: routes.profile.account,
+            newEmail,
+        });
+        if (error) return error.message ?? 'Could not update email.';
+        setSaved((current) => ({ ...current, email: newEmail }));
+        form.resetField('email', { defaultValue: newEmail });
+        toast.info(
+            'Approval link sent to your current address. Approve it there, then verify the new one.',
+        );
+        return null;
+    };
+
     const save = (data: UpdateAccountInput) => {
-        const isNameChanged = data.name !== currentName.trim();
-        const isEmailChanged = data.email !== (email ?? '');
-        const isPasswordChanged = data.password !== '';
-        if (!isNameChanged && !isEmailChanged && !isPasswordChanged) {
+        const changes = [
+            {
+                isChanged: data.password !== '',
+                label: 'password',
+                run: savePassword,
+            },
+            {
+                isChanged: data.name !== saved.name,
+                label: 'name',
+                run: saveName,
+            },
+            {
+                isChanged: data.email !== saved.email,
+                label: 'email',
+                run: requestEmail,
+            },
+        ].filter(({ isChanged }) => isChanged);
+        if (changes.length === 0) {
             toast.info('No changes to save.');
             return;
         }
         startTransition(async () => {
-            if (isNameChanged) {
-                const result = await authClient.updateUser({ name: data.name });
-                if (result.error) {
-                    toast.error(result.error.message ?? 'Could not save name.');
+            const done: string[] = [];
+            for (const { label, run } of changes) {
+                const failure = await run(data);
+                if (failure !== null) {
+                    if (done.length === 0) {
+                        toast.error(failure);
+                        return;
+                    }
+                    toast.error(failure, {
+                        description: savedText(done),
+                    });
+                    router.refresh();
                     return;
                 }
-            }
-            if (isEmailChanged) {
-                const result = await authClient.changeEmail({
-                    callbackURL: routes.profile.account,
-                    newEmail: data.email,
-                });
-                if (result.error) {
-                    toast.error(
-                        result.error.message ?? 'Could not update email.',
-                    );
-                    return;
-                }
-                toast.info(
-                    'Approval link sent to your current address. Approve it there, then verify the new one.',
-                );
-            }
-            if (isPasswordChanged) {
-                const result = await authClient.changePassword({
-                    currentPassword: data.current,
-                    newPassword: data.password,
-                    revokeOtherSessions: true,
-                });
-                if (result.error) {
-                    toast.error(
-                        result.error.message ??
-                            'Current password is incorrect.',
-                    );
-                    return;
-                }
-                await queryClient.invalidateQueries(
-                    api.user.sessions.list.pathFilter(),
-                );
+                done.push(label);
             }
             toast.success('Profile saved.');
             form.reset({ ...data, ...EMPTY_PASSWORDS });
@@ -273,4 +307,8 @@ function PasswordField({
             )}
         />
     );
+}
+
+function savedText(parts: readonly string[]): string {
+    return `Your ${parts.join(' and ')} ${parts.length === 1 ? 'was' : 'were'} saved.`;
 }

@@ -153,6 +153,71 @@ describe('AccountDetailsForm', () => {
         expect(input('current').value).toBe('');
     });
 
+    it('keeps what was saved when a later part fails and retries only the rest', async () => {
+        await render(true);
+        auth.updateUser.mockResolvedValueOnce({
+            data: null,
+            error: { message: 'Name service is down.' },
+        });
+        typeInto(input('name'), 'Mia Renamed');
+        typeInto(input('email'), 'new@example.test');
+        typeInto(input('current'), PASSWORDS.current);
+        typeInto(input('password'), PASSWORDS.next);
+        typeInto(input('confirm'), PASSWORDS.next);
+        await click('Save');
+        await eventually(() => {
+            expect(toast.error).toHaveBeenCalledWith('Name service is down.', {
+                description: 'Your password was saved.',
+            });
+        });
+        expect(toast.success).not.toHaveBeenCalled();
+        expect(auth.changeEmail).not.toHaveBeenCalled();
+        expect(input('current').value).toBe('');
+        expect(input('name').value).toBe('Mia Renamed');
+        expect(container.textContent).toContain('Unsaved changes');
+
+        await click('Save');
+        await eventually(() => {
+            expect(toast.success).toHaveBeenCalledWith('Profile saved.');
+        });
+        expect(auth.changePassword).toHaveBeenCalledOnce();
+        expect(auth.updateUser).toHaveBeenCalledTimes(2);
+        expect(auth.changeEmail).toHaveBeenCalledOnce();
+        expect(container.textContent).not.toContain('Unsaved changes');
+    });
+
+    it('asks for one approval only when the name is saved after a new email', async () => {
+        await render(true);
+        typeInto(input('email'), 'new@example.test');
+        await click('Save');
+        await eventually(() => {
+            expect(toast.success).toHaveBeenCalledOnce();
+        });
+        typeInto(input('name'), 'Mia Renamed');
+        await click('Save');
+        await eventually(() => {
+            expect(toast.success).toHaveBeenCalledTimes(2);
+        });
+        expect(auth.changeEmail).toHaveBeenCalledOnce();
+    });
+
+    it('names nothing as saved when the first part fails', async () => {
+        await render(true);
+        auth.changePassword.mockResolvedValueOnce({
+            data: null,
+            error: { message: 'Invalid password' },
+        });
+        typeInto(input('name'), 'Mia Renamed');
+        typeInto(input('current'), PASSWORDS.current);
+        typeInto(input('password'), PASSWORDS.next);
+        typeInto(input('confirm'), PASSWORDS.next);
+        await click('Save');
+        await eventually(() => {
+            expect(toast.error).toHaveBeenCalledWith('Invalid password');
+        });
+        expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+
     it('refuses passwords that do not match', async () => {
         await render(true);
         typeInto(input('current'), PASSWORDS.current);

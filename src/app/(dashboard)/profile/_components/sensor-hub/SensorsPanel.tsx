@@ -7,7 +7,7 @@ import { useId, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -218,45 +218,42 @@ export function SensorsPanel() {
         <>
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction noun="sensor" />
-                {sensors.isError ? (
-                    <LoadErrorNotice
-                        noun="sensors"
-                        onRetry={() => void sensors.refetch()}
-                    />
-                ) : !sensors.isLoading &&
-                  !scope.isActive &&
-                  rows.length === 0 ? (
-                    <EmptyState
-                        action={manageUnits}
-                        description="Add a sensor to track readings from your devices."
-                        icon={Radio}
-                        title="No sensors yet"
-                    />
-                ) : (
-                    <DataTable
-                        columns={columns}
-                        data={rows}
-                        emptyState={
-                            <NoMatchesState icon={Radio} noun="sensors" />
-                        }
-                        filterPlaceholder="Search sensors…"
-                        hasExternalFilters={scope.isActive}
-                        headerActions={
-                            <SensorHubScopeFilters
-                                controller={scope}
-                                counts={counts}
-                                devices={deviceRows}
-                                locations={locations.data ?? []}
-                            />
-                        }
-                        isFlat
-                        isLoading={sensors.isLoading}
-                        onResetFilters={scope.reset}
-                        rowId={(r) => String(r.id)}
-                        showFilter
-                        toolbarEnd={manageUnits}
-                    />
-                )}
+                <LoadedContent noun="sensors" query={sensors}>
+                    {!sensors.isLoading &&
+                    !scope.isActive &&
+                    rows.length === 0 ? (
+                        <EmptyState
+                            action={manageUnits}
+                            description="Add a sensor to track readings from your devices."
+                            icon={Radio}
+                            title="No sensors yet"
+                        />
+                    ) : (
+                        <DataTable
+                            columns={columns}
+                            data={rows}
+                            emptyState={
+                                <NoMatchesState icon={Radio} noun="sensors" />
+                            }
+                            filterPlaceholder="Search sensors…"
+                            hasExternalFilters={scope.isActive}
+                            headerActions={
+                                <SensorHubScopeFilters
+                                    controller={scope}
+                                    counts={counts}
+                                    devices={deviceRows}
+                                    locations={locations.data ?? []}
+                                />
+                            }
+                            isFlat
+                            isLoading={sensors.isLoading}
+                            onResetFilters={scope.reset}
+                            rowId={(r) => String(r.id)}
+                            showFilter
+                            toolbarEnd={manageUnits}
+                        />
+                    )}
+                </LoadedContent>
                 {newOpen && (
                     <SensorDialog
                         initial={null}

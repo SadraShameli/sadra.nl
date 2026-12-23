@@ -8,7 +8,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { idSelectKey } from '~/app/(dashboard)/profile/_components/idSelectKey';
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -22,6 +22,7 @@ import {
     type FormSelectOption,
     FormTextField,
 } from '~/components/FormFields';
+import { ListLimitNote } from '~/components/ListLimitNote';
 import {
     deleteRowAction,
     downloadRowAction,
@@ -50,6 +51,7 @@ import { useTRPC } from '~/trpc/react';
 import { NewItemAction } from './NewItemAction';
 import { SensorHubScopeFilters, useSensorHubScope } from './SensorHubScope';
 
+const RECORDING_LIMIT = 200;
 const MAX_AUDIO_BYTES = 10 * 1024 * 1024;
 
 type RecordingRow = {
@@ -72,7 +74,7 @@ export function RecordingsPanel() {
     const recordings = useQuery(
         api.recording.listAdmin.queryOptions({
             device_id: scope.scope.deviceId,
-            limit: 200,
+            limit: RECORDING_LIMIT,
             location_id: scope.scope.locationId,
         }),
     );
@@ -209,59 +211,64 @@ export function RecordingsPanel() {
         <>
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction noun="recording" />
-                {recordings.isError ? (
-                    <LoadErrorNotice
+                <LoadedContent noun="recordings" query={recordings}>
+                    {!recordings.isLoading &&
+                    !scope.isActive &&
+                    rows.length === 0 ? (
+                        <ProfileCollectionEmpty
+                            description="Recordings appear here as devices upload them."
+                            icon={AudioLines}
+                            noun="recordings"
+                        />
+                    ) : (
+                        <DataTable
+                            columns={columns}
+                            data={rows}
+                            emptyState={
+                                <NoMatchesState
+                                    icon={AudioLines}
+                                    noun="recordings"
+                                />
+                            }
+                            filterPlaceholder="Search recordings…"
+                            getRowCanExpand={() => true}
+                            hasExternalFilters={scope.isActive}
+                            headerActions={
+                                <SensorHubScopeFilters
+                                    controller={scope}
+                                    devices={devices.data ?? []}
+                                    locations={locations.data ?? []}
+                                />
+                            }
+                            isFlat
+                            isLoading={recordings.isLoading}
+                            onResetFilters={scope.reset}
+                            renderExpanded={(row) => (
+                                <div className="py-3">
+                                    <audio
+                                        aria-label={row.original.file_name}
+                                        className="w-full"
+                                        controls
+                                        preload="none"
+                                        src={apiRoutes.recording(
+                                            row.original.id,
+                                        )}
+                                    >
+                                        <track kind="captions" />
+                                    </audio>
+                                </div>
+                            )}
+                            rowId={(r) => String(r.id)}
+                            showFilter
+                        />
+                    )}
+                    <ListLimitNote
+                        className="mt-3"
+                        count={rows.length}
+                        limit={RECORDING_LIMIT}
                         noun="recordings"
-                        onRetry={() => void recordings.refetch()}
                     />
-                ) : !recordings.isLoading &&
-                  !scope.isActive &&
-                  rows.length === 0 ? (
-                    <ProfileCollectionEmpty
-                        description="Recordings appear here as devices upload them."
-                        icon={AudioLines}
-                        noun="recordings"
-                    />
-                ) : (
-                    <DataTable
-                        columns={columns}
-                        data={rows}
-                        emptyState={
-                            <NoMatchesState
-                                icon={AudioLines}
-                                noun="recordings"
-                            />
-                        }
-                        filterPlaceholder="Search recordings…"
-                        getRowCanExpand={() => true}
-                        hasExternalFilters={scope.isActive}
-                        headerActions={
-                            <SensorHubScopeFilters
-                                controller={scope}
-                                devices={devices.data ?? []}
-                                locations={locations.data ?? []}
-                            />
-                        }
-                        isFlat
-                        isLoading={recordings.isLoading}
-                        onResetFilters={scope.reset}
-                        renderExpanded={(row) => (
-                            <div className="py-3">
-                                <audio
-                                    aria-label={row.original.file_name}
-                                    className="w-full"
-                                    controls
-                                    preload="none"
-                                    src={apiRoutes.recording(row.original.id)}
-                                >
-                                    <track kind="captions" />
-                                </audio>
-                            </div>
-                        )}
-                        rowId={(r) => String(r.id)}
-                        showFilter
-                    />
-                )}
+                </LoadedContent>
                 {newOpen && (
                     <NewRecordingDialog
                         devices={(devices.data ?? []).map((d) => ({

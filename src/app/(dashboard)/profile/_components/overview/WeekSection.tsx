@@ -31,6 +31,12 @@ const FILTERS = [
     { label: 'Lifting', value: WeekFilter.Lifting },
 ];
 
+const EMPTY_TITLE: Readonly<Record<WeekFilter, string>> = {
+    [WeekFilter.All]: 'Nothing logged',
+    [WeekFilter.Lifting]: 'No workouts this day',
+    [WeekFilter.Trading]: 'No trades this day',
+};
+
 export function WeekSection({
     assessments,
     now,
@@ -117,11 +123,19 @@ function DayPanel({
                   (a, b) => a.startedAt.getTime() - b.startedAt.getTime(),
               );
     if (assessments.length === 0 && workouts.length === 0) {
+        const hidden = daySummary(
+            bucket.assessments.length,
+            bucket.workouts.length,
+        );
         return (
             <OverviewEmpty
-                description="Choose another day."
+                description={
+                    hidden === ''
+                        ? 'Choose another day.'
+                        : `Hidden by the filter: ${hidden}.`
+                }
                 icon={CalendarDays}
-                title="Nothing logged"
+                title={EMPTY_TITLE[filter]}
             />
         );
     }

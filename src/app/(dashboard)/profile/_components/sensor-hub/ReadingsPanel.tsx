@@ -8,7 +8,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { idSelectKey } from '~/app/(dashboard)/profile/_components/idSelectKey';
-import { LoadErrorNotice } from '~/app/(dashboard)/profile/_components/LoadErrorNotice';
+import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     formatProfileDate,
     MutedCell,
@@ -23,6 +23,7 @@ import {
     FormSelectField,
     type FormSelectOption,
 } from '~/components/FormFields';
+import { ListLimitNote } from '~/components/ListLimitNote';
 import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
@@ -40,6 +41,8 @@ import { NewItemAction } from './NewItemAction';
 import { SensorHubScopeFilters, useSensorHubScope } from './SensorHubScope';
 
 type SensorOption = { id: number; name: string; unit: null | string };
+
+const READING_LIMIT = 500;
 
 export function ReadingsPanel() {
     type ReadingRow = {
@@ -62,7 +65,7 @@ export function ReadingsPanel() {
     const readings = useQuery(
         api.reading.listAdmin.queryOptions({
             device_id: scope.scope.deviceId,
-            limit: 500,
+            limit: READING_LIMIT,
             location_id: scope.scope.locationId,
             sensor_id: scope.scope.sensorId,
         }),
@@ -203,64 +206,69 @@ export function ReadingsPanel() {
     return (
         <Dialog onOpenChange={setNewOpen} open={newOpen}>
             <NewItemAction noun="reading" />
-            {readings.isError ? (
-                <LoadErrorNotice
+            <LoadedContent noun="readings" query={readings}>
+                {!readings.isLoading && !scope.isActive && rows.length === 0 ? (
+                    <ProfileCollectionEmpty
+                        description="Readings appear here as devices report them."
+                        icon={Activity}
+                        noun="readings"
+                    />
+                ) : (
+                    <DataTable
+                        columns={columns}
+                        data={rows}
+                        emptyState={
+                            <NoMatchesState icon={Activity} noun="readings" />
+                        }
+                        filterPlaceholder="Search readings…"
+                        hasExternalFilters={scope.isActive}
+                        headerActions={
+                            <SensorHubScopeFilters
+                                controller={scope}
+                                devices={devices.data ?? []}
+                                locations={locations.data ?? []}
+                                sensors={sensors.data ?? []}
+                            />
+                        }
+                        isFlat
+                        isLoading={readings.isLoading}
+                        onResetFilters={scope.reset}
+                        onRowSelectionChange={setSelected}
+                        rowId={(r) => String(r.id)}
+                        rowSelection
+                        showFilter
+                        toolbarEnd={
+                            selected.length > 0 ? (
+                                <ConfirmDialog
+                                    confirmLabel="Delete"
+                                    description="This cannot be undone."
+                                    onConfirm={() =>
+                                        delBulk.mutate({
+                                            ids: selected.map((r) => r.id),
+                                        })
+                                    }
+                                    title={
+                                        <>
+                                            Delete {selected.length} reading(s)?
+                                        </>
+                                    }
+                                >
+                                    <Button size="sm" variant="destructive">
+                                        <Trash2 className="size-4" />
+                                        Delete {selected.length}
+                                    </Button>
+                                </ConfirmDialog>
+                            ) : undefined
+                        }
+                    />
+                )}
+                <ListLimitNote
+                    className="mt-3"
+                    count={rows.length}
+                    limit={READING_LIMIT}
                     noun="readings"
-                    onRetry={() => void readings.refetch()}
                 />
-            ) : !readings.isLoading && !scope.isActive && rows.length === 0 ? (
-                <ProfileCollectionEmpty
-                    description="Readings appear here as devices report them."
-                    icon={Activity}
-                    noun="readings"
-                />
-            ) : (
-                <DataTable
-                    columns={columns}
-                    data={rows}
-                    emptyState={
-                        <NoMatchesState icon={Activity} noun="readings" />
-                    }
-                    filterPlaceholder="Search readings…"
-                    hasExternalFilters={scope.isActive}
-                    headerActions={
-                        <SensorHubScopeFilters
-                            controller={scope}
-                            devices={devices.data ?? []}
-                            locations={locations.data ?? []}
-                            sensors={sensors.data ?? []}
-                        />
-                    }
-                    isFlat
-                    isLoading={readings.isLoading}
-                    onResetFilters={scope.reset}
-                    onRowSelectionChange={setSelected}
-                    rowId={(r) => String(r.id)}
-                    rowSelection
-                    showFilter
-                    toolbarEnd={
-                        selected.length > 0 ? (
-                            <ConfirmDialog
-                                confirmLabel="Delete"
-                                description="This cannot be undone."
-                                onConfirm={() =>
-                                    delBulk.mutate({
-                                        ids: selected.map((r) => r.id),
-                                    })
-                                }
-                                title={
-                                    <>Delete {selected.length} reading(s)?</>
-                                }
-                            >
-                                <Button size="sm" variant="destructive">
-                                    <Trash2 className="size-4" />
-                                    Delete {selected.length}
-                                </Button>
-                            </ConfirmDialog>
-                        ) : undefined
-                    }
-                />
-            )}
+            </LoadedContent>
             {newOpen && (
                 <NewReadingDialog
                     devices={(devices.data ?? []).map((d) => ({
