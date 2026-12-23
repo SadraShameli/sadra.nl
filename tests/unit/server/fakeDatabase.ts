@@ -24,6 +24,7 @@ interface QueryConfig {
 
 type Responder = (query: IssuedQuery) => FakeRow[];
 
+const FROM_KEYWORD = ' from ';
 const TRANSACTION_STEPS = new Set<string>(Object.values(TransactionStep));
 const WRITE_STATEMENT = /^(?:insert into|update|delete from) "(\w+)"/i;
 const READ_STATEMENT = /^select .*? from "(\w+)"/is;
@@ -154,8 +155,8 @@ function selectedExpressions(text: string): string[] {
     if (returning?.[1] && WRITE_STATEMENT.test(text)) {
         return splitTopLevel(returning[1]);
     }
-    const match = /^select (?:distinct on \(.*?\) )?(.*?) from /is.exec(text);
-    return match?.[1] ? splitTopLevel(match[1]) : [];
+    const match = /^select (?:distinct on \(.*?\) )?(.*)$/is.exec(text);
+    return match?.[1] ? splitTopLevel(textBeforeFrom(match[1])) : [];
 }
 
 function splitTopLevel(list: string): string[] {
@@ -174,6 +175,23 @@ function splitTopLevel(list: string): string[] {
     }
     if (current.trim()) parts.push(current.trim());
     return parts;
+}
+
+function textBeforeFrom(selection: string): string {
+    let depth = 0;
+    for (let index = 0; index < selection.length; index++) {
+        const char = selection.charAt(index);
+        if (char === '(') depth += 1;
+        else if (char === ')') depth -= 1;
+        else if (
+            depth === 0 &&
+            selection
+                .slice(index, index + FROM_KEYWORD.length)
+                .toLowerCase() === FROM_KEYWORD
+        )
+            return selection.slice(0, index);
+    }
+    return '';
 }
 
 function whereClauseOf(text: string): null | string {

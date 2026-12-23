@@ -10,7 +10,7 @@ import {
 import { posixPath } from '../../posixPath';
 
 const SOURCE_ROOT = fileURLToPath(new URL('../../../../src/', import.meta.url));
-const APP_ROOT = path.join(SOURCE_ROOT, 'app', '[locale]', '(app)');
+const APP_ROOT = path.join(SOURCE_ROOT, 'app', '[locale]');
 const TRADING_ACTIONS = path.join(SOURCE_ROOT, 'lib', 'trading', 'actions.ts');
 
 function pagesUnder(directory: string): string[] {
@@ -21,13 +21,13 @@ function pagesUnder(directory: string): string[] {
 }
 
 const TRADING_PAGES = [
-    ...pagesUnder(path.join(APP_ROOT, 'trade-checklist')),
-    path.join(APP_ROOT, 'profile', 'page.tsx'),
+    ...pagesUnder(path.join(APP_ROOT, '(app)', 'trade-checklist')),
+    ...pagesUnder(path.join(APP_ROOT, '(dashboard)', 'profile')),
 ];
 
 describe('trading pages render without writing', () => {
-    it('finds every trade checklist page and the profile page', () => {
-        expect(TRADING_PAGES.length).toBeGreaterThanOrEqual(6);
+    it('finds every trade checklist page and every profile page', () => {
+        expect(TRADING_PAGES.length).toBeGreaterThanOrEqual(14);
     });
 
     it.each(

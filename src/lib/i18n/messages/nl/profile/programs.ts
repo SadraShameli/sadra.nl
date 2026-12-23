@@ -7,18 +7,16 @@ export const dutchProfileProgramsMessages: Translated<
     allCategories: 'Alle categorieën',
     allStatuses: 'Alle statussen',
     anyFrequency: 'Elke frequentie',
+    browse: 'Programma’s bekijken',
     category: 'Categorie',
     daysPerWeek: '{days}× / week',
     deleted: 'Eigen programma verwijderd',
     deleteDescription:
         'Je inschrijvingen voor dit programma worden ook verwijderd.',
     deleteTitle: '“{name}” verwijderen?',
-    description:
-        'Programma’s die je zelf hebt gemaakt. Je bouwt en bewerkt ze op de programmapagina.',
     emptyDescription:
         'Bouw er een op de programmapagina, of dupliceer een officieel programma om het aan te passen.',
     enrollments: {
-        description: 'Programma’s die je nu volgt.',
         emptyDescription:
             'Schrijf je op de programmapagina in voor een programma.',
         noun: 'inschrijvingen',
@@ -30,14 +28,14 @@ export const dutchProfileProgramsMessages: Translated<
     noun: 'eigen programma’s',
     open: 'Openen',
     position: 'Positie',
-    positionAt: 'wk {week} · dag {day}',
+    positionAt: 'Week {week}, dag {day}',
     program: 'Programma',
-    programsPage: 'Programmapagina',
     search: 'Programma’s zoeken…',
     started: 'Gestart',
     status: 'Status',
     structure: 'Opbouw',
-    structureOf: '{days} ×/wk · {weeks} wk',
+    structureOf:
+        '{weeks, plural, one {# week} other {# weken}}, {days, plural, one {# dag} other {# dagen}}',
     title: 'Eigen programma’s',
     unenroll: 'Uitschrijven',
     unenrollDescription:

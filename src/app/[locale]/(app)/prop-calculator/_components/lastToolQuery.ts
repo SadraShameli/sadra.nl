@@ -1,7 +1,7 @@
 import {
     type KeyValueStorage,
     sessionStorageOrNull,
-} from '~/app/[locale]/(app)/prop-calculator/_components/browserStorage';
+} from '~/lib/browserStorage';
 
 const LAST_TOOL_QUERY_KEY = 'propCalc.lastToolQuery.v1';
 

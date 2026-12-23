@@ -38,7 +38,9 @@ it('keeps a Dutch reader on Dutch pages and hides the prefix from the app', asyn
                 <Link href="https://example.com/x">external</Link>
                 <button
                     onClick={() => {
-                        router.push(sameOriginRoute(routes.profile, 'tab=a'));
+                        router.push(
+                            sameOriginRoute(routes.profile.index, 'tab=a'),
+                        );
                         router.replace('?tab=b', { scroll: false });
                     }}
                     type="button"

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Locale } from '~/lib/i18n/Locale';
 
-import { withMessages } from '../../../stubs/withMessages';
+import { withPageMessages } from '../../../stubs/withMessages';
 import {
     chooseRowAction,
     clickRowAction,
@@ -48,7 +48,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { SubscriptionsPanel } =
-    await import('~/app/[locale]/(app)/profile/_components/sensor-hub/SubscriptionsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/SubscriptionsPanel');
 
 describe('SubscriptionsPanel row menu', () => {
     let container: HTMLDivElement;
@@ -83,9 +83,15 @@ describe('SubscriptionsPanel row menu', () => {
 
     it('reads in Dutch on the Dutch site', () => {
         act(() => {
-            root.render(withMessages(Locale.Dutch, <SubscriptionsPanel />));
+            root.render(
+                withPageMessages(
+                    Locale.Dutch,
+                    ['profile', 'sensorHub'],
+                    <SubscriptionsPanel />,
+                ),
+            );
         });
-        expect(container.textContent).toContain('E-mailabonnementen');
+        expect(container.textContent).toContain('Gebeurtenis');
         expect(container.textContent).toContain('Geluidsdrempel overschreden');
         expect(container.textContent).not.toContain(LOUDNESS_ALERT);
     });

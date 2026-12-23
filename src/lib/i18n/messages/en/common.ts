@@ -9,6 +9,10 @@ export const commonMessages = {
         saving: 'Saving…',
         tryAgain: 'Try again',
     },
+    breadcrumb: {
+        label: 'breadcrumb',
+        more: 'More',
+    },
     carousel: {
         next: 'Next slide',
         previous: 'Previous slide',
@@ -93,6 +97,11 @@ export const commonMessages = {
     languagePicker: {
         current: 'Language: {language}',
     },
+    listLimit: {
+        readings: 'Only the newest {limit} readings are listed.',
+        recordings: 'Only the newest {limit} recordings are listed.',
+        workouts: 'Only the newest {limit} workouts are listed.',
+    },
     navigationBlocker: {
         confirm: 'Leave',
         description: 'You have unsaved changes. Leaving now discards them.',
@@ -107,9 +116,35 @@ export const commonMessages = {
         next: 'Go to next page',
         previous: 'Go to previous page',
     },
+    refreshFailed: {
+        account: 'The account could not be refreshed',
+        'account events': 'The account events could not be refreshed',
+        'accounting data': 'The accounting data could not be refreshed',
+        accounts: 'The accounts could not be refreshed',
+        'account totals': 'The account totals could not be refreshed',
+        balances: 'The balances could not be refreshed',
+        'deposits and withdrawals':
+            'The deposits and withdrawals could not be refreshed',
+        fees: 'The fees could not be refreshed',
+        'firm statements': 'The firm statements could not be refreshed',
+        'journal edge': 'The journal edge could not be refreshed',
+        ledger: 'The ledger could not be refreshed',
+        'ledger accounts': 'The ledger accounts could not be refreshed',
+        mutations: 'The mutations could not be refreshed',
+        payouts: 'The payouts could not be refreshed',
+        'rule violations': 'The rule violations could not be refreshed',
+        runs: 'The runs could not be refreshed',
+        'stored DP solves': 'The stored DP solves could not be refreshed',
+        transactions: 'The transactions could not be refreshed',
+    },
     rowActions: {
         column: 'Actions',
         menu: 'Actions for {label}',
+    },
+    sidebar: {
+        description: 'Displays the mobile sidebar.',
+        title: 'Sidebar',
+        toggle: 'Toggle Sidebar',
     },
     sortable: {
         cancelled:

@@ -10,6 +10,7 @@ import { getPublicSiteOrigin } from '~/lib/site/url';
 
 import { MAIN_CONTENT_ID } from './_components/mainContent';
 import ScrollToTop from './_components/ScrollToTop';
+import { SiteChrome } from './_components/SiteChrome';
 
 const siteOrigin = getPublicSiteOrigin();
 const personId = `${siteOrigin}/#person`;
@@ -34,7 +35,7 @@ export default async function AppLayout({
             </a>
             <SmoothScroll>
                 <NavigationBlockerProvider>
-                    {children}
+                    <SiteChrome>{children}</SiteChrome>
                 </NavigationBlockerProvider>
                 <ScrollToTop />
             </SmoothScroll>

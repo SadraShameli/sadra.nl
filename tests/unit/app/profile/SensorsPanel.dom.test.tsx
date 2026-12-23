@@ -70,7 +70,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { SensorsPanel } =
-    await import('~/app/[locale]/(app)/profile/_components/sensor-hub/SensorsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/SensorsPanel');
 
 function settle(): Promise<void> {
     return new Promise((resolve) => {

@@ -8,6 +8,7 @@ import { type DateRange } from 'react-day-picker';
 import { toast } from 'sonner';
 
 import { labelColumn } from '~/app/[locale]/(app)/lifting/_components/shared/labelColumn';
+import { ListLimitNote } from '~/components/ListLimitNote';
 import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
@@ -34,6 +35,8 @@ import { workoutName } from '~/lib/lifting/workout-name';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
+import { HISTORY_LIMIT } from './initialQueries';
+
 const WORKOUT_STATUSES = ['completed', 'inProgress'] as const;
 
 interface HistoryViewProperties {
@@ -56,7 +59,7 @@ export function HistoryView({ from }: HistoryViewProperties) {
     const workouts = useQuery(
         api.lifting.workout.list.queryOptions({
             from: queryFrom,
-            limit: 200,
+            limit: HISTORY_LIMIT,
             offset: 0,
             to: queryTo,
         }),
@@ -227,6 +230,11 @@ export function HistoryView({ from }: HistoryViewProperties) {
                 onResetFilters={() => setDateRange(undefined)}
                 rowId={(r) => r.id}
                 showFilter
+            />
+            <ListLimitNote
+                count={allRows.length}
+                limit={HISTORY_LIMIT}
+                noun="workouts"
             />
         </ToolPanel>
     );

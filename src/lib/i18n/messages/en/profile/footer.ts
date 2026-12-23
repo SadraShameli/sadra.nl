@@ -1,6 +1,6 @@
 export const profileFooterMessages = {
     cancel: 'Cancel',
-    save: 'Save changes',
+    save: 'Save',
     saving: 'Saving…',
     unsaved: 'Unsaved changes',
 } as const;

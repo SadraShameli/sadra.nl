@@ -25,5 +25,5 @@ export const profileUsersMessages = {
         user: 'User',
     },
     roleUpdated: 'Role updated.',
-    title: 'Manage users',
+    search: 'Search users…',
 } as const;

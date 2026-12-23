@@ -14,6 +14,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { DetailList } from '~/components/DetailList';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard, SwitchCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -442,7 +443,7 @@ export function AccountEditor({ id }: { id: string }) {
                 role="status"
             />
         );
-    if (accountQuery.isError) {
+    if (accountQuery.data === undefined) {
         return (
             <QueryErrorNotice
                 message={accountQuery.error.message}
@@ -461,7 +462,11 @@ export function AccountEditor({ id }: { id: string }) {
             />
         );
     }
-    if (externalFirms.error !== null && account.externalFirmId !== null) {
+    if (
+        externalFirms.error !== null &&
+        externalFirms.firms === undefined &&
+        account.externalFirmId !== null
+    ) {
         return (
             <QueryErrorNotice
                 message={externalFirms.error.message}
@@ -500,17 +505,27 @@ export function AccountEditor({ id }: { id: string }) {
                   },
               ];
     return (
-        <AccountForm
-            defaults={
-                account.tracking === AccountTracking.Modeled &&
-                resolution.kind === PlanKeyResolutionKind.Resolved
-                    ? storedDefaults(account, resolution.plan)
-                    : storedLedgerOnlyDefaults(account)
-            }
-            externalFirms={storedFirms}
-            onCreateExternalFirm={externalFirms.create}
-            stored={account}
-        />
+        <>
+            <StaleDataNotice
+                className="mb-6"
+                queries={[
+                    accountQuery,
+                    { data: externalFirms.firms, error: externalFirms.error },
+                ]}
+                subject="account"
+            />
+            <AccountForm
+                defaults={
+                    account.tracking === AccountTracking.Modeled &&
+                    resolution.kind === PlanKeyResolutionKind.Resolved
+                        ? storedDefaults(account, resolution.plan)
+                        : storedLedgerOnlyDefaults(account)
+                }
+                externalFirms={storedFirms}
+                onCreateExternalFirm={externalFirms.create}
+                stored={account}
+            />
+        </>
     );
 }
 

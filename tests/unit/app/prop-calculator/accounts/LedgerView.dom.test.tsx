@@ -513,6 +513,26 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
         expect(section.querySelector('table')).toBeNull();
     });
 
+    it('keeps the loaded payouts and says the ledger is not refreshed after a failed refresh', () => {
+        harness.queries.set('account.list', answer([account()]));
+        harness.queries.set('payout.list', {
+            ...answer([paidPayout()]),
+            error: { message: 'payouts down' },
+            isError: true,
+        });
+        render();
+        const section = element(container, '#prop-ledger-heading').closest(
+            'section',
+        );
+        expect(section?.querySelector('table')).not.toBeNull();
+        expect(section?.textContent).toContain(
+            'The ledger could not be refreshed',
+        );
+        expect(section?.textContent).not.toContain(
+            'The ledger could not be loaded',
+        );
+    });
+
     it('ends the firms load error with a full stop before saying the export is paused', () => {
         harness.queries.set('account.list', answer([account()]));
         harness.queries.set('payout.list', answer([paidPayout()]));

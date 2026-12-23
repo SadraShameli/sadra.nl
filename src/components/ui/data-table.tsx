@@ -79,6 +79,17 @@ const CARD_LAYOUT_CLASS = {
         'table-cards:overflow-visible table-cards:rounded-none table-cards:border-0 table-cards:bg-transparent',
 } as const;
 
+const FLAT_FRAME_CLASS = cn(
+    'rounded-none border-0 bg-transparent',
+    '[&_tbody_th]:h-13 [&_tbody_th]:text-sm [&_td]:h-13',
+    '[&_thead_button]:normal-case [&_thead_th]:font-sans [&_thead_th]:text-xs [&_thead_th]:tracking-normal [&_thead_th]:normal-case',
+    '[&_:is(td,th):first-child]:pl-0 [&_:is(td,th):last-child]:pr-0',
+    'table-cards:[&_tbody]:gap-0 table-cards:[&_tbody_th]:h-auto table-cards:[&_td]:h-auto',
+    'table-cards:[&_td]:before:font-sans table-cards:[&_td]:before:text-xs table-cards:[&_td]:before:tracking-normal table-cards:[&_td]:before:normal-case',
+    'table-cards:[&_tr]:rounded-none table-cards:[&_tr]:border-x-0! table-cards:[&_tr]:border-t-0! table-cards:[&_tr]:bg-transparent! table-cards:[&_tr]:px-0 table-cards:[&_td:last-child]:right-0',
+    'table-cards:[&_td:first-child:not([data-label]):not([colspan])]:absolute table-cards:[&_td:first-child:not([data-label]):not([colspan])]:top-4.5 table-cards:[&_td:first-child:not([data-label]):not([colspan])]:right-11 table-cards:[&_td:first-child:not([data-label]):not([colspan])]:w-auto',
+);
+
 type DataTableSearch = {
     readonly onChange: (value: string) => void;
     readonly value: string;
@@ -107,6 +118,7 @@ export type DataTableProperties<TData extends RowData> = {
     initialColumnVisibility?: ColumnVisibilityState;
     initialSorting?: SortingState;
     isCurrentRow?: (row: TData) => boolean;
+    isFlat?: boolean;
     isLoading?: boolean;
     isSortable?: boolean;
     labelledBy?: string;
@@ -147,6 +159,7 @@ export function DataTable<TData extends RowData>({
     initialColumnVisibility,
     initialSorting,
     isCurrentRow,
+    isFlat = false,
     isLoading,
     isSortable = true,
     labelledBy,
@@ -261,7 +274,10 @@ export function DataTable<TData extends RowData>({
     const searchField = showFilter ? (
         <Input
             aria-label={filterPlaceholder ?? t('search')}
-            className={SEARCH_FIELD_CLASS}
+            className={cn(
+                SEARCH_FIELD_CLASS,
+                isFlat && 'order-first max-md:max-w-none max-md:basis-full',
+            )}
             onChange={(event) => changeSearch(event.target.value)}
             placeholder={filterPlaceholder ?? t('search')}
             value={searchValue}
@@ -303,6 +319,7 @@ export function DataTable<TData extends RowData>({
                 className={cn(
                     'w-full min-w-0 overflow-hidden rounded-lg border border-line bg-background',
                     isCards && CARD_LAYOUT_CLASS.wrapper,
+                    isFlat && FLAT_FRAME_CLASS,
                 )}
                 ref={frameReference}
             >

@@ -7,14 +7,15 @@ import {
     type ReactNode,
     useContext,
     useEffect,
-    useRef,
     useState,
 } from 'react';
 
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
-import { Link } from '~/lib/i18n/navigation';
+import { type AppRoute } from '~/lib/i18n/AppRoute';
+import { Link, useRouter } from '~/lib/i18n/navigation';
 
 interface NavigationBlockerState {
+    readonly askToLeave: (destination: AppRoute) => void;
     readonly isBlocked: boolean;
     readonly setIsBlocked: (isBlocked: boolean) => void;
 }
@@ -31,41 +32,24 @@ const NavigationBlockerContext = createContext<NavigationBlockerState | null>(
 );
 
 export function BlockableLink({
+    href,
     onNavigate,
     ...properties
-}: ComponentProps<typeof Link>) {
-    const { isBlocked } = useNavigationBlocker();
-    const t = useTranslations('common.navigationBlocker');
-    const linkReference = useRef<HTMLAnchorElement>(null);
-    const leaveApproval = useRef(false);
-    const [isConfirming, setIsConfirming] = useState(false);
+}: Omit<ComponentProps<typeof Link>, 'href'> & { readonly href: AppRoute }) {
+    const { askToLeave, isBlocked } = useNavigationBlocker();
     return (
-        <>
-            <Link
-                {...properties}
-                onNavigate={(event) => {
-                    if (isBlocked && !leaveApproval.current) {
-                        event.preventDefault();
-                        setIsConfirming(true);
-                        return;
-                    }
-                    leaveApproval.current = false;
-                    onNavigate?.(event);
-                }}
-                ref={linkReference}
-            />
-            <ConfirmDialog
-                confirmLabel={t('confirm')}
-                description={t('description')}
-                onConfirm={() => {
-                    leaveApproval.current = true;
-                    linkReference.current?.click();
-                }}
-                onOpenChange={setIsConfirming}
-                open={isConfirming}
-                title={t('title')}
-            />
-        </>
+        <Link
+            {...properties}
+            href={href}
+            onNavigate={(event) => {
+                if (isBlocked) {
+                    event.preventDefault();
+                    askToLeave(href);
+                    return;
+                }
+                onNavigate?.(event);
+            }}
+        />
     );
 }
 
@@ -74,10 +58,27 @@ export function NavigationBlockerProvider({
 }: {
     readonly children: ReactNode;
 }) {
+    const router = useRouter();
+    const t = useTranslations('common.navigationBlocker');
     const [isBlocked, setIsBlocked] = useState(false);
+    const [destination, askToLeave] = useState<AppRoute | null>(null);
     return (
-        <NavigationBlockerContext value={{ isBlocked, setIsBlocked }}>
+        <NavigationBlockerContext
+            value={{ askToLeave, isBlocked, setIsBlocked }}
+        >
             {children}
+            <ConfirmDialog
+                confirmLabel={t('confirm')}
+                description={t('description')}
+                onConfirm={() => {
+                    if (destination !== null) router.push(destination);
+                }}
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) askToLeave(null);
+                }}
+                open={destination !== null}
+                title={t('title')}
+            />
         </NavigationBlockerContext>
     );
 }

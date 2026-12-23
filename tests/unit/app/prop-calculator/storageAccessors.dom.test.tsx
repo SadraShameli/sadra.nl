@@ -23,13 +23,10 @@ const stores = vi.hoisted(() => ({
     session: null as MemoryStorage | null,
 }));
 
-vi.mock(
-    '~/app/[locale]/(app)/prop-calculator/_components/browserStorage',
-    () => ({
-        localStorageOrNull: () => stores.local,
-        sessionStorageOrNull: () => stores.session,
-    }),
-);
+vi.mock('~/lib/browserStorage', () => ({
+    localStorageOrNull: () => stores.local,
+    sessionStorageOrNull: () => stores.session,
+}));
 
 describe('storage helpers read through the shared browser storage accessors', () => {
     beforeEach(() => {

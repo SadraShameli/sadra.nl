@@ -4,7 +4,10 @@ import { Plus, Trash2 } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { StatusRow, StatusTone } from '~/components/StatusRow';
+import {
+    StaleDataNotice,
+    type StaleSubject,
+} from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
@@ -64,7 +67,7 @@ export function ListQueryStatus<Row>({
     subject,
 }: {
     readonly query: ListQuery<Row>;
-    readonly subject: string;
+    readonly subject: StaleSubject;
 }) {
     if (query.error !== null) {
         return query.data === undefined ? (
@@ -73,11 +76,7 @@ export function ListQueryStatus<Row>({
                 title={`The ${subject} could not be loaded`}
             />
         ) : (
-            <StatusRow
-                detail={query.error.message}
-                title={`The ${subject} could not be refreshed`}
-                tone={StatusTone.Warn}
-            />
+            <StaleDataNotice queries={[query]} subject={subject} />
         );
     }
     return query.data === undefined ? (

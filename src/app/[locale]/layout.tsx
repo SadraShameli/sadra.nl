@@ -5,19 +5,8 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { type Metadata, type Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
-import { Suspense } from 'react';
 
-import { AccountLink } from '~/app/[locale]/(app)/_components/AccountLink';
-import Footer from '~/app/[locale]/(app)/_components/Footer';
 import { INITIAL_HEADER_HEIGHT } from '~/app/[locale]/(app)/_components/headerHeight';
-import { MAIN_CONTENT_ID } from '~/app/[locale]/(app)/_components/mainContent';
-import Navbar from '~/app/[locale]/(app)/_components/Navbar';
-import {
-    RootAccountingProduct,
-    RootResumeGroup,
-} from '~/app/[locale]/(app)/_components/navigation/RootNavigationGroups';
-import { NavMenuId } from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
-import { SessionAccountLink } from '~/app/[locale]/(app)/_components/SessionAccountLink';
 import { MeshBackground } from '~/components/MeshBackground';
 import { SiteThemeProvider } from '~/components/SiteThemeProvider';
 import { Toaster } from '~/components/ui/sonner';
@@ -91,38 +80,7 @@ export default async function RootLayout({
                         messages={sharedCatalog(await getMessages())}
                     >
                         <ZodLocale />
-                        <TRPCReactProvider>
-                            <Navbar
-                                accountLink={
-                                    <Suspense
-                                        fallback={
-                                            <AccountLink signedIn={false} />
-                                        }
-                                    >
-                                        <SessionAccountLink />
-                                    </Suspense>
-                                }
-                                menuExtras={{
-                                    [NavMenuId.Portfolio]: (
-                                        <Suspense fallback={null}>
-                                            <RootResumeGroup />
-                                        </Suspense>
-                                    ),
-                                    [NavMenuId.Tools]: (
-                                        <Suspense fallback={null}>
-                                            <RootAccountingProduct />
-                                        </Suspense>
-                                    ),
-                                }}
-                            />
-                            <div
-                                className="flex flex-1 flex-col"
-                                id={MAIN_CONTENT_ID}
-                            >
-                                {children}
-                            </div>
-                            <Footer />
-                        </TRPCReactProvider>
+                        <TRPCReactProvider>{children}</TRPCReactProvider>
                         <Toaster position="bottom-center" />
                     </NextIntlClientProvider>
                 </SiteThemeProvider>

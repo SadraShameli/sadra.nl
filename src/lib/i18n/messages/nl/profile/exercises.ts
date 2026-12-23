@@ -12,12 +12,11 @@ export const dutchProfileExercisesMessages: Translated<
     deleteDescription:
         'Trainingen met deze oefening houden hun gelogde sets, maar je kunt de oefening niet meer kiezen.',
     deleteTitle: '“{name}” verwijderen?',
-    description:
-        'Je eigen oefeningen. Ingebouwde oefeningen worden centraal beheerd.',
     editTitle: 'Oefening bewerken',
     emptyDescription:
         'Voeg een oefening toe die in de ingebouwde bibliotheek ontbreekt.',
     equipment: 'Materiaal',
+    exercise: 'Oefening',
     force: 'Kracht',
     forces: {
         carry: 'dragen',
@@ -27,6 +26,7 @@ export const dutchProfileExercisesMessages: Translated<
         squat: 'squat',
         static: 'statisch',
     },
+    loadedNoun: 'oefeningen',
     mechanic: 'Type beweging',
     mechanics: {
         compound: 'samengesteld',
@@ -39,6 +39,5 @@ export const dutchProfileExercisesMessages: Translated<
     primaryMuscle: 'Primaire spier',
     save: 'Opslaan',
     search: 'Oefeningen zoeken…',
-    title: 'Oefeningen',
     updated: 'Oefening bijgewerkt',
 };

@@ -1,9 +1,6 @@
 import type { PropSavedScenarioRow } from '~/server/db/schemas/prop';
 
-import {
-    type KeyValueStorage,
-    localStorageOrNull,
-} from '~/app/[locale]/(app)/prop-calculator/_components/browserStorage';
+import { type KeyValueStorage, localStorageOrNull } from '~/lib/browserStorage';
 import { errorMessage } from '~/lib/errorMessage';
 import { formatCount } from '~/lib/format';
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';

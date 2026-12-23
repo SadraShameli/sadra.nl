@@ -5,7 +5,7 @@ export const dutchProfileFooterMessages: Translated<
     typeof profileFooterMessages
 > = {
     cancel: 'Annuleren',
-    save: 'Wijzigingen opslaan',
+    save: 'Opslaan',
     saving: 'Opslaan…',
     unsaved: 'Niet-opgeslagen wijzigingen',
 };

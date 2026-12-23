@@ -29,21 +29,6 @@ export const objectiveUrlSchema = withFallback(
     SizingObjective.MonthlyNet,
 );
 
-export const PROFILE_TAB_VALUES = [
-    'account',
-    'lifting',
-    'sensor-hub',
-    'trading',
-    'users',
-] as const;
-
-export const profileTabSchema = withFallback(
-    z.enum(PROFILE_TAB_VALUES),
-    'account',
-);
-
-export type ProfileTab = z.infer<typeof profileTabSchema>;
-
 export const loginSearchSchema = z.object({
     callbackUrl: z.string().optional(),
     error: z.string().optional(),
@@ -76,7 +61,6 @@ export const authErrorSearchSchema = z.object({
 export const profileSearchSchema = z.object({
     error: z.string().optional(),
     success: z.string().optional(),
-    tab: profileTabSchema.optional(),
 });
 
 export const tradingPlanSearchSchema = z.object({

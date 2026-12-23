@@ -53,7 +53,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ExercisesManager } =
-    await import('~/app/[locale]/(app)/profile/_components/lifting/ExercisesManager');
+    await import('~/app/[locale]/(dashboard)/profile/_components/lifting/ExercisesManager');
 
 describe('the exercise table on the Dutch site', () => {
     const { t } = textIn(Locale.Dutch, 'lifting.labels.muscles');

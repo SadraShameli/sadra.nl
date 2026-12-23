@@ -122,6 +122,22 @@ describe('EdgeView', () => {
         );
     });
 
+    it('keeps the loaded edge and says it is not refreshed after a failed refresh', () => {
+        harness.queries.set('edge.summary', {
+            data: { summary: edgeSummary(10), truncated: false },
+            error: new Error('edge down'),
+            isError: true,
+            isPending: false,
+            isSuccess: false,
+        });
+        render();
+        expect(container.textContent).toContain('n = 10');
+        expect(container.textContent).toContain(
+            'The journal edge could not be refreshed',
+        );
+        expect(container.textContent).not.toContain('could not be loaded');
+    });
+
     it('nests the metric panels as h3 headings under the one Journal edge h2', () => {
         harness.queries.set(
             'edge.summary',

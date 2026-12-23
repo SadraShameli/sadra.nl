@@ -291,7 +291,7 @@ function AccountScenarios({
             heading="Saved to your account"
             loadError={
                 listQuery.isError
-                    ? `Could not load saved scenarios: ${listQuery.error.message}`
+                    ? `Could not ${listQuery.data === undefined ? 'load' : 'refresh'} saved scenarios: ${listQuery.error.message}`
                     : null
             }
             onClearAll={() => void handleClearAll(scenarios ?? [])}
@@ -478,68 +478,66 @@ function ScenarioPanel<TRecord extends SavedScenarioRecord>({
                         <AlertDescription>{loadError}</AlertDescription>
                     </Alert>
                 )}
-                {loadError === null ? (
-                    scenarios === null ? (
-                        <ScenarioStoreLoading />
-                    ) : scenarios.length === 0 ? (
-                        <EmptyState
-                            icon={Bookmark}
-                            size={EmptyStateSize.Compact}
-                            title="No saved scenarios yet"
-                        />
-                    ) : (
-                        <ul
-                            className={cn(
-                                'app-prop-calculator__saved-scenarios-list',
-                                'flex flex-col gap-1',
-                            )}
-                        >
-                            {scenarios.map((s) => (
-                                <li
-                                    className={cn(
-                                        'app-prop-calculator__saved-scenario-item',
-                                        'flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-accent',
-                                    )}
-                                    key={s.name}
+                {scenarios === null ? (
+                    loadError === null && <ScenarioStoreLoading />
+                ) : scenarios.length === 0 ? (
+                    <EmptyState
+                        icon={Bookmark}
+                        size={EmptyStateSize.Compact}
+                        title="No saved scenarios yet"
+                    />
+                ) : (
+                    <ul
+                        className={cn(
+                            'app-prop-calculator__saved-scenarios-list',
+                            'flex flex-col gap-1',
+                        )}
+                    >
+                        {scenarios.map((s) => (
+                            <li
+                                className={cn(
+                                    'app-prop-calculator__saved-scenario-item',
+                                    'flex items-center justify-between gap-2 rounded-md px-2 py-1 hover:bg-accent',
+                                )}
+                                key={s.name}
+                            >
+                                <Button
+                                    className="h-auto flex-1 justify-start px-1 py-0 text-sm font-normal"
+                                    onClick={() => onLoad(s)}
+                                    size="sm"
+                                    type="button"
+                                    variant="ghost"
                                 >
-                                    <Button
-                                        className="h-auto flex-1 justify-start px-1 py-0 text-sm font-normal"
-                                        onClick={() => onLoad(s)}
-                                        size="sm"
-                                        type="button"
-                                        variant="ghost"
-                                    >
-                                        {s.name}
-                                    </Button>
-                                    <RowActionsMenu
-                                        actions={[
-                                            {
-                                                confirm: {
-                                                    confirmLabel: 'Replace',
-                                                    description:
-                                                        'The saved inputs are overwritten with the current config.',
-                                                    title: `Replace “${s.name}” with the current config?`,
-                                                },
-                                                icon: RotateCcw,
-                                                kind: RowActionKind.Select,
-                                                label: 'Replace with current config',
-                                                onSelect: () => onReplace(s),
-                                            },
-                                            deleteRowAction({
+                                    {s.name}
+                                </Button>
+                                <RowActionsMenu
+                                    actions={[
+                                        {
+                                            confirm: {
+                                                confirmLabel: 'Replace',
                                                 description:
-                                                    'This saved scenario is removed for good.',
-                                                onDelete: () => onDelete(s),
-                                                title: `Delete “${s.name}”?`,
-                                            }),
-                                        ]}
-                                        isPending={busy}
-                                        label={s.name}
-                                    />
-                                </li>
-                            ))}
-                        </ul>
-                    )
-                ) : null}
+                                                    'The saved inputs are overwritten with the current config.',
+                                                title: `Replace “${s.name}” with the current config?`,
+                                            },
+                                            icon: RotateCcw,
+                                            kind: RowActionKind.Select,
+                                            label: 'Replace with current config',
+                                            onSelect: () => onReplace(s),
+                                        },
+                                        deleteRowAction({
+                                            description:
+                                                'This saved scenario is removed for good.',
+                                            onDelete: () => onDelete(s),
+                                            title: `Delete “${s.name}”?`,
+                                        }),
+                                    ]}
+                                    isPending={busy}
+                                    label={s.name}
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
         </div>
     );

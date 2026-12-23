@@ -6,15 +6,15 @@ export const dutchProfilePlansMessages: Translated<
 > = {
     activate: 'Activeren',
     active: 'Actief',
+    allPlans: 'Alle plannen',
     checklist: 'Checklist doorlopen',
     create: 'Aanmaken',
     creating: 'Aanmaken…',
     deleteDescription:
         'Opgeslagen beoordelingen met dit plan houden de instellingen van toen. Alleen het plan zelf wordt verwijderd.',
     deleteTitle: '“{name}” verwijderen?',
-    drag: 'Slepen om de volgorde te wijzigen',
     duplicate: 'Dupliceren',
-    editing: 'Aan het bewerken',
+    edit: 'Bewerken',
     failures: {
         plan_last_remaining: 'Je moet minstens één tradingplan houden.',
         plan_name_required: 'Geef het plan een naam.',
@@ -26,6 +26,9 @@ export const dutchProfilePlansMessages: Translated<
     newDescription:
         'Begint met de standaardinstellingen; daarna kun je die aanpassen.',
     newTitle: 'Nieuw tradingplan',
+    plan: 'Plan',
+    reorder: '{name} verplaatsen',
+    status: 'Status',
     successes: {
         plan_activated: 'Ander plan geactiveerd.',
         plan_cloned: 'Plan gedupliceerd.',
@@ -33,6 +36,5 @@ export const dutchProfilePlansMessages: Translated<
         plan_deleted: 'Plan verwijderd.',
         plan_saved: 'Plan opgeslagen.',
     },
-    title: 'Je tradingplannen',
-    updated: 'Bijgewerkt op {time}',
+    updated: 'Bijgewerkt',
 };

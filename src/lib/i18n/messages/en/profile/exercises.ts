@@ -7,11 +7,10 @@ export const profileExercisesMessages = {
     deleteDescription:
         "Workouts referencing this exercise keep their logged sets, but the exercise can't be selected anymore.",
     deleteTitle: 'Delete “{name}”?',
-    description:
-        'Your own exercises. Built-in exercises are managed centrally.',
     editTitle: 'Edit exercise',
     emptyDescription: 'Add an exercise the built-in library is missing.',
     equipment: 'Equipment',
+    exercise: 'Exercise',
     force: 'Force',
     forces: {
         carry: 'carry',
@@ -21,6 +20,7 @@ export const profileExercisesMessages = {
         squat: 'squat',
         static: 'static',
     },
+    loadedNoun: 'exercises',
     mechanic: 'Mechanic',
     mechanics: {
         compound: 'compound',
@@ -33,6 +33,5 @@ export const profileExercisesMessages = {
     primaryMuscle: 'Primary muscle',
     save: 'Save',
     search: 'Search exercises…',
-    title: 'Exercises',
     updated: 'Exercise updated',
 } as const;

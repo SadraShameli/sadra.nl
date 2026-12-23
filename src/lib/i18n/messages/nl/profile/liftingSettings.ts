@@ -5,20 +5,16 @@ export const dutchProfileLiftingSettingsMessages: Translated<
     typeof profileLiftingSettingsMessages
 > = {
     add: 'Toevoegen',
-    addPlate: 'Schijf toevoegen',
-    availablePlates: 'Beschikbare schijven ({unit}, opties per kant)',
+    addPlate: 'Schijf toevoegen ({unit})',
     barAndPlates: 'Stang en schijven',
     barWeight: 'Gewicht van de stang ({unit})',
     defaultRest: 'Standaardrust (seconden)',
-    description:
-        'Eenheden, stang en schijven, en de standaardrust voor alle lifting-tools.',
     distance: 'Afstand',
     length: 'Lengte',
-    plateWeight: 'Gewicht van de schijf ({unit})',
+    platesPerSide: 'Schijven per kant ({unit})',
     removePlate: 'Schijf van {weight} {unit} verwijderen',
     restAndWeek: 'Rust en week',
     saved: 'Instellingen opgeslagen',
-    title: 'Instellingen',
     units: 'Eenheden',
     weekStart: 'Week begint op',
     weekStarts: {

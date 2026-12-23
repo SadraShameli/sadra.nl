@@ -60,6 +60,7 @@ const scenarioApi = vi.hoisted(() => ({
     importMany: vi.fn((scenarios: { name: string; query: string }[]) =>
         Promise.resolve({ imported: scenarios, skippedNames: [] }),
     ),
+    listError: null as null | { message: string },
     listRows: [] as {
         id: string;
         name: string;
@@ -102,8 +103,8 @@ vi.mock('~/trpc/react', async () => {
                     list: {
                         query: () => ({
                             data: scenarioApi.listRows,
-                            error: null,
-                            isError: false,
+                            error: scenarioApi.listError,
+                            isError: scenarioApi.listError !== null,
                         }),
                     },
                     remove: {
@@ -220,6 +221,7 @@ describe('SavedScenarios session stores', () => {
         scenarioApi.remove.mockClear();
         scenarioApi.removeAll.mockClear();
         scenarioApi.save.mockClear();
+        scenarioApi.listError = null;
         scenarioApi.listRows = [];
         harness.store.session = {
             data: null,
@@ -411,6 +413,28 @@ describe('SavedScenarios session stores', () => {
             ],
         ]);
         expect(scenarioApi.save).not.toHaveBeenCalled();
+    });
+
+    it('keeps the loaded scenarios when a refresh fails', async () => {
+        scenarioApi.listError = { message: 'scenarios down' };
+        scenarioApi.listRows = [
+            {
+                id: 'scenario-1',
+                name: 'Apex',
+                query: 'firm=apex',
+                updatedAt: new Date('2026-09-20T00:00:00Z'),
+                userId: 'user-1',
+            },
+        ];
+        harness.store.session = {
+            ...harness.store.session,
+            data: { user: { id: 'user-1' } },
+        };
+        await openPanel();
+        expect(buttonNamed('Apex')).toBeDefined();
+        expect(document.body.textContent).toContain(
+            'Could not refresh saved scenarios: scenarios down',
+        );
     });
 
     it('clears every account scenario with one removeAll call, never one remove per scenario', async () => {

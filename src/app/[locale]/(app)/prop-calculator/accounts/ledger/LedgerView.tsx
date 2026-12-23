@@ -43,6 +43,7 @@ import {
     editRowAction,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
@@ -255,7 +256,10 @@ export function LedgerView() {
 
     function payoutLagSection() {
         const failure =
-            session.error?.message ?? externalFirmsQuery.error?.message;
+            session.error?.message ??
+            (externalFirms === undefined
+                ? externalFirmsQuery.error?.message
+                : undefined);
         if (failure !== undefined) {
             return (
                 <QueryErrorNotice
@@ -286,7 +290,7 @@ export function LedgerView() {
 
     function payoutsAndFeesBody() {
         const failed = [accountsQuery, payoutsQuery, feesQuery].find(
-            (query) => query.isError,
+            (query) => query.isError && query.data === undefined,
         );
         if (failed?.error) {
             return (
@@ -383,6 +387,15 @@ export function LedgerView() {
                     title="Payouts and fees"
                     titleId="prop-ledger-heading"
                 >
+                    <StaleDataNotice
+                        queries={[
+                            accountsQuery,
+                            payoutsQuery,
+                            feesQuery,
+                            externalFirmsQuery,
+                        ]}
+                        subject="ledger"
+                    />
                     {payoutsAndFeesBody()}
                 </ToolPanel>
             </section>

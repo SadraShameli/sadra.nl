@@ -27,7 +27,7 @@ import {
     type UpdateTradingPlanInput,
     updateTradingPlanInputSchema,
 } from '~/lib/schemas/trading';
-import { profileTabs, routes, withQuery } from '~/lib/site/routes';
+import { routes, withQuery } from '~/lib/site/routes';
 import { defaultPlan } from '~/lib/trading/defaults';
 import { storedAssessmentResult } from '~/lib/trading/storedAssessment';
 import { PREP_CHECK_KEYS } from '~/lib/trading/types';
@@ -56,9 +56,8 @@ export async function cloneTradingPlan(
 
     if (!source) {
         redirect({
-            href: withQuery(routes.profile, {
+            href: withQuery(routes.profile.tradingPlans, {
                 error: 'plan_not_found',
-                tab: profileTabs.tradingPlan,
             }),
             locale: await requestLocale(),
         });
@@ -79,10 +78,9 @@ export async function cloneTradingPlan(
 
     if (!copy) throw new Error('Failed to clone trading plan');
     redirect({
-        href: withQuery(routes.profile, {
+        href: withQuery(routes.profile.tradingPlans, {
             plan: copy.id,
             success: 'plan_cloned',
-            tab: profileTabs.tradingPlan,
         }),
         locale: await requestLocale(),
     });
@@ -137,10 +135,9 @@ export async function createTradingPlan(
 
     if (!created) throw new Error('Failed to create trading plan');
     redirect({
-        href: withQuery(routes.profile, {
+        href: withQuery(routes.profile.tradingPlans, {
             plan: created.id,
             success: 'plan_created',
-            tab: profileTabs.tradingPlan,
         }),
         locale: await requestLocale(),
     });
@@ -197,9 +194,8 @@ export async function deleteTradingPlan(
 
     if (all.length <= 1) {
         redirect({
-            href: withQuery(routes.profile, {
+            href: withQuery(routes.profile.tradingPlans, {
                 error: 'plan_last_remaining',
-                tab: profileTabs.tradingPlan,
             }),
             locale: await requestLocale(),
         });
@@ -208,9 +204,8 @@ export async function deleteTradingPlan(
     const target = all.find((p) => p.id === planId);
     if (!target) {
         redirect({
-            href: withQuery(routes.profile, {
+            href: withQuery(routes.profile.tradingPlans, {
                 error: 'plan_not_found',
-                tab: profileTabs.tradingPlan,
             }),
             locale: await requestLocale(),
         });
@@ -228,14 +223,18 @@ export async function deleteTradingPlan(
             await db
                 .update(tradingPlans)
                 .set({ isActive: true })
-                .where(eq(tradingPlans.id, next.id));
+                .where(
+                    and(
+                        eq(tradingPlans.id, next.id),
+                        eq(tradingPlans.userId, userId),
+                    ),
+                );
         }
     }
 
     redirect({
-        href: withQuery(routes.profile, {
+        href: withQuery(routes.profile.tradingPlans, {
             success: 'plan_deleted',
-            tab: profileTabs.tradingPlan,
         }),
         locale: await requestLocale(),
     });
@@ -380,10 +379,9 @@ export async function updateTradingPlan(
             ),
         );
     redirect({
-        href: withQuery(routes.profile, {
+        href: withQuery(routes.profile.tradingPlans, {
             plan: data.planId,
             success: 'plan_saved',
-            tab: profileTabs.tradingPlan,
         }),
         locale: await requestLocale(),
     });

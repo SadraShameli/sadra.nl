@@ -31,5 +31,5 @@ export const dutchProfileUsersMessages: Translated<
         user: 'Gebruiker',
     },
     roleUpdated: 'Rol gewijzigd.',
-    title: 'Gebruikers beheren',
+    search: 'Gebruikers zoeken…',
 };

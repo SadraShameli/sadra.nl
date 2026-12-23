@@ -66,7 +66,7 @@ describe('isPrivatePath', () => {
         expect(PRIVATE_PREFIXES).toContain(
             routes.propCalculator.accounts.index,
         );
-        expect(PRIVATE_PREFIXES).toContain(routes.profile);
+        expect(PRIVATE_PREFIXES).toContain(routes.profile.index);
         expect(PRIVATE_PREFIXES).toContain(routes.tradeChecklist.index);
     });
 });
@@ -289,10 +289,10 @@ describe('a localised private path', () => {
 
     it('drops the default locale prefix and ignores the case of a prefix', () => {
         expect(proxyRedirect('/en/profile', '', false)?.location).toBe(
-            loginRedirectFor(routes.profile),
+            loginRedirectFor(routes.profile.index),
         );
         expect(proxyRedirect('/NL/profile', '', false)?.location).toBe(
-            localizedPath(loginRedirectFor(routes.profile), Locale.Dutch),
+            localizedPath(loginRedirectFor(routes.profile.index), Locale.Dutch),
         );
     });
 

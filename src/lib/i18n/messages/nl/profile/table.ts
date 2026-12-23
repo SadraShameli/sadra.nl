@@ -5,4 +5,6 @@ export const dutchProfileTableMessages: Translated<
     typeof profileTableMessages
 > = {
     empty: 'Nog geen {noun}',
+    loadFailed: 'Kan {noun} niet laden.',
+    refreshFailed: 'Kan {noun} niet vernieuwen.',
 };

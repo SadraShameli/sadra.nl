@@ -4,10 +4,11 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchProfilePlanEditorMessages: Translated<
     typeof profilePlanEditorMessages
 > = {
+    activeNote: 'De checklist gebruikt dit plan.',
     addWindow: 'Venster toevoegen',
     clearAll: 'Alles wissen',
     confluences: 'Confluences',
-    drag: 'Slepen om de volgorde te wijzigen',
+    deleteWindow: '{label} verwijderen',
     endTime: 'Eindtijd',
     evalRisk: 'Eval-risico ($)',
     fundedRisk: 'Funded-risico ($)',
@@ -16,8 +17,10 @@ export const dutchProfilePlanEditorMessages: Translated<
     minimumRewardRisk: 'Minimale R:R',
     name: 'Naam van het plan',
     namePlaceholder: 'Mijn tradingplan',
+    nameTitle: 'Naam',
     newWindow: 'Nieuw venster',
     normalize: 'Normaliseren',
+    reorderWindow: '{label} verplaatsen',
     requiredPdArrays: 'Vereiste PD arrays bij de SL',
     risk: 'Risico',
     selectAll: 'Alles selecteren',
@@ -27,6 +30,8 @@ export const dutchProfilePlanEditorMessages: Translated<
     weightsOff: 'De gewichten moeten samen 100 zijn. Nu is dat {total}.',
     weightsSum: 'De gewichten moeten samen 100 zijn.',
     weightsTotal: 'Totaal {total} / 100',
+    window: 'Venster',
     windowLabel: 'Label',
+    windowName: 'Naam van het venster',
     windows: 'Macrotijdvensters',
 };

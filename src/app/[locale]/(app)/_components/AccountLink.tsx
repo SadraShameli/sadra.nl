@@ -23,7 +23,7 @@ export function AccountLink({ signedIn }: { signedIn: boolean }) {
         >
             <Link
                 aria-label={label}
-                href={signedIn ? routes.profile : routes.auth.login}
+                href={signedIn ? routes.profile.index : routes.auth.login}
                 title={label}
                 {...prefetch}
             >

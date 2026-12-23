@@ -10,6 +10,10 @@ import { AccountingDataSkeleton } from '~/app/[locale]/(app)/accounting/_compone
 import { NoConnectionState } from '~/app/[locale]/(app)/accounting/_components/NoConnectionState';
 import { useActiveCredentials } from '~/app/[locale]/(app)/accounting/_components/useActiveCredentials';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
+import {
+    type StaleCheckQuery,
+    StaleDataNotice,
+} from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
@@ -57,6 +61,7 @@ enum VisualizationTab {
 
 interface LedgerReportQuery {
     readonly data: LedgerMovementReport | undefined;
+    readonly error: null | { readonly message: string };
     readonly isError: boolean;
     readonly isPending: boolean;
     refetch(): Promise<unknown>;
@@ -121,7 +126,7 @@ function ConnectedVisualizations({
             api.accounting.visualizations.ledgerMovements.pathFilter(),
         );
     };
-    if (historyQuery.isError)
+    if (historyQuery.data === undefined)
         return <ReadError action={refresh} title={t('historyFailed')} />;
 
     const history = historyQuery.data;
@@ -151,6 +156,7 @@ function ConnectedVisualizations({
             bounds={{ from: first, to: last }}
             credentialId={credentialId}
             history={history}
+            historyQuery={historyQuery}
             isRefreshing={historyQuery.isFetching}
             refresh={refresh}
         />
@@ -173,12 +179,14 @@ function LedgerVisualizations({
     readonly view: LedgerView | null;
 }) {
     const t = useTranslations('accounting.visualizations.dashboard');
-    if (movements.isError || (returns && lifetime.isError)) {
+    const missing = (returns ? [movements, lifetime] : [movements]).filter(
+        (query) => query.isError && query.data === undefined,
+    );
+    if (missing.length > 0) {
         return (
             <ReadError
                 action={() => {
-                    if (movements.isError) void movements.refetch();
-                    if (returns && lifetime.isError) void lifetime.refetch();
+                    for (const query of missing) void query.refetch();
                 }}
                 title={t('ledgersFailed')}
             />
@@ -261,12 +269,14 @@ function VisualizationDashboard({
     bounds,
     credentialId,
     history,
+    historyQuery,
     isRefreshing,
     refresh,
 }: {
     readonly bounds: AccountingDateRange;
     readonly credentialId: string;
     readonly history: MutationHistory;
+    readonly historyQuery: StaleCheckQuery;
     readonly isRefreshing: boolean;
     readonly refresh: () => void;
 }) {
@@ -423,6 +433,10 @@ function VisualizationDashboard({
                         />
                     )}
                 </div>
+                <StaleDataNotice
+                    queries={[historyQuery, movements, lifetime]}
+                    subject="accounting data"
+                />
                 <Tabs
                     activationMode="manual"
                     className="grid min-w-0 gap-4"

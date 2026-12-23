@@ -2,17 +2,15 @@ export const profileProgramsMessages = {
     allCategories: 'All categories',
     allStatuses: 'All statuses',
     anyFrequency: 'Any frequency',
+    browse: 'Browse programs',
     category: 'Category',
     daysPerWeek: '{days}× / week',
     deleted: 'Custom program deleted',
     deleteDescription: 'Your enrollments in this program will also be removed.',
     deleteTitle: 'Delete “{name}”?',
-    description:
-        'Programs you created. Build and edit them on the programs page.',
     emptyDescription:
         'Build one on the programs page, or duplicate an official program to customize it.',
     enrollments: {
-        description: 'Programs you are currently following.',
         emptyDescription: 'Enroll in a program from the programs page.',
         noun: 'enrollments',
         search: 'Search enrollments…',
@@ -23,14 +21,14 @@ export const profileProgramsMessages = {
     noun: 'custom programs',
     open: 'Open',
     position: 'Position',
-    positionAt: 'wk {week} · day {day}',
+    positionAt: 'Week {week}, day {day}',
     program: 'Program',
-    programsPage: 'Programs page',
     search: 'Search programs…',
     started: 'Started',
     status: 'Status',
     structure: 'Structure',
-    structureOf: '{days} ×/wk · {weeks} wk',
+    structureOf:
+        '{weeks, plural, one {# week} other {# weeks}}, {days, plural, one {# day} other {# days}}',
     title: 'Custom programs',
     unenroll: 'Unenroll',
     unenrollDescription:

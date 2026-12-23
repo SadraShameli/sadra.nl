@@ -1,15 +1,15 @@
 export const profilePlansMessages = {
     activate: 'Activate',
     active: 'Active',
+    allPlans: 'All plans',
     checklist: 'Run checklist',
     create: 'Create',
     creating: 'Creating…',
     deleteDescription:
         'Saved assessments referencing this plan keep their snapshotted config. Only the plan template is removed.',
     deleteTitle: 'Delete “{name}”?',
-    drag: 'Drag to reorder',
     duplicate: 'Duplicate',
-    editing: 'Editing',
+    edit: 'Edit',
     failures: {
         plan_last_remaining: 'You must keep at least one trading plan.',
         plan_name_required: 'Plan name is required.',
@@ -20,6 +20,9 @@ export const profilePlansMessages = {
     new: 'New plan',
     newDescription: 'Starts from the default config; you can tune it after.',
     newTitle: 'New trading plan',
+    plan: 'Plan',
+    reorder: 'Reorder {name}',
+    status: 'Status',
     successes: {
         plan_activated: 'Active plan switched.',
         plan_cloned: 'Plan cloned.',
@@ -27,6 +30,5 @@ export const profilePlansMessages = {
         plan_deleted: 'Plan deleted.',
         plan_saved: 'Plan saved.',
     },
-    title: 'Your trading plans',
-    updated: 'Updated {time}',
+    updated: 'Updated',
 } as const;

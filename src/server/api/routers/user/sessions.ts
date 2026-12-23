@@ -1,8 +1,9 @@
 import { TRPCError } from '@trpc/server';
-import { and, desc, eq, gt, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, ne, sql } from 'drizzle-orm';
 import { UAParser } from 'ua-parser-js';
 import { z } from 'zod';
 
+import { activeSessionFilter } from '~/lib/auth/activeSessionFilter';
 import { localeFromHeaders } from '~/lib/i18n/requestLocale';
 import { textIn } from '~/lib/i18n/textIn';
 import { type TextContext } from '~/lib/i18n/Translator';
@@ -22,9 +23,6 @@ const revokeInput = z.object({
     currentId: z.string(),
     targetId: z.string().min(1).nullable(),
 });
-function activeFor(userId: string) {
-    return and(eq(session.userId, userId), gt(session.expiresAt, new Date()));
-}
 
 export const sessionsRouter = createTRPCRouter({
     list: protectedProcedure
@@ -44,7 +42,7 @@ export const sessionsRouter = createTRPCRouter({
                     userAgent: session.userAgent,
                 })
                 .from(session)
-                .where(activeFor(ctx.userId))
+                .where(activeSessionFilter(ctx.userId, new Date()))
                 .orderBy(desc(current), desc(session.updatedAt), session.id);
             if (rows.every((row) => !row.current))
                 throw new TRPCError({ code: 'UNAUTHORIZED' });
@@ -64,11 +62,12 @@ export const sessionsRouter = createTRPCRouter({
             const currentId = ctx.session.session.id;
             if (input.currentId !== currentId || input.targetId === currentId)
                 throw new TRPCError({ code: 'CONFLICT' });
+            const ownSessions = activeSessionFilter(ctx.userId, new Date());
             const removed = await ctx.db
                 .delete(session)
                 .where(
                     and(
-                        activeFor(ctx.userId),
+                        ownSessions,
                         ne(session.id, currentId),
                         input.targetId === null
                             ? undefined

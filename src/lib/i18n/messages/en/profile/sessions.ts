@@ -1,4 +1,5 @@
 export const profileSessionsMessages = {
+    activeNoun: 'active sessions',
     allRevoked: 'All other sessions signed out.',
     current: 'Current',
     device: '{browser} on {system}',
@@ -10,9 +11,7 @@ export const profileSessionsMessages = {
     },
     ip: 'IP',
     lastRefreshed: 'Last refreshed',
-    loadFailed: 'Could not load active sessions.',
     noun: 'sessions',
-    retry: 'Retry',
     revoke: 'Revoke',
     revoked: 'Session revoked.',
     revokeDescription: 'That device is signed out and has to sign in again.',

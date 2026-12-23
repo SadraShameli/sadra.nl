@@ -4,6 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchProfileSessionsMessages: Translated<
     typeof profileSessionsMessages
 > = {
+    activeNoun: 'actieve sessies',
     allRevoked: 'Alle andere sessies zijn uitgelogd.',
     current: 'Huidig',
     device: '{browser} op {system}',
@@ -15,9 +16,7 @@ export const dutchProfileSessionsMessages: Translated<
     },
     ip: 'IP',
     lastRefreshed: 'Laatst vernieuwd',
-    loadFailed: 'De actieve sessies kunnen niet worden geladen.',
     noun: 'sessies',
-    retry: 'Opnieuw proberen',
     revoke: 'Intrekken',
     revoked: 'Sessie ingetrokken.',
     revokeDescription: 'Dat apparaat wordt uitgelogd en moet opnieuw inloggen.',

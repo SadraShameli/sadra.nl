@@ -12,8 +12,6 @@ export const dutchProfileWorkoutsMessages: Translated<
     deleted: 'Training verwijderd',
     deleteDescription: 'De training en alle sets worden definitief verwijderd.',
     deleteTitle: '“{name}” verwijderen?',
-    description:
-        'Elke training die je hebt gelogd. Bewerk hier de gegevens of open een training om de sets te beheren.',
     duration: 'Duur',
     editTitle: 'Training bewerken',
     emptyDescription: 'Trainingen die je logt, verschijnen hier.',
@@ -26,10 +24,10 @@ export const dutchProfileWorkoutsMessages: Translated<
     start: 'Training starten',
     status: 'Status',
     statuses: {
-        completed: 'Voltooid',
+        completed: 'Afgerond',
         'in-progress': 'Bezig',
     },
-    title: 'Trainingen',
+    stillOpen: 'Nog open',
     updated: 'Training bijgewerkt',
     workout: 'Training',
     workoutDate: 'Datum van de training',

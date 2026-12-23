@@ -12,6 +12,10 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         saving: 'Opslaan…',
         tryAgain: 'Opnieuw proberen',
     },
+    breadcrumb: {
+        label: 'broodkruimels',
+        more: 'Meer',
+    },
     carousel: {
         next: 'Volgende dia',
         previous: 'Vorige dia',
@@ -97,6 +101,11 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     languagePicker: {
         current: 'Taal: {language}',
     },
+    listLimit: {
+        readings: 'Alleen de nieuwste {limit} metingen worden getoond.',
+        recordings: 'Alleen de nieuwste {limit} opnames worden getoond.',
+        workouts: 'Alleen de nieuwste {limit} trainingen worden getoond.',
+    },
     navigationBlocker: {
         confirm: 'Verlaten',
         description:
@@ -112,9 +121,40 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         next: 'Naar de volgende pagina',
         previous: 'Naar de vorige pagina',
     },
+    refreshFailed: {
+        account: 'Het account kon niet worden vernieuwd',
+        'account events':
+            'De accountgebeurtenissen konden niet worden vernieuwd',
+        'accounting data': 'De boekhoudgegevens konden niet worden vernieuwd',
+        accounts: 'De accounts konden niet worden vernieuwd',
+        'account totals':
+            'De totalen van je accounts konden niet worden vernieuwd',
+        balances: 'De saldo’s konden niet worden vernieuwd',
+        'deposits and withdrawals':
+            'De stortingen en opnames konden niet worden vernieuwd',
+        fees: 'De kosten konden niet worden vernieuwd',
+        'firm statements':
+            'De overzichten van de firms konden niet worden vernieuwd',
+        'journal edge': 'De edge uit je journal kon niet worden vernieuwd',
+        ledger: 'Het kasboek kon niet worden vernieuwd',
+        'ledger accounts':
+            'De grootboekrekeningen konden niet worden vernieuwd',
+        mutations: 'De mutaties konden niet worden vernieuwd',
+        payouts: 'De payouts konden niet worden vernieuwd',
+        'rule violations': 'De regelovertredingen konden niet worden vernieuwd',
+        runs: 'De runs konden niet worden vernieuwd',
+        'stored DP solves':
+            'De opgeslagen DP-berekeningen konden niet worden vernieuwd',
+        transactions: 'De transacties konden niet worden vernieuwd',
+    },
     rowActions: {
         column: 'Acties',
         menu: 'Acties voor {label}',
+    },
+    sidebar: {
+        description: 'Toont de zijbalk op mobiel.',
+        title: 'Zijbalk',
+        toggle: 'Zijbalk tonen of verbergen',
     },
     sortable: {
         cancelled:

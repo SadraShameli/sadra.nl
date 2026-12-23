@@ -11,7 +11,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         deleteDescription:
             'Dit mislukt als metingen of opnames naar dit apparaat verwijzen.',
         deleteTitle: 'Apparaat “{name}” verwijderen?',
-        description: 'Sensorborden, hun tokens en de sensoren die erop zitten.',
         device: 'Apparaat',
         editTitle: 'Apparaat bewerken',
         emptyDescription:
@@ -43,7 +42,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         search: 'Apparaten zoeken…',
         sensorsFor: 'Sensoren van {name}',
         sensorsUpdated: 'Sensoren bijgewerkt.',
-        title: 'Apparaten',
         token: 'Token',
         tokenCopied: 'Token gekopieerd.',
         tokenCopyFailed: 'Klembord niet beschikbaar.',
@@ -52,9 +50,9 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         tokenRevoked: 'Token ingetrokken.',
         tokenSaved: 'Ik heb het bewaard',
         tokenStatus: {
-            issued: 'uitgegeven',
-            none: 'geen',
-            revoked: 'ingetrokken',
+            active: 'Actief',
+            none: 'Geen',
+            revoked: 'Ingetrokken',
         },
         tokenTitle: 'Token van apparaat “{name}”',
         unknown: 'apparaat #{id}',
@@ -68,14 +66,14 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         deleteDescription:
             'Dit mislukt als apparaten of metingen naar deze locatie verwijzen.',
         deleteTitle: '“{name}” verwijderen?',
-        description: 'Plekken waar apparaten metingen en opnames maken.',
+        devices: 'Apparaten',
         displayName: 'Weergavenaam',
         displayNamePlaceholder: 'Woonkamer',
         editTitle: 'Locatie bewerken',
         emptyDescription:
             'Voeg een locatie toe om metingen te groeperen per plek waar ze zijn gedaan.',
         id: 'ID',
-        name: 'Naam',
+        location: 'Locatie',
         new: 'Nieuwe locatie',
         noun: 'locaties',
         publicId: 'Openbare locatie-ID',
@@ -83,7 +81,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         search: 'Locaties zoeken…',
         slug: 'Slug',
         slugPlaceholder: 'woonkamer',
-        title: 'Locaties',
         updated: 'Locatie bijgewerkt.',
     },
     player: {
@@ -119,8 +116,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         deleteManyDescription: 'Dit kun je niet ongedaan maken.',
         deleteManyTitle: '{count} meting(en) verwijderen?',
         deleteTitle: 'Meting verwijderen?',
-        description:
-            'Ruwe sensorwaarden, nieuwste eerst. Selecteer rijen om ze in één keer te verwijderen.',
         device: 'Apparaat',
         emptyDescription:
             'Metingen verschijnen hier zodra apparaten ze doorgeven.',
@@ -134,7 +129,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         selectRow: 'Rij selecteren',
         sensor: 'Sensor',
         summary: '{value} op {time}',
-        title: 'Metingen',
         value: 'Waarde',
         valueWithUnit: 'Waarde ({unit})',
     },
@@ -144,8 +138,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         deleted: 'Opname verwijderd.',
         deleteDescription: 'Het audiobestand wordt uit de database verwijderd.',
         deleteTitle: '“{name}” verwijderen?',
-        description:
-            'Audiofragmenten die apparaten hebben geüpload. Klap een rij uit om het fragment af te spelen.',
         device: 'Apparaat',
         download: 'Downloaden',
         duration: 'Duur',
@@ -158,7 +150,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         noun: 'opnames',
         onlyWav: 'Alleen .wav-bestanden zijn toegestaan.',
         pickDevice: 'Kies een apparaat',
-        playing: 'Speelt nu: {name}',
         readFailed: 'Het audiobestand kan niet worden gelezen.',
         reading: '{name} lezen…',
         recordedAt: 'Opgenomen',
@@ -167,7 +158,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         renameTitle: 'Naam van de opname wijzigen',
         save: 'Opslaan',
         search: 'Opnames zoeken…',
-        title: 'Opnames',
         tooLarge: 'Het audiobestand is te groot (max. 10 MB).',
         wavFile: 'WAV-bestand (max. 10 MB)',
     },
@@ -190,11 +180,10 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         deleteDescription:
             'De koppelingen met apparaten worden verwijderd. Dit mislukt als metingen naar de sensor verwijzen.',
         deleteTitle: 'Sensor “{name}” verwijderen?',
-        description:
-            'Wat elk apparaat meet en welke eenheden de metingen gebruiken.',
         editTitle: 'Sensor bewerken',
         emptyDescription:
             'Voeg een sensor toe om metingen van je apparaten te volgen.',
+        emptyTitle: 'Nog geen sensoren',
         manageUnits: 'Eenheden beheren',
         name: 'Naam',
         namePlaceholder: 'Temperatuur',
@@ -203,7 +192,7 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         pickUnit: 'Kies een eenheid',
         save: 'Opslaan',
         search: 'Sensoren zoeken…',
-        title: 'Sensoren',
+        sensor: 'Sensor',
         unit: 'Eenheid',
         updated: 'Sensor bijgewerkt.',
     },
@@ -236,8 +225,6 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         readingDate: 'Datum van de meting',
     },
     subscriptions: {
-        description:
-            'Kies bij welke gebeurtenissen in Sensor Hub je een e-mail krijgt.',
         email: 'E-mail',
         event: 'Gebeurtenis',
         events: {
@@ -247,12 +234,12 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
             reading_created: 'Nieuwe sensormeting',
             recording_created: 'Nieuwe opname geüpload',
         },
+        noun: 'e-mailabonnementen',
         off: 'Uit',
         on: 'Aan',
         sent: 'Verstuurd',
         subscribe: 'Abonneren',
         subscribed: 'Geabonneerd op “{event}”',
-        title: 'E-mailabonnementen',
         triggers: {
             device_created: 'Als er een nieuw apparaat is geregistreerd.',
             location_created: 'Als er een nieuwe locatie is aangemaakt.',

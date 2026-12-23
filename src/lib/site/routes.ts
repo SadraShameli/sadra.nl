@@ -49,10 +49,19 @@ export const routes = {
         program: (slug: string) => `/lifting/programs/${slug}` as const,
         programs: '/lifting/programs',
         routines: '/lifting/routines',
-        settings: '/profile?tab=lifting',
+        settings: '/profile/lifting-settings',
         workout: (id: string) => `/lifting/workouts/${id}` as const,
     },
-    profile: '/profile',
+    profile: {
+        account: '/profile/account',
+        exercises: '/profile/exercises',
+        index: '/profile',
+        programs: '/profile/programs',
+        sensorHub: '/profile/sensor-hub',
+        tradingPlans: '/profile/trading-plans',
+        users: '/profile/users',
+        workouts: '/profile/workouts',
+    },
     propCalculator: {
         accounts: {
             copyGroups: '/prop-calculator/accounts/copy-groups',
@@ -136,7 +145,7 @@ export const indexableRoutes: readonly string[] = [
 export const PRIVATE_PREFIXES: readonly string[] = [
     routes.accounting.index,
     routes.lifting.index,
-    routes.profile,
+    routes.profile.index,
     routes.tradeChecklist.index,
     routes.propCalculator.accounts.index,
     routes.resume.index,
@@ -150,6 +159,16 @@ export const disallowedCrawlPaths: readonly string[] = [
 
 export type PathWithQuery<P extends string> = `${P}?${string}` | P;
 
+export function parseSameOriginRoute(path: string): AppRoute {
+    return sameOriginRouteSchema.parse(path);
+}
+
+export function sameOriginRoute(pathname: string, query: string): AppRoute {
+    return parseSameOriginRoute(
+        query === '' ? pathname : `${pathname}?${query}`,
+    );
+}
+
 export function withQuery<const P extends string>(
     path: P,
     parameters: Record<string, null | number | string | undefined>,
@@ -162,27 +181,4 @@ export function withQuery<const P extends string>(
         entries.map(([k, v]) => [k, String(v)]),
     ).toString();
     return `${path}?${qs}` as const;
-}
-
-export const profileTabs = {
-    account: 'account',
-    sensorHub: 'sensor-hub',
-    sessions: 'sessions',
-    tradingPlan: 'trading',
-} as const;
-
-export type ProfileTab = (typeof profileTabs)[keyof typeof profileTabs];
-
-export function parseSameOriginRoute(path: string): AppRoute {
-    return sameOriginRouteSchema.parse(path);
-}
-
-export function profileTabUrl(tab: string): PathWithQuery<'/profile'> {
-    return withQuery(routes.profile, { tab });
-}
-
-export function sameOriginRoute(pathname: string, query: string): AppRoute {
-    return parseSameOriginRoute(
-        query === '' ? pathname : `${pathname}?${query}`,
-    );
 }

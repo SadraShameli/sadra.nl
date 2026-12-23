@@ -1,5 +1,6 @@
 import { type Metadata } from 'next';
 
+import { SiteChrome } from '~/app/[locale]/(app)/_components/SiteChrome';
 import { ScopedMessages } from '~/components/ScopedMessages';
 
 export const metadata: Metadata = {
@@ -7,5 +8,9 @@ export const metadata: Metadata = {
 };
 
 export default function AuthLayout({ children }: LayoutProps<'/[locale]'>) {
-    return <ScopedMessages namespaces={['auth']}>{children}</ScopedMessages>;
+    return (
+        <SiteChrome>
+            <ScopedMessages namespaces={['auth']}>{children}</ScopedMessages>
+        </SiteChrome>
+    );
 }

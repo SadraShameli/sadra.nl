@@ -20,7 +20,7 @@ import {
     PopoverTrigger,
 } from '~/components/ui/popover';
 import { Link } from '~/lib/i18n/navigation';
-import { profileTabs, routes, withQuery } from '~/lib/site/routes';
+import { routes } from '~/lib/site/routes';
 import {
     deleteAllAssessments,
     deleteAssessment,
@@ -183,11 +183,7 @@ function PlanHeader({
                 </div>
                 <div className="flex items-center gap-2">
                     <Button asChild size="sm" variant="outline">
-                        <Link
-                            href={withQuery(routes.profile, {
-                                tab: profileTabs.tradingPlan,
-                            })}
-                        >
+                        <Link href={routes.profile.tradingPlans}>
                             <Pencil className="size-3.5" />
                             {t('history.editPlan')}
                         </Link>

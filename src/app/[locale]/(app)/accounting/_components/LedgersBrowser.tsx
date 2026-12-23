@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 import { z } from 'zod';
 
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
@@ -109,7 +110,8 @@ export function LedgersBrowser() {
             }
             title={t('title')}
         >
-            {ledgersQ.error ? (
+            <StaleDataNotice queries={[ledgersQ]} subject="ledger accounts" />
+            {ledgersQ.error && ledgersQ.data === undefined ? (
                 <EmptyState
                     description={ledgersQ.error.message}
                     title={t('fetchFailed')}

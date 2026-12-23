@@ -2,6 +2,7 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { HistoryView } from '~/app/[locale]/(app)/lifting/_components/HistoryView';
+import { HISTORY_LIMIT } from '~/app/[locale]/(app)/lifting/_components/initialQueries';
 import { LiftingPageHeader } from '~/app/[locale]/(app)/lifting/_components/LiftingPageHeader';
 import { HistoryViewSkeleton } from '~/app/[locale]/(app)/lifting/_components/LiftingSkeletons';
 import { PageTransition } from '~/components/PageTransition';
@@ -50,7 +51,11 @@ async function LiftingHistoryContent() {
     from.setHours(0, 0, 0, 0);
 
     await prefetch(
-        trpc.lifting.workout.list.queryOptions({ from, limit: 200, offset: 0 }),
+        trpc.lifting.workout.list.queryOptions({
+            from,
+            limit: HISTORY_LIMIT,
+            offset: 0,
+        }),
     );
 
     return (

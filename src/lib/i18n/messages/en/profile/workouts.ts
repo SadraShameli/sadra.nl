@@ -7,8 +7,6 @@ export const profileWorkoutsMessages = {
     deleted: 'Workout deleted',
     deleteDescription: 'Removes the workout and all its sets permanently.',
     deleteTitle: 'Delete “{name}”?',
-    description:
-        'Every workout you logged. Edit the details here or open one to manage its sets.',
     duration: 'Duration',
     editTitle: 'Edit workout',
     emptyDescription: 'Workouts you log appear here.',
@@ -21,10 +19,10 @@ export const profileWorkoutsMessages = {
     start: 'Start workout',
     status: 'Status',
     statuses: {
-        completed: 'Completed',
+        completed: 'Finished',
         'in-progress': 'In progress',
     },
-    title: 'Workouts',
+    stillOpen: 'Still open',
     updated: 'Workout updated',
     workout: 'Workout',
     workoutDate: 'Workout date',
