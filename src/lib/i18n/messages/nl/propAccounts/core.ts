@@ -1,12 +1,16 @@
 import type {
+    accountEventKindMessages,
     bankrollTransferKindMessages,
     bustCauseMessages,
+    feeKindMessages,
     firmEngagementReasonMessages,
     firmEngagementStatusMessages,
     firmMessages,
     listMessages,
+    payoutStatusMessages,
     reportedPayoutBasisMessages,
     roundStatusMessages,
+    sampleLevelMessages,
     snapshotHintMessages,
     stageCountMessages,
     storedAccountMessages,
@@ -84,10 +88,10 @@ export const dutchSnapshotHintMessages: Translated<
     cycleBestDayProfitCents:
         'Voor consistency-regels in de huidige payoutcyclus.',
     dashboardFloorCents:
-        'Het maximale verliesniveau dat het dashboard van de firm toont. Als je dit invult, bepaalt het de floor in plaats van de piek.',
+        'Het maximale verliesniveau dat het dashboard van de firm toont. Als je dit invult, bepaalt het de ondergrens in plaats van de piek.',
     evalBestDayProfitCents: 'Voor consistency-regels van de evaluatie.',
     floorAtLastPayoutCents:
-        'Bepaalt waar de floor is vastgezet als het plan die bij een payout vastzet.',
+        'Bepaalt waar de ondergrens is vastgezet als het plan die bij een payout vastzet.',
     highestEodBalanceCents:
         'Het hoogste saldo aan het einde van een dag tot nu toe.',
     highestIntradayBalanceCents:
@@ -118,3 +122,49 @@ export const dutchViolationSourceMessages: Translated<
     detected: 'Gevonden in je journal',
     manual: 'Door jou vastgelegd',
 };
+
+export const dutchAccountEventKindMessages: Translated<
+    typeof accountEventKindMessages
+> = {
+    'bust-reversed': 'Hersteld door de firm',
+    busted: 'Verloren',
+    closed: 'Gesloten',
+    'closed-inactivity': 'Gesloten wegens inactiviteit',
+    concluded: 'Afgerond',
+    edited: 'Bewerkt',
+    'eval-passed': 'Eval geslaagd',
+    'funded-reset': 'Funded reset',
+    'moved-live': 'Live gezet',
+    purchased: 'Gekocht',
+    refunded: 'Terugbetaald',
+    reopened: 'Heropend',
+    resumed: 'Hervat',
+    suspended: 'Opgeschort',
+};
+
+export const dutchFeeKindMessages: Translated<typeof feeKindMessages> = {
+    activation: 'Activatiekosten',
+    'eval-purchase': 'Aankoop van evaluatie',
+    'funded-reset': 'Funded reset',
+    other: 'Overige kosten',
+    rebuy: 'Opnieuw gekocht',
+    refund: 'Terugbetaling',
+    reset: 'Reset',
+    subscription: 'Abonnement',
+};
+
+export const dutchPayoutStatusMessages: Translated<
+    typeof payoutStatusMessages
+> = {
+    cancelled: 'Payout geannuleerd',
+    denied: 'Payout afgewezen',
+    paid: 'Payout uitbetaald',
+    requested: 'Payout aangevraagd',
+};
+
+export const dutchSampleLevelMessages: Translated<typeof sampleLevelMessages> =
+    {
+        adequate: 'Voldoende data',
+        low: 'Weinig data',
+        none: 'Geen data',
+    };

@@ -2,6 +2,7 @@ import {
     formatRiskDisplay,
     type RiskDisplayFormatted,
 } from '~/app/[locale]/(app)/prop-calculator/_components/riskDisplay';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import {
     AdvisorRequestOutcomeKind,
     type AdvisorValueRequest,
@@ -10,7 +11,7 @@ import {
     type AdvisorValueSwing,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
 import { buildDocumentedSpec } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { formatCurrency } from '~/lib/format';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import {
     ALL_FIRMS,
     type Dollars,
@@ -171,7 +172,6 @@ export interface PayoutStakeView {
     readonly requestNow: UncertainValue;
     readonly traderReceivesNow: number;
     readonly whatIf: null | {
-        readonly label: string;
         readonly risk: number;
         readonly value: UncertainValue;
     };
@@ -207,27 +207,6 @@ export type ValueSection<T> =
     | { readonly kind: ValueSectionKind.Failed; readonly reason: string }
     | { readonly kind: ValueSectionKind.NotModeled }
     | { readonly kind: ValueSectionKind.Ready; readonly view: T };
-
-export const CANDIDATE_VALUE_BASIS_TEXT =
-    'includes the end-of-horizon credit, net of the expected duration charge';
-
-export const EVAL_CANDIDATES_NOTE_TEXT =
-    'Eval sizing is the maximum allowed risk under a daily cap, for speed to funded. This table values one trade at smaller sizes; it is not a smaller eval size to take.';
-
-const LIVE_TRANSFER_UNIDENTIFIED_PLAN_TEXT =
-    'Live transfer: a hazard is entered in your rulebook, but the plan for these runs could not be identified, so this note cannot say whether it was priced.';
-
-export const NO_LIVE_VALUE_TEXT =
-    'Value views are not modeled for a live account.';
-
-export const PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT =
-    "The request-now figure prices the requested payout's own transfer chance at this hazard.";
-
-export const SESSION_BOUNDARY_CONTINUES_TEXT =
-    "The documented rule keeps trading after a loss, and the rest of today's rungs are not in the after-loss value. Each later rung is priced as reached after the earlier rungs lost.";
-
-export const VALUE_BASIS_TEXT =
-    'Expected cash from the account as it stands, credit-free: the end-of-horizon credit is left out.';
 
 const CANDIDATE_RISK_FRACTIONS: readonly number[] = [0.25, 0.5, 0.75, 1];
 
@@ -279,6 +258,8 @@ export function adviceValueRequestOf(
 }
 
 export function adviceValueViewOf(
+    text: AccountDetailText,
+    toolsText: ToolsText,
     engineText: EngineText,
     args: {
         readonly context: ValueFigureContext;
@@ -308,11 +289,14 @@ export function adviceValueViewOf(
             : null;
     return {
         boundaryNote: boundaryNoteOf(
+            text,
             engineText,
             firstSwing,
             outcome.swings.length,
         ),
         candidates: candidatesSectionOf(
+            text,
+            toolsText,
             engineText,
             outcome.candidates,
             documentedRisk,
@@ -333,8 +317,8 @@ export function adviceValueViewOf(
         stake:
             outcome.payoutStake === null
                 ? null
-                : stakeSectionOf(engineText, outcome.payoutStake),
-        swings: evSwingViewsOf(engineText, outcome.swings, context),
+                : stakeSectionOf(text, engineText, outcome.payoutStake),
+        swings: evSwingViewsOf(toolsText, engineText, outcome.swings, context),
         tree:
             firstSwing === null
                 ? null
@@ -377,6 +361,7 @@ export function candidateRiskGridOf(documentedRisk: number): readonly number[] {
 }
 
 export function evSwingViewsOf(
+    toolsText: ToolsText,
     engineText: EngineText,
     swings: readonly AdvisorValueSwing[],
     context: ValueFigureContext,
@@ -412,6 +397,7 @@ export function evSwingViewsOf(
                     CreditBasis.CreditFree,
                 ),
                 risk: riskFigureOf(
+                    toolsText,
                     engineText,
                     swing.rung.risk,
                     result,
@@ -518,6 +504,7 @@ export function oneStepTreeOf(
 }
 
 export function payoutStakeViewOf(
+    text: AccountDetailText,
     engineText: EngineText,
     stake: PayoutStakeComparisonResult,
 ): PayoutStakeView {
@@ -532,7 +519,11 @@ export function payoutStakeViewOf(
             ),
             value: requestNow.value - continueNow.value,
         },
-        liveTransferNotes: payoutStakeLiveTransferNotesOf(engineText, stake),
+        liveTransferNotes: payoutStakeLiveTransferNotesOf(
+            text,
+            engineText,
+            stake,
+        ),
         requestedAmount: stake.requestedAmount,
         requestNow,
         traderReceivesNow: stake.traderReceivesNow,
@@ -540,7 +531,6 @@ export function payoutStakeViewOf(
             stake.reducedRiskWhatIf === null
                 ? null
                 : {
-                      label: stake.reducedRiskWhatIf.label,
                       risk: stake.reducedRiskWhatIf.risk,
                       value: stake.reducedRiskWhatIf.value.creditFree,
                   },
@@ -548,6 +538,8 @@ export function payoutStakeViewOf(
 }
 
 export function riskCandidatesViewOf(
+    text: AccountDetailText,
+    toolsText: ToolsText,
     engineText: EngineText,
     candidates: RiskCandidateValuesResult,
     documentedRisk: null | number,
@@ -564,7 +556,9 @@ export function riskCandidatesViewOf(
         contractsText:
             row.placement.contracts === null
                 ? null
-                : `${String(row.placement.contracts)} contract${row.placement.contracts === 1 ? '' : 's'}`,
+                : text.t('adviceValue.contracts', {
+                      count: row.placement.contracts,
+                  }),
         isDocumented:
             documentedRisk !== null && isDocumentedRow(row, documentedRisk),
         isEngineOptimum: position === 0,
@@ -572,6 +566,7 @@ export function riskCandidatesViewOf(
         netOfDurationCharge: row.netOfDurationCharge,
         rank: position + 1,
         risk: riskFigureOf(
+            toolsText,
             engineText,
             row.placement.placedRisk,
             row.swing,
@@ -603,7 +598,7 @@ export function riskCandidatesViewOf(
             : views.toSorted(
                   (a, b) => Number(b.isDocumented) - Number(a.isDocumented),
               ),
-        sizingNote: isRanked ? null : EVAL_CANDIDATES_NOTE_TEXT,
+        sizingNote: isRanked ? null : text.t('adviceValue.evalCandidatesNote'),
     };
 }
 
@@ -623,28 +618,44 @@ export function valueCumulativeTriggerOf(
 }
 
 export function valueRunBasisNoteOf(
+    text: AccountDetailText,
     engineText: EngineText,
     request: AdvisorValueRequest,
 ): string {
     const { enginePolicy, run } = request.spec;
-    const rebuyLag =
-        enginePolicy.rebuyLagBasis === RebuyLagBasis.Measured
-            ? `measured at ${String(enginePolicy.rebuyLagDays)} days`
-            : 'assumed zero (optimistic)';
-    return `Value runs: ${String(run.trials)} trials, seed ${String(run.seed)}, ${String(enginePolicy.fundedHorizonDays)}-day funded horizon, ${String(run.maxEvalDays)}-day eval limit; rebuy lag ${rebuyLag}; commission ${formatCurrency(enginePolicy.commissionPerRoundTrip, 2)} per round trip.${appliedLimitsNoteOf(engineText, enginePolicy)}`;
+    const { format, t } = text;
+    const basis = t('adviceValue.runBasis', {
+        commission: format.currency(enginePolicy.commissionPerRoundTrip, 2),
+        days: format.exact(enginePolicy.rebuyLagDays),
+        evalDays: String(run.maxEvalDays),
+        horizon: String(enginePolicy.fundedHorizonDays),
+        lag:
+            enginePolicy.rebuyLagBasis === RebuyLagBasis.Measured
+                ? 'measured'
+                : 'assumed',
+        seed: String(run.seed),
+        trials: String(run.trials),
+    });
+    return joinedSentences([
+        basis,
+        ...appliedLimitsNotesOf(text, engineText, enginePolicy),
+    ]);
 }
 
 export function valueRunNoteOf(
+    text: AccountDetailText,
     engineText: EngineText,
     request: AdvisorValueRequest,
     sentLiveShare: null | number,
     cumulativePayoutTrigger: CumulativePayoutTriggerAssumption | null = null,
 ): string {
-    const triggerNote =
-        cumulativePayoutTrigger === null
-            ? ''
-            : ` ${assumptionText(engineText, cumulativePayoutTrigger)}`;
-    return `${valueRunBasisNoteOf(engineText, request)}${liveTransferNoteOf(engineText, request.spec, sentLiveShare)}${triggerNote}`;
+    return joinedSentences([
+        valueRunBasisNoteOf(text, engineText, request),
+        ...liveTransferNotesOf(text, engineText, request.spec, sentLiveShare),
+        ...(cumulativePayoutTrigger === null
+            ? []
+            : [assumptionText(engineText, cumulativePayoutTrigger)]),
+    ]);
 }
 
 export function valueSentLiveShareOf(
@@ -676,44 +687,62 @@ export function valueSpecOf(
     }).spec;
 }
 
-function appliedLimitsNoteOf(
+function appliedLimitsNotesOf(
+    { format, t }: AccountDetailText,
     engineText: EngineText,
     enginePolicy: EnginePolicy,
-): string {
+): readonly string[] {
     const caps = enginePolicy.personalCaps ?? NO_PERSONAL_CAPS;
     const dailyLossLimit = enginePolicy.personalDll ?? null;
-    const parts = [
-        ...(caps.maxRiskPerTrade === null
-            ? []
-            : [
-                  `max risk per trade ${formatCurrency(caps.maxRiskPerTrade, 2)}`,
-              ]),
-        ...(caps.maxTradesPerDay === null
-            ? []
-            : [`max ${String(caps.maxTradesPerDay)} trades per day`]),
-        ...(caps.dailyProfitCap === null
-            ? []
-            : [`daily profit cap ${formatCurrency(caps.dailyProfitCap, 2)}`]),
-        ...(dailyLossLimit === null
-            ? []
-            : [`daily loss limit ${formatCurrency(dailyLossLimit, 2)}`]),
-    ];
-    if (parts.length === 0) return '';
-    const documentedRule = hasDayLimits(enginePolicy)
-        ? ` The funded day follows the documented rule. ${engineText.t(`advisor.assumption.sizing.${SizingAssumption.WinsAddNoLossRoom}`)}`
-        : '';
-    return ` Personal limits applied: ${parts.join(', ')}.${documentedRule}`;
+    const limits = [
+        caps.maxRiskPerTrade === null
+            ? null
+            : t('adviceValue.limits.riskPerTrade', {
+                  amount: format.currency(caps.maxRiskPerTrade, 2),
+              }),
+        caps.maxTradesPerDay === null
+            ? null
+            : t('adviceValue.limits.tradesPerDay', {
+                  count: String(caps.maxTradesPerDay),
+              }),
+        caps.dailyProfitCap === null
+            ? null
+            : t('adviceValue.limits.dailyProfitCap', {
+                  amount: format.currency(caps.dailyProfitCap, 2),
+              }),
+        dailyLossLimit === null
+            ? null
+            : t('adviceValue.limits.dailyLossLimit', {
+                  amount: format.currency(dailyLossLimit, 2),
+              }),
+    ].filter((limit) => limit !== null);
+    if (limits.length === 0) return [];
+    const applied = t('adviceValue.limits.applied', {
+        limits: limits.join(', '),
+    });
+    return hasDayLimits(enginePolicy)
+        ? [
+              applied,
+              t('adviceValue.limits.fundedDay'),
+              engineText.t(
+                  `advisor.assumption.sizing.${SizingAssumption.WinsAddNoLossRoom}`,
+              ),
+          ]
+        : [applied];
 }
 
 function boundaryNoteOf(
+    text: AccountDetailText,
     engineText: EngineText,
     firstSwing: null | TradeValueSwingResult,
     rungCount: number,
 ): null | string {
     if (firstSwing === null) return null;
-    const assumption = `Assumption: ${engineText.t('advisor.value.tradeSwing')}.`;
+    const assumption = text.t('adviceValue.boundary', {
+        assumption: engineText.t('advisor.value.tradeSwing'),
+    });
     return rungCount > 1
-        ? `${assumption} ${SESSION_BOUNDARY_CONTINUES_TEXT}`
+        ? joinedSentences([assumption, text.t('adviceValue.boundaryContinues')])
         : assumption;
 }
 
@@ -741,6 +770,8 @@ function candidatesNetOfReplacementFee(
 }
 
 function candidatesSectionOf(
+    text: AccountDetailText,
+    toolsText: ToolsText,
     engineText: EngineText,
     slot: AdvisorValueSlot<RiskCandidateValuesOutcome>,
     documentedRisk: null | number,
@@ -758,6 +789,8 @@ function candidatesSectionOf(
     return {
         kind: ValueSectionKind.Ready,
         view: riskCandidatesViewOf(
+            text,
+            toolsText,
             engineText,
             slot.value,
             documentedRisk,
@@ -832,34 +865,42 @@ function isDocumentedRow(
     );
 }
 
-function liveTransferNoteOf(
+function joinedSentences(sentences: readonly string[]): string {
+    return sentences.join(' ');
+}
+
+function liveTransferNotesOf(
+    text: AccountDetailText,
     engineText: EngineText,
     spec: DocumentedPolicySpec,
     sentLiveShare: null | number,
-): string {
+): readonly string[] {
     const { planSerial, rulebook } = spec;
     const { hazardPerPaidPayoutByFirm } = rulebook.liveTransfer;
-    if (Object.keys(hazardPerPaidPayoutByFirm).length === 0) return '';
+    if (Object.keys(hazardPerPaidPayoutByFirm).length === 0) return [];
     const plan = planSerial === undefined ? null : planOfSerial(planSerial);
-    if (plan === null) return ` ${LIVE_TRANSFER_UNIDENTIFIED_PLAN_TEXT}`;
+    if (plan === null) return [text.t('adviceValue.liveTransferUnknownPlan')];
     const hazard = documentedLiveTransferHazard(rulebook, plan.id.firm);
-    if (hazard === undefined) return '';
-    return ` ${liveTransferHazardLines(
+    if (hazard === undefined) return [];
+    return liveTransferHazardLines(
         engineText,
         plan,
         hazard,
         spec.enginePolicy.instrument,
         spec.enginePolicy.stopPoints,
         sentLiveShare,
-    ).join(' ')}`;
+    );
 }
 
 function payoutStakeHazardNotesOf(
+    text: AccountDetailText,
     engineText: EngineText,
     stake: PayoutStakeComparisonResult,
 ): readonly string[] {
     const { liveTransfer } = stake.continueNow;
     if (liveTransfer === undefined) return [];
+    const requestNowShare =
+        stake.requestNow.liveTransfer?.sentLiveShare ?? null;
     const continueNotes = new Set(
         liveTransfer.notes.map((note) =>
             liveTransferNoteText(engineText, note),
@@ -870,17 +911,27 @@ function payoutStakeHazardNotesOf(
             ...liveTransfer,
             sentLiveShare: null,
         }),
-        ...sentLiveShareLine(
-            engineText,
-            'Continuing',
-            liveTransfer.sentLiveShare,
-        ),
-        ...sentLiveShareLine(
-            engineText,
-            'Request now',
-            stake.requestNow.liveTransfer?.sentLiveShare ?? null,
-        ),
-        PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT,
+        ...(liveTransfer.sentLiveShare === null
+            ? []
+            : [
+                  text.t('adviceValue.sentLiveContinuing', {
+                      share: liveTransferSentLiveText(
+                          engineText,
+                          liveTransfer.sentLiveShare,
+                      ),
+                  }),
+              ]),
+        ...(requestNowShare === null
+            ? []
+            : [
+                  text.t('adviceValue.sentLiveRequestNow', {
+                      share: liveTransferSentLiveText(
+                          engineText,
+                          requestNowShare,
+                      ),
+                  }),
+              ]),
+        text.t('adviceValue.requestNowTransfer'),
         ...(stake.requestNow.liveTransfer?.notes ?? [])
             .map((note) => liveTransferNoteText(engineText, note))
             .filter((note) => !continueNotes.has(note)),
@@ -888,6 +939,7 @@ function payoutStakeHazardNotesOf(
 }
 
 function payoutStakeLiveTransferNotesOf(
+    text: AccountDetailText,
     engineText: EngineText,
     stake: PayoutStakeComparisonResult,
 ): readonly string[] {
@@ -895,7 +947,7 @@ function payoutStakeLiveTransferNotesOf(
         stake.continueNow.cumulativePayoutTrigger ??
         stake.requestNow.cumulativePayoutTrigger;
     return [
-        ...payoutStakeHazardNotesOf(engineText, stake),
+        ...payoutStakeHazardNotesOf(text, engineText, stake),
         ...(cumulativePayoutTrigger === undefined
             ? []
             : [assumptionText(engineText, cumulativePayoutTrigger)]),
@@ -911,12 +963,13 @@ function planOfSerial(planSerial: string): null | Plan {
 }
 
 function riskFigureOf(
+    toolsText: ToolsText,
     engineText: EngineText,
     risk: number,
     swing: TradeValueSwingResult,
     context: ValueFigureContext,
 ): RiskDisplayFormatted {
-    const formatted = formatRiskDisplay(engineText, context.unit, {
+    const formatted = formatRiskDisplay(toolsText, engineText, context.unit, {
         accountDollars: risk,
         evAtStake:
             context.unit === RiskDisplayUnit.EvAtStake
@@ -932,17 +985,8 @@ function riskFigureOf(
           };
 }
 
-function sentLiveShareLine(
-    engineText: EngineText,
-    label: string,
-    sentLiveShare: null | number,
-): readonly string[] {
-    return sentLiveShare === null
-        ? []
-        : [`${label}: ${liveTransferSentLiveText(engineText, sentLiveShare)}`];
-}
-
 function stakeSectionOf(
+    text: AccountDetailText,
     engineText: EngineText,
     slot: AdvisorValueSlot<PayoutStakeComparisonOutcome>,
 ): ValueSection<PayoutStakeView> {
@@ -956,7 +1000,7 @@ function stakeSectionOf(
         case ValueResultKind.PayoutStake: {
             return {
                 kind: ValueSectionKind.Ready,
-                view: payoutStakeViewOf(engineText, slot.value),
+                view: payoutStakeViewOf(text, engineText, slot.value),
             };
         }
     }

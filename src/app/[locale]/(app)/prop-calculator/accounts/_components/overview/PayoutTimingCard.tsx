@@ -5,18 +5,16 @@ import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_compo
 import { isMissingFigure } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/figureValues';
 import { MissingValue } from '~/components/MissingValue';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import { useText } from '~/lib/i18n/useText';
 
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 import {
     type PayoutTimingCardModel,
     type PayoutTimingFigure,
 } from './payoutTimingModel';
 import { SampleBadge } from './SampleBadge';
-
-const PAYOUT_TIMING_LABEL = 'Payout timing per plan';
-
-const NO_SAMPLE_REASON = 'No paid payout on this plan to measure yet.';
 
 enum PayoutTimingColumn {
     BetweenPayouts = 'between-payouts',
@@ -26,54 +24,59 @@ enum PayoutTimingColumn {
 
 type PayoutTimingRow = PayoutTimingCardModel['rows'][number];
 
-const PAYOUT_TIMING_COLUMNS: DataTableColumn<PayoutTimingRow>[] = [
-    {
-        cell: ({ row: { original: row } }) => (
-            <div className="flex flex-col gap-1">
-                <span className="text-sm text-foreground">{row.plan}</span>
-                {row.unpaidNote !== null && (
-                    <span className="text-xs text-muted-foreground">
-                        {row.unpaidNote}
-                    </span>
-                )}
-            </div>
-        ),
-        header: 'Plan',
-        id: PayoutTimingColumn.Plan,
-        meta: { isRowHeader: true },
-    },
-    {
-        cell: ({ row: { original: row } }) => (
-            <span className="tabular-nums">
-                <Figure figure={row.toFirstPayout} />
-            </span>
-        ),
-        header: 'Funded to first payout',
-        id: PayoutTimingColumn.ToFirstPayout,
-    },
-    {
-        cell: ({ row: { original: row } }) => (
-            <span className="tabular-nums">
-                <Figure figure={row.betweenPayouts} />
-            </span>
-        ),
-        header: 'Between later payouts',
-        id: PayoutTimingColumn.BetweenPayouts,
-    },
-];
+function payoutTimingColumns(
+    t: OverviewText['t'],
+): DataTableColumn<PayoutTimingRow>[] {
+    return [
+        {
+            cell: ({ row: { original: row } }) => (
+                <div className="flex flex-col gap-1">
+                    <span className="text-sm text-foreground">{row.plan}</span>
+                    {row.unpaidNote !== null && (
+                        <span className="text-xs text-muted-foreground">
+                            {row.unpaidNote}
+                        </span>
+                    )}
+                </div>
+            ),
+            header: t('columns.plan'),
+            id: PayoutTimingColumn.Plan,
+            meta: { isRowHeader: true },
+        },
+        {
+            cell: ({ row: { original: row } }) => (
+                <span className="tabular-nums">
+                    <Figure figure={row.toFirstPayout} />
+                </span>
+            ),
+            header: t('payoutTiming.toFirst'),
+            id: PayoutTimingColumn.ToFirstPayout,
+        },
+        {
+            cell: ({ row: { original: row } }) => (
+                <span className="tabular-nums">
+                    <Figure figure={row.betweenPayouts} />
+                </span>
+            ),
+            header: t('payoutTiming.between'),
+            id: PayoutTimingColumn.BetweenPayouts,
+        },
+    ];
+}
 
 export const PayoutTimingCard = memo(function PayoutTimingCard({
     model,
 }: {
     readonly model: PayoutTimingCardModel;
 }) {
+    const { t } = useText('propOverview');
     if (!model.rows.some(hasObservedTiming)) {
         return (
             <OverviewEmptyPanel
-                description="Timing is measured from funded accounts that have been paid."
+                description={t('payoutTiming.emptyDescription')}
                 icon={Clock}
                 section={OverviewSectionId.PayoutTiming}
-                title="No paid funded account to time yet"
+                title={t('payoutTiming.emptyTitle')}
             />
         );
     }
@@ -83,11 +86,11 @@ export const PayoutTimingCard = memo(function PayoutTimingCard({
             section={OverviewSectionId.PayoutTiming}
         >
             <DataTable
-                columns={PAYOUT_TIMING_COLUMNS}
+                columns={payoutTimingColumns(t)}
                 data={[...model.rows]}
                 isSortable={false}
                 pageSize={null}
-                regionLabel={PAYOUT_TIMING_LABEL}
+                regionLabel={t('payoutTiming.tableLabel')}
                 rowId={(row) => row.key}
             />
         </OverviewPanel>
@@ -95,14 +98,19 @@ export const PayoutTimingCard = memo(function PayoutTimingCard({
 });
 
 function Figure({ figure }: { readonly figure: PayoutTimingFigure }) {
-    if (figure.n === 0) return <MissingValue reason={NO_SAMPLE_REASON} />;
+    const { t } = useText('propOverview');
+    if (figure.n === 0)
+        return <MissingValue reason={t('payoutTiming.noSample')} />;
     return (
         <span className="inline-flex flex-wrap items-center gap-1.5">
             <FigureText text={figure.mean} />
             <span className="text-xs text-muted-foreground">
-                {isMissingFigure(figure.standardError)
-                    ? `n = ${String(figure.n)}`
-                    : `SE ${figure.standardError}, n = ${String(figure.n)}`}
+                {t('payoutTiming.sample', {
+                    error: isMissingFigure(figure.standardError)
+                        ? 'none'
+                        : figure.standardError,
+                    n: String(figure.n),
+                })}
             </span>
             <SampleBadge level={figure.sampleLevel} />
         </span>

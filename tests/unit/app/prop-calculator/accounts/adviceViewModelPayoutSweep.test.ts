@@ -29,7 +29,7 @@ import {
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
 
-import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 const HEAVY_TEST_TIMEOUT_MS = 10_000;
@@ -114,7 +114,7 @@ function payoutSweep() {
         throw new Error('expected a payout-size result');
     }
     const view = adviceViewModel(
-        ENGINE_TEXT,
+        ADVICE_TEXTS,
         sized.assemble([result]),
         NO_PERSONAL_LIMITS,
     );

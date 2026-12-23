@@ -15,12 +15,7 @@ import { type OverviewEngine } from '~/app/[locale]/(app)/prop-calculator/accoun
 import { estimateCurrency } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/uncertainText';
 import { ruleSourceListText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/ruleSourceText';
 import { sentenceOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/sentenceText';
-import {
-    formatCount,
-    formatCurrency,
-    formatPercent,
-    NOT_APPLICABLE,
-} from '~/lib/format';
+import { type TextContext } from '~/lib/i18n/Translator';
 import {
     isNextSlotHourKeyAvailable,
     type NextSlotAllocation,
@@ -38,7 +33,6 @@ import {
     nextSlotPlansNeedingOptimum,
     type NextSlotRankedRow,
     NextSlotScaleMark,
-    NextSlotSizingBasis,
     NextSlotSortKey,
     type PortfolioLedger,
     replacementStats,
@@ -138,6 +132,8 @@ export interface NextSlotRankedViewRow {
     readonly sizing: string;
 }
 
+export type NextSlotText = TextContext<'propAccountPages.nextSlot'>;
+
 interface ListedFirmRows {
     readonly firmName: string;
     readonly rows: readonly NextSlotNotRankedRow[];
@@ -155,51 +151,15 @@ const REQUEST_KINDS: ReadonlySet<OverviewRequestKind> = new Set([
     OverviewRequestKind.PayoutSizeOptimum,
 ]);
 
-const FRESH_START_LABEL = 'Fresh start';
-
-const CAPACITY_LIMIT_NOTE = 'Limited by your daily account capacity.';
-
-const NON_POSITIVE_CYCLE_NOTE = 'Expected value per attempt is not positive.';
-
-const NON_POSITIVE_MONTHLY_NOTE =
-    'The credit-inclusive monthly net is not positive even though the cycle net is above zero, so no slots are filled.';
-
-const CREDIT_BASIS_NOTE: Readonly<Record<SizingObjective, string>> = {
-    [SizingObjective.CycleCash]:
-        'Ranked by the cycle net (expected net per attempt), then by the credit-inclusive monthly net; the credit-free monthly figure is shown beside it.',
-    [SizingObjective.MonthlyNet]:
-        'Ranked by the credit-inclusive monthly net, the figure the command line ranks by; the credit-free figure is shown beside it.',
-    [SizingObjective.RuinFirst]:
-        'Ranked by the batch loss risk, lowest first, with plans whose cycle net is not positive last, then by the credit-inclusive monthly net; the credit-free figure is shown beside it.',
-};
-
-const HOUR_BASIS_NOTE =
-    'Ranked by net per screen hour, built from the credit-inclusive monthly net; the credit-free figure is shown beside it.';
-
-const RUIN_FIRST_NEEDS_BANKROLL_NOTE =
-    'Ruin first needs a recorded bankroll to measure the batch loss risk, and no bankroll deposits are recorded, so this ranking stays on monthly net.';
-
-const HOUR_SORT_NOTE =
-    'Ranked by net per screen hour (monthly net times accounts per session, over trading days times session hours per day). Every plan uses the same hours, so this order equals the monthly net order. The documented and optimum ranks stay on monthly net, and the objective only breaks ties.';
-
-const OBJECTIVE_SORT_NOTE = 'Ranked by the objective above.';
-
-const HOUR_KEY_NEEDS_HOURS_NOTE =
-    'Set accounts per session and session hours per day in your rulebook to sort by dollars per screen hour.';
-
-const SIZING_LABEL: Readonly<Record<NextSlotSizingBasis, string>> = {
-    [NextSlotSizingBasis.InstrumentStop]:
-        'Sized at the policy instrument and stop',
-    [NextSlotSizingBasis.Unsized]: 'Unsized, optimistic',
-};
-
 export function nextSlotModelOf(
+    text: NextSlotText,
     accountsText: AccountsText,
     engineText: EngineText,
     inputs: NextSlotModelInputs,
 ): NextSlotModel {
     const { engine, ledger, requests, rulebook, sortKey, today, trades } =
         inputs;
+    const { t } = text;
     const bySerial = requestsBySerial(requests);
     const candidates = nextSlotCandidatePlans().map(
         ({ firm, plan }): NextSlotCandidate => {
@@ -209,17 +169,19 @@ export function nextSlotModelOf(
                 ?.get(OverviewRequestKind.DocumentedRun);
             return {
                 documented: slotOf(
+                    text,
                     engine,
                     documentedRequest,
                     documentedFiguresOf,
                     {
                         kind: NextSlotEngineKind.Failed,
-                        reason: 'no engine request was built for this plan',
+                        reason: t('missingRequest'),
                     },
                 ),
                 enginePolicy: enginePolicyOf(documentedRequest, serial),
                 firm,
                 optimum: slotOf(
+                    text,
                     engine,
                     bySerial
                         .get(serial)
@@ -265,22 +227,24 @@ export function nextSlotModelOf(
     return {
         allocation,
         assumptions: assumptionsOf(
+            text,
             engineText,
             rulebook,
             requests,
             allocation.hardRule2MinCushion,
         ),
         automaticObjective,
-        capacityNote: capacityNoteOf(allocation),
+        capacityNote: capacityNoteOf(text, allocation),
         computed,
         disclosures: [
-            rankingBasisNoteOf(objective, allocation.sortKey),
+            rankingBasisNoteOf(text, objective, allocation.sortKey),
             ...allocation.disclosures.map((disclosure) =>
                 nextSlotDisclosureText(accountsText, engineText, disclosure),
             ),
         ],
         engineFailure: engineFailureOf(engine, requests),
         excluded: listedOf(
+            text,
             accountsText,
             allocation,
             NextSlotListingKind.Excluded,
@@ -289,30 +253,35 @@ export function nextSlotModelOf(
         isProvisional: computed < requests.length,
         objective,
         objectiveChoiceNote: objectiveChoiceNoteOf(
+            text,
             engineText,
             objective,
             automaticObjective,
             isChosen,
         ),
         objectiveFallbackNote: isRuinFirstWithoutBankroll
-            ? RUIN_FIRST_NEEDS_BANKROLL_NOTE
+            ? t('objective.needsBankroll')
             : null,
         objectiveNotAppliedNote: objectiveNotAppliedNoteOf(
+            text,
             engineText,
             objective,
             allocation.sortKey,
         ),
         pending: listedOf(
+            text,
             accountsText,
             allocation,
             NextSlotListingKind.Pending,
         ),
         ranked: allocation.ranked.map((row) =>
             rankedViewRowOf(
+                text,
                 engineText,
                 row,
                 allocation,
                 liveTransferNotesOf(
+                    text,
                     engineText,
                     engine,
                     bySerial.get(row.planSerial),
@@ -320,14 +289,16 @@ export function nextSlotModelOf(
             ),
         ),
         refused: listedOf(
+            text,
             accountsText,
             allocation,
             NextSlotListingKind.Refused,
         ),
         requested: requests.length,
         sortKey: allocation.sortKey,
-        sortNote: sortNoteOf(allocation.sortKey, isHourKeyAvailable),
+        sortNote: sortNoteOf(text, allocation.sortKey, isHourKeyAvailable),
         unverified: listedOf(
+            text,
             accountsText,
             allocation,
             NextSlotListingKind.Unverified,
@@ -372,6 +343,7 @@ export function nextSlotRequestsOf(
 }
 
 function assumptionsOf(
+    text: NextSlotText,
     engineText: EngineText,
     rulebook: RulebookParameters,
     requests: readonly OverviewRequest[],
@@ -380,38 +352,82 @@ function assumptionsOf(
     const first = requests.find(
         (request) => request.kind === OverviewRequestKind.DocumentedRun,
     );
+    const { format, t } = text;
     const { funded, payout, strategy } = rulebook;
+    const dollarsOf = (cents: number) =>
+        format.currency(cents / CENTS_PER_DOLLAR);
     const lines = [
-        `Strategy from your rulebook: ${formatPercent(strategy.winrate)} win rate, ${String(strategy.rr)} to 1 reward to risk, up to ${String(strategy.tradesPerDayMax)} trades per day in evaluations.`,
-        `Funded phase from your rulebook: ${formatCurrency(funded.riskCents / CENTS_PER_DOLLAR)} risked and ${formatCurrency(funded.takeProfitCents / CENTS_PER_DOLLAR)} take profit per trade, up to ${String(funded.tradesPerDayMax)} trades per day, stop rule ${funded.stopRule.kind}.`,
-        `Evaluation sizing from your rulebook: ${rulebook.eval.mode}.`,
-        `Payout rule (from ${ruleSourceListText(engineText, [RuleSource.PayoutSize, RuleSource.HardRule2])}): your rulebook requests ${formatCurrency(payout.requestCents / CENTS_PER_DOLLAR)} as a full request only, with a retained cushion of at least ${formatCurrency(payout.retainedCushionCents / CENTS_PER_DOLLAR)} and never below the plan's own floor; a plan whose firm minimum is above the request runs at that minimum, and ${engineText.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)} is ${formatCurrency(hardRule2MinCushion)}.`,
+        t('assumptions.strategy', {
+            rr: format.exact(strategy.rr),
+            trades: String(strategy.tradesPerDayMax),
+            winRate: format.percent(strategy.winrate),
+        }),
+        t('assumptions.funded', {
+            risk: dollarsOf(funded.riskCents),
+            stopRule: t(`assumptions.stopRule.${funded.stopRule.kind}`),
+            takeProfit: dollarsOf(funded.takeProfitCents),
+            trades: String(funded.tradesPerDayMax),
+        }),
+        t('assumptions.evalSizing', {
+            mode: t(`assumptions.evalMode.${rulebook.eval.mode}`),
+        }),
+        t('assumptions.payoutRule', {
+            cushion: dollarsOf(payout.retainedCushionCents),
+            minimumCushion: format.currency(hardRule2MinCushion),
+            minimumRule: engineText.t(
+                `advisor.rulebook.ruleSource.${RuleSource.HardRule2}`,
+            ),
+            request: dollarsOf(payout.requestCents),
+            sources: ruleSourceListText(engineText, [
+                RuleSource.PayoutSize,
+                RuleSource.HardRule2,
+            ]),
+        }),
     ];
     if (first === undefined) return lines;
     const { enginePolicy, run } = first.spec;
     return [
         ...lines,
-        `Every run simulates ${formatCount(run.trials)} trials with seed ${String(run.seed)}, up to ${String(run.maxEvalDays)} evaluation days and a ${String(enginePolicy.fundedHorizonDays)} day funded horizon.`,
+        t('assumptions.run', {
+            evalDays: String(run.maxEvalDays),
+            fundedDays: String(enginePolicy.fundedHorizonDays),
+            seed: String(run.seed),
+            trials: format.count(run.trials),
+        }),
         enginePolicy.commissionPerRoundTrip === 0
-            ? 'Commission is zero, which is optimistic.'
-            : `Commission is ${formatCurrency(enginePolicy.commissionPerRoundTrip)} per round trip.`,
-        rebuyLagNoteOf(enginePolicy),
+            ? t('assumptions.commissionZero')
+            : t('assumptions.commission', {
+                  amount: format.currency(enginePolicy.commissionPerRoundTrip),
+              }),
+        rebuyLagNoteOf(text, enginePolicy),
     ];
 }
 
-function capacityNoteOf(allocation: NextSlotAllocation): null | string {
+function capacityNoteOf(
+    { t }: NextSlotText,
+    allocation: NextSlotAllocation,
+): null | string {
     const { capacity } = allocation;
     return capacity === null
         ? null
-        : `Capacity: ${String(capacity.activeUnits)} of ${String(capacity.limit)} daily accounts in use (a copy group counts once), ${String(capacity.remaining)} left.`;
+        : t('capacity', {
+              limit: String(capacity.limit),
+              remaining: String(capacity.remaining),
+              used: String(capacity.activeUnits),
+          });
 }
 
-function cushionLabelOf(figure: NextSlotMonthlyFigure): string {
-    const suffix =
-        figure.requestedCushion === figure.retainedCushion
-            ? 'engine-resolved'
-            : `engine-resolved from ${formatCurrency(figure.requestedCushion)} requested`;
-    return `Retained cushion ${formatCurrency(figure.retainedCushion)} (${suffix})`;
+function cushionLabelOf(
+    { format, t }: NextSlotText,
+    figure: NextSlotMonthlyFigure,
+): string {
+    const amount = format.currency(figure.retainedCushion);
+    return figure.requestedCushion === figure.retainedCushion
+        ? t('label.retainedCushion', { amount })
+        : t('label.retainedCushionRaised', {
+              amount,
+              requested: format.currency(figure.requestedCushion),
+          });
 }
 
 function documentedFiguresOf(
@@ -448,21 +464,27 @@ function enginePolicyOf(
     return request.spec.enginePolicy;
 }
 
-function lifetimeCapLabel(figures: NextSlotFigures): string {
+function lifetimeCapLabel(
+    { t }: NextSlotText,
+    figures: NextSlotFigures,
+): string {
     switch (figures.lifetimeCapBasis) {
         case LifetimePayoutCapBasis.LiveTriggersNotChecked: {
-            return 'Live triggers not checked (optimistic)';
+            return t('label.liveTriggersNotChecked');
         }
         case LifetimePayoutCapBasis.VerifiedCountTrigger: {
-            return `Lifetime payout cap ${String(figures.lifetimePayoutCapOverride ?? 0)} (verified count trigger)`;
+            return t('label.lifetimeCap', {
+                payouts: String(figures.lifetimePayoutCapOverride ?? 0),
+            });
         }
         case LifetimePayoutCapBasis.VerifiedNoCountTrigger: {
-            return 'No live count trigger (verified)';
+            return t('label.noCountTrigger');
         }
     }
 }
 
 function listedFirmGroupOf(
+    { format }: NextSlotText,
     accountsText: AccountsText,
     key: string,
     { firmName, rows }: ListedFirmRows,
@@ -492,8 +514,11 @@ function listedFirmGroupOf(
                               NextSlotExclusionReason.EnginePending,
                       )
                         ? PENDING_FIGURE
-                        : NOT_APPLICABLE
-                    : estimateCurrency(row.figures.documented.creditInclusive),
+                        : format.notApplicable
+                    : estimateCurrency(
+                          format,
+                          row.figures.documented.creditInclusive,
+                      ),
             key: row.planSerial,
             plan: row.planLabel,
             reasons: (details[index] ?? [])
@@ -505,6 +530,7 @@ function listedFirmGroupOf(
 }
 
 function listedOf(
+    text: NextSlotText,
     accountsText: AccountsText,
     allocation: NextSlotAllocation,
     kind: NextSlotListingKind,
@@ -519,11 +545,12 @@ function listedOf(
         byFirm.set(row.firmId, { ...group, rows: [...group.rows, row] });
     }
     return [...byFirm].map(([key, group]) =>
-        listedFirmGroupOf(accountsText, key, group),
+        listedFirmGroupOf(text, accountsText, key, group),
     );
 }
 
 function liveTransferNotesOf(
+    { t }: NextSlotText,
     engineText: EngineText,
     engine: OverviewEngine,
     kinds: ReadonlyMap<OverviewRequestKind, OverviewRequest> | undefined,
@@ -541,28 +568,29 @@ function liveTransferNotesOf(
     return [
         ...labelledAssumptionLines(
             engineText,
-            'Documented policy',
+            t('label.documentedPolicy'),
             documented?.liveTransfer,
         ),
         ...labelledAssumptionLines(
             engineText,
-            'Documented policy',
+            t('label.documentedPolicy'),
             documented?.cumulativePayoutTrigger,
         ),
         ...labelledAssumptionLines(
             engineText,
-            'Payout-size optimum',
+            t('label.payoutSizeOptimum'),
             optimum?.liveTransfer,
         ),
         ...labelledAssumptionLines(
             engineText,
-            'Payout-size optimum',
+            t('label.payoutSizeOptimum'),
             optimum?.cumulativePayoutTrigger,
         ),
     ];
 }
 
 function monthlyFigureText(
+    { format }: NextSlotText,
     figure: NextSlotMonthlyFigure | NextSlotOptimumFigure | null,
 ): {
     readonly creditFree: string;
@@ -571,25 +599,29 @@ function monthlyFigureText(
 } {
     return figure === null
         ? {
-              creditFree: NOT_APPLICABLE,
-              creditInclusive: NOT_APPLICABLE,
-              requestSize: NOT_APPLICABLE,
+              creditFree: format.notApplicable,
+              creditInclusive: format.notApplicable,
+              requestSize: format.notApplicable,
           }
         : {
-              creditFree: estimateCurrency(figure.creditFree),
-              creditInclusive: estimateCurrency(figure.creditInclusive),
-              requestSize: formatCurrency(figure.requestSize),
+              creditFree: estimateCurrency(format, figure.creditFree),
+              creditInclusive: estimateCurrency(format, figure.creditInclusive),
+              requestSize: format.currency(figure.requestSize),
           };
 }
 
-function nonPositiveNoteOf(row: NextSlotRankedRow): null | string {
-    if (row.isNonPositiveExpectedValue) return NON_POSITIVE_CYCLE_NOTE;
+function nonPositiveNoteOf(
+    { t }: NextSlotText,
+    row: NextSlotRankedRow,
+): null | string {
+    if (row.isNonPositiveExpectedValue) return t('note.nonPositiveCycle');
     return row.limitedBy === NextSlotExclusionReason.NonPositiveExpectedValue
-        ? NON_POSITIVE_MONTHLY_NOTE
+        ? t('note.nonPositiveMonthly')
         : null;
 }
 
 function objectiveChoiceNoteOf(
+    { t }: NextSlotText,
     engineText: EngineText,
     objective: SizingObjective,
     automatic: SizingObjective,
@@ -597,15 +629,20 @@ function objectiveChoiceNoteOf(
 ): null | string {
     if (isChosen) {
         return automatic === objective
-            ? 'Chosen by you.'
-            : `Chosen by you. Your bankroll would choose ${engineText.t(`advisor.objective.label.${automatic}`)} automatically.`;
+            ? t('objective.chosen')
+            : t('objective.chosenOverAutomatic', {
+                  objective: engineText.t(
+                      `advisor.objective.label.${automatic}`,
+                  ),
+              });
     }
     return objective === SizingObjective.RuinFirst
-        ? 'Chosen automatically: your available bankroll is below your objective threshold. Pick another objective here to override it.'
+        ? t('objective.automatic')
         : null;
 }
 
 function objectiveNotAppliedNoteOf(
+    { t }: NextSlotText,
     engineText: EngineText,
     objective: SizingObjective,
     sortKey: NextSlotSortKey,
@@ -614,7 +651,11 @@ function objectiveNotAppliedNoteOf(
         case NextSlotSortKey.Hour: {
             return objective === SizingObjective.MonthlyNet
                 ? null
-                : `The ${engineText.t(`advisor.objective.label.${objective}`)} objective above is not applied to the order while the table is sorted by net per screen hour, which follows the monthly net; it only breaks ties.`;
+                : t('objective.notApplied', {
+                      objective: engineText.t(
+                          `advisor.objective.label.${objective}`,
+                      ),
+                  });
         }
         case NextSlotSortKey.Objective: {
             return null;
@@ -630,23 +671,38 @@ function optimumFiguresOf(
         : null;
 }
 
-function optimumNoteOf(figures: NextSlotFigures): null | string {
+function optimumNoteOf(
+    { format, t }: NextSlotText,
+    figures: NextSlotFigures,
+): null | string {
     const { documented, optimum } = figures;
     if (optimum === null) return null;
     return optimum.requestSize === documented.requestSize
-        ? `The optimum asks the same ${formatCurrency(optimum.requestSize)} request as the documented rule.`
-        : `The optimum asks ${formatCurrency(optimum.requestSize)} instead of the documented ${formatCurrency(documented.requestSize)}: it ends in a funded bust in ${formatPercent(optimum.fundedBustProbability.value)} of all simulated attempts over ${String(optimum.evaluatedSizes)} sizes tried, against ${formatPercent(figures.documentedFundedBust.value)} of all simulated attempts at the documented request.`;
+        ? t('note.optimumSame', {
+              amount: format.currency(optimum.requestSize),
+          })
+        : t('note.optimumDiffers', {
+              documented: format.currency(documented.requestSize),
+              documentedBust: format.percent(
+                  figures.documentedFundedBust.value,
+              ),
+              optimum: format.currency(optimum.requestSize),
+              optimumBust: format.percent(optimum.fundedBustProbability.value),
+              sizes: String(optimum.evaluatedSizes),
+          });
 }
 
 function rankedViewRowOf(
+    text: NextSlotText,
     engineText: EngineText,
     row: NextSlotRankedRow,
     allocation: NextSlotAllocation,
     liveTransferNotes: readonly string[],
 ): NextSlotRankedViewRow {
+    const { format, t } = text;
     const { figures } = row;
-    const documented = monthlyFigureText(figures.documented);
-    const optimum = monthlyFigureText(figures.optimum);
+    const documented = monthlyFigureText(text, figures.documented);
+    const optimum = monthlyFigureText(text, figures.optimum);
     const optimumCount = allocation.ranked.filter(
         (candidate) => candidate.optimumRank !== null,
     ).length;
@@ -654,70 +710,91 @@ function rankedViewRowOf(
         allocatable: String(row.allocatableSlots),
         batchLoss:
             figures.batchLossProbability === null
-                ? NOT_APPLICABLE
-                : formatPercent(figures.batchLossProbability),
+                ? format.notApplicable
+                : format.percent(figures.batchLossProbability),
         capacityNote:
             row.limitedBy === NextSlotExclusionReason.Capacity
-                ? CAPACITY_LIMIT_NOTE
+                ? t('note.capacityLimited')
                 : null,
         creditFree: documented.creditFree,
-        cycleNet: estimateCurrency(figures.cycleNet),
+        cycleNet: estimateCurrency(format, figures.cycleNet),
         documentedNet: documented.creditInclusive,
-        documentedRank: `${String(row.documentedRank)} of ${String(allocation.ranked.length)}`,
+        documentedRank: t('rankOf', {
+            rank: String(row.documentedRank),
+            total: String(allocation.ranked.length),
+        }),
         firm: row.firmName,
         freeSlots: String(row.freeSlots),
         key: row.planSerial,
         labels: [
-            FRESH_START_LABEL,
-            `${formatCount(figures.trials)} trials`,
-            cushionLabelOf(figures.documented),
-            `Full request only at ${formatCurrency(figures.documented.requestSize)}`,
-            lifetimeCapLabel(figures),
-            rebuyLagLabelOf(figures),
+            t('label.freshStart'),
+            t('label.trials', { trials: format.count(figures.trials) }),
+            cushionLabelOf(text, figures.documented),
+            t('label.fullRequestOnly', {
+                amount: format.currency(figures.documented.requestSize),
+            }),
+            lifetimeCapLabel(text, figures),
+            rebuyLagLabelOf(text, figures),
         ],
         liveTransferNotes,
         minimumNote:
             figures.firmMinimumAboveRequest === null
                 ? null
-                : `Firm minimum ${formatCurrency(figures.firmMinimumAboveRequest.minimumRequestAmount)} is above your ${formatCurrency(figures.firmMinimumAboveRequest.requestedAmount)} request, so this plan runs at its minimum.`,
-        nonPositiveNote: nonPositiveNoteOf(row),
+                : t('note.firmMinimum', {
+                      minimum: format.currency(
+                          figures.firmMinimumAboveRequest.minimumRequestAmount,
+                      ),
+                      requested: format.currency(
+                          figures.firmMinimumAboveRequest.requestedAmount,
+                      ),
+                  }),
+        nonPositiveNote: nonPositiveNoteOf(text, row),
         noPayout:
             figures.noPayoutProbability === null
-                ? NOT_APPLICABLE
-                : formatPercent(figures.noPayoutProbability),
+                ? format.notApplicable
+                : format.percent(figures.noPayoutProbability),
         notes: [
             ...(figures.isBelowHardRule2
                 ? [
-                      `Retained cushion is below ${engineText.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)} of ${formatCurrency(allocation.hardRule2MinCushion)}.`,
+                      t('note.belowMinimumCushion', {
+                          amount: format.currency(
+                              allocation.hardRule2MinCushion,
+                          ),
+                          rule: engineText.t(
+                              `advisor.rulebook.ruleSource.${RuleSource.HardRule2}`,
+                          ),
+                      }),
                   ]
                 : []),
             ...(row.inFlightEvaluations > 0
                 ? [
-                      `${String(row.inFlightEvaluations)} ${row.inFlightEvaluations === 1 ? 'evaluation' : 'evaluations'} in progress on this plan may convert to funded slots.`,
+                      t('note.evaluationsInFlight', {
+                          count: row.inFlightEvaluations,
+                          evaluations: String(row.inFlightEvaluations),
+                      }),
                   ]
                 : []),
-            ...(figures.creditSensitive
-                ? [
-                      'The payout-size optimum is credit sensitive: the credit-free figures would choose another request size.',
-                  ]
-                : []),
+            ...(figures.creditSensitive ? [t('note.creditSensitive')] : []),
         ],
         optimumBust:
             figures.optimum === null
-                ? NOT_APPLICABLE
-                : formatPercent(figures.optimum.fundedBustProbability.value),
+                ? format.notApplicable
+                : format.percent(figures.optimum.fundedBustProbability.value),
         optimumCreditFree: optimum.creditFree,
         optimumNet: optimum.creditInclusive,
-        optimumNote: optimumNoteOf(figures),
+        optimumNote: optimumNoteOf(text, figures),
         optimumRank:
             row.optimumRank === null
-                ? NOT_APPLICABLE
-                : `${String(row.optimumRank)} of ${String(optimumCount)}`,
+                ? format.notApplicable
+                : t('rankOf', {
+                      rank: String(row.optimumRank),
+                      total: String(optimumCount),
+                  }),
         optimumRequest: optimum.requestSize,
         perScreenHour:
             figures.netPerScreenHour === null
-                ? NOT_APPLICABLE
-                : formatCurrency(figures.netPerScreenHour),
+                ? format.notApplicable
+                : format.currency(figures.netPerScreenHour),
         plan: row.planLabel,
         policySensitiveNote: row.payoutPolicySensitive
             ? engineText.t('advisor.payoutPolicySensitivity.sensitive')
@@ -728,38 +805,51 @@ function rankedViewRowOf(
             row.scaleMark === null
                 ? null
                 : row.scaleMark.mark === NextSlotScaleMark.ThresholdsNotSet
-                  ? 'A larger size than you hold at this firm: sample thresholds not set.'
-                  : `A larger size than you hold at this firm: scale gate not met (${String(row.scaleMark.unmetConditions.length)} unmet).`,
-        sizing: SIZING_LABEL[figures.sizingBasis],
+                  ? t('note.scaleThresholdsNotSet')
+                  : t('note.scaleGateNotMet', {
+                        conditions: String(
+                            row.scaleMark.unmetConditions.length,
+                        ),
+                    }),
+        sizing: t(`sizing.${figures.sizingBasis}`),
     };
 }
 
 function rankingBasisNoteOf(
+    { t }: NextSlotText,
     objective: SizingObjective,
     sortKey: NextSlotSortKey,
 ): string {
     switch (sortKey) {
         case NextSlotSortKey.Hour: {
-            return HOUR_BASIS_NOTE;
+            return t('rankingBasis.screenHour');
         }
         case NextSlotSortKey.Objective: {
-            return CREDIT_BASIS_NOTE[objective];
+            return t(`rankingBasis.${objective}`);
         }
     }
 }
 
-function rebuyLagLabelOf(figures: NextSlotFigures): string {
+function rebuyLagLabelOf(
+    { format, t }: NextSlotText,
+    figures: NextSlotFigures,
+): string {
     return figures.rebuyLagBasis === RebuyLagBasis.Measured
-        ? `Rebuy lag ${String(figures.rebuyLagDays)} days (measured across your plans)`
-        : 'Rebuy lag 0 days (assumed, optimistic)';
+        ? t('label.rebuyLagMeasured', {
+              days: format.exact(figures.rebuyLagDays),
+          })
+        : t('label.rebuyLagAssumed');
 }
 
 function rebuyLagNoteOf(
+    { format, t }: NextSlotText,
     enginePolicy: NextSlotCandidate['enginePolicy'],
 ): string {
     return enginePolicy.rebuyLagBasis === RebuyLagBasis.Measured
-        ? `Every plan, held or not, runs with the same rebuy lag of ${String(enginePolicy.rebuyLagDays)} days, the sample-weighted average measured across your plans.`
-        : 'Every plan runs with an assumed rebuy lag of 0 days, which is optimistic: you have no measured replacement yet.';
+        ? t('assumptions.rebuyLag', {
+              days: format.exact(enginePolicy.rebuyLagDays),
+          })
+        : t('assumptions.rebuyLagAssumed');
 }
 
 function requestsBySerial(
@@ -792,6 +882,7 @@ function sharedRebuyLagOf(ledger: PortfolioLedger): MeasuredRebuyLag | null {
 }
 
 function slotOf<Figures>(
+    { t }: NextSlotText,
     engine: OverviewEngine,
     request: OverviewRequest | undefined,
     figuresOf: (result: OverviewResult) => Figures | null,
@@ -812,23 +903,24 @@ function slotOf<Figures>(
     return figures === null
         ? {
               kind: NextSlotEngineKind.Failed,
-              reason: 'the engine answered with a result of the wrong kind',
+              reason: t('wrongResult'),
           }
         : { figures, kind: NextSlotEngineKind.Ready };
 }
 
 function sortNoteOf(
+    { t }: NextSlotText,
     sortKey: NextSlotSortKey,
     isHourKeyAvailable: boolean,
 ): string {
     switch (sortKey) {
         case NextSlotSortKey.Hour: {
-            return HOUR_SORT_NOTE;
+            return t('sort.hour');
         }
         case NextSlotSortKey.Objective: {
             return isHourKeyAvailable
-                ? OBJECTIVE_SORT_NOTE
-                : `${OBJECTIVE_SORT_NOTE} ${HOUR_KEY_NEEDS_HOURS_NOTE}`;
+                ? t('sort.objective')
+                : `${t('sort.objective')} ${t('sort.needsHours')}`;
         }
     }
 }

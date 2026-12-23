@@ -5,7 +5,7 @@ import { EnterBalancesButton } from '~/app/[locale]/(app)/prop-calculator/accoun
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { sentenceOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/sentenceText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
-import { formatDisplayDate, NOT_APPLICABLE } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import {
     isAwaitingOnlySnapshots,
@@ -13,6 +13,7 @@ import {
 } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 
 enum ReadinessBoardCardColumn {
     Account = 'account',
@@ -34,6 +35,7 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
 }: {
     readonly model: ReadinessBoardCardModel;
 }) {
+    const { format, t } = useText('propOverview');
     if (model.rows.length === 0 && isAwaitingOnlySnapshots(model.unavailable)) {
         return (
             <OverviewEmptyPanel
@@ -42,14 +44,14 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                         <EnterBalancesButton />
                     ) : undefined
                 }
-                description={notFundedText(model.notFundedCount)}
+                description={notFundedText(t, model.notFundedCount)}
                 icon={HandCoins}
                 section={OverviewSectionId.ReadinessBoard}
-                title={
+                title={t(
                     model.unavailable.length > 0
-                        ? 'Enter balances to see payout readiness'
-                        : 'No funded account to check yet'
-                }
+                        ? 'boards.readiness.enterBalancesTitle'
+                        : 'boards.readiness.emptyTitle',
+                )}
             />
         );
     }
@@ -59,15 +61,15 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
             account: row.account,
             asOf: '',
             key: row.key,
-            netAfterSplit: NOT_APPLICABLE,
+            netAfterSplit: format.notApplicable,
             note: null,
             reason: sentenceOf(row.reason),
-            requested: NOT_APPLICABLE,
-            status: NOT_APPLICABLE,
-            unlock: NOT_APPLICABLE,
+            requested: format.notApplicable,
+            status: format.notApplicable,
+            unlock: format.notApplicable,
         })),
     ];
-    const notFunded = notFundedText(model.notFundedCount);
+    const notFunded = notFundedText(t, model.notFundedCount);
     return (
         <OverviewPanel
             info={
@@ -86,7 +88,7 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                 columns={[
                     {
                         cell: ({ row }) => <>{row.original.account}</>,
-                        header: 'Account',
+                        header: t('columns.account'),
                         id: ReadinessBoardCardColumn.Account,
                         meta: { isRowHeader: true },
                     },
@@ -97,14 +99,14 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                                 text={row.original.status}
                             />
                         ),
-                        header: 'Status',
+                        header: t('boards.readiness.status'),
                         id: ReadinessBoardCardColumn.Status,
                     },
                     {
                         cell: ({ row }) => (
                             <FigureText text={row.original.requested} />
                         ),
-                        header: 'Rule-capped withdrawable at the request',
+                        header: t('boards.readiness.requested'),
                         id: ReadinessBoardCardColumn.RuleCappedWithdrawableAtTheRequest,
                         meta: { align: DataTableAlign.End },
                     },
@@ -112,7 +114,7 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                         cell: ({ row }) => (
                             <FigureText text={row.original.netAfterSplit} />
                         ),
-                        header: 'Net after split',
+                        header: t('boards.readiness.netAfterSplit'),
                         id: ReadinessBoardCardColumn.NetAfterSplit,
                         meta: { align: DataTableAlign.End },
                     },
@@ -127,15 +129,15 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                                 )}
                             </>
                         ),
-                        header: 'What unlocks it',
+                        header: t('boards.readiness.unlock'),
                         id: ReadinessBoardCardColumn.WhatUnlocksIt,
                     },
                     {
                         cell: ({ row }) =>
                             row.original.asOf === ''
                                 ? null
-                                : formatDisplayDate(row.original.asOf),
-                        header: 'As of',
+                                : format.date(row.original.asOf),
+                        header: t('columns.asOf'),
                         id: ReadinessBoardCardColumn.AsOf,
                     },
                 ]}
@@ -148,9 +150,9 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
     );
 });
 
-function notFundedText(count: number): string | undefined {
-    if (count === 0) return undefined;
-    return count === 1
-        ? '1 account is not funded, so it has no payout readiness.'
-        : `${String(count)} accounts are not funded, so they have no payout readiness.`;
+function notFundedText(
+    t: OverviewText['t'],
+    count: number,
+): string | undefined {
+    return count === 0 ? undefined : t('boards.readiness.notFunded', { count });
 }

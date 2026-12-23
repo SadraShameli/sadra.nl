@@ -12,6 +12,7 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
+import { useText } from '~/lib/i18n/useText';
 import { histogram } from '~/lib/prop-calculator/stats';
 
 import { ChartEmptyState } from './ChartEmptyState';
@@ -30,6 +31,7 @@ interface HistogramChartViewProperties {
 }
 
 interface HistogramReferenceLine {
+    id: string;
     label: string;
     x: number;
 }
@@ -51,6 +53,7 @@ export default function HistogramChartView({
     xAxisLabel,
     xAxisTickFormatter,
 }: HistogramChartViewProperties) {
+    const { t } = useText('propToolPages.chart');
     if (values.length === 0) {
         return <ChartEmptyState title={emptyMessage} />;
     }
@@ -91,13 +94,13 @@ export default function HistogramChartView({
                         angle: -90,
                         fontSize: 11,
                         position: 'insideLeft',
-                        value: 'Trials',
+                        value: t('axis.trials'),
                     }}
                 />
                 {referenceLines.map((line) => (
                     <ReferenceLine
                         {...CHART_REFERENCE_LINE_PROPS}
-                        key={line.label}
+                        key={line.id}
                         label={{
                             ...CHART_REFERENCE_LABEL_PROPS,
                             position: 'top',

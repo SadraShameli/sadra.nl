@@ -1,4 +1,5 @@
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import { type ReasonView } from './adviceViewModel';
 
@@ -7,11 +8,12 @@ export function ReasonsList({
 }: {
     readonly reasons: readonly ReasonView[];
 }) {
+    const { t } = useText('propAccountDetail');
     if (reasons.length === 0) {
         return (
             <EmptyState
                 size={EmptyStateSize.Compact}
-                title="No differences from the documented rule"
+                title={t('advicePanel.reasonsEmpty')}
             />
         );
     }

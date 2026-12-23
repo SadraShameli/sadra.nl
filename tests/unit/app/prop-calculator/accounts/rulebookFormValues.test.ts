@@ -6,6 +6,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
     FieldKind,
     formPathOf,
+    hazardFieldCopy,
     hazardFieldName,
     type HazardFieldName,
     hazardFieldSpec,
@@ -15,8 +16,11 @@ import {
     type RulebookFormValues,
     rulebookToFormValues,
     TEXT_FIELDS,
+    textFieldCopy,
     type TextFieldName,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFormValues';
+import { LOCALES } from '~/lib/i18n/Locale';
+import { messagesIn } from '~/lib/i18n/messages';
 import {
     AccountStage,
     AccountTracking,
@@ -38,7 +42,9 @@ import {
     rulebookSchema,
 } from '~/lib/prop-calculator/advisor';
 
+import { RULEBOOK_TEXT } from '../../../../stubs/accountPagesText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { englishErrorText } from '../../../../stubs/engineText';
 import {
     account,
     EVAL_PLAN,
@@ -126,7 +132,7 @@ function issueMessages(values: unknown): Record<string, string> {
         : Object.fromEntries(
               parsed.error.issues.map((issue) => [
                   issue.path.join('.'),
-                  issue.message,
+                  englishErrorText(issue.message),
               ]),
           );
 }
@@ -399,21 +405,23 @@ describe('rulebook form values for the v2 sections', () => {
         expect(hazardFieldSpec(FirmId.Mffu)).toMatchObject({
             isOptional: true,
             kind: FieldKind.Percent,
-            label: 'My Funded Futures',
             source: null,
         });
+        expect(hazardFieldCopy(RULEBOOK_TEXT, FirmId.Mffu).label).toBe(
+            'My Funded Futures',
+        );
     });
 
     it("offers the video author's loss-risk and sample values only as labelled help text", () => {
-        expect(TEXT_FIELDS['bankroll.lossRiskThreshold'].hint).toContain(
-            `0.5% (${VIDEO_AUTHOR_LABEL})`,
-        );
-        expect(TEXT_FIELDS['samples.minEvalAttempts'].hint).toContain(
-            `50 (${VIDEO_AUTHOR_LABEL})`,
-        );
-        expect(TEXT_FIELDS['samples.minFundedAccounts'].hint).toContain(
-            `50 (${VIDEO_AUTHOR_LABEL})`,
-        );
+        expect(
+            textFieldCopy(RULEBOOK_TEXT, 'bankroll.lossRiskThreshold').hint,
+        ).toContain(`0.5% (${VIDEO_AUTHOR_LABEL})`);
+        expect(
+            textFieldCopy(RULEBOOK_TEXT, 'samples.minEvalAttempts').hint,
+        ).toContain(`50 (${VIDEO_AUTHOR_LABEL})`);
+        expect(
+            textFieldCopy(RULEBOOK_TEXT, 'samples.minFundedAccounts').hint,
+        ).toContain(`50 (${VIDEO_AUTHOR_LABEL})`);
         const defaults = rulebookToFormValues(DEFAULT_RULEBOOK);
         expect(TEXT_FIELDS['bankroll.lossRiskThreshold'].read(defaults)).toBe(
             '',
@@ -424,9 +432,9 @@ describe('rulebook form values for the v2 sections', () => {
     it('round-trips the ended-accounts threshold, and a blank field saves null', () => {
         const values = rulebookToFormValues(DEFAULT_RULEBOOK);
         expect(TEXT_FIELDS['samples.minEndedAccounts'].read(values)).toBe('');
-        expect(TEXT_FIELDS['samples.minEndedAccounts'].hint).toContain(
-            'funded-accounts threshold',
-        );
+        expect(
+            textFieldCopy(RULEBOOK_TEXT, 'samples.minEndedAccounts').hint,
+        ).toContain('funded-accounts threshold');
         const withValue = withText(values, 'samples.minEndedAccounts', '25');
         const parsed = rulebookFormSchema.parse(withValue);
         expect(parsed.samples.minEndedAccounts).toBe(25);
@@ -441,13 +449,19 @@ describe('rulebook form values for the v2 sections', () => {
     });
 
     it('writes no em dash in any field label or hint', () => {
-        const specs = [
-            ...Object.values(TEXT_FIELDS),
-            ...Object.values(FirmId).map((firmId) => hazardFieldSpec(firmId)),
-        ];
-        for (const spec of specs) {
-            expect(spec.label).not.toContain(EM_DASH);
-            expect(spec.hint).not.toContain(EM_DASH);
+        for (const locale of LOCALES) {
+            expect(
+                JSON.stringify(
+                    messagesIn(locale).propAccountPages.rulebook.field,
+                ),
+            ).not.toContain(EM_DASH);
+        }
+        const copies = Object.values(FirmId).map((firmId) =>
+            hazardFieldCopy(RULEBOOK_TEXT, firmId),
+        );
+        for (const copy of copies) {
+            expect(copy.label).not.toContain(EM_DASH);
+            expect(copy.hint).not.toContain(EM_DASH);
         }
     });
 });

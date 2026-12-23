@@ -74,7 +74,8 @@ import {
 } from '~/components/ui/select';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
-import { formatDisplayDate, NOT_APPLICABLE } from '~/lib/format';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
     BankrollTransferKind,
@@ -88,7 +89,6 @@ import {
     firmKeyOf,
     firmReconciliation,
     type FirmReconciliationEntry,
-    formatUsdCents,
     parseMoneyText,
     payoutLag,
     type PayoutLag,
@@ -99,6 +99,7 @@ import {
     summarizeCash,
     todayIsoDate,
     usdCents,
+    usdCentsText,
     usdCentsToText,
 } from '~/lib/prop-accounts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
@@ -108,8 +109,6 @@ import {
     DEFAULT_LEDGER_FILTERS,
     filterLedgerEntries,
     type LedgerAccount,
-    ledgerAccountName,
-    LedgerCashFlow,
     ledgerCashFlow,
     ledgerCsv,
     ledgerCsvFileName,
@@ -160,18 +159,6 @@ enum TransferColumn {
 
 const CSV_MIME_TYPE = 'text/csv;charset=utf-8';
 
-const CASH_FLOW_LABEL: Readonly<Record<LedgerCashFlow, string>> = {
-    [LedgerCashFlow.In]: 'In',
-    [LedgerCashFlow.None]: 'None yet',
-    [LedgerCashFlow.Out]: 'Out',
-};
-
-const ENTRY_FILTER_LABEL: Readonly<Record<LedgerEntryFilter, string>> = {
-    [LedgerEntryFilter.All]: 'Payouts and fees',
-    [LedgerEntryFilter.Fees]: 'Fees only',
-    [LedgerEntryFilter.Payouts]: 'Payouts only',
-};
-
 const ENTRY_FILTERS: ReadonlyMap<string, LedgerEntryFilter> = new Map(
     Object.values(LedgerEntryFilter).map((member) => [member, member]),
 );
@@ -180,6 +167,8 @@ interface AccountFilterOption {
     readonly label: string;
     readonly value: string;
 }
+
+type LedgerText = TextContext<'propAccountPages.ledger'>;
 
 interface PayoutLagRow {
     readonly firm: string;
@@ -190,6 +179,8 @@ interface PayoutLagRow {
 }
 
 export function LedgerView() {
+    const text = useText('propAccountPages.ledger');
+    const { t } = text;
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const session = useSession();
@@ -222,6 +213,7 @@ export function LedgerView() {
             externalFirms === undefined
                 ? []
                 : payoutLagRowsOf(
+                      text,
                       accountsText,
                       payoutLag(
                           PortfolioLedger.fromRows(userId, {
@@ -233,7 +225,7 @@ export function LedgerView() {
                       ),
                       externalFirms,
                   ),
-        [accountsText, accounts, externalFirms, payouts, userId],
+        [accountsText, accounts, externalFirms, payouts, text, userId],
     );
     const entries = useMemo(
         () =>
@@ -249,8 +241,8 @@ export function LedgerView() {
         [entries, filters],
     );
     const accountOptions = useMemo(
-        () => accountFilterOptions(accounts ?? []),
-        [accounts],
+        () => accountFilterOptions(text, accounts ?? []),
+        [accounts, text],
     );
 
     function payoutLagSection() {
@@ -260,14 +252,14 @@ export function LedgerView() {
             return (
                 <QueryErrorNotice
                     message={failure}
-                    title="The payout lag could not be loaded"
+                    title={t('payoutLag.loadFailed')}
                 />
             );
         }
         if (externalFirms === undefined || session.isPending) {
             return (
                 <Skeleton
-                    aria-label="Loading payout lag"
+                    aria-label={t('payoutLag.loading')}
                     className="h-24 w-full"
                     role="status"
                 />
@@ -276,8 +268,8 @@ export function LedgerView() {
         if (userId === undefined) {
             return (
                 <QueryErrorNotice
-                    message="Your session could not be read."
-                    title="The payout lag could not be loaded"
+                    message={t('payoutLag.noSession')}
+                    title={t('payoutLag.loadFailed')}
                 />
             );
         }
@@ -292,7 +284,7 @@ export function LedgerView() {
             return (
                 <QueryErrorNotice
                     message={failed.error.message}
-                    title="The ledger could not be loaded"
+                    title={t('loadFailed')}
                 />
             );
         }
@@ -303,7 +295,7 @@ export function LedgerView() {
         ) {
             return (
                 <Skeleton
-                    aria-label="Loading your payouts and fees"
+                    aria-label={t('loading')}
                     className="h-64 w-full"
                     role="status"
                 />
@@ -312,9 +304,9 @@ export function LedgerView() {
         if (entries.length === 0) {
             return (
                 <EmptyState
-                    description="Payouts and fees you record on your accounts show up here."
+                    description={t('emptyDescription')}
                     icon={Receipt}
-                    title="No payouts or fees yet"
+                    title={t('emptyTitle')}
                 />
             );
         }
@@ -342,18 +334,18 @@ export function LedgerView() {
                         variant="outline"
                     >
                         <Download />
-                        Export {visible.length}{' '}
-                        {visible.length === 1 ? 'row' : 'rows'} as CSV
+                        {t('export.button', {
+                            count: visible.length,
+                            rows: String(visible.length),
+                        })}
                     </Button>
-                    <InfoPopover title="CSV export">
-                        Amounts are exact decimal dollars; refunds carry the
-                        kind refund and cash flow in. Cells that a spreadsheet
-                        could run as a formula start with an apostrophe.
+                    <InfoPopover title={t('export.title')}>
+                        {t('export.info')}
                     </InfoPopover>
                 </LedgerFilterBar>
                 {externalFirmsQuery.isError && externalFirms === undefined && (
                     <QueryErrorNotice
-                        consequence="The export is paused until they load."
+                        consequence={t('export.paused')}
                         message={externalFirmsQuery.error.message}
                         title={ErrorNoticeTitle.Firms}
                     />
@@ -361,8 +353,8 @@ export function LedgerView() {
                 <LedgerTotals entries={visible} />
                 {visible.length === 0 ? (
                     <EmptyState
-                        description="No payout or fee matches these filters."
-                        title="Nothing to show"
+                        description={t('noMatchDescription')}
+                        title={t('noMatchTitle')}
                     />
                 ) : (
                     <LedgerTable entries={visible} />
@@ -380,7 +372,7 @@ export function LedgerView() {
             >
                 <ToolPanel
                     contentClassName="gap-4"
-                    title="Payouts and fees"
+                    title={t('filters.entry.all')}
                     titleId="prop-ledger-heading"
                 >
                     {payoutsAndFeesBody()}
@@ -393,17 +385,25 @@ export function LedgerView() {
 }
 
 function accountFilterOptions(
+    text: LedgerText,
     accounts: readonly LedgerAccount[],
 ): readonly AccountFilterOption[] {
     return accounts
         .map((account) => ({
-            label: ledgerAccountName(account),
+            label: accountName(text, account),
             value: account.id,
         }))
         .toSorted((first, second) => compareText(first.label, second.label));
 }
 
+function accountName({ t }: LedgerText, account: LedgerAccount): string {
+    return account.archivedAt === null
+        ? account.label
+        : t('archivedAccount', { label: account.label });
+}
+
 function DepositsWithdrawalsSection() {
+    const { format, t } = useText('propAccountPages.ledger');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -417,7 +417,7 @@ function DepositsWithdrawalsSection() {
                 toast.error(error.message);
             },
             onSuccess: () => {
-                toast.success('Transfer deleted');
+                toast.success(t('transfer.deleted'));
                 return queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
                 );
@@ -429,7 +429,7 @@ function DepositsWithdrawalsSection() {
         <section aria-labelledby="prop-bankroll-heading">
             <ToolPanel
                 contentClassName="gap-4"
-                title="Deposits and withdrawals"
+                title={t('transfer.title')}
                 titleId="prop-bankroll-heading"
             >
                 <ListQueryStatus
@@ -440,7 +440,7 @@ function DepositsWithdrawalsSection() {
                     <EmptyState
                         icon={Wallet}
                         size={EmptyStateSize.Compact}
-                        title="No deposits or withdrawals recorded yet"
+                        title={t('transfer.emptyTitle')}
                     />
                 )}
                 {rows !== undefined && rows.length > 0 && (
@@ -449,10 +449,10 @@ function DepositsWithdrawalsSection() {
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <div className="tabular-nums">
-                                        {formatDisplayDate(row.occurredOn)}
+                                        {format.date(row.occurredOn)}
                                     </div>
                                 ),
-                                header: 'Date',
+                                header: t('transfer.date'),
                                 id: TransferColumn.Date,
                                 meta: { isRowHeader: true },
                             },
@@ -465,14 +465,14 @@ function DepositsWithdrawalsSection() {
                                         )}
                                     </>
                                 ),
-                                header: 'Kind',
+                                header: t('transfer.kind'),
                                 id: TransferColumn.Kind,
                             },
                             {
                                 cell: ({ row: { original: row } }) => (
-                                    <>{formatUsdCents(row.amountCents)}</>
+                                    <>{usdCentsText(format, row.amountCents)}</>
                                 ),
-                                header: 'Amount',
+                                header: t('transfer.amount'),
                                 id: TransferColumn.Amount,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -482,7 +482,7 @@ function DepositsWithdrawalsSection() {
                                         {row.note ?? ''}
                                     </div>
                                 ),
-                                header: 'Note',
+                                header: t('transfer.note'),
                                 id: TransferColumn.Note,
                             },
                             rowActionsColumn<TransferRow>({
@@ -491,19 +491,26 @@ function DepositsWithdrawalsSection() {
                                         dialog.startEditing(row);
                                     }),
                                     deleteRowAction({
-                                        description:
-                                            'This permanently removes the transfer from your bankroll.',
+                                        description: t(
+                                            'transfer.deleteDescription',
+                                        ),
                                         onDelete: () => {
                                             remove.mutate({ id: row.id });
                                         },
-                                        title: 'Delete this transfer?',
+                                        title: t('transfer.deleteTitle'),
                                     }),
                                 ],
                                 isPendingOf: (row) =>
                                     remove.isPending &&
                                     remove.variables.id === row.id,
                                 labelOf: (row) =>
-                                    `the ${bankrollTransferKindLabel(accountsText, row.kind)} on ${formatDisplayDate(row.occurredOn)}`,
+                                    t('transfer.row', {
+                                        date: format.date(row.occurredOn),
+                                        kind: bankrollTransferKindLabel(
+                                            accountsText,
+                                            row.kind,
+                                        ),
+                                    }),
                             }),
                         ]}
                         data={[...rows]}
@@ -513,7 +520,7 @@ function DepositsWithdrawalsSection() {
                     />
                 )}
                 <AddRecordButton
-                    label="Add transfer"
+                    label={t('transfer.add')}
                     onAdd={dialog.startAdding}
                 />
                 <Dialog onOpenChange={dialog.onOpenChange} open={dialog.isOpen}>
@@ -529,13 +536,13 @@ function DepositsWithdrawalsSection() {
     );
 }
 
-function describeEntry(entry: LedgerEntry): string {
+function describeEntry(accountsText: AccountsText, entry: LedgerEntry): string {
     switch (entry.kind) {
         case LedgerEntryKind.Fee: {
-            return feeKindLabel(entry.fee.kind);
+            return feeKindLabel(accountsText, entry.fee.kind);
         }
         case LedgerEntryKind.Payout: {
-            return payoutStatusLabel(entry.payout.status);
+            return payoutStatusLabel(accountsText, entry.payout.status);
         }
     }
 }
@@ -582,19 +589,26 @@ function emptyTransferValues(): TransferFormValues {
 }
 
 function EntryAmount({ entry }: { entry: LedgerEntry }) {
+    const { format, t } = useText('propAccountPages.ledger');
     switch (entry.kind) {
         case LedgerEntryKind.Fee: {
-            return <>{formatUsdCents(entry.fee.amountCents)}</>;
+            return <>{usdCentsText(format, entry.fee.amountCents)}</>;
         }
         case LedgerEntryKind.Payout: {
             const { grossCents, netCents } = entry.payout;
             return (
                 <>
-                    <div>{formatUsdCents(grossCents)} gross</div>
+                    <div>
+                        {t('grossAmount', {
+                            amount: usdCentsText(format, grossCents),
+                        })}
+                    </div>
                     <div className="text-xs text-muted-foreground">
                         {netCents === null
-                            ? 'net not entered'
-                            : `${formatUsdCents(netCents)} received`}
+                            ? t('netNotEntered')
+                            : t('receivedAmount', {
+                                  amount: usdCentsText(format, netCents),
+                              })}
                     </div>
                 </>
             );
@@ -607,6 +621,7 @@ function FirmReconciliationSection({
 }: {
     readonly externalFirms: readonly ExternalFirmName[];
 }) {
+    const { format, t } = useText('propAccountPages.ledger');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const session = useSession();
@@ -627,7 +642,7 @@ function FirmReconciliationSection({
                 toast.error(error.message);
             },
             onSuccess: () => {
-                toast.success('Statement deleted');
+                toast.success(t('statement.deleted'));
                 return queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
                 );
@@ -667,7 +682,7 @@ function FirmReconciliationSection({
         <section aria-labelledby="prop-reconciliation-heading">
             <ToolPanel
                 contentClassName="gap-4"
-                title="Firm-reported total reconciliation"
+                title={t('statement.title')}
                 titleId="prop-reconciliation-heading"
             >
                 <ListQueryStatus query={accountsQuery} subject="accounts" />
@@ -686,17 +701,17 @@ function FirmReconciliationSection({
                                         entry.firmKey,
                                         externalFirms,
                                     ),
-                                header: 'Firm',
+                                header: t('statement.firm'),
                                 id: ReconciliationColumn.Firm,
                                 meta: { isRowHeader: true },
                             },
                             {
                                 cell: ({ row: { original: entry } }) => (
                                     <span className="tabular-nums">
-                                        {formatDisplayDate(entry.asOf)}
+                                        {format.date(entry.asOf)}
                                     </span>
                                 ),
-                                header: 'As of',
+                                header: t('statement.asOf'),
                                 id: ReconciliationColumn.AsOf,
                             },
                             {
@@ -705,56 +720,66 @@ function FirmReconciliationSection({
                                         accountsText,
                                         entry.basis,
                                     ),
-                                header: 'Basis',
+                                header: t('statement.basis'),
                                 id: ReconciliationColumn.Basis,
                             },
                             {
                                 cell: ({ row: { original: entry } }) => (
                                     <>
-                                        {formatUsdCents(
+                                        {usdCentsText(
+                                            format,
                                             entry.reportedPayoutCents,
                                         )}
                                         {entry.decreasedFromPrevious && (
                                             <div className="text-xs">
-                                                Down from the previous statement
+                                                {t('statement.down')}
                                             </div>
                                         )}
                                     </>
                                 ),
-                                header: 'Reported',
+                                header: t('statement.reported'),
                                 id: ReconciliationColumn.Reported,
                                 meta: { align: DataTableAlign.End },
                             },
                             {
                                 cell: ({ row: { original: entry } }) => (
                                     <>
-                                        {formatUsdCents(entry.ledgerPaidCents)}
+                                        {usdCentsText(
+                                            format,
+                                            entry.ledgerPaidCents,
+                                        )}
                                         {entry.grossOnlyCount > 0 && (
                                             <div className="text-xs text-muted-foreground">
-                                                {entry.grossOnlyCount} paid
-                                                without a net amount
+                                                {t('statement.paidWithoutNet', {
+                                                    payouts: String(
+                                                        entry.grossOnlyCount,
+                                                    ),
+                                                })}
                                             </div>
                                         )}
                                     </>
                                 ),
-                                header: 'Your ledger',
+                                header: t('statement.yourLedger'),
                                 id: ReconciliationColumn.YourLedger,
                                 meta: { align: DataTableAlign.End },
                             },
                             {
                                 cell: ({ row: { original: entry } }) => (
                                     <div>
-                                        {formatUsdCents(
+                                        {usdCentsText(
+                                            format,
                                             usdCents(entry.differenceCents),
                                         )}
                                         {!entry.withinTolerance && (
                                             <div className="text-xs">
-                                                Outside tolerance
+                                                {t(
+                                                    'statement.outsideTolerance',
+                                                )}
                                             </div>
                                         )}
                                     </div>
                                 ),
-                                header: 'Difference',
+                                header: t('statement.difference'),
                                 id: ReconciliationColumn.Difference,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -772,14 +797,15 @@ function FirmReconciliationSection({
                                                   }),
                                               ]),
                                         deleteRowAction({
-                                            description:
-                                                'This permanently removes the statement.',
+                                            description: t(
+                                                'statement.deleteDescription',
+                                            ),
                                             onDelete: () => {
                                                 remove.mutate({
                                                     id: entry.id,
                                                 });
                                             },
-                                            title: 'Delete this statement?',
+                                            title: t('statement.deleteTitle'),
                                         }),
                                     ];
                                 },
@@ -787,7 +813,9 @@ function FirmReconciliationSection({
                                     remove.isPending &&
                                     remove.variables.id === entry.id,
                                 labelOf: (entry) =>
-                                    `the statement as of ${formatDisplayDate(entry.asOf)}`,
+                                    t('statement.row', {
+                                        date: format.date(entry.asOf),
+                                    }),
                             }),
                         ]}
                         data={[...entries]}
@@ -797,7 +825,7 @@ function FirmReconciliationSection({
                     />
                 )}
                 <AddRecordButton
-                    label="Add statement"
+                    label={t('statement.add')}
                     onAdd={dialog.startAdding}
                 />
                 <Dialog onOpenChange={dialog.onOpenChange} open={dialog.isOpen}>
@@ -814,13 +842,92 @@ function FirmReconciliationSection({
     );
 }
 
-function formatLagDays(estimate: null | SampledEstimate): string {
-    if (estimate === null) return NOT_APPLICABLE;
-    const sample =
-        estimate.standardError === null
-            ? `n = ${String(estimate.n)}`
-            : `SE ${estimate.standardError.toFixed(1)}, n = ${String(estimate.n)}`;
-    return `${estimate.value.toFixed(1)} days (${sample})`;
+function formatLagDays(
+    { format, t }: LedgerText,
+    estimate: null | SampledEstimate,
+): string {
+    if (estimate === null) return format.notApplicable;
+    const days = format.fixed(estimate.value, 1);
+    const sampleSize = String(estimate.n);
+    return estimate.standardError === null
+        ? t('payoutLag.days', { days, sampleSize })
+        : t('payoutLag.daysWithError', {
+              days,
+              error: format.fixed(estimate.standardError, 1),
+              sampleSize,
+          });
+}
+
+function ledgerColumns(
+    text: LedgerText,
+    accountsText: AccountsText,
+): DataTableColumn<LedgerEntry>[] {
+    const { format, t } = text;
+    return [
+        {
+            cell: ({ row: { original: entry } }) => (
+                <span className="tabular-nums">{format.date(entry.on)}</span>
+            ),
+            header: t('columns.date'),
+            id: LedgerColumn.Date,
+            meta: { isRowHeader: true },
+        },
+        {
+            cell: ({ row: { original: entry } }) =>
+                entry.account === null ? (
+                    <span className="text-muted-foreground">
+                        {t('deletedAccount')}
+                    </span>
+                ) : (
+                    accountName(text, entry.account)
+                ),
+            header: t('columns.account'),
+            id: LedgerColumn.Account,
+        },
+        {
+            cell: ({ row: { original: entry } }) =>
+                describeEntry(accountsText, entry),
+            header: t('columns.entry'),
+            id: LedgerColumn.Entry,
+        },
+        {
+            cell: ({ row: { original: entry } }) => (
+                <EntryAmount entry={entry} />
+            ),
+            header: t('columns.amount'),
+            id: LedgerColumn.Amount,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: entry } }) => (
+                <span className="tabular-nums">
+                    {entry.kind === LedgerEntryKind.Payout &&
+                    entry.payout.approvedOn !== null
+                        ? format.date(entry.payout.approvedOn)
+                        : ''}
+                </span>
+            ),
+            header: t('columns.approvedOn'),
+            id: LedgerColumn.ApprovedOn,
+        },
+        {
+            cell: ({ row: { original: entry } }) =>
+                t(`cashFlow.${ledgerCashFlow(entry)}`),
+            header: t('columns.cashFlow'),
+            id: LedgerColumn.CashFlow,
+        },
+        {
+            cell: ({ row: { original: entry } }) => (
+                <div className="max-w-xs text-xs whitespace-pre-line text-muted-foreground">
+                    {(entry.kind === LedgerEntryKind.Fee
+                        ? entry.fee.note
+                        : entry.payout.note) ?? ''}
+                </div>
+            ),
+            header: t('columns.note'),
+            id: LedgerColumn.Note,
+        },
+    ];
 }
 
 function LedgerFilterBar({
@@ -834,15 +941,16 @@ function LedgerFilterBar({
     filters: LedgerFilters;
     onChange: (next: LedgerFilters) => void;
 }) {
+    const { t } = useText('propAccountPages.ledger');
     const isFiltered =
         filters.accountId !== DEFAULT_LEDGER_FILTERS.accountId ||
         filters.entries !== DEFAULT_LEDGER_FILTERS.entries ||
         filters.from !== DEFAULT_LEDGER_FILTERS.from ||
         filters.to !== DEFAULT_LEDGER_FILTERS.to;
     return (
-        <FilterToolbar label="Ledger filters">
+        <FilterToolbar label={t('filters.label')}>
             <FilterSelect
-                label="Account"
+                label={t('filters.account')}
                 onValueChange={(value) => {
                     if (value === undefined) {
                         onChange({ ...filters, accountId: null });
@@ -851,11 +959,11 @@ function LedgerFilterBar({
                     onChange({ ...filters, accountId: value });
                 }}
                 options={accountOptions}
-                placeholder="All accounts"
+                placeholder={t('filters.allAccounts')}
                 value={filters.accountId ?? undefined}
             />
             <FilterSelect
-                label="Entries"
+                label={t('filters.entries')}
                 onValueChange={(value) => {
                     const entries =
                         value === undefined
@@ -868,10 +976,10 @@ function LedgerFilterBar({
                 options={Object.values(LedgerEntryFilter)
                     .filter((member) => member !== LedgerEntryFilter.All)
                     .map((member) => ({
-                        label: ENTRY_FILTER_LABEL[member],
+                        label: t(`filters.entry.${member}`),
                         value: member,
                     }))}
-                placeholder={ENTRY_FILTER_LABEL[LedgerEntryFilter.All]}
+                placeholder={t('filters.entry.all')}
                 value={
                     filters.entries === LedgerEntryFilter.All
                         ? undefined
@@ -879,11 +987,11 @@ function LedgerFilterBar({
                 }
             />
             <FilterIsoDateRange
-                label="Entry date"
+                label={t('filters.date')}
                 onChange={(range) => {
                     onChange({ ...filters, from: range.from, to: range.to });
                 }}
-                placeholder="Any date"
+                placeholder={t('filters.anyDate')}
                 value={{ from: filters.from, to: filters.to }}
             />
             <ClearFiltersButton
@@ -898,9 +1006,15 @@ function LedgerFilterBar({
 }
 
 function LedgerTable({ entries }: { entries: readonly LedgerEntry[] }) {
+    const text = useText('propAccountPages.ledger');
+    const accountsText = useText('propAccounts');
+    const columns = useMemo(
+        () => ledgerColumns(text, accountsText),
+        [accountsText, text],
+    );
     return (
         <DataTable
-            columns={LEDGER_COLUMNS}
+            columns={columns}
             data={[...entries]}
             isSortable={false}
             pageSize={null}
@@ -909,68 +1023,8 @@ function LedgerTable({ entries }: { entries: readonly LedgerEntry[] }) {
     );
 }
 
-const LEDGER_COLUMNS: DataTableColumn<LedgerEntry>[] = [
-    {
-        cell: ({ row: { original: entry } }) => (
-            <span className="tabular-nums">{formatDisplayDate(entry.on)}</span>
-        ),
-        header: 'Date',
-        id: LedgerColumn.Date,
-        meta: { isRowHeader: true },
-    },
-    {
-        cell: ({ row: { original: entry } }) =>
-            entry.account === null ? (
-                <span className="text-muted-foreground">Deleted account</span>
-            ) : (
-                ledgerAccountName(entry.account)
-            ),
-        header: 'Account',
-        id: LedgerColumn.Account,
-    },
-    {
-        cell: ({ row: { original: entry } }) => describeEntry(entry),
-        header: 'Entry',
-        id: LedgerColumn.Entry,
-    },
-    {
-        cell: ({ row: { original: entry } }) => <EntryAmount entry={entry} />,
-        header: 'Amount',
-        id: LedgerColumn.Amount,
-        meta: { align: DataTableAlign.End },
-    },
-    {
-        cell: ({ row: { original: entry } }) => (
-            <span className="tabular-nums">
-                {entry.kind === LedgerEntryKind.Payout &&
-                entry.payout.approvedOn !== null
-                    ? formatDisplayDate(entry.payout.approvedOn)
-                    : ''}
-            </span>
-        ),
-        header: 'Approved on',
-        id: LedgerColumn.ApprovedOn,
-    },
-    {
-        cell: ({ row: { original: entry } }) =>
-            CASH_FLOW_LABEL[ledgerCashFlow(entry)],
-        header: 'Cash flow',
-        id: LedgerColumn.CashFlow,
-    },
-    {
-        cell: ({ row: { original: entry } }) => (
-            <div className="max-w-xs text-xs whitespace-pre-line text-muted-foreground">
-                {(entry.kind === LedgerEntryKind.Fee
-                    ? entry.fee.note
-                    : entry.payout.note) ?? ''}
-            </div>
-        ),
-        header: 'Note',
-        id: LedgerColumn.Note,
-    },
-];
-
 function LedgerTotals({ entries }: { entries: readonly LedgerEntry[] }) {
+    const { format, t } = useText('propAccountPages.ledger');
     const cash = useMemo(
         () =>
             summarizeCash(
@@ -989,18 +1043,22 @@ function LedgerTotals({ entries }: { entries: readonly LedgerEntry[] }) {
                 items={[
                     {
                         id: 'payouts',
-                        label: `Payouts received (${String(cash.paidPayouts)} paid)`,
-                        value: formatUsdCents(cash.payouts),
+                        label: t('totals.payouts', {
+                            paid: String(cash.paidPayouts),
+                        }),
+                        value: usdCentsText(format, cash.payouts),
                     },
                     {
                         id: 'spend',
-                        label: `Spend after ${formatUsdCents(cash.refunds)} refunds`,
-                        value: formatUsdCents(cash.spend),
+                        label: t('totals.spend', {
+                            refunds: usdCentsText(format, cash.refunds),
+                        }),
+                        value: usdCentsText(format, cash.spend),
                     },
                     {
                         id: 'net',
-                        label: 'Net in these rows',
-                        value: formatUsdCents(cash.net),
+                        label: t('totals.net'),
+                        value: usdCentsText(format, cash.net),
                     },
                 ]}
             />
@@ -1020,22 +1078,23 @@ function parsedReportedPayoutCents(
         message:
             reported.kind === EntryTextKind.Invalid
                 ? reported.message
-                : 'Enter the reported total',
+                : errorText('propAccounts.accountPages.reportedTotalRequired'),
         path: ['reportedPayoutCents'],
     });
     return null;
 }
 
 function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
+    const { t } = useText('propAccountPages.ledger');
     if (rows.every((row) => !row.hasEstimate)) return null;
     return (
         <div className="flex flex-col gap-2">
-            <PanelSubheading>Payout lag by firm</PanelSubheading>
+            <PanelSubheading>{t('payoutLag.title')}</PanelSubheading>
             <DataTable
                 columns={[
                     {
                         cell: ({ row }) => <>{row.original.firm}</>,
-                        header: 'Firm',
+                        header: t('payoutLag.firm'),
                         id: PayoutLagColumn.Firm,
                         meta: { isRowHeader: true },
                     },
@@ -1046,7 +1105,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                                 text={row.original.requestToApproval}
                             />
                         ),
-                        header: 'Request to approval',
+                        header: t('payoutLag.requestToApproval'),
                         id: PayoutLagColumn.RequestToApproval,
                     },
                     {
@@ -1056,7 +1115,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                                 text={row.original.requestToPaid}
                             />
                         ),
-                        header: 'Request to paid',
+                        header: t('payoutLag.requestToPaid'),
                         id: PayoutLagColumn.RequestToPaid,
                     },
                 ]}
@@ -1070,6 +1129,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
 }
 
 function payoutLagRowsOf(
+    text: LedgerText,
     accountsText: AccountsText,
     lag: PayoutLag,
     externalFirms: readonly ExternalFirmName[],
@@ -1079,8 +1139,8 @@ function payoutLagRowsOf(
         hasEstimate:
             entry.requestToApproval !== null || entry.requestToPaid !== null,
         key: firmKeyId(entry.firmKey),
-        requestToApproval: formatLagDays(entry.requestToApproval),
-        requestToPaid: formatLagDays(entry.requestToPaid),
+        requestToApproval: formatLagDays(text, entry.requestToApproval),
+        requestToPaid: formatLagDays(text, entry.requestToPaid),
     }));
 }
 function StatementForm({
@@ -1092,6 +1152,7 @@ function StatementForm({
     readonly externalFirms: readonly ExternalFirmName[];
     readonly onDone: () => void;
 }) {
+    const { t } = useText('propAccountPages.ledger');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -1117,15 +1178,15 @@ function StatementForm({
         try {
             if ('id' in parsed.data) {
                 await update.mutateAsync(parsed.data);
-                toast.success('Statement saved');
+                toast.success(t('statement.saved'));
             } else {
                 await create.mutateAsync(parsed.data);
-                toast.success('Statement recorded');
+                toast.success(t('statement.recorded'));
             }
             onDone();
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : 'Could not save',
+                error instanceof Error ? error.message : t('couldNotSave'),
             );
         } finally {
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
@@ -1138,12 +1199,12 @@ function StatementForm({
             onCancel={onDone}
             onSubmit={save}
             pending={create.isPending || update.isPending}
-            submitLabel={editing === null ? 'Add statement' : 'Save statement'}
-            title={
-                editing === null
-                    ? 'Add a firm statement'
-                    : 'Edit firm statement'
-            }
+            submitLabel={t(
+                editing === null ? 'statement.add' : 'statement.save',
+            )}
+            title={t(
+                editing === null ? 'statement.addTitle' : 'statement.editTitle',
+            )}
         >
             {editing === null ? (
                 <Controller
@@ -1152,7 +1213,7 @@ function StatementForm({
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
                             <FieldLabel htmlFor={`${formId}-firmValue`}>
-                                Firm
+                                {t('statement.firm')}
                             </FieldLabel>
                             <Select
                                 onValueChange={field.onChange}
@@ -1163,7 +1224,9 @@ function StatementForm({
                                     id={`${formId}-firmValue`}
                                     ref={field.ref}
                                 >
-                                    <SelectValue placeholder="Choose a firm">
+                                    <SelectValue
+                                        placeholder={t('statement.chooseFirm')}
+                                    >
                                         {
                                             firmSelectOptions(
                                                 externalFirms,
@@ -1197,7 +1260,7 @@ function StatementForm({
                     items={[
                         {
                             id: 'firm',
-                            label: 'Firm',
+                            label: t('statement.firm'),
                             value: firmKeyLabel(
                                 accountsText,
                                 firmKeyOf(firmColumnsOf(editing)),
@@ -1213,7 +1276,7 @@ function StatementForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-asOf`}>
-                            As of
+                            {t('statement.asOf')}
                         </FieldLabel>
                         <IsoDatePicker
                             aria-invalid={fieldState.invalid}
@@ -1230,7 +1293,7 @@ function StatementForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-basis`}>
-                            Basis
+                            {t('statement.basis')}
                         </FieldLabel>
                         <Select
                             onValueChange={(next) => {
@@ -1248,7 +1311,9 @@ function StatementForm({
                                 id={`${formId}-basis`}
                                 ref={field.ref}
                             >
-                                <SelectValue placeholder="Choose gross or net">
+                                <SelectValue
+                                    placeholder={t('statement.chooseBasis')}
+                                >
                                     {field.value === UNSET_SELECT_VALUE
                                         ? undefined
                                         : reportedPayoutBasisLabel(
@@ -1280,7 +1345,7 @@ function StatementForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-reportedPayoutCents`}>
-                            Reported total
+                            {t('statement.reportedTotal')}
                         </FieldLabel>
                         <Input
                             aria-invalid={fieldState.invalid}
@@ -1290,7 +1355,7 @@ function StatementForm({
                             {...field}
                         />
                         <FieldDescription>
-                            The total your firm dashboard shows as of this date.
+                            {t('statement.reportedTotalHint')}
                         </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -1305,7 +1370,7 @@ function statementFormSchema(editingId: null | string) {
         if (values.basis === UNSET_SELECT_VALUE) {
             context.addIssue({
                 code: 'custom',
-                message: 'Choose whether the reported total is gross or net',
+                message: errorText('propAccounts.accountPages.basisRequired'),
                 path: ['basis'],
             });
             return z.NEVER;
@@ -1320,7 +1385,7 @@ function statementFormSchema(editingId: null | string) {
             if (firmColumns === null) {
                 context.addIssue({
                     code: 'custom',
-                    message: 'Pick a firm',
+                    message: errorText('propAccounts.accountPages.pickFirm'),
                     path: ['firmValue'],
                 });
                 return z.NEVER;
@@ -1368,6 +1433,7 @@ function TransferForm({
     readonly editing: null | TransferRow;
     readonly onDone: () => void;
 }) {
+    const { t } = useText('propAccountPages.ledger');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -1399,15 +1465,15 @@ function TransferForm({
         try {
             if (editing === null) {
                 await create.mutateAsync(draft);
-                toast.success('Transfer recorded');
+                toast.success(t('transfer.recorded'));
             } else {
                 await update.mutateAsync({ ...draft, id: editing.id });
-                toast.success('Transfer saved');
+                toast.success(t('transfer.saved'));
             }
             onDone();
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : 'Could not save',
+                error instanceof Error ? error.message : t('couldNotSave'),
             );
         } finally {
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
@@ -1420,15 +1486,19 @@ function TransferForm({
             onCancel={onDone}
             onSubmit={save}
             pending={create.isPending || update.isPending}
-            submitLabel={editing === null ? 'Add transfer' : 'Save transfer'}
-            title={editing === null ? 'Add a transfer' : 'Edit transfer'}
+            submitLabel={t(editing === null ? 'transfer.add' : 'transfer.save')}
+            title={t(
+                editing === null ? 'transfer.addTitle' : 'transfer.editTitle',
+            )}
         >
             <Controller
                 control={form.control}
                 name="kind"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-kind`}>Kind</FieldLabel>
+                        <FieldLabel htmlFor={`${formId}-kind`}>
+                            {t('transfer.kind')}
+                        </FieldLabel>
                         <Select
                             onValueChange={(next) => {
                                 const parsedKind = z
@@ -1475,7 +1545,7 @@ function TransferForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-amountCents`}>
-                            Amount
+                            {t('transfer.amount')}
                         </FieldLabel>
                         <Input
                             aria-invalid={fieldState.invalid}
@@ -1494,7 +1564,7 @@ function TransferForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-occurredOn`}>
-                            Date
+                            {t('transfer.date')}
                         </FieldLabel>
                         <IsoDatePicker
                             aria-invalid={fieldState.invalid}
@@ -1511,7 +1581,7 @@ function TransferForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-note`}>
-                            Note (optional)
+                            {t('transfer.noteOptional')}
                         </FieldLabel>
                         <Input
                             aria-invalid={fieldState.invalid}
@@ -1535,7 +1605,7 @@ function transferFormSchema() {
                 message:
                     amount.kind === EntryTextKind.Invalid
                         ? amount.message
-                        : 'Enter the amount',
+                        : errorText('propAccounts.accountPages.amountRequired'),
                 path: ['amountCents'],
             });
             return z.NEVER;

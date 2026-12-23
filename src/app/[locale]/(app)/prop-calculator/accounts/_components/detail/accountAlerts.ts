@@ -1,3 +1,4 @@
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import {
     accountStatesFromLoad,
     alertExtrasOf,
@@ -10,6 +11,7 @@ import {
     type PortfolioQueries,
     PortfolioSource,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { type OverviewText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewText';
 import {
     type AccountAlert,
     AlertSubjectKind,
@@ -44,16 +46,9 @@ type AccountAlertQueries = Partial<
 
 const LEDGER_ONLY_SOURCE = { data: undefined, error: null } as const;
 
-const DAY_LOSS_NOT_LOADED =
-    'The alert for a large day loss is not checked here because your fees and bankroll deposits and withdrawals are not loaded on this page.';
-
-const WITHDRAWABLE_DROP_NOT_LOADED =
-    'The alert for a fall in the withdrawable amount of a payout-ready account is not checked here because your account history is not loaded on this page.';
-
-const DECISIONS_NOT_LOADED =
-    'The alert for risk above the documented rung on a payout-ready account is not checked here because your sizing decisions are not loaded on this page.';
-
 export function accountAlerts(
+    text: AccountDetailText,
+    overviewText: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     { accountId, queries, today }: AccountAlertInputs,
@@ -79,6 +74,7 @@ export function accountAlerts(
     )?.userId;
     const hasUser = userId !== undefined;
     return alertsFor(
+        overviewText,
         accountsText,
         engineText,
         load.alerts,
@@ -91,26 +87,28 @@ export function accountAlerts(
         null,
         eventsQuery?.data,
         {
-            ...(hasUser && alertExtrasOf(load, today, userId)),
+            ...(hasUser && alertExtrasOf(overviewText, load, today, userId)),
             decisionsCaveat: combinedNote(
-                decisionsNoteOf(load, queries),
-                isLedgerWired ? null : ledgerOnlyCaveatOf(load),
+                decisionsNoteOf(text, overviewText, load, queries),
+                isLedgerWired ? null : ledgerOnlyCaveatOf(text, load),
             ),
         },
     );
 }
 
 function decisionsNoteOf(
+    { t }: AccountDetailText,
+    overviewText: OverviewText,
     load: PortfolioLoad,
     queries: AccountAlertQueries,
 ): null | string {
     if (queries[PortfolioSource.Decisions] !== undefined) {
-        return decisionsCaveatFor(load);
+        return decisionsCaveatFor(overviewText, load);
     }
     return (load.rulebook?.alerts.payoutReadyRiskAboveRungCents ?? null) ===
         null
         ? null
-        : DECISIONS_NOT_LOADED;
+        : t('state.alerts.notChecked.decisions');
 }
 
 function isAboutAccount(alert: AccountAlert, accountId: string): boolean {
@@ -126,14 +124,17 @@ function isAboutAccount(alert: AccountAlert, accountId: string): boolean {
     }
 }
 
-function ledgerOnlyCaveatOf(load: PortfolioLoad): null | string {
+function ledgerOnlyCaveatOf(
+    { t }: AccountDetailText,
+    load: PortfolioLoad,
+): null | string {
     const thresholds = load.rulebook?.alerts;
     return combinedNote(
         (thresholds?.dayLossBankrollFraction ?? null) === null
             ? null
-            : DAY_LOSS_NOT_LOADED,
+            : t('state.alerts.notChecked.dayLoss'),
         (thresholds?.payoutReadyLossFraction ?? null) === null
             ? null
-            : WITHDRAWABLE_DROP_NOT_LOADED,
+            : t('state.alerts.notChecked.withdrawableDrop'),
     );
 }

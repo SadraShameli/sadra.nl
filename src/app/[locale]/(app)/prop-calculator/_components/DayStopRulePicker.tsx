@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { z } from 'zod';
 
 import { Input } from '~/components/ui/input';
@@ -13,21 +14,18 @@ import {
 import { type DayStopRule, DayStopRuleKind } from '~/lib/prop-calculator';
 import { cn } from '~/lib/utilities';
 
-import { DAY_STOP_KIND_LABELS } from './describeDayStopRule';
-
 interface DayStopRulePickerProperties {
     id?: string;
     onChange: (rule: DayStopRule) => void;
     value: DayStopRule;
 }
 
-const DAY_STOP_RULE_LABEL = 'Day stop rule';
-
 export default function DayStopRulePicker({
     id,
     onChange,
     value,
 }: DayStopRulePickerProperties) {
+    const t = useTranslations('propTools.dayStop');
     type Kind = DayStopRule['kind'];
     const handleKind = (kind: Kind) => {
         switch (kind) {
@@ -80,26 +78,22 @@ export default function DayStopRulePicker({
                 value={value.kind}
             >
                 <SelectTrigger
-                    aria-label={
-                        id === undefined ? DAY_STOP_RULE_LABEL : undefined
-                    }
+                    aria-label={id === undefined ? t('label') : undefined}
                     id={id}
                 >
-                    <SelectValue>
-                        {DAY_STOP_KIND_LABELS[value.kind]}
-                    </SelectValue>
+                    <SelectValue>{t(`kind.${value.kind}`)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                     {Object.values(DayStopRuleKind).map((k) => (
                         <SelectItem key={k} value={k}>
-                            {DAY_STOP_KIND_LABELS[k]}
+                            {t(`kind.${k}`)}
                         </SelectItem>
                     ))}
                 </SelectContent>
             </Select>
             {value.kind === DayStopRuleKind.AfterKLosses && (
                 <Input
-                    aria-label="K losses"
+                    aria-label={t('losses')}
                     max={20}
                     min={1}
                     onChange={(event) => {
@@ -118,7 +112,7 @@ export default function DayStopRulePicker({
             )}
             {value.kind === DayStopRuleKind.AfterTarget && (
                 <Input
-                    aria-label="Target dollars"
+                    aria-label={t('targetDollars')}
                     min={1}
                     onChange={(event) => {
                         const n = Math.max(1, Number(event.target.value));

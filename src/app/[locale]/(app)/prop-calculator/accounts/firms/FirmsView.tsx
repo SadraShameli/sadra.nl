@@ -47,7 +47,7 @@ import {
 } from '~/components/ui/select';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
-import { formatDisplayDate, formatPercent } from '~/lib/format';
+import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
     type ExternalFirmName,
@@ -63,11 +63,7 @@ import {
     PortfolioLedger,
     todayIsoDate,
 } from '~/lib/prop-accounts';
-import {
-    type ScaleGate,
-    ScaleGateStatus,
-    ScaleGateUnmetCondition,
-} from '~/lib/prop-accounts/bankroll';
+import { type ScaleGate, ScaleGateStatus } from '~/lib/prop-accounts/bankroll';
 import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import {
@@ -100,23 +96,6 @@ type FirmEngagementRow = z.infer<typeof propFirmEngagementOutputSchema>;
 const EMPTY_EXTERNAL_FIRMS: readonly ExternalFirmName[] = [];
 const EMPTY_ENGAGEMENTS: readonly FirmEngagementRow[] = [];
 
-const SCALE_GATE_UNMET_LABEL: Readonly<
-    Record<ScaleGateUnmetCondition, string>
-> = {
-    [ScaleGateUnmetCondition.CohortMultipleNotAboveOne]:
-        'Purchase-cohort multiple is not above 1',
-    [ScaleGateUnmetCondition.CohortSampleBelowThreshold]:
-        'Ended-account sample is below your threshold',
-    [ScaleGateUnmetCondition.EvalAttemptsBelowThreshold]:
-        'Eval attempts are below your threshold',
-    [ScaleGateUnmetCondition.FundedAccountsBelowThreshold]:
-        'Funded accounts are below your threshold',
-    [ScaleGateUnmetCondition.PooledNetNotBeyondNoise]:
-        'Pooled net per slot is not beyond noise',
-    [ScaleGateUnmetCondition.TradesBelowThreshold]:
-        'Journal trades are below your threshold',
-};
-
 const firmStatusFormShape = z.object({
     reason: z.enum(FirmEngagementReason),
     sentLiveOn: z.string(),
@@ -125,6 +104,7 @@ const firmStatusFormShape = z.object({
 });
 
 export function FirmsView() {
+    const { format, t } = useText('propAccountPages.firms');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const session = useSession();
@@ -210,7 +190,7 @@ export function FirmsView() {
             return (
                 <QueryErrorNotice
                     message={failed.error.message}
-                    title="The firms page could not be loaded"
+                    title={t('loadFailed')}
                 />
             );
         }
@@ -233,8 +213,7 @@ export function FirmsView() {
                 )}
             {areEngagementsLoading && (
                 <p className="text-xs text-muted-foreground">
-                    Your firm statuses are still loading, so saving is disabled
-                    until they load.
+                    {t('statusesLoading')}
                 </p>
             )}
             {rulebookQuery.isError && rulebookQuery.data === undefined && (
@@ -247,13 +226,13 @@ export function FirmsView() {
                 isLoading={isScaleGateLoading}
                 scaleGate={model.scaleGate}
             />
-            <ToolPanel title="Firm roster">
+            <ToolPanel title={t('rosterTitle')}>
                 {model.roster.firms.length === 0 ? (
                     <EmptyState
-                        description="A firm appears here once you add an account at it."
+                        description={t('emptyDescription')}
                         icon={Building2}
                         size={EmptyStateSize.Compact}
-                        title="No firms yet"
+                        title={t('emptyTitle')}
                     />
                 ) : (
                     <DataTable
@@ -265,7 +244,7 @@ export function FirmsView() {
                                         entry.firmKey,
                                         externalFirms,
                                     ),
-                                header: 'Firm',
+                                header: t('columns.firm'),
                                 id: FirmRosterColumn.Firm,
                                 meta: { isRowHeader: true },
                             },
@@ -279,27 +258,27 @@ export function FirmsView() {
                                         )}
                                     />
                                 ),
-                                header: 'Status',
+                                header: t('columns.status'),
                                 id: FirmRosterColumn.Status,
                             },
                             {
                                 cell: ({ row: { original: entry } }) =>
                                     entry.lifetimeAccounts,
-                                header: 'Lifetime',
+                                header: t('columns.lifetime'),
                                 id: FirmRosterColumn.Lifetime,
                                 meta: { align: DataTableAlign.End },
                             },
                             {
                                 cell: ({ row: { original: entry } }) =>
                                     entry.activeAccounts,
-                                header: 'Active',
+                                header: t('columns.active'),
                                 id: FirmRosterColumn.Active,
                                 meta: { align: DataTableAlign.End },
                             },
                             {
                                 cell: ({ row: { original: entry } }) =>
                                     entry.movedLiveCount,
-                                header: 'Moved live',
+                                header: t('columns.movedLive'),
                                 id: FirmRosterColumn.MovedLive,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -308,9 +287,9 @@ export function FirmsView() {
                                     entry.firstPurchaseOn === null ? (
                                         <MissingValue />
                                     ) : (
-                                        formatDisplayDate(entry.firstPurchaseOn)
+                                        format.date(entry.firstPurchaseOn)
                                     ),
-                                header: 'First purchase',
+                                header: t('columns.firstPurchase'),
                                 id: FirmRosterColumn.FirstPurchase,
                             },
                             {
@@ -318,9 +297,9 @@ export function FirmsView() {
                                     entry.lastActivityOn === null ? (
                                         <MissingValue />
                                     ) : (
-                                        formatDisplayDate(entry.lastActivityOn)
+                                        format.date(entry.lastActivityOn)
                                     ),
-                                header: 'Last activity',
+                                header: t('columns.lastActivity'),
                                 id: FirmRosterColumn.LastActivity,
                             },
                             {
@@ -332,7 +311,7 @@ export function FirmsView() {
                                         )}
                                     />
                                 ),
-                                header: 'Live-transfer rate',
+                                header: t('columns.transferRate'),
                                 id: FirmRosterColumn.TransferRate,
                             },
                             rowActionsColumn<FirmRosterEntry>({
@@ -340,7 +319,7 @@ export function FirmsView() {
                                     {
                                         icon: Pencil,
                                         kind: RowActionKind.Select,
-                                        label: 'Change status',
+                                        label: t('form.changeStatus'),
                                         onSelect: () => {
                                             setEditing(entry);
                                         },
@@ -405,6 +384,7 @@ function FirmStatusCell({
     readonly existingEngagement: FirmEngagementRow | null;
 }) {
     const accountsText = useText('propAccounts');
+    const { format, t } = useText('propAccountPages.firms');
     const status = existingEngagement?.status ?? FirmEngagementStatus.Active;
     const sinceOn = existingEngagement?.sinceOn ?? entry.firstPurchaseOn;
     return (
@@ -412,7 +392,7 @@ function FirmStatusCell({
             <Badge>{firmEngagementStatusLabel(accountsText, status)}</Badge>
             {sinceOn !== null && (
                 <span className="font-mono text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                    since {formatDisplayDate(sinceOn)}
+                    {t('cells.since', { date: format.date(sinceOn) })}
                 </span>
             )}
         </div>
@@ -433,6 +413,7 @@ function FirmStatusForm({
     readonly onClose: () => void;
 }) {
     const accountsText = useText('propAccounts');
+    const { t } = useText('propAccountPages.firms');
     type FirmStatusFormValues = z.infer<typeof firmStatusFormShape>;
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -466,12 +447,17 @@ function FirmStatusForm({
         try {
             await set.mutateAsync(parsed.data);
             toast.success(
-                `${firmEngagementStatusLabel(accountsText, parsed.data.status)} saved`,
+                t('form.saved', {
+                    status: firmEngagementStatusLabel(
+                        accountsText,
+                        parsed.data.status,
+                    ),
+                }),
             );
             onClose();
         } catch (error) {
             toast.error(
-                error instanceof Error ? error.message : 'Could not save',
+                error instanceof Error ? error.message : t('form.couldNotSave'),
             );
         } finally {
             await queryClient.invalidateQueries(api.propAccounts.pathFilter());
@@ -480,13 +466,13 @@ function FirmStatusForm({
 
     return (
         <FormDialog
-            description="Whether you are still buying accounts at this firm, and since when."
+            description={t('form.description')}
             form={form}
             onCancel={onClose}
             onSubmit={save}
             pending={set.isPending || form.formState.isSubmitting}
             submitDisabled={!canEditEngagement}
-            submitLabel="Save"
+            submitLabel={t('form.save')}
             title={firmLabel}
         >
             <Controller
@@ -495,7 +481,7 @@ function FirmStatusForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-status`}>
-                            Status
+                            {t('form.status')}
                         </FieldLabel>
                         <Select
                             disabled={!canEditEngagement}
@@ -538,7 +524,7 @@ function FirmStatusForm({
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
                             <FieldLabel htmlFor={`${formId}-reason`}>
-                                Reason
+                                {t('form.reason')}
                             </FieldLabel>
                             <Select
                                 disabled={!canEditEngagement}
@@ -586,7 +572,7 @@ function FirmStatusForm({
                         render={({ field, fieldState }) => (
                             <Field data-invalid={fieldState.invalid}>
                                 <FieldLabel htmlFor={`${formId}-sentLiveOn`}>
-                                    Sent live on
+                                    {t('form.sentLiveOn')}
                                 </FieldLabel>
                                 <IsoDatePicker
                                     aria-invalid={fieldState.invalid}
@@ -605,7 +591,7 @@ function FirmStatusForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-sinceOn`}>
-                            Since
+                            {t('form.since')}
                         </FieldLabel>
                         <IsoDatePicker
                             aria-invalid={fieldState.invalid}
@@ -642,12 +628,20 @@ function firmStatusSchema(firmKey: FirmKey, existingNote: null | string) {
     });
 }
 
-function formatRate(estimate: SampledEstimate): string {
-    const interval =
-        estimate.interval === null
-            ? ''
-            : ` (95% CI ${formatPercent(estimate.interval.lower)} to ${formatPercent(estimate.interval.upper)})`;
-    return `${formatPercent(estimate.value)}${interval}, n = ${String(estimate.n)}`;
+function formatRate(
+    { format, t }: TextContext<'propAccountPages.firms'>,
+    estimate: SampledEstimate,
+): string {
+    const rate = format.percent(estimate.value);
+    const sampleSize = String(estimate.n);
+    return estimate.interval === null
+        ? t('transferRate.estimate', { rate, sampleSize })
+        : t('transferRate.estimateWithInterval', {
+              lower: format.percent(estimate.interval.lower),
+              rate,
+              sampleSize,
+              upper: format.percent(estimate.interval.upper),
+          });
 }
 
 function ScaleGateCard({
@@ -658,6 +652,7 @@ function ScaleGateCard({
     readonly scaleGate: ScaleGate;
 }) {
     const accountsText = useText('propAccounts');
+    const { t } = useText('propAccountPages.firms');
     return (
         <ToolPanel
             actions={
@@ -671,24 +666,23 @@ function ScaleGateCard({
                 )
             }
             isComputing={isLoading}
-            title="Scale gate"
+            title={t('scaleGate.title')}
         >
             {isLoading ? (
                 <Skeleton className="h-5 w-full max-w-md" />
             ) : scaleGate.status === ScaleGateStatus.ThresholdsNotSet ? (
                 <p className="text-sm text-muted-foreground">
-                    Set your sample thresholds on the rulebook to see whether
-                    you are ready to scale.
+                    {t('scaleGate.thresholdsNotSet')}
                 </p>
             ) : scaleGate.unmetConditions.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                    Every scale-gate condition is met.
+                    {t('scaleGate.allMet')}
                 </p>
             ) : (
                 <ul className="list-disc pl-5 text-sm text-muted-foreground">
                     {scaleGate.unmetConditions.map((condition) => (
                         <li key={condition}>
-                            {SCALE_GATE_UNMET_LABEL[condition]}
+                            {t(`scaleGate.unmet.${condition}`)}
                         </li>
                     ))}
                 </ul>
@@ -706,7 +700,7 @@ function TransferRateCell({
         <>
             <div>
                 <TransferRateLine
-                    basis="per paid payout"
+                    basis="perPaidPayout"
                     estimate={transferRate?.perPaidPayout ?? null}
                     rate={transferRate}
                     unavailable={transferRate?.perPaidPayoutUnavailable ?? null}
@@ -714,7 +708,7 @@ function TransferRateCell({
             </div>
             <div className="text-xs text-muted-foreground">
                 <TransferRateLine
-                    basis="per funded account-month"
+                    basis="perFundedAccountMonth"
                     estimate={transferRate?.perFundedAccountMonth ?? null}
                     rate={transferRate}
                     unavailable={
@@ -742,13 +736,17 @@ function TransferRateLine({
     rate,
     unavailable,
 }: {
-    readonly basis: string;
+    readonly basis: 'perFundedAccountMonth' | 'perPaidPayout';
     readonly estimate: null | SampledEstimate;
     readonly rate: FirmLiveTransferRate | null;
     readonly unavailable: LiveTransferRateUnavailable | null;
 }) {
     const accountsText = useText('propAccounts');
-    if (estimate !== null) return <>{`${formatRate(estimate)} ${basis}`}</>;
+    const text = useText('propAccountPages.firms');
+    if (estimate !== null)
+        return text.t(`transferRate.${basis}`, {
+            estimate: formatRate(text, estimate),
+        });
     return (
         <MissingValue
             reason={

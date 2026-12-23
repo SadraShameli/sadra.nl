@@ -432,7 +432,7 @@ describe('copyGroupWorkerMessages (PT-42b)', () => {
             );
             expect(outcome.kind).toBe(CopyGroupWorkerOutcomeKind.Failed);
             if (outcome.kind !== CopyGroupWorkerOutcomeKind.Failed) return;
-            expect(outcome.reason).toMatch(/win rate/i);
+            expect(englishOf(outcome.reason)).toMatch(/win rate/i);
         });
 
         it('fails loud when members disagree on the funded horizon', () => {

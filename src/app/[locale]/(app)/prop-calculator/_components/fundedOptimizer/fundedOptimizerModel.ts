@@ -5,6 +5,8 @@ import {
     type SimInputsSource,
 } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorSimInputs';
 import { riskTableObjective } from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import {
     clampFundedSweepTrials,
     type FundedSweepBaseInputs,
@@ -14,7 +16,6 @@ import {
     type FundedSweepResult,
     MAX_FUNDED_SWEEP_TRIALS,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
-import { formatCount } from '~/lib/format';
 import {
     CENTS_PER_DOLLAR,
     DayStopRuleKind,
@@ -40,6 +41,7 @@ import {
     buildFundedCandidates,
     DEFAULT_FUNDED_FLAT_CANDIDATES,
     FundedCandidateBuildKind,
+    fundedCandidateKey,
     fundedCandidateLabelText,
     fundedPlacementNotes,
     fundedRowCells,
@@ -56,9 +58,6 @@ import {
     simulate,
 } from '~/lib/prop-calculator/simulator';
 import { dayPolicySchema } from '~/lib/schemas/url';
-
-export const PERCENT_CANDIDATES_NEED_STOP_NOTE =
-    'percent-of-cushion candidates are left out: pick an instrument and a stop to place them in whole contracts';
 
 export enum FundedPolicyBasis {
     CalculatorOverride = 'calculator-override',
@@ -83,6 +82,7 @@ export interface FundedOptimizerRanking {
 
 export interface FundedOptimizerRow {
     readonly cells: readonly string[];
+    readonly id: string;
     readonly standardErrors: readonly (null | string)[];
 }
 
@@ -104,6 +104,7 @@ export function fundedOptimizerLiveTransferLines(
 }
 
 export function fundedOptimizerPlacementNotes(
+    { t }: ToolPagesText,
     engineText: EngineText,
     plan: Plan,
     request: FundedSweepRequest,
@@ -114,7 +115,7 @@ export function fundedOptimizerPlacementNotes(
         request.base.stopPoints,
     );
     return positionSizing === null
-        ? [PERCENT_CANDIDATES_NEED_STOP_NOTE]
+        ? [t('fundedOptimizer.percentNeedsStop')]
         : fundedPlacementNotes(
               engineText,
               result,
@@ -139,16 +140,21 @@ export function fundedOptimizerPolicyBasis(
 }
 
 export function fundedOptimizerRanking(
+    { t }: ToolPagesText,
+    toolsText: ToolsText,
     engineText: EngineText,
     requested: SizingObjective,
 ): FundedOptimizerRanking {
     const { effective } = riskTableObjective(
+        toolsText,
         engineText,
         requested,
         RankingSurface.FundedRiskSweep,
     );
     return {
-        heading: `Candidates, ranked by ${engineText.t(`advisor.objective.label.${effective}`)}`,
+        heading: t('fundedOptimizer.heading', {
+            objective: engineText.t(`advisor.objective.label.${effective}`),
+        }),
         sort: fundedSortOf(effective),
     };
 }
@@ -219,6 +225,7 @@ export function fundedOptimizerRows(
             row.out,
             trials,
         ),
+        id: fundedCandidateKey(row.candidate.label),
         standardErrors: fundedRowStandardErrors(engineText, row.out, trials),
     }));
 }
@@ -265,9 +272,15 @@ export function fundedOptimizerSweep(
     };
 }
 
-export function fundedOptimizerTrialsNote(requested: number): null | string {
+export function fundedOptimizerTrialsNote(
+    { format, t }: ToolPagesText,
+    requested: number,
+): null | string {
     return requested > MAX_FUNDED_SWEEP_TRIALS
-        ? `trials reduced from ${formatCount(requested)} to ${formatCount(MAX_FUNDED_SWEEP_TRIALS)}: the sweep runs at most ${formatCount(MAX_FUNDED_SWEEP_TRIALS)} trials per policy, so its standard errors are those of ${formatCount(MAX_FUNDED_SWEEP_TRIALS)} trials`
+        ? t('fundedOptimizer.trialsReduced', {
+              max: format.count(MAX_FUNDED_SWEEP_TRIALS),
+              requested: format.count(requested),
+          })
         : null;
 }
 

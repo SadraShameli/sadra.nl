@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { toast } from 'sonner';
 
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountOptInOptions,
@@ -43,9 +44,8 @@ import { ScrollArea } from '~/components/ui/scroll-area';
 import { Skeleton } from '~/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Textarea } from '~/components/ui/textarea';
-import { type TranslateErrorText } from '~/lib/i18n/ErrorText';
+import { type FullTextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
-import { useErrorText } from '~/lib/i18n/useText';
 import {
     AccountStage,
     AccountTracking,
@@ -96,10 +96,7 @@ enum PreviewColumn {
     Row = 'row',
 }
 
-interface ImportNoun {
-    readonly plural: string;
-    readonly singular: string;
-}
+type ImportPageText = FullTextContext<'propAccountPages.import'>;
 
 interface ImportPanelProperties<Column extends string, Value> {
     readonly columns: readonly Column[];
@@ -107,7 +104,6 @@ interface ImportPanelProperties<Column extends string, Value> {
     readonly describeColumn: (column: Column) => string;
     readonly isCommitting: boolean;
     readonly kind: ImportKind;
-    readonly noun: ImportNoun;
     readonly onCommit: (values: readonly Value[]) => void;
     readonly onTextChange: (text: string) => void;
     readonly preview: CsvPreview<Column, Value> | null;
@@ -135,72 +131,7 @@ interface PlanReferenceRow {
     readonly tags: string;
 }
 
-const ACCOUNT_NOUN: ImportNoun = { plural: 'accounts', singular: 'account' };
 const NO_CSV_WARNINGS: readonly CsvIssue[] = [];
-const SNAPSHOT_NOUN: ImportNoun = {
-    plural: 'snapshots',
-    singular: 'snapshot',
-};
-
-const DATE_HINT = 'Date written as YYYY-MM-DD.';
-const MONEY_HINT =
-    'Dollars like 1234.56; a $ sign is fine, and an amount with thousands separators needs quotes.';
-const PERSONAL_CAP_HINT =
-    'Optional personal cap in dollars, tighter than the plan.';
-
-const ACCOUNT_COLUMN_HINTS: Readonly<Record<AccountCsvColumn, string>> = {
-    [AccountCsvColumn.AccountSize]: 'Whole dollars, for example 50000.',
-    [AccountCsvColumn.DailyLossLimit]: PERSONAL_CAP_HINT,
-    [AccountCsvColumn.DailyProfitCap]: PERSONAL_CAP_HINT,
-    [AccountCsvColumn.DashboardConvention]: `${Object.values(DashboardBalanceConvention).join(' or ')}; empty means ${DashboardBalanceConvention.Nominal}.`,
-    [AccountCsvColumn.ExternalAlias]:
-        'The account name the firm shows. Never paste a password or login.',
-    [AccountCsvColumn.Firm]: `One of: ${Object.values(FirmId).join(', ')}. On a ${AccountTracking.LedgerOnly} row it can also be the name of one of your own firms.`,
-    [AccountCsvColumn.FirstFundedTradeOn]: DATE_HINT,
-    [AccountCsvColumn.FundedOn]: DATE_HINT,
-    [AccountCsvColumn.FundedReset]:
-        'yes or no; only on plans that offer a funded reset.',
-    [AccountCsvColumn.Label]:
-        'Your name for the account, unique among active accounts.',
-    [AccountCsvColumn.LiveStartBalance]: `For live accounts. ${MONEY_HINT}`,
-    [AccountCsvColumn.MaxRiskPerTrade]: PERSONAL_CAP_HINT,
-    [AccountCsvColumn.MaxTradesPerDay]:
-        'Optional personal cap on trades per day, a whole number.',
-    [AccountCsvColumn.Notes]: 'Free text.',
-    [AccountCsvColumn.OneTimeEarlyWithdrawal]:
-        'yes or no; only on plans that offer it.',
-    [AccountCsvColumn.PayoutRequestOverride]:
-        'Optional personal payout request in dollars; the plan minimum still applies.',
-    [AccountCsvColumn.Plan]: `The plan serial from the plan list below; on a ${AccountTracking.LedgerOnly} row, the plan name as the firm shows it.`,
-    [AccountCsvColumn.PurchasedOn]: DATE_HINT,
-    [AccountCsvColumn.RetainedCushion]:
-        'Optional personal retained cushion in dollars.',
-    [AccountCsvColumn.Round]:
-        'The label of one of your open rounds; leave empty for none.',
-    [AccountCsvColumn.Stage]: `${Object.values(AccountStage).join(', ')}.`,
-    [AccountCsvColumn.Tags]:
-        'Comma separated; wrap the cell in quotes when it holds a comma.',
-    [AccountCsvColumn.Tracking]: `${Object.values(AccountTracking).join(' or ')}; empty means ${AccountTracking.Modeled}. A ${AccountTracking.LedgerOnly} account takes any firm, size and plan name, counts in your cash and firm figures, and is never valued by the engine.`,
-};
-
-const SNAPSHOT_COLUMN_HINTS: Readonly<Record<SnapshotCsvColumn, string>> = {
-    [SnapshotCsvColumn.Account]: 'The label of an active account.',
-    [SnapshotCsvColumn.AsOf]: DATE_HINT,
-    [SnapshotCsvColumn.Balance]: `As the firm dashboard shows it. ${MONEY_HINT}`,
-    [SnapshotCsvColumn.BalanceAtLastPayout]: MONEY_HINT,
-    [SnapshotCsvColumn.CumulativePayout]: `What you received after the profit split. ${MONEY_HINT}`,
-    [SnapshotCsvColumn.CycleBestDayProfit]: MONEY_HINT,
-    [SnapshotCsvColumn.DashboardFloor]: `The max loss level on the dashboard. ${MONEY_HINT}`,
-    [SnapshotCsvColumn.EvalBestDayProfit]: MONEY_HINT,
-    [SnapshotCsvColumn.FloorAtLastPayout]: MONEY_HINT,
-    [SnapshotCsvColumn.HighestEodBalance]: `The highest end-of-day balance so far. ${MONEY_HINT}`,
-    [SnapshotCsvColumn.HighestIntradayBalance]: MONEY_HINT,
-    [SnapshotCsvColumn.LastPayoutOn]: DATE_HINT,
-    [SnapshotCsvColumn.LastTradedOn]: DATE_HINT,
-    [SnapshotCsvColumn.PayoutsTaken]: 'A whole number.',
-    [SnapshotCsvColumn.QualifyingDaysSinceLastPayout]: 'A whole number.',
-    [SnapshotCsvColumn.TradingDays]: 'A whole number.',
-};
 
 const ACCOUNT_SHOWN_COLUMNS: readonly AccountCsvColumn[] = [
     AccountCsvColumn.Label,
@@ -216,6 +147,7 @@ const SNAPSHOT_SHOWN_COLUMNS: readonly SnapshotCsvColumn[] = [
 ];
 
 export function ImportView() {
+    const { t } = useText('propAccountPages.import');
     const api = useTRPC();
     const accountsQuery = useQuery(
         api.propAccounts.account.list.queryOptions(ACCOUNT_LIST_INPUT),
@@ -224,13 +156,13 @@ export function ImportView() {
     if (accountsQuery.data === undefined) {
         return accountsQuery.isError ? (
             <QueryErrorNotice
-                consequence="Import needs them to check labels, so it is paused."
+                consequence={t('consequence.accounts')}
                 message={accountsQuery.error.message}
                 title={ErrorNoticeTitle.Accounts}
             />
         ) : (
             <Skeleton
-                aria-label="Loading your accounts"
+                aria-label={t('loadingAccounts')}
                 className="h-64 w-full"
                 role="status"
             />
@@ -246,16 +178,18 @@ export function ImportView() {
                 <StatusRow
                     detail={messageWithConsequence(
                         accountsQuery.error.message,
-                        'Labels are checked against the list loaded earlier, which may be out of date. Reload the page before importing if you changed an account since then.',
+                        t('accountsRefreshConsequence'),
                     )}
-                    title="The account list could not be refreshed"
+                    title={t('accountsRefreshFailed')}
                     tone={StatusTone.Warn}
                 />
             )}
             <TabsList className="self-start">
-                <TabsTrigger value={ImportKind.Accounts}>Accounts</TabsTrigger>
+                <TabsTrigger value={ImportKind.Accounts}>
+                    {t('tab.accounts')}
+                </TabsTrigger>
                 <TabsTrigger value={ImportKind.Snapshots}>
-                    Snapshots
+                    {t('tab.snapshots')}
                 </TabsTrigger>
             </TabsList>
             <TabsContent value={ImportKind.Accounts}>
@@ -268,6 +202,59 @@ export function ImportView() {
     );
 }
 
+function accountColumnHints({
+    format,
+    t,
+}: ImportPageText): Readonly<Record<AccountCsvColumn, string>> {
+    const date = t('hint.date');
+    const personalCap = t('hint.personalCap');
+    return {
+        [AccountCsvColumn.AccountSize]: t('hint.accountSize'),
+        [AccountCsvColumn.DailyLossLimit]: personalCap,
+        [AccountCsvColumn.DailyProfitCap]: personalCap,
+        [AccountCsvColumn.DashboardConvention]: t('hint.dashboardConvention', {
+            default: DashboardBalanceConvention.Nominal,
+            values: format.disjunctionList(
+                Object.values(DashboardBalanceConvention),
+            ),
+        }),
+        [AccountCsvColumn.ExternalAlias]: t('hint.externalAlias'),
+        [AccountCsvColumn.Firm]: t('hint.firm', {
+            firms: Object.values(FirmId).join(', '),
+            ledgerOnly: AccountTracking.LedgerOnly,
+        }),
+        [AccountCsvColumn.FirstFundedTradeOn]: date,
+        [AccountCsvColumn.FundedOn]: date,
+        [AccountCsvColumn.FundedReset]: t('hint.fundedReset'),
+        [AccountCsvColumn.Label]: t('hint.label'),
+        [AccountCsvColumn.LiveStartBalance]: t('hint.liveStartBalance', {
+            money: t('hint.money'),
+        }),
+        [AccountCsvColumn.MaxRiskPerTrade]: personalCap,
+        [AccountCsvColumn.MaxTradesPerDay]: t('hint.maxTradesPerDay'),
+        [AccountCsvColumn.Notes]: t('hint.freeText'),
+        [AccountCsvColumn.OneTimeEarlyWithdrawal]: t('hint.offeredFlag'),
+        [AccountCsvColumn.PayoutRequestOverride]: t(
+            'hint.payoutRequestOverride',
+        ),
+        [AccountCsvColumn.Plan]: t('hint.plan', {
+            ledgerOnly: AccountTracking.LedgerOnly,
+        }),
+        [AccountCsvColumn.PurchasedOn]: date,
+        [AccountCsvColumn.RetainedCushion]: t('hint.retainedCushion'),
+        [AccountCsvColumn.Round]: t('hint.round'),
+        [AccountCsvColumn.Stage]: t('hint.stage', {
+            stages: Object.values(AccountStage).join(', '),
+        }),
+        [AccountCsvColumn.Tags]: t('hint.tags'),
+        [AccountCsvColumn.Tracking]: t('hint.tracking', {
+            ledgerOnly: AccountTracking.LedgerOnly,
+            modeled: AccountTracking.Modeled,
+            values: format.disjunctionList(Object.values(AccountTracking)),
+        }),
+    };
+}
+
 function AccountImport({
     accounts,
     externalFirms,
@@ -275,6 +262,8 @@ function AccountImport({
     accounts: readonly ExistingAccountLabel[];
     externalFirms: readonly ExternalFirmName[];
 }) {
+    const pageText = useText('propAccountPages.import');
+    const { t } = pageText;
     const api = useTRPC();
     const { clearCommitted, markCommitted, setText, text } = useImportText();
     const deferredText = useDeferredValue(text);
@@ -283,7 +272,10 @@ function AccountImport({
         api.propAccounts.account.importMany.mutationOptions({
             onSuccess: (created) => {
                 toast.success(
-                    `Imported ${countOf(created.length, ACCOUNT_NOUN)}`,
+                    t('imported.accounts', {
+                        count: created.length,
+                        rows: String(created.length),
+                    }),
                 );
                 clearCommitted();
                 return queryClient.invalidateQueries(
@@ -299,16 +291,16 @@ function AccountImport({
                 : previewAccountCsv(deferredText, accounts, externalFirms),
         [deferredText, accounts, externalFirms],
     );
+    const columnHints = accountColumnHints(pageText);
 
     return (
         <div className="flex flex-col gap-6">
             <CsvImportPanel
                 columns={ACCOUNT_CSV_COLUMNS}
                 commitError={importMany.error?.message ?? null}
-                describeColumn={(column) => ACCOUNT_COLUMN_HINTS[column]}
+                describeColumn={(column) => columnHints[column]}
                 isCommitting={importMany.isPending}
                 kind={ImportKind.Accounts}
-                noun={ACCOUNT_NOUN}
                 onCommit={(values) => {
                     markCommitted();
                     importMany.mutate([...values]);
@@ -334,6 +326,7 @@ function AccountImportTab({
 }: {
     accounts: readonly ExistingAccountLabel[];
 }) {
+    const { t } = useText('propAccountPages.import');
     const api = useTRPC();
     const externalFirmsQuery = useQuery(
         api.propAccounts.externalFirm.list.queryOptions(),
@@ -348,13 +341,13 @@ function AccountImportTab({
     }
     return externalFirmsQuery.isError ? (
         <QueryErrorNotice
-            consequence="Account import needs them to check firm names, so it is paused."
+            consequence={t('consequence.firms')}
             message={externalFirmsQuery.error.message}
             title={ErrorNoticeTitle.Firms}
         />
     ) : (
         <Skeleton
-            aria-label="Loading your firms"
+            aria-label={t('loadingFirms')}
             className="h-64 w-full"
             role="status"
         />
@@ -370,6 +363,7 @@ function ColumnReference<Column extends string>({
     describeColumn: (column: Column) => string;
     required: readonly Column[];
 }) {
+    const { t } = useText('propAccountPages.import');
     return (
         <DetailList
             className="max-h-96 overflow-y-auto"
@@ -379,20 +373,16 @@ function ColumnReference<Column extends string>({
                 value: (
                     <>
                         {required.includes(column) && (
-                            <Badge className="mr-2">required</Badge>
+                            <Badge className="mr-2">{t('required')}</Badge>
                         )}
                         {describeColumn(column)}
                     </>
                 ),
             }))}
-            label="Columns and formats"
+            label={t('columnsLabel')}
             layout={DetailListLayout.Stacked}
         />
     );
-}
-
-function countOf(count: number, noun: ImportNoun): string {
-    return `${count} ${count === 1 ? noun.singular : noun.plural}`;
 }
 
 function CsvImportPanel<Column extends string, Value>({
@@ -401,7 +391,6 @@ function CsvImportPanel<Column extends string, Value>({
     describeColumn,
     isCommitting,
     kind,
-    noun,
     onCommit,
     onTextChange,
     preview,
@@ -412,6 +401,7 @@ function CsvImportPanel<Column extends string, Value>({
     text,
     warnings,
 }: ImportPanelProperties<Column, Value>) {
+    const { t } = useText('propAccountPages.import');
     const accountsText = useText('propAccounts');
     const baseId = useId();
     const textId = `${baseId}-text`;
@@ -437,7 +427,7 @@ function CsvImportPanel<Column extends string, Value>({
             setFileError(null);
             onTextChange(content);
         } catch {
-            setFileError(`The file ${file.name} could not be read`);
+            setFileError(t('file.unreadable', { name: file.name }));
         }
     };
 
@@ -456,11 +446,11 @@ function CsvImportPanel<Column extends string, Value>({
                         required={required}
                     />
                 }
-                title={`Import ${noun.plural}`}
+                title={t(`heading.${kind}`)}
                 titleId={`${baseId}-heading`}
             >
                 <Field>
-                    <FieldLabel htmlFor={textId}>CSV text</FieldLabel>
+                    <FieldLabel htmlFor={textId}>{t('csvText')}</FieldLabel>
                     <Textarea
                         aria-describedby={`${textId}-hint`}
                         className="min-h-48 font-mono text-xs"
@@ -470,25 +460,23 @@ function CsvImportPanel<Column extends string, Value>({
                             setFileError(null);
                             onTextChange(event.target.value);
                         }}
-                        placeholder={`Paste the ${noun.plural} CSV here, header row first`}
+                        placeholder={t(`placeholder.${kind}`)}
                         spellCheck={false}
                         value={text}
                     />
                     <FieldDescription id={`${textId}-hint`}>
-                        Comma or tab separated, with the header row first. At
-                        most {MAX_IMPORT_ROWS} rows and 256 KB. Row numbers
-                        below count the header as row 1.
+                        {t('textHint', { rows: String(MAX_IMPORT_ROWS) })}
                     </FieldDescription>
                 </Field>
                 <div className="flex flex-wrap items-center gap-3">
                     <FieldLabel className="sr-only" htmlFor={fileId}>
-                        Upload a CSV file of {noun.plural}
+                        {t(`file.upload.${kind}`)}
                     </FieldLabel>
                     <FilePicker
                         accept=".csv,.tsv,.txt,text/csv,text/plain"
-                        buttonLabel="Choose CSV"
+                        buttonLabel={t('file.choose')}
                         disabled={isCommitting}
-                        fileName={text === '' ? null : 'File loaded'}
+                        fileName={text === '' ? null : t('file.loaded')}
                         id={fileId}
                         onFile={(file) => {
                             void readFile(file);
@@ -504,14 +492,14 @@ function CsvImportPanel<Column extends string, Value>({
                             type="button"
                             variant="outline"
                         >
-                            Clear
+                            {t('file.clear')}
                         </Button>
                     )}
                 </div>
                 {fileError !== null && (
                     <QueryErrorNotice
                         message={fileError}
-                        title="The file was not loaded"
+                        title={t('file.notLoaded')}
                     />
                 )}
                 {preview?.kind === CsvTableKind.Failed && (
@@ -520,7 +508,7 @@ function CsvImportPanel<Column extends string, Value>({
                             accountsText,
                             preview.failure,
                         )}
-                        title="This CSV cannot be imported"
+                        title={t('notImportable')}
                     />
                 )}
                 {preview?.kind === CsvTableKind.Parsed && (
@@ -534,7 +522,7 @@ function CsvImportPanel<Column extends string, Value>({
                 {commitError !== null && (
                     <QueryErrorNotice
                         message={commitError}
-                        title="Nothing was imported"
+                        title={t('nothingImported')}
                     />
                 )}
                 <div className="flex flex-wrap items-center gap-3">
@@ -547,13 +535,15 @@ function CsvImportPanel<Column extends string, Value>({
                     >
                         <FileUp />
                         {payload === null
-                            ? `Import ${noun.plural}`
-                            : `Import ${countOf(payload.length, noun)}`}
+                            ? t(`heading.${kind}`)
+                            : t(`button.${kind}`, {
+                                  count: payload.length,
+                                  rows: String(payload.length),
+                              })}
                     </Button>
                     {preview !== null && payload === null && (
                         <p className="text-sm text-muted-foreground">
-                            Fix every issue first; an import saves all rows or
-                            none.
+                            {t('fixIssues')}
                         </p>
                     )}
                 </div>
@@ -563,28 +553,33 @@ function CsvImportPanel<Column extends string, Value>({
 }
 
 function describeIssue(
-    writeError: TranslateErrorText,
+    { t, writeError }: ImportPageText,
     issue: CsvIssue,
 ): string {
     const problem = writeError(issue.message);
     return issue.column === null
-        ? `The row ${problem}`
-        : `${issue.column}: ${problem}`;
+        ? t('preview.rowIssue', { problem })
+        : t('preview.columnIssue', { column: issue.column, problem });
 }
 
 function PlanReference() {
+    const { t } = useText('propAccountPages.import');
+    const detailText = useText('propAccountDetail');
     const accountsText = useText('propAccounts');
-    const rows = useMemo(() => planReferenceRows(accountsText), [accountsText]);
+    const rows = useMemo(
+        () => planReferenceRows(detailText, accountsText),
+        [accountsText, detailText],
+    );
     return (
         <Dialog>
             <DialogTrigger asChild>
                 <Button size="sm" type="button" variant="outline">
-                    Plan serials
+                    {t('plans.button')}
                 </Button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-3xl">
                 <DialogHeader>
-                    <DialogTitle>Plan serials for the plan column</DialogTitle>
+                    <DialogTitle>{t('plans.title')}</DialogTitle>
                 </DialogHeader>
                 <ScrollArea className="h-[60vh]">
                     <DataTable
@@ -628,18 +623,18 @@ function PlanReference() {
                                         )}
                                     </>
                                 ),
-                                header: 'Plan',
+                                header: t('plans.plan'),
                                 id: ImportViewColumn.Plan,
                             },
                             {
                                 cell: ({ row }) => (
                                     <span className="text-muted-foreground">
                                         {row.original.optIns === ''
-                                            ? 'None'
+                                            ? t('plans.none')
                                             : row.original.optIns}
                                     </span>
                                 ),
-                                header: 'Offered opt-ins',
+                                header: t('plans.optIns'),
                                 id: ImportViewColumn.OfferedOptIns,
                             },
                         ]}
@@ -655,6 +650,7 @@ function PlanReference() {
 }
 
 function planReferenceRows(
+    detailText: AccountDetailText,
     accountsText: AccountsText,
 ): readonly PlanReferenceRow[] {
     return ALL_FIRMS.flatMap((firm) =>
@@ -671,7 +667,9 @@ function planReferenceRows(
                               .join(', '),
                 planSerial: option.planSerial,
                 size: plan?.id.accountSize ?? 0,
-                tags: option.tags.map((tag) => planTagLabel(tag)).join(', '),
+                tags: option.tags
+                    .map((tag) => planTagLabel(detailText, tag))
+                    .join(', '),
             };
         }),
     );
@@ -688,16 +686,38 @@ function PreviewTable<Column extends string, Value>({
     shownColumns: readonly Column[];
     warnings: readonly CsvIssue[];
 }) {
-    const writeError = useErrorText();
+    const text = useText('propAccountPages.import');
+    const { t } = text;
     const rowsWithIssues = preview.rows.filter(
         (row) => row.issues.length > 0,
     ).length;
     const warningsByRow = Map.groupBy(warnings, (warning) => warning.rowNumber);
+    const rowCount = String(preview.rows.length);
+    const readText =
+        rowsWithIssues === 0
+            ? t('preview.readReady', { rows: rowCount })
+            : t('preview.readWithIssues', {
+                  affected: String(rowsWithIssues),
+                  count: issueCount,
+                  issues: String(issueCount),
+                  rows: rowCount,
+              });
+    const warningText =
+        warningsByRow.size === 0
+            ? null
+            : t('preview.warnings', {
+                  count: warningsByRow.size,
+                  rows: String(warningsByRow.size),
+              });
     type PreviewRow = (typeof preview.rows)[number];
     return (
         <div className="flex flex-col gap-3">
             <StatusRow
-                title={`${String(preview.rows.length)} rows read; ${rowsWithIssues === 0 ? 'every row is ready to import.' : `${String(rowsWithIssues)} with ${issueCount === 1 ? 'an issue' : `${String(issueCount)} issues`} in total.`}${warningsByRow.size > 0 ? ` ${String(warningsByRow.size)} ready ${warningsByRow.size === 1 ? 'row has a warning' : 'rows have warnings'} worth checking before you import.` : ''}`}
+                title={
+                    warningText === null
+                        ? readText
+                        : `${readText} ${warningText}`
+                }
                 tone={issueCount === 0 ? StatusTone.Pass : StatusTone.Warn}
             />
             <DataTable
@@ -708,7 +728,7 @@ function PreviewTable<Column extends string, Value>({
                                 {row.rowNumber}
                             </span>
                         ),
-                        header: 'Row',
+                        header: t('preview.row'),
                         id: PreviewColumn.Row,
                         meta: { isRowHeader: true },
                     },
@@ -732,7 +752,7 @@ function PreviewTable<Column extends string, Value>({
                                             aria-hidden
                                             className="size-4"
                                         />
-                                        Ready
+                                        {t('preview.ready')}
                                     </span>
                                     <RowWarnings
                                         warnings={
@@ -745,12 +765,12 @@ function PreviewTable<Column extends string, Value>({
                                 <ul className="flex flex-col gap-1">
                                     {row.issues.map((issue, index) => (
                                         <li key={index}>
-                                            {describeIssue(writeError, issue)}
+                                            {describeIssue(text, issue)}
                                         </li>
                                     ))}
                                 </ul>
                             ),
-                        header: 'Check',
+                        header: t('preview.check'),
                         id: PreviewColumn.Check,
                     },
                 ]}
@@ -764,15 +784,49 @@ function PreviewTable<Column extends string, Value>({
 }
 
 function RowWarnings({ warnings }: { warnings: readonly CsvIssue[] }) {
-    const writeError = useErrorText();
+    const text = useText('propAccountPages.import');
     if (warnings.length === 0) return null;
     return (
         <ul className="flex flex-col gap-1">
             {warnings.map((warning, index) => (
-                <li key={index}>Check {describeIssue(writeError, warning)}</li>
+                <li key={index}>
+                    {text.t('preview.warning', {
+                        issue: describeIssue(text, warning),
+                    })}
+                </li>
             ))}
         </ul>
     );
+}
+
+function snapshotColumnHints({
+    t,
+}: ImportPageText): Readonly<Record<SnapshotCsvColumn, string>> {
+    const date = t('hint.date');
+    const money = t('hint.money');
+    const wholeNumber = t('hint.wholeNumber');
+    return {
+        [SnapshotCsvColumn.Account]: t('hint.accountLabel'),
+        [SnapshotCsvColumn.AsOf]: date,
+        [SnapshotCsvColumn.Balance]: t('hint.firmBalance', { money }),
+        [SnapshotCsvColumn.BalanceAtLastPayout]: money,
+        [SnapshotCsvColumn.CumulativePayout]: t('hint.cumulativePayout', {
+            money,
+        }),
+        [SnapshotCsvColumn.CycleBestDayProfit]: money,
+        [SnapshotCsvColumn.DashboardFloor]: t('hint.dashboardFloor', { money }),
+        [SnapshotCsvColumn.EvalBestDayProfit]: money,
+        [SnapshotCsvColumn.FloorAtLastPayout]: money,
+        [SnapshotCsvColumn.HighestEodBalance]: t('hint.highestEodBalance', {
+            money,
+        }),
+        [SnapshotCsvColumn.HighestIntradayBalance]: money,
+        [SnapshotCsvColumn.LastPayoutOn]: date,
+        [SnapshotCsvColumn.LastTradedOn]: date,
+        [SnapshotCsvColumn.PayoutsTaken]: wholeNumber,
+        [SnapshotCsvColumn.QualifyingDaysSinceLastPayout]: wholeNumber,
+        [SnapshotCsvColumn.TradingDays]: wholeNumber,
+    };
 }
 
 function SnapshotImport({
@@ -780,6 +834,8 @@ function SnapshotImport({
 }: {
     accounts: readonly SnapshotCsvAccount[];
 }) {
+    const pageText = useText('propAccountPages.import');
+    const { t } = pageText;
     const api = useTRPC();
     const { clearCommitted, markCommitted, setText, text } = useImportText();
     const deferredText = useDeferredValue(text);
@@ -792,7 +848,10 @@ function SnapshotImport({
         api.propAccounts.snapshot.bulkCreate.mutationOptions({
             onSuccess: (created) => {
                 toast.success(
-                    `Imported ${countOf(created.length, SNAPSHOT_NOUN)}`,
+                    t('imported.snapshots', {
+                        count: created.length,
+                        rows: String(created.length),
+                    }),
                 );
                 clearCommitted();
                 return queryClient.invalidateQueries(
@@ -819,51 +878,36 @@ function SnapshotImport({
     if (stored === undefined) {
         return storedQuery.isError ? (
             <QueryErrorNotice
-                consequence="Snapshot import needs them to avoid saving a second snapshot for the same account and date, so it is paused."
+                consequence={t('consequence.snapshots')}
                 message={storedQuery.error.message}
-                title="The stored snapshots could not be loaded"
+                title={t('snapshotsLoadFailed')}
             />
         ) : (
             <Skeleton
-                aria-label="Loading your latest snapshots"
+                aria-label={t('loadingSnapshots')}
                 className="h-64 w-full"
                 role="status"
             />
         );
     }
 
+    const columnHints = snapshotColumnHints(pageText);
     return (
         <div className="flex flex-col gap-4">
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                The import saves nothing if a single row fails.
-                <InfoPopover title="What the preview checks">
-                    <p>
-                        Each row is checked for format, ranges, duplicates
-                        within the file, a clash with the latest stored snapshot
-                        of its account, and whether its balances fit the plan,
-                        stage and dashboard convention of the account, as the
-                        account form checks them. A balance far above the
-                        account size is only a warning.
-                    </p>
-                    <p>
-                        The preview takes the stage on each date from the
-                        purchase and funded dates only, while the import uses
-                        the recorded lifecycle events, so near a recorded pass
-                        or move live the two can disagree.
-                    </p>
-                    <p>
-                        The import also checks the fields each plan needs in
-                        that stage and a clash with an older stored snapshot.
-                    </p>
+                {t('snapshotCheck.summary')}
+                <InfoPopover title={t('snapshotCheck.title')}>
+                    <p>{t('snapshotCheck.rows')}</p>
+                    <p>{t('snapshotCheck.stages')}</p>
+                    <p>{t('snapshotCheck.olderSnapshots')}</p>
                 </InfoPopover>
             </div>
             <CsvImportPanel
                 columns={SNAPSHOT_CSV_COLUMNS}
                 commitError={bulkCreate.error?.message ?? null}
-                describeColumn={(column) => SNAPSHOT_COLUMN_HINTS[column]}
+                describeColumn={(column) => columnHints[column]}
                 isCommitting={bulkCreate.isPending}
                 kind={ImportKind.Snapshots}
-                noun={SNAPSHOT_NOUN}
                 onCommit={(values) => {
                     markCommitted();
                     bulkCreate.mutate([...values]);

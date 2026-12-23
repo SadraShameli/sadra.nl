@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WorkerTaskEventKind } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
 import {
-    COPY_GROUP_TRIGGER_NOT_PRICED_TEXT,
     type CopyGroupWorkerMember,
     type CopyGroupWorkerOutcome,
     CopyGroupWorkerOutcomeKind,
@@ -41,6 +40,7 @@ import {
 } from '~/lib/prop-calculator/simulator';
 
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../../stubs/toolsText';
 import { withInfoTexts } from '../infoPopover';
 
 class FakeWorker {
@@ -516,7 +516,7 @@ describe('CopyGroupSimulationCard', () => {
             render({ ...READY, request: { ...REQUEST, members: [member] } });
 
             expect(withInfoTexts(container)).toContain(
-                COPY_GROUP_TRIGGER_NOT_PRICED_TEXT,
+                TOOLS_TEXT.t('copyGroup.triggerNotPriced'),
             );
             expect(withInfoTexts(container)).toContain('$100,000');
         });
@@ -525,7 +525,7 @@ describe('CopyGroupSimulationCard', () => {
             render({ ...READY, request: { ...REQUEST, members: [member] } });
 
             expect(withInfoTexts(container)).not.toContain(
-                COPY_GROUP_TRIGGER_NOT_PRICED_TEXT,
+                TOOLS_TEXT.t('copyGroup.triggerNotPriced'),
             );
         });
     });

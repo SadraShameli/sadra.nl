@@ -1,5 +1,6 @@
-import { formatCompactCurrency } from '~/lib/format';
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
+import { Locale } from '~/lib/i18n/Locale';
+import { type LocaleFormat, localeFormat } from '~/lib/i18n/LocaleFormat';
 import {
     type ExternalFirmName,
     type FirmKey,
@@ -23,8 +24,7 @@ export interface LedgerOnlyFirmOption {
 
 const NAME_COLLATOR = new Intl.Collator('en', { sensitivity: 'base' });
 const SIZE_SEPARATOR = ' · ';
-const NAME_REQUIRED = 'Enter the firm name.';
-const NAME_TAKEN = 'One of your firms already has this name.';
+const STORED_FORMAT = localeFormat(Locale.English);
 
 export function externalFirmNameError(
     name: string,
@@ -34,10 +34,12 @@ export function externalFirmNameError(
     if (!parsed.success) {
         const [issue] = parsed.error.issues;
         if (issue === undefined || issue.code === 'too_small') {
-            return NAME_REQUIRED;
+            return errorText('propAccounts.form.firmNameRequired');
         }
         return issue.code === 'too_big'
-            ? `Keep the firm name to ${String(issue.maximum)} characters or fewer.`
+            ? errorText('propAccounts.form.firmNameTooLong', {
+                  max: String(issue.maximum),
+              })
             : errorText('propAccounts.accountField.firmName', {
                   problem: errorTextList([issue.message]),
               });
@@ -46,12 +48,14 @@ export function externalFirmNameError(
         (firm) => NAME_COLLATOR.compare(firm.displayName, parsed.data) === 0,
     );
     if (listed !== undefined) {
-        return `${listed.displayName} is a listed firm; pick it from the list instead.`;
+        return errorText('propAccounts.form.firmListed', {
+            firm: listed.displayName,
+        });
     }
     return externalFirms.some(
         (firm) => NAME_COLLATOR.compare(firm.name, parsed.data) === 0,
     )
-        ? NAME_TAKEN
+        ? errorText('propAccounts.form.firmNameTaken')
         : null;
 }
 
@@ -63,6 +67,7 @@ export function firmKeyOfOption(
 }
 
 export function ledgerOnlyFirmOptions(
+    { collator }: LocaleFormat,
     externalFirms: readonly ExternalFirmName[],
 ): readonly LedgerOnlyFirmOption[] {
     const listed = ALL_FIRMS.map((firm) =>
@@ -73,7 +78,7 @@ export function ledgerOnlyFirmOptions(
         ),
     );
     const own = externalFirms
-        .toSorted((a, b) => NAME_COLLATOR.compare(a.name, b.name))
+        .toSorted((a, b) => collator.compare(a.name, b.name))
         .map((firm) =>
             optionOf(
                 { externalFirmId: firm.id, kind: FirmKeyKind.External },
@@ -86,8 +91,8 @@ export function ledgerOnlyFirmOptions(
 
 export function ledgerOnlyPlanLabel(plan: Plan, accountSize: number): string {
     if (accountSize === plan.id.accountSize) return plan.label;
-    const ownPrefix = `${formatCompactCurrency(plan.id.accountSize)}${SIZE_SEPARATOR}`;
-    const size = formatCompactCurrency(accountSize);
+    const ownPrefix = `${STORED_FORMAT.compactCurrency(plan.id.accountSize)}${SIZE_SEPARATOR}`;
+    const size = STORED_FORMAT.compactCurrency(accountSize);
     return plan.label.startsWith(ownPrefix)
         ? `${size}${SIZE_SEPARATOR}${plan.label.slice(ownPrefix.length)}`
         : `${plan.label} at ${size}`;

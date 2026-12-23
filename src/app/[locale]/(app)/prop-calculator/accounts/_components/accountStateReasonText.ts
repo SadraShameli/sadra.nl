@@ -6,21 +6,13 @@ import {
     type AccountStateUnavailableReason,
     describeUnresolvedPlan,
     ExposureUnavailableKind,
-    FirmCountUnknownReason,
 } from '~/lib/prop-accounts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
-import { ReconstructionErrorReason } from '~/lib/prop-calculator/advisor';
 
 export type AccountStateReasonAccount = Pick<
     PropAccountRow,
     'accountSize' | 'firmId' | 'planSerial'
 >;
-
-export const NO_DASHBOARD_FLOOR_REASON =
-    'The latest snapshot has no drawdown floor from the firm dashboard, so the cushion cannot be computed.';
-
-const LIVE_EXPOSURE_NOT_MODELED_TEXT =
-    'sizing is not modeled yet for live accounts';
 
 export function accountStateUnavailableText(
     accountsText: AccountsText,
@@ -29,7 +21,9 @@ export function accountStateUnavailableText(
 ): string {
     switch (reason.kind) {
         case AccountStateUnavailableKind.FirmCountUnknown: {
-            return firmCountUnknownText(reason.reason);
+            return accountsText.t(
+                `accountState.firmCountUnknown.${reason.reason}`,
+            );
         }
         case AccountStateUnavailableKind.ImplausibleSnapshot: {
             return reason.issues
@@ -39,17 +33,19 @@ export function accountStateUnavailableText(
                 .join('; ');
         }
         case AccountStateUnavailableKind.LedgerOnly: {
-            return 'it is a ledger-only account with no state to reconstruct';
+            return accountsText.t('accountState.ledgerOnly');
         }
         case AccountStateUnavailableKind.NoSnapshot: {
-            return 'it has no snapshot yet';
+            return accountsText.t('accountState.noSnapshot');
         }
         case AccountStateUnavailableKind.ReconstructionError: {
-            return reconstructionErrorText(reason.reason);
+            return accountsText.t(
+                `accountState.reconstruction.${reason.reason}`,
+            );
         }
         case AccountStateUnavailableKind.UnresolvedPlan: {
             return account === undefined
-                ? 'its plan could not be resolved'
+                ? accountsText.t('accountState.unresolvedPlan')
                 : describeUnresolvedPlan(
                       accountsText,
                       {
@@ -70,7 +66,7 @@ export function exposureUnavailableText(
 ): string {
     switch (reason.kind) {
         case ExposureUnavailableKind.LiveNotModeled: {
-            return LIVE_EXPOSURE_NOT_MODELED_TEXT;
+            return accountsText.t('accountState.exposureLiveNotModeled');
         }
         case ExposureUnavailableKind.Reconstruction: {
             return accountStateUnavailableText(
@@ -78,28 +74,6 @@ export function exposureUnavailableText(
                 account,
                 reason.reason,
             );
-        }
-    }
-}
-
-function firmCountUnknownText(reason: FirmCountUnknownReason): string {
-    switch (reason) {
-        case FirmCountUnknownReason.InvalidDate: {
-            return "a payout or live-move date at its firm is not a valid date, so the firm's payout count is unknown";
-        }
-        case FirmCountUnknownReason.UnreadableAccount: {
-            return "an account at its firm cannot be read, so the firm's payout count is unknown";
-        }
-    }
-}
-
-function reconstructionErrorText(reason: ReconstructionErrorReason): string {
-    switch (reason) {
-        case ReconstructionErrorReason.EodPeakRequired: {
-            return 'its EOD-trailing drawdown needs the highest EOD balance on the snapshot';
-        }
-        case ReconstructionErrorReason.IntradayPeakRequired: {
-            return 'its intraday-trailing drawdown needs the highest intraday balance on the snapshot';
         }
     }
 }

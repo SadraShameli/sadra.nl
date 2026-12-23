@@ -36,7 +36,6 @@ export enum AccountCalculatorLinkFlag {
 export interface AccountCalculatorLink {
     readonly flags: readonly AccountCalculatorLinkFlag[];
     readonly href: AppRoute;
-    readonly label: string;
 }
 
 export interface AccountCalculatorLinkInput {
@@ -49,18 +48,6 @@ export interface AccountCalculatorLinkInput {
     readonly rulebook: RulebookParameters;
     readonly stage: SizingStage;
 }
-
-const ACCOUNT_CALCULATOR_LINK_LABEL =
-    'Fresh start: the simulator runs this plan from day one with your rulebook, not from the current balance of this account';
-
-export const ACCOUNT_CALCULATOR_LINK_FLAG_TEXT: Readonly<
-    Record<AccountCalculatorLinkFlag, string>
-> = {
-    [AccountCalculatorLinkFlag.EvalSizingApproximatedByLadder]:
-        'Your rulebook sizes the eval at the maximum risk, which the simulator link cannot carry. The link approximates it with the documented ladder at a fresh start.',
-    [AccountCalculatorLinkFlag.FundedRiskUnsized]:
-        'No instrument and stop are set, so the simulator runs the funded risk as a flat dollar amount without whole contracts.',
-};
 
 export function calculatorLinkForAccount(
     input: AccountCalculatorLinkInput,
@@ -164,6 +151,5 @@ export function calculatorLinkForAccount(
     return {
         flags,
         href: simulatorHref(state),
-        label: ACCOUNT_CALCULATOR_LINK_LABEL,
     };
 }

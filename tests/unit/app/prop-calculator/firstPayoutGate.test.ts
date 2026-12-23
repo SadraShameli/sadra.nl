@@ -12,6 +12,7 @@ import {
 import { findFirm } from '~/lib/prop-calculator/firms';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function planFor(planId: PlanId): Plan {
     const plan = findFirm(planId.firm)?.findPlan(planId);
@@ -33,13 +34,13 @@ const mffPro = planFor({
 
 describe('describeFirstPayoutGate', () => {
     it("shows MFF Pro's calendar-day gate in its own unit and the first-payout profit gate (N-7)", () => {
-        expect(describeFirstPayoutGate(ENGINE_TEXT, mffPro)).toBe(
+        expect(describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, mffPro)).toBe(
             '14 calendar days from first trade, restarting at each payout · $2.1K profit',
         );
     });
 
     it("shows FundedNext Legacy's $500 gate on the first payout and on every cycle as profit, not a buffer (N-42, N-93)", () => {
-        expect(describeFirstPayoutGate(ENGINE_TEXT, legacy)).toBe(
+        expect(describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, legacy)).toBe(
             '5 qualifying days · $500 profit · $500/cycle',
         );
     });
@@ -51,9 +52,9 @@ describe('describeFirstPayoutGate', () => {
             variant: FundedNextVariant.RapidDaily,
         });
 
-        expect(describeFirstPayoutGate(ENGINE_TEXT, rapidDaily)).toMatch(
-            / · balance at least \$52\.1K$/,
-        );
+        expect(
+            describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, rapidDaily),
+        ).toMatch(/ · balance at least \$52\.1K$/);
     });
 
     it('prints a sub-dollar per-cycle gate in cents instead of rounding it to $0', () => {
@@ -61,7 +62,7 @@ describe('describeFirstPayoutGate', () => {
             minPayoutProfitPerCycle: dollars(0.01),
         });
 
-        expect(describeFirstPayoutGate(ENGINE_TEXT, centGate)).toBe(
+        expect(describeFirstPayoutGate(TOOLS_TEXT, ENGINE_TEXT, centGate)).toBe(
             '5 qualifying days · $500 profit · $0.01/cycle',
         );
     });

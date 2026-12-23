@@ -8,6 +8,7 @@ import {
     type ToolsWorkerRequest,
     type ToolsWorkerResult,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { useErrorText } from '~/lib/i18n/useText';
 
 export enum ToolsWorkerPhase {
@@ -35,7 +36,7 @@ export type ToolsWorkerState =
       };
 
 const IDLE: ToolsWorkerState = { phase: ToolsWorkerPhase.Idle };
-export const WORKER_FAILURE_REASON = 'The tools worker failed.';
+export const WORKER_FAILURE_REASON = errorText('propTools.worker.toolsFailed');
 
 export function createToolsWorker(): Worker {
     return new Worker(new URL('../_workers/toolsWorker.ts', import.meta.url), {

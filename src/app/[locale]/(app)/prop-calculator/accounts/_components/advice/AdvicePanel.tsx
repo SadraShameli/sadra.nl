@@ -7,6 +7,7 @@ import { type ComponentProps, type ReactNode, useMemo, useState } from 'react';
 import { parsePositionSizeStop } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
 import { useDebouncedValue } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
 import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     FirmPayoutCountKind,
@@ -28,7 +29,6 @@ import {
     ErrorNoticeTitle,
     QueryErrorNotice,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { StoredDateFix } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/storedDateFix';
 import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -38,6 +38,7 @@ import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { useSession } from '~/lib/auth/client';
+import { type Messages } from '~/lib/i18n/messages';
 import { useText } from '~/lib/i18n/useText';
 import {
     type AccountStage,
@@ -69,7 +70,6 @@ import {
 import { MAX_ACCEPTED_RUNGS } from '~/lib/schemas/propAccounts';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
-import { ACCOUNT_ACTION_TEXT } from './accountActionModel';
 import {
     AdviceValueRequestKind,
     adviceValueRequestOf,
@@ -121,9 +121,6 @@ import { useHeldAdviceState } from './useHeldAdviceState';
 import { useRiskCheck } from './useRiskCheck';
 import { NextTradeValue, RiskCandidates, ValuesNotice } from './ValueSections';
 
-const INACTIVE_ACCOUNT_TEXT =
-    'This account has ended or is archived, so there is no size or payout to act on.';
-
 enum BuiltKind {
     Inactive = 'inactive',
     Loading = 'loading',
@@ -135,6 +132,9 @@ enum BuiltKind {
 type AccountRow = ReturnType<
     typeof trackedAccountOf<RouterOutputs['propAccounts']['account']['get']>
 >;
+
+type AdviceInputSubject =
+    keyof Messages['propAccountDetail']['records']['adviceFromOldData'];
 
 type Built =
     | {
@@ -175,7 +175,7 @@ type LedgerAccountRow =
 type LedgerEventRow = RouterOutputs['propAccounts']['event']['list'][number];
 
 interface NamedQuery {
-    readonly label: string;
+    readonly label: AdviceInputSubject;
     readonly query: InputQuery;
 }
 
@@ -188,10 +188,9 @@ const EMPTY_DECISIONS: DecisionRows = [];
 
 const POSITION_SIZING_DEBOUNCE_MS = 500;
 
-const SUSPENDED_ACCOUNT_TEXT =
-    "No sizing, daily plan, payout advice, value figures or risk check is shown for a suspended account. Set the account's status back to Active to see advice again.";
-
 export function AdvicePanel({ id }: { readonly id: string }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const api = useTRPC();
     const session = useSession();
     const userId = session.data?.user.id;
@@ -261,7 +260,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
     const rebuyLagFailureAlert =
         rebuyLagLine?.kind === RebuyLagLineKind.Failed ? (
             <QueryErrorNotice
-                consequence={`The advice below assumes a zero-day rebuy lag, which is optimistic. ${StoredDateFix.OnOverview}`}
+                consequence={t('advicePanel.rebuyLagConsequence')}
                 message={rebuyLagLine.message}
                 title={ErrorNoticeTitle.RebuyLag}
             />
@@ -295,26 +294,26 @@ export function AdvicePanel({ id }: { readonly id: string }) {
         [instrument, isSettled, stopInput, stopPoints],
     );
 
-    const ledgerFailure = ledgerQueryFailureOf([
+    const ledgerFailure = ledgerQueryFailureOf(text, [
         {
             data: accountsListQuery.data,
             error: accountsListQuery.error,
-            label: 'accounts list',
+            subject: 'accounts list',
         },
         {
             data: ledgerEventsQuery.data,
             error: ledgerEventsQuery.error,
-            label: 'ledger events',
+            subject: 'ledger events',
         },
         {
             data: ledgerPayoutsQuery.data,
             error: ledgerPayoutsQuery.error,
-            label: 'firm payouts',
+            subject: 'firm payouts',
         },
     ]);
     const firmPayoutCount = useMemo(
         () =>
-            firmPayoutCountOutcomeOf({
+            firmPayoutCountOutcomeOf(text, {
                 accounts: accountsListQuery.data,
                 events: ledgerEventsQuery.data,
                 failure: ledgerFailure,
@@ -329,6 +328,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
             ledgerEventsQuery.data,
             ledgerFailure,
             ledgerPayoutsQuery.data,
+            text,
             today,
             userId,
         ],
@@ -336,7 +336,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
     const firmCountFailureAlert =
         firmPayoutCount.kind === FirmPayoutCountKind.Failed ? (
             <QueryErrorNotice
-                consequence="The advice below does not check a firm-wide live trigger, so a payout it shows may be one the firm moves live."
+                consequence={t('advicePanel.firmCountConsequence')}
                 message={firmPayoutCount.message}
                 title={ErrorNoticeTitle.FirmPayoutCount}
             />
@@ -346,7 +346,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
         () =>
             userId === undefined
                 ? { kind: BuiltKind.Loading as const }
-                : buildAdvisorInput({
+                : buildAdvisorInput(text, {
                       account,
                       events: eventsQuery.data,
                       firmPayoutCount,
@@ -370,24 +370,26 @@ export function AdvicePanel({ id }: { readonly id: string }) {
             positionSizing,
             rulebookQuery.data,
             snapshotsQuery.data,
+            text,
             today,
             userId,
         ],
     );
 
-    if (session.isPending) return <LoadingAdvice label="Loading the advice" />;
+    if (session.isPending)
+        return <LoadingAdvice label={t('advicePanel.loading')} />;
 
     if (userId === undefined) {
         return session.error === null ? (
             <StatusRow
-                detail="Sign in to compute sizing advice for this account."
-                title="Sign in to see the advice"
+                detail={t('advicePanel.signIn.detail')}
+                title={t('advicePanel.signIn.title')}
                 tone={StatusTone.Neutral}
             />
         ) : (
             <QueryErrorNotice
                 message={session.error.message}
-                title="The session could not be read"
+                title={t('advicePanel.sessionFailed')}
             />
         );
     }
@@ -406,7 +408,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
     );
     const refreshFailures = [
         ...failedQueries,
-        { label: 'firm payouts', query: ledgerPayoutsQuery },
+        { label: 'firm payouts', query: ledgerPayoutsQuery } as const,
     ].filter(({ query }) => query.isError && query.data !== undefined);
     if (blockingQueries.length > 0) {
         return (
@@ -414,8 +416,10 @@ export function AdvicePanel({ id }: { readonly id: string }) {
                 {blockingQueries.map(({ label, query }) => (
                     <QueryErrorNotice
                         key={label}
-                        message={query.error?.message ?? 'The request failed.'}
-                        title={`The ${label} could not be loaded`}
+                        message={
+                            query.error?.message ?? t('shared.requestFailed')
+                        }
+                        title={t(`records.loadFailed.${label}`)}
                     />
                 ))}
                 <Button
@@ -427,20 +431,20 @@ export function AdvicePanel({ id }: { readonly id: string }) {
                     }}
                     variant="outline"
                 >
-                    Retry
+                    {t('advicePanel.retry')}
                 </Button>
             </div>
         );
     }
     if (accountQuery.isPending || rulebookQuery.isPending) {
-        return <LoadingAdvice label="Loading the advice" />;
+        return <LoadingAdvice label={t('advicePanel.loading')} />;
     }
 
     if (built.kind === BuiltKind.Inactive) {
         return (
             <StatusRow
-                detail={INACTIVE_ACCOUNT_TEXT}
-                title="No advice for this account"
+                detail={t('advicePanel.inactive.detail')}
+                title={t('advicePanel.inactive.title')}
                 tone={StatusTone.Neutral}
             />
         );
@@ -449,9 +453,9 @@ export function AdvicePanel({ id }: { readonly id: string }) {
     if (built.kind === BuiltKind.NoSnapshot) {
         return (
             <EmptyStatePanel
-                description="Sizing advice is computed from the latest balance."
+                description={t('advicePanel.noSnapshot.description')}
                 icon={Calculator}
-                title="No advice until a balance is recorded"
+                title={t('advicePanel.noSnapshot.title')}
             />
         );
     }
@@ -459,15 +463,15 @@ export function AdvicePanel({ id }: { readonly id: string }) {
     if (built.kind === BuiltKind.NotModeled) {
         return (
             <StatusRow
-                detail={built.reason}
-                title="Advice is not modeled for this account"
+                detail={text.writeError(built.reason)}
+                title={t('advicePanel.notModeled.title')}
                 tone={StatusTone.Neutral}
             />
         );
     }
 
     if (built.kind === BuiltKind.Loading) {
-        return <LoadingAdvice label="Computing the advice" />;
+        return <LoadingAdvice label={t('advicePanel.computing')} />;
     }
 
     const refreshFailureAlert =
@@ -476,8 +480,12 @@ export function AdvicePanel({ id }: { readonly id: string }) {
                 {refreshFailures.map(({ label, query }) => (
                     <QueryErrorNotice
                         key={label}
-                        message={`${query.error?.message ?? 'The request failed.'} The advice below was computed from the last data that loaded, so its figures may not reflect your latest ${label}. Accepting a size is off until the refresh works.`}
-                        title={`The ${label} could not be refreshed`}
+                        message={t(`records.adviceFromOldData.${label}`, {
+                            message:
+                                query.error?.message ??
+                                t('shared.requestFailed'),
+                        })}
+                        title={t(`records.refreshFailed.${label}`)}
                     />
                 ))}
                 <Button
@@ -489,7 +497,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
                     }}
                     variant="outline"
                 >
-                    Retry refresh
+                    {t('advicePanel.retryRefresh')}
                 </Button>
             </div>
         );
@@ -553,22 +561,25 @@ function advisorBuildOf(
     }
 }
 
-function buildAdvisorInput(args: {
-    readonly account: AccountRow | undefined;
-    readonly events: readonly EventRow[] | undefined;
-    readonly firmPayoutCount: FirmPayoutCountOutcome;
-    readonly ledgerAccounts: readonly LedgerAccountRow[] | undefined;
-    readonly ledgerEvents: readonly LedgerEventRow[] | undefined;
-    readonly measuredRebuyLag: MeasuredRebuyLag | null;
-    readonly payouts: readonly PayoutRow[] | undefined;
-    readonly positionSizing: null | {
-        readonly instrument: InstrumentSymbol;
-        readonly stopPoints: number;
-    };
-    readonly rulebook: RulebookParameters | undefined;
-    readonly snapshots: readonly SnapshotRow[] | undefined;
-    readonly today: string;
-}): Built {
+function buildAdvisorInput(
+    { t }: AccountDetailText,
+    args: {
+        readonly account: AccountRow | undefined;
+        readonly events: readonly EventRow[] | undefined;
+        readonly firmPayoutCount: FirmPayoutCountOutcome;
+        readonly ledgerAccounts: readonly LedgerAccountRow[] | undefined;
+        readonly ledgerEvents: readonly LedgerEventRow[] | undefined;
+        readonly measuredRebuyLag: MeasuredRebuyLag | null;
+        readonly payouts: readonly PayoutRow[] | undefined;
+        readonly positionSizing: null | {
+            readonly instrument: InstrumentSymbol;
+            readonly stopPoints: number;
+        };
+        readonly rulebook: RulebookParameters | undefined;
+        readonly snapshots: readonly SnapshotRow[] | undefined;
+        readonly today: string;
+    },
+): Built {
     const {
         account,
         events,
@@ -591,14 +602,14 @@ function buildAdvisorInput(args: {
     if (!isModeledAccount(account)) {
         return {
             kind: BuiltKind.NotModeled,
-            reason: 'This account is ledger-only, so no engine advice can be computed for it.',
+            reason: t('advicePanel.notModeled.ledgerOnly'),
         };
     }
     const resolution = resolvePlanKey(account);
     if (resolution.kind !== PlanKeyResolutionKind.Resolved) {
         return {
             kind: BuiltKind.NotModeled,
-            reason: "The account's plan could not be resolved.",
+            reason: t('advicePanel.notModeled.unresolvedPlan'),
         };
     }
     if (
@@ -740,6 +751,8 @@ function ComputedAdvice({
     readonly inputFailureAlerts: ReactNode;
     readonly refreshFailureAlert: ReactNode;
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const engineText = useText('propEngine');
     const computedState = useAccountAdvice(built.input);
     const { isRecomputing, state: adviceState } = useHeldAdviceState(
@@ -761,7 +774,7 @@ function ComputedAdvice({
     });
 
     if (adviceState.phase === AccountAdvicePhase.Loading) {
-        return <LoadingAdvice label="Computing the advice" />;
+        return <LoadingAdvice label={t('advicePanel.computing')} />;
     }
 
     if (adviceState.phase === AccountAdvicePhase.Failed) {
@@ -769,27 +782,27 @@ function ComputedAdvice({
             <div className="flex flex-col gap-2">
                 <QueryErrorNotice
                     message={adviceState.reason}
-                    title="The advice could not be computed"
+                    title={t('advicePanel.computeFailed')}
                 />
                 <Button
                     className="self-start"
                     onClick={adviceState.retry}
                     variant="outline"
                 >
-                    Retry
+                    {t('advicePanel.retry')}
                 </Button>
             </div>
         );
     }
 
-    if (views === null) return <LoadingAdvice label="Computing the advice" />;
+    if (views === null)
+        return <LoadingAdvice label={t('advicePanel.computing')} />;
 
     const { valueView, view } = views;
 
     const recomputingNotice = isRecomputing ? (
         <InfoNote aria-busy="true" role="status">
-            Recomputing the advice. The figures below are from the previous
-            inputs. Accepting a size is off until it finishes.
+            {t('advicePanel.recomputing')}
         </InfoNote>
     ) : null;
     const topAlerts = (
@@ -801,12 +814,12 @@ function ComputedAdvice({
 
     if (advisor.isSuspended()) {
         return (
-            <AdviceFrame title="Sizing advice">
+            <AdviceFrame title={t('advicePanel.title')}>
                 {topAlerts}
                 {inputFailureAlerts}
                 <StatusRow
-                    detail={SUSPENDED_ACCOUNT_TEXT}
-                    title="This account is suspended"
+                    detail={t('advicePanel.accountSuspended.detail')}
+                    title={t('advicePanel.accountSuspended.title')}
                     tone={StatusTone.Warn}
                 />
                 <ProvenanceLine
@@ -829,8 +842,8 @@ function ComputedAdvice({
                 {topAlerts}
                 {inputFailureAlerts}
                 <StatusRow
-                    detail={view.reasonTexts.map((text) => (
-                        <span className="block" key={text}>
+                    detail={view.reasonTexts.map((text, index) => (
+                        <span className="block" key={String(index)}>
                             {text}
                         </span>
                     ))}
@@ -856,6 +869,7 @@ function ComputedAdvice({
         values === null || values === undefined
             ? null
             : valueRunNoteOf(
+                  text,
                   engineText,
                   values,
                   valueSentLiveShareOf(valueOutcome),
@@ -866,12 +880,12 @@ function ComputedAdvice({
             ? null
             : candidatesLiveTransferNotesOf(valueView).length === 0
               ? runNote
-              : valueRunBasisNoteOf(engineText, values);
+              : valueRunBasisNoteOf(text, engineText, values);
 
     const optimaRows = [
         ...view.optima,
         ...adviceState.failedOptima.map((failure) =>
-            leftOutOptimumRow(failure.source, failure.reason),
+            leftOutOptimumRow(text, failure.source, failure.reason),
         ),
     ];
 
@@ -884,13 +898,15 @@ function ComputedAdvice({
                     isFirmDataUnverified={view.provenance.firmDataDate === null}
                 />
             }
-            title="Sizing advice"
+            title={t('advicePanel.title')}
         >
             {topAlerts}
             {inputFailureAlerts}
             <HeadlineCard view={view} />
             <p className="text-sm">
-                Next action: {ACCOUNT_ACTION_TEXT[view.action]}
+                {t('advicePanel.nextAction', {
+                    action: t(`shared.accountAction.${view.action}`),
+                })}
             </p>
             {view.action === AccountAction.RequestPayout && (
                 <PayoutReadyBanner
@@ -903,20 +919,26 @@ function ComputedAdvice({
                 />
             )}
             <section className="flex flex-col gap-2">
-                <PanelSubheading>Engine optima</PanelSubheading>
+                <PanelSubheading>
+                    {t('advicePanel.section.optima')}
+                </PanelSubheading>
                 <OptimaTable rows={optimaRows} />
             </section>
             <section className="flex flex-col gap-2">
-                <PanelSubheading>Stored DP solves</PanelSubheading>
+                <PanelSubheading>{t('advicePanel.section.dp')}</PanelSubheading>
                 <DpAdviceSection query={dpAdvice} />
             </section>
             <section className="flex flex-col gap-2">
-                <PanelSubheading>Reasons</PanelSubheading>
+                <PanelSubheading>
+                    {t('advicePanel.section.reasons')}
+                </PanelSubheading>
                 <ReasonsList reasons={view.reasons} />
             </section>
             {view.dailyPlanCard !== null && (
                 <section className="flex flex-col gap-2">
-                    <PanelSubheading>Today's plan</PanelSubheading>
+                    <PanelSubheading>
+                        {t('advicePanel.section.today')}
+                    </PanelSubheading>
                     <DailyPlanCardView
                         card={view.dailyPlanCard}
                         sizing={
@@ -947,7 +969,7 @@ function ComputedAdvice({
             )}
             <section className="flex flex-col gap-2">
                 <PanelSubheading>
-                    What the next trade does to value
+                    {t('advicePanel.section.nextTrade')}
                 </PanelSubheading>
                 <ValuesNotice
                     isLive={built.phase === null}
@@ -958,7 +980,9 @@ function ComputedAdvice({
                 </ValuesNotice>
             </section>
             <section className="flex flex-col gap-2">
-                <PanelSubheading>One-step risk candidates</PanelSubheading>
+                <PanelSubheading>
+                    {t('advicePanel.section.candidates')}
+                </PanelSubheading>
                 <ValuesNotice
                     isLive={built.phase === null}
                     runNote={candidatesRunNote}
@@ -969,7 +993,7 @@ function ComputedAdvice({
             </section>
             <section className="flex flex-col gap-2">
                 <PanelSubheading>
-                    Check a risk before you place it
+                    {t('advicePanel.section.riskCheck')}
                 </PanelSubheading>
                 <ProposedRiskCheck
                     accountId={accountId}
@@ -983,7 +1007,7 @@ function ComputedAdvice({
                     notRunReason={
                         riskCheck.proposed === null &&
                         riskCheck.parsedRisk.kind === RiskCheckInputKind.Valid
-                            ? 'The risk check could not run for this account.'
+                            ? t('riskCheck.notRun')
                             : null
                     }
                     occurredOn={built.today}
@@ -993,7 +1017,9 @@ function ComputedAdvice({
             </section>
             {view.payoutAdvice !== null && (
                 <section className="flex flex-col gap-2">
-                    <PanelSubheading>Payout advice</PanelSubheading>
+                    <PanelSubheading>
+                        {t('advicePanel.section.payout')}
+                    </PanelSubheading>
                     <PayoutAdviceCard view={view.payoutAdvice} />
                     {view.payoutAdvice.personalOverrideWarningText !== null && (
                         <WarningNote className="text-sm" role="alert">
@@ -1007,11 +1033,13 @@ function ComputedAdvice({
                 provenance={view.provenance}
             />
             <section className="flex flex-col gap-2">
-                <PanelSubheading>Decision log</PanelSubheading>
+                <PanelSubheading>
+                    {t('advicePanel.section.decisions')}
+                </PanelSubheading>
                 {decisionsError !== null && (
                     <QueryErrorNotice
                         message={decisionsError}
-                        title="The decision log could not be loaded"
+                        title={t('records.decisionLogFailed')}
                     />
                 )}
                 <DecisionLog

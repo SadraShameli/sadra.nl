@@ -19,6 +19,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import { type ProgressCoalescing } from '~/app/[locale]/(app)/prop-calculator/_workers/ProgressCoalescer';
 import { useIsClient } from '~/components/useIsClient';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { useErrorText } from '~/lib/i18n/useText';
 
 import {
@@ -29,7 +30,7 @@ import {
 import { NO_OVERVIEW_ENGINE, type OverviewEngine } from './overviewModel';
 import { writtenOutcome } from './writtenOutcome';
 
-const WORKERS_UNAVAILABLE = 'Web workers are not available in this browser.';
+const WORKERS_UNAVAILABLE = errorText('propTools.worker.unavailable');
 
 const OVERVIEW_PROGRESS_COALESCING: ProgressCoalescing<OverviewWorkerResult> = {
     intervalMs: 400,
@@ -58,10 +59,13 @@ export function useOverviewWorker(
         groups[OverviewRequestGroup.Values],
         hasWorkers,
     );
+    const writeError = useErrorText();
     const areWorkersMissing = isClient && !hasWorkers && requests.length > 0;
 
     return useMemo(() => {
-        if (areWorkersMissing) return unavailableEngine();
+        if (areWorkersMissing) {
+            return uniformSlotEngine(writeError(WORKERS_UNAVAILABLE));
+        }
         const engine = slotEngineFromGroups({
             [OverviewRequestGroup.Accounts]: accounts,
             [OverviewRequestGroup.Policy]: policy,
@@ -71,7 +75,7 @@ export function useOverviewWorker(
         return engine.failure === null && engine.outcomes.size === 0
             ? NO_OVERVIEW_ENGINE
             : engine;
-    }, [accounts, areWorkersMissing, policy, projection, values]);
+    }, [accounts, areWorkersMissing, policy, projection, values, writeError]);
 }
 
 function createOverviewWorker(): Worker {
@@ -97,10 +101,6 @@ function deliveredOf(
             return null;
         }
     }
-}
-
-function unavailableEngine(): OverviewEngine {
-    return uniformSlotEngine(WORKERS_UNAVAILABLE);
 }
 
 function useRequestGroupTask(

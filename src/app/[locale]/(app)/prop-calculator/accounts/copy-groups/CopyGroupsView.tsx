@@ -6,6 +6,7 @@ import { useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import {
@@ -40,7 +41,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { formatConjunctionList } from '~/lib/format';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { type AccountsText } from '~/lib/prop-accounts/core';
@@ -51,14 +51,13 @@ import {
 import { routes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
 
+import { type CopyGroupsText } from './copyGroupSimulationModel';
 import { copyGroupSizingSectionsOf } from './copyGroupSizingModel';
 import {
     GroupSizingSection,
     type GroupSizingView,
     GroupSizingViewKind,
 } from './GroupSizingSection';
-
-const CHOOSE_ACCOUNT = 'Choose an account to add.';
 
 interface AssignRejection {
     readonly accountLabel: string;
@@ -67,6 +66,9 @@ interface AssignRejection {
 }
 
 export function CopyGroupsView({ userId }: { readonly userId: string }) {
+    const text = useText('propAccountPages.copyGroups');
+    const { t } = text;
+    const detailText = useText('propAccountDetail');
     const engineText = useText('propEngine');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
@@ -96,8 +98,8 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
         () =>
             groups === undefined || accounts === undefined
                 ? null
-                : copyGroupRows(accountsText, groups, accounts),
-        [accountsText, groups, accounts],
+                : copyGroupRows(detailText, accountsText, groups, accounts),
+        [accountsText, detailText, groups, accounts],
     );
     const sizingQueries = [
         eventsQuery,
@@ -120,6 +122,7 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
             rulebookQuery.data !== undefined &&
             snapshotsQuery.data !== undefined
             ? copyGroupSizingSectionsOf(
+                  text,
                   accountsText,
                   engineText,
                   rulebookQuery.data,
@@ -133,6 +136,7 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
               )
             : null;
     }, [
+        text,
         accountsText,
         engineText,
         sizingFailure,
@@ -162,15 +166,8 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
     return (
         <>
             <AccountsPageHeader
-                description={
-                    <>
-                        Accounts you trade together through a trade copier.
-                        Every member of a group must be in one stage, inactive
-                        and archived members included. The active members are
-                        sized together as one correlated bet.
-                    </>
-                }
-                title="Copy groups"
+                description={t('lead')}
+                title={t('title')}
                 titleReference={headingReference}
             />
             <div className="flex flex-col gap-8">
@@ -178,19 +175,19 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
                 {groupsQuery.isError && groups === undefined && (
                     <QueryErrorNotice
                         message={groupsQuery.error.message}
-                        title="Your copy groups could not be loaded"
+                        title={t('loadFailed')}
                     />
                 )}
                 {accountsQuery.isError && accounts === undefined && (
                     <QueryErrorNotice
                         message={accountsQuery.error.message}
-                        title="Your accounts could not be loaded"
+                        title={t('accountsLoadFailed')}
                     />
                 )}
                 {(groupsQuery.isPending || accountsQuery.isPending) && (
                     <div
                         aria-busy="true"
-                        aria-label="Loading your copy groups"
+                        aria-label={t('loading')}
                         className="flex flex-col gap-6"
                         role="status"
                     >
@@ -202,9 +199,9 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
                     <>
                         {overview.groups.length === 0 ? (
                             <EmptyStatePanel
-                                description="Create a group above, then add the accounts your copier trades together."
+                                description={t('emptyDescription')}
                                 icon={Layers}
-                                title="No copy groups yet"
+                                title={t('emptyTitle')}
                             />
                         ) : (
                             overview.groups.map((row) => (
@@ -228,6 +225,7 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
 }
 
 function candidateLabelOf(
+    { t }: CopyGroupsText,
     candidate:
         | undefined
         | {
@@ -238,10 +236,16 @@ function candidateLabelOf(
 ): string | undefined {
     return candidate === undefined
         ? undefined
-        : `${candidate.label} (${candidate.stageLabel}, ${candidate.firmName})`;
+        : t('members.option', {
+              firm: candidate.firmName,
+              label: candidate.label,
+              stage: candidate.stageLabel,
+          });
 }
 
 function conflictExplanation(
+    { t }: CopyGroupsText,
+    detailText: AccountDetailText,
     row: CopyGroupRow,
     candidate: CopyGroupMember | undefined,
 ): null | string {
@@ -250,14 +254,23 @@ function conflictExplanation(
     if (conflicts.length === 0) return null;
     const named = conflicts
         .map((member) => {
-            const state = memberStateLabel(member);
-            return `${member.label} (${member.stageLabel}${state === null ? '' : `, ${state}`})`;
+            const state = memberStateLabel(detailText, member);
+            const { label, stageLabel: stage } = member;
+            return state === null
+                ? t('conflict.member', { label, stage })
+                : t('conflict.memberWithState', { label, stage, state });
         })
         .join(', ');
-    return `${candidate.label} is ${candidate.stageLabel}, but ${row.group.name} already has members in another stage: ${named}. Every member of a group must share one stage, inactive and archived members included. Remove those members first, or add ${candidate.label} to a group of ${candidate.stageLabel} accounts.`;
+    return t('conflict.explanation', {
+        candidate: candidate.label,
+        group: row.group.name,
+        members: named,
+        stage: candidate.stageLabel,
+    });
 }
 
 function CreateGroupForm() {
+    const { t } = useText('propAccountPages.copyGroups');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const inputId = useId();
@@ -270,7 +283,7 @@ function CreateGroupForm() {
                 setError(mutationError.message);
             },
             onSuccess: (_group, variables) => {
-                toast.success(`${variables.name} created`);
+                toast.success(t('create.created', { name: variables.name }));
                 setName('');
                 setError(null);
                 return queryClient.invalidateQueries(
@@ -288,7 +301,7 @@ function CreateGroupForm() {
 
     return (
         <form
-            aria-label="Create a copy group"
+            aria-label={t('create.form')}
             className="flex flex-wrap items-end gap-3"
             noValidate
             onSubmit={(event) => {
@@ -297,7 +310,7 @@ function CreateGroupForm() {
             }}
         >
             <Field className="w-auto min-w-64" data-invalid={error !== null}>
-                <FieldLabel htmlFor={inputId}>Group name</FieldLabel>
+                <FieldLabel htmlFor={inputId}>{t('create.name')}</FieldLabel>
                 <Input
                     aria-describedby={error === null ? undefined : errorId}
                     aria-invalid={error !== null}
@@ -310,7 +323,7 @@ function CreateGroupForm() {
                 />
             </Field>
             <Button disabled={create.isPending} type="submit">
-                Create group
+                {t('create.submit')}
             </Button>
             {error !== null && (
                 <FieldError className="basis-full" id={errorId}>
@@ -328,6 +341,7 @@ function DeleteGroupDialog({
     readonly onDeleted: () => void;
     readonly row: CopyGroupRow;
 }) {
+    const { t } = useText('propAccountPages.copyGroups');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const isDeletedReference = useRef(false);
@@ -343,7 +357,7 @@ function DeleteGroupDialog({
             onSuccess: () => {
                 isDeletedReference.current = true;
                 setIsOpen(false);
-                toast.success(`${group.name} deleted`);
+                toast.success(t('delete.deleted', { name: group.name }));
                 return queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
                 );
@@ -353,14 +367,11 @@ function DeleteGroupDialog({
 
     return (
         <ConfirmDialog
-            confirmLabel="Delete group"
-            description={
-                <>
-                    {memberCount === 0
-                        ? 'It has no members. Nothing else is deleted.'
-                        : `Its ${memberCount} ${memberCount === 1 ? 'member leaves' : 'members leave'} the group and stay as accounts. Nothing else is deleted.`}
-                </>
-            }
+            confirmLabel={t('delete.confirm')}
+            description={t('delete.description', {
+                count: memberCount,
+                members: String(memberCount),
+            })}
             isPending={remove.isPending}
             onCloseAutoFocus={(event) => {
                 if (!isDeletedReference.current) return;
@@ -377,10 +388,10 @@ function DeleteGroupDialog({
                 setIsOpen(open);
             }}
             open={isOpen}
-            title={<>Delete the copy group &ldquo;{group.name}&rdquo;?</>}
+            title={t('delete.title', { name: group.name })}
         >
             <Button
-                aria-label={`Delete ${group.name}`}
+                aria-label={t('delete.button', { name: group.name })}
                 disabled={remove.isPending}
                 size="icon"
                 variant="ghost"
@@ -402,6 +413,9 @@ function GroupSection({
     readonly row: CopyGroupRow;
     readonly sizing: GroupSizingView;
 }) {
+    const text = useText('propAccountPages.copyGroups');
+    const { t } = text;
+    const detailText = useText('propAccountDetail');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -433,8 +447,14 @@ function GroupSection({
                 ) {
                     const candidate = membersById.get(variables.accountId);
                     setRejection({
-                        accountLabel: candidate?.label ?? 'This account',
-                        explanation: conflictExplanation(row, candidate),
+                        accountLabel:
+                            candidate?.label ?? t('conflict.thisAccount'),
+                        explanation: conflictExplanation(
+                            text,
+                            detailText,
+                            row,
+                            candidate,
+                        ),
                         message: error.message,
                     });
                     return;
@@ -455,7 +475,7 @@ function GroupSection({
     function add() {
         if (candidates.every((candidate) => candidate.id !== chosenId)) {
             setChosenId('');
-            setChooseError(CHOOSE_ACCOUNT);
+            setChooseError(t('members.chooseRequired'));
             return;
         }
         setRejection(null);
@@ -474,7 +494,9 @@ function GroupSection({
                     <>
                         <Button
                             aria-expanded={isRenaming}
-                            aria-label={`Rename ${group.name}`}
+                            aria-label={t('rename.button', {
+                                name: group.name,
+                            })}
                             onClick={() => {
                                 setIsRenaming(true);
                             }}
@@ -489,11 +511,12 @@ function GroupSection({
                 }
                 contentClassName="gap-4"
                 description={
-                    <>
-                        {row.stageSummary}
-                        {row.firmNames.length > 0 &&
-                            `. Firms: ${row.firmNames.join(', ')}`}
-                    </>
+                    row.firmNames.length === 0
+                        ? row.stageSummary
+                        : t('stagesAndFirms', {
+                              firms: row.firmNames.join(', '),
+                              stages: row.stageSummary,
+                          })
                 }
                 title={group.name}
                 titleId={headingId}
@@ -515,8 +538,8 @@ function GroupSection({
                 )}
                 {row.isMixedStage && (
                     <StatusRow
-                        detail={`${row.stageSummary}. ${mixedStageAdvice(accountsText, row)}`}
-                        title="Mixed stages"
+                        detail={mixedStageAdvice(text, accountsText, row)}
+                        title={t('mixedStages.title')}
                         tone={StatusTone.Warn}
                     />
                 )}
@@ -528,7 +551,10 @@ function GroupSection({
                                 : rejection.message
                         }
                         message={rejection.explanation ?? rejection.message}
-                        title={`${rejection.accountLabel} cannot join ${group.name}`}
+                        title={t('conflict.title', {
+                            account: rejection.accountLabel,
+                            group: group.name,
+                        })}
                     />
                 )}
                 <MemberList
@@ -543,10 +569,10 @@ function GroupSection({
                 {row.otherMembers.length > 0 && (
                     <div className="flex flex-col gap-2">
                         <InfoNote
-                            info="They get no group sizing, but they still count when a new member's stage is checked."
-                            infoTitle="Inactive or archived members"
+                            info={t('members.inactiveInfo')}
+                            infoTitle={t('members.inactiveTitle')}
                         >
-                            Inactive or archived members.
+                            {t('members.inactive')}
                         </InfoNote>
                         <MemberList
                             groupName={group.name}
@@ -558,7 +584,7 @@ function GroupSection({
                 )}
                 {candidates.length > 0 && (
                     <form
-                        aria-label={`Add an account to ${group.name}`}
+                        aria-label={t('members.addForm', { group: group.name })}
                         className="flex flex-wrap items-end gap-3"
                         noValidate
                         onSubmit={(event) => {
@@ -571,7 +597,9 @@ function GroupSection({
                             data-invalid={chooseError !== null}
                         >
                             <FieldLabel htmlFor={selectId}>
-                                Account to add to {group.name}
+                                {t('members.accountToAdd', {
+                                    group: group.name,
+                                })}
                             </FieldLabel>
                             <Select
                                 onValueChange={(value) => {
@@ -589,8 +617,11 @@ function GroupSection({
                                     aria-invalid={chooseError !== null}
                                     id={selectId}
                                 >
-                                    <SelectValue placeholder="Choose an account">
+                                    <SelectValue
+                                        placeholder={t('members.choose')}
+                                    >
                                         {candidateLabelOf(
+                                            text,
                                             candidates.find(
                                                 (candidate) =>
                                                     candidate.id === chosenId,
@@ -604,19 +635,21 @@ function GroupSection({
                                             key={candidate.id}
                                             value={candidate.id}
                                         >
-                                            {candidateLabelOf(candidate)}
+                                            {candidateLabelOf(text, candidate)}
                                         </SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>
                         </Field>
                         <Button
-                            aria-label={`Add to ${group.name}`}
+                            aria-label={t('members.addTo', {
+                                group: group.name,
+                            })}
                             disabled={assign.isPending}
                             type="submit"
                             variant="outline"
                         >
-                            Add
+                            {t('members.add')}
                         </Button>
                         {chooseError !== null && (
                             <FieldError
@@ -644,6 +677,7 @@ function MemberList({
     readonly members: readonly CopyGroupMember[];
     readonly onRemove: (member: CopyGroupMember) => void;
 }) {
+    const { t } = useText('propAccountPages.copyGroups');
     if (members.length === 0) return null;
     return (
         <ul className="flex flex-col divide-y rounded-lg border">
@@ -658,7 +692,9 @@ function MemberList({
                             {
                                 icon: UserMinus,
                                 kind: RowActionKind.Select,
-                                label: `Remove from ${groupName}`,
+                                label: t('members.removeFrom', {
+                                    group: groupName,
+                                }),
                                 onSelect: () => {
                                     onRemove(member);
                                 },
@@ -674,6 +710,7 @@ function MemberList({
 }
 
 function MemberSummary({ member }: { readonly member: CopyGroupMember }) {
+    const { t } = useText('propAccountPages.copyGroups');
     return (
         <div className="flex flex-wrap items-center gap-2">
             <Link
@@ -686,12 +723,13 @@ function MemberSummary({ member }: { readonly member: CopyGroupMember }) {
             <span className="text-xs text-muted-foreground">
                 {member.firmName}
             </span>
-            {member.isArchived && <Badge>Archived</Badge>}
+            {member.isArchived && <Badge>{t('archived')}</Badge>}
         </div>
     );
 }
 
 function mixedStageAdvice(
+    { format, t }: CopyGroupsText,
     accountsText: AccountsText,
     row: CopyGroupRow,
 ): string {
@@ -702,10 +740,14 @@ function mixedStageAdvice(
                 `${stageLabel}: ${members.map((member) => member.label).join(', ')}`,
         )
         .join('. ');
-    const stages = formatConjunctionList(
+    const stages = format.conjunctionList(
         rosters.map(({ stageLabel }) => stageLabel),
     );
-    return `${roster}. Group sizing needs every active member in one stage. Decide which stage this group trades, take the other accounts off the copier now, then remove them from the group. Do not copy one size across stages: each stage has its own sizing rule, so one size copied across ${stages} accounts is wrong for at least one of them.`;
+    return t('mixedStages.detail', {
+        roster,
+        stages,
+        summary: row.stageSummary,
+    });
 }
 
 function RenameGroupForm({
@@ -715,6 +757,7 @@ function RenameGroupForm({
     readonly onClose: () => void;
     readonly row: CopyGroupRow;
 }) {
+    const { t } = useText('propAccountPages.copyGroups');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const inputId = useId();
@@ -759,7 +802,7 @@ function RenameGroupForm({
         >
             <Field className="w-auto min-w-64" data-invalid={error !== null}>
                 <FieldLabel htmlFor={inputId}>
-                    New name for {group.name}
+                    {t('rename.label', { name: group.name })}
                 </FieldLabel>
                 <Input
                     aria-describedby={error === null ? undefined : errorId}
@@ -773,10 +816,10 @@ function RenameGroupForm({
                 />
             </Field>
             <Button disabled={update.isPending} type="submit">
-                Save name
+                {t('rename.save')}
             </Button>
             <Button onClick={onClose} type="button" variant="ghost">
-                Cancel
+                {t('rename.cancel')}
             </Button>
             {error !== null && (
                 <FieldError className="basis-full" id={errorId}>
@@ -792,13 +835,14 @@ function UnassignedSection({
 }: {
     readonly members: readonly CopyGroupMember[];
 }) {
+    const { t } = useText('propAccountPages.copyGroups');
     const headingId = useId();
     return (
         <section aria-labelledby={headingId}>
-            <ToolPanel title="Accounts not in a group" titleId={headingId}>
+            <ToolPanel title={t('unassignedTitle')} titleId={headingId}>
                 {members.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
-                        Every active account is in a group.
+                        {t('unassignedEmpty')}
                     </p>
                 ) : (
                     <ul className="flex flex-col divide-y rounded-lg border">

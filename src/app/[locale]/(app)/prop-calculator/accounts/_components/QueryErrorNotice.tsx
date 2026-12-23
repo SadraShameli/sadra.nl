@@ -3,18 +3,19 @@ import { type ReactNode } from 'react';
 
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { type TitleTag } from '~/components/ui/title-tag';
-import { useErrorText } from '~/lib/i18n/useText';
+import { useText } from '~/lib/i18n/useText';
+import { parseEnum } from '~/lib/utilities';
 
 import { messageWithConsequence } from './sentenceText';
 
 export enum ErrorNoticeTitle {
-    Account = 'The account could not be loaded',
-    Accounts = 'The accounts could not be loaded',
-    FirmPayoutCount = 'The firm payout count could not be loaded',
-    Firms = 'Your firms could not be loaded',
-    RebuyLag = 'The rebuy lag could not be measured',
-    Rulebook = 'Your rulebook could not be loaded',
-    Values = 'Values could not be computed',
+    Account = 'account',
+    Accounts = 'accounts',
+    FirmPayoutCount = 'firm-payout-count',
+    Firms = 'firms',
+    RebuyLag = 'rebuy-lag',
+    Rulebook = 'rulebook',
+    Values = 'values',
 }
 
 interface ErrorListBody {
@@ -49,27 +50,35 @@ export function EngagementsErrorNotice({
 }: {
     readonly message: string;
 }) {
+    const { t } = useText('propAccountDetail');
     return (
         <QueryErrorNotice
-            consequence="Every firm counts as active until they load."
+            consequence={t('shared.notice.engagements.consequence')}
             message={message}
-            title="Your firm statuses could not be loaded"
+            title={t('shared.notice.engagements.title')}
         />
     );
 }
 
 export function JournalErrorNotice({ message }: { readonly message: string }) {
+    const { t } = useText('propAccountDetail');
     return (
         <QueryErrorNotice
-            consequence="The scale gate treats your trade count as zero until it loads."
+            consequence={t('shared.notice.journal.consequence')}
             message={message}
-            title="Your journal could not be loaded"
+            title={t('shared.notice.journal.title')}
         />
     );
 }
 
 export function QueryErrorNotice(properties: QueryErrorNoticeProperties) {
-    const { actions, className, title, titleAs } = properties;
+    const { t } = useText('propAccountDetail');
+    const { actions, className, titleAs } = properties;
+    const standardTitle = parseEnum(ErrorNoticeTitle, properties.title ?? null);
+    const title =
+        standardTitle === null
+            ? properties.title
+            : t(`shared.notice.title.${standardTitle}`);
     return (
         <Alert className={className} variant="destructive">
             <TriangleAlert />
@@ -85,9 +94,10 @@ export function QueryErrorNotice(properties: QueryErrorNoticeProperties) {
 }
 
 export function RulebookErrorNotice({ message }: { readonly message: string }) {
+    const { t } = useText('propAccountDetail');
     return (
         <QueryErrorNotice
-            consequence="This page uses the default thresholds instead of yours until it loads."
+            consequence={t('shared.notice.rulebookConsequence')}
             message={message}
             title={ErrorNoticeTitle.Rulebook}
         />
@@ -99,9 +109,10 @@ export function UnlistedFirmsErrorNotice({
 }: {
     readonly message: string;
 }) {
+    const { t } = useText('propAccountDetail');
     return (
         <QueryErrorNotice
-            consequence="External firms show as an unlisted firm until they load."
+            consequence={t('shared.notice.unlistedFirmsConsequence')}
             message={message}
             title={ErrorNoticeTitle.Firms}
         />
@@ -115,7 +126,7 @@ function ErrorNoticeBody({
     readonly body: ErrorListBody | ErrorMessageBody;
     readonly label: string | undefined;
 }) {
-    const writeError = useErrorText();
+    const { writeError } = useText('propAccountDetail');
     if (body.items !== undefined) {
         return (
             <ul

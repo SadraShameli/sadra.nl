@@ -3,13 +3,14 @@ import { describe, expect, it } from 'vitest';
 import {
     CalculatorActionType,
     calculatorReducer,
-    defaultCalculatorState,
 } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { nextUrl } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorUrlSync';
 import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import { initialStateFromSearch } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { routes } from '~/lib/site/routes';
+
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 
 const {
     analysis,
@@ -109,7 +110,7 @@ function query(state: CalculatorState): string {
 }
 
 function sharedState(): CalculatorState {
-    return withWinrate(defaultCalculatorState(), 0.45);
+    return withWinrate(namedCalculatorState(), 0.45);
 }
 
 function withWinrate(state: CalculatorState, value: number): CalculatorState {
@@ -173,14 +174,14 @@ describe('nextUrl', () => {
         browser.sync(state);
         expect(browser.url).toBe(canonical(analysis, state));
 
-        const stale = query(defaultCalculatorState());
+        const stale = query(namedCalculatorState());
         browser.push(`${analysis}?${stale}`);
         browser.sync(state);
         expect(browser.url).toBe(canonical(analysis, state));
     });
 
     it('restores the state query on Back between two entries of the same path', () => {
-        const older = defaultCalculatorState();
+        const older = namedCalculatorState();
         const state = sharedState();
         const browser = new FakeBrowser(canonical(sizing, older));
         browser.push(canonical(sizing, state));

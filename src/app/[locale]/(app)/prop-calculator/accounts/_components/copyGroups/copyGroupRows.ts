@@ -1,9 +1,7 @@
 import type { PropCopyGroupRow } from '~/server/db/schemas/prop';
 
-import {
-    type AccountListAccount,
-    accountStatusLabel,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
+import { type AccountListAccount } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     type AccountStage,
@@ -81,23 +79,24 @@ interface CopyGroupEntry {
     readonly member: CopyGroupMember;
 }
 
-const NAME_REQUIRED = 'Enter a group name.';
-const NAME_TOO_LONG = `Keep the group name to ${MAX_ACCOUNT_LABEL_LENGTH} characters or fewer.`;
-const NO_ACTIVE_MEMBERS = 'No active members';
-
 export function copyGroupNameError(name: string): null | string {
     const parsed = copyGroupCreateSchema.shape.name.safeParse(name);
     if (parsed.success) return null;
     const [issue] = parsed.error.issues;
-    if (issue === undefined || issue.code === 'too_small') return NAME_REQUIRED;
+    if (issue === undefined || issue.code === 'too_small') {
+        return errorText('propAccounts.form.groupNameRequired');
+    }
     return issue.code === 'too_big'
-        ? NAME_TOO_LONG
+        ? errorText('propAccounts.form.groupNameTooLong', {
+              max: String(MAX_ACCOUNT_LABEL_LENGTH),
+          })
         : errorText('propAccounts.accountField.groupName', {
               problem: errorTextList([issue.message]),
           });
 }
 
 export function copyGroupRows(
+    text: AccountDetailText,
     accountsText: AccountsText,
     groups: readonly CopyGroupRecord[],
     accounts: readonly CopyGroupAccount[],
@@ -115,17 +114,20 @@ export function copyGroupRows(
         entries.filter((entry) => entry.copyGroupId === copyGroupId);
     return {
         groups: groups.map((group) =>
-            groupRow(accountsText, group, entriesIn(group.id)),
+            groupRow(text, accountsText, group, entriesIn(group.id)),
         ),
         unassigned: membersOf(entriesIn(null), true),
     };
 }
 
-export function memberStateLabel(member: CopyGroupMember): null | string {
-    if (member.isArchived) return 'archived';
+export function memberStateLabel(
+    { t }: AccountDetailText,
+    member: CopyGroupMember,
+): null | string {
+    if (member.isArchived) return t('accounts.copyGroup.archivedMember');
     return member.status === AccountStatus.Active
         ? null
-        : accountStatusLabel(member.status).toLowerCase();
+        : t(`accounts.copyGroup.memberStatus.${member.status}`);
 }
 
 export function stageConflictsOf(
@@ -157,6 +159,7 @@ function compareMembers(left: CopyGroupMember, right: CopyGroupMember) {
 }
 
 function groupRow(
+    { t }: AccountDetailText,
     accountsText: AccountsText,
     group: CopyGroupRecord,
     grouped: readonly CopyGroupEntry[],
@@ -177,7 +180,7 @@ function groupRow(
         stageCounts,
         stageSummary:
             stageCounts.length === 0
-                ? NO_ACTIVE_MEMBERS
+                ? t('accounts.copyGroup.noActiveMembers')
                 : accountStageBreakdown(accountsText, stageCounts),
     };
 }

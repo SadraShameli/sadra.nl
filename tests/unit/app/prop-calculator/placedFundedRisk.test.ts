@@ -20,6 +20,7 @@ import {
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const PLAN = defaultCalculatorState().plan;
 const COMPONENTS_ROOT = path.join(
@@ -109,7 +110,7 @@ describe('placedFundedRisk (PT-11f)', () => {
         expect(
             placed === null
                 ? ''
-                : describePlacedFundedRisk(ENGINE_TEXT, placed),
+                : describePlacedFundedRisk(TOOLS_TEXT, ENGINE_TEXT, placed),
         ).toBe(
             'Funded risk placed in whole contracts: 7 MNQ at a 10 point stop, $140 per trade.',
         );

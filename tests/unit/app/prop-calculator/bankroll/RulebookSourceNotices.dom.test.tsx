@@ -9,6 +9,8 @@ import {
 import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
+
 interface Harness {
     data: typeof DEFAULT_RULEBOOK | undefined;
     isError: boolean;
@@ -128,12 +130,20 @@ const { BankrollView } =
 const { default: TakeProfitWhatIf } =
     await import('~/app/[locale]/(app)/prop-calculator/_components/TakeProfitWhatIf');
 
-const FAILED_TEXT = rulebookSourceNotice(RulebookSource.DefaultFailed)?.text;
-const LOADING_TEXT = rulebookSourceNotice(RulebookSource.DefaultLoading)?.text;
+const FAILED_TEXT = rulebookSourceNotice(
+    TOOL_PAGES_TEXT,
+    RulebookSource.DefaultFailed,
+)?.text;
+const LOADING_TEXT = rulebookSourceNotice(
+    TOOL_PAGES_TEXT,
+    RulebookSource.DefaultLoading,
+)?.text;
 const SESSION_FAILED_TEXT = rulebookSourceNotice(
+    TOOL_PAGES_TEXT,
     RulebookSource.DefaultSessionFailed,
 )?.text;
 const SESSION_PENDING_TEXT = rulebookSourceNotice(
+    TOOL_PAGES_TEXT,
     RulebookSource.DefaultSessionPending,
 )?.text;
 

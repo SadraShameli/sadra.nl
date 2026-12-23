@@ -5,6 +5,7 @@ import { figureColumns } from '~/app/[locale]/(app)/prop-calculator/accounts/_co
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import { type FunnelCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
@@ -39,6 +40,7 @@ export const FunnelCard = memo(function FunnelCard({
 }: {
     readonly model: FunnelCardModel;
 }) {
+    const { t } = useText('propOverview');
     return (
         <OverviewPanel
             info={infoLinesOf(model.disclosures)}
@@ -48,87 +50,87 @@ export const FunnelCard = memo(function FunnelCard({
                 <EmptyState
                     icon={Filter}
                     size={EmptyStateSize.Compact}
-                    title="No account with a modeled plan yet"
+                    title={t('shared.noModeledAccount')}
                 />
             ) : (
                 <DataTable
                     columns={figureColumns(
                         [
                             {
-                                header: 'Firm',
+                                header: t('columns.firm'),
                                 id: FunnelByFirmColumn.Firm,
                                 isRowHeader: true,
                                 textOf: (row) => row.firm,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Purchased',
+                                header: t('funnel.stage.purchased'),
                                 id: FunnelByFirmColumn.Purchased,
                                 textOf: (row) => row.purchased,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Passed',
+                                header: t('funnel.stage.passed'),
                                 id: FunnelByFirmColumn.Passed,
                                 textOf: (row) => row.passed,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Funded',
+                                header: t('funnel.stage.funded'),
                                 id: FunnelByFirmColumn.Funded,
                                 textOf: (row) => row.funded,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'First payout',
+                                header: t('funnel.stage.firstPayout'),
                                 id: FunnelByFirmColumn.FirstPayout,
                                 textOf: (row) => row.firstPayout,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Moved live',
+                                header: t('funnel.stage.movedLive'),
                                 id: FunnelByFirmColumn.MovedLive,
                                 textOf: (row) => row.movedLive,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Structural busts',
+                                header: t('funnel.structuralBusts'),
                                 id: FunnelByFirmColumn.StructuralBusts,
                                 textOf: (row) => row.structuralBusts,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Within-plan busts',
+                                header: t('funnel.withinPlanBusts'),
                                 id: FunnelByFirmColumn.WithinPlanBusts,
                                 textOf: (row) => row.withinPlanBusts,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Unknown busts',
+                                header: t('funnel.unknownBusts'),
                                 id: FunnelByFirmColumn.UnknownBusts,
                                 textOf: (row) => row.unknownBusts,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Payout rate',
+                                header: t('columns.payoutRate'),
                                 id: FunnelByFirmColumn.PayoutRate,
                                 textOf: (row) => row.payoutRate,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Fees',
+                                header: t('columns.fees'),
                                 id: FunnelByFirmColumn.Fees,
                                 textOf: (row) => row.fees,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Net payouts',
+                                header: t('funnel.netPayouts'),
                                 id: FunnelByFirmColumn.NetPayouts,
                                 textOf: (row) => row.netPayouts,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Net',
+                                header: t('columns.net'),
                                 id: FunnelByFirmColumn.Net,
                                 textOf: (row) => row.net,
                             },
@@ -144,38 +146,37 @@ export const FunnelCard = memo(function FunnelCard({
             {model.stageDollars.length > 0 && (
                 <div className="flex flex-col gap-2">
                     <PanelSubheading>
-                        Dollars per stage (fees of the accounts that reached
-                        this stage)
+                        {t('funnel.dollarsTitle')}
                     </PanelSubheading>
                     <DataTable
                         columns={figureColumns(
                             [
                                 {
-                                    header: 'Firm',
+                                    header: t('columns.firm'),
                                     id: FunnelByStageColumn.Firm,
                                     isRowHeader: true,
                                     textOf: (row) => row.firm,
                                 },
                                 {
-                                    header: 'Stage',
+                                    header: t('columns.stage'),
                                     id: FunnelByStageColumn.Stage,
                                     textOf: (row) => row.stage,
                                 },
                                 {
                                     align: DataTableAlign.End,
-                                    header: 'Fees',
+                                    header: t('columns.fees'),
                                     id: FunnelByStageColumn.Fees,
                                     textOf: (row) => row.fees,
                                 },
                                 {
                                     align: DataTableAlign.End,
-                                    header: 'Net payouts',
+                                    header: t('funnel.netPayouts'),
                                     id: FunnelByStageColumn.NetPayouts,
                                     textOf: (row) => row.netPayouts,
                                 },
                                 {
                                     align: DataTableAlign.End,
-                                    header: 'Net',
+                                    header: t('columns.net'),
                                     id: FunnelByStageColumn.Net,
                                     textOf: (row) => row.net,
                                 },
@@ -199,19 +200,22 @@ export const FunnelCard = memo(function FunnelCard({
             </p>
             {model.weaknesses.length > 0 && (
                 <ul
-                    aria-label="Biggest weakness by plan"
+                    aria-label={t('funnel.weaknessLabel')}
                     className="flex flex-col gap-1 text-sm"
                 >
                     {model.weaknesses.map((weakness) => (
                         <li key={weakness.key}>
-                            Biggest weakness, {weakness.plan}: {weakness.text}
+                            {t('funnel.weakness.line', {
+                                gap: weakness.text,
+                                plan: weakness.plan,
+                            })}
                         </li>
                     ))}
                 </ul>
             )}
             {model.untestedWeaknesses.length > 0 && (
                 <ul
-                    aria-label="Untested stages by plan"
+                    aria-label={t('funnel.untestedLabel')}
                     className="flex flex-col gap-1 text-sm"
                 >
                     {model.untestedWeaknesses.map((weakness) => (
@@ -223,7 +227,7 @@ export const FunnelCard = memo(function FunnelCard({
             )}
             {model.diagnosticIssues.length > 0 && (
                 <ul
-                    aria-label="Funnel diagnostic issues by plan"
+                    aria-label={t('funnel.issuesLabel')}
                     className="flex flex-col gap-1 text-sm"
                 >
                     {model.diagnosticIssues.map((issue) => (

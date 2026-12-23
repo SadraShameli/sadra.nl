@@ -4,7 +4,7 @@ import { memo } from 'react';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatDisplayDate } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { type LiveProximityCardModel } from './overviewModel';
 import { InfoStack, OverviewPanel } from './OverviewPanel';
@@ -35,6 +35,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
 }: {
     readonly model: LiveProximityCardModel;
 }) {
+    const { format, t } = useText('propOverview');
     const isEmpty =
         model.firms.length === 0 &&
         model.accounts.length === 0 &&
@@ -56,22 +57,22 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                 <EmptyState
                     icon={Radar}
                     size={EmptyStateSize.Compact}
-                    title={
+                    title={t(
                         model.openFundedAccounts === 0
-                            ? 'No open funded account to measure'
-                            : 'No live trigger to count down'
-                    }
+                            ? 'liveProximity.noAccount'
+                            : 'liveProximity.noTrigger',
+                    )}
                 />
             )}
             {model.firms.length > 0 && (
                 <DataTable
-                    aria-label="Payouts toward a firm-wide live trigger"
+                    aria-label={t('liveProximity.firmsLabel')}
                     columns={[
                         {
                             cell: ({ row }) => (
                                 <FigureText text={row.original.firm} />
                             ),
-                            header: 'Firm',
+                            header: t('columns.firm'),
                             id: FirmWideTriggerColumn.Firm,
                             meta: { isRowHeader: true },
                         },
@@ -81,7 +82,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                                     text={row.original.paidSinceLastLive}
                                 />
                             ),
-                            header: 'Paid payouts since',
+                            header: t('liveProximity.paidSince'),
                             id: FirmWideTriggerColumn.PaidPayoutsSince,
                             meta: { align: DataTableAlign.End },
                         },
@@ -91,7 +92,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                                     text={row.original.requestedSinceLastLive}
                                 />
                             ),
-                            header: 'Requested payouts',
+                            header: t('columns.requestedPayouts'),
                             id: FirmWideTriggerColumn.RequestedPayouts,
                             meta: { align: DataTableAlign.End },
                         },
@@ -99,14 +100,14 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.since} />
                             ),
-                            header: 'Since',
+                            header: t('liveProximity.since'),
                             id: FirmWideTriggerColumn.Since,
                         },
                         {
                             cell: ({ row }) => (
                                 <FigureText text={row.original.trigger} />
                             ),
-                            header: 'Firm-wide trigger',
+                            header: t('liveProximity.firmTrigger'),
                             id: FirmWideTriggerColumn.FirmWideTrigger,
                             meta: { align: DataTableAlign.End },
                         },
@@ -114,7 +115,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.remaining} />
                             ),
-                            header: 'Payouts left',
+                            header: t('columns.payoutsLeft'),
                             id: FirmWideTriggerColumn.PayoutsLeft,
                             meta: { align: DataTableAlign.End },
                         },
@@ -124,7 +125,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                                     {row.original.sourceText}
                                 </span>
                             ),
-                            header: 'Source',
+                            header: t('columns.source'),
                             id: FirmWideTriggerColumn.Source,
                         },
                     ]}
@@ -136,13 +137,13 @@ export const LiveProximityCard = memo(function LiveProximityCard({
             )}
             {model.accounts.length > 0 && (
                 <DataTable
-                    aria-label="Payouts toward a per-account live trigger"
+                    aria-label={t('liveProximity.accountsLabel')}
                     columns={[
                         {
                             cell: ({ row }) => (
                                 <FigureText text={row.original.account} />
                             ),
-                            header: 'Account',
+                            header: t('columns.account'),
                             id: PerAccountTriggerColumn.Account,
                             meta: { isRowHeader: true },
                         },
@@ -150,14 +151,14 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.plan} />
                             ),
-                            header: 'Plan',
+                            header: t('columns.plan'),
                             id: PerAccountTriggerColumn.Plan,
                         },
                         {
                             cell: ({ row }) => (
                                 <FigureText text={row.original.paidPayouts} />
                             ),
-                            header: 'Paid payouts',
+                            header: t('liveProximity.paidPayouts'),
                             id: PerAccountTriggerColumn.PaidPayouts,
                             meta: { align: DataTableAlign.End },
                         },
@@ -167,7 +168,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                                     text={row.original.requestedPayouts}
                                 />
                             ),
-                            header: 'Requested payouts',
+                            header: t('columns.requestedPayouts'),
                             id: PerAccountTriggerColumn.RequestedPayouts,
                             meta: { align: DataTableAlign.End },
                         },
@@ -175,7 +176,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.trigger} />
                             ),
-                            header: 'Per-account trigger',
+                            header: t('liveProximity.perAccountTrigger'),
                             id: PerAccountTriggerColumn.PerAccountTrigger,
                             meta: { align: DataTableAlign.End },
                         },
@@ -183,7 +184,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.remaining} />
                             ),
-                            header: 'Payouts left',
+                            header: t('columns.payoutsLeft'),
                             id: PerAccountTriggerColumn.PayoutsLeft,
                             meta: { align: DataTableAlign.End },
                         },
@@ -193,7 +194,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                                     {row.original.sourceText}
                                 </span>
                             ),
-                            header: 'Source',
+                            header: t('columns.source'),
                             id: PerAccountTriggerColumn.Source,
                         },
                     ]}
@@ -205,7 +206,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
             )}
             {model.singleDayFacts.length > 0 && (
                 <ul
-                    aria-label="Single-day live triggers"
+                    aria-label={t('liveProximity.singleDayLabel')}
                     className="flex list-disc flex-col gap-2 pl-5 text-sm"
                 >
                     {model.singleDayFacts.map((fact) => (
@@ -214,8 +215,10 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             <blockquote className="mt-1 border-l-2 border-border pl-3 text-xs text-muted-foreground">
                                 {fact.quote}
                                 <span className="block">
-                                    {fact.source}, checked{' '}
-                                    {formatDisplayDate(fact.fetchedOn)}
+                                    {t('liveProximity.sourceChecked', {
+                                        date: format.date(fact.fetchedOn),
+                                        url: fact.source,
+                                    })}
                                 </span>
                             </blockquote>
                         </li>

@@ -78,6 +78,8 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
         globalLead:
             'De site liep tegen een onverwachte fout aan. Je gegevens zijn veilig. Probeer het opnieuw en kom over een paar minuten terug als het blijft gebeuren.',
         globalTitle: 'Er ging iets mis',
+        propAccounts: 'Prop-accounts',
+        propCalculator: 'De prop-calculator',
         sectionLead:
             'Er ging iets mis bij het laden van {scope, select, page {deze pagina} other {dit onderdeel}}. Je gegevens zijn veilig. Probeer het opnieuw en herlaad de pagina of kom over een paar minuten terug als het blijft gebeuren.',
         sectionTitle: 'Laden mislukt: {section}',
@@ -135,6 +137,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     status: {
         computing: 'Berekenen',
         loading: 'Laden',
+        loadingPanel: 'Paneel laden',
         notAvailable: 'Niet beschikbaar',
     },
     table: {

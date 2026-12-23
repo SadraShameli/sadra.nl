@@ -85,3 +85,44 @@ export const violationSourceMessages = {
     detected: 'Detected from your journal',
     manual: 'Logged by you',
 } as const;
+
+export const accountEventKindMessages = {
+    'bust-reversed': 'Bust reversed',
+    busted: 'Busted',
+    closed: 'Closed',
+    'closed-inactivity': 'Closed for inactivity',
+    concluded: 'Concluded',
+    edited: 'Edited',
+    'eval-passed': 'Eval passed',
+    'funded-reset': 'Funded reset',
+    'moved-live': 'Moved live',
+    purchased: 'Purchased',
+    refunded: 'Refunded',
+    reopened: 'Reopened',
+    resumed: 'Resumed',
+    suspended: 'Suspended',
+} as const;
+
+export const feeKindMessages = {
+    activation: 'Activation fee',
+    'eval-purchase': 'Evaluation purchase',
+    'funded-reset': 'Funded reset',
+    other: 'Other fee',
+    rebuy: 'Rebuy',
+    refund: 'Refund',
+    reset: 'Reset',
+    subscription: 'Subscription',
+} as const;
+
+export const payoutStatusMessages = {
+    cancelled: 'Payout cancelled',
+    denied: 'Payout denied',
+    paid: 'Payout paid',
+    requested: 'Payout requested',
+} as const;
+
+export const sampleLevelMessages = {
+    adequate: 'Adequate sample',
+    low: 'Low sample',
+    none: 'No sample',
+} as const;

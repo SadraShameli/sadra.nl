@@ -1,9 +1,10 @@
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
 } from '~/components/ui/data-table';
-import { formatCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 enum RungColumn {
     CappedBy = 'capped-by',
@@ -22,41 +23,6 @@ export interface RungTableRow {
 
 const CURRENCY_DECIMALS = 2;
 
-const RUNG_COLUMNS: DataTableColumn<RungTableRow>[] = [
-    {
-        cell: ({ row }) => row.index + 1,
-        header: 'Trade',
-        id: RungColumn.Trade,
-        meta: { isRowHeader: true },
-    },
-    {
-        cell: ({ row: { original: rung } }) =>
-            formatCurrency(rung.risk, CURRENCY_DECIMALS),
-        header: 'Risk',
-        id: RungColumn.Risk,
-        meta: { align: DataTableAlign.End },
-    },
-    {
-        cell: ({ row: { original: rung } }) =>
-            formatCurrency(rung.takeProfit, CURRENCY_DECIMALS),
-        header: 'Take profit',
-        id: RungColumn.TakeProfit,
-        meta: { align: DataTableAlign.End },
-    },
-    {
-        cell: ({ row: { original: rung } }) =>
-            formatCurrency(rung.runningLossAfter, CURRENCY_DECIMALS),
-        header: 'Running loss after',
-        id: RungColumn.RunningLossAfter,
-        meta: { align: DataTableAlign.End },
-    },
-    {
-        cell: ({ row: { original: rung } }) => rung.cappedByText.join(', '),
-        header: 'Capped by',
-        id: RungColumn.CappedBy,
-    },
-];
-
 export function RungTable({
     label,
     rungs,
@@ -64,13 +30,54 @@ export function RungTable({
     readonly label: string;
     readonly rungs: readonly RungTableRow[];
 }) {
+    const text = useText('propAccountDetail');
     return (
         <DataTable
             caption={label}
-            columns={RUNG_COLUMNS}
+            columns={rungColumns(text)}
             data={[...rungs]}
             isSortable={false}
             pageSize={null}
         />
     );
+}
+
+function rungColumns({
+    format,
+    t,
+}: AccountDetailText): DataTableColumn<RungTableRow>[] {
+    return [
+        {
+            cell: ({ row }) => row.index + 1,
+            header: t('advicePanel.rung.column.trade'),
+            id: RungColumn.Trade,
+            meta: { isRowHeader: true },
+        },
+        {
+            cell: ({ row: { original: rung } }) =>
+                format.currency(rung.risk, CURRENCY_DECIMALS),
+            header: t('advicePanel.rung.column.risk'),
+            id: RungColumn.Risk,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: rung } }) =>
+                format.currency(rung.takeProfit, CURRENCY_DECIMALS),
+            header: t('advicePanel.rung.column.takeProfit'),
+            id: RungColumn.TakeProfit,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: rung } }) =>
+                format.currency(rung.runningLossAfter, CURRENCY_DECIMALS),
+            header: t('advicePanel.rung.column.runningLoss'),
+            id: RungColumn.RunningLossAfter,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: rung } }) => rung.cappedByText.join(', '),
+            header: t('advicePanel.rung.column.cappedBy'),
+            id: RungColumn.CappedBy,
+        },
+    ];
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode, useState } from 'react';
 
 import { LabelWithInfo } from '~/components/LabelWithInfo';
@@ -51,8 +52,9 @@ export function BankrollField({
     kind = BankrollFieldKind.Decimal,
     label,
     onChange,
-    placeholder = 'Not set',
+    placeholder,
 }: BankrollFieldProperties) {
+    const t = useTranslations('propToolPages.bankroll');
     const [text, setText] = useState(() =>
         initial === null ? '' : String(initial),
     );
@@ -68,7 +70,7 @@ export function BankrollField({
                     setText(event.target.value);
                     onChange(event.target.value);
                 }}
-                placeholder={placeholder}
+                placeholder={placeholder ?? t('notSet')}
                 value={text}
             />
             {children}

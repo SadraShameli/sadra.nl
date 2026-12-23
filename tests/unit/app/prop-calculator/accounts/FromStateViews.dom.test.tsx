@@ -47,6 +47,7 @@ import {
 import { routes } from '~/lib/site/routes';
 
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
 import { infoContent, infoText, withInfoTexts } from '../infoPopover';
 import { detailListEntries } from './detailListEntries';
 import { NextPayoutSectionWithWorker } from './NextPayoutSectionWithWorker';
@@ -159,6 +160,7 @@ function readyView(request: OverviewRequest) {
         },
     };
     return accountFromStateViewOf(
+        OVERVIEW_TEXT,
         ENGINE_TEXT,
         {
             ...uniformSlotEngine(null),

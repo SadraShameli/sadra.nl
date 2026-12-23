@@ -18,6 +18,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { firmDataProvenance } from '~/lib/prop-calculator/describe';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { openDisclosure } from './openDisclosure';
 
@@ -153,6 +154,7 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         const items = openDisclosure(
             container,
             provenanceTextOf(
+                ACCOUNT_DETAIL_TEXT,
                 ENGINE_TEXT,
                 PROVENANCE,
                 firmDataProvenance(FirmId.Apex).openItems,
@@ -165,22 +167,35 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
 
 describe('provenanceTextOf (PT-108 step 5)', () => {
     it('says a firm with no open items has none', () => {
-        const text = provenanceTextOf(ENGINE_TEXT, PROVENANCE, []);
+        const text = provenanceTextOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            PROVENANCE,
+            [],
+        );
 
         expect(text.openItemsSummary).toBe('no open items');
         expect(text.openItems).toEqual([]);
     });
 
     it('counts one open item in the singular', () => {
-        const text = provenanceTextOf(ENGINE_TEXT, PROVENANCE, [
-            'alphaAdvancedMaxLoss',
-        ]);
+        const text = provenanceTextOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            PROVENANCE,
+            ['alphaAdvancedMaxLoss'],
+        );
 
         expect(text.openItemsSummary).toBe('1 open item');
     });
 
     it('carries the source and start labels among its parts', () => {
-        const text = provenanceTextOf(ENGINE_TEXT, PROVENANCE, []);
+        const text = provenanceTextOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            PROVENANCE,
+            [],
+        );
 
         expect(text.parts).toContain('Fresh funded sweep');
         expect(text.parts).toContain('fresh start');

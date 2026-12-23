@@ -12,7 +12,7 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
-import { formatCompactCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { median } from '~/lib/prop-calculator/stats';
 
@@ -23,14 +23,14 @@ interface Properties {
     result: SimOutputs;
 }
 
-const chartConfig: ChartConfig = {
-    median: { color: 'var(--chart-1)', label: 'Median path' },
-    sample: { color: 'var(--chart-2)', label: 'Sample path' },
-};
-
 export default function EquityCurveChartView({ result }: Properties) {
+    const { format, t } = useText('propToolPages.chart');
+    const chartConfig: ChartConfig = {
+        median: { color: 'var(--chart-1)', label: t('series.medianPath') },
+        sample: { color: 'var(--chart-2)', label: t('series.samplePath') },
+    };
     if (result.sampleEquityCurves.length === 0) {
-        return <ChartEmptyState title="No simulation data yet" />;
+        return <ChartEmptyState title={t('empty.noData')} />;
     }
 
     const data = buildChartData(result.sampleEquityCurves);
@@ -55,20 +55,20 @@ export default function EquityCurveChartView({ result }: Properties) {
                         fontSize: 11,
                         offset: 12,
                         position: 'bottom',
-                        value: 'Trading day',
+                        value: t('axis.tradingDay'),
                     }}
                 />
                 <YAxis
                     {...CHART_Y_AXIS_PROPS}
                     domain={['auto', 'auto']}
-                    tickFormatter={(v: number) => formatCompactCurrency(v)}
+                    tickFormatter={format.compactCurrency}
                 />
                 <ReferenceLine
                     {...CHART_REFERENCE_LINE_PROPS}
                     label={{
                         ...CHART_REFERENCE_LABEL_PROPS,
                         position: 'right',
-                        value: 'Target',
+                        value: t('line.target'),
                     }}
                     y={targetLine}
                 />
@@ -77,7 +77,7 @@ export default function EquityCurveChartView({ result }: Properties) {
                     label={{
                         ...CHART_REFERENCE_LABEL_PROPS,
                         position: 'right',
-                        value: 'Drawdown',
+                        value: t('line.drawdown'),
                     }}
                     y={drawdownLine}
                 />

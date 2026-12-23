@@ -1,9 +1,13 @@
 'use client';
 
+import { useMemo } from 'react';
+
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { Link } from '~/lib/i18n/navigation';
+import { useText } from '~/lib/i18n/useText';
 
 import { type OverviewAlert } from './overviewModel';
+import { type OverviewText } from './OverviewText';
 
 const ALERT_SUBJECTS_SEARCH_MIN = 5;
 
@@ -11,26 +15,6 @@ enum AlertSubjectColumn {
     Detail = 'detail',
     Subject = 'subject',
 }
-
-const ALERT_SUBJECT_COLUMNS: DataTableColumn<OverviewAlert>[] = [
-    {
-        accessorFn: (row) => row.subjectLabel,
-        cell: ({ row }) => <AlertSubjectLabel alert={row.original} />,
-        header: 'Account',
-        id: AlertSubjectColumn.Subject,
-        meta: { isRowHeader: true },
-    },
-    {
-        accessorFn: (row) => row.message,
-        cell: ({ row }) => (
-            <span className="text-xs text-muted-foreground">
-                {row.original.message}
-            </span>
-        ),
-        header: 'Detail',
-        id: AlertSubjectColumn.Detail,
-    },
-];
 
 export function AlertSubjectLabel({
     alert,
@@ -54,14 +38,40 @@ export function AlertSubjectsTable({
 }: {
     readonly alerts: readonly OverviewAlert[];
 }) {
+    const { t } = useText('propOverview');
+    const columns = useMemo(() => alertSubjectColumns(t), [t]);
     return (
         <DataTable<OverviewAlert>
-            columns={ALERT_SUBJECT_COLUMNS}
+            columns={columns}
             data={[...alerts]}
-            filterPlaceholder="Search accounts"
+            filterPlaceholder={t('alerts.search')}
             initialSorting={[{ desc: false, id: AlertSubjectColumn.Subject }]}
             rowId={(row) => row.key}
             showFilter={alerts.length > ALERT_SUBJECTS_SEARCH_MIN}
         />
     );
+}
+
+function alertSubjectColumns(
+    t: OverviewText['t'],
+): DataTableColumn<OverviewAlert>[] {
+    return [
+        {
+            accessorFn: (row) => row.subjectLabel,
+            cell: ({ row }) => <AlertSubjectLabel alert={row.original} />,
+            header: t('columns.account'),
+            id: AlertSubjectColumn.Subject,
+            meta: { isRowHeader: true },
+        },
+        {
+            accessorFn: (row) => row.message,
+            cell: ({ row }) => (
+                <span className="text-xs text-muted-foreground">
+                    {row.original.message}
+                </span>
+            ),
+            header: t('alerts.detail'),
+            id: AlertSubjectColumn.Detail,
+        },
+    ];
 }

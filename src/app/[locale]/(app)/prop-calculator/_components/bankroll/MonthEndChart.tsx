@@ -11,21 +11,21 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
-import { formatCompactCurrency } from '~/lib/format';
-
-const monthEndChartConfig: ChartConfig = {
-    band: {
-        color: 'color-mix(in oklab, var(--chart-1) 18%, transparent)',
-        label: 'P10 to P90',
-    },
-    median: { color: 'var(--chart-1)', label: 'Median bankroll' },
-};
+import { useText } from '~/lib/i18n/useText';
 
 export default function MonthEndChart({
     monthEnds,
 }: {
     monthEnds: readonly ProjectionMonthEnd[];
 }) {
+    const { format, t } = useText('propToolPages.chart');
+    const chartConfig: ChartConfig = {
+        band: {
+            color: 'color-mix(in oklab, var(--chart-1) 18%, transparent)',
+            label: t('series.bankrollBand'),
+        },
+        median: { color: 'var(--chart-1)', label: t('series.medianBankroll') },
+    };
     const data = monthEnds.map((row) => ({
         low: row.cashP10,
         median: row.cashP50,
@@ -35,7 +35,7 @@ export default function MonthEndChart({
     return (
         <ChartContainer
             className="app-prop-calculator__bankroll-month-end-chart"
-            config={monthEndChartConfig}
+            config={chartConfig}
         >
             <ComposedChart
                 data={data}
@@ -48,15 +48,15 @@ export default function MonthEndChart({
                         fontSize: 11,
                         offset: 12,
                         position: 'bottom',
-                        value: 'Months',
+                        value: t('axis.months'),
                     }}
-                    tickFormatter={(value: number) => `${String(value)}mo`}
+                    tickFormatter={(value: number) =>
+                        t('axis.monthTick', { months: String(value) })
+                    }
                 />
                 <YAxis
                     {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={(value: number) =>
-                        formatCompactCurrency(value)
-                    }
+                    tickFormatter={format.compactCurrency}
                 />
                 <Area
                     dataKey="low"

@@ -1,7 +1,7 @@
 'use client';
 
 import { Building2 } from 'lucide-react';
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import {
@@ -9,12 +9,12 @@ import {
     DataTableAlign,
     type DataTableColumn,
 } from '~/components/ui/data-table';
-import { NOT_APPLICABLE } from '~/lib/format';
-import { compareText } from '~/lib/prop-accounts';
+import { useText } from '~/lib/i18n/useText';
 
 import { type FirmReturnsCardModel } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 import { SampleBadge } from './SampleBadge';
 
 enum FirmReturnsColumn {
@@ -33,16 +33,7 @@ enum FirmReturnsColumn {
 
 type FirmReturnRow = FirmReturnsCardModel['rows'][number];
 
-type NumericKey = keyof Pick<
-    FirmReturnRow,
-    | 'accounts'
-    | 'attempts'
-    | 'fundedAccounts'
-    | 'multiple'
-    | 'net'
-    | 'payouts'
-    | 'spend'
->;
+type NumericKey = keyof FirmReturnRow['sortValues'];
 
 function badgedColumn(
     id: FirmReturnsColumn,
@@ -61,13 +52,84 @@ function badgedColumn(
     };
 }
 
+function firmReturnsColumns({
+    format,
+    t,
+}: OverviewText): DataTableColumn<FirmReturnRow>[] {
+    return [
+        {
+            accessorFn: (row) => row.firm,
+            header: t('columns.firm'),
+            id: FirmReturnsColumn.Firm,
+            meta: { isRowHeader: true },
+            sortFn: (a, b) =>
+                format.collator.compare(a.original.firm, b.original.firm),
+        },
+        numericColumn(FirmReturnsColumn.Spend, t('columns.spend'), 'spend'),
+        numericColumn(
+            FirmReturnsColumn.Payouts,
+            t('columns.payouts'),
+            'payouts',
+        ),
+        numericColumn(FirmReturnsColumn.Net, t('columns.net'), 'net'),
+        numericColumn(
+            FirmReturnsColumn.Multiple,
+            t('columns.multiple'),
+            'multiple',
+        ),
+        badgedColumn(
+            FirmReturnsColumn.Attempts,
+            t('columns.attempts'),
+            'attempts',
+            (row) => row.attemptsSampleLevel,
+        ),
+        badgedColumn(
+            FirmReturnsColumn.Funded,
+            t('columns.funded'),
+            'fundedAccounts',
+            (row) => row.fundedSampleLevel,
+        ),
+        {
+            cell: ({ row: { original: row } }) => row.accountsWithPayout,
+            enableSorting: false,
+            header: t('firmReturns.accountsWithPayout'),
+            id: FirmReturnsColumn.AccountsWithPayout,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: row } }) => (
+                <FigureText className="tabular-nums" text={row.firstPayoutOn} />
+            ),
+            enableSorting: false,
+            header: t('columns.firstPayout'),
+            id: FirmReturnsColumn.FirstPayout,
+        },
+        {
+            cell: ({ row: { original: row } }) => (
+                <FigureText className="tabular-nums" text={row.lastPayoutOn} />
+            ),
+            enableSorting: false,
+            header: t('firmReturns.lastPayout'),
+            id: FirmReturnsColumn.LastPayout,
+        },
+        {
+            cell: ({ row: { original: row } }) => (
+                <span className="text-muted-foreground">{row.verdict}</span>
+            ),
+            enableSorting: false,
+            header: t('firmReturns.verdictHeader'),
+            id: FirmReturnsColumn.Verdict,
+        },
+    ];
+}
+
 function numericColumn(
     id: FirmReturnsColumn,
     header: string,
     key: NumericKey,
 ): DataTableColumn<FirmReturnRow> {
     return {
-        accessorFn: (row) => numericValue(row, key),
+        accessorFn: (row) => row.sortValues[key],
         cell: ({ row: { original: row } }) => <FigureText text={row[key]} />,
         header,
         id,
@@ -75,74 +137,20 @@ function numericColumn(
     };
 }
 
-const FIRM_RETURNS_COLUMNS: DataTableColumn<FirmReturnRow>[] = [
-    {
-        accessorFn: (row) => row.firm,
-        header: 'Firm',
-        id: FirmReturnsColumn.Firm,
-        meta: { isRowHeader: true },
-        sortFn: (a, b) => compareText(a.original.firm, b.original.firm),
-    },
-    numericColumn(FirmReturnsColumn.Spend, 'Spend', 'spend'),
-    numericColumn(FirmReturnsColumn.Payouts, 'Payouts', 'payouts'),
-    numericColumn(FirmReturnsColumn.Net, 'Net', 'net'),
-    numericColumn(FirmReturnsColumn.Multiple, 'Multiple', 'multiple'),
-    badgedColumn(
-        FirmReturnsColumn.Attempts,
-        'Attempts',
-        'attempts',
-        (row) => row.attemptsSampleLevel,
-    ),
-    badgedColumn(
-        FirmReturnsColumn.Funded,
-        'Funded',
-        'fundedAccounts',
-        (row) => row.fundedSampleLevel,
-    ),
-    {
-        cell: ({ row: { original: row } }) => row.accountsWithPayout,
-        enableSorting: false,
-        header: 'Accounts with a payout',
-        id: FirmReturnsColumn.AccountsWithPayout,
-        meta: { align: DataTableAlign.End },
-    },
-    {
-        cell: ({ row: { original: row } }) => (
-            <FigureText className="tabular-nums" text={row.firstPayoutOn} />
-        ),
-        enableSorting: false,
-        header: 'First payout',
-        id: FirmReturnsColumn.FirstPayout,
-    },
-    {
-        cell: ({ row: { original: row } }) => (
-            <FigureText className="tabular-nums" text={row.lastPayoutOn} />
-        ),
-        enableSorting: false,
-        header: 'Last payout',
-        id: FirmReturnsColumn.LastPayout,
-    },
-    {
-        cell: ({ row: { original: row } }) => (
-            <span className="text-muted-foreground">{row.verdict}</span>
-        ),
-        enableSorting: false,
-        header: 'Noise verdict',
-        id: FirmReturnsColumn.Verdict,
-    },
-];
-
 export const FirmReturnsCard = memo(function FirmReturnsCard({
     model,
 }: {
     readonly model: FirmReturnsCardModel;
 }) {
+    const text = useText('propOverview');
+    const { t } = text;
+    const columns = useMemo(() => firmReturnsColumns(text), [text]);
     if (model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
                 icon={Building2}
                 section={OverviewSectionId.FirmReturns}
-                title="No firm with a fee or payout recorded yet"
+                title={t('firmReturns.emptyTitle')}
             />
         );
     }
@@ -150,7 +158,7 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
     return (
         <OverviewPanel section={OverviewSectionId.FirmReturns}>
             <DataTable
-                columns={FIRM_RETURNS_COLUMNS}
+                columns={columns}
                 data={[...model.rows]}
                 initialSorting={[{ desc: false, id: FirmReturnsColumn.Firm }]}
                 pageSize={null}
@@ -158,7 +166,7 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
             />
             {noted.length > 0 && (
                 <ul
-                    aria-label="Firm coverage"
+                    aria-label={t('firmReturns.coverageLabel')}
                     className="flex flex-col gap-1 text-xs text-muted-foreground"
                 >
                     {noted.map((row) => (
@@ -171,10 +179,3 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
         </OverviewPanel>
     );
 });
-
-function numericValue(row: FirmReturnRow, key: NumericKey): number {
-    const value = row[key];
-    if (value === NOT_APPLICABLE) return -Infinity;
-    const parsed = Number(value.replaceAll(/[^0-9.-]/gu, ''));
-    return Number.isNaN(parsed) ? -Infinity : parsed;
-}

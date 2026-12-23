@@ -11,7 +11,8 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { measuredRebuyLagFromStats } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/measuredRebuyLag';
 import { DEFAULT_REALIZED_HORIZON_DAYS } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { formatPercent, NOT_APPLICABLE } from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { type TextContext } from '~/lib/i18n/Translator';
 import {
     accountRoundId,
     compareText,
@@ -21,7 +22,6 @@ import {
     FirmKeyKind,
     firmKeyLabel,
     firmKeyOf,
-    formatUsdCents,
     type LedgerRoundRow,
     perAttemptNetCents,
     type PortfolioLedger,
@@ -34,6 +34,7 @@ import {
     summarizeCash,
     usdCents,
     usdCentsFromDollars,
+    usdCentsText,
 } from '~/lib/prop-accounts';
 import {
     roundCycle,
@@ -75,8 +76,6 @@ import {
 const ROUNDS_BOOTSTRAP_DRAWS = 500;
 const ROUNDS_BOOTSTRAP_SEED = 20_260_927;
 const NEXT_ROUND_TRIALS = 2000;
-const NEXT_ROUND_SCALE_GATE_NOT_READY_TEXT = 'scale gate not met';
-const NEXT_ROUND_SCALE_GATE_THRESHOLDS_NOT_SET_TEXT = 'thresholds not set';
 
 export enum NextRoundRecommendation {
     OptionA = 'optionA',
@@ -143,6 +142,8 @@ export interface RoundsPageModel {
     readonly suggestions: readonly RoundSuggestionRow[];
     readonly unassignedRoundCount: number;
 }
+
+export type RoundsText = TextContext<'propAccountPages.rounds'>;
 
 export interface RoundSuggestionRow {
     readonly earliestPurchase: string;
@@ -233,6 +234,7 @@ export function firmSelectOptions(
 }
 
 export function nextRoundCardModelOf(
+    text: RoundsText,
     inputs: NextRoundCardInputs,
 ): NextRoundCardModel | null {
     const { availableCents, ledger, rulebook, runId, today, trades } = inputs;
@@ -288,12 +290,12 @@ export function nextRoundCardModelOf(
         measuredCycleDays,
         modeledRr: rulebook.strategy.rr,
         modeledWinrate: rulebook.strategy.winrate,
-        planLabel: `${eligibility.firm.displayName} ${formatUsdCents(usdCentsFromDollars(eligibility.plan.accountSize))}`,
+        planLabel: `${eligibility.firm.displayName} ${usdCentsText(text.format, usdCentsFromDollars(eligibility.plan.accountSize))}`,
         realizedPassRate:
             realizedPassRate == null
                 ? null
                 : { n: realizedPassRate.n, value: realizedPassRate.value },
-        rebuyLagNote: rebuyLagNoteOf(measuredRebuyLag),
+        rebuyLagNote: rebuyLagNoteOf(text, measuredRebuyLag),
         request,
         roundId: eligibility.round.id,
         roundLabel: eligibility.round.label,
@@ -302,6 +304,7 @@ export function nextRoundCardModelOf(
 }
 
 export function nextRoundResultSummaryOf(
+    text: RoundsText,
     inputs: NextRoundResultInputs,
 ): NextRoundResultSummary {
     const {
@@ -313,16 +316,18 @@ export function nextRoundResultSummaryOf(
         scaleGate,
     } = inputs;
     const optionA = nextRoundOptionSummary(
+        text,
         optionAResult,
         dayBudget,
         optionABudget,
         null,
     );
     const optionB = nextRoundOptionSummary(
+        text,
         optionBResult,
         dayBudget,
         optionBBudget,
-        scaleGateNoteFor(scaleGate),
+        scaleGateNoteFor(text, scaleGate),
     );
     const recommended =
         scaleGate.status === ScaleGateStatus.Ready &&
@@ -334,6 +339,7 @@ export function nextRoundResultSummaryOf(
 }
 
 export function roundsPageModel(
+    text: RoundsText,
     accountsText: AccountsText,
     ledger: PortfolioLedger,
     sampleThresholds: SampleThresholds,
@@ -367,7 +373,7 @@ export function roundsPageModel(
         }));
     return {
         perFirm: result.perFirm.map((row) =>
-            roundFirmSummaryRow(accountsText, row, firms),
+            roundFirmSummaryRow(text, accountsText, row, firms),
         ),
         rounds: result.rounds
             .toSorted(
@@ -375,7 +381,7 @@ export function roundsPageModel(
                     compareText(b.openedOn, a.openedOn) ||
                     compareText(a.label, b.label),
             )
-            .map((row) => roundRow(accountsText, row, firms)),
+            .map((row) => roundRow(text, accountsText, row, firms)),
         suggestions: roundSuggestions(candidates, roundGapDays).map((row) =>
             roundSuggestionRow(accountsText, row, firms),
         ),
@@ -383,22 +389,34 @@ export function roundsPageModel(
     };
 }
 
-function formatCycleDays(days: null | number): string {
-    if (days === null) return NOT_APPLICABLE;
-    return `${String(days)} day${days === 1 ? '' : 's'}`;
+function formatCycleDays(
+    { format, t }: RoundsText,
+    days: null | number,
+): string {
+    return days === null
+        ? format.notApplicable
+        : t('rounds.cycleDays', { count: days, days: format.exact(days) });
 }
 
-function formatMultiple(value: null | number): string {
-    return value === null ? NOT_APPLICABLE : `${value.toFixed(2)}x`;
+function formatMultiple(format: LocaleFormat, value: null | number): string {
+    return value === null ? format.notApplicable : `${format.fixed(value, 2)}x`;
 }
 
-function formatSharePositive(share: null | SampledEstimate): string {
-    if (share === null) return NOT_APPLICABLE;
-    const intervalText =
-        share.interval === null
-            ? ''
-            : `95% CI ${formatPercent(share.interval.lower)} to ${formatPercent(share.interval.upper)}, `;
-    return `${formatPercent(share.value)} (${intervalText}n = ${String(share.n)})`;
+function formatSharePositive(
+    { format, t }: RoundsText,
+    estimate: null | SampledEstimate,
+): string {
+    if (estimate === null) return format.notApplicable;
+    const share = format.percent(estimate.value);
+    const sampleSize = String(estimate.n);
+    return estimate.interval === null
+        ? t('byFirm.sharePositive', { sampleSize, share })
+        : t('byFirm.sharePositiveWithInterval', {
+              lower: format.percent(estimate.interval.lower),
+              sampleSize,
+              share,
+              upper: format.percent(estimate.interval.upper),
+          });
 }
 
 function medianMonthlyNetOf(
@@ -483,19 +501,24 @@ function nextRoundEligibilityOf(
 }
 
 function nextRoundOptionSummary(
+    { format }: RoundsText,
     result: BankrollTimelineResult,
     dayBudget: number,
     startingBankroll: number,
     scaleGateNote: null | string,
 ): NextRoundOptionSummary {
     return {
-        medianMonthlyNet: formatUsdCents(
+        medianMonthlyNet: usdCentsText(
+            format,
             usdCentsFromDollars(medianMonthlyNetOf(result, dayBudget)),
         ),
-        pathRuin: `${(result.pathRuin * 100).toFixed(1)}%`,
-        pRoundNetNegative: `${(result.pFinalNetNegative * 100).toFixed(1)}%`,
+        pathRuin: `${format.fixed(result.pathRuin * 100, 1)}%`,
+        pRoundNetNegative: `${format.fixed(result.pFinalNetNegative * 100, 1)}%`,
         scaleGateNote,
-        startingBankroll: formatUsdCents(usdCentsFromDollars(startingBankroll)),
+        startingBankroll: usdCentsText(
+            format,
+            usdCentsFromDollars(startingBankroll),
+        ),
     };
 }
 
@@ -539,13 +562,20 @@ function normalizedPlanOptIns(raw: Partial<PlanOptIns>): PlanOptIns {
     };
 }
 
-function rebuyLagNoteOf(measuredRebuyLag: MeasuredRebuyLag | null): string {
+function rebuyLagNoteOf(
+    { format, t }: RoundsText,
+    measuredRebuyLag: MeasuredRebuyLag | null,
+): string {
     return measuredRebuyLag === null
-        ? 'Rebuy lag: assumed zero, because no replacement on this plan has been measured.'
-        : `Rebuy lag: ${measuredRebuyLag.days.toFixed(1)} sessions on this plan, measured from ${String(measuredRebuyLag.samples)} of your replacements.`;
+        ? t('nextRound.rebuyLagAssumed')
+        : t('nextRound.rebuyLagMeasured', {
+              days: format.fixed(measuredRebuyLag.days, 1),
+              samples: String(measuredRebuyLag.samples),
+          });
 }
 
 function roundFirmSummaryRow(
+    text: RoundsText,
     accountsText: AccountsText,
     row: RoundFirmSummary,
     firms: readonly ExternalFirmName[],
@@ -554,21 +584,24 @@ function roundFirmSummaryRow(
         closedRounds: String(row.closedRounds),
         firm: firmKeyLabel(accountsText, row.firmKey, firms),
         key: firmKeyId(row.firmKey),
-        max: formatMultiple(row.max),
-        mean: formatMultiple(row.mean),
-        min: formatMultiple(row.min),
+        max: formatMultiple(text.format, row.max),
+        mean: formatMultiple(text.format, row.mean),
+        min: formatMultiple(text.format, row.min),
         rounds: String(row.rounds),
         sampleLevel: row.sampleLevel,
-        sharePositive: formatSharePositive(row.sharePositive),
+        sharePositive: formatSharePositive(text, row.sharePositive),
     };
 }
 
 function roundRow(
+    text: RoundsText,
     accountsText: AccountsText,
     round: RoundReturn,
     firms: readonly ExternalFirmName[],
 ): RoundRow {
+    const { format, t } = text;
     const { budget } = round;
+    const spent = usdCentsText(format, usdCents(budget.spentCents));
     return {
         budgetPercentUsed:
             budget.budgetCents === null || budget.budgetCents === 0
@@ -576,37 +609,53 @@ function roundRow(
                 : Math.min(100, (budget.spentCents / budget.budgetCents) * 100),
         budgetText:
             budget.budgetCents === null
-                ? `${formatUsdCents(usdCents(budget.spentCents))} spent (no budget set)`
-                : `${formatUsdCents(usdCents(budget.spentCents))} of ${formatUsdCents(usdCents(budget.budgetCents))}`,
+                ? t('rounds.budgetSpent', { spent })
+                : t('rounds.budgetOf', {
+                      budget: usdCentsText(
+                          format,
+                          usdCents(budget.budgetCents),
+                      ),
+                      spent,
+                  }),
         closedOn: round.closedOn,
-        cycleDays: formatCycleDays(round.cycleDays),
+        cycleDays: formatCycleDays(text, round.cycleDays),
         firm:
             round.firmKey === null
-                ? NOT_APPLICABLE
+                ? format.notApplicable
                 : firmKeyLabel(accountsText, round.firmKey, firms),
         id: round.id,
         inProgressText:
             round.openMemberCount === 0
-                ? 'none'
-                : `${String(round.openMemberCount)} in progress`,
+                ? t('rounds.noneInProgress')
+                : t('rounds.inProgress', {
+                      accounts: String(round.openMemberCount),
+                  }),
         label: round.label,
         likeThisEndsNetNegativeClosedForm:
             round.likeThisEndsNetNegativeClosedForm === null
-                ? NOT_APPLICABLE
-                : `${(round.likeThisEndsNetNegativeClosedForm * 100).toFixed(1)}%`,
+                ? format.notApplicable
+                : `${format.fixed(round.likeThisEndsNetNegativeClosedForm * 100, 1)}%`,
         likeThisEndsNetNegativeModeled:
             round.likeThisEndsNetNegative === null
-                ? NOT_APPLICABLE
-                : `${(round.likeThisEndsNetNegative.value.value * 100).toFixed(1)}% (bootstrap estimate over ${round.likeThisEndsNetNegative.attempts} attempt${round.likeThisEndsNetNegative.attempts === 1 ? '' : 's'}, ${round.likeThisEndsNetNegative.value.n} resamples)`,
-        netCents: formatUsdCents(usdCents(round.netCents)),
+                ? format.notApplicable
+                : t('rounds.likeThis', {
+                      attempts: String(round.likeThisEndsNetNegative.attempts),
+                      chance: `${format.fixed(round.likeThisEndsNetNegative.value.value * 100, 1)}%`,
+                      count: round.likeThisEndsNetNegative.attempts,
+                      resamples: String(round.likeThisEndsNetNegative.value.n),
+                  }),
+        netCents: usdCentsText(format, usdCents(round.netCents)),
         openedOn: round.openedOn,
         openMemberCount: round.openMemberCount,
         ownOutcomeNetNegative: round.ownOutcomeNetNegative,
-        payoutsCents: formatUsdCents(usdCents(round.payoutsCents)),
-        realizedMultiple: formatMultiple(round.realizedMultiple?.value ?? null),
+        payoutsCents: usdCentsText(format, usdCents(round.payoutsCents)),
+        realizedMultiple: formatMultiple(
+            format,
+            round.realizedMultiple?.value ?? null,
+        ),
         status: round.status,
         statusLabel: roundStatusLabel(accountsText, round.status),
-        toDateMultiple: formatMultiple(round.toDateMultiple),
+        toDateMultiple: formatMultiple(format, round.toDateMultiple),
     };
 }
 
@@ -627,17 +676,20 @@ function roundSuggestionRow(
     };
 }
 
-function scaleGateNoteFor(scaleGate: ScaleGate): null | string {
+function scaleGateNoteFor(
+    { t }: RoundsText,
+    scaleGate: ScaleGate,
+): null | string {
     switch (scaleGate.status) {
         case ScaleGateStatus.NotEnoughSample:
         case ScaleGateStatus.NotPositiveAfterCost: {
-            return NEXT_ROUND_SCALE_GATE_NOT_READY_TEXT;
+            return t('nextRound.scaleGateNotMet');
         }
         case ScaleGateStatus.Ready: {
             return null;
         }
         case ScaleGateStatus.ThresholdsNotSet: {
-            return NEXT_ROUND_SCALE_GATE_THRESHOLDS_NOT_SET_TEXT;
+            return t('nextRound.thresholdsNotSet');
         }
     }
 }

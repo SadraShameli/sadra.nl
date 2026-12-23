@@ -13,7 +13,6 @@ import {
     fundedOptimizerTrialsNote,
     FundedPolicyBasis,
     fundedSweepPlan,
-    PERCENT_CANDIDATES_NEED_STOP_NOTE,
 } from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
 import { MAX_FUNDED_SWEEP_TRIALS } from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
 import { formatCurrency, formatPercent } from '~/lib/format';
@@ -52,6 +51,8 @@ import {
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { flatLabel } from '../../../stubs/fundedCandidateLabels';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function requireDefined<T>(value: T | undefined, message: string): T {
     if (value === undefined) throw new Error(message);
@@ -293,8 +294,14 @@ describe('fundedOptimizerSweep', () => {
             throw new Error('expected a built sweep');
         }
         expect(
-            fundedOptimizerPlacementNotes(ENGINE_TEXT, plan, request, result),
-        ).toContain(PERCENT_CANDIDATES_NEED_STOP_NOTE);
+            fundedOptimizerPlacementNotes(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
+                plan,
+                request,
+                result,
+            ),
+        ).toContain(TOOL_PAGES_TEXT.t('fundedOptimizer.percentNeedsStop'));
         for (const row of result.rows) {
             expect(row.candidate.label.kind).not.toBe(
                 FundedCandidateLabelKind.Percent,
@@ -322,6 +329,7 @@ describe('fundedOptimizerSweep', () => {
         );
         expect(
             fundedOptimizerPlacementNotes(
+                TOOL_PAGES_TEXT,
                 ENGINE_TEXT,
                 plan,
                 request,
@@ -388,6 +396,8 @@ function fundedRowsWith(
 describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V15)', () => {
     it('maps MonthlyNet to the monthly sort and names it in the heading', () => {
         const ranking = fundedOptimizerRanking(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             SizingObjective.MonthlyNet,
         );
@@ -397,6 +407,8 @@ describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V
 
     it('maps CycleCash to the cycle sort and names it in the heading', () => {
         const ranking = fundedOptimizerRanking(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             SizingObjective.CycleCash,
         );
@@ -406,6 +418,8 @@ describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V
 
     it('keeps RuinFirst on the monthly sort and names monthly net, never ruin first (Hard Rule 3)', () => {
         const ranking = fundedOptimizerRanking(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             SizingObjective.RuinFirst,
         );
@@ -423,7 +437,12 @@ describe('fundedOptimizerRanking makes the shared objective the sort (PT-83, F-V
             fundedOptimizerRows(
                 ENGINE_TEXT,
                 rows,
-                fundedOptimizerRanking(ENGINE_TEXT, objective).sort,
+                fundedOptimizerRanking(
+                    TOOL_PAGES_TEXT,
+                    TOOLS_TEXT,
+                    ENGINE_TEXT,
+                    objective,
+                ).sort,
                 SORT_ROW_TRIALS,
             ).map((row) => row.cells[0]);
         expect(labelsOf(SizingObjective.CycleCash)).toStrictEqual([
@@ -459,12 +478,14 @@ describe('fundedOptimizerRequest carries the hazard and says when it reduced the
     });
 
     it('says nothing when the trial count fits the sweep maximum', () => {
-        expect(fundedOptimizerTrialsNote(4000)).toBeNull();
-        expect(fundedOptimizerTrialsNote(MAX_FUNDED_SWEEP_TRIALS)).toBeNull();
+        expect(fundedOptimizerTrialsNote(TOOL_PAGES_TEXT, 4000)).toBeNull();
+        expect(
+            fundedOptimizerTrialsNote(TOOL_PAGES_TEXT, MAX_FUNDED_SWEEP_TRIALS),
+        ).toBeNull();
     });
 
     it('names the requested and the run trial count when the maximum cut it', () => {
-        const note = fundedOptimizerTrialsNote(20_000);
+        const note = fundedOptimizerTrialsNote(TOOL_PAGES_TEXT, 20_000);
         expect(note).toContain('20,000');
         expect(note).toContain('5,000');
     });

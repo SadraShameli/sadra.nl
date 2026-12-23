@@ -19,7 +19,6 @@ import {
 import { AccountDetailView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
 import { OverviewTab } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
 import { OverviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView';
-import { LEDGER_ONLY_SNAPSHOT_NOTICE } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
 import { ImportView } from '~/app/[locale]/(app)/prop-calculator/accounts/import/ImportView';
 import { LedgerView } from '~/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView';
 import {
@@ -59,6 +58,9 @@ import { AccountsTable } from './AccountsTableWithData';
 import { detailListEntries } from './detailListEntries';
 import { openOverviewTab, overviewNavigation } from './overviewTabs';
 import { pickOption } from './pickOption';
+
+const LEDGER_ONLY_SNAPSHOT_NOTICE =
+    'This account is ledger-only, so no plan plausibility check runs on this snapshot: it is stored as you enter it. A modeled plan needs fields a ledger-only snapshot cannot hold, such as trading days, so remove its snapshots before you upgrade it to a modeled plan.';
 
 interface FakeQuery {
     data: unknown;

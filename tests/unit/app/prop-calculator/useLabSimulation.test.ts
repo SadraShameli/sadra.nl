@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
-    lifetimeCapPoolingGapNote,
+    lifetimeCapPoolingGapOf,
     simulateLabScenario,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
 import {
@@ -22,6 +22,8 @@ import {
 } from '~/lib/prop-calculator';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
+
 const mffPro = findFirm(FirmId.Mffu)?.findPlan({
     accountSize: 50_000,
     firm: FirmId.Mffu,
@@ -32,34 +34,41 @@ if (mffPro === undefined) throw new Error('MFF Pro plan not found');
 
 const mffProPlan: Plan = mffPro;
 
-describe('lifetimeCapPoolingGapNote (PT-12h, F-110 REV-5)', () => {
+describe('lifetimeCapPoolingGapOf (PT-12h, F-110 REV-5)', () => {
     it('discloses the per-user cap gap on a multi-account MFF Pro scenario', () => {
-        expect(lifetimeCapPoolingGapNote(mffPro, 2)).toBe(
+        const cap = lifetimeCapPoolingGapOf(mffPro, 2);
+        expect(cap).toBe(100_000);
+        expect(
+            TOOLS_TEXT.t('lab.lifetimeCapPooled', {
+                cap: TOOLS_TEXT.format.currency(cap ?? 0),
+                plan: mffProPlan.label,
+            }),
+        ).toBe(
             "$50K · Pro's $100,000 lifetime cap is per user; this projection pools it across your accounts, so combined payouts here never exceed $100,000.",
         );
     });
 
     it('says nothing for a single account, even on a pooled-cap plan', () => {
-        expect(lifetimeCapPoolingGapNote(mffPro, 1)).toBeNull();
+        expect(lifetimeCapPoolingGapOf(mffPro, 1)).toBeNull();
     });
 
     it('says nothing for a plan with no lifetime dollar cap', () => {
         const plan = defaultCalculatorState().plan;
-        expect(lifetimeCapPoolingGapNote(plan, 5)).toBeNull();
+        expect(lifetimeCapPoolingGapOf(plan, 5)).toBeNull();
     });
 
     it('says nothing for a per-account scope, even with multiple accounts', () => {
         const perAccount = mffPro.withOverrides({
             lifetimeDollarCapScope: LifetimeCapScope.PerAccount,
         });
-        expect(lifetimeCapPoolingGapNote(perAccount, 2)).toBeNull();
+        expect(lifetimeCapPoolingGapOf(perAccount, 2)).toBeNull();
     });
 
     it('says nothing for an unconfirmed scope, even with multiple accounts', () => {
         const unconfirmed = mffPro.withOverrides({
             lifetimeDollarCapScope: LifetimeCapScope.Unconfirmed,
         });
-        expect(lifetimeCapPoolingGapNote(unconfirmed, 2)).toBeNull();
+        expect(lifetimeCapPoolingGapOf(unconfirmed, 2)).toBeNull();
     });
 });
 

@@ -1,36 +1,48 @@
 import { uncertainCurrencyText } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
-import { type OneStepTreeView, VALUE_BASIS_TEXT } from './adviceValueModel';
+import { type OneStepTreeView } from './adviceValueModel';
 
 export function OneStepTree({ tree }: { readonly tree: OneStepTreeView }) {
+    const { format, t } = useText('propAccountDetail');
     return (
         <div
-            aria-label="One-step value tree"
+            aria-label={t('advicePanel.tree.label')}
             className="flex flex-col gap-1 text-sm"
             role="group"
         >
-            <p>Now: {uncertainCurrencyText(tree.valueNow)}</p>
             <p>
-                After a win ({formatPercent(tree.winProbability, 0)}):{' '}
-                {uncertainCurrencyText(tree.valueAfterWin)}
+                {t('advicePanel.tree.now', {
+                    value: uncertainCurrencyText(format, tree.valueNow),
+                })}
             </p>
             <p>
-                After a loss ({formatPercent(1 - tree.winProbability, 0)}):{' '}
-                {uncertainCurrencyText(tree.valueAfterLoss)}
+                {t('advicePanel.tree.afterWin', {
+                    chance: format.percent(tree.winProbability, 0),
+                    value: uncertainCurrencyText(format, tree.valueAfterWin),
+                })}
             </p>
             <p>
-                Continuation value (credit-free), p × V(win) + (1 - p) ×
-                V(loss): {uncertainCurrencyText(tree.continuation)}
+                {t('advicePanel.tree.afterLoss', {
+                    chance: format.percent(1 - tree.winProbability, 0),
+                    value: uncertainCurrencyText(format, tree.valueAfterLoss),
+                })}
+            </p>
+            <p>
+                {t('advicePanel.tree.continuation', {
+                    value: uncertainCurrencyText(format, tree.continuation),
+                })}
             </p>
             {tree.replacementFee !== null && (
                 <p className="text-muted-foreground">
-                    Note: a loss that busts the account is valued as a fresh
-                    eval net of its {formatCurrency(tree.replacementFee)}{' '}
-                    replacement fee.
+                    {t('advicePanel.tree.replacement', {
+                        fee: format.currency(tree.replacementFee),
+                    })}
                 </p>
             )}
-            <p className="text-muted-foreground">{VALUE_BASIS_TEXT}</p>
+            <p className="text-muted-foreground">
+                {t('adviceValue.valueBasis')}
+            </p>
         </div>
     );
 }

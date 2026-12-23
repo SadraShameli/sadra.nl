@@ -3,15 +3,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
     payoutBlockReasonText,
     payoutFirmMinimumMessage,
-    payoutGateClearedText,
-    payoutGateText,
     payoutPathStepText,
     type PayoutPlannerAccountInput,
     type PayoutPlannerImplausibleResult,
     PayoutPlannerResultKind,
     type PayoutPlannerUnreadableResult,
     payoutWaitText,
-    PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
     planPayoutOutlook,
     planPayoutReadiness,
     simStayCeilingText,
@@ -56,6 +53,7 @@ import {
 } from '~/lib/prop-calculator/core';
 
 import { ENGINE_TEXT, englishOf } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 
 function isUnplanned(
     result: ReturnType<typeof planPayoutReadiness>,
@@ -88,6 +86,7 @@ function plausible(result: ReturnType<typeof planPayoutReadiness>) {
 
 function readyCeilingCase(input: Partial<PayoutPlannerAccountInput>) {
     const result = planPayoutReadiness(
+        TOOL_PAGES_TEXT,
         ENGINE_TEXT,
         baseInput(TOPSTEP_50K, input),
     );
@@ -190,6 +189,7 @@ function stubTriggers(
 describe('planPayoutReadiness: implausible snapshots (both mis-entry directions)', () => {
     it('rejects a balance far below the starting floor (looks $0-based)', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, { balance: dollars(100) }),
         );
@@ -201,6 +201,7 @@ describe('planPayoutReadiness: implausible snapshots (both mis-entry directions)
 
     it('rejects a balance far above the account size ceiling', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, { balance: dollars(500_000) }),
         );
@@ -213,7 +214,11 @@ describe('planPayoutReadiness: implausible snapshots (both mis-entry directions)
 
 describe('planPayoutReadiness: readiness at the effective request', () => {
     it('is eligible well past every gate, with the rule-capped withdrawable as a ceiling above the request and a net after split', () => {
-        const result = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         expect(result.kind).toBe(PayoutPlannerResultKind.Ready);
         if (result.kind !== PayoutPlannerResultKind.Ready) return;
         expect(result.readiness.requestedAmount).toBeGreaterThan(0);
@@ -229,6 +234,7 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
 
     it('does not say no profit or time reaches a nothing-withdrawable block on the blocked result', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, {
                 balance: dollars(TOPSTEP_50K.accountSize + 2000),
@@ -249,6 +255,7 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
 
     it('reports the blocking gate text and a "wait" message when the day gate is not met', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, { qualifyingDaysSinceLastPayout: 0 }),
         );
@@ -261,6 +268,7 @@ describe('planPayoutReadiness: readiness at the effective request', () => {
 
     it('never reports PayoutPending: the planner has no stored pending payout', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, { qualifyingDaysSinceLastPayout: 0 }),
         );
@@ -320,6 +328,7 @@ describe('planPayoutReadiness: the ceiling never breaches the post-payout floor'
 describe('planPayoutReadiness: firm minimum above the request (MFF Pro $1,000)', () => {
     it('flags a $500 request against the $1,000 firm minimum', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(MFF_PRO_50K, { requestSize: dollars(500) }),
         );
@@ -328,13 +337,14 @@ describe('planPayoutReadiness: firm minimum above the request (MFF Pro $1,000)',
         if (notice === null) return;
         expect(notice.minimumRequestAmount).toBe(1000);
         expect(notice.requestedAmount).toBe(500);
-        expect(payoutFirmMinimumMessage(notice)).toBe(
+        expect(payoutFirmMinimumMessage(TOOL_PAGES_TEXT, notice)).toBe(
             'firm minimum $1,000 is above your $500 request',
         );
     });
 
     it('carries no firm-minimum notice once the request already meets the minimum', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(MFF_PRO_50K, { requestSize: dollars(1500) }),
         );
@@ -361,7 +371,11 @@ const CLEARABLE_NULL_WAIT_GATES: readonly PayoutGate[] = [
 
 describe('planPayoutReadiness: the retained cushion and its basis on the Ready result', () => {
     it('carries the cushion kept and what set it, for the default rulebook', () => {
-        const result = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         if (result.kind !== PayoutPlannerResultKind.Ready) {
             throw new Error('expected a ready result');
         }
@@ -373,6 +387,7 @@ describe('planPayoutReadiness: the retained cushion and its basis on the Ready r
 
     it('names the Hard Rule 2 minimum when the rulebook cushion is below it', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, {
                 rulebook: {
@@ -397,14 +412,17 @@ describe('planPayoutReadiness: the retained cushion and its basis on the Ready r
 describe('payoutWaitText with a block reason: no false claim that nothing can clear the block', () => {
     it.each(TERMINAL_GATES)('keeps the terminal claim for %s', (gate) => {
         expect(
-            payoutWaitText(null, { gate, kind: PayoutBlockReasonKind.Gate }),
+            payoutWaitText(TOOL_PAGES_TEXT, null, {
+                gate,
+                kind: PayoutBlockReasonKind.Gate,
+            }),
         ).toContain(NO_FURTHER_TEXT);
     });
 
     it.each(CLEARABLE_NULL_WAIT_GATES)(
         'never claims no profit or time reaches %s',
         (gate) => {
-            const text = payoutWaitText(null, {
+            const text = payoutWaitText(TOOL_PAGES_TEXT, null, {
                 gate,
                 kind: PayoutBlockReasonKind.Gate,
             });
@@ -415,13 +433,16 @@ describe('payoutWaitText with a block reason: no false claim that nothing can cl
 
     it('never claims it for a pending payout', () => {
         expect(
-            payoutWaitText(null, { kind: PayoutBlockReasonKind.PayoutPending }),
+            payoutWaitText(TOOL_PAGES_TEXT, null, {
+                kind: PayoutBlockReasonKind.PayoutPending,
+            }),
         ).not.toContain(NO_FURTHER_TEXT);
     });
 
     it('keeps the terminal claim for a live-account trigger', () => {
         expect(
             payoutWaitText(
+                TOOL_PAGES_TEXT,
                 null,
                 wouldTriggerLiveBlockReason({
                     payoutsTaken: 2,
@@ -435,6 +456,7 @@ describe('payoutWaitText with a block reason: no false claim that nothing can cl
     it('prefers a computed wait over the reason', () => {
         expect(
             payoutWaitText(
+                TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.Profit, profitStillNeeded: 250 },
                 {
                     gate: PayoutGate.AccountConcluded,
@@ -454,33 +476,40 @@ describe('payoutWaitText', () => {
     it('formats each wait basis', () => {
         expect(
             payoutWaitText(
+                TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.Profit, profitStillNeeded: 250 },
                 REASON,
             ),
         ).toBe('wait: $250 more profit');
         expect(
             payoutWaitText(
+                TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.QualifyingDays, daysStillNeeded: 3 },
                 REASON,
             ),
         ).toBe('wait: 3 qualifying days');
         expect(
             payoutWaitText(
+                TOOL_PAGES_TEXT,
                 { basis: PayoutWaitBasis.CalendarDays, daysStillNeeded: 1 },
                 REASON,
             ),
         ).toBe('wait: 1 calendar day');
         expect(
-            payoutWaitText({ basis: PayoutWaitBasis.NoClosedForm }, REASON),
+            payoutWaitText(
+                TOOL_PAGES_TEXT,
+                { basis: PayoutWaitBasis.NoClosedForm },
+                REASON,
+            ),
         ).toMatch(/^wait:/);
-        expect(payoutWaitText(null, REASON)).toMatch(/^wait:/);
+        expect(payoutWaitText(TOOL_PAGES_TEXT, null, REASON)).toMatch(/^wait:/);
     });
 });
 
 describe('payoutBlockReasonText', () => {
     it('gives readable text for every gate reason', () => {
         expect(
-            payoutBlockReasonText(ENGINE_TEXT, {
+            payoutBlockReasonText(TOOL_PAGES_TEXT, ENGINE_TEXT, {
                 gate: 'below-min-request' as never,
                 kind: PayoutBlockReasonKind.Gate,
             }),
@@ -489,6 +518,7 @@ describe('payoutBlockReasonText', () => {
 
     it('names the trigger count for a would-trigger-live block reason (PT-34b)', () => {
         const text = payoutBlockReasonText(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             wouldTriggerLiveBlockReason({
                 payoutsTaken: 2,
@@ -504,6 +534,7 @@ describe('payoutBlockReasonText', () => {
 describe('planPayoutReadiness: payoutPath (F-V19)', () => {
     it('lists the day-gate step in order with the remaining days when blocked on it', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, { qualifyingDaysSinceLastPayout: 0 }),
         );
@@ -520,35 +551,44 @@ describe('planPayoutReadiness: payoutPath (F-V19)', () => {
     });
 
     it('marks every gate satisfied, with no remaining dollars or days, once eligible', () => {
-        const result = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         expect(result.kind).toBe(PayoutPlannerResultKind.Ready);
         if (result.kind !== PayoutPlannerResultKind.Ready) return;
         for (const step of result.path) {
             expect(step.satisfied).toBe(true);
-            expect(payoutPathStepText(step)).toBe(
-                `cleared: ${payoutGateClearedText(step.gate)}`,
+            expect(payoutPathStepText(TOOL_PAGES_TEXT, step)).toBe(
+                `cleared: ${TOOL_PAGES_TEXT.t(`payoutGate.cleared.${step.gate}`)}`,
             );
-            expect(payoutPathStepText(step)).not.toContain(
-                payoutGateText(step.gate),
+            expect(payoutPathStepText(TOOL_PAGES_TEXT, step)).not.toContain(
+                TOOL_PAGES_TEXT.t(`payoutGate.blocked.${step.gate}`),
             );
         }
     });
 
     it('renders the remaining days for an unsatisfied step in its text', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, { qualifyingDaysSinceLastPayout: 0 }),
         );
         expect(result.kind).toBe(PayoutPlannerResultKind.Blocked);
         if (result.kind !== PayoutPlannerResultKind.Blocked) return;
         const dayGate = stepFor(result.path, PayoutGate.DayGateNotMet);
-        expect(payoutPathStepText(dayGate)).toMatch(/left$/);
+        expect(payoutPathStepText(TOOL_PAGES_TEXT, dayGate)).toMatch(/left$/);
     });
 });
 
 describe('planPayoutOutlook: PT-32 projection and payoutStakeComparison (F-V19)', () => {
     it('reports the expected days to the next payout and P(bust before payout), with standard errors', () => {
-        const result = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         expect(result.kind).toBe(PayoutPlannerResultKind.Ready);
         if (result.kind !== PayoutPlannerResultKind.Ready) return;
         const outlook = planPayoutOutlook({
@@ -565,7 +605,11 @@ describe('planPayoutOutlook: PT-32 projection and payoutStakeComparison (F-V19)'
     });
 
     it('computes payoutStakeComparison (request now vs continue) for an eligible entered state, with SEs', () => {
-        const result = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         expect(result.kind).toBe(PayoutPlannerResultKind.Ready);
         if (result.kind !== PayoutPlannerResultKind.Ready) return;
         const outlook = planPayoutOutlook({
@@ -588,6 +632,7 @@ describe('planPayoutOutlook: PT-32 projection and payoutStakeComparison (F-V19)'
 
     it('omits payoutStakeComparison when the entered state is not eligible yet', () => {
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, { qualifyingDaysSinceLastPayout: 0 }),
         );
@@ -603,7 +648,11 @@ describe('planPayoutOutlook: PT-32 projection and payoutStakeComparison (F-V19)'
 });
 
 function pricedOutlookOf() {
-    const result = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+    const result = planPayoutReadiness(
+        TOOL_PAGES_TEXT,
+        ENGINE_TEXT,
+        baseInput(TOPSTEP_50K),
+    );
     if (result.kind !== PayoutPlannerResultKind.Ready) {
         throw new Error('expected a ready result');
     }
@@ -646,7 +695,10 @@ describe('planPayoutOutlook: the priced cumulative trigger is said (PT-36q, F-14
         stubTriggers(TOPSTEP_50K, [
             new CumulativeAmountTrigger(dollars(20_000), confirmed),
         ]);
-        const note = pricedOutlookOf().pastPayoutsNote;
+        expect(pricedOutlookOf()).toHaveProperty('cumulativePayoutTrigger');
+        const note = TOOL_PAGES_TEXT.t(
+            'payoutPlanner.outlook.pastPayoutsNotCounted',
+        );
         expect(note).toContain('already took are not counted');
         expect(note).toContain('$0 paid');
         expect(note).not.toContain('\u{2014}');
@@ -655,7 +707,6 @@ describe('planPayoutOutlook: the priced cumulative trigger is said (PT-36q, F-14
     it('says nothing for a firm with no confirmed cumulative trigger', () => {
         const outlook = pricedOutlookOf();
         expect(outlook).not.toHaveProperty('cumulativePayoutTrigger');
-        expect(outlook).not.toHaveProperty('pastPayoutsNote');
     });
 });
 
@@ -673,8 +724,13 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
     });
 
     it('carries no ceiling for a firm whose triggers are not checked, on a ready and a blocked result', () => {
-        const ready = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const ready = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         const blocked = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, { qualifyingDaysSinceLastPayout: 0 }),
         );
@@ -690,8 +746,13 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
         stubTriggers(TOPSTEP_50K, [
             new CumulativeAmountTrigger(dollars(20_000), confirmed),
         ]);
-        const ready = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const ready = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         const blocked = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(TOPSTEP_50K, { qualifyingDaysSinceLastPayout: 0 }),
         );
@@ -717,7 +778,11 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
                 verification: PolicyVerification.Conflict,
             }),
         ]);
-        const result = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         if (isUnplanned(result)) {
             throw new Error('expected a plausible snapshot');
         }
@@ -725,7 +790,7 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
     });
 
     it('words the ceiling with the firm trigger, its source and date, and that past payouts cannot be subtracted', () => {
-        const text = simStayCeilingText({
+        const text = simStayCeilingText(TOOL_PAGES_TEXT, {
             cumulativePayoutLimit: dollars(20_000),
             fetchedOn: '2026-09-26',
             sourceUrl: 'https://example.invalid/rule',
@@ -743,7 +808,7 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
     });
 
     it('says the planner simulations send an account live at the trigger and pay the crossing payout, so a favored size can cross it', () => {
-        const text = simStayCeilingText({
+        const text = simStayCeilingText(TOOL_PAGES_TEXT, {
             cumulativePayoutLimit: dollars(20_000),
             fetchedOn: '2026-09-26',
             sourceUrl: 'https://example.invalid/rule',
@@ -758,7 +823,7 @@ describe('planPayoutReadiness: the payout ceiling to stay simulated from verifie
     });
 
     it('says the firm may count gross payouts, which would put the ceiling lower in what the trader receives', () => {
-        const text = simStayCeilingText({
+        const text = simStayCeilingText(TOOL_PAGES_TEXT, {
             cumulativePayoutLimit: dollars(20_000),
             fetchedOn: '2026-09-26',
             sourceUrl: 'https://example.invalid/rule',
@@ -787,6 +852,7 @@ describe('planPayoutReadiness: the verified per-account live trigger (PT-36g)', 
             new PayoutCountPerAccountTrigger(3, confirmed),
         ]);
         const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
             ENGINE_TEXT,
             baseInput(MFF_PRO_50K, {
                 balance: dollars(MFF_PRO_50K.accountSize + 15_000),
@@ -812,7 +878,11 @@ describe('planPayoutReadiness: the verified per-account live trigger (PT-36g)', 
         stubTriggers(TOPSTEP_50K, [
             new PayoutCountPerAccountTrigger(2, confirmed),
         ]);
-        const result = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         expect(result.kind).toBe(PayoutPlannerResultKind.Ready);
     });
 });
@@ -833,10 +903,15 @@ describe('planPayoutReadiness: the live-trigger coverage the planner cannot chec
     it('says the firm-wide count is not checked on a ready and a blocked result when a verified firm total exists', () => {
         stubTriggers(TOPSTEP_50K, [new PayoutCountTotalTrigger(10, confirmed)]);
         const ready = plausible(
-            planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K)),
+            planPayoutReadiness(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
+                baseInput(TOPSTEP_50K),
+            ),
         );
         const blocked = plausible(
             planPayoutReadiness(
+                TOOL_PAGES_TEXT,
                 ENGINE_TEXT,
                 baseInput(TOPSTEP_50K, { qualifyingDaysSinceLastPayout: 0 }),
             ),
@@ -844,19 +919,23 @@ describe('planPayoutReadiness: the live-trigger coverage the planner cannot chec
         expect(ready.kind).toBe(PayoutPlannerResultKind.Ready);
         expect(blocked.kind).toBe(PayoutPlannerResultKind.Blocked);
         expect(ready.liveTriggerNote).toBe(
-            PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
+            TOOL_PAGES_TEXT.t('payoutPlanner.readiness.liveTriggersNotChecked'),
         );
         expect(blocked.liveTriggerNote).toBe(
-            PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
+            TOOL_PAGES_TEXT.t('payoutPlanner.readiness.liveTriggersNotChecked'),
         );
     });
 
     it('says it for a firm whose triggers are not verified', () => {
         const result = plausible(
-            planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K)),
+            planPayoutReadiness(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
+                baseInput(TOPSTEP_50K),
+            ),
         );
         expect(result.liveTriggerNote).toBe(
-            PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
+            TOOL_PAGES_TEXT.t('payoutPlanner.readiness.liveTriggersNotChecked'),
         );
     });
 
@@ -865,16 +944,22 @@ describe('planPayoutReadiness: the live-trigger coverage the planner cannot chec
             new PayoutCountPerAccountTrigger(5, confirmed),
         ]);
         const result = plausible(
-            planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K)),
+            planPayoutReadiness(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
+                baseInput(TOPSTEP_50K),
+            ),
         );
         expect(result.liveTriggerNote).toBeNull();
     });
 
     it('words the note in plain words without an em dash', () => {
-        expect(PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT).not.toContain(
-            '\u{2014}',
-        );
-        expect(PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT).toContain('not checked');
+        expect(
+            TOOL_PAGES_TEXT.t('payoutPlanner.readiness.liveTriggersNotChecked'),
+        ).not.toContain('\u{2014}');
+        expect(
+            TOOL_PAGES_TEXT.t('payoutPlanner.readiness.liveTriggersNotChecked'),
+        ).toContain('not checked');
     });
 });
 
@@ -887,8 +972,10 @@ describe('planPayoutReadiness: a snapshot that cannot be rebuilt (PT-98, F-30)',
         const input = baseInput(TOPSTEP_50K, {
             balance: NaN as Dollars,
         });
-        expect(() => planPayoutReadiness(ENGINE_TEXT, input)).not.toThrow();
-        const result = planPayoutReadiness(ENGINE_TEXT, input);
+        expect(() =>
+            planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, input),
+        ).not.toThrow();
+        const result = planPayoutReadiness(TOOL_PAGES_TEXT, ENGINE_TEXT, input);
         if (result.kind !== PayoutPlannerResultKind.Unreadable) {
             throw new Error('expected an unreadable result');
         }
@@ -904,7 +991,11 @@ describe('planPayoutReadiness: a snapshot that cannot be rebuilt (PT-98, F-30)',
                 message,
             );
         });
-        const result = planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K));
+        const result = planPayoutReadiness(
+            TOOL_PAGES_TEXT,
+            ENGINE_TEXT,
+            baseInput(TOPSTEP_50K),
+        );
         expect(result).toEqual({
             kind: PayoutPlannerResultKind.Unreadable,
             reason: message,
@@ -916,7 +1007,11 @@ describe('planPayoutReadiness: a snapshot that cannot be rebuilt (PT-98, F-30)',
             throw new TypeError('a bug, not a bad snapshot');
         });
         expect(() =>
-            planPayoutReadiness(ENGINE_TEXT, baseInput(TOPSTEP_50K)),
+            planPayoutReadiness(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
+                baseInput(TOPSTEP_50K),
+            ),
         ).toThrow('a bug, not a bad snapshot');
     });
 });

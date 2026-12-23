@@ -11,6 +11,7 @@ import {
 import { ScaleAtMultipleKind } from '~/lib/prop-accounts/bankroll';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
 import { infoText } from '../infoPopover';
 
 const SCALE_INPUTS: BankrollCardModel['scaleInputs'] = {
@@ -38,7 +39,7 @@ function model(overrides: Partial<BankrollCardModel> = {}): BankrollCardModel {
         },
         moneyWeightedReturn: '12.0%',
         reinvestedPayouts: '$30.00',
-        scale: scaleModelAtBudget(SCALE_INPUTS, null),
+        scale: scaleModelAtBudget(OVERVIEW_TEXT, SCALE_INPUTS, null),
         scaleInputs: SCALE_INPUTS,
         undatedPaidPayoutsCaveat: null,
         withdrawals: '$0.00',
@@ -179,7 +180,7 @@ describe('BankrollCard', () => {
         const inputs = { ...SCALE_INPUTS, capacityFillCents: null };
         render(
             model({
-                scale: scaleModelAtBudget(inputs, null),
+                scale: scaleModelAtBudget(OVERVIEW_TEXT, inputs, null),
                 scaleInputs: inputs,
             }),
         );

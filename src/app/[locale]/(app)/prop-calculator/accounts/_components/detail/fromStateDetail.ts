@@ -1,4 +1,5 @@
 import { payoutPathStepText } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import { stepAssumptionsHeading } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueChainStepLabels';
 import {
     overviewPlanOptInsOf,
@@ -9,6 +10,7 @@ import {
     type ValueChainFigures,
     ValueChainStepOutcomeKind,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import {
     accountFromStateRequestOf,
     personalAccountRequestOf,
@@ -19,7 +21,6 @@ import {
     engineSlotOf,
     type SlotEngine,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { formatCount, formatCurrency } from '~/lib/format';
 import { type PersonalRules } from '~/lib/prop-accounts';
 import {
     type Dollars,
@@ -40,8 +41,6 @@ import {
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 import {
-    RetireComparisonBasis,
-    RetireComparisonReason,
     type RetireComparisonResult,
     RetireComparisonVerdict,
     valueAssumptionText,
@@ -50,56 +49,6 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
-
-export const FROM_STATE_NOT_MODELED_TEXT =
-    'The plan of this account is not modeled by the engine, so no figures from this state can be computed.';
-
-export const FROM_STATE_PERSONAL_RULES_NOTE =
-    'These figures simulate your personal payout request, retained cushion, max risk per trade, max trades per day, daily loss limit and daily profit cap.';
-
-const RETIRE_NOTE =
-    'Information only. This comparison never changes the next action on this account.';
-
-const RETIRE_NOT_COMPARABLE_HAZARD_VERDICT_TEXT =
-    'Not comparable at this hazard: the fresh-account rate prices no live-transfer hazard';
-
-const RETIRE_NOT_COMPARABLE_TRIGGER_VERDICT_TEXT =
-    'Not comparable at this trigger: the fresh-account rate prices no cumulative payout trigger';
-
-const RETIRE_NOT_COMPARABLE_HAZARD_AND_TRIGGER_VERDICT_TEXT =
-    'Not comparable at this hazard and trigger: the fresh-account rate prices no live-transfer hazard and no cumulative payout trigger';
-
-const RETIRE_SLOT_RATE_HAZARD_FREE_TEXT =
-    'The fresh-account rate is the average-reward DP slot rate, which prices no live-transfer hazard, while the keep rate prices yours.';
-
-const RETIRE_SLOT_RATE_TRIGGER_FREE_TEXT =
-    'The fresh-account rate is the average-reward DP slot rate, which prices no cumulative payout trigger, while the keep rate prices the firm confirmed one.';
-
-const RETIRE_BASIS_TEXT: Readonly<Record<RetireComparisonBasis, string>> = {
-    [RetireComparisonBasis.AverageRewardDp]:
-        'a fresh account of the same plan at its average-reward slot rate',
-    [RetireComparisonBasis.Simulator]:
-        'a fresh account of the same plan, simulated under the same policy',
-};
-
-const RETIRE_REASON_TEXT: Readonly<Record<RetireComparisonReason, string>> = {
-    [RetireComparisonReason.NoRemainingHorizon]:
-        'No horizon is left to earn from this account.',
-    [RetireComparisonReason.NotCapacityBound]:
-        'A fresh account looks ahead, but account-slot scarcity is not tracked yet, so this comparison does not recommend switching.',
-    [RetireComparisonReason.SwitchBehind]:
-        'A fresh account of the same plan is behind keeping this one.',
-    [RetireComparisonReason.Unknown]:
-        'The difference cannot be judged because a standard error is missing.',
-    [RetireComparisonReason.WithinNoise]:
-        'The difference is within the simulation noise.',
-};
-
-const RETIRE_VERDICT_TEXT: Readonly<Record<RetireComparisonVerdict, string>> = {
-    [RetireComparisonVerdict.Keep]: 'Keep this account',
-    [RetireComparisonVerdict.SwitchBeatsKeep]:
-        'A fresh account would beat keeping this one',
-};
 
 export enum ChainPositionViewKind {
     Pending = 'pending',
@@ -172,15 +121,14 @@ export interface ValueChainPositionModel {
         readonly heading: string;
         readonly lines: readonly string[];
     };
-    readonly unavailable: readonly string[];
+    readonly unavailable: readonly UnavailableStep[];
 }
 
 interface RetireModel {
-    readonly basis: string;
+    readonly comparedWith: string;
     readonly isComparable: boolean;
     readonly keepRate: string;
     readonly liveTransferNotes: readonly string[];
-    readonly note: string;
     readonly reason: null | string;
     readonly remainingDays: string;
     readonly switchCost: string;
@@ -188,7 +136,13 @@ interface RetireModel {
     readonly verdict: string;
 }
 
+interface UnavailableStep {
+    readonly reason: string;
+    readonly step: string;
+}
+
 export function chainPositionViewOf(
+    toolText: ToolPagesText,
     engineText: EngineText,
     engine: SlotEngine,
     requests: FromStateDetailRequests,
@@ -222,6 +176,7 @@ export function chainPositionViewOf(
             return {
                 kind: ChainPositionViewKind.Ready,
                 model: valueChainPositionOf(
+                    toolText,
                     engineText,
                     account.figures.valueNow,
                     chain.figures,
@@ -274,6 +229,7 @@ export function fromStateDetailRequestsOf(
 }
 
 export function payoutPathLinesOf(
+    toolText: ToolPagesText,
     account: ReconstructedAccount,
     spec: DocumentedPolicySpec,
 ): null | readonly string[] {
@@ -294,10 +250,11 @@ export function payoutPathLinesOf(
             enginePolicy,
             rulebook.payout,
         ),
-    ).map((step) => payoutPathStepText(step));
+    ).map((step) => payoutPathStepText(toolText, step));
 }
 
 export function retireViewOf(
+    text: AccountDetailText,
     engineText: EngineText,
     engine: SlotEngine,
     request: OverviewRequest,
@@ -317,7 +274,7 @@ export function retireViewOf(
         case EngineSlotKind.Ready: {
             return {
                 kind: RetireViewKind.Ready,
-                model: retireModelOf(engineText, slot.figures),
+                model: retireModelOf(text, engineText, slot.figures),
             };
         }
         case EngineSlotKind.Refused: {
@@ -327,20 +284,21 @@ export function retireViewOf(
 }
 
 export function valueChainPositionOf(
+    toolText: ToolPagesText,
     engineText: EngineText,
     valueNow: ValueResult,
     chain: ValueChainFigures,
 ): ValueChainPositionModel {
     const above: string[] = [];
     const below: string[] = [];
-    const unavailable: string[] = [];
+    const unavailable: UnavailableStep[] = [];
     let eligibleAssumptions: ValueChainPositionModel['eligibleAssumptions'] =
         null;
     for (const step of chain.steps) {
         const label = engineText.t(`advisor.value.step.${step.kind}`);
         const { outcome } = step;
         if (outcome.kind === ValueChainStepOutcomeKind.Unavailable) {
-            unavailable.push(`${label}: ${outcome.reason}`);
+            unavailable.push({ reason: outcome.reason, step: label });
             continue;
         }
         if (
@@ -348,7 +306,11 @@ export function valueChainPositionOf(
             step.assumptions.length > 0
         ) {
             eligibleAssumptions = {
-                heading: stepAssumptionsHeading(engineText, step.kind),
+                heading: stepAssumptionsHeading(
+                    toolText,
+                    engineText,
+                    step.kind,
+                ),
                 lines: step.assumptions.map((assumption) =>
                     valueAssumptionText(engineText, assumption),
                 ),
@@ -371,76 +333,95 @@ function isNotComparable(figures: RetireComparisonResult): boolean {
     );
 }
 
-function perDayText(rate: UncertainValue): string {
-    const perDay = `${formatCurrency(rate.value, 2)} per day`;
+function perDayText(
+    { format, t }: AccountDetailText,
+    rate: UncertainValue,
+): string {
+    const amount = format.currency(rate.value, 2);
     return rate.standardError === null
-        ? perDay
-        : `${perDay} (SE ${formatCurrency(rate.standardError, 2)})`;
+        ? t('fromState.retire.perDay', { amount })
+        : t('fromState.retire.perDayWithError', {
+              amount,
+              standardError: format.currency(rate.standardError, 2),
+          });
 }
 
 function retireLiveTransferLinesOf(
+    { t }: AccountDetailText,
     engineText: EngineText,
     figures: RetireComparisonResult,
 ): readonly string[] {
     return [
         ...labelledAssumptionLines(
             engineText,
-            'Keeping this account',
+            t('fromState.retire.keeping'),
             figures.liveTransfer,
         ),
         ...(figures.isSlotRateHazardFree === true
-            ? [RETIRE_SLOT_RATE_HAZARD_FREE_TEXT]
+            ? [t('fromState.retire.slotRateHazardFree')]
             : []),
         ...labelledAssumptionLines(
             engineText,
-            'A fresh account',
+            t('fromState.retire.fresh'),
             figures.replacementLiveTransfer,
         ),
         ...labelledAssumptionLines(
             engineText,
-            'Keeping this account',
+            t('fromState.retire.keeping'),
             figures.cumulativePayoutTrigger,
         ),
         ...(figures.isSlotRateTriggerFree === true
-            ? [RETIRE_SLOT_RATE_TRIGGER_FREE_TEXT]
+            ? [t('fromState.retire.slotRateTriggerFree')]
             : []),
         ...labelledAssumptionLines(
             engineText,
-            'A fresh account',
+            t('fromState.retire.fresh'),
             figures.replacementCumulativePayoutTrigger,
         ),
     ];
 }
 
 function retireModelOf(
+    text: AccountDetailText,
     engineText: EngineText,
     figures: RetireComparisonResult,
 ): RetireModel {
+    const { format, t } = text;
     const isComparable = !isNotComparable(figures);
     return {
-        basis: RETIRE_BASIS_TEXT[figures.basis],
+        comparedWith: t('fromState.retire.comparedWith', {
+            basis: t(`fromState.retire.basis.${figures.basis}`),
+        }),
         isComparable,
-        keepRate: perDayText(figures.keepRate),
-        liveTransferNotes: retireLiveTransferLinesOf(engineText, figures),
-        note: RETIRE_NOTE,
+        keepRate: perDayText(text, figures.keepRate),
+        liveTransferNotes: retireLiveTransferLinesOf(text, engineText, figures),
         reason:
-            figures.reason === null ? null : RETIRE_REASON_TEXT[figures.reason],
-        remainingDays: `${formatCount(figures.remainingDays)} days`,
-        switchCost: formatCurrency(figures.switchCost),
-        switchRate: perDayText(figures.switchRate),
+            figures.reason === null
+                ? null
+                : t(`fromState.retire.reason.${figures.reason}`),
+        remainingDays: t('fromState.retire.days', {
+            days: format.count(figures.remainingDays),
+        }),
+        switchCost: format.currency(figures.switchCost),
+        switchRate: perDayText(text, figures.switchRate),
         verdict: isComparable
-            ? RETIRE_VERDICT_TEXT[figures.verdict]
-            : retireNotComparableVerdictOf(figures),
+            ? t(`fromState.retire.verdict.${figures.verdict}`)
+            : retireNotComparableVerdictOf(text, figures),
     };
 }
 
-function retireNotComparableVerdictOf(figures: RetireComparisonResult): string {
+function retireNotComparableVerdictOf(
+    { t }: AccountDetailText,
+    figures: RetireComparisonResult,
+): string {
     if (figures.isSlotRateHazardFree !== true) {
-        return RETIRE_NOT_COMPARABLE_TRIGGER_VERDICT_TEXT;
+        return t('fromState.retire.notComparable.trigger');
     }
-    return figures.isSlotRateTriggerFree === true
-        ? RETIRE_NOT_COMPARABLE_HAZARD_AND_TRIGGER_VERDICT_TEXT
-        : RETIRE_NOT_COMPARABLE_HAZARD_VERDICT_TEXT;
+    return t(
+        figures.isSlotRateTriggerFree === true
+            ? 'fromState.retire.notComparable.hazardAndTrigger'
+            : 'fromState.retire.notComparable.hazard',
+    );
 }
 
 function valueChainSlotOf(

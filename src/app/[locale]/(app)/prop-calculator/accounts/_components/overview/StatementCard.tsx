@@ -7,12 +7,13 @@ import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_compo
 import { PanelErrorBoundary } from '~/components/PanelErrorBoundary';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
-import { formatDisplayMonth, NOT_APPLICABLE } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { MonthlyPayoutChart } from './MonthlyPayoutChart';
 import { type StatementCardModel } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 import { PurchaseCohortsView } from './PurchaseCohortsView';
 
 enum StatementCardColumn {
@@ -38,18 +39,19 @@ export const StatementCard = memo(function StatementCard({
 }: {
     readonly model: StatementCardModel;
 }) {
+    const { t } = useText('propOverview');
     return model.months.length === 0 ? (
         <OverviewEmptyPanel
             icon={CalendarRange}
             section={OverviewSectionId.Statement}
-            title="No fee, payout or event recorded yet"
+            title={t('statement.emptyTitle')}
         />
     ) : (
         <OverviewPanel
             info={model.caveat}
             section={OverviewSectionId.Statement}
         >
-            <PanelErrorBoundary section="Monthly payout chart">
+            <PanelErrorBoundary section={t('statement.chart.section')}>
                 <MonthlyPayoutChart
                     points={model.chart}
                     targetDollars={model.targetDollars}
@@ -61,19 +63,21 @@ export const StatementCard = memo(function StatementCard({
             >
                 <TabsList className="self-start">
                     <TabsTrigger value={StatementView.CashByMonth}>
-                        Cash by month
+                        {t('statement.monthTab')}
                     </TabsTrigger>
                     <TabsTrigger value={StatementView.ByPurchaseCohort}>
-                        By purchase cohort
+                        {t('statement.cohorts.tab')}
                     </TabsTrigger>
                 </TabsList>
                 <TabsContent value={StatementView.CashByMonth}>
-                    <PanelErrorBoundary section="Cash by month">
+                    <PanelErrorBoundary section={t('statement.monthTab')}>
                         <CashByMonthTable model={model} />
                     </PanelErrorBoundary>
                 </TabsContent>
                 <TabsContent value={StatementView.ByPurchaseCohort}>
-                    <PanelErrorBoundary section="Purchase cohorts">
+                    <PanelErrorBoundary
+                        section={t('statement.cohorts.section')}
+                    >
                         <PurchaseCohortsView rows={model.purchaseCohorts} />
                     </PanelErrorBoundary>
                 </TabsContent>
@@ -83,27 +87,29 @@ export const StatementCard = memo(function StatementCard({
 });
 
 function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
+    const text = useText('propOverview');
+    const { format, t } = text;
     return (
         <DataTable
             columns={[
                 {
                     cell: ({ row }) => (
                         <span className="tabular-nums">
-                            {formatDisplayMonth(row.original.month)}
+                            {format.month(row.original.month)}
                             {row.original.isPartial && (
                                 <span className="ml-1 text-xs text-muted-foreground">
-                                    (partial)
+                                    {t('statement.partial')}
                                 </span>
                             )}
                         </span>
                     ),
-                    header: 'Month',
+                    header: t('columns.month'),
                     id: StatementCardColumn.Month,
                     meta: { isRowHeader: true },
                 },
                 {
                     cell: ({ row }) => <FigureText text={row.original.spend} />,
-                    header: 'Spend',
+                    header: t('columns.spend'),
                     id: StatementCardColumn.Spend,
                     meta: { align: DataTableAlign.End },
                 },
@@ -111,7 +117,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     cell: ({ row }) => (
                         <FigureText text={row.original.payouts} />
                     ),
-                    header: 'Payouts received',
+                    header: t('statement.payoutsReceived'),
                     id: StatementCardColumn.PayoutsReceived,
                     meta: { align: DataTableAlign.End },
                 },
@@ -119,13 +125,13 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     cell: ({ row }) => (
                         <FigureText text={row.original.payoutCount} />
                     ),
-                    header: 'Payout count',
+                    header: t('statement.payoutCount'),
                     id: StatementCardColumn.PayoutCount,
                     meta: { align: DataTableAlign.End },
                 },
                 {
                     cell: ({ row }) => <FigureText text={row.original.net} />,
-                    header: 'Net',
+                    header: t('columns.net'),
                     id: StatementCardColumn.Net,
                     meta: { align: DataTableAlign.End },
                 },
@@ -133,7 +139,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     cell: ({ row }) => (
                         <FigureText text={row.original.cumulativeNet} />
                     ),
-                    header: 'Cumulative net',
+                    header: t('statement.cumulativeNet'),
                     id: StatementCardColumn.CumulativeNet,
                     meta: { align: DataTableAlign.End },
                 },
@@ -141,7 +147,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     cell: ({ row }) => (
                         <FigureText text={row.original.multiple} />
                     ),
-                    header: 'Multiple',
+                    header: t('columns.multiple'),
                     id: StatementCardColumn.Multiple,
                     meta: { align: DataTableAlign.End },
                 },
@@ -151,7 +157,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                             text={row.original.trailingThreeMonthMultiple}
                         />
                     ),
-                    header: 'Trailing 3-month multiple',
+                    header: t('statement.trailingMultiple'),
                     id: StatementCardColumn.Trailing3MonthMultiple,
                     meta: { align: DataTableAlign.End },
                 },
@@ -159,7 +165,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     cell: ({ row }) => (
                         <FigureText text={row.original.payoutGrowth} />
                     ),
-                    header: 'Growth',
+                    header: t('statement.growth'),
                     id: StatementCardColumn.Growth,
                     meta: { align: DataTableAlign.End },
                 },
@@ -167,12 +173,13 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                     cell: ({ row }) => (
                         <FigureText
                             text={meetsTargetLabel(
+                                text,
                                 row.original.meetsPayoutTarget,
                                 row.original.meetsMultipleTarget,
                             )}
                         />
                     ),
-                    header: 'Meets target',
+                    header: t('statement.meetsTarget'),
                     id: StatementCardColumn.MeetsTarget,
                 },
             ]}
@@ -185,12 +192,13 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
 }
 
 function meetsTargetLabel(
+    { format, t }: OverviewText,
     meetsPayoutTarget: boolean | null,
     meetsMultipleTarget: boolean | null,
 ): string {
     if (meetsPayoutTarget === null && meetsMultipleTarget === null) {
-        return NOT_APPLICABLE;
+        return format.notApplicable;
     }
     const wasMet = (meetsPayoutTarget ?? true) && (meetsMultipleTarget ?? true);
-    return wasMet ? 'Yes' : 'No';
+    return t(wasMet ? 'statement.met' : 'statement.notMet');
 }

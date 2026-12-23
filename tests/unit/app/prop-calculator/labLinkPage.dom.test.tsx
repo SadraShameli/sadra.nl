@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StrategyLabView } from '~/app/[locale]/(app)/prop-calculator/(tools)/strategy-lab/StrategyLabView';
 import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { type LabScenario } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
@@ -13,6 +12,7 @@ import {
     InstrumentSymbol,
 } from '~/lib/prop-calculator';
 
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 import { submitDialog } from '../../components/formDialog';
 import { FakeWorker } from './toolsWorkerFixtures';
 
@@ -86,7 +86,7 @@ function click(button: HTMLButtonElement) {
 }
 
 function fullLink(lab: string): string {
-    const parameters = encodeState(defaultCalculatorState());
+    const parameters = encodeState(namedCalculatorState());
     parameters.set('lab', lab);
     return parameters.toString();
 }
@@ -182,7 +182,7 @@ describe('a shared strategy lab link reaches the rendered lab page (PT-53f)', ()
     });
 
     it('shows no notice for a link without a lab parameter', () => {
-        const parameters = encodeState(defaultCalculatorState());
+        const parameters = encodeState(namedCalculatorState());
         parameters.delete('lab');
         visit(parameters.toString());
         expect(notice()).toBeUndefined();

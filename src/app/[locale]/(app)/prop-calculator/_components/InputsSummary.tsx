@@ -23,6 +23,7 @@ interface InputsSummaryProperties {
 export function InputsSummary({
     evalLadderScope = EvalLadderScope.Applied,
 }: InputsSummaryProperties) {
+    const toolsText = useText('propTools');
     const accountsText = useText('propAccounts');
     const { state } = useCalculatorInputs();
     const summaryReference = useRef<HTMLDivElement>(null);
@@ -35,14 +36,16 @@ export function InputsSummary({
             )}
             ref={summaryReference}
             tabIndex={-1}
-            title="Inputs"
+            title={toolsText.t('inputsSummary.title')}
         >
             <StatStrip
-                items={inputsSummaryRows(accountsText, state).map((row) => ({
-                    id: row.field,
-                    label: row.label,
-                    value: row.value,
-                }))}
+                items={inputsSummaryRows(toolsText, accountsText, state).map(
+                    (row) => ({
+                        id: row.field,
+                        label: row.label,
+                        value: row.value,
+                    }),
+                )}
                 size={StatStripSize.Compact}
             />
             <AppliedEvalLadderNotice

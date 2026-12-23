@@ -19,7 +19,7 @@ import {
 import { SnapshotFields } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/SnapshotFields';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { Button } from '~/components/ui/button';
-import { formatDisplayDate } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { AccountTracking, SnapshotField } from '~/lib/prop-accounts';
 import { useTRPC } from '~/trpc/react';
 
@@ -30,6 +30,7 @@ export function LedgerOnlySnapshotForm({
     readonly accountId: string;
     readonly onFailure: (error: unknown) => void;
 }) {
+    const { format, t } = useText('propAccountDetail');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const creation = useMutation(
@@ -58,7 +59,9 @@ export function LedgerOnlySnapshotForm({
         try {
             await creation.mutateAsync({ ...parsed.snapshot, accountId });
             toast.success(
-                `Snapshot of ${formatDisplayDate(parsed.snapshot.asOf)} added`,
+                t('state.snapshotForm.added', {
+                    date: format.date(parsed.snapshot.asOf),
+                }),
             );
             setValues(emptySnapshotFormValues(today));
             setChecked(null);
@@ -71,7 +74,7 @@ export function LedgerOnlySnapshotForm({
 
     return (
         <form
-            aria-label="Add a snapshot"
+            aria-label={t('state.snapshotForm.title')}
             className="flex flex-col gap-4"
             noValidate
             onSubmit={(event) => {
@@ -79,7 +82,7 @@ export function LedgerOnlySnapshotForm({
                 void save();
             }}
         >
-            <PanelSubheading>Add a snapshot</PanelSubheading>
+            <PanelSubheading>{t('state.snapshotForm.title')}</PanelSubheading>
             <SnapshotFields
                 fieldWarnings={[]}
                 formIssues={invalid?.formIssues ?? []}
@@ -102,7 +105,7 @@ export function LedgerOnlySnapshotForm({
                 disabled={creation.isPending}
                 type="submit"
             >
-                Add snapshot
+                {t('state.snapshotForm.add')}
             </Button>
         </form>
     );

@@ -2,8 +2,8 @@
 
 import { FieldDescription } from '~/components/ui/field';
 import { WarningNote } from '~/components/WarningNote';
+import { useText } from '~/lib/i18n/useText';
 import { type Dollars } from '~/lib/prop-calculator';
-import { BankrollLeverLabel } from '~/lib/prop-calculator/economics';
 
 import { BankrollField } from './BankrollField';
 import { parseBankrollDollarsField } from './bankrollUrlState';
@@ -21,19 +21,22 @@ export function StrategyBRiskField({
     onChange,
     risk,
 }: StrategyBRiskFieldProperties) {
+    const { t } = useText('propToolPages.bankroll');
     return (
         <BankrollField
             describedBy={risk === null ? undefined : conflictId}
             id={id}
-            info="Risk per trade for strategy B, in dollars. Strategy A keeps the risk set in the calculator."
-            label="Strategy B risk"
+            info={t('strategy.riskInfo')}
+            label={t('strategy.risk')}
             onChange={(raw) => onChange(parseBankrollDollarsField(raw))}
-            placeholder="e.g. 500"
+            placeholder={t('strategy.riskPlaceholder')}
         >
             {risk === null ? null : (
                 <FieldDescription className="text-xs" id={conflictId}>
                     <WarningNote>
-                        Strategy B: {BankrollLeverLabel.ConflictsWithHardRule3}
+                        {t('strategy.conflict', {
+                            warning: t('levers.label.conflictsWithEvalSizing'),
+                        })}
                     </WarningNote>
                 </FieldDescription>
             )}

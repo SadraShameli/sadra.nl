@@ -7,10 +7,6 @@ import {
     initialFor,
 } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
 import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
-import {
-    PAST_PAYOUTS_NOT_COUNTED_TEXT,
-    PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
-} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import { decodePayoutPlannerUrlState } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
 import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
 import {
@@ -78,7 +74,9 @@ import {
 } from '~/lib/prop-calculator/simulator';
 import { PayoutPlannerUrlParameter } from '~/lib/schemas/payoutPlannerUrlParameter';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../stubs/accountDetailText';
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { hasComputingIndicator } from './computingIndicator';
 import { infoText, withInfoTexts } from './infoPopover';
 import { statStripValue } from './statStripValue';
@@ -2031,6 +2029,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(text).toContain(capLine);
             expect(occurrences(text, capLine)).toBe(1);
             const bannerNotes = payoutStakeViewOf(
+                ACCOUNT_DETAIL_TEXT,
                 ENGINE_TEXT,
                 priced,
             ).liveTransferNotes;
@@ -2214,12 +2213,15 @@ describe('PayoutPlannerView (PT-31e)', () => {
             finish('outlook', {
                 ...outlookResult(),
                 cumulativePayoutTrigger: PRICED_TRIGGER,
-                pastPayoutsNote: PAST_PAYOUTS_NOT_COUNTED_TEXT,
             });
 
             const text = sectionText('Path to payout');
             expect(text).toContain(assumptionText(ENGINE_TEXT, PRICED_TRIGGER));
-            expect(text).toContain(PAST_PAYOUTS_NOT_COUNTED_TEXT);
+            expect(text).toContain(
+                TOOL_PAGES_TEXT.t(
+                    'payoutPlanner.outlook.pastPayoutsNotCounted',
+                ),
+            );
         });
 
         it('prints the trigger once when the stake comparison priced it too', () => {
@@ -2236,7 +2238,6 @@ describe('PayoutPlannerView (PT-31e)', () => {
                     },
                 }),
                 cumulativePayoutTrigger: PRICED_TRIGGER,
-                pastPayoutsNote: PAST_PAYOUTS_NOT_COUNTED_TEXT,
             });
 
             const text = sectionText('Path to payout');
@@ -2268,7 +2269,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             render(<PayoutPlannerView />);
 
             expect(sectionText('Readiness')).toContain(
-                PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
+                TOOL_PAGES_TEXT.t(
+                    'payoutPlanner.readiness.liveTriggersNotChecked',
+                ),
             );
         });
 
@@ -2277,7 +2280,11 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             const readiness = sectionText('Readiness');
             expect(readiness).toContain('wait: 5 qualifying days');
-            expect(readiness).toContain(PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT);
+            expect(readiness).toContain(
+                TOOL_PAGES_TEXT.t(
+                    'payoutPlanner.readiness.liveTriggersNotChecked',
+                ),
+            );
         });
     });
 

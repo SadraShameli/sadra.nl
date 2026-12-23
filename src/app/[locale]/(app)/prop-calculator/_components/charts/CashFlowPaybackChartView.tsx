@@ -11,7 +11,7 @@ import {
     ChartLegend,
     ChartLegendContent,
 } from '~/components/ui/chart';
-import { formatCompactCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator';
 import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -27,14 +27,17 @@ interface Properties {
     result: PortfolioTimelineResult;
 }
 
-const chartConfig: ChartConfig = {
-    payout: { color: 'var(--chart-1)', label: 'Cumulative payout' },
-    spend: { color: 'var(--chart-2)', label: 'Cumulative spend' },
-};
-
 export default function CashFlowPaybackChartView({ result }: Properties) {
+    const { format, t } = useText('propToolPages.chart');
+    const chartConfig: ChartConfig = {
+        payout: {
+            color: 'var(--chart-1)',
+            label: t('series.cumulativePayout'),
+        },
+        spend: { color: 'var(--chart-2)', label: t('series.cumulativeSpend') },
+    };
     if (result.days.length === 0) {
-        return <ChartEmptyState title="No simulation data yet" />;
+        return <ChartEmptyState title={t('empty.noData')} />;
     }
 
     const data: ChartRow[] = result.days.map((day, index) => ({
@@ -59,13 +62,15 @@ export default function CashFlowPaybackChartView({ result }: Properties) {
                         fontSize: 11,
                         offset: 12,
                         position: 'bottom',
-                        value: 'Months',
+                        value: t('axis.months'),
                     }}
-                    tickFormatter={(v: number) => `${v}mo`}
+                    tickFormatter={(v: number) =>
+                        t('axis.monthTick', { months: format.exact(v) })
+                    }
                 />
                 <YAxis
                     {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={(v: number) => formatCompactCurrency(v)}
+                    tickFormatter={format.compactCurrency}
                 />
                 <ChartLegend
                     content={<ChartLegendContent className="pt-0 pb-2" />}

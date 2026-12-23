@@ -6,6 +6,7 @@ import { RiskDisplayUnit } from '~/lib/prop-calculator/advisor';
 import { EconomicsDisclosure } from '~/lib/prop-calculator/economics';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const NEAR_FRESH_EVAL_TEXT = ENGINE_TEXT.t(
     `economics.disclosure.${EconomicsDisclosure.NearFreshEvalApproximation}`,
@@ -14,6 +15,7 @@ const NEAR_FRESH_EVAL_TEXT = ENGINE_TEXT.t(
 describe('formatRiskDisplay (F-V16, PT-61)', () => {
     it('shows the raw account dollars for AccountDollars', () => {
         const formatted = formatRiskDisplay(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             RiskDisplayUnit.AccountDollars,
             {
@@ -32,6 +34,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
 
     it('shows the fee-equivalent value for FeeEquivalent', () => {
         const formatted = formatRiskDisplay(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             RiskDisplayUnit.FeeEquivalent,
             {
@@ -50,6 +53,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
 
     it('shows n/a for FeeEquivalent when no fee-equivalent value is given', () => {
         const formatted = formatRiskDisplay(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             RiskDisplayUnit.FeeEquivalent,
             {
@@ -65,6 +69,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
 
     it('shows the EV-at-stake value for EvAtStake when one is given', () => {
         const formatted = formatRiskDisplay(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             RiskDisplayUnit.EvAtStake,
             {
@@ -83,6 +88,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
 
     it('falls back to the fee-equivalent value, labelled, when EvAtStake has no from-state value', () => {
         const formatted = formatRiskDisplay(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             RiskDisplayUnit.EvAtStake,
             {
@@ -101,6 +107,7 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
 
     it('falls back to n/a when EvAtStake and the fee equivalent are both unavailable', () => {
         const formatted = formatRiskDisplay(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             RiskDisplayUnit.EvAtStake,
             {
@@ -125,17 +132,23 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
         );
         expect(
             formatRiskDisplay(
+                TOOLS_TEXT,
                 ENGINE_TEXT,
                 RiskDisplayUnit.FeeEquivalent,
                 values,
             ).disclosure,
         ).toBe(NEAR_FRESH_EVAL_TEXT);
         expect(
-            formatRiskDisplay(ENGINE_TEXT, RiskDisplayUnit.EvAtStake, values)
-                .disclosure,
+            formatRiskDisplay(
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                RiskDisplayUnit.EvAtStake,
+                values,
+            ).disclosure,
         ).toBe(NEAR_FRESH_EVAL_TEXT);
         expect(
             formatRiskDisplay(
+                TOOLS_TEXT,
                 ENGINE_TEXT,
                 RiskDisplayUnit.AccountDollars,
                 values,
@@ -145,11 +158,16 @@ describe('formatRiskDisplay (F-V16, PT-61)', () => {
 
     it('carries no disclosure when the figure shown is an EV at stake', () => {
         expect(
-            formatRiskDisplay(ENGINE_TEXT, RiskDisplayUnit.EvAtStake, {
-                accountDollars: 1234,
-                evAtStake: 210,
-                feeEquivalent: 500,
-            }).disclosure,
+            formatRiskDisplay(
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                RiskDisplayUnit.EvAtStake,
+                {
+                    accountDollars: 1234,
+                    evAtStake: 210,
+                    feeEquivalent: 500,
+                },
+            ).disclosure,
         ).toBeNull();
     });
 });

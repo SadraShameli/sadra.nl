@@ -17,6 +17,7 @@ import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { CALCULATOR_SCALAR_BOUNDS, MAX_LAB_SCENARIOS } from '~/lib/schemas/url';
 
 import { clampInt, clampNumber, clampStateToPlan } from './clamp';
+import { type ToolsText } from './ToolsText';
 import {
     type CalculatorState,
     type LabLinkOutcome,
@@ -130,6 +131,12 @@ export type CalculatorAction =
           isTaken: boolean;
           type: CalculatorActionType.SetTakesOneTimeEarlyWithdrawal;
       }
+    | {
+          labScenarios: LabScenario[];
+          type:
+              | CalculatorActionType.Reset
+              | CalculatorActionType.ResetLabScenarios;
+      }
     | { mode: SizingMode; type: CalculatorActionType.SetSizingMode }
     | { objective: SizingObjective; type: CalculatorActionType.SetObjective }
     | { plan: Plan; type: CalculatorActionType.SetPlan }
@@ -144,8 +151,6 @@ export type CalculatorAction =
           type: CalculatorActionType.ApplyState;
       }
     | { type: CalculatorActionType.ResetCoupon }
-    | { type: CalculatorActionType.ResetLabScenarios }
-    | { type: CalculatorActionType.Reset }
     | {
           type: CalculatorActionType.SetActivationDiscountPercent;
           value: number;
@@ -182,7 +187,7 @@ export type CalculatorAction =
     | { type: CalculatorActionType.SetTrials; value: number }
     | { type: CalculatorActionType.SetWinrate; value: number };
 
-export function buildDefaultLabScenarios(): LabScenario[] {
+export function buildDefaultLabScenarios({ t }: ToolsText): LabScenario[] {
     return [
         {
             accounts: 10,
@@ -191,7 +196,7 @@ export function buildDefaultLabScenarios(): LabScenario[] {
             groups: 1,
             id: freshId(),
             instrument: null,
-            label: 'Risk-scale',
+            label: t('lab.defaultName.riskScale'),
             riskPerTrade: 500,
             rrRatio: 2,
             stopPoints: null,
@@ -205,7 +210,7 @@ export function buildDefaultLabScenarios(): LabScenario[] {
             groups: 1,
             id: freshId(),
             instrument: null,
-            label: 'Frequency-scale',
+            label: t('lab.defaultName.frequencyScale'),
             riskPerTrade: 250,
             rrRatio: 2,
             stopPoints: null,
@@ -219,7 +224,7 @@ export function buildDefaultLabScenarios(): LabScenario[] {
             groups: 2,
             id: freshId(),
             instrument: null,
-            label: 'Group-split',
+            label: t('lab.defaultName.groupSplit'),
             riskPerTrade: 250,
             rrRatio: 2,
             stopPoints: null,
@@ -236,7 +241,9 @@ export function calculatorReducer(
     return keepOptInsOnOfferingPlan(reduceCalculator(state, action));
 }
 
-export function defaultCalculatorState(): CalculatorState {
+export function defaultCalculatorState(
+    labScenarios: LabScenario[] = [],
+): CalculatorState {
     return {
         activationDiscountPercent: 0,
         commissionPerRoundTrip: 0,
@@ -250,7 +257,7 @@ export function defaultCalculatorState(): CalculatorState {
         idleDayProbability: 0,
         instrument: null,
         labLink: NO_LAB_LINK,
-        labScenarios: buildDefaultLabScenarios(),
+        labScenarios,
         linkActivationDiscount: false,
         linkParameters: NO_LINK_PARAMETERS,
         liveTransferHazard: 0,
@@ -298,15 +305,20 @@ export function defaultCalculatorState(): CalculatorState {
 }
 
 export function nextLabScenario(
+    { t }: ToolsText,
     scenarios: readonly LabScenario[],
 ): LabScenario {
     const last = scenarios.at(-1);
     return last
-        ? { ...last, id: freshId(), label: `${last.label} copy` }
-        : defaultLabScenario();
+        ? {
+              ...last,
+              id: freshId(),
+              label: t('lab.defaultName.copyOf', { label: last.label }),
+          }
+        : defaultLabScenario(t('lab.defaultName.new'));
 }
 
-function defaultLabScenario(): LabScenario {
+function defaultLabScenario(label: string): LabScenario {
     return {
         accounts: 10,
         correlation: CorrelationMode.Copy,
@@ -314,7 +326,7 @@ function defaultLabScenario(): LabScenario {
         groups: 1,
         id: freshId(),
         instrument: null,
-        label: 'New scenario',
+        label,
         riskPerTrade: 250,
         rrRatio: 2,
         stopPoints: null,
@@ -372,7 +384,7 @@ function reduceCalculator(
             };
         }
         case CalculatorActionType.Reset: {
-            return defaultCalculatorState();
+            return defaultCalculatorState(action.labScenarios);
         }
         case CalculatorActionType.ResetCoupon: {
             return {
@@ -388,7 +400,7 @@ function reduceCalculator(
             return {
                 ...state,
                 labLink: NO_LAB_LINK,
-                labScenarios: buildDefaultLabScenarios(),
+                labScenarios: action.labScenarios,
             };
         }
         case CalculatorActionType.SetActivationDiscountPercent: {

@@ -1,36 +1,44 @@
 import { type Metadata } from 'next';
 
-import { Locale } from '~/lib/i18n/Locale';
-import { textIn } from '~/lib/i18n/textIn';
+import { serverText } from '~/lib/i18n/serverText';
 import { ALL_FIRMS } from '~/lib/prop-calculator';
+import { buildPublicPageMetadata } from '~/lib/site/metadata';
 import { routes } from '~/lib/site/routes';
 
 import { toolCatalogEntry, type ToolId } from './toolCatalog';
 
-const NAVIGATION = textIn(Locale.English, 'navigation');
+const FIRM_COUNT = String(ALL_FIRMS.length);
 
-const HUB_TITLE = 'Prop Firm Calculator';
-
-export function buildHubMetadata(): Metadata {
-    const names = ALL_FIRMS.map((firm) => firm.displayName).join(', ');
-    return {
-        alternates: { canonical: routes.propCalculator.index },
-        description: `Interactive Monte Carlo tools for ${firmCoverage()} (${names}): pass probability, days to pass, total cost, payouts and expected monthly net.`,
-        title: HUB_TITLE,
-    };
+export async function buildHubMetadata(): Promise<Metadata> {
+    const { format, t } = await serverText('propToolPages.metadata');
+    return buildPublicPageMetadata({
+        canonical: routes.propCalculator.index,
+        description: t('hubDescription', {
+            count: FIRM_COUNT,
+            names: ALL_FIRMS.map((firm) => firm.displayName).join(', '),
+        }),
+        locale: format.locale,
+        title: t('hubTitle'),
+    });
 }
 
-export function buildToolMetadata(id: ToolId): Metadata {
+export async function buildToolMetadata(id: ToolId): Promise<Metadata> {
     const entry = toolCatalogEntry(id);
-    return {
-        alternates: { canonical: entry.route },
-        description: `${firstSentence(entry.blurb)} Covers ${firmCoverage()}.`,
-        title: `${NAVIGATION.t(entry.labelKey)} · ${HUB_TITLE}`,
-    };
-}
-
-function firmCoverage(): string {
-    return `${ALL_FIRMS.length} futures prop firms`;
+    const { format, t } = await serverText('propToolPages');
+    const navigation = await serverText('navigation');
+    const blurb = t(`toolBlurbs.${id}`);
+    return buildPublicPageMetadata({
+        canonical: entry.route,
+        description: t('metadata.toolDescription', {
+            blurb: firstSentence(blurb),
+            count: FIRM_COUNT,
+        }),
+        locale: format.locale,
+        title: t('metadata.toolTitle', {
+            hub: t('metadata.hubTitle'),
+            tool: navigation.t(entry.labelKey),
+        }),
+    });
 }
 
 function firstSentence(text: string): string {

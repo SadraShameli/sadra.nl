@@ -10,7 +10,7 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
-import { formatCompactCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { ChartEmptyState } from './ChartEmptyState';
 
@@ -23,13 +23,16 @@ interface Properties {
     rows: RuleStressBarDatum[];
 }
 
-const chartConfig: ChartConfig = {
-    monthlyNet: { color: 'var(--chart-1)', label: 'Expected monthly net' },
-};
-
 export default function RuleStressBarChartView({ rows }: Properties) {
+    const { format, t } = useText('propToolPages.chart');
+    const chartConfig: ChartConfig = {
+        monthlyNet: {
+            color: 'var(--chart-1)',
+            label: t('series.expectedMonthlyNet'),
+        },
+    };
     return rows.length === 0 ? (
-        <ChartEmptyState title="No simulation data yet" />
+        <ChartEmptyState title={t('empty.noData')} />
     ) : (
         <ChartContainer
             className="app-prop-calculator__rule-stress-bar-chart"
@@ -50,9 +53,9 @@ export default function RuleStressBarChartView({ rows }: Properties) {
                         angle: -90,
                         fontSize: 11,
                         position: 'insideLeft',
-                        value: 'Monthly net',
+                        value: t('axis.monthlyNet'),
                     }}
-                    tickFormatter={(v: number) => formatCompactCurrency(v)}
+                    tickFormatter={format.compactCurrency}
                 />
                 <ReferenceLine {...CHART_REFERENCE_LINE_PROPS} y={0} />
                 <Bar

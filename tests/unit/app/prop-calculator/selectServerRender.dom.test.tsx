@@ -5,10 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { PositionSizeView } from '~/app/[locale]/(app)/prop-calculator/(tools)/position-size/PositionSizeView';
 import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import DayStopRulePicker from '~/app/[locale]/(app)/prop-calculator/_components/DayStopRulePicker';
-import { DAY_STOP_KIND_LABELS } from '~/app/[locale]/(app)/prop-calculator/_components/describeDayStopRule';
 import FirmPlanPicker from '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker';
 import { ObjectiveSelect } from '~/app/[locale]/(app)/prop-calculator/_components/ObjectiveChip';
-import { POSITION_SIZE_PHASE_LABELS } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeModel';
 import { defaultPositionSize } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
 import { formatRiskDisplay } from '~/app/[locale]/(app)/prop-calculator/_components/riskDisplay';
 import { ScreenHourInputs } from '~/app/[locale]/(app)/prop-calculator/_components/ScreenHourFilters';
@@ -16,6 +14,8 @@ import { ALL_FIRMS, DayStopRuleKind } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 vi.mock(
     '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
@@ -109,7 +109,7 @@ describe('selects render their chosen option on the server, so they never hydrat
                     value={{ kind: DayStopRuleKind.DayGreen }}
                 />,
             ),
-        ).toBe(DAY_STOP_KIND_LABELS[DayStopRuleKind.DayGreen]);
+        ).toBe(TOOLS_TEXT.t(`dayStop.kind.${DayStopRuleKind.DayGreen}`));
     });
 
     it('names how many comparison rows to show', () => {
@@ -135,10 +135,10 @@ describe('selects render their chosen option on the server, so they never hydrat
             new RegExp(`^${defaults.instrument}: `),
         );
         expect(texts.get('position-size-phase')).toBe(
-            POSITION_SIZE_PHASE_LABELS[defaults.phase],
+            TOOL_PAGES_TEXT.t(`positionSize.phase.${defaults.phase}`),
         );
         expect(texts.get('position-size-unit')).toBe(
-            formatRiskDisplay(ENGINE_TEXT, defaults.unit, {
+            formatRiskDisplay(TOOLS_TEXT, ENGINE_TEXT, defaults.unit, {
                 accountDollars: 0,
                 evAtStake: 0,
                 feeEquivalent: 0,

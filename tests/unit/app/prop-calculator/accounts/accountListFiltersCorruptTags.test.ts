@@ -23,6 +23,7 @@ import {
     serializePlanId,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 function apexPlanId(): PlanId {
@@ -66,7 +67,12 @@ const CORRUPT_RULES = {
 } as const;
 
 function onlyRow(stored: ModeledAccountRow<AccountListAccount>) {
-    const [row] = buildAccountListRows(ACCOUNTS_TEXT, [stored], []);
+    const [row] = buildAccountListRows(
+        ACCOUNT_DETAIL_TEXT,
+        ACCOUNTS_TEXT,
+        [stored],
+        [],
+    );
     if (row === undefined) throw new Error('no row built');
     return row;
 }

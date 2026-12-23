@@ -6,7 +6,9 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { LiveView } from './LiveView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.Live);
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.Live);
+}
 
 export default function LivePage() {
     return (

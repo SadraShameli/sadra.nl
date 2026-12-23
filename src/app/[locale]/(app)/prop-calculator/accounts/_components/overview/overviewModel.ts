@@ -9,6 +9,7 @@ import {
     payoutBlockReasonText,
     payoutWaitText,
 } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import {
     type AccountFromStateFigures,
     type DocumentedRunFigures,
@@ -45,20 +46,12 @@ import {
     periodTerminated,
     sentenceOf,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/sentenceText';
-import { StoredDateFix } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/storedDateFix';
 import { firmsModelOf } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/firmsModel';
 import { errorMessage } from '~/lib/errorMessage';
-import {
-    formatCurrency,
-    formatDisplayDate,
-    formatOptionalPercent,
-    formatPercent,
-    NOT_APPLICABLE,
-} from '~/lib/format';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import {
     type AccountAlert,
-    AccountEventKind,
+    type AccountEventKind,
     type AccountExposure,
     AccountReadIssueKind,
     accountsMessage,
@@ -76,7 +69,6 @@ import {
     type AlertContext,
     type AlertCopyGroupRow,
     type AlertDecisionRow,
-    AlertDisclosure,
     AlertEvaluator,
     type AlertEventRow,
     type AlertInputs,
@@ -111,7 +103,6 @@ import {
     describePlanOptIn,
     diversification,
     type Exposure,
-    ExposureBasis,
     type ExposureEntry,
     exposureOf,
     ExposureUnavailableKind,
@@ -137,7 +128,6 @@ import {
     firmReturns,
     type FirmShare,
     type FirmVerificationDate,
-    formatUsdCents,
     fundedPayoutDistribution,
     FundedRiskBasis,
     fundedSlotCountsOf,
@@ -153,7 +143,6 @@ import {
     isHeldAccount,
     isModeledAccount,
     IsoDateError,
-    joinWithAnd,
     latestTwoSnapshots,
     type LedgerAccount,
     type LedgerAccountRow,
@@ -190,9 +179,8 @@ import {
     type PayoutSizeStats,
     payoutSizeStats,
     type PayoutSizeStatsOptions,
-    PayoutStatus,
+    type PayoutStatus,
     payoutTiming,
-    PendingFeeAttribution,
     type PlanAttemptEconomics,
     planCapUsage,
     type PlanCapUsage,
@@ -220,7 +208,7 @@ import {
     sampleAdequacy,
     type SampledEstimate,
     SampleKind,
-    SampleLevel,
+    type SampleLevel,
     type SetupChecklist,
     setupChecklistOf,
     type SetupMissingItem,
@@ -241,6 +229,7 @@ import {
     type UsdCents,
     usdCents,
     usdCentsFromDollars,
+    usdCentsText,
     type ViolationSource,
 } from '~/lib/prop-accounts';
 import {
@@ -253,9 +242,6 @@ import {
     scaleAtMeasuredMultiple,
     type ScaleAtMultiple,
     ScaleAtMultipleKind,
-    ScaleAtMultipleReason,
-    ScaleBudgetBasis,
-    ScaleCappedBy,
     TO_FIRST_PAYOUT_FALLBACK_DAYS,
 } from '~/lib/prop-accounts/bankroll';
 import {
@@ -292,7 +278,7 @@ import {
     documentedRuleLabel,
     type EnginePolicy,
     labelledAssumptionLines,
-    LifetimePayoutCapBasis,
+    type LifetimePayoutCapBasis,
     LiveTriggerCoverage,
     payoutPolicySensitivity,
     type PayoutPolicySensitivityPlanEntry,
@@ -346,6 +332,7 @@ import {
     uniformSlotEngine,
 } from './engineSlot';
 import { overviewSectionHref, OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 import {
     type PayoutTimingCardModel,
     payoutTimingCardOf,
@@ -415,9 +402,9 @@ export enum PayoutBalanceBandKey {
 }
 
 export enum PooledCapScope {
-    CapScopeUnverified = 'Cap scope unverified',
-    PerPlan = 'Per plan',
-    SharedPool = 'Shared pool',
+    CapScopeUnverified = 'cap-scope-unverified',
+    PerPlan = 'per-plan',
+    SharedPool = 'shared-pool',
 }
 
 export enum PortfolioSource {
@@ -822,9 +809,8 @@ export interface PortfolioLoad {
 }
 
 export interface PortfolioLoadIssue {
-    readonly message: string;
+    readonly error: string;
     readonly source: PortfolioSource;
-    readonly title: string;
 }
 
 export type PortfolioQueries = {
@@ -1181,8 +1167,18 @@ interface FirmReturnRow {
     readonly multiple: string;
     readonly net: string;
     readonly payouts: string;
+    readonly sortValues: FirmReturnSortValues;
     readonly spend: string;
     readonly verdict: string;
+}
+
+interface FirmReturnSortValues {
+    readonly attempts: number;
+    readonly fundedAccounts: number;
+    readonly multiple: number;
+    readonly net: number;
+    readonly payouts: number;
+    readonly spend: number;
 }
 
 interface FundedPayoutsRow {
@@ -1540,247 +1536,20 @@ export const EVENT_LIST_INPUT: Readonly<z.input<typeof eventListSchema>> =
 export const LEDGER_LIST_INPUT: Readonly<z.input<typeof ledgerListSchema>> =
     Object.freeze({});
 
-const ACCOUNT_EVENT_KIND_LABEL: Readonly<Record<AccountEventKind, string>> = {
-    [AccountEventKind.Busted]: 'Busted',
-    [AccountEventKind.BustReversed]: 'Bust reversed',
-    [AccountEventKind.Closed]: 'Closed',
-    [AccountEventKind.ClosedInactivity]: 'Closed for inactivity',
-    [AccountEventKind.Concluded]: 'Concluded',
-    [AccountEventKind.Edited]: 'Edited',
-    [AccountEventKind.EvalPassed]: 'Eval passed',
-    [AccountEventKind.FundedReset]: 'Funded reset',
-    [AccountEventKind.MovedLive]: 'Moved live',
-    [AccountEventKind.Purchased]: 'Purchased',
-    [AccountEventKind.Refunded]: 'Refunded',
-    [AccountEventKind.Reopened]: 'Reopened',
-    [AccountEventKind.Resumed]: 'Resumed',
-    [AccountEventKind.Suspended]: 'Suspended',
-};
-
-const ALERT_DISCLOSURE_TEXT: Readonly<Record<AlertDisclosure, string>> = {
-    [AlertDisclosure.GrossUsedForMissingNet]:
-        'Payouts without a net amount are counted at their gross amount.',
-    [AlertDisclosure.LiveTriggersNotChecked]:
-        'The live trigger count since the last live account is not checked here.',
-    [AlertDisclosure.NoHolidayCalendar]:
-        'Trading sessions count every weekday; exchange holidays are not known.',
-    [AlertDisclosure.SessionLimitApproximatedAsCalendarDays]:
-        'The inactivity limit is checked in calendar days since the last trade; the engine counts the same limit in trading sessions, so this warning can come early.',
-    [AlertDisclosure.ThirtyDayBillingCycle]:
-        'Subscriptions are assumed to renew every 30 days from the purchase date.',
-};
-
-const FEE_KIND_LABEL: Readonly<Record<FeeKind, string>> = {
-    [FeeKind.Activation]: 'Activation fee',
-    [FeeKind.EvalPurchase]: 'Evaluation purchase',
-    [FeeKind.FundedReset]: 'Funded reset',
-    [FeeKind.Other]: 'Other fee',
-    [FeeKind.Rebuy]: 'Rebuy',
-    [FeeKind.Refund]: 'Refund',
-    [FeeKind.Reset]: 'Reset',
-    [FeeKind.Subscription]: 'Subscription',
-};
-
-const NOISE_VERDICT_LABEL: Readonly<Record<NoiseVerdict, string>> = {
-    [NoiseVerdict.BeyondNoise]: 'Beyond noise (differs from the other firms)',
-    [NoiseVerdict.Unknown]: 'Unknown (not enough data)',
-    [NoiseVerdict.WithinNoise]: 'Within noise',
-};
-
-const PAYOUT_STATUS_LABEL: Readonly<Record<PayoutStatus, string>> = {
-    [PayoutStatus.Cancelled]: 'Payout cancelled',
-    [PayoutStatus.Denied]: 'Payout denied',
-    [PayoutStatus.Paid]: 'Payout paid',
-    [PayoutStatus.Requested]: 'Payout requested',
-};
-
-const SAMPLE_LEVEL_LABEL: Readonly<Record<SampleLevel, string>> = {
-    [SampleLevel.Adequate]: 'adequate sample',
-    [SampleLevel.Low]: 'low sample',
-    [SampleLevel.None]: 'no sample',
-};
-
-const SOURCE_LABEL: Readonly<Record<PortfolioSource, string>> = {
-    [PortfolioSource.Accounts]: 'accounts',
-    [PortfolioSource.CopyGroups]: 'copy groups',
-    [PortfolioSource.Decisions]: 'sizing decisions',
-    [PortfolioSource.Events]: 'account events',
-    [PortfolioSource.Fees]: 'fees',
-    [PortfolioSource.FirmStatements]: 'firm statements',
-    [PortfolioSource.Payouts]: 'payouts',
-    [PortfolioSource.Rounds]: 'rounds',
-    [PortfolioSource.Rulebook]: 'rulebook',
-    [PortfolioSource.Snapshots]: 'latest balances',
-    [PortfolioSource.Transfers]: 'bankroll deposits and withdrawals',
-    [PortfolioSource.Violations]: 'rule violations',
-};
-
-const FUNNEL_COHORT_STAGES: readonly {
-    readonly label: string;
-    readonly stage: FunnelCohortStage;
-}[] = [
-    { label: 'Purchased', stage: FunnelCohortStage.Purchased },
-    { label: 'Passed', stage: FunnelCohortStage.Passed },
-    { label: 'Funded', stage: FunnelCohortStage.Funded },
-    { label: 'First payout', stage: FunnelCohortStage.FirstPayout },
-    { label: 'Moved live', stage: FunnelCohortStage.MovedLive },
+const FUNNEL_COHORT_STAGES: readonly FunnelCohortStage[] = [
+    FunnelCohortStage.Purchased,
+    FunnelCohortStage.Passed,
+    FunnelCohortStage.Funded,
+    FunnelCohortStage.FirstPayout,
+    FunnelCohortStage.MovedLive,
 ];
 
-const PENDING_FEE_ATTRIBUTION_TEXT: Readonly<
-    Record<PendingFeeAttribution, string>
-> = {
-    [PendingFeeAttribution.PaidOnOrAfterOpenAttemptStart]:
-        'Fees paid on or after the start of an eval attempt that is still open are pending: they count toward cost per funded account once that attempt passes or fails.',
-};
-
-const NO_MODELED_COST = 'No modeled cost (the engine passes no attempt)';
-const MODELED_COST_PENDING =
-    'The modeled cost per funded account is pending the engine cards.';
-const MODELED_OUTCOMES_PENDING =
-    'The modeled pass rate and survival are pending the engine cards.';
-const BUST_SPLIT_DISCLOSURE =
-    'Each busted account is diagnosed by the same rule as the account detail page: Structural when its recorded cause is a rule breach, a violation is recorded in the attempt window, or a decision shows risk taken above what was accepted; Within-plan needs at least one sizing decision in that window with risk followed and a Maximum drawdown cause, and a decision with no recorded actual risk counts as risk followed; every other busted account is Unknown.';
-const BUST_SPLIT_LOADING_DISCLOSURE =
-    'The bust diagnosis split is not shown yet because your rule violations and sizing decisions are still loading; busts are shown as not applicable, not assumed within-plan.';
-const TILT_VARIANCE_LOADING_DISCLOSURE =
-    'Tilt vs variance is not shown yet because your rule violations are still loading.';
-const POOLED_CAPS_DISCLOSURE =
-    'Caps are counted per plan. Firm-wide pooled caps are not modeled yet, so a firm can stop you sooner than these free slots suggest.';
-const POOLED_CAPS_VERIFIED_CAP_DISCLOSURE =
-    'Caps are counted per plan. Firm-wide pools of firms with a verified source are shown in the pooled caps card, which can show fewer free slots than these.';
-const POOLED_CAPS_CARD_PARTIAL_DISCLOSURE =
-    'Pools are modeled only for firms whose policy a source confirms. A firm listed as cap scope unverified falls back to the per-plan cap, so it can stop you sooner than these free slots suggest.';
-const POOLED_CAPS_CARD_VERIFIED_DISCLOSURE =
-    "Pools come from each firm's own verified policy; a plan outside any pool is counted per plan.";
-const LIVE_TRIGGERS_NOT_CHECKED_NOTE =
-    "Live triggers not checked: this firm's rules for moving an account live are not all verified here, or its firm-wide payout count is unknown, so this payout may be one the firm moves live.";
-
-const LIVE_PROXIMITY_DISCLOSURE =
-    'Distances to going live come only from a trigger a firm source confirms. A firm whose triggers are unverified or in conflict shows unverified, never a number. Paid payouts are the larger of the ledger paid count and the payouts taken on the latest snapshot, the same count the alerts use, and requested payouts are added, so a payout that is requested but not yet paid already lowers payouts left. A count that cannot be read, such as one with a malformed payout date, shows not checked, never zero. A firm-wide count covers every account you hold at the firm and starts after your latest move live. Accounts held by others in a household are not tracked.';
-const POOLED_CAPS_COUNTING_NOTE =
-    'Active and suspended funded accounts count toward a cap; accounts that moved live, ended or archived accounts and accounts held by others in a household do not.';
-const NO_CONFIRMED_SOURCE_TEXT = 'No confirmed source';
-const UNVERIFIED_TEXT = 'Unverified';
-const COUNT_NOT_CHECKED_TEXT = 'Not checked';
-const ALL_TIME_TEXT = 'all time';
 export const DEFAULT_REALIZED_HORIZON_DAYS = 365;
 const REALIZED_LOSS_RISK_DRAWS = 2000;
-const REALIZED_HORIZON_DISCLOSURE = `No engine run is being compared, so this counts a funded account as decided once it has ended or is at least ${String(DEFAULT_REALIZED_HORIZON_DAYS)} calendar days past funding (an approximation of the simulator's default funded horizon of roughly one trading year); a younger funded account that is still open is listed open and left out of the payout counts, the realized funded value, the payouts per paid funded account and the average payout, while the payout rate counts an account that has already been paid as decided at once.`;
-const MODELED_PAYOUT_DISTRIBUTION_READY =
-    "The modeled payout-count distribution is the engine's share of funded accounts by number of payouts within its funded horizon.";
-const MODELED_PAYOUT_DISTRIBUTION_PENDING =
-    'The modeled payout-count distribution from the simulator is pending the engine cards.';
-const LOW_BALANCE_MONITORING_NOT_WIRED_DISCLOSURE =
-    'Low-balance monitoring against the retained cushion is not wired to a stored account balance yet, so no payout is ever flagged here; a clean result is not verified.';
-const LOW_BALANCE_APPROXIMATED_DISCLOSURE =
-    'Low-balance monitoring compares each payout to the latest snapshot on or before the payout date, not the balance on the day the payout was paid, so a payout made long after its last earlier snapshot can be misclassified.';
-const FUNNEL_DIAGNOSTIC_PENDING_TEXT =
-    'The biggest-weakness ranking is pending the engine cards: no modeled run is compared against these realized numbers yet.';
-const FUNNEL_STAGE_LABEL: Readonly<Record<FunnelStage, string>> = {
-    [FunnelStage.AttemptCost]: 'Attempt cost',
-    [FunnelStage.AveragePayout]: 'Average payout',
-    [FunnelStage.PassRate]: 'Pass rate',
-    [FunnelStage.PayoutRate]: 'Payout rate',
-    [FunnelStage.PayoutsPerPaidFunded]: 'Payouts per paid funded account',
-};
-const STATEMENT_MULTIPLE_CAVEAT = 'calendar months mix purchase cohorts';
-const MAJORITY_VOTE_RULE =
-    'Accounts bought together in one copy group count once: the group counts as a success only when more than half of its accounts succeeded, and a tie counts as a failure.';
-const ATTEMPT_COUNTING_NOTE =
-    'Attempt throughput counts started attempts; cost per attempt counts decided attempts only, so the two rates do not cover the same attempts.';
-const FUNNEL_STAGE_NOT_TESTED_TEXT = 'not tested for noise';
-const FUNNEL_STAGE_NOISE_UNKNOWN_TEXT =
-    'noise unknown, a standard error is missing for this figure';
-const FUNNEL_DIAGNOSTIC_INVALID_TEXT =
-    'The funnel diagnostic could not be computed: a modeled or realized figure is outside its valid range, such as a rate above 100 percent or a negative amount.';
-const REPEATABILITY_BASIS_NOTE =
-    'Mean, standard deviation, worst, best and share positive are net per month. The share at or above target compares payouts per month with your monthly payout target.';
-const NO_ATTEMPT_COST_TEXT =
-    'No attempt cost is recorded yet, so the realized loss risk cannot be computed.';
-const ENGINE_COMPUTING_NOTE =
-    'The engine is computing these figures off the main thread.';
-const NO_ACTIVE_FUNDED_SLOT = 'No active funded slot';
-const CREDIT_BASIS_LABEL =
-    'Headline is credit-free (no horizon credit); the credit-inclusive figure is shown beside it and ranks the plans.';
-const PROJECTION_START_BASIS_LABEL =
-    'Fresh start from a new purchase of every account, not your current balances';
-const PROJECTION_CREDIT_BASIS_LABEL =
-    'Cash only: no end-of-horizon credit is booked, unlike the expected monthly net.';
-const NEXT_PAYOUT_DISCLOSURES: readonly string[] = [
-    'Each figure starts from the latest snapshot of the account and runs your documented policy forward from that state. It is not a fresh start, and it is never merged into the fresh-start projection.',
-    'Values are expected cash from the state of the account, in dollars, each with the standard error (SE) of the simulation. The credit-free figure is the headline.',
-    'No instrument or stop is set, so risk runs as dollars, not whole contracts.',
-];
-const NEXT_PAYOUT_NO_RULEBOOK_NOTE =
-    'Your rulebook has not loaded, so no from-state figure can be computed.';
-const NEXT_PAYOUT_NO_ACCOUNTS_NOTE =
-    'Each figure is computed from the account’s own latest snapshot.';
-const PROJECTION_DISCLOSURES: readonly string[] = [
-    'Each plan is simulated as a fresh start from a new purchase of every active account on it, under your documented policy, not from your current balances.',
-    'The timeline books no end-of-horizon credit, while the expected monthly net on the Expected net card includes one capped payout request for each surviving account, so the two are different figures and are not comparable.',
-    'No instrument or stop is set, so risk runs as dollars, not whole contracts; with a stop the documented funded risk would be placed in whole contracts, possibly below the documented risk or refused.',
-    'Accounts on a plan are simulated independently, up to the number of funded accounts the plan allows.',
-    'The from-state figures for the accounts you hold are on the Next payout card and are never merged into this fresh-start band.',
-];
-const EXPECTED_NET_DISCLOSURES: readonly string[] = [
-    'Both figures are fresh-start simulations: the documented policy runs your rulebook rule itself, and the payout-size optimum is the best request size on the same seed.',
-    'No instrument or stop is set, so risk is not rounded to whole contracts or capped by contract limits (the declared fractional basis).',
-];
-const NO_STAGE_BEYOND_NOISE =
-    'No stage differs from the engine beyond noise, so no weakness is named; a stage without a standard error on both sides is not ranked.';
-
-const START_BASIS_LABEL: Readonly<Record<StartBasis, string>> = {
-    [StartBasis.Fresh]: 'Fresh start',
-    [StartBasis.FromState]: 'From the account state',
-};
-
-const REQUEST_RUN_LABEL: Readonly<Record<OverviewRequestKind, string>> = {
-    [OverviewRequestKind.AccountFromState]: 'From-state account value',
-    [OverviewRequestKind.DocumentedRun]: 'Documented policy',
-    [OverviewRequestKind.PayoutSizeOptimum]: 'Payout-size optimum',
-    [OverviewRequestKind.PlanValues]: 'Fresh plan values',
-    [OverviewRequestKind.PortfolioProjection]: 'Fresh-start projection',
-    [OverviewRequestKind.RetireComparison]: 'Retire comparison',
-    [OverviewRequestKind.ValueChain]: 'Value chain',
-};
-
-const EXPOSURE_BASIS_LABEL: Readonly<Record<ExposureBasis, string>> = {
-    [ExposureBasis.DocumentedDollars]: 'Documented dollars',
-};
-
-const EXPOSURE_DISCLOSURES: readonly string[] = [
-    'Maximum daily loss is the sum of the documented rungs for the day (a funded account risks its documented risk on each trade, an eval account its ladder rungs), capped by the cushion; first-trade risk is the first rung. Both are in dollars, not contracts.',
-    'Share of cushion at risk is the maximum daily loss divided by the cushion; a copy group divides the combined loss by the combined cushion.',
-    'Live accounts and accounts without a usable balance snapshot are not computed and are listed below with the reason.',
-];
-
-const CUSHION_BASIS_LABEL: Readonly<Record<CushionRatioBasis, string>> = {
-    [CushionRatioBasis.Eval]: 'Eval',
-    [CushionRatioBasis.Funded]: 'Funded',
-    [CushionRatioBasis.Live]: 'Live',
-};
 
 const EXPECTED_NET_SECTION_HREF = overviewSectionHref(
     OverviewSectionId.ExpectedNet,
 );
-
-const SETUP_STEP_LABEL: Readonly<Record<SetupStep, string>> = {
-    [SetupStep.BudgetSet]: 'Budget set',
-    [SetupStep.CostsEntered]: 'Costs entered',
-    [SetupStep.ExpectedValueComputed]: 'Expected value computed',
-    [SetupStep.FirmRulesVerified]: 'Firm rules verified',
-    [SetupStep.StagesCaptured]: 'Stages captured',
-};
-
-const NO_BALANCE_YET_NOTE = 'No balance yet';
-
-const SETUP_STEP_ACTION: Readonly<Record<SetupStep, string>> = {
-    [SetupStep.BudgetSet]: 'Add a deposit',
-    [SetupStep.CostsEntered]: 'Add fees',
-    [SetupStep.ExpectedValueComputed]: 'See expected net',
-    [SetupStep.FirmRulesVerified]: 'Check the rules',
-    [SetupStep.StagesCaptured]: 'Enter balances',
-};
 
 const SETUP_STEP_HREF: Readonly<Record<SetupStep, AppRoute>> = {
     [SetupStep.BudgetSet]: routes.propCalculator.accounts.ledger,
@@ -1797,34 +1566,10 @@ const SETUP_ROW_STATUS: Readonly<Record<SetupStepStatus, SetupRowStatus>> = {
     [SetupStepStatus.NotChecked]: SetupRowStatus.NotChecked,
 };
 
-const SETUP_STATUS_LABEL: Readonly<Record<SetupRowStatus, string>> = {
-    [SetupRowStatus.Done]: 'Done',
-    [SetupRowStatus.Failed]: 'The engine failed',
-    [SetupRowStatus.Missing]: 'Missing',
-    [SetupRowStatus.NotApplicable]: 'Add an account first',
-    [SetupRowStatus.NotChecked]: 'Waiting for the engine',
-};
-
 const HUB_SETUP_ENGINE: SetupEngineState = {
     expectedValueFailure: null,
     isCounting: false,
 };
-
-const EV_FUNDED_PROGRESS_LABEL = 'payout money at risk';
-
-const EV_SOURCES_DISCLOSURES: readonly string[] = [
-    "Conversion EV per attempt is the pass probability times the value of a fresh funded account, minus the attempt cost. The attempt cost is the engine's one definition: all fees per attempt, the activation fee on a pass included. It is per attempt, ignores time, and is not the ranking objective: expected monthly net per slot stays the first figure.",
-    "Value held in funded progress is each funded account's value from its own state minus the value of a fresh funded account, both credit-free (no end-of-horizon credit): the payout money at risk in that account compared with replacing it by a fresh funded one.",
-    'The realized conversion EV comes from your own ledger and is shown beside the modeled one; the two are not merged.',
-];
-
-const CONCENTRATION_DISCLOSURES: readonly string[] = [
-    'A firm that publishes no threshold for moving accounts live can still do so at its discretion, so this card shows where your withdrawable profit sits. A firm with a verified published trigger is tracked on the live proximity card and by the live trigger alert.',
-    'Only accounts at firms the engine models are counted.',
-];
-
-const ADHERENCE_BASIS_NOTE =
-    'Measured against the accepted risk, not the documented rung: an accepted risk above the rung that was then traded counts as followed, and trading less than the accepted risk by more than the step counts as not followed.';
 
 const NO_ALERT_EXTRAS: AlertExtras = {};
 
@@ -1885,12 +1630,6 @@ interface AlertExtras {
 }
 
 type AlertRows = Pick<PortfolioRows, (typeof ALERT_SOURCES)[number]>;
-
-interface Counted {
-    readonly count: number;
-    readonly plural: string;
-    readonly singular: string;
-}
 
 interface EngineView {
     readonly failure: null | string;
@@ -1953,8 +1692,11 @@ type SectionLoadGap =
       }
     | { readonly status: OverviewSectionStatus.Pending };
 
-export function accountEventKindLabel(kind: AccountEventKind): string {
-    return ACCOUNT_EVENT_KIND_LABEL[kind];
+export function accountEventKindLabel(
+    { t }: AccountsText,
+    kind: AccountEventKind,
+): string {
+    return t(`accountEventKind.${kind}`);
 }
 
 export function accountStatesForRows(
@@ -1999,12 +1741,14 @@ export function accountStatesFromLoad(
 }
 
 export function alertExtrasOf(
+    text: OverviewText,
     load: PortfolioLoad,
     today: string,
     userId: string,
     engine?: OverviewEngine,
 ): AlertExtras {
     return alertExtrasWith(
+        text,
         load,
         today,
         userId,
@@ -2021,6 +1765,7 @@ export function alertExtrasOf(
 }
 
 export function alertsFor(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     section: PortfolioLoad['alerts'],
@@ -2036,7 +1781,9 @@ export function alertsFor(
         case OverviewSectionStatus.Failed: {
             return {
                 kind: OverviewSectionStatus.Failed,
-                message: `Alerts could not be checked because your ${sourceList(section.failed)} could not be loaded.`,
+                message: text.t('alerts.failed', {
+                    sources: sourceList(text, section.failed),
+                }),
             };
         }
         case OverviewSectionStatus.Pending: {
@@ -2044,11 +1791,11 @@ export function alertsFor(
         }
         case OverviewSectionStatus.Ready: {
             if (extras.checksGap !== undefined) {
-                return checksGapAlerts(extras.checksGap);
+                return checksGapAlerts(text, extras.checksGap);
             }
             return {
                 accountStatesCaveat: combinedNote(
-                    accountStatesCaveatFor(accountStatesSource),
+                    accountStatesCaveatFor(text, accountStatesSource),
                     extras.decisionsCaveat ?? null,
                 ),
                 alerts: portfolioAlerts(
@@ -2064,7 +1811,7 @@ export function alertsFor(
                 )
                     .filter((alert) => isIncluded(alert))
                     .map((alert) =>
-                        overviewAlert(accountsText, engineText, alert),
+                        overviewAlert(text, accountsText, engineText, alert),
                     ),
                 kind: OverviewSectionStatus.Ready,
             };
@@ -2088,8 +1835,10 @@ export function availableBankrollCentsFor(
 }
 
 export function buildOverview(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
+    toolText: ToolPagesText,
     {
         engine = NO_OVERVIEW_ENGINE,
         externalFirms,
@@ -2100,7 +1849,14 @@ export function buildOverview(
 ): OverviewModel {
     const accountStates = accountStatesFromLoad(userId, today, load);
     const fromState = fromStateEntriesFor(load, userId, today, accountStates);
-    const extras = alertExtrasWith(load, today, userId, engine, fromState);
+    const extras = alertExtrasWith(
+        text,
+        load,
+        today,
+        userId,
+        engine,
+        fromState,
+    );
     const realizedRisk = realizedLossRiskFor(load, today, userId);
     const firms = firmNames(accountsText, externalFirms);
     const context =
@@ -2118,6 +1874,7 @@ export function buildOverview(
               )
             : null;
     const ledger = overviewLedger(
+        text,
         accountsText,
         engineText,
         load.ledger,
@@ -2136,6 +1893,7 @@ export function buildOverview(
     );
     return {
         alerts: alertsFor(
+            text,
             accountsText,
             engineText,
             load.alerts,
@@ -2148,15 +1906,18 @@ export function buildOverview(
             extras,
         ),
         boards: boardsFor(
+            text,
             accountsText,
             engineText,
+            toolText,
             load,
             accountStates,
             userId,
             today,
         ),
-        concentration: concentrationFor(engineText, load, context, firms),
+        concentration: concentrationFor(text, engineText, load, context, firms),
         evSources: evSourcesFor(
+            text,
             accountsText,
             engineText,
             load,
@@ -2165,7 +1926,14 @@ export function buildOverview(
             accountStates,
             engine,
         ),
-        exposure: exposureFor(accountsText, load, accountStates, userId, today),
+        exposure: exposureFor(
+            text,
+            accountsText,
+            load,
+            accountStates,
+            userId,
+            today,
+        ),
         hasAccounts:
             load.accounts.status === OverviewSectionStatus.Ready &&
             load.accounts.rows.length > 0,
@@ -2175,13 +1943,14 @@ export function buildOverview(
                       ...ledger,
                       kpis: [
                           ...ledger.kpis,
-                          worstDayKpi(accountsText, load, context),
-                          followedRecommendationsKpi(accountsText, load),
+                          worstDayKpi(text, accountsText, load, context),
+                          followedRecommendationsKpi(text, accountsText, load),
                       ],
                   }
                 : ledger,
-        nextPayout: nextPayoutFor(engineText, load, fromState, engine),
+        nextPayout: nextPayoutFor(text, engineText, load, fromState, engine),
         projection: projectionFor(
+            text,
             accountsText,
             engineText,
             load,
@@ -2189,6 +1958,7 @@ export function buildOverview(
             engine,
         ),
         setup: setupFor(
+            text,
             accountsText,
             engineText,
             load,
@@ -2197,6 +1967,7 @@ export function buildOverview(
             engine,
         ),
         violations: violationsFor(
+            text,
             accountsText,
             load.violations,
             netCashCentsFor(load, userId, today),
@@ -2211,16 +1982,21 @@ export function combinedNote(
     return present.length === 0 ? null : present.join(' ');
 }
 
-export function decisionsCaveatFor(load: PortfolioLoad): null | string {
+export function decisionsCaveatFor(
+    text: OverviewText,
+    load: PortfolioLoad,
+): null | string {
     const threshold =
         load.rulebook?.alerts.payoutReadyRiskAboveRungCents ?? null;
     if (threshold === null) return null;
     switch (load.decisions.status) {
         case OverviewSectionStatus.Failed: {
-            return `The alert for risk above the documented rung on a payout-ready account could not be checked because your ${sourceList(load.decisions.failed)} could not be loaded.`;
+            return text.t('alerts.decisionsFailed', {
+                sources: sourceList(text, load.decisions.failed),
+            });
         }
         case OverviewSectionStatus.Pending: {
-            return 'The alert for risk above the documented rung on a payout-ready account is not yet available because your sizing decisions are still loading.';
+            return text.t('alerts.decisionsPending');
         }
         case OverviewSectionStatus.Ready: {
             return null;
@@ -2233,8 +2009,8 @@ export function enteredMonthlyBudgetCentsOf(text: string): null | number {
     return parsed.success ? parsed.data : null;
 }
 
-export function feeKindLabel(kind: FeeKind): string {
-    return FEE_KIND_LABEL[kind];
+export function feeKindLabel({ t }: AccountsText, kind: FeeKind): string {
+    return t(`feeKind.${kind}`);
 }
 
 export function firmsTileModelOf(
@@ -2255,6 +2031,7 @@ export function firmsTileModelOf(
 }
 
 export function hubPortfolioOf(
+    text: OverviewText,
     accountsText: AccountsText,
     inputs: HubPortfolioInputs,
 ): HubPortfolio {
@@ -2328,12 +2105,14 @@ export function hubPortfolioOf(
             ledgerFigures === null
                 ? null
                 : hubSetupCardOf(
+                      text,
                       accountsText,
                       setupChecklistOf({
                           expectedValuePlanSerials: null,
                           ledger: ledgerFigures.ledger,
                           rulebook: inputs.rulebook,
                           staleSnapshotNotes: staleSnapshotNotesOf(
+                              text,
                               alerts,
                               inputs.snapshots,
                           ),
@@ -2360,6 +2139,15 @@ export function ledgerOrDateFailure<Result>(
             message: periodTerminated(error.message),
         };
     }
+}
+
+export function loadFailureTitle(
+    text: OverviewText,
+    { source }: PortfolioLoadIssue,
+): string {
+    return text.t('view.loadFailedTitle', {
+        source: text.t(`shared.source.${source}`),
+    });
 }
 
 export function overviewAccountRequestsOf(
@@ -2433,8 +2221,11 @@ export function overviewValueRequestsOf(
     return computed.kind === OverviewSectionStatus.Ready ? computed.value : [];
 }
 
-export function payoutStatusLabel(status: PayoutStatus): string {
-    return PAYOUT_STATUS_LABEL[status];
+export function payoutStatusLabel(
+    { t }: AccountsText,
+    status: PayoutStatus,
+): string {
+    return t(`payoutStatus.${status}`);
 }
 
 export function portfolioAlerts(inputs: AlertInputs): readonly AccountAlert[] {
@@ -2452,9 +2243,8 @@ export function portfolioLoad(queries: PortfolioQueries): PortfolioLoad {
         failures: supplied
             .filter(([, query]) => isFailed(query))
             .map(([source, query]) => ({
-                message: readableError(query.error),
+                error: readableError(query.error),
                 source,
-                title: `Your ${SOURCE_LABEL[source]} could not be loaded`,
             })),
         ledger: ledgerLoad(queries),
         retainedCushionCents: retainedCushionCentsOf(queries),
@@ -2463,9 +2253,8 @@ export function portfolioLoad(queries: PortfolioQueries): PortfolioLoad {
         stale: supplied
             .filter(([, query]) => isStale(query))
             .map(([source, query]) => ({
-                message: `${readableError(query.error)} The figures below use the last loaded ${SOURCE_LABEL[source]}.`,
+                error: readableError(query.error),
                 source,
-                title: `Your ${SOURCE_LABEL[source]} could not be refreshed`,
             })),
         statementTargets: statementTargetsOf(queries),
         violations: violationsLoad(queries),
@@ -2473,40 +2262,49 @@ export function portfolioLoad(queries: PortfolioQueries): PortfolioLoad {
 }
 
 export function scaleAtMultipleModel(
+    text: OverviewText,
     scale: ScaleAtMultiple,
 ): ScaleAtMultipleModel {
     if (scale.kind === ScaleAtMultipleKind.Unavailable) {
         return {
             kind: ScaleAtMultipleKind.Unavailable,
-            reason: scaleAtMultipleReasonLabel(scale.reason),
+            reason: text.t(`bankroll.scale.reason.${scale.reason}`),
         };
     }
     return {
-        budget: formatUsdCents(usdCents(scale.budgetCents)),
-        budgetLabel: scaleBudgetBasisLabel(scale.budgetBasis),
+        budget: usdCentsText(text.format, usdCents(scale.budgetCents)),
+        budgetLabel: text.t(`bankroll.scale.basis.${scale.budgetBasis}`),
         cappedNote:
             scale.cappedBy === null
                 ? null
-                : `Your entered monthly budget is above ${scaleCappedByLabel(scale.cappedBy)}, so it is capped at ${formatUsdCents(usdCents(scale.budgetCents))}.`,
-        intervalLower: formatMultiple(scale.interval.lower),
-        intervalUpper: formatMultiple(scale.interval.upper),
+                : text.t(`bankroll.scale.capped.${scale.cappedBy}`, {
+                      budget: usdCentsText(
+                          text.format,
+                          usdCents(scale.budgetCents),
+                      ),
+                  }),
+        intervalLower: formatMultiple(text, scale.interval.lower),
+        intervalUpper: formatMultiple(text, scale.interval.upper),
         kind: ScaleAtMultipleKind.Available,
-        multiple: formatMultiple(scale.multiple),
+        multiple: formatMultiple(text, scale.multiple),
         n: scale.n,
-        projected: formatUsdCents(usdCents(scale.projectedCents)),
-        projectionLabel:
+        projected: usdCentsText(text.format, usdCents(scale.projectedCents)),
+        projectionLabel: text.t(
             scale.projectedMonthlyCents === null
-                ? 'projected for one fill, not a monthly budget'
-                : 'projected monthly',
+                ? 'bankroll.scale.projection.fill'
+                : 'bankroll.scale.projection.monthly',
+        ),
         sampleLevel: scale.sampleLevel,
     };
 }
 
 export function scaleModelAtBudget(
+    text: OverviewText,
     inputs: BankrollScaleInputs,
     enteredMonthlyCents: null | number,
 ): ScaleAtMultipleModel {
     return scaleAtMultipleModel(
+        text,
         scaleAtMeasuredMultiple(
             inputs.cohortMultiple,
             {
@@ -2520,6 +2318,7 @@ export function scaleModelAtBudget(
 }
 
 export function setupChecklistCardOf(
+    text: OverviewText,
     accountsText: AccountsText,
     checklist: SetupChecklist,
     engine: SetupEngineState,
@@ -2537,8 +2336,9 @@ export function setupChecklistCardOf(
                 accounts: result.missing.flatMap((item) =>
                     setupAccountRows(accountsText, item),
                 ),
-                actionLabel: SETUP_STEP_ACTION[result.step],
+                actionLabel: text.t(`setup.action.${result.step}`),
                 detail: setupStepDetail(
+                    text,
                     accountsText,
                     result,
                     status === SetupRowStatus.Failed
@@ -2548,16 +2348,28 @@ export function setupChecklistCardOf(
                 href: SETUP_STEP_HREF[result.step],
                 items: result.missing.flatMap(setupItemRows),
                 key: result.step,
-                label: SETUP_STEP_LABEL[result.step],
+                label: text.t(`setup.step.${result.step}`),
                 status,
-                statusLabel: SETUP_STATUS_LABEL[status],
+                statusLabel: text.t(`setup.status.${status}`),
             };
         }),
         totalSteps: checklist.steps.length,
     };
 }
 
+export function staleLoadNoticeOf(
+    text: OverviewText,
+    { error, source }: PortfolioLoadIssue,
+): { readonly message: string; readonly title: string } {
+    const values = { error, source: text.t(`shared.source.${source}`) };
+    return {
+        message: text.t('view.staleMessage', values),
+        title: text.t('view.staleTitle', values),
+    };
+}
+
 export function violationsFor(
+    text: OverviewText,
     accountsText: AccountsText,
     section: PortfolioLoad['violations'],
     netCashCents: null | UsdCents,
@@ -2566,7 +2378,9 @@ export function violationsFor(
         case OverviewSectionStatus.Failed: {
             return {
                 kind: OverviewSectionStatus.Failed,
-                message: `Rule violations could not be shown because your ${sourceList(section.failed)} could not be loaded.`,
+                message: text.t('gap.violationsFailed', {
+                    sources: sourceList(text, section.failed),
+                }),
             };
         }
         case OverviewSectionStatus.Pending: {
@@ -2576,6 +2390,7 @@ export function violationsFor(
             return {
                 kind: OverviewSectionStatus.Ready,
                 model: violationsCardOf(
+                    text,
                     accountsText,
                     section.rows,
                     netCashCents,
@@ -2730,15 +2545,18 @@ function accountStateAccountRowOf(
 }
 
 function accountStatesCaveatFor(
+    text: OverviewText,
     accountStatesSource: null | PortfolioLoad['ledger'],
 ): null | string {
     if (accountStatesSource === null) return null;
     switch (accountStatesSource.status) {
         case OverviewSectionStatus.Failed: {
-            return `Alerts that depend on account history could not be checked because your ${sourceList(accountStatesSource.failed)} could not be loaded.`;
+            return text.t('alerts.historyFailed', {
+                sources: sourceList(text, accountStatesSource.failed),
+            });
         }
         case OverviewSectionStatus.Pending: {
-            return 'Alerts that depend on account history are not yet available because your ledger is still loading.';
+            return text.t('alerts.historyPending');
         }
         case OverviewSectionStatus.Ready: {
             return null;
@@ -2784,6 +2602,7 @@ function activePolicySlotsOf(
 }
 
 function alertExtrasWith(
+    text: OverviewText,
     load: PortfolioLoad,
     today: string,
     userId: string,
@@ -2799,7 +2618,7 @@ function alertExtrasWith(
             load.decisions.status === OverviewSectionStatus.Ready
                 ? load.decisions.rows
                 : [],
-        decisionsCaveat: decisionsCaveatFor(load),
+        decisionsCaveat: decisionsCaveatFor(text, load),
         ...(engine !== undefined && {
             evalValueLossDollars:
                 fromState.kind === OverviewSectionStatus.Ready
@@ -2879,6 +2698,7 @@ function alertsLoad(queries: PortfolioQueries): SectionLoad<AlertRows> {
 }
 
 function attemptEconomicsCard(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     ledger: PortfolioLedger,
@@ -2894,12 +2714,13 @@ function attemptEconomicsCard(
     );
     return {
         disclosures: [
-            realizedHorizonDisclosureOf(engine),
+            realizedHorizonDisclosureOf(text, engine),
             accountsText.t('metricNote.marginAboveBreakeven'),
         ],
         horizonDays: economics.horizonDays,
         rows: economics.perPlan.map((row) =>
             attemptEconomicsRow(
+                text,
                 engineText,
                 row,
                 names,
@@ -2911,6 +2732,7 @@ function attemptEconomicsCard(
 }
 
 function attemptEconomicsRow(
+    text: OverviewText,
     engineText: EngineText,
     row: PlanAttemptEconomics,
     names: PlanNames,
@@ -2923,89 +2745,116 @@ function attemptEconomicsRow(
     return {
         attemptCost:
             row.attemptCost === null
-                ? NOT_APPLICABLE
-                : formatUsdCents(roundCents(row.attemptCost)),
+                ? text.format.notApplicable
+                : usdCentsText(text.format, roundCents(row.attemptCost)),
         attempts: String(row.attempts),
-        averagePayout: formatSampledCents(row.averagePayout),
+        averagePayout: formatSampledCents(text, row.averagePayout),
         breakevenPassRate:
             decomposition === null
-                ? NOT_APPLICABLE
-                : formatOptionalPercent(decomposition.breakevenPassRate.value),
+                ? text.format.notApplicable
+                : text.format.optionalPercent(
+                      decomposition.breakevenPassRate.value,
+                  ),
         formula:
             decomposition === null
-                ? NOT_APPLICABLE
+                ? text.format.notApplicable
                 : filledEvFormulaText(
                       engineText,
                       {
                           ...decomposition,
                           liveTransferCashPerAttempt: dollars(0),
                       },
-                      `${formatCurrency(decomposition.expectedNetPerAttempt)} per attempt`,
+                      text.t('attempts.perAttempt', {
+                          amount: text.format.currency(
+                              decomposition.expectedNetPerAttempt,
+                          ),
+                      }),
                   ),
-        fundedValue: formatSampledCents(row.fundedValue),
+        fundedValue: formatSampledCents(text, row.fundedValue),
         fundedValueToAttemptCost:
             fundedValueToCost === null
-                ? NOT_APPLICABLE
+                ? text.format.notApplicable
                 : fundedValueToAttemptCostLabel(
                       engineText,
                       fundedValueToCost.netToOne,
                   ),
         key: row.planSerial,
         marginAboveBreakeven: marginAboveBreakevenLabel(
+            text,
             row.marginAboveBreakeven,
         ),
-        modeledEvPerAttempt: engineSlotText(modeled, (figures) =>
-            estimateCurrency(figures.expectedNetPerAttempt),
+        modeledEvPerAttempt: engineSlotText(text, modeled, (figures) =>
+            estimateCurrency(text.format, figures.expectedNetPerAttempt),
         ),
-        modeledFundedValue: engineSlotText(modeled, (figures) =>
-            estimateCurrency(figures.expectedPayoutPerFundedAccount),
+        modeledFundedValue: engineSlotText(text, modeled, (figures) =>
+            estimateCurrency(
+                text.format,
+                figures.expectedPayoutPerFundedAccount,
+            ),
         ),
-        modeledPassRate: engineSlotText(modeled, (figures) =>
-            estimatePercent(figures.attemptPassProbability),
+        modeledPassRate: engineSlotText(text, modeled, (figures) =>
+            estimatePercent(text.format, figures.attemptPassProbability),
         ),
-        modeledPayoutRate: engineSlotText(modeled, (figures) =>
-            estimatePercent(figures.anyPayoutGivenFundedProbability),
+        modeledPayoutRate: engineSlotText(text, modeled, (figures) =>
+            estimatePercent(
+                text.format,
+                figures.anyPayoutGivenFundedProbability,
+            ),
         ),
-        modeledPayoutsPerPaidFunded: engineSlotText(modeled, (figures) => {
-            const perPaid = payoutsPerPaidFundedOf(figures);
-            return perPaid === null ? NOT_APPLICABLE : perPaid.toFixed(2);
-        }),
+        modeledPayoutsPerPaidFunded: engineSlotText(
+            text,
+            modeled,
+            (figures) => {
+                const perPaid = payoutsPerPaidFundedOf(figures);
+                return perPaid === null
+                    ? text.format.notApplicable
+                    : text.format.fixed(perPaid, 2);
+            },
+        ),
         passRate: formatSampledRate(
+            text,
             row.passRate,
             SampleKind.EvalAttempts,
             sampleThresholds,
         ),
         payoutRate: formatSampledRate(
+            text,
             row.payoutRate,
             SampleKind.FundedAccounts,
             sampleThresholds,
         ),
         payoutsPerPaidFunded: formatSampledCount(
+            text,
             row.payoutsPerPaidFundedEstimate,
         ),
         plan: names.of(row.planSerial),
         realizedEvPerAttempt:
             row.realizedEvPerAttempt === null
-                ? NOT_APPLICABLE
-                : formatUsdCents(roundCents(row.realizedEvPerAttempt)),
+                ? text.format.notApplicable
+                : usdCentsText(
+                      text.format,
+                      roundCents(row.realizedEvPerAttempt),
+                  ),
     };
 }
 
 function attemptThroughputCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     firms: FirmNames,
     today: string,
 ): AttemptThroughputCardModel {
     const throughput = attemptThroughput(ledger, today);
     return {
-        countingNote: ATTEMPT_COUNTING_NOTE,
+        countingNote: text.t('attempts.countingNote'),
         meanPerActiveFirmPerMonth: formatOptionalMeanAttempts(
+            text,
             throughput.meanPerActiveFirmPerMonth,
         ),
-        meanPerMonth: throughput.meanPerMonth.toFixed(2),
+        meanPerMonth: text.format.fixed(throughput.meanPerMonth, 2),
         months: attemptThroughputMonthRows(throughput.months),
         perFirm: throughput.perFirm.map((row) =>
-            firmAttemptThroughputRow(row, firms),
+            firmAttemptThroughputRow(text, row, firms),
         ),
     };
 }
@@ -3032,6 +2881,7 @@ function averagePayoutOf(figures: DocumentedRunFigures): null | number {
 }
 
 function bankrollCard(
+    text: OverviewText,
     engineText: EngineText,
     ledger: PortfolioLedger,
     today: string,
@@ -3060,71 +2910,82 @@ function bankrollCard(
         sampleThresholds,
     };
     return {
-        available: formatUsdCents(usdCents(bankroll.availableCents)),
-        deposits: formatUsdCents(usdCents(bankroll.depositsCents)),
+        available: usdCentsText(text.format, usdCents(bankroll.availableCents)),
+        deposits: usdCentsText(text.format, usdCents(bankroll.depositsCents)),
         grownFromText:
             bankroll.depositsCents === 0
                 ? null
-                : `Grown from ${formatUsdCents(usdCents(bankroll.depositsCents))} injected.`,
-        lossRisk: bankrollLossRiskModelOf(engineText, realizedRisk),
+                : text.t('bankroll.grownFrom', {
+                      amount: usdCentsText(
+                          text.format,
+                          usdCents(bankroll.depositsCents),
+                      ),
+                  }),
+        lossRisk: bankrollLossRiskModelOf(text, engineText, realizedRisk),
         moneyWeightedReturn:
             bankroll.moneyWeightedReturn === null
-                ? NOT_APPLICABLE
-                : formatPercent(bankroll.moneyWeightedReturn),
-        reinvestedPayouts: formatUsdCents(
+                ? text.format.notApplicable
+                : text.format.percent(bankroll.moneyWeightedReturn),
+        reinvestedPayouts: usdCentsText(
+            text.format,
             usdCents(bankroll.reinvestedPayoutsCents),
         ),
-        scale: scaleModelAtBudget(scaleInputs, null),
+        scale: scaleModelAtBudget(text, scaleInputs, null),
         scaleInputs,
         undatedPaidPayoutsCaveat: undatedPaidPayoutsCaveatOf(
+            text,
             bankroll.undatedPaidPayouts,
         ),
-        withdrawals: formatUsdCents(usdCents(bankroll.withdrawalsCents)),
+        withdrawals: usdCentsText(
+            text.format,
+            usdCents(bankroll.withdrawalsCents),
+        ),
     };
 }
 
 function bankrollLossRiskModelOf(
+    text: OverviewText,
     engineText: EngineText,
     risk: null | RealizedLossRisk,
 ): BankrollLossRiskModel {
     if (risk === null) {
         return {
             kind: BankrollLossRiskKind.Unavailable,
-            reason: NO_ATTEMPT_COST_TEXT,
+            reason: text.t('bankroll.lossRisk.noAttemptCost'),
         };
     }
     const { batchLossProbability, minimumBudget } = risk;
     return {
         attemptPays:
             risk.attemptPaysRate === null
-                ? NOT_APPLICABLE
-                : formatSampledRateWithoutLevel(risk.attemptPaysRate),
+                ? text.format.notApplicable
+                : formatSampledRateWithoutLevel(text, risk.attemptPaysRate),
         attemptsAtBankroll:
             risk.attempts === null
                 ? null
-                : counted({
-                      count: risk.attempts,
-                      plural: 'attempts',
-                      singular: 'attempt',
-                  }),
+                : text.t('shared.attempts', { count: risk.attempts }),
         batchLoss:
             batchLossProbability === null
-                ? NOT_APPLICABLE
-                : `${formatPercent(batchLossProbability.value)}${batchLossProbability.standardError === null ? '' : ` (SE ${formatPercent(batchLossProbability.standardError)})`}`,
+                ? text.format.notApplicable
+                : estimatePercent(text.format, batchLossProbability),
         kind: BankrollLossRiskKind.Ready,
         minimumBudget:
             minimumBudget.value === null
-                ? NOT_APPLICABLE
-                : formatCurrency(minimumBudget.value),
+                ? text.format.notApplicable
+                : text.format.currency(minimumBudget.value),
         minimumBudgetNote:
             minimumBudget.value === null
-                ? minimumBudgetNoteOf(engineText, minimumBudget.reason)
+                ? minimumBudgetNoteOf(text, engineText, minimumBudget.reason)
                 : null,
         noPayout:
             risk.noPayoutProbability === null
-                ? NOT_APPLICABLE
-                : formatPercent(risk.noPayoutProbability),
-        sampleNote: `Measured from ${counted({ count: risk.sampleCount, plural: 'attempts', singular: 'attempt' })} decided within ${risk.toFirstPayoutDays.toFixed(1)} days of funding (${risk.toFirstPayoutMeasured ? 'measured' : 'assumed'}).`,
+                ? text.format.notApplicable
+                : text.format.percent(risk.noPayoutProbability),
+        sampleNote: text.t('bankroll.lossRisk.sample', {
+            basis: risk.toFirstPayoutMeasured ? 'measured' : 'assumed',
+            count: risk.sampleCount,
+            days: text.format.fixed(risk.toFirstPayoutDays, 1),
+        }),
     };
 }
 
@@ -3144,24 +3005,28 @@ function bankrollParametersOf(queries: PortfolioQueries): BankrollParameters {
 }
 
 function biggestWeaknessLine(
+    text: OverviewText,
     analysis: FunnelWeaknessAnalysis,
     engine: EngineView,
 ): string {
     if (readyDocumentedFigures(engine) === null) {
-        return FUNNEL_DIAGNOSTIC_PENDING_TEXT;
+        return text.t('funnel.pending');
     }
     const [first] = analysis.rows;
     if (first === undefined) {
-        const untested = analysis.untested
+        const stages = analysis.untested
             .map((gap) => `${gap.stage} (${gap.plan})`)
             .join('; ');
-        return untested === ''
-            ? NO_STAGE_BEYOND_NOISE
-            : `${NO_STAGE_BEYOND_NOISE} The largest gap is in ${untested}, which cannot be tested for noise.`;
+        return stages === ''
+            ? text.t('funnel.noWeakness')
+            : text.t('funnel.noWeaknessUntested', { stages });
     }
     const samePlan = analysis.untested.filter((gap) => gap.key === first.key);
-    const untested = samePlan.map((gap) => gap.stage).join('; ');
-    return `Biggest weakness vs the engine beyond noise: ${first.plan}, ${first.text}${untested === '' ? '' : ` A larger gap in ${untested} cannot be tested for noise.`}`;
+    const stages = samePlan.map((gap) => gap.stage).join('; ');
+    const largest = { gap: first.text, plan: first.plan };
+    return stages === ''
+        ? text.t('funnel.weakness.largest', largest)
+        : text.t('funnel.weakness.largestUntested', { ...largest, stages });
 }
 
 function boardAccountLabels(
@@ -3184,8 +3049,10 @@ function boardFailures(load: PortfolioLoad): readonly PortfolioSource[] {
 }
 
 function boardsFor(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
+    toolText: ToolPagesText,
     load: PortfolioLoad,
     accountStates: readonly AccountStateEntry[],
     userId: string,
@@ -3195,7 +3062,9 @@ function boardsFor(
     if (failed.length > 0) {
         return {
             kind: OverviewSectionStatus.Failed,
-            message: `The cushion and payout readiness boards could not be computed because your ${sourceList(failed)} could not be loaded.`,
+            message: text.t('gap.boardsFailed', {
+                sources: sourceList(text, failed),
+            }),
         };
     }
     if (
@@ -3227,14 +3096,17 @@ function boardsFor(
     );
     return {
         cushion: cushionBoardCard(
+            text,
             accountsText,
             cushionBoardOf(rulebook, activeStates),
             byId,
         ),
         kind: OverviewSectionStatus.Ready,
         readiness: readinessBoardCard(
+            text,
             accountsText,
             engineText,
+            toolText,
             readiness,
             byId,
         ),
@@ -3242,6 +3114,7 @@ function boardsFor(
 }
 
 function bustSplitDisclosureFor(
+    text: OverviewText,
     violations: PortfolioLoad['violations'],
     decisions: PortfolioLoad['decisions'],
 ): string {
@@ -3254,12 +3127,16 @@ function bustSplitDisclosureFor(
             : []),
     ];
     if (failedSources.length > 0) {
-        return `The bust diagnosis split could not be computed because your ${sourceList(failedSources)} could not be loaded; busts are shown as not applicable, not assumed within-plan.`;
+        return text.t('funnel.bustSplit.failed', {
+            sources: sourceList(text, failedSources),
+        });
     }
-    return violations.status === OverviewSectionStatus.Pending ||
-        decisions.status === OverviewSectionStatus.Pending
-        ? BUST_SPLIT_LOADING_DISCLOSURE
-        : BUST_SPLIT_DISCLOSURE;
+    return text.t(
+        violations.status === OverviewSectionStatus.Pending ||
+            decisions.status === OverviewSectionStatus.Pending
+            ? 'funnel.bustSplit.pending'
+            : 'funnel.bustSplit.ready',
+    );
 }
 
 function calendarHorizonDaysOf(tradingDays: number): number {
@@ -3279,32 +3156,40 @@ function capacityFillBudgetCentsOf(
         : Math.round(dailyAccountCapacity * cheapestAttemptCents);
 }
 
-function capNote(used: number, cap: number, suspended: number): null | string {
-    if (used > cap) return `Over the cap by ${String(used - cap)}`;
+function capNote(
+    text: OverviewText,
+    used: number,
+    cap: number,
+    suspended: number,
+): null | string {
+    if (used > cap)
+        return text.t('caps.overCap', { count: String(used - cap) });
     if (suspended === 0) return null;
-    return `${counted({ count: suspended, plural: 'suspended accounts', singular: 'suspended account' })} ${suspended === 1 ? 'counts' : 'count'} toward the cap`;
+    return text.t('caps.suspended', { count: suspended });
 }
 
 function capUsageCard(
+    text: OverviewText,
     usage: PlanCapUsage,
     names: PlanNames,
 ): CapUsageCardModel {
     return {
-        disclosure:
+        disclosure: text.t(
             usage.pooledCapsModeled && usage.plans.length > 0
-                ? POOLED_CAPS_VERIFIED_CAP_DISCLOSURE
-                : POOLED_CAPS_DISCLOSURE,
+                ? 'caps.disclosure.verifiedElsewhere'
+                : 'caps.disclosure.perPlan',
+        ),
         rows: usage.plans.map((row) => ({
             cap: String(row.cap),
             freeSlots: String(row.freeSlots),
             key: row.planSerial,
-            note: capNote(row.used, row.cap, row.suspended),
+            note: capNote(text, row.used, row.cap, row.suspended),
             plan: names.of(row.planSerial),
             used: String(row.used),
         })),
         unresolvedNote: combinedNote(
-            unresolvedNote(usage.unresolvedAccounts),
-            ledgerOnlyCapNote(usage.ledgerOnlyAccounts),
+            unresolvedNote(text, usage.unresolvedAccounts),
+            ledgerOnlyCapNote(text, usage.ledgerOnlyAccounts),
         ),
     };
 }
@@ -3323,18 +3208,27 @@ function cheapestAttemptCostCentsOf(
     return costs.length === 0 ? null : Math.min(...costs);
 }
 
-function checkedCount(status: LiveProximityCountStatus, count: number): string {
+function checkedCount(
+    text: OverviewText,
+    status: LiveProximityCountStatus,
+    count: number,
+): string {
     return status === LiveProximityCountStatus.NotChecked
-        ? COUNT_NOT_CHECKED_TEXT
+        ? text.t('liveProximity.notChecked')
         : String(count);
 }
 
-function checksGapAlerts(gap: SectionLoadGap): OverviewAlerts {
+function checksGapAlerts(
+    text: OverviewText,
+    gap: SectionLoadGap,
+): OverviewAlerts {
     switch (gap.status) {
         case OverviewSectionStatus.Failed: {
             return {
                 kind: OverviewSectionStatus.Failed,
-                message: `Alerts could not be checked because your ${sourceList(gap.failed)} could not be loaded.`,
+                message: text.t('alerts.failed', {
+                    sources: sourceList(text, gap.failed),
+                }),
             };
         }
         case OverviewSectionStatus.Pending: {
@@ -3367,17 +3261,23 @@ function checksLoad(
 }
 
 function concentrationBasisDisclosure(
+    text: OverviewText,
     engineText: EngineText,
     retainedCushionDollars: null | number,
 ): string {
-    const cushion =
-        retainedCushionDollars === null
-            ? ''
-            : ` of ${formatCurrency(retainedCushionDollars)}, the larger of ${engineText.t(`advisor.rulebook.ruleSource.${RuleSource.HardRule2}`)} and the rulebook's retained cushion size,`;
-    return `A funded account counts as in profit when its account profit is above zero. Withdrawable is the room above the retained cushion${cushion} within the plan's payout request caps and after the floor a payout would set, never the horizon credit. It ignores payout eligibility (qualifying days, the minimum profit, the payout day gate, pending payouts and personal cushion or request entries) and uses each account's latest snapshot as is.`;
+    return text.t('concentration.basis', {
+        cushion:
+            retainedCushionDollars === null
+                ? 'none'
+                : text.format.currency(retainedCushionDollars),
+        rule: engineText.t(
+            `advisor.rulebook.ruleSource.${RuleSource.HardRule2}`,
+        ),
+    });
 }
 
 function concentrationCard(
+    text: OverviewText,
     engineText: EngineText,
     concentration: FirmProfitConcentration,
     rulebook: RulebookParameters,
@@ -3385,14 +3285,16 @@ function concentrationCard(
 ): ProfitConcentrationCardModel {
     return {
         caveats: concentration.firms.flatMap((firm) =>
-            concentrationCaveatOf(firm, firms),
+            concentrationCaveatOf(text, firm, firms),
         ),
         disclosures: [
             concentrationBasisDisclosure(
+                text,
                 engineText,
                 concentration.retainedCushionDollars,
             ),
-            ...CONCENTRATION_DISCLOSURES,
+            text.t('concentration.whereProfitSits'),
+            text.t('concentration.modeledFirmsOnly'),
         ],
         rows: concentration.firms.map((firm) => {
             const firmKey: FirmKey = {
@@ -3405,38 +3307,59 @@ function concentrationCard(
                 fundedAccounts: String(firm.fundedAccounts),
                 inProfit: String(firm.inProfitAccounts),
                 key: firmKeyId(firmKey),
-                recentPayouts: `${counted({ count: recentPayouts.count, plural: 'payouts', singular: 'payout' })}, ${formatUsdCents(usdCents(recentPayouts.cents))} in the last ${String(concentration.recentDays)} days`,
-                sinceMovedLive: `${counted({ count: since.count, plural: 'payouts', singular: 'payout' })}, ${formatUsdCents(usdCents(since.cents))} ${since.since === null ? 'in total (no move live recorded)' : `since the last move live on ${formatDisplayDate(since.since)}`}`,
-                withdrawable: formatUsdCents(firm.withdrawableCents),
-                withdrawableShare: formatOptionalPercent(
+                recentPayouts: text.t('concentration.recentPayouts', {
+                    amount: usdCentsText(
+                        text.format,
+                        usdCents(recentPayouts.cents),
+                    ),
+                    count: recentPayouts.count,
+                    days: String(concentration.recentDays),
+                }),
+                sinceMovedLive: text.t('concentration.sinceLive', {
+                    amount: usdCentsText(text.format, usdCents(since.cents)),
+                    count: since.count,
+                    date:
+                        since.since === null
+                            ? 'never'
+                            : text.format.date(since.since),
+                }),
+                withdrawable: usdCentsText(text.format, firm.withdrawableCents),
+                withdrawableShare: text.format.optionalPercent(
                     firm.withdrawableShare,
                 ),
             };
         }),
-        thresholdNote: concentrationThresholdNote(rulebook),
+        thresholdNote: concentrationThresholdNote(text, rulebook),
     };
 }
 
 function concentrationCaveatOf(
+    text: OverviewText,
     firm: FirmConcentration,
     firms: FirmNames,
 ): readonly string[] {
-    const parts = [
-        firm.staleAccounts === 0
-            ? null
-            : `${counted({ count: firm.staleAccounts, plural: 'funded accounts have', singular: 'funded account has' })} a stale snapshot`,
-        firm.unreadableAccounts === 0
-            ? null
-            : `${counted({ count: firm.unreadableAccounts, plural: 'active accounts', singular: 'active account' })} could not be read from a snapshot`,
-    ].filter((part): part is string => part !== null);
-    return parts.length === 0
-        ? []
-        : [
-              `${firms.of({ firmId: firm.firmId, kind: FirmKeyKind.Modeled })}: ${joinWithAnd(parts)}, so its withdrawable may be out of date.`,
-          ];
+    const values = {
+        firm: firms.of({ firmId: firm.firmId, kind: FirmKeyKind.Modeled }),
+        stale: firm.staleAccounts,
+        unreadable: firm.unreadableAccounts,
+    };
+    if (firm.staleAccounts === 0) {
+        return firm.unreadableAccounts === 0
+            ? []
+            : [text.t('concentration.caveat.unreadable', values)];
+    }
+    return [
+        text.t(
+            firm.unreadableAccounts === 0
+                ? 'concentration.caveat.stale'
+                : 'concentration.caveat.both',
+            values,
+        ),
+    ];
 }
 
 function concentrationFor(
+    text: OverviewText,
     engineText: EngineText,
     load: PortfolioLoad,
     context: AlertContext | null,
@@ -3446,7 +3369,9 @@ function concentrationFor(
         case OverviewSectionStatus.Failed: {
             return {
                 kind: OverviewSectionStatus.Failed,
-                message: `Profit concentration could not be computed because your ${sourceList(load.alerts.failed)} could not be loaded.`,
+                message: text.t('gap.concentrationFailed', {
+                    sources: sourceList(text, load.alerts.failed),
+                }),
             };
         }
         case OverviewSectionStatus.Pending: {
@@ -3458,6 +3383,7 @@ function concentrationFor(
                 : {
                       kind: OverviewSectionStatus.Ready,
                       model: concentrationCard(
+                          text,
                           engineText,
                           firmProfitConcentrationOfContext(context),
                           load.alerts.rows.rulebook,
@@ -3468,22 +3394,27 @@ function concentrationFor(
     }
 }
 
-function concentrationThresholdNote(rulebook: RulebookParameters): string {
+function concentrationThresholdNote(
+    text: OverviewText,
+    rulebook: RulebookParameters,
+): string {
     const {
         firmProfitConcentrationCount: count,
         firmProfitConcentrationShare: share,
     } = rulebook.alerts;
-    const limits = [
-        count === null
-            ? null
-            : `${String(count)} funded accounts in profit at one firm`,
-        share === null
-            ? null
-            : `${formatPercent(share)} of your withdrawable money at one firm`,
-    ].filter((limit): limit is string => limit !== null);
-    return limits.length === 0
-        ? 'The concentration alert is off: set a limit in the rulebook to be warned.'
-        : `The concentration alert warns at ${joinWithAnd(limits)}.`;
+    if (share === null) {
+        return count === null
+            ? text.t('concentration.limits.off')
+            : text.t('concentration.limits.count', { count: String(count) });
+    }
+    return count === null
+        ? text.t('concentration.limits.share', {
+              share: text.format.percent(share),
+          })
+        : text.t('concentration.limits.both', {
+              count: String(count),
+              share: text.format.percent(share),
+          });
 }
 
 function confirmedTriggerSource(
@@ -3503,11 +3434,12 @@ function confirmedTriggerSource(
 }
 
 function conversionEvText(
+    text: OverviewText,
     documented: EngineSlot<DocumentedRunFigures> | undefined,
     values: EngineSlot<PlanValuesFigures> | undefined,
 ): string {
     if (documented === undefined || values === undefined) {
-        return NOT_APPLICABLE;
+        return text.format.notApplicable;
     }
     if (
         documented.kind === EngineSlotKind.Ready &&
@@ -3524,7 +3456,7 @@ function conversionEvText(
         });
         return conversion.value === null
             ? UNAVAILABLE_FIGURE
-            : formatCurrency(conversion.value);
+            : text.format.currency(conversion.value);
     }
     return documented.kind === EngineSlotKind.Pending ||
         values.kind === EngineSlotKind.Pending
@@ -3533,6 +3465,8 @@ function conversionEvText(
 }
 
 function costCard(
+    text: OverviewText,
+    accountsText: AccountsText,
     ledger: PortfolioLedger,
     names: PlanNames,
     firms: FirmNames,
@@ -3550,12 +3484,12 @@ function costCard(
                 row.attempts,
                 sampleThresholds,
             ),
-            costPerAttempt: optionalCents(row.costPerAttempt),
+            costPerAttempt: optionalCents(text, row.costPerAttempt),
             key: String(row.accountSize),
-            spend: formatUsdCents(row.spend),
+            spend: usdCentsText(text.format, row.spend),
         })),
         byFirm: analytics.byFirm.map((row) => ({
-            amount: formatUsdCents(row.spend),
+            amount: usdCentsText(text.format, row.spend),
             firm: firms.of(row.firmKey),
             key: firmKeyId(row.firmKey),
         })),
@@ -3566,46 +3500,61 @@ function costCard(
                 row.attempts,
                 sampleThresholds,
             ),
-            costPerAttempt: optionalCents(row.costPerAttempt),
+            costPerAttempt: optionalCents(text, row.costPerAttempt),
             firm: firms.of(row.firmKey),
-            impliedAttempts: firmImpliedAttemptsText(row),
+            impliedAttempts: firmImpliedAttemptsText(text, row),
             key: firmKeyId(row.firmKey),
             retryFeeAttempts: String(row.retryFeeAttempts),
         })),
         byKind: Object.values(FeeKind)
             .filter((kind) => analytics.byKind[kind] !== 0)
             .map((kind) => ({
-                amount: formatUsdCents(analytics.byKind[kind]),
+                amount: usdCentsText(text.format, analytics.byKind[kind]),
                 key: kind,
-                kind: feeKindLabel(kind),
+                kind: feeKindLabel(accountsText, kind),
             })),
         disclosures: [
-            ...costCardDisclosures(analytics, engine),
+            ...costCardDisclosures(text, analytics, engine),
             ...(analytics.unresolvedAccounts === 0
                 ? []
                 : [
-                      `${formatUsdCents(analytics.unresolvedSpend)} spent on ${counted({ count: analytics.unresolvedAccounts, plural: 'accounts', singular: 'account' })} with a plan that is no longer modeled is in no plan row.`,
+                      text.t('costs.unresolvedSpend', {
+                          amount: usdCentsText(
+                              text.format,
+                              analytics.unresolvedSpend,
+                          ),
+                          count: analytics.unresolvedAccounts,
+                      }),
                   ]),
             ...(analytics.ledgerOnlyAccounts === 0
                 ? []
                 : [
-                      `${formatUsdCents(analytics.ledgerOnlySpend)} spent on ${counted({ count: analytics.ledgerOnlyAccounts, plural: 'ledger-only accounts', singular: 'ledger-only account' })} is in the firm table but in no plan row.`,
+                      text.t('costs.ledgerOnlySpend', {
+                          amount: usdCentsText(
+                              text.format,
+                              analytics.ledgerOnlySpend,
+                          ),
+                          count: analytics.ledgerOnlyAccounts,
+                      }),
                   ]),
         ],
         discountsByFirm: reconciliation.byFirm
             .filter((row) => row.discountCents !== 0)
-            .map((row) => firmDiscountRow(row, firms)),
-        discountsNote: excludedFeeRowsNoteOf(reconciliation.excludedFeeRows),
+            .map((row) => firmDiscountRow(text, row, firms)),
+        discountsNote: excludedFeeRowsNoteOf(
+            text,
+            reconciliation.excludedFeeRows,
+        ),
         perPlan: analytics.perPlan.map((row) => ({
-            acquisitionSpend: formatUsdCents(row.acquisitionSpend),
+            acquisitionSpend: usdCentsText(text.format, row.acquisitionSpend),
             attempts: String(row.attempts),
             attemptsSampleLevel: sampleAdequacy(
                 SampleKind.EvalAttempts,
                 row.attempts,
                 sampleThresholds,
             ),
-            costPerAttempt: optionalCents(row.costPerAttempt),
-            costPerFunded: optionalCents(row.costPerFundedAccount),
+            costPerAttempt: optionalCents(text, row.costPerAttempt),
+            costPerFunded: optionalCents(text, row.costPerFundedAccount),
             fundedAccounts: String(row.fundedAccounts),
             fundedSampleLevel: sampleAdequacy(
                 SampleKind.FundedAccounts,
@@ -3614,76 +3563,65 @@ function costCard(
             ),
             impliedAttempts:
                 row.impliedAttempts === null
-                    ? NOT_APPLICABLE
-                    : row.impliedAttempts.toFixed(2),
+                    ? text.format.notApplicable
+                    : text.format.fixed(row.impliedAttempts, 2),
             key: row.planSerial,
             modeled: modeledCostText(
+                text,
                 row.modeledCostPerFundedAccount,
                 documentedSlotOf(engine, row.planSerial),
             ),
             pendingEvalAccounts: String(row.pendingEvalAccounts),
-            pendingSpend: formatUsdCents(row.pendingAcquisitionSpend),
+            pendingSpend: usdCentsText(
+                text.format,
+                row.pendingAcquisitionSpend,
+            ),
             plan: names.of(row.planSerial),
             realizedMinusModeled:
                 row.modeledCostPerFundedAccount !== null &&
                 row.realizedMinusModeled === null
-                    ? NOT_APPLICABLE
+                    ? text.format.notApplicable
                     : modeledCostText(
+                          text,
                           row.realizedMinusModeled,
                           documentedSlotOf(engine, row.planSerial),
-                          signedCash,
+                          (cents) => signedCash(text, cents),
                       ),
         })),
     };
 }
 
 function costCardDisclosures(
+    text: OverviewText,
     analytics: ReturnType<typeof costAnalytics>,
     engine: EngineView,
 ): string[] {
     const ready = readyDocumentedFigures(engine);
     return [
-        PENDING_FEE_ATTRIBUTION_TEXT[analytics.pendingFeeAttribution],
-        ATTEMPT_COUNTING_NOTE,
+        text.t(`costs.pendingAttribution.${analytics.pendingFeeAttribution}`),
+        text.t('attempts.countingNote'),
         ready === null
             ? engine.failure === null
-                ? MODELED_COST_PENDING
-                : `The modeled cost per funded account is not available: ${periodTerminated(engine.failure)}`
-            : `The modeled cost per funded account is the simulator's replacement-chain cost under your documented policy: fresh start, ${formatTrials(ready.trials)}, with the engine's pass rate rather than yours.`,
+                ? text.t('costs.modeledCost.pending')
+                : text.t('costs.modeledCost.failed', {
+                      error: periodTerminated(engine.failure),
+                  })
+            : text.t('costs.modeledCost.ready', {
+                  trials: formatTrials(text, ready.trials),
+              }),
     ];
 }
 
-function counted({ count, plural, singular }: Counted): string {
-    return `${String(count)} ${count === 1 ? singular : plural}`;
-}
-
-function cushionBasisText(ratio: CushionRatio): string {
-    switch (ratio.basis) {
-        case CushionRatioBasis.Eval: {
-            return 'eval drawdown';
-        }
-        case CushionRatioBasis.Funded: {
-            return ratio.fundedRiskBasis ===
-                FundedRiskBasis.PersonalMaxRiskPerTrade
-                ? 'personal max risk per trade'
-                : 'documented funded risk';
-        }
-        case CushionRatioBasis.Live: {
-            return 'live retained cushion';
-        }
-    }
-}
-
 function cushionBoardCard(
+    text: OverviewText,
     accountsText: AccountsText,
     board: ReturnType<typeof cushionBoardOf>,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
 ): CushionBoardCardModel {
     return {
-        disclosure:
-            'Accounts are ranked by cushion in risk units, nearest to the floor first; the risk unit is the documented funded risk, your personal max risk per trade when it is lower, the eval drawdown for an eval, or the live retained cushion.',
+        disclosure: text.t('boards.cushion.disclosure'),
         rows: board.rows.map((row, index) =>
-            cushionBoardRow(row, index, accounts),
+            cushionBoardRow(text, row, index, accounts),
         ),
         unavailable: board.unavailable.map((row) =>
             unavailableAccountRow(
@@ -3701,6 +3639,7 @@ function cushionBoardCard(
 }
 
 function cushionBoardRow(
+    text: OverviewText,
     row: CushionBoardEntry,
     index: number,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
@@ -3709,16 +3648,29 @@ function cushionBoardRow(
     return {
         account: accounts.get(row.accountId)?.label ?? row.accountId,
         asOf: row.asOf,
-        basis: CUSHION_BASIS_LABEL[ratio.basis],
-        cushion: optionalCents(row.cushionCents),
-        floor: optionalCents(row.floorCents),
+        basis: text.t(`boards.cushion.basis.${ratio.basis}`),
+        cushion: optionalCents(text, row.cushionCents),
+        floor: optionalCents(text, row.floorCents),
         key: row.accountId,
         rank: String(index + 1),
         ratio:
             ratio.ratio === null || ratio.basisAmount === null
-                ? NOT_APPLICABLE
-                : `${ratio.ratio.toFixed(1)} x ${formatCurrency(ratio.basisAmount)} ${cushionBasisText(ratio)}`,
+                ? text.format.notApplicable
+                : text.t('boards.cushion.ratio', {
+                      amount: text.format.currency(ratio.basisAmount),
+                      basis: cushionRatioBasisOf(ratio),
+                      ratio: text.format.fixed(ratio.ratio, 1),
+                  }),
     };
+}
+
+function cushionRatioBasisOf(
+    ratio: CushionRatio,
+): 'personal' | CushionRatioBasis {
+    return ratio.basis === CushionRatioBasis.Funded &&
+        ratio.fundedRiskBasis === FundedRiskBasis.PersonalMaxRiskPerTrade
+        ? 'personal'
+        : ratio.basis;
 }
 
 function decisionsLoad(
@@ -3731,13 +3683,14 @@ function decisionsLoad(
 }
 
 function diversificationCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     firms: FirmNames,
 ): DiversificationCardModel {
     const shares = diversification(ledger);
     return {
-        funding: shares.funding.map((share) => shareRow(share, firms)),
-        payouts: shares.payouts.map((share) => shareRow(share, firms)),
+        funding: shares.funding.map((share) => shareRow(text, share, firms)),
+        payouts: shares.payouts.map((share) => shareRow(text, share, firms)),
     };
 }
 
@@ -3762,10 +3715,11 @@ function engineRequestsOfLedger(
 }
 
 function engineSlotText<Figures>(
+    text: OverviewText,
     slot: EngineSlot<Figures> | undefined,
     ready: (figures: Figures) => string,
 ): string {
-    if (slot === undefined) return NOT_APPLICABLE;
+    if (slot === undefined) return text.format.notApplicable;
     switch (slot.kind) {
         case EngineSlotKind.Failed:
         case EngineSlotKind.Refused: {
@@ -3847,6 +3801,7 @@ function eventsFrom(
 }
 
 function evSourcesCard(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     ledger: PortfolioLedger,
@@ -3871,7 +3826,7 @@ function evSourcesCard(
         };
     };
     const groups = heldPolicyGroupsOf(ledger);
-    const policyNames = policyNamesOf(accountsText, names, groups);
+    const policyNames = policyNamesOf(text, accountsText, names, groups);
     const fundedEntries = entries.filter((entry) => entry.isFunded);
     const fromStateOf = (entry: AccountFromStateEntry) =>
         engineSlotOf(engine, entry.request, (result) =>
@@ -3886,22 +3841,22 @@ function evSourcesCard(
         return [
             ...labelledAssumptionLines(
                 engineText,
-                `${plan}, fresh funded value`,
+                text.t('evSources.freshFunded', { plan }),
                 values.figures.freshFundedValue.liveTransfer,
             ),
             ...labelledAssumptionLines(
                 engineText,
-                `${plan}, fresh funded value`,
+                text.t('evSources.freshFunded', { plan }),
                 values.figures.freshFundedValue.cumulativePayoutTrigger,
             ),
             ...labelledAssumptionLines(
                 engineText,
-                `${plan}, fresh eval value`,
+                text.t('evSources.freshEval', { plan }),
                 values.figures.valueFreshEval.liveTransfer,
             ),
             ...labelledAssumptionLines(
                 engineText,
-                `${plan}, fresh eval value`,
+                text.t('evSources.freshEval', { plan }),
                 values.figures.valueFreshEval.cumulativePayoutTrigger,
             ),
         ];
@@ -3912,12 +3867,12 @@ function evSourcesCard(
             ? [
                   ...labelledAssumptionLines(
                       engineText,
-                      `${entry.label}, value from its own state`,
+                      text.t('evSources.ownState', { account: entry.label }),
                       fromState.figures.valueNow.liveTransfer,
                   ),
                   ...labelledAssumptionLines(
                       engineText,
-                      `${entry.label}, value from its own state`,
+                      text.t('evSources.ownState', { account: entry.label }),
                       fromState.figures.valueNow.cumulativePayoutTrigger,
                   ),
               ]
@@ -3932,22 +3887,30 @@ function evSourcesCard(
             const fromState = fromStateOf(entry);
             return {
                 account: entry.label,
-                freshFundedValue: engineSlotText(values, (figures) =>
-                    estimateCurrency(figures.freshFundedValue.creditFree),
+                freshFundedValue: engineSlotText(text, values, (figures) =>
+                    estimateCurrency(
+                        text.format,
+                        figures.freshFundedValue.creditFree,
+                    ),
                 ),
                 heldInFundedProgress: heldInFundedProgressText(
+                    text,
                     values,
                     fromState,
                 ),
                 key: entry.accountId,
                 plan: entry.plan,
-                valueNow: engineSlotText(fromState, (figures) =>
-                    estimateCurrency(figures.valueNow.creditFree),
+                valueNow: engineSlotText(text, fromState, (figures) =>
+                    estimateCurrency(text.format, figures.valueNow.creditFree),
                 ),
             };
         }),
-        disclosures: EV_SOURCES_DISCLOSURES,
-        heldLabel: EV_FUNDED_PROGRESS_LABEL,
+        disclosures: [
+            text.t('evSources.conversion'),
+            text.t('evSources.heldNote'),
+            text.t('evSources.realizedNote'),
+        ],
+        heldLabel: text.t('evSources.heldLabel'),
         liveTransferNotes: [...planNotes, ...accountNotes],
         plans: groups.map((group) => {
             const { documented, values } = slotOfPolicy(
@@ -3956,28 +3919,35 @@ function evSourcesCard(
             );
             const realizedEv = realized.get(group.planSerial) ?? null;
             return {
-                attemptCost: engineSlotText(documented, (figures) =>
-                    estimateCurrency(figures.costPerAttempt),
+                attemptCost: engineSlotText(text, documented, (figures) =>
+                    estimateCurrency(text.format, figures.costPerAttempt),
                 ),
-                freshFundedValue: engineSlotText(values, (figures) =>
-                    estimateCurrency(figures.freshFundedValue.creditFree),
+                freshFundedValue: engineSlotText(text, values, (figures) =>
+                    estimateCurrency(
+                        text.format,
+                        figures.freshFundedValue.creditFree,
+                    ),
                 ),
                 key: group.policyKey,
-                modeledConversionEv: conversionEvText(documented, values),
-                passRate: engineSlotText(documented, (figures) =>
-                    estimatePercent(figures.attemptPassProbability),
+                modeledConversionEv: conversionEvText(text, documented, values),
+                passRate: engineSlotText(text, documented, (figures) =>
+                    estimatePercent(
+                        text.format,
+                        figures.attemptPassProbability,
+                    ),
                 ),
                 plan: policyNames.of(group.planSerial, group.optIns),
                 realizedConversionEv:
                     realizedEv === null
-                        ? NOT_APPLICABLE
-                        : formatUsdCents(roundCents(realizedEv)),
+                        ? text.format.notApplicable
+                        : usdCentsText(text.format, roundCents(realizedEv)),
             };
         }),
     };
 }
 
 function evSourcesFor(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     load: PortfolioLoad,
@@ -3986,7 +3956,7 @@ function evSourcesFor(
     accountStates: readonly AccountStateEntry[],
     engine: OverviewEngine,
 ): OverviewEvSources {
-    const ready = readyRowsOf(load, 'Where EV comes from');
+    const ready = readyRowsOf(text, load, 'evSourcesFailed');
     if (ready.kind !== OverviewSectionStatus.Ready) return ready;
     const computed = ledgerOrDateFailure(() => {
         const ledger = PortfolioLedger.fromRows(userId, ready.ledger);
@@ -4000,6 +3970,7 @@ function evSourcesFor(
             rulebookStateOf(load),
         );
         return evSourcesCard(
+            text,
             accountsText,
             engineText,
             ledger,
@@ -4014,16 +3985,22 @@ function evSourcesFor(
         ? { kind: OverviewSectionStatus.Ready, model: computed.value }
         : {
               kind: OverviewSectionStatus.Failed,
-              message: `Where EV comes from could not be computed: ${periodTerminated(computed.message)} ${StoredDateFix.InAlerts}`,
+              message: text.t('gap.evSourcesStoredDate', {
+                  error: periodTerminated(computed.message),
+              }),
           };
 }
 
-function excludedFeeRowsNoteOf(excludedFeeRows: number): null | string {
+function excludedFeeRowsNoteOf(
+    text: OverviewText,
+    excludedFeeRows: number,
+): null | string {
     if (excludedFeeRows === 0) return null;
-    return `${counted({ count: excludedFeeRows, plural: 'fee rows', singular: 'fee row' })} of ledger-only and unmodeled accounts ${excludedFeeRows === 1 ? 'has' : 'have'} no plan to price against and ${excludedFeeRows === 1 ? 'is' : 'are'} not in this table.`;
+    return text.t('costs.excludedFeeRows', { count: excludedFeeRows });
 }
 
 function expectedNetCard(
+    text: OverviewText,
     engineText: EngineText,
     names: PolicyNames,
     engine: EngineView,
@@ -4035,11 +4012,7 @@ function expectedNetCard(
             disclosures: [],
             refused: [],
             rows: [],
-            ...noRequestStatusOf(
-                engine.rulebookStatus,
-                'The expected net',
-                'No plan you hold is modeled by the engine, so there is no expected net to compute.',
-            ),
+            ...noRequestStatusOf(text, engine.rulebookStatus, 'expectedNet'),
         };
     }
     const allSlots = plans.flatMap(([, plan]) => [
@@ -4066,7 +4039,8 @@ function expectedNetCard(
     ).length;
     return {
         disclosures: [
-            ...EXPECTED_NET_DISCLOSURES,
+            text.t('expectedNet.freshStarts'),
+            text.t('expectedNet.fractionalBasis'),
             ...(!isOptimumComparable && ranked.length > 0
                 ? [
                       engineText.t(
@@ -4077,21 +4051,34 @@ function expectedNetCard(
             ...plans.flatMap(([, plan]) =>
                 plan.optimum.kind === EngineSlotKind.Ready &&
                 plan.optimum.figures.creditSensitive
-                    ? `${names.of(plan.planSerial, plan.optIns)}: the payout-size optimum is credit sensitive, so the credit-free figures would choose another request size.`
+                    ? text.t('expectedNet.creditSensitive', {
+                          plan: names.of(plan.planSerial, plan.optIns),
+                      })
                     : [],
             ),
         ],
         refused: plans.flatMap(([, plan]) => {
             const label = names.of(plan.planSerial, plan.optIns);
             return [
-                ...refusalOf(label, plan.documented, plan.documentedRequest),
+                ...refusalOf(
+                    text,
+                    label,
+                    plan.documented,
+                    plan.documentedRequest,
+                ),
                 ...(plan.optimumRequest === undefined
                     ? []
-                    : refusalOf(label, plan.optimum, plan.optimumRequest)),
+                    : refusalOf(
+                          text,
+                          label,
+                          plan.optimum,
+                          plan.optimumRequest,
+                      )),
             ];
         }),
         rows: plans.map(([key, plan]) =>
             expectedNetRow(
+                text,
                 engineText,
                 names.of(plan.planSerial, plan.optIns),
                 key,
@@ -4105,14 +4092,19 @@ function expectedNetCard(
         status,
         statusNote:
             status === ExpectedNetStatus.Failed
-                ? `The engine cards could not be computed: ${periodTerminated(engine.failure ?? UNAVAILABLE_FIGURE)}`
+                ? text.t('shared.engineFailure', {
+                      error: periodTerminated(
+                          engine.failure ?? text.t('shared.notAvailable'),
+                      ),
+                  })
                 : status === ExpectedNetStatus.Pending
-                  ? ENGINE_COMPUTING_NOTE
+                  ? text.t('run.computing')
                   : null,
     };
 }
 
 function expectedNetFigure<Figures extends MonthlyNetFigures>(
+    text: OverviewText,
     slot: EngineSlot<Figures>,
     slotCount: number,
     requestSizeOf: (figures: Figures) => number,
@@ -4129,11 +4121,15 @@ function expectedNetFigure<Figures extends MonthlyNetFigures>(
             const { figures } = slot;
             return {
                 creditFree: estimateCurrency(
+                    text.format,
                     figures.expectedMonthlyRealizedNet,
                 ),
-                creditInclusive: estimateCurrency(figures.expectedMonthlyNet),
-                requestSize: formatCurrency(requestSizeOf(figures)),
-                totalCreditFree: formatCurrency(
+                creditInclusive: estimateCurrency(
+                    text.format,
+                    figures.expectedMonthlyNet,
+                ),
+                requestSize: text.format.currency(requestSizeOf(figures)),
+                totalCreditFree: text.format.currency(
                     figures.expectedMonthlyRealizedNet.value * slotCount,
                 ),
             };
@@ -4142,12 +4138,13 @@ function expectedNetFigure<Figures extends MonthlyNetFigures>(
 }
 
 function expectedNetKpi(
+    text: OverviewText,
     engine: EngineView,
     slots: ReadonlyMap<string, number>,
 ): OverviewKpi {
     const base = {
         kind: OverviewKpiKind.ExpectedNet,
-        label: 'Expected net per slot per month',
+        label: text.t('kpis.expectedNet.label'),
         note: null,
     } as const;
     const held = [...engine.plans].flatMap(([serial, plan]) => {
@@ -4160,9 +4157,9 @@ function expectedNetKpi(
     ) {
         return {
             ...base,
-            detail: `Your ${sourceList([PortfolioSource.Rulebook])} could not be loaded`,
+            detail: sourceFailedText(text, [PortfolioSource.Rulebook]),
             state: KpiState.Failed,
-            value: NOT_APPLICABLE,
+            value: text.format.notApplicable,
         };
     }
     if (
@@ -4171,7 +4168,9 @@ function expectedNetKpi(
     ) {
         return {
             ...base,
-            detail: `Modeled monthly net per slot under ${engine.ruleLabel}: pending the engine cards`,
+            detail: text.t('kpis.expectedNet.pending', {
+                rule: engine.ruleLabel,
+            }),
             state: KpiState.Pending,
             value: PENDING_FIGURE,
         };
@@ -4179,9 +4178,9 @@ function expectedNetKpi(
     if (held.length === 0) {
         return {
             ...base,
-            detail: NO_ACTIVE_FUNDED_SLOT,
+            detail: text.t('kpis.expectedNet.noSlot'),
             state: KpiState.Ready,
-            value: NOT_APPLICABLE,
+            value: text.format.notApplicable,
         };
     }
     if (
@@ -4189,9 +4188,13 @@ function expectedNetKpi(
     ) {
         return {
             ...base,
-            detail: `The engine cards could not be computed: ${periodTerminated(engine.failure ?? UNAVAILABLE_FIGURE)}`,
+            detail: text.t('shared.engineFailure', {
+                error: periodTerminated(
+                    engine.failure ?? text.t('shared.notAvailable'),
+                ),
+            }),
             state: KpiState.Failed,
-            value: NOT_APPLICABLE,
+            value: text.format.notApplicable,
         };
     }
     if (
@@ -4199,7 +4202,9 @@ function expectedNetKpi(
     ) {
         return {
             ...base,
-            detail: `Modeled monthly net per slot under ${engine.ruleLabel}: pending the engine cards`,
+            detail: text.t('kpis.expectedNet.pending', {
+                rule: engine.ruleLabel,
+            }),
             state: KpiState.Pending,
             value: PENDING_FIGURE,
         };
@@ -4213,9 +4218,9 @@ function expectedNetKpi(
     if (totalSlots === 0) {
         return {
             ...base,
-            detail: 'Every plan you hold with an active funded slot was refused by the engine; the refusals are listed in the expected net card.',
+            detail: text.t('kpis.expectedNet.allRefused'),
             state: KpiState.Ready,
-            value: NOT_APPLICABLE,
+            value: text.format.notApplicable,
         };
     }
     const weighted = (
@@ -4232,44 +4237,53 @@ function expectedNetKpi(
     const trials = answered[0]?.figures.trials ?? 0;
     const excludedSlots =
         held.reduce((sum, row) => sum + row.count, 0) - totalSlots;
-    const exclusion =
-        excludedSlots === 0
-            ? ''
-            : ` (${counted({ count: excludedSlots, plural: 'active funded slots', singular: 'active funded slot' })} not counted because the engine refused ${excludedSlots === 1 ? 'its plan' : 'their plans'})`;
     return {
         ...base,
-        detail: `Under ${engine.ruleLabel}, credit-free (credit-inclusive ${formatCurrency(creditInclusive)}), weighted over ${counted({ count: totalSlots, plural: 'active funded slots', singular: 'active funded slot' })}${exclusion}; fresh start, ${formatTrials(trials)}`,
+        detail: text.t('kpis.expectedNet.ready', {
+            excluded: excludedSlots,
+            inclusive: text.format.currency(creditInclusive),
+            rule: engine.ruleLabel,
+            slots: totalSlots,
+            trials: formatTrials(text, trials),
+        }),
         state: KpiState.Ready,
-        value: formatCurrency(creditFree),
+        value: text.format.currency(creditFree),
     };
 }
 
-function expectedNetLabels(plan: PlanEngine): ExpectedNetLabels {
+function expectedNetLabels(
+    text: OverviewText,
+    plan: PlanEngine,
+): ExpectedNetLabels {
     const { enginePolicy, run } = plan.documentedRequest.spec;
     const ready =
         plan.documented.kind === EngineSlotKind.Ready
             ? plan.documented.figures
             : null;
     return {
-        creditBasis: CREDIT_BASIS_LABEL,
+        creditBasis: text.t('expectedNet.creditBasis'),
         lifetimeCapBasis: lifetimeCapBasisText(
+            text,
             enginePolicy.lifetimePayoutCapBasis,
             enginePolicy.lifetimePayoutCapOverride ?? undefined,
         ),
         payoutPolicy: payoutPolicyLabel(
+            text,
             ready?.payoutRequestSize ??
                 overviewDocumentedRequestOf(plan.documentedRequest),
         ),
         retainedCushion: retainedCushionLabel(
+            text,
             enginePolicy,
             ready?.minRetainedCushion ?? null,
         ),
-        startBasis: START_BASIS_LABEL[StartBasis.Fresh],
-        trials: formatTrials(ready?.trials ?? run.trials),
+        startBasis: text.t('expectedNet.startBasis'),
+        trials: formatTrials(text, ready?.trials ?? run.trials),
     };
 }
 
 function expectedNetRow(
+    text: OverviewText,
     engineText: EngineText,
     label: string,
     key: string,
@@ -4282,14 +4296,16 @@ function expectedNetRow(
     return {
         activeSlots: String(slotCount),
         documented: expectedNetFigure(
+            text,
             plan.documented,
             slotCount,
             (figures) => figures.payoutRequestSize,
         ),
         key,
-        labels: expectedNetLabels(plan),
-        liveTransferNotes: liveTransferNotesOf(engineText, plan),
+        labels: expectedNetLabels(text, plan),
+        liveTransferNotes: liveTransferNotesOf(text, engineText, plan),
         optimum: expectedNetFigure(
+            text,
             plan.optimum,
             slotCount,
             (figures) => figures.requestSize,
@@ -4301,12 +4317,18 @@ function expectedNetRow(
                 : null,
         rankDocumented:
             rank === undefined
-                ? NOT_APPLICABLE
-                : `${String(rank.documentedRank)} of ${String(rankedCount)}`,
+                ? text.format.notApplicable
+                : text.t('expectedNet.rank', {
+                      rank: String(rank.documentedRank),
+                      total: String(rankedCount),
+                  }),
         rankOptimum:
             rank?.optimumRank === null || rank?.optimumRank === undefined
-                ? NOT_APPLICABLE
-                : `${String(rank.optimumRank)} of ${String(optimumCount)}`,
+                ? text.format.notApplicable
+                : text.t('expectedNet.rank', {
+                      rank: String(rank.optimumRank),
+                      total: String(optimumCount),
+                  }),
     };
 }
 
@@ -4339,21 +4361,25 @@ function expectedValuePlanSerialsOf(
 }
 
 function exposureAccountRow(
+    text: OverviewText,
     row: AccountExposure,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
 ): ExposureAccountRow {
     return {
         account: accounts.get(row.accountId)?.label ?? row.accountId,
-        basis: EXPOSURE_BASIS_LABEL[row.basis],
-        cushion: formatCurrency(row.cushion),
-        firstTradeRisk: formatCurrency(row.firstTradeRisk),
+        basis: text.t(`exposure.basis.${row.basis}`),
+        cushion: text.format.currency(row.cushion),
+        firstTradeRisk: text.format.currency(row.firstTradeRisk),
         key: row.accountId,
-        maxDailyLoss: formatCurrency(row.maxDailyLoss),
-        shareOfCushionAtRisk: formatOptionalPercent(row.shareOfCushionAtRisk),
+        maxDailyLoss: text.format.currency(row.maxDailyLoss),
+        shareOfCushionAtRisk: text.format.optionalPercent(
+            row.shareOfCushionAtRisk,
+        ),
     };
 }
 
 function exposureCard(
+    text: OverviewText,
     accountsText: AccountsText,
     exposure: Exposure,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
@@ -4364,11 +4390,15 @@ function exposureCard(
     );
     return {
         accounts: exposure.accounts.map((row) =>
-            exposureAccountRow(row, accounts),
+            exposureAccountRow(text, row, accounts),
         ),
-        disclosures: EXPOSURE_DISCLOSURES,
+        disclosures: [
+            text.t('exposure.maxLossBasis'),
+            text.t('exposure.shareBasis'),
+            text.t('exposure.notComputed'),
+        ],
         groups: exposure.groups.map((group) =>
-            exposureGroupRow(group, accounts, groupNames),
+            exposureGroupRow(text, group, accounts, groupNames),
         ),
         unavailable: exposure.unavailable.map((row) =>
             unavailableAccountRow(
@@ -4387,6 +4417,7 @@ function exposureCard(
 }
 
 function exposureFor(
+    text: OverviewText,
     accountsText: AccountsText,
     load: PortfolioLoad,
     accountStates: readonly AccountStateEntry[],
@@ -4397,7 +4428,9 @@ function exposureFor(
     if (failed.length > 0) {
         return {
             kind: OverviewSectionStatus.Failed,
-            message: `The exposure could not be computed because your ${sourceList(failed)} could not be loaded.`,
+            message: text.t('gap.exposureFailed', {
+                sources: sourceList(text, failed),
+            }),
         };
     }
     if (
@@ -4438,6 +4471,7 @@ function exposureFor(
     return {
         kind: OverviewSectionStatus.Ready,
         model: exposureCard(
+            text,
             accountsText,
             exposureOf(rulebook, entries),
             active,
@@ -4447,62 +4481,65 @@ function exposureFor(
 }
 
 function exposureGroupRow(
+    text: OverviewText,
     group: CopyGroupExposure,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
     names: ReadonlyMap<string, string>,
 ): ExposureGroupRow {
     const labelOf = (accountId: string) =>
         accounts.get(accountId)?.label ?? accountId;
-    const leftOut =
-        group.leftOutAccountIds.length === 0
-            ? ''
-            : ` ${counted({ count: group.leftOutAccountIds.length, plural: 'members', singular: 'member' })} not included: ${joinWithAnd(group.leftOutAccountIds.map(labelOf))}.`;
     return {
         accounts: group.accountIds.map(labelOf).join(', '),
         group: names.get(group.copyGroupId) ?? group.copyGroupId,
         key: group.copyGroupId,
-        maxDailyLoss: formatCurrency(group.maxDailyLoss),
-        note: `Treated as one correlated bet: ${String(group.accountIds.length)} accounts copy the same trades, so up to ${formatCurrency(group.maxDailyLoss)} of the ${formatCurrency(group.totalCushion)} combined cushion can be lost in one day.${leftOut}`,
-        shareOfCushionAtRisk: formatOptionalPercent(group.shareOfCushionAtRisk),
-        totalCushion: formatCurrency(group.totalCushion),
+        maxDailyLoss: text.format.currency(group.maxDailyLoss),
+        note: text.t('exposure.groupNote', {
+            accounts: String(group.accountIds.length),
+            cushion: text.format.currency(group.totalCushion),
+            leftOut: group.leftOutAccountIds.length,
+            loss: text.format.currency(group.maxDailyLoss),
+            members: text.format.conjunctionList(
+                group.leftOutAccountIds.map(labelOf),
+            ),
+        }),
+        shareOfCushionAtRisk: text.format.optionalPercent(
+            group.shareOfCushionAtRisk,
+        ),
+        totalCushion: text.format.currency(group.totalCushion),
     };
 }
 
 function firmAttemptThroughputRow(
+    text: OverviewText,
     row: AttemptThroughput['perFirm'][number],
     firms: FirmNames,
 ): FirmAttemptThroughputRow {
     return {
         firm: firms.of(row.firmKey),
         key: firmKeyId(row.firmKey),
-        meanPerMonth: row.meanPerMonth.toFixed(2),
+        meanPerMonth: text.format.fixed(row.meanPerMonth, 2),
         months: attemptThroughputMonthRows(row.months),
     };
 }
 
-function firmCoverageNoteOf(row: FirmReturn): null | string {
-    const parts = [
-        row.unresolvedAccounts === 0
+function firmCoverageNoteOf(
+    text: OverviewText,
+    row: FirmReturn,
+): null | string {
+    const { ledgerOnlyAccounts: ledgerOnly, unresolvedAccounts: unresolved } =
+        row;
+    if (unresolved === 0) {
+        return ledgerOnly === 0
             ? null
-            : counted({
-                  count: row.unresolvedAccounts,
-                  plural: 'accounts with a plan that is no longer modeled',
-                  singular: 'account with a plan that is no longer modeled',
-              }),
-        row.ledgerOnlyAccounts === 0
-            ? null
-            : counted({
-                  count: row.ledgerOnlyAccounts,
-                  plural: 'ledger-only accounts',
-                  singular: 'ledger-only account',
-              }),
-    ].filter((part): part is string => part !== null);
-    if (parts.length === 0) return null;
-    const total = row.unresolvedAccounts + row.ledgerOnlyAccounts;
-    return `${joinWithAnd(parts)} ${total === 1 ? 'has' : 'have'} no timeline in this firm row.`;
+            : text.t('firmReturns.coverage.ledgerOnly', { count: ledgerOnly });
+    }
+    return ledgerOnly === 0
+        ? text.t('firmReturns.coverage.unresolved', { count: unresolved })
+        : text.t('firmReturns.coverage.both', { ledgerOnly, unresolved });
 }
 
 function firmDateText(
+    text: OverviewText,
     accountsText: AccountsText,
     entry: FirmVerificationDate,
 ): string {
@@ -4511,15 +4548,19 @@ function firmDateText(
         { firmId: entry.firmId, kind: FirmKeyKind.Modeled },
         [],
     );
-    return `${label} on ${formatDisplayDate(entry.verifiedOn)}`;
+    return text.t('setup.detail.firmVerifiedOn', {
+        date: text.format.date(entry.verifiedOn),
+        firm: label,
+    });
 }
 
 function firmDiscountRow(
+    text: OverviewText,
     row: FirmDiscountCapture,
     firms: FirmNames,
 ): FirmDiscountRow {
     return {
-        discount: formatUsdCents(row.discountCents),
+        discount: usdCentsText(text.format, row.discountCents),
         feesChecked: String(row.feesChecked),
         firm: firms.of(row.firmKey),
         key: firmKeyId(row.firmKey),
@@ -4527,28 +4568,25 @@ function firmDiscountRow(
 }
 
 function firmImpliedAttemptsText(
+    text: OverviewText,
     row: CostAnalytics['byFirmAttemptCost'][number],
 ): string {
-    const leftOut = [
-        row.plansWithoutListPrice === 0
-            ? null
-            : counted({
-                  count: row.plansWithoutListPrice,
-                  plural: 'plans without a list price',
-                  singular: 'plan without a list price',
-              }),
-        row.accountsWithoutPlan === 0
-            ? null
-            : counted({
-                  count: row.accountsWithoutPlan,
-                  plural: 'accounts without a plan',
-                  singular: 'account without a plan',
-              }),
-    ].filter((part): part is string => part !== null);
-    const implied = row.impliedAttempts.toFixed(2);
-    return leftOut.length === 0
-        ? implied
-        : `${implied} (leaves out ${joinWithAnd(leftOut)})`;
+    const values = {
+        accounts: row.accountsWithoutPlan,
+        attempts: text.format.fixed(row.impliedAttempts, 2),
+        plans: row.plansWithoutListPrice,
+    };
+    if (values.plans === 0) {
+        return values.accounts === 0
+            ? values.attempts
+            : text.t('costs.implied.noPlan', values);
+    }
+    return text.t(
+        values.accounts === 0
+            ? 'costs.implied.noListPrice'
+            : 'costs.implied.both',
+        values,
+    );
 }
 
 function firmNames(
@@ -4561,6 +4599,7 @@ function firmNames(
 }
 
 function firmReturnRow(
+    text: OverviewText,
     row: FirmReturn,
     firms: FirmNames,
     sampleThresholds: SampleThresholds,
@@ -4574,12 +4613,12 @@ function firmReturnRow(
             row.attempts,
             sampleThresholds,
         ),
-        coverageNote: firmCoverageNoteOf(row),
+        coverageNote: firmCoverageNoteOf(text, row),
         firm: firms.of(row.firmKey),
         firstPayoutOn:
             row.firstPayoutOn === null
-                ? NOT_APPLICABLE
-                : formatDisplayDate(row.firstPayoutOn),
+                ? text.format.notApplicable
+                : text.format.date(row.firstPayoutOn),
         fundedAccounts: String(row.fundedAccounts),
         fundedSampleLevel: sampleAdequacy(
             SampleKind.FundedAccounts,
@@ -4589,24 +4628,33 @@ function firmReturnRow(
         key: firmKeyId(row.firmKey),
         lastPayoutOn:
             row.lastPayoutOn === null
-                ? NOT_APPLICABLE
-                : formatDisplayDate(row.lastPayoutOn),
-        multiple: formatMultiple(row.multiple),
-        net: formatUsdCents(row.net),
-        payouts: formatUsdCents(row.payouts),
-        spend: formatUsdCents(row.spend),
-        verdict: NOISE_VERDICT_LABEL[row.verdict],
+                ? text.format.notApplicable
+                : text.format.date(row.lastPayoutOn),
+        multiple: formatMultiple(text, row.multiple),
+        net: usdCentsText(text.format, row.net),
+        payouts: usdCentsText(text.format, row.payouts),
+        sortValues: {
+            attempts: row.attempts,
+            fundedAccounts: row.fundedAccounts,
+            multiple: row.multiple ?? -Infinity,
+            net: row.net,
+            payouts: row.payouts,
+            spend: row.spend,
+        },
+        spend: usdCentsText(text.format, row.spend),
+        verdict: text.t(`firmReturns.verdict.${row.verdict}`),
     };
 }
 
 function firmReturnsCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     firms: FirmNames,
     sampleThresholds: SampleThresholds,
 ): FirmReturnsCardModel {
     return {
         rows: firmReturns(ledger).firms.map((row) =>
-            firmReturnRow(row, firms, sampleThresholds),
+            firmReturnRow(text, row, firms, sampleThresholds),
         ),
     };
 }
@@ -4623,12 +4671,13 @@ function firmTotalSourceOf(groups: readonly PlanGroup[]): null | PolicyQuote {
 }
 
 function followedRecommendationsKpi(
+    text: OverviewText,
     accountsText: AccountsText,
     load: PortfolioLoad,
 ): OverviewKpi {
     const base = {
         kind: OverviewKpiKind.FollowedRecommendations,
-        label: 'Followed recommendations',
+        label: text.t('kpis.followed.label'),
         note: null,
     } as const;
     const { decisions, rulebook } = load;
@@ -4636,15 +4685,15 @@ function followedRecommendationsKpi(
         case OverviewSectionStatus.Failed: {
             return {
                 ...base,
-                detail: `Your ${sourceList(decisions.failed)} could not be loaded`,
+                detail: sourceFailedText(text, decisions.failed),
                 state: KpiState.Failed,
-                value: NOT_APPLICABLE,
+                value: text.format.notApplicable,
             };
         }
         case OverviewSectionStatus.Pending: {
             return {
                 ...base,
-                detail: 'Pending your sizing decisions',
+                detail: text.t('kpis.followed.pending'),
                 state: KpiState.Pending,
                 value: PENDING_FIGURE,
             };
@@ -4653,9 +4702,9 @@ function followedRecommendationsKpi(
             if (rulebook === null) {
                 return {
                     ...base,
-                    detail: 'Your rulebook is needed to read the rounding step',
+                    detail: text.t('kpis.followed.noRulebook'),
                     state: KpiState.Ready,
-                    value: NOT_APPLICABLE,
+                    value: text.format.notApplicable,
                 };
             }
             const stepCents = rulebook.eval.roundingStepCents;
@@ -4663,92 +4712,136 @@ function followedRecommendationsKpi(
             if (adherence.total === 0) {
                 return {
                     ...base,
-                    detail: 'No sizing decision recorded yet',
+                    detail: text.t('kpis.followed.empty'),
                     state: KpiState.Ready,
-                    value: NOT_APPLICABLE,
+                    value: text.format.notApplicable,
                 };
             }
             if (adherence.rate === null) {
                 return {
                     ...base,
-                    detail: `No decision has an actual risk entered yet (${String(adherence.notRecorded)} recorded without one)`,
+                    detail: text.t('kpis.followed.noActualRisk', {
+                        count: String(adherence.notRecorded),
+                    }),
                     state: KpiState.Ready,
-                    value: NOT_APPLICABLE,
+                    value: text.format.notApplicable,
                 };
             }
-            const unrecorded =
-                adherence.notRecorded === 0
-                    ? ''
-                    : `; ${String(adherence.notRecorded)} without an actual risk entered, not counted`;
             return {
                 ...base,
-                detail: `n = ${String(adherence.measured)}; the actual risk within ${formatUsdCents(usdCents(stepCents))} of the accepted risk (${accountsPartText(accountsText, accountsMessage('metricNote.adherenceStep'))})${unrecorded}`,
-                note: ADHERENCE_BASIS_NOTE,
+                detail: text.t('kpis.followed.ready', {
+                    n: String(adherence.measured),
+                    reason: accountsPartText(
+                        accountsText,
+                        accountsMessage('metricNote.adherenceStep'),
+                    ),
+                    step: usdCentsText(text.format, usdCents(stepCents)),
+                    unrecorded: adherence.notRecorded,
+                }),
+                note: text.t('kpis.followed.basis'),
                 state: KpiState.Ready,
-                value: formatPercent(adherence.rate),
+                value: text.format.percent(adherence.rate),
             };
         }
     }
 }
 
-function formatMultiple(value: null | number): string {
-    return value === null ? NOT_APPLICABLE : `${value.toFixed(2)}x`;
+function formatMultiple(text: OverviewText, value: null | number): string {
+    return value === null
+        ? text.format.notApplicable
+        : `${text.format.fixed(value, 2)}x`;
 }
 
-function formatOptionalMeanAttempts(value: null | number): null | string {
-    return value === null ? null : value.toFixed(2);
+function formatOptionalMeanAttempts(
+    text: OverviewText,
+    value: null | number,
+): null | string {
+    return value === null ? null : text.format.fixed(value, 2);
 }
 
-function formatSampledCents(estimate: null | SampledEstimate): string {
-    if (estimate === null) return NOT_APPLICABLE;
-    const value = formatUsdCents(roundCents(estimate.value));
-    const ciText =
-        estimate.interval === null
-            ? ''
-            : ` (95% CI ${formatUsdCents(roundCents(estimate.interval.lower))} to ${formatUsdCents(roundCents(estimate.interval.upper))})`;
-    return `${value}${ciText}, n = ${String(estimate.n)}`;
+function formatSampledCents(
+    text: OverviewText,
+    estimate: null | SampledEstimate,
+): string {
+    if (estimate === null) return text.format.notApplicable;
+    return text.t('shared.sampledAmount', {
+        lower:
+            estimate.interval === null
+                ? 'none'
+                : usdCentsText(
+                      text.format,
+                      roundCents(estimate.interval.lower),
+                  ),
+        n: String(estimate.n),
+        upper:
+            estimate.interval === null
+                ? 'none'
+                : usdCentsText(
+                      text.format,
+                      roundCents(estimate.interval.upper),
+                  ),
+        value: usdCentsText(text.format, roundCents(estimate.value)),
+    });
 }
 
-function formatSampledCount(estimate: null | SampledEstimate): string {
+function formatSampledCount(
+    text: OverviewText,
+    estimate: null | SampledEstimate,
+): string {
     return estimate === null
-        ? NOT_APPLICABLE
-        : `${estimate.value.toFixed(2)}, n = ${String(estimate.n)}`;
+        ? text.format.notApplicable
+        : `${text.format.fixed(estimate.value, 2)}, n = ${String(estimate.n)}`;
 }
 
 function formatSampledRate(
+    text: OverviewText,
     estimate: null | SampledEstimate,
     kind: SampleKind,
     thresholds: SampleThresholds,
 ): string {
     const level = sampleAdequacy(kind, estimate?.n ?? 0, thresholds);
-    const levelText = level === null ? '' : `, ${SAMPLE_LEVEL_LABEL[level]}`;
+    const levelText =
+        level === null ? '' : `, ${text.t(`shared.sampleLevel.${level}`)}`;
     return estimate === null
-        ? NOT_APPLICABLE
-        : `${formatSampledRateWithoutLevel(estimate)}${levelText}`;
+        ? text.format.notApplicable
+        : `${formatSampledRateWithoutLevel(text, estimate)}${levelText}`;
 }
 
-function formatSampledRateWithoutLevel(estimate: SampledEstimate): string {
-    const parts = [
-        ...(estimate.standardError === null
-            ? []
-            : [`SE ${formatPercent(estimate.standardError)}`]),
-        ...(estimate.interval === null
-            ? []
-            : [
-                  `95% CI ${formatPercent(estimate.interval.lower)} to ${formatPercent(estimate.interval.upper)}`,
-              ]),
-        `n = ${String(estimate.n)}`,
-    ];
-    return `${formatPercent(estimate.value)} (${parts.join(', ')})`;
+function formatSampledRateWithoutLevel(
+    text: OverviewText,
+    estimate: SampledEstimate,
+): string {
+    return text.t('shared.pooledRate', {
+        error:
+            estimate.standardError === null
+                ? 'none'
+                : text.format.percent(estimate.standardError),
+        lower:
+            estimate.interval === null
+                ? 'none'
+                : text.format.percent(estimate.interval.lower),
+        n: String(estimate.n),
+        upper:
+            estimate.interval === null
+                ? 'none'
+                : text.format.percent(estimate.interval.upper),
+        value: text.format.percent(estimate.value),
+    });
 }
 
-function formatSessions(estimate: null | SampledEstimate): string {
-    if (estimate === null) return NOT_APPLICABLE;
-    const sample =
-        estimate.standardError === null
-            ? `n = ${String(estimate.n)}`
-            : `SE ${estimate.standardError.toFixed(1)}, n = ${String(estimate.n)}`;
-    return `${estimate.value.toFixed(1)} sessions (${sample})`;
+function formatSessions(
+    text: OverviewText,
+    estimate: null | SampledEstimate,
+): string {
+    if (estimate === null) return text.format.notApplicable;
+    return text.t('shared.sessions', {
+        error:
+            estimate.standardError === null
+                ? 'none'
+                : text.format.fixed(estimate.standardError, 1),
+        n: String(estimate.n),
+        value: text.format.fixed(estimate.value, 1),
+    });
 }
 
 function fromStateEntriesFor(
@@ -4763,6 +4856,7 @@ function fromStateEntriesFor(
 }
 
 function fundedPayoutsCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     names: PlanNames,
     today: string,
@@ -4776,10 +4870,12 @@ function fundedPayoutsCard(
     const isModeled = readyDocumentedFigures(engine) !== null;
     return {
         disclosures: [
-            realizedHorizonDisclosureOf(engine),
-            isModeled
-                ? MODELED_PAYOUT_DISTRIBUTION_READY
-                : MODELED_PAYOUT_DISTRIBUTION_PENDING,
+            realizedHorizonDisclosureOf(text, engine),
+            text.t(
+                isModeled
+                    ? 'fundedPayouts.modeledReady'
+                    : 'fundedPayouts.modeledPending',
+            ),
         ],
         horizonDays: distribution.horizonDays,
         payoutCountCap: PAYOUT_COUNT_CAP,
@@ -4792,17 +4888,24 @@ function fundedPayoutsCard(
                 fundedValueFlag:
                     ready === null
                         ? null
-                        : fundedValueFlagOf(row.realizedFundedValue, ready),
+                        : fundedValueFlagOf(
+                              text,
+                              row.realizedFundedValue,
+                              ready,
+                          ),
                 key: row.planSerial,
                 modeledCounts:
                     ready === null ||
                     ready.fundedPayoutCountDistribution.length === 0
                         ? null
                         : ready.fundedPayoutCountDistribution.map((share) =>
-                              formatPercent(share),
+                              text.format.percent(share),
                           ),
-                modeledFundedValue: engineSlotText(modeled, (figures) =>
-                    estimateCurrency(figures.expectedPayoutPerFundedAccount),
+                modeledFundedValue: engineSlotText(text, modeled, (figures) =>
+                    estimateCurrency(
+                        text.format,
+                        figures.expectedPayoutPerFundedAccount,
+                    ),
                 ),
                 modeledProbabilities:
                     ready === null ||
@@ -4814,6 +4917,7 @@ function fundedPayoutsCard(
                 openAccounts: String(row.openAccounts),
                 plan: names.of(row.planSerial),
                 realizedFundedValue: formatSampledCents(
+                    text,
                     row.realizedFundedValue,
                 ),
                 realizedProbabilities: row.probabilities,
@@ -4823,6 +4927,7 @@ function fundedPayoutsCard(
 }
 
 function fundedValueFlagOf(
+    text: OverviewText,
     realized: null | SampledEstimate,
     figures: DocumentedRunFigures,
 ): null | string {
@@ -4839,11 +4944,17 @@ function fundedValueFlagOf(
         figures.expectedPayoutPerFundedAccount,
         { sharedSeed: false },
     )
-        ? `Differs from the engine beyond noise: realized ${formatCurrency(realizedDollars.value)} vs engine ${formatCurrency(figures.expectedPayoutPerFundedAccount.value)}.`
+        ? text.t('fundedPayouts.differs', {
+              modeled: text.format.currency(
+                  figures.expectedPayoutPerFundedAccount.value,
+              ),
+              realized: text.format.currency(realizedDollars.value),
+          })
         : null;
 }
 
 function funnelCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     firms: FirmNames,
     names: PlanNames,
@@ -4859,19 +4970,27 @@ function funnelCard(
         today,
         realizedHorizonDaysOf(engine),
     );
-    const weaknessAnalysis = funnelWeaknessesOf(ledger, names, engine, today);
+    const weaknessAnalysis = funnelWeaknessesOf(
+        text,
+        ledger,
+        names,
+        engine,
+        today,
+    );
     const bustSplit =
         violations.status === OverviewSectionStatus.Ready &&
         decisions.status === OverviewSectionStatus.Ready
             ? bustSplitByFirm(ledger, decisions.rows, violations.rows)
             : null;
     return {
-        biggestWeakness: biggestWeaknessLine(weaknessAnalysis, engine),
+        biggestWeakness: biggestWeaknessLine(text, weaknessAnalysis, engine),
         diagnosticIssues: weaknessAnalysis.issues,
         disclosures: [
-            realizedHorizonDisclosureOf(engine),
-            bustSplitDisclosureFor(violations, decisions),
-            ...(funnel.byFirm.length === 0 ? [] : [MAJORITY_VOTE_RULE]),
+            realizedHorizonDisclosureOf(text, engine),
+            bustSplitDisclosureFor(text, violations, decisions),
+            ...(funnel.byFirm.length === 0
+                ? []
+                : [text.t('funnel.majorityVote')]),
         ],
         rows: funnel.byFirm.map((row) => {
             const payoutRate =
@@ -4885,48 +5004,64 @@ function funnelCard(
                 withinPlanBusts: 0,
             };
             return {
-                fees: formatUsdCents(row.feesCents),
+                fees: usdCentsText(text.format, row.feesCents),
                 firm: firms.of(row.firmKey),
-                firstPayout: stageCountText(row, FunnelCohortStage.FirstPayout),
-                funded: stageCountText(row, FunnelCohortStage.Funded),
+                firstPayout: stageCountText(
+                    text,
+                    row,
+                    FunnelCohortStage.FirstPayout,
+                ),
+                funded: stageCountText(text, row, FunnelCohortStage.Funded),
                 key: firmKeyId(row.firmKey),
-                movedLive: stageCountText(row, FunnelCohortStage.MovedLive),
-                net: formatUsdCents(row.netCents),
-                netPayouts: formatUsdCents(row.netPayoutsCents),
-                passed: stageCountText(row, FunnelCohortStage.Passed),
+                movedLive: stageCountText(
+                    text,
+                    row,
+                    FunnelCohortStage.MovedLive,
+                ),
+                net: usdCentsText(text.format, row.netCents),
+                netPayouts: usdCentsText(text.format, row.netPayoutsCents),
+                passed: stageCountText(text, row, FunnelCohortStage.Passed),
                 payoutRate: formatSampledRate(
+                    text,
                     payoutRate,
                     SampleKind.FundedAccounts,
                     sampleThresholds,
                 ),
-                purchased: stageCountText(row, FunnelCohortStage.Purchased),
+                purchased: stageCountText(
+                    text,
+                    row,
+                    FunnelCohortStage.Purchased,
+                ),
                 structuralBusts:
                     bustSplit === null
-                        ? NOT_APPLICABLE
+                        ? text.format.notApplicable
                         : String(busts.structuralBusts),
                 unknownBusts:
                     bustSplit === null
-                        ? NOT_APPLICABLE
+                        ? text.format.notApplicable
                         : String(busts.unknownBusts),
                 withinPlanBusts:
                     bustSplit === null
-                        ? NOT_APPLICABLE
+                        ? text.format.notApplicable
                         : String(busts.withinPlanBusts),
             };
         }),
         stageDollars: funnel.byFirm.flatMap((row) =>
-            FUNNEL_COHORT_STAGES.map(({ label, stage }) => ({
-                fees: formatUsdCents(row.stages[stage].feesCents),
+            FUNNEL_COHORT_STAGES.map((stage) => ({
+                fees: usdCentsText(text.format, row.stages[stage].feesCents),
                 firm: firms.of(row.firmKey),
                 key: `${firmKeyId(row.firmKey)}-${stage}`,
-                net: formatUsdCents(row.stages[stage].netCents),
-                netPayouts: formatUsdCents(row.stages[stage].netPayoutsCents),
-                stage: label,
+                net: usdCentsText(text.format, row.stages[stage].netCents),
+                netPayouts: usdCentsText(
+                    text.format,
+                    row.stages[stage].netPayoutsCents,
+                ),
+                stage: text.t(`funnel.stage.${stage}`),
             })),
         ),
         unresolvedNote: combinedNote(
-            unresolvedNote(funnel.unresolvedAccounts),
-            ledgerOnlyFunnelNote(funnel.ledgerOnlyAccounts),
+            unresolvedNote(text, funnel.unresolvedAccounts),
+            ledgerOnlyFunnelNote(text, funnel.ledgerOnlyAccounts),
         ),
         untestedWeaknesses: weaknessAnalysis.untestedRows,
         weaknesses: weaknessAnalysis.rows,
@@ -4991,11 +5126,20 @@ function funnelStageFiguresOf(
     };
 }
 
-function funnelStageGapText(stage: FunnelStageDiagnosis): string {
-    return `${FUNNEL_STAGE_LABEL[stage.stage]}: ${formatCurrency(stage.dollarChangePerAttempt, 2)} per attempt, ${formatCurrency(stage.dollarChangePerMonth, 2)} per month versus the engine`;
+function funnelStageGapText(
+    text: OverviewText,
+    key: 'gap' | 'gapNoiseUnknown' | 'gapNotTested',
+    stage: FunnelStageDiagnosis,
+): string {
+    return text.t(`funnel.${key}`, {
+        perAttempt: text.format.currency(stage.dollarChangePerAttempt, 2),
+        perMonth: text.format.currency(stage.dollarChangePerMonth, 2),
+        stage: text.t(`funnel.weaknessStage.${stage.stage}`),
+    });
 }
 
 function funnelWeaknessesOf(
+    text: OverviewText,
     ledger: PortfolioLedger,
     names: PlanNames,
     engine: EngineView,
@@ -5026,7 +5170,7 @@ function funnelWeaknessesOf(
                           issue: {
                               key: row.planSerial,
                               plan,
-                              text: FUNNEL_DIAGNOSTIC_INVALID_TEXT,
+                              text: text.t('funnel.invalid'),
                           },
                           row: null,
                           untested: null,
@@ -5050,14 +5194,16 @@ function funnelWeaknessesOf(
                         : {
                               key: row.planSerial,
                               plan,
-                              text: `${funnelStageGapText(worst)}.`,
+                              text: funnelStageGapText(text, 'gap', worst),
                           },
                 untested:
                     largest?.isBeyondNoise === null
                         ? {
                               key: row.planSerial,
                               plan,
-                              stage: FUNNEL_STAGE_LABEL[largest.stage],
+                              stage: text.t(
+                                  `funnel.weaknessStage.${largest.stage}`,
+                              ),
                           }
                         : null,
                 untestedRows: [
@@ -5066,7 +5212,11 @@ function funnelWeaknessesOf(
                         .map((stage) => ({
                             key: `${row.planSerial}-${stage.stage}`,
                             plan,
-                            text: `${funnelStageGapText(stage)}; ${FUNNEL_STAGE_NOT_TESTED_TEXT}.`,
+                            text: funnelStageGapText(
+                                text,
+                                'gapNotTested',
+                                stage,
+                            ),
                         })),
                     ...losing
                         .filter(
@@ -5077,7 +5227,11 @@ function funnelWeaknessesOf(
                         .map((stage) => ({
                             key: `${row.planSerial}-${stage.stage}`,
                             plan,
-                            text: `${funnelStageGapText(stage)}; ${FUNNEL_STAGE_NOISE_UNKNOWN_TEXT}.`,
+                            text: funnelStageGapText(
+                                text,
+                                'gapNoiseUnknown',
+                                stage,
+                            ),
                         })),
                 ],
             },
@@ -5112,10 +5266,11 @@ function hasPendingExpectedValue(
 }
 
 function heldInFundedProgressText(
+    text: OverviewText,
     values: EngineSlot<PlanValuesFigures> | undefined,
     fromState: EngineSlot<AccountFromStateFigures>,
 ): string {
-    if (values === undefined) return NOT_APPLICABLE;
+    if (values === undefined) return text.format.notApplicable;
     if (
         values.kind === EngineSlotKind.Ready &&
         fromState.kind === EngineSlotKind.Ready
@@ -5128,7 +5283,7 @@ function heldInFundedProgressText(
         });
         return progress.value === null
             ? UNAVAILABLE_FIGURE
-            : formatCurrency(progress.value);
+            : text.format.currency(progress.value);
     }
     return values.kind === EngineSlotKind.Pending ||
         fromState.kind === EngineSlotKind.Pending
@@ -5177,23 +5332,28 @@ function heldPolicyGroupsOf(
 }
 
 function householdNoteOf(
+    text: OverviewText,
     firmIds: readonly FirmId[],
     firms: FirmNames,
 ): null | string {
     if (firmIds.length === 0) return null;
-    const labels = joinWithAnd(
-        firmIds.map((firmId) =>
-            firms.of(firmKeyOf({ externalFirmId: null, firmId })),
+    return text.t('caps.household', {
+        count: firmIds.length,
+        firms: text.format.conjunctionList(
+            firmIds.map((firmId) =>
+                firms.of(firmKeyOf({ externalFirmId: null, firmId })),
+            ),
         ),
-    );
-    return `${labels} ${firmIds.length === 1 ? 'counts' : 'count'} a household's accounts together; accounts held by others in your household are not in these figures.`;
+    });
 }
 
 function hubSetupCardOf(
+    text: OverviewText,
     accountsText: AccountsText,
     checklist: SetupChecklist,
 ): SetupChecklistCardModel {
     const card = setupChecklistCardOf(
+        text,
         accountsText,
         checklist,
         HUB_SETUP_ENGINE,
@@ -5217,11 +5377,15 @@ function hubSetupCardOf(
 }
 
 function independentCountsText(
+    text: OverviewText,
     raw: number,
     independent: number,
-    unit: Pick<Counted, 'plural' | 'singular'>,
+    unit: 'accounts' | 'attempts',
 ): string {
-    return `${counted({ count: raw, ...unit })}, ${String(independent)} independent`;
+    return text.t(`shared.counting.${unit}`, {
+        count: raw,
+        independent: String(independent),
+    });
 }
 
 function isAccountTriggerUnverified(group: PlanGroup): boolean {
@@ -5278,6 +5442,7 @@ function knownNoiseVerdictOf(
 }
 
 function kpiRow(
+    text: OverviewText,
     engineText: EngineText,
     ledger: PortfolioLedger,
     today: string,
@@ -5287,8 +5452,8 @@ function kpiRow(
     const roi = portfolioRoi(ledger, today);
     const { cash } = roi;
     const cashNote = combinedNote(
-        futureDatedRowsNoteOf(roi.futureDatedRows),
-        undatedPaidPayoutsCaveatOf(roi.undatedPaidPayouts),
+        futureDatedRowsNoteOf(text, roi.futureDatedRows),
+        undatedPaidPayoutsCaveatOf(text, roi.undatedPaidPayouts),
     );
     const funding = fundingTotals(ledger);
     const pooled = perSlot.pooled;
@@ -5296,90 +5461,113 @@ function kpiRow(
     const perSlotNote =
         perSlot.ledgerOnlyAccounts === 0
             ? null
-            : `${counted({ count: perSlot.ledgerOnlyAccounts, plural: 'ledger-only accounts', singular: 'ledger-only account' })} not counted`;
+            : text.t('kpis.realizedNet.ledgerOnly', {
+                  count: perSlot.ledgerOnlyAccounts,
+              });
     return [
         {
             detail:
                 cash.refunds === 0
                     ? null
-                    : `After ${formatUsdCents(cash.refunds)} in refunds`,
+                    : text.t('kpis.spend.refunds', {
+                          amount: usdCentsText(text.format, cash.refunds),
+                      }),
             kind: OverviewKpiKind.Spend,
-            label: 'Spend',
+            label: text.t('kpis.spend.label'),
             note: cashNote,
             state: KpiState.Ready,
-            value: formatUsdCents(cash.spend),
+            value: usdCentsText(text.format, cash.spend),
         },
         {
-            detail: paidPayoutsDetail(cash.paidPayouts, cash.grossOnlyPayouts),
+            detail: paidPayoutsDetail(
+                text,
+                cash.paidPayouts,
+                cash.grossOnlyPayouts,
+            ),
             kind: OverviewKpiKind.PayoutsReceived,
-            label: 'Payouts received',
+            label: text.t('kpis.payouts.label'),
             note: cashNote,
             state: KpiState.Ready,
-            value: formatUsdCents(cash.payouts),
+            value: usdCentsText(text.format, cash.payouts),
         },
         {
-            detail: 'Payouts received minus spend',
+            detail: text.t('kpis.net.detail'),
             kind: OverviewKpiKind.Net,
-            label: 'Net',
+            label: text.t('kpis.net.label'),
             note: cashNote,
             state: KpiState.Ready,
-            value: formatUsdCents(cash.net),
+            value: usdCentsText(text.format, cash.net),
         },
         pooled === null
             ? {
-                  detail: 'No funded slot-month yet',
+                  detail: text.t('kpis.realizedNet.empty'),
                   kind: OverviewKpiKind.RealizedNetPerSlot,
-                  label: 'Realized net per slot per month',
+                  label: text.t('kpis.realizedNet.label'),
                   note: perSlotNote,
                   state: KpiState.Ready,
-                  value: NOT_APPLICABLE,
+                  value: text.format.notApplicable,
               }
             : {
-                  detail: `Pooled over ${counted({ count: perSlot.n, plural: 'months', singular: 'month' })} and ${perSlot.slotMonths.toFixed(1)} funded slot-months${pooled.standardError === null ? '' : `, SE ${formatUsdCents(pooled.standardError)}`}`,
+                  detail: text.t('kpis.realizedNet.detail', {
+                      error:
+                          pooled.standardError === null
+                              ? 'none'
+                              : usdCentsText(text.format, pooled.standardError),
+                      months: perSlot.n,
+                      slotMonths: text.format.fixed(perSlot.slotMonths, 1),
+                  }),
                   kind: OverviewKpiKind.RealizedNetPerSlot,
-                  label: 'Realized net per slot per month',
+                  label: text.t('kpis.realizedNet.label'),
                   note: perSlotNote,
                   state: KpiState.Ready,
-                  value: formatUsdCents(pooled.value),
+                  value: usdCentsText(text.format, pooled.value),
               },
         expectedNet,
         {
             detail:
                 roi.total.value === null
-                    ? 'No spend recorded yet'
-                    : `${engineText.t(`core.roiBasis.${roi.annualised.basis}`)}: ${formatOptionalPercent(roi.annualised.value)}`,
+                    ? text.t('kpis.noSpend')
+                    : `${engineText.t(`core.roiBasis.${roi.annualised.basis}`)}: ${text.format.optionalPercent(roi.annualised.value)}`,
             kind: OverviewKpiKind.Roi,
             label: engineText.t(`core.roiBasis.${roi.total.basis}`),
             note: cashNote,
             state: KpiState.Ready,
-            value: formatOptionalPercent(roi.total.value),
+            value: text.format.optionalPercent(roi.total.value),
+        },
+        {
+            detail: text.t(
+                cash.spend === 0 ? 'kpis.noSpend' : 'kpis.multiple.detail',
+            ),
+            kind: OverviewKpiKind.PayoutMultiple,
+            label: text.t('kpis.multiple.label'),
+            note: cashNote,
+            state: KpiState.Ready,
+            value: formatMultiple(
+                text,
+                payoutMultiple(cash.payouts, cash.spend),
+            ),
+        },
+        {
+            detail: text.t('kpis.funding.detail', {
+                amount: usdCentsText(text.format, funding.evalNominal),
+                count: funding.byStage[AccountStage.Eval].accounts,
+            }),
+            kind: OverviewKpiKind.TotalFunding,
+            label: text.t('kpis.funding.label'),
+            note: null,
+            state: KpiState.Ready,
+            value: usdCentsText(text.format, funding.fundedNominal),
         },
         {
             detail:
-                cash.spend === 0
-                    ? 'No spend recorded yet'
-                    : 'Payouts received divided by spend',
-            kind: OverviewKpiKind.PayoutMultiple,
-            label: 'Payout multiple',
-            note: cashNote,
-            state: KpiState.Ready,
-            value: formatMultiple(payoutMultiple(cash.payouts, cash.spend)),
-        },
-        {
-            detail: `Information only: nominal account size, not money you hold. Evals in progress: ${formatUsdCents(funding.evalNominal)} across ${counted({ count: funding.byStage[AccountStage.Eval].accounts, plural: 'accounts', singular: 'account' })}.`,
-            kind: OverviewKpiKind.TotalFunding,
-            label: 'Total nominal funding',
-            note: null,
-            state: KpiState.Ready,
-            value: formatUsdCents(funding.fundedNominal),
-        },
-        {
-            detail: averagePayout === null ? 'No paid payout yet' : null,
+                averagePayout === null
+                    ? text.t('kpis.averagePayout.empty')
+                    : null,
             kind: OverviewKpiKind.AveragePayout,
-            label: 'Average payout',
+            label: text.t('kpis.averagePayout.label'),
             note: null,
             state: KpiState.Ready,
-            value: formatSampledCents(averagePayout),
+            value: formatSampledCents(text, averagePayout),
         },
     ];
 }
@@ -5413,6 +5601,7 @@ function latestSnapshotsOf(context: AlertContext): readonly AlertSnapshotRow[] {
 }
 
 function ledgerCards(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     ledger: PortfolioLedger,
@@ -5435,12 +5624,14 @@ function ledgerCards(
     const capUsage = planCapUsage(ledger);
     const slots = activePolicySlotsOf(ledger);
     const policyNames = policyNamesOf(
+        text,
         accountsText,
         names,
         heldPolicyGroupsOf(ledger),
     );
     return {
         attemptEconomics: attemptEconomicsCard(
+            text,
             accountsText,
             engineText,
             ledger,
@@ -5449,8 +5640,9 @@ function ledgerCards(
             sampleThresholds,
             engine,
         ),
-        attemptThroughput: attemptThroughputCard(ledger, firms, today),
+        attemptThroughput: attemptThroughputCard(text, ledger, firms, today),
         bankroll: bankrollCard(
+            text,
             engineText,
             ledger,
             today,
@@ -5459,13 +5651,28 @@ function ledgerCards(
             capUsage,
             realizedRisk,
         ),
-        capUsage: capUsageCard(capUsage, names),
-        cost: costCard(ledger, names, firms, sampleThresholds, engine),
-        diversification: diversificationCard(ledger, firms),
-        expectedNet: expectedNetCard(engineText, policyNames, engine, slots),
-        firmReturns: firmReturnsCard(ledger, firms, sampleThresholds),
-        fundedPayouts: fundedPayoutsCard(ledger, names, today, engine),
+        capUsage: capUsageCard(text, capUsage, names),
+        cost: costCard(
+            text,
+            accountsText,
+            ledger,
+            names,
+            firms,
+            sampleThresholds,
+            engine,
+        ),
+        diversification: diversificationCard(text, ledger, firms),
+        expectedNet: expectedNetCard(
+            text,
+            engineText,
+            policyNames,
+            engine,
+            slots,
+        ),
+        firmReturns: firmReturnsCard(text, ledger, firms, sampleThresholds),
+        fundedPayouts: fundedPayoutsCard(text, ledger, names, today, engine),
         funnel: funnelCard(
+            text,
             ledger,
             firms,
             names,
@@ -5476,22 +5683,25 @@ function ledgerCards(
             engine,
         ),
         kpis: kpiRow(
+            text,
             engineText,
             ledger,
             today,
             perSlot,
-            expectedNetKpi(engine, slots),
+            expectedNetKpi(text, engine, slots),
         ),
         liveProximity: liveProximityCard(
+            text,
             ledger,
             today,
             names,
             firms,
             snapshots,
         ),
-        notices: ledgerNotices(ledger, today, unreadableTagAccounts),
-        outcomes: outcomesCard(ledger, names, sampleThresholds, engine),
+        notices: ledgerNotices(text, ledger, today, unreadableTagAccounts),
+        outcomes: outcomesCard(text, ledger, names, sampleThresholds, engine),
         payoutSizes: payoutSizesCard(
+            text,
             accountsText,
             ledger,
             firms,
@@ -5499,25 +5709,34 @@ function ledgerCards(
             retainedCushionCents,
         ),
         payoutTiming: payoutTimingCardOf(
+            text,
             payoutTiming(ledger, today),
             names,
             sampleThresholds,
         ),
-        pooledCaps: pooledCapCard(ledger, names, firms),
+        pooledCaps: pooledCapCard(text, ledger, names, firms),
         repeatability: repeatabilityCard(
+            text,
             statement,
             perSlot,
             statementTargets.monthlyPayoutTargetCents,
         ),
-        replacement: replacementCard(ledger, names, sampleThresholds),
+        replacement: replacementCard(text, ledger, names, sampleThresholds),
         statement: statementCard(
+            text,
             ledger,
             statement,
             today,
             statementTargets.monthlyPayoutTargetCents,
         ),
-        tiltVariance: tiltVarianceCard(accountsText, ledger, firms, violations),
-        timeline: timelineCard(ledger),
+        tiltVariance: tiltVarianceCard(
+            text,
+            accountsText,
+            ledger,
+            firms,
+            violations,
+        ),
+        timeline: timelineCard(text, accountsText, ledger),
     };
 }
 
@@ -5555,6 +5774,7 @@ function ledgerLoad(queries: PortfolioQueries): SectionLoad<LedgerRows> {
 }
 
 function ledgerNotices(
+    text: OverviewText,
     ledger: PortfolioLedger,
     today: string,
     unreadableTagAccounts: readonly OverviewAccountRow[],
@@ -5583,111 +5803,127 @@ function ledgerNotices(
         unmatched.payouts;
     const notices: OverviewNotice[] = [];
     if (mismatched.length > 0) {
-        const isSingular = mismatched.length === 1;
         notices.push({
             kind: OverviewNoticeKind.TimelineMismatch,
-            message: `${counted({ count: mismatched.length, plural: 'accounts', singular: 'account' })} ${isSingular ? 'has' : 'have'} recorded events that do not replay to ${isSingular ? 'its' : 'their'} stored stage and status (${labelsOf(mismatched)}); ${isSingular ? 'its' : 'their'} funnel, outcomes and slot months follow the recorded events.`,
+            message: text.t('notices.timelineMismatch', {
+                accounts: labelsOf(mismatched),
+                count: mismatched.length,
+            }),
         });
     }
     if (rejectedEvents > 0) {
-        const isSingular = rejectedEvents === 1;
         notices.push({
             kind: OverviewNoticeKind.RejectedEvents,
-            message: `${counted({ count: rejectedEvents, plural: 'recorded events', singular: 'recorded event' })} ${isSingular ? 'was' : 'were'} rejected by the account lifecycle and ${isSingular ? 'is' : 'are'} left out of the funnel, outcomes and slot months.`,
+            message: text.t('notices.rejectedEvents', {
+                count: rejectedEvents,
+            }),
         });
     }
     if (unresolved.length > 0) {
-        const isSingular = unresolved.length === 1;
         notices.push({
             kind: OverviewNoticeKind.UnresolvedAccounts,
-            message: `${counted({ count: unresolved.length, plural: 'accounts', singular: 'account' })} ${isSingular ? 'has' : 'have'} a plan that is no longer modeled (${labelsOf(unresolved)}); ${isSingular ? 'its' : 'their'} fees and payouts count in the cash totals but not in realized net per slot or the per-plan cards.`,
+            message: text.t('notices.unresolved', {
+                accounts: labelsOf(unresolved),
+                count: unresolved.length,
+            }),
         });
     }
     if (ledgerOnlyAccounts.length > 0) {
-        const isSingular = ledgerOnlyAccounts.length === 1;
         notices.push({
             kind: OverviewNoticeKind.LedgerOnlyAccounts,
-            message: `${counted({ count: ledgerOnlyAccounts.length, plural: 'accounts', singular: 'account' })} ${isSingular ? 'is' : 'are'} ledger only (${labelsOf(ledgerOnlyAccounts)}); the engine does not model ${isSingular ? 'its plan' : 'their plans'}, so ${isSingular ? 'its' : 'their'} fees and payouts count in the cash totals, the firm tables and the funnel, but not in realized net per slot or the per-plan cards (cost per plan, outcomes, replacement and plan caps).`,
+            message: text.t('notices.ledgerOnly', {
+                accounts: labelsOf(ledgerOnlyAccounts),
+                count: ledgerOnlyAccounts.length,
+            }),
         });
     }
     if (unreadable.length > 0) {
-        const isSingular = unreadable.length === 1;
         notices.push({
             kind: OverviewNoticeKind.ReadIssues,
-            message: `${counted({ count: unreadable.length, plural: 'accounts', singular: 'account' })} ${isSingular ? 'has' : 'have'} saved caps and limits that cannot be read (${labelsOf(unreadable)}), so ${isSingular ? 'it is' : 'they are'} read-only and ${isSingular ? 'gets' : 'get'} no sizing advice until the stored data is repaired.`,
+            message: text.t('notices.readIssues', {
+                accounts: labelsOf(unreadable),
+                count: unreadable.length,
+            }),
         });
     }
     if (unreadableTagAccounts.length > 0) {
-        const isSingular = unreadableTagAccounts.length === 1;
         notices.push({
             kind: OverviewNoticeKind.CorruptTags,
-            message: `${counted({ count: unreadableTagAccounts.length, plural: 'accounts', singular: 'account' })} ${isSingular ? 'has' : 'have'} saved tags that cannot be read (${unreadableTagAccounts.map((account) => account.label).join(', ')}), so they show as none; ${isSingular ? 'saving the account' : 'saving each account'} with at least one tag replaces them.`,
+            message: text.t('notices.corruptTags', {
+                accounts: unreadableTagAccounts
+                    .map((account) => account.label)
+                    .join(', '),
+                count: unreadableTagAccounts.length,
+            }),
         });
     }
     if (undatedPaidPayouts > 0) {
-        const isSingular = undatedPaidPayouts === 1;
         notices.push({
             kind: OverviewNoticeKind.UndatedPaidPayouts,
-            message: `${counted({ count: undatedPaidPayouts, plural: 'paid payouts', singular: 'paid payout' })} ${isSingular ? 'has' : 'have'} no paid date; ${isSingular ? 'it is' : 'they are'} left out of the as-of cash totals and of every month, while the firm and plan tables still count ${isSingular ? 'it' : 'them'}.`,
+            message: text.t('notices.undatedPayouts', {
+                count: undatedPaidPayouts,
+            }),
         });
     }
     if (perSlot.unmeasuredFundedAccounts > 0) {
-        const isSingular = perSlot.unmeasuredFundedAccounts === 1;
         notices.push({
             kind: OverviewNoticeKind.UnmeasuredSlots,
-            message: `${counted({ count: perSlot.unmeasuredFundedAccounts, plural: 'funded accounts', singular: 'funded account' })} ${isSingular ? 'has' : 'have'} no known funded date, so ${isSingular ? 'its' : 'their'} net of ${formatUsdCents(perSlot.unmeasuredNet)} is left out of realized net per slot.`,
+            message: text.t('notices.unmeasuredSlots', {
+                amount: usdCentsText(text.format, perSlot.unmeasuredNet),
+                count: perSlot.unmeasuredFundedAccounts,
+            }),
         });
     }
     if (perSlot.unallocatedMonths > 0) {
         notices.push({
             kind: OverviewNoticeKind.UnallocatedNet,
-            message: `${formatUsdCents(perSlot.unallocatedNet)} net in ${counted({ count: perSlot.unallocatedMonths, plural: 'months', singular: 'month' })} with no active funded slot is left out of realized net per slot.`,
+            message: text.t('notices.unallocatedNet', {
+                amount: usdCentsText(text.format, perSlot.unallocatedNet),
+                count: perSlot.unallocatedMonths,
+            }),
         });
     }
     if (unmatchedRows > 0) {
-        const isSingular = unmatchedRows === 1;
         notices.push({
             kind: OverviewNoticeKind.UnmatchedRows,
-            message: `${counted({ count: unmatchedRows, plural: 'rows', singular: 'row' })} ${isSingular ? 'belongs' : 'belong'} to no listed account and ${isSingular ? 'is' : 'are'} left out.`,
+            message: text.t('notices.unmatchedRows', { count: unmatchedRows }),
         });
     }
     notices.push({
         kind: OverviewNoticeKind.EventWindow,
-        message: `Account events are loaded for the last ${String(MAX_EVENT_LIST_YEARS)} years only; older events are not in the funnel, outcomes, slot months or timeline.`,
+        message: text.t('notices.eventWindow', {
+            years: String(MAX_EVENT_LIST_YEARS),
+        }),
     });
     return notices;
 }
 
-function ledgerOnlyCapNote(ledgerOnlyAccounts: number): null | string {
+function ledgerOnlyCapNote(
+    text: OverviewText,
+    ledgerOnlyAccounts: number,
+): null | string {
     if (ledgerOnlyAccounts === 0) return null;
-    const isSingular = ledgerOnlyAccounts === 1;
-    return `${counted({ count: ledgerOnlyAccounts, plural: 'ledger-only accounts', singular: 'ledger-only account' })} ${isSingular ? 'is' : 'are'} not counted here; check ${isSingular ? 'it' : 'them'} against the firm's own account cap yourself.`;
+    return text.t('caps.ledgerOnly', { count: ledgerOnlyAccounts });
 }
 
-function ledgerOnlyFunnelNote(ledgerOnlyAccounts: number): null | string {
+function ledgerOnlyFunnelNote(
+    text: OverviewText,
+    ledgerOnlyAccounts: number,
+): null | string {
     if (ledgerOnlyAccounts === 0) return null;
-    const isSingular = ledgerOnlyAccounts === 1;
-    return `${counted({ count: ledgerOnlyAccounts, plural: 'ledger-only accounts', singular: 'ledger-only account' })} ${isSingular ? 'counts' : 'count'} from ${isSingular ? 'its' : 'their'} stored stage and paid payouts; whether ${isSingular ? 'it' : 'they'} passed an evaluation is not known.`;
+    return text.t('funnel.ledgerOnly', { count: ledgerOnlyAccounts });
 }
 
 function lifetimeCapBasisText(
+    text: OverviewText,
     basis: LifetimePayoutCapBasis,
     override = 0,
 ): string {
-    switch (basis) {
-        case LifetimePayoutCapBasis.LiveTriggersNotChecked: {
-            return 'Lifetime cap: live triggers not checked (optimistic)';
-        }
-        case LifetimePayoutCapBasis.VerifiedCountTrigger: {
-            return `Lifetime payout cap of ${String(override)} payouts (verified count trigger)`;
-        }
-        case LifetimePayoutCapBasis.VerifiedNoCountTrigger: {
-            return 'Lifetime cap: no count trigger (verified)';
-        }
-    }
+    return text.t(`run.lifetimeCap.${basis}`, { payouts: String(override) });
 }
 
 function liveProximityCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     today: string,
     names: PlanNames,
@@ -5737,6 +5973,7 @@ function liveProximityCard(
                       account: found.entry.row.label,
                       key: row.accountId,
                       paidPayouts: checkedCount(
+                          text,
                           row.countStatus,
                           row.paidPayouts,
                       ),
@@ -5744,23 +5981,25 @@ function liveProximityCard(
                       remaining:
                           row.countStatus ===
                           LiveProximityCountStatus.NotChecked
-                              ? COUNT_NOT_CHECKED_TEXT
-                              : optionalCount(row.remaining),
+                              ? text.t('liveProximity.notChecked')
+                              : optionalCount(text, row.remaining),
                       requestedPayouts: checkedCount(
+                          text,
                           row.countStatus,
                           row.requestedPayouts,
                       ),
                       sourceText: policySourceText(
+                          text,
                           confirmedTriggerSource(
                               liveTriggersOf(found.group),
                               LiveTriggerKind.PayoutCountPerAccount,
                           ),
                       ),
-                      trigger: optionalCount(row.triggerCount),
+                      trigger: optionalCount(text, row.triggerCount),
                   }
                 : [];
         }),
-        disclosure: LIVE_PROXIMITY_DISCLOSURE,
+        disclosure: text.t('liveProximity.disclosure'),
         firms: proximity.byFirm
             .filter(
                 (row) =>
@@ -5787,26 +6026,29 @@ function liveProximityCard(
                     isVerified: row.status === LiveProximityStatus.Verified,
                     key: firmKeyId(firmKey),
                     paidSinceLastLive: checkedCount(
+                        text,
                         row.countStatus,
                         row.paidPayoutsSinceLastLiveAccount,
                     ),
                     remaining:
                         row.countStatus === LiveProximityCountStatus.NotChecked
-                            ? COUNT_NOT_CHECKED_TEXT
-                            : optionalCount(row.remaining),
+                            ? text.t('liveProximity.notChecked')
+                            : optionalCount(text, row.remaining),
                     requestedSinceLastLive: checkedCount(
+                        text,
                         row.countStatus,
                         row.requestedPayoutsSinceLastLiveAccount,
                     ),
                     since:
                         row.countStatus === LiveProximityCountStatus.NotChecked
-                            ? COUNT_NOT_CHECKED_TEXT
+                            ? text.t('liveProximity.notChecked')
                             : row.sinceOn === null
-                              ? ALL_TIME_TEXT
-                              : formatDisplayDate(row.sinceOn),
+                              ? text.t('liveProximity.allTime')
+                              : text.format.date(row.sinceOn),
                     sourceText:
                         row.status === LiveProximityStatus.Verified
                             ? policySourceText(
+                                  text,
                                   firmTotalSourceOf(
                                       groups.filter(
                                           (group) =>
@@ -5814,8 +6056,8 @@ function liveProximityCard(
                                       ),
                                   ),
                               )
-                            : NO_CONFIRMED_SOURCE_TEXT,
-                    trigger: optionalCount(row.triggerCount),
+                            : text.t('liveProximity.noSource'),
+                    trigger: optionalCount(text, row.triggerCount),
                 };
             }),
         openFundedAccounts: open.length,
@@ -5830,60 +6072,59 @@ function liveProximityCard(
                 plan: names.of(fact.planSerial),
                 quote: fact.quote.quote,
                 source: fact.quote.url,
-                text: singleDayFactText(fact),
+                text: singleDayFactText(text, fact),
             })),
         unlistedNote: combinedNote(
             unverified.length === 0
                 ? null
-                : `${counted({ count: unverified.length, plural: 'funded accounts', singular: 'funded account' })} ${unverified.length === 1 ? 'is at a firm whose live triggers are unverified, so its' : 'are at firms whose live triggers are unverified, so their'} distance to going live is not shown.`,
-            unmodeledFundedNote({
-                count: openFundedOf(ledger.ledgerOnlyAccounts),
-                plural: 'funded ledger-only accounts',
-                reason: 'no modeled plan',
-                reasons: 'no modeled plan',
-                singular: 'funded ledger-only account',
-            }),
-            unmodeledFundedNote({
-                count: openFundedOf(ledger.unresolvedAccounts),
-                plural: 'funded accounts',
-                reason: 'a plan that is no longer modeled',
-                reasons: 'plans that are no longer modeled',
-                singular: 'funded account',
-            }),
+                : text.t('liveProximity.unverifiedTriggers', {
+                      count: unverified.length,
+                  }),
+            unmodeledFundedNote(
+                text,
+                'ledgerOnly',
+                openFundedOf(ledger.ledgerOnlyAccounts),
+            ),
+            unmodeledFundedNote(
+                text,
+                'unresolved',
+                openFundedOf(ledger.unresolvedAccounts),
+            ),
         ),
-        unmeasuredNote: unmeasuredTriggerNote([...openGroups], names),
+        unmeasuredNote: unmeasuredTriggerNote(text, [...openGroups], names),
     };
 }
 
 function liveTransferNotesOf(
+    text: OverviewText,
     engineText: EngineText,
     plan: PlanEngine,
 ): readonly string[] {
     return [
         ...labelledAssumptionLines(
             engineText,
-            'Documented policy',
+            text.t('expectedNet.documented'),
             plan.documented.kind === EngineSlotKind.Ready
                 ? plan.documented.figures.liveTransfer
                 : undefined,
         ),
         ...labelledAssumptionLines(
             engineText,
-            'Documented policy',
+            text.t('expectedNet.documented'),
             plan.documented.kind === EngineSlotKind.Ready
                 ? plan.documented.figures.cumulativePayoutTrigger
                 : undefined,
         ),
         ...labelledAssumptionLines(
             engineText,
-            'Payout-size optimum',
+            text.t('expectedNet.optimum'),
             plan.optimum.kind === EngineSlotKind.Ready
                 ? plan.optimum.figures.liveTransfer
                 : undefined,
         ),
         ...labelledAssumptionLines(
             engineText,
-            'Payout-size optimum',
+            text.t('expectedNet.optimum'),
             plan.optimum.kind === EngineSlotKind.Ready
                 ? plan.optimum.figures.cumulativePayoutTrigger
                 : undefined,
@@ -5905,19 +6146,28 @@ function loadGap(
         : { status: OverviewSectionStatus.Pending };
 }
 
-function marginAboveBreakevenLabel(margin: boolean | null): string {
-    if (margin === null) return NOT_APPLICABLE;
-    return margin ? 'Above breakeven' : 'Not above breakeven';
+function marginAboveBreakevenLabel(
+    text: OverviewText,
+    margin: boolean | null,
+): string {
+    if (margin === null) return text.format.notApplicable;
+    return text.t(
+        margin ? 'attempts.margin.above' : 'attempts.margin.notAbove',
+    );
 }
 
 function minimumBudgetNoteOf(
+    text: OverviewText,
     engineText: EngineText,
     reason: EconomicsReason,
 ): string {
-    const base = `The minimum budget is not shown: ${economicsReasonText(engineText, reason)}.`;
-    return reason === EconomicsReason.ThresholdNotSet
-        ? `${base} Set a loss-risk threshold in the rulebook.`
-        : base;
+    return text.t('bankroll.lossRisk.minimumBudgetMissing', {
+        action:
+            reason === EconomicsReason.ThresholdNotSet
+                ? 'setThreshold'
+                : 'none',
+        reason: economicsReasonText(engineText, reason),
+    });
 }
 
 function modeledCostMap(
@@ -5942,29 +6192,45 @@ function modeledCostMap(
 }
 
 function modeledCostText(
+    text: OverviewText,
     value: null | UsdCents,
     slot: EngineSlot<DocumentedRunFigures> | undefined,
-    format: (cents: UsdCents) => string = formatUsdCents,
+    format: (cents: UsdCents) => string = (cents) =>
+        usdCentsText(text.format, cents),
 ): string {
     return value === null
-        ? engineSlotText(slot, () => NO_MODELED_COST)
+        ? engineSlotText(text, slot, () => text.t('costs.modeledCost.none'))
         : format(value);
 }
 
-function modeledOutcomesDisclosure(engine: EngineView): string {
+function modeledOutcomesDisclosure(
+    text: OverviewText,
+    engine: EngineView,
+): string {
     const ready = readyDocumentedFigures(engine);
     if (ready !== null) {
-        return `The modeled pass rate and funded survival are the engine's under your documented policy: fresh start, ${formatTrials(ready.trials)}, funded horizon ${String(ready.fundedHorizonDays)} trading days.`;
+        return text.t('outcomes.modeled.ready', {
+            days: String(ready.fundedHorizonDays),
+            trials: formatTrials(text, ready.trials),
+        });
     }
     return engine.failure === null
-        ? MODELED_OUTCOMES_PENDING
-        : `The modeled pass rate and survival are not available: ${periodTerminated(engine.failure)}`;
+        ? text.t('outcomes.modeled.pending')
+        : text.t('outcomes.modeled.failed', {
+              error: periodTerminated(engine.failure),
+          });
 }
 
-function modeledSessionsText(estimate: Estimate | null): string {
+function modeledSessionsText(
+    text: OverviewText,
+    estimate: Estimate | null,
+): string {
     return estimate === null
-        ? NOT_APPLICABLE
-        : `${estimate.value.toFixed(1)} sessions (SE ${estimate.standardError.toFixed(1)})`;
+        ? text.format.notApplicable
+        : text.t('shared.modeledSessions', {
+              error: text.format.fixed(estimate.standardError, 1),
+              value: text.format.fixed(estimate.value, 1),
+          });
 }
 
 function netCashCentsFor(
@@ -5983,6 +6249,7 @@ function netCashCentsFor(
 }
 
 function nextPayoutFor(
+    text: OverviewText,
     engineText: EngineText,
     load: PortfolioLoad,
     computed: LedgerComputation<readonly AccountFromStateEntry[]>,
@@ -5992,7 +6259,9 @@ function nextPayoutFor(
     if (failed.length > 0) {
         return {
             kind: OverviewSectionStatus.Failed,
-            message: `The from-state figures could not be computed because your ${sourceList(failed)} could not be loaded.`,
+            message: text.t('gap.fromStateFailed', {
+                sources: sourceList(text, failed),
+            }),
         };
     }
     if (
@@ -6005,19 +6274,26 @@ function nextPayoutFor(
         case OverviewSectionStatus.Failed: {
             return {
                 kind: OverviewSectionStatus.Failed,
-                message: `The from-state figures could not be computed: ${periodTerminated(computed.message)} ${StoredDateFix.InAlerts}`,
+                message: text.t('gap.fromStateStoredDate', {
+                    error: periodTerminated(computed.message),
+                }),
             };
         }
         case OverviewSectionStatus.Ready: {
             return {
                 kind: OverviewSectionStatus.Ready,
                 model: {
-                    disclosures: NEXT_PAYOUT_DISCLOSURES,
+                    disclosures: [
+                        text.t('fromState.disclosure.snapshot'),
+                        text.t('fromState.disclosure.values'),
+                        text.t('run.noInstrument'),
+                    ],
                     rows: computed.value.map((entry) => ({
                         accountId: entry.accountId,
                         label: entry.label,
                         plan: entry.plan,
                         view: accountFromStateViewOf(
+                            text,
                             engineText,
                             engine,
                             entry.request,
@@ -6025,9 +6301,9 @@ function nextPayoutFor(
                     })),
                     statusNote:
                         load.rulebook === null
-                            ? NEXT_PAYOUT_NO_RULEBOOK_NOTE
+                            ? text.t('fromState.noRulebook')
                             : computed.value.length === 0
-                              ? NEXT_PAYOUT_NO_ACCOUNTS_NOTE
+                              ? text.t('fromState.emptyDescription')
                               : null,
                 },
             };
@@ -6036,27 +6312,31 @@ function nextPayoutFor(
 }
 
 function noRequestStatusOf(
+    text: OverviewText,
     rulebookStatus: OverviewSectionStatus,
-    subject: string,
-    noPlansNote: string,
+    card: 'expectedNet' | 'projection',
 ): Pick<ExpectedNetCardModel, 'status' | 'statusNote'> {
     switch (rulebookStatus) {
         case OverviewSectionStatus.Failed: {
             return {
                 status: ExpectedNetStatus.Failed,
-                statusNote: `${subject} could not be computed because your ${sourceList([PortfolioSource.Rulebook])} could not be loaded.`,
+                statusNote: text.t(`${card}.rulebookFailed`, {
+                    sources: sourceList(text, [PortfolioSource.Rulebook]),
+                }),
             };
         }
         case OverviewSectionStatus.Pending: {
             return {
                 status: ExpectedNetStatus.Pending,
-                statusNote: `${subject} waits for your ${sourceList([PortfolioSource.Rulebook])} to load.`,
+                statusNote: text.t(`${card}.rulebookPending`, {
+                    sources: sourceList(text, [PortfolioSource.Rulebook]),
+                }),
             };
         }
         case OverviewSectionStatus.Ready: {
             return {
                 status: ExpectedNetStatus.NoPlans,
-                statusNote: noPlansNote,
+                statusNote: text.t(`${card}.noPlans`),
             };
         }
     }
@@ -6072,22 +6352,31 @@ function openFundedOf(
     ).length;
 }
 
-function optInsText(accountsText: AccountsText, optIns: PlanOptIns): string {
+function optInsText(
+    text: OverviewText,
+    accountsText: AccountsText,
+    optIns: PlanOptIns,
+): string {
     const taken = takenOptInsOf(optIns).map((optIn) =>
         describePlanOptIn(accountsText, optIn),
     );
-    return taken.length === 0 ? 'no opt-ins' : joinWithAnd(taken);
+    return taken.length === 0
+        ? text.t('run.noOptIns')
+        : text.format.conjunctionList(taken);
 }
 
-function optionalCents(value: null | UsdCents): string {
-    return value === null ? NOT_APPLICABLE : formatUsdCents(value);
+function optionalCents(text: OverviewText, value: null | UsdCents): string {
+    return value === null
+        ? text.format.notApplicable
+        : usdCentsText(text.format, value);
 }
 
-function optionalCount(value: null | number): string {
-    return value === null ? UNVERIFIED_TEXT : String(value);
+function optionalCount(text: OverviewText, value: null | number): string {
+    return value === null ? text.t('caps.unverified') : String(value);
 }
 
 function outcomesCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     names: PlanNames,
     sampleThresholds: SampleThresholds,
@@ -6098,85 +6387,104 @@ function outcomesCard(
         (sum, row) => sum + row.openFundedAccounts,
         0,
     );
-    const isSingular = open === 1;
     return {
         disclosures: [
             ...(outcomes.perPlan.length === 0
                 ? []
-                : [
-                      `Funded survival counts every account that reached funded; ${String(open)} still open ${isSingular ? 'is' : 'are'} counted as ${isSingular ? 'a survivor' : 'survivors'}, so the rate is an upper bound until ${isSingular ? 'it closes' : 'they close'}.`,
-                  ]),
-            ...(outcomes.perPlan.length === 0 ? [] : [MAJORITY_VOTE_RULE]),
+                : [text.t('outcomes.openSurvivors', { count: open })]),
+            ...(outcomes.perPlan.length === 0
+                ? []
+                : [text.t('funnel.majorityVote')]),
             ...(outcomes.ledgerOnlyAccounts === 0
                 ? []
                 : [
-                      `${counted({ count: outcomes.ledgerOnlyAccounts, plural: 'ledger-only accounts', singular: 'ledger-only account' })} ${outcomes.ledgerOnlyAccounts === 1 ? 'is' : 'are'} not counted here, since the engine does not model ${outcomes.ledgerOnlyAccounts === 1 ? 'its plan' : 'their plans'}.`,
+                      text.t('outcomes.ledgerOnly', {
+                          count: outcomes.ledgerOnlyAccounts,
+                      }),
                   ]),
-            modeledOutcomesDisclosure(engine),
-            ...survivalBasisDisclosure(engine),
+            modeledOutcomesDisclosure(text, engine),
+            ...survivalBasisDisclosure(text, engine),
         ],
         rows: outcomes.perPlan.map((row) => ({
             fundedSurvival: formatSampledRate(
+                text,
                 row.fundedSurvival,
                 SampleKind.FundedAccounts,
                 sampleThresholds,
             ),
             fundedSurvivalCounts: independentCountsText(
+                text,
                 row.fundedSurvivalAccounts,
                 row.fundedSurvival?.n ?? 0,
-                { plural: 'accounts', singular: 'account' },
+                'accounts',
             ),
             key: row.planSerial,
             modeledFundedSurvival: engineSlotText(
+                text,
                 documentedSlotOf(engine, row.planSerial),
                 (figures) =>
-                    `${estimatePercent(figures.fundedSurvivalProbability)} over ${String(figures.fundedHorizonDays)} trading days`,
+                    text.t('outcomes.survivalOver', {
+                        days: String(figures.fundedHorizonDays),
+                        rate: estimatePercent(
+                            text.format,
+                            figures.fundedSurvivalProbability,
+                        ),
+                    }),
             ),
             modeledPassRate: row.instantFunded
-                ? 'Instant funded'
+                ? text.t('outcomes.instantFunded')
                 : engineSlotText(
+                      text,
                       documentedSlotOf(engine, row.planSerial),
                       (figures) =>
-                          estimatePercent(figures.attemptPassProbability),
+                          estimatePercent(
+                              text.format,
+                              figures.attemptPassProbability,
+                          ),
                   ),
             modeledSessionsToFunded: row.instantFunded
-                ? 'Instant funded'
+                ? text.t('outcomes.instantFunded')
                 : engineSlotText(
+                      text,
                       documentedSlotOf(engine, row.planSerial),
-                      (figures) => modeledSessionsText(figures.daysToPass),
+                      (figures) =>
+                          modeledSessionsText(text, figures.daysToPass),
                   ),
             openFunded: String(row.openFundedAccounts),
             passRate: row.instantFunded
-                ? 'Instant funded'
+                ? text.t('outcomes.instantFunded')
                 : formatSampledRate(
+                      text,
                       row.passRate,
                       SampleKind.EvalAttempts,
                       sampleThresholds,
                   ),
             passRateCounts: row.instantFunded
-                ? 'Instant funded'
+                ? text.t('outcomes.instantFunded')
                 : independentCountsText(
+                      text,
                       row.passRateAttempts,
                       row.passRate?.n ?? 0,
-                      { plural: 'attempts', singular: 'attempt' },
+                      'attempts',
                   ),
             plan: names.of(row.planSerial),
             sessionsToFunded: row.instantFunded
-                ? 'Instant funded'
-                : formatSessions(row.sessionsToFunded),
+                ? text.t('outcomes.instantFunded')
+                : formatSessions(text, row.sessionsToFunded),
         })),
     };
 }
 
 function overviewAlert(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     alert: AccountAlert,
 ): OverviewAlert {
-    const subject = alertSubjectView(alert);
+    const subject = alertSubjectView(accountsText, alert);
     return {
-        disclosures: alert.disclosures.map(
-            (disclosure) => ALERT_DISCLOSURE_TEXT[disclosure],
+        disclosures: alert.disclosures.map((disclosure) =>
+            text.t(`alerts.disclosure.${disclosure}`),
         ),
         href:
             alert.subject.kind === AlertSubjectKind.Account
@@ -6192,6 +6500,7 @@ function overviewAlert(
 }
 
 function overviewLedger(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     section: SectionLoad<LedgerRows>,
@@ -6212,7 +6521,9 @@ function overviewLedger(
         case OverviewSectionStatus.Failed: {
             return {
                 kind: OverviewSectionStatus.Failed,
-                message: `Spend, payouts, net and the ledger cards are not shown because your ${sourceList(section.failed)} could not be loaded.`,
+                message: text.t('gap.ledgerFailed', {
+                    sources: sourceList(text, section.failed),
+                }),
             };
         }
         case OverviewSectionStatus.Pending: {
@@ -6220,6 +6531,7 @@ function overviewLedger(
         }
         case OverviewSectionStatus.Ready: {
             return readyLedger(
+                text,
                 accountsText,
                 engineText,
                 section.rows,
@@ -6240,66 +6552,72 @@ function overviewLedger(
     }
 }
 
-function paidPayoutsDetail(paid: number, grossOnly: number): string {
-    const paidText = counted({
-        count: paid,
-        plural: 'paid payouts',
-        singular: 'paid payout',
-    });
-    if (grossOnly === 0) return paidText;
-    const isSingular = grossOnly === 1;
-    return `${paidText}; ${String(grossOnly)} ${isSingular ? 'has' : 'have'} no net amount, so ${isSingular ? 'its' : 'their'} gross is counted`;
+function paidPayoutsDetail(
+    text: OverviewText,
+    paid: number,
+    grossOnly: number,
+): string {
+    return text.t('kpis.payouts.detail', { count: paid, gross: grossOnly });
 }
 
-function payoutPolicyLabel(requestSize: null | number): string {
+function payoutPolicyLabel(
+    text: OverviewText,
+    requestSize: null | number,
+): string {
     return requestSize === null
-        ? 'Full request only, request size not resolved because the plan is not modeled'
-        : `Full request only, ${formatCurrency(requestSize)} request`;
+        ? text.t('run.payoutPolicy.unresolved')
+        : text.t('run.payoutPolicy.request', {
+              amount: text.format.currency(requestSize),
+          });
 }
 
 function payoutSizeBalanceRow(
+    text: OverviewText,
     key: PayoutBalanceBandKey,
-    label: string,
     band: PayoutSizeStats['byBalance'][keyof PayoutSizeStats['byBalance']],
 ): PayoutSizeBalanceRow {
     return {
         count: String(band.count),
         key,
-        label,
-        mean: formatSampledCents(band.mean),
-        median: optionalCents(band.median),
+        label: text.t(`payoutSizes.balance.${key}`),
+        mean: formatSampledCents(text, band.mean),
+        median: optionalCents(text, band.median),
     };
 }
 
 function payoutSizeDisclosures(
+    text: OverviewText,
     stats: PayoutSizeStats,
     hasCushion: boolean,
 ): string[] {
     const disclosures: string[] = [];
     if (stats.count > 0) {
         disclosures.push(
-            `The median, p10 and p90 are sample quantiles over ${counted({ count: stats.count, plural: 'payouts', singular: 'payout' })}; unlike the mean above, they carry no confidence interval.`,
+            text.t('payoutSizes.quantiles', { count: stats.count }),
         );
     }
     if (stats.grossOnlyPayouts > 0) {
         disclosures.push(
-            `${counted({ count: stats.grossOnlyPayouts, plural: 'payouts have', singular: 'payout has' })} no net amount, so its gross is counted.`,
+            text.t('payoutSizes.grossOnly', { count: stats.grossOnlyPayouts }),
         );
     }
     if (stats.lowBalanceCount > 0) {
         disclosures.push(
-            `${counted({ count: stats.lowBalanceCount, plural: 'payouts left', singular: 'payout left' })} the account close to its retained cushion at the time it was paid.`,
+            text.t('payoutSizes.lowBalance', { count: stats.lowBalanceCount }),
         );
     }
     disclosures.push(
-        hasCushion
-            ? LOW_BALANCE_APPROXIMATED_DISCLOSURE
-            : LOW_BALANCE_MONITORING_NOT_WIRED_DISCLOSURE,
+        text.t(
+            hasCushion
+                ? 'payoutSizes.lowBalanceBasis'
+                : 'payoutSizes.lowBalanceUnavailable',
+        ),
     );
     return disclosures;
 }
 
 function payoutSizeFirmRow(
+    text: OverviewText,
     row: PayoutsByFirm,
     firms: FirmNames,
 ): PayoutSizeFirmRow {
@@ -6307,20 +6625,24 @@ function payoutSizeFirmRow(
         count: String(row.count),
         firm: firms.of(row.firmKey),
         key: firmKeyId(row.firmKey),
-        mean: formatSampledCents(row.mean),
+        mean: formatSampledCents(text, row.mean),
     };
 }
 
-function payoutSizeGroupRow(row: PayoutsByAccountSize): PayoutSizeGroupRow {
+function payoutSizeGroupRow(
+    text: OverviewText,
+    row: PayoutsByAccountSize,
+): PayoutSizeGroupRow {
     return {
         accountSize: String(row.accountSize),
         count: String(row.count),
         key: String(row.accountSize),
-        mean: formatSampledCents(row.mean),
+        mean: formatSampledCents(text, row.mean),
     };
 }
 
 function payoutSizesCard(
+    text: OverviewText,
     accountsText: AccountsText,
     ledger: PortfolioLedger,
     firms: FirmNames,
@@ -6333,40 +6655,43 @@ function payoutSizesCard(
     );
     const hasCushion = retainedCushionCents !== null && snapshots.length > 0;
     return {
-        bucketWidth: formatUsdCents(roundCents(stats.bucketWidthCents)),
+        bucketWidth: usdCentsText(
+            text.format,
+            roundCents(stats.bucketWidthCents),
+        ),
         byAccountSize: stats.byAccountSize.map((row) =>
-            payoutSizeGroupRow(row),
+            payoutSizeGroupRow(text, row),
         ),
         byBalance: [
             payoutSizeBalanceRow(
+                text,
                 PayoutBalanceBandKey.LowBalance,
-                'Low balance at payout',
                 stats.byBalance.lowBalance,
             ),
             payoutSizeBalanceRow(
+                text,
                 PayoutBalanceBandKey.AboveCushion,
-                'Above the retained cushion',
                 stats.byBalance.aboveCushion,
             ),
             payoutSizeBalanceRow(
+                text,
                 PayoutBalanceBandKey.NoSnapshot,
-                'No snapshot on or before the payout',
                 stats.byBalance.noSnapshot,
             ),
         ],
-        byFirm: stats.byFirm.map((row) => payoutSizeFirmRow(row, firms)),
+        byFirm: stats.byFirm.map((row) => payoutSizeFirmRow(text, row, firms)),
         byStage: stats.byStage.map((row) =>
-            payoutSizeStageRow(accountsText, row),
+            payoutSizeStageRow(text, accountsText, row),
         ),
         count: stats.count,
-        disclosures: payoutSizeDisclosures(stats, hasCushion),
+        disclosures: payoutSizeDisclosures(text, stats, hasCushion),
         grossOnlyPayouts: stats.grossOnlyPayouts,
         histogram: stats.histogram,
         lowBalanceCount: stats.lowBalanceCount,
-        mean: formatSampledCents(stats.mean),
-        median: formatUsdCents(stats.median),
-        p10: formatUsdCents(stats.p10),
-        p90: formatUsdCents(stats.p90),
+        mean: formatSampledCents(text, stats.mean),
+        median: usdCentsText(text.format, stats.median),
+        p10: usdCentsText(text.format, stats.p10),
+        p90: usdCentsText(text.format, stats.p90),
     };
 }
 
@@ -6387,13 +6712,14 @@ function payoutSizeSnapshotOptions(
 }
 
 function payoutSizeStageRow(
+    text: OverviewText,
     accountsText: AccountsText,
     row: PayoutsByStage,
 ): PayoutSizeStageRow {
     return {
         count: String(row.count),
         key: row.stage,
-        mean: formatSampledCents(row.mean),
+        mean: formatSampledCents(text, row.mean),
         stage: accountStageLabel(accountsText, row.stage),
     };
 }
@@ -6450,6 +6776,7 @@ function policyKeyOf(planSerial: string, optIns: PlanOptIns): string {
 }
 
 function policyNamesOf(
+    text: OverviewText,
     accountsText: AccountsText,
     names: PlanNames,
     groups: readonly Pick<HeldPolicyGroup, 'planSerial'>[],
@@ -6461,41 +6788,54 @@ function policyNamesOf(
     return {
         of: (planSerial, optIns) =>
             (counts.get(planSerial) ?? 0) > 1
-                ? `${names.of(planSerial)} (${optInsText(accountsText, optIns)})`
+                ? `${names.of(planSerial)} (${optInsText(text, accountsText, optIns)})`
                 : names.of(planSerial),
     };
 }
 
-function policySourceText(source: null | PolicyQuote): string {
+function policySourceText(
+    text: OverviewText,
+    source: null | PolicyQuote,
+): string {
     return source === null
-        ? NO_CONFIRMED_SOURCE_TEXT
-        : `"${source.quote}" ${source.url}, checked ${formatDisplayDate(source.fetchedOn)}`;
+        ? text.t('liveProximity.noSource')
+        : text.t('liveProximity.quoteSource', {
+              date: text.format.date(source.fetchedOn),
+              quote: source.quote,
+              url: source.url,
+          });
 }
 
 function pooledCapCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     names: PlanNames,
     firms: FirmNames,
 ): PooledCapCardModel {
     const usage = pooledCapUsage(ledger);
     return {
-        countingNote: POOLED_CAPS_COUNTING_NOTE,
-        disclosure:
+        countingNote: text.t('caps.poolCounting'),
+        disclosure: text.t(
             usage.pooledCapsModeled && usage.plans.length > 0
-                ? POOLED_CAPS_CARD_VERIFIED_DISCLOSURE
-                : POOLED_CAPS_CARD_PARTIAL_DISCLOSURE,
-        householdNote: householdNoteOf(usage.householdDisclosedFirmIds, firms),
+                ? 'caps.disclosure.pooledVerified'
+                : 'caps.disclosure.pooledPartial',
+        ),
+        householdNote: householdNoteOf(
+            text,
+            usage.householdDisclosedFirmIds,
+            firms,
+        ),
         rows: usage.plans.map((row) => ({
             cap: String(row.cap),
             freeSlots: String(row.freeSlots),
             key: row.planSerial,
-            note: capNote(row.used, row.cap, row.suspended),
+            note: capNote(text, row.used, row.cap, row.suspended),
             plan: names.of(row.planSerial),
             poolFreeSlots:
                 row.poolFreeSlots === null
                     ? row.isVerified
-                        ? NOT_APPLICABLE
-                        : UNVERIFIED_TEXT
+                        ? text.format.notApplicable
+                        : text.t('caps.unverified')
                     : String(row.poolFreeSlots),
             scope: pooledCapScopeOf(row),
             used: String(row.used),
@@ -6513,21 +6853,33 @@ function pooledCapScopeOf(row: PooledCapPlanRow): PooledCapScope {
         : PooledCapScope.CapScopeUnverified;
 }
 
-function projectionAccountsText(figures: PortfolioProjectionFigures): string {
+function projectionAccountsText(
+    text: OverviewText,
+    figures: PortfolioProjectionFigures,
+): string {
     const { accountsRequested, accountsSimulated } = figures;
     return accountsSimulated === accountsRequested
-        ? `${counted({ count: accountsSimulated, plural: 'accounts', singular: 'account' })} simulated`
-        : `${String(accountsSimulated)} of ${String(accountsRequested)} active accounts simulated (the plan allows at most ${String(accountsSimulated)} funded accounts)`;
+        ? text.t('projection.accounts', { count: accountsSimulated })
+        : text.t('projection.accountsCapped', {
+              requested: String(accountsRequested),
+              simulated: String(accountsSimulated),
+          });
 }
 
-function projectionBreakEvenText(timeline: PortfolioTimelineResult): string {
+function projectionBreakEvenText(
+    text: OverviewText,
+    timeline: PortfolioTimelineResult,
+): string {
     const months = timeline.breakEvenMonthValues;
     return months.length === 0
-        ? 'Not reached within the horizon'
-        : `${percentile(months, 50).toFixed(1)} months (median of the trials that get there)`;
+        ? text.t('projection.notReached')
+        : text.t('projection.breakEven', {
+              months: text.format.fixed(percentile(months, 50), 1),
+          });
 }
 
 function projectionCard(
+    text: OverviewText,
     engineText: EngineText,
     names: PolicyNames,
     engine: OverviewEngine,
@@ -6539,11 +6891,7 @@ function projectionCard(
             disclosures: [],
             refused: [],
             rows: [],
-            ...noRequestStatusOf(
-                rulebookStatus,
-                'The projection',
-                'No plan you hold has an active account the engine models, so there is no projection to compute.',
-            ),
+            ...noRequestStatusOf(text, rulebookStatus, 'projection'),
         };
     }
     const slots = requests.map((request) => ({
@@ -6560,7 +6908,13 @@ function projectionCard(
           ? ExpectedNetStatus.Pending
           : ExpectedNetStatus.Ready;
     return {
-        disclosures: PROJECTION_DISCLOSURES,
+        disclosures: [
+            text.t('projection.disclosure.freshStart'),
+            text.t('projection.disclosure.noCredit'),
+            text.t('projection.disclosure.noInstrument'),
+            text.t('projection.disclosure.independent'),
+            text.t('projection.disclosure.fromState'),
+        ],
         refused: slots.flatMap(({ request, slot }) =>
             slot.kind === EngineSlotKind.Refused
                 ? {
@@ -6571,19 +6925,27 @@ function projectionCard(
                 : [],
         ),
         rows: slots.map(({ request, slot }) =>
-            projectionRow(engineText, names, request, slot),
+            projectionRow(text, engineText, names, request, slot),
         ),
         status,
         statusNote:
             status === ExpectedNetStatus.Failed
-                ? `The projection could not be computed: ${periodTerminated(groupFailureOf(engine, OverviewRequestGroup.Projection) ?? UNAVAILABLE_FIGURE)}`
+                ? text.t('projection.failed', {
+                      error: periodTerminated(
+                          groupFailureOf(
+                              engine,
+                              OverviewRequestGroup.Projection,
+                          ) ?? text.t('shared.notAvailable'),
+                      ),
+                  })
                 : status === ExpectedNetStatus.Pending
-                  ? ENGINE_COMPUTING_NOTE
+                  ? text.t('run.computing')
                   : null,
     };
 }
 
 function projectionFigureText(
+    text: OverviewText,
     slot: EngineSlot<PortfolioProjectionFigures>,
     ready: (figures: PortfolioProjectionFigures) => string,
 ): string {
@@ -6598,12 +6960,13 @@ function projectionFigureText(
             return ready(slot.figures);
         }
         case EngineSlotKind.Refused: {
-            return NOT_APPLICABLE;
+            return text.format.notApplicable;
         }
     }
 }
 
 function projectionFor(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     load: PortfolioLoad,
@@ -6615,7 +6978,9 @@ function projectionFor(
         case OverviewSectionStatus.Failed: {
             return {
                 kind: OverviewSectionStatus.Failed,
-                message: `The fresh-start projection could not be computed because your ${sourceList(section.failed)} could not be loaded.`,
+                message: text.t('gap.projectionFailed', {
+                    sources: sourceList(text, section.failed),
+                }),
             };
         }
         case OverviewSectionStatus.Pending: {
@@ -6626,8 +6991,10 @@ function projectionFor(
             const computed = ledgerOrDateFailure(() => {
                 const ledger = PortfolioLedger.fromRows(userId, section.rows);
                 return projectionCard(
+                    text,
                     engineText,
                     policyNamesOf(
+                        text,
                         accountsText,
                         planNames(ledger),
                         heldPolicyGroupsOf(ledger),
@@ -6641,7 +7008,9 @@ function projectionFor(
                 case OverviewSectionStatus.Failed: {
                     return {
                         kind: OverviewSectionStatus.Failed,
-                        message: `The fresh-start projection could not be computed: ${periodTerminated(computed.message)} ${StoredDateFix.InAlerts}`,
+                        message: text.t('gap.projectionStoredDate', {
+                            error: periodTerminated(computed.message),
+                        }),
                     };
                 }
                 case OverviewSectionStatus.Ready: {
@@ -6656,31 +7025,40 @@ function projectionFor(
 }
 
 function projectionLabels(
+    text: OverviewText,
     request: OverviewRequest,
     slot: EngineSlot<PortfolioProjectionFigures>,
 ): ProjectionLabels {
     const { enginePolicy, rulebook, run } = request.spec;
     const figures = slot.kind === EngineSlotKind.Ready ? slot.figures : null;
     return {
-        creditBasis: PROJECTION_CREDIT_BASIS_LABEL,
-        horizon: projectionFigureText(
-            slot,
-            (ready) => `${String(ready.dayBudget)} trading days`,
+        creditBasis: text.t('projection.creditBasis'),
+        horizon: shownFigureText(
+            text,
+            projectionFigureText(text, slot, (ready) =>
+                text.t('projection.horizon', { days: String(ready.dayBudget) }),
+            ),
         ),
         lifetimeCapBasis: lifetimeCapBasisText(
+            text,
             enginePolicy.lifetimePayoutCapBasis,
             enginePolicy.lifetimePayoutCapOverride ?? undefined,
         ),
         payoutPolicy: payoutPolicyLabel(
+            text,
             figures?.payoutRequestSize ?? overviewDocumentedRequestOf(request),
         ),
         retainedCushion: retainedCushionLabel(
+            text,
             enginePolicy,
             figures?.minRetainedCushion ?? null,
         ),
-        startBasis: PROJECTION_START_BASIS_LABEL,
-        tradesPerDay: `Trades per day: ${String(rulebook.strategy.tradesPerDayMax)} in the eval phase, ${String(rulebook.funded.tradesPerDayMax)} in the funded phase`,
-        trials: formatTrials(figures?.trials ?? run.trials),
+        startBasis: text.t('projection.startBasis'),
+        tradesPerDay: text.t('projection.tradesPerDay', {
+            evalTrades: String(rulebook.strategy.tradesPerDayMax),
+            fundedTrades: String(rulebook.funded.tradesPerDayMax),
+        }),
+        trials: formatTrials(text, figures?.trials ?? run.trials),
     };
 }
 
@@ -6694,6 +7072,7 @@ function projectionRequestsOfLedger(
 }
 
 function projectionRow(
+    text: OverviewText,
     engineText: EngineText,
     names: PolicyNames,
     request: OverviewRequest,
@@ -6702,14 +7081,18 @@ function projectionRow(
     const timelineText = (
         series: (timeline: PortfolioTimelineResult) => readonly number[],
     ) =>
-        projectionFigureText(slot, (figures) => {
+        projectionFigureText(text, slot, (figures) => {
             const last = series(figures.timeline).at(-1);
-            return last === undefined ? NOT_APPLICABLE : formatCurrency(last);
+            return last === undefined
+                ? text.format.notApplicable
+                : text.format.currency(last);
         });
     return {
-        accounts: projectionFigureText(slot, projectionAccountsText),
-        breakEvenMonth: projectionFigureText(slot, (figures) =>
-            projectionBreakEvenText(figures.timeline),
+        accounts: projectionFigureText(text, slot, (figures) =>
+            projectionAccountsText(text, figures),
+        ),
+        breakEvenMonth: projectionFigureText(text, slot, (figures) =>
+            projectionBreakEvenText(text, figures.timeline),
         ),
         finalNet: {
             p10: timelineText((timeline) => timeline.netP10),
@@ -6719,17 +7102,20 @@ function projectionRow(
         finalPayoutMedian: timelineText((timeline) => timeline.payoutP50),
         finalSpendMedian: timelineText((timeline) => timeline.spendP50),
         key: policyKeyOf(request.planSerial, request.optIns),
-        labels: projectionLabels(request, slot),
+        labels: projectionLabels(text, request, slot),
         notHonoured:
             slot.kind === EngineSlotKind.Ready
                 ? timelineGapTexts(engineText, slot.figures)
                 : [],
         plan: names.of(request.planSerial, request.optIns),
-        probabilityEverPositive: projectionFigureText(slot, (figures) =>
-            formatPercent(figures.timeline.pEverCashflowPositive),
+        probabilityEverPositive: projectionFigureText(text, slot, (figures) =>
+            text.format.percent(figures.timeline.pEverCashflowPositive),
         ),
-        probabilityFinalNetNegative: projectionFigureText(slot, (figures) =>
-            formatPercent(figures.timeline.pFinalNetNegative),
+        probabilityFinalNetNegative: projectionFigureText(
+            text,
+            slot,
+            (figures) =>
+                text.format.percent(figures.timeline.pFinalNetNegative),
         ),
         result:
             slot.kind === EngineSlotKind.Ready ? slot.figures.timeline : null,
@@ -6741,8 +7127,10 @@ function readableError(error: unknown): string {
 }
 
 function readinessBoardCard(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
+    toolText: ToolPagesText,
     board: PayoutReadinessBoard,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
 ): ReadinessBoardCardModel {
@@ -6755,15 +7143,20 @@ function readinessBoardCard(
         (row) => row.kind === PayoutReadinessRowKind.Blocked,
     );
     return {
-        disclosure:
-            'Eligible means the documented request can be made now: the amount is the rule-capped withdrawable at the effective request (never below the firm minimum), and the net applies the firm split. Blocked shows the gate and what unlocks it.',
+        disclosure: text.t('boards.readiness.disclosure'),
         notFundedCount: board.notApplicable.filter(
             (row) =>
                 row.notApplicable.kind ===
                 PayoutReadinessNotApplicableKind.NotFunded,
         ).length,
         rows: [...eligible, ...blocked].map((row) =>
-            readinessRow(engineText, row, labelOf(row.accountId)),
+            readinessRow(
+                text,
+                engineText,
+                toolText,
+                row,
+                labelOf(row.accountId),
+            ),
         ),
         unavailable: board.notApplicable.flatMap((row) =>
             row.notApplicable.kind ===
@@ -6786,7 +7179,9 @@ function readinessBoardCard(
 }
 
 function readinessRow(
+    text: OverviewText,
     engineText: EngineText,
+    toolText: ToolPagesText,
     row: PayoutReadinessBoard['rows'][number],
     account: string,
 ): ReadinessRow {
@@ -6796,17 +7191,39 @@ function readinessRow(
                 account,
                 asOf: row.asOf,
                 key: row.accountId,
-                netAfterSplit: NOT_APPLICABLE,
+                netAfterSplit: text.format.notApplicable,
                 note:
                     row.pendingAmountCents === null
                         ? null
-                        : `A payout of ${formatUsdCents(row.pendingAmountCents)} is pending.`,
-                requested: NOT_APPLICABLE,
-                status: 'Blocked',
+                        : text.t('boards.readiness.pendingPayout', {
+                              amount: usdCentsText(
+                                  text.format,
+                                  row.pendingAmountCents,
+                              ),
+                          }),
+                requested: text.format.notApplicable,
+                status: text.t('boards.readiness.blocked'),
                 unlock:
                     row.pendingAmountCents === null
-                        ? `Blocked: ${payoutBlockReasonText(engineText, row.reason)}; ${payoutWaitText(row.wait, row.reason)}`
-                        : `Blocked: ${payoutBlockReasonText(engineText, row.reason)}`,
+                        ? text.t('boards.readiness.blockedUntil', {
+                              reason: payoutBlockReasonText(
+                                  toolText,
+                                  engineText,
+                                  row.reason,
+                              ),
+                              wait: payoutWaitText(
+                                  toolText,
+                                  row.wait,
+                                  row.reason,
+                              ),
+                          })
+                        : text.t('boards.readiness.blockedBy', {
+                              reason: payoutBlockReasonText(
+                                  toolText,
+                                  engineText,
+                                  row.reason,
+                              ),
+                          }),
             };
         }
         case PayoutReadinessRowKind.Eligible: {
@@ -6814,18 +7231,31 @@ function readinessRow(
                 account,
                 asOf: row.asOf,
                 key: row.accountId,
-                netAfterSplit: formatUsdCents(row.traderReceivesCents),
+                netAfterSplit: usdCentsText(
+                    text.format,
+                    row.traderReceivesCents,
+                ),
                 note: combinedNote(
                     row.firmMinimumNotice === null
                         ? null
-                        : `Firm minimum ${formatUsdCents(row.firmMinimumNotice.minimumRequestAmountCents)} is above your ${formatUsdCents(row.firmMinimumNotice.requestedAmountCents)} request.`,
+                        : text.t('boards.readiness.firmMinimum', {
+                              minimum: usdCentsText(
+                                  text.format,
+                                  row.firmMinimumNotice
+                                      .minimumRequestAmountCents,
+                              ),
+                              request: usdCentsText(
+                                  text.format,
+                                  row.firmMinimumNotice.requestedAmountCents,
+                              ),
+                          }),
                     row.liveTriggerCoverage === LiveTriggerCoverage.Enforced
                         ? null
-                        : LIVE_TRIGGERS_NOT_CHECKED_NOTE,
+                        : text.t('boards.readiness.liveTriggersNotChecked'),
                 ),
-                requested: formatUsdCents(row.requestedAmountCents),
-                status: 'Eligible',
-                unlock: 'Ready now',
+                requested: usdCentsText(text.format, row.requestedAmountCents),
+                status: text.t('boards.readiness.eligible'),
+                unlock: text.t('boards.readiness.ready'),
             };
         }
     }
@@ -6843,6 +7273,7 @@ function readyDocumentedFigures(
 }
 
 function readyLedger(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     rows: LedgerRows,
@@ -6862,6 +7293,7 @@ function readyLedger(
     const computed = ledgerOrDateFailure(() => {
         const ledger = PortfolioLedger.fromRows(userId, rows);
         return ledgerCards(
+            text,
             accountsText,
             engineText,
             ledger,
@@ -6888,7 +7320,9 @@ function readyLedger(
         case OverviewSectionStatus.Failed: {
             return {
                 kind: OverviewSectionStatus.Failed,
-                message: `The ledger cards could not be computed: ${periodTerminated(computed.message)} ${StoredDateFix.InAlerts}`,
+                message: text.t('gap.ledgerStoredDate', {
+                    error: periodTerminated(computed.message),
+                }),
             };
         }
         case OverviewSectionStatus.Ready: {
@@ -6898,8 +7332,9 @@ function readyLedger(
 }
 
 function readyRowsOf(
+    text: OverviewText,
     load: PortfolioLoad,
-    subject: string,
+    failedKey: 'evSourcesFailed' | 'setupFailed',
 ):
     | OverviewSectionGap
     | {
@@ -6911,7 +7346,9 @@ function readyRowsOf(
     if (failed.length > 0) {
         return {
             kind: OverviewSectionStatus.Failed,
-            message: `${subject} could not be computed because your ${sourceList(failed)} could not be loaded.`,
+            message: text.t(`gap.${failedKey}`, {
+                sources: sourceList(text, failed),
+            }),
         };
     }
     if (
@@ -6934,11 +7371,19 @@ function realizedHorizonDaysOf(engine: EngineView): number {
         : calendarHorizonDaysOf(tradingDays);
 }
 
-function realizedHorizonDisclosureOf(engine: EngineView): string {
+function realizedHorizonDisclosureOf(
+    text: OverviewText,
+    engine: EngineView,
+): string {
     const tradingDays = engineHorizonTradingDaysOf(engine);
     return tradingDays === null
-        ? REALIZED_HORIZON_DISCLOSURE
-        : `Realized figures use the engine's funded horizon of ${String(tradingDays)} trading days (about ${String(calendarHorizonDaysOf(tradingDays))} calendar days), so each funded account is compared over the same window as the modeled run; a younger funded account that is still open is listed open and left out of the payout counts, the realized funded value, the payouts per paid funded account and the average payout, while the payout rate counts an account that has already been paid as decided at once.`;
+        ? text.t('attempts.realizedHorizon.approximated', {
+              days: String(DEFAULT_REALIZED_HORIZON_DAYS),
+          })
+        : text.t('attempts.realizedHorizon.engine', {
+              calendarDays: String(calendarHorizonDaysOf(tradingDays)),
+              tradingDays: String(tradingDays),
+          });
 }
 
 function realizedLossRiskFor(
@@ -7012,6 +7457,7 @@ function reconciliationExtrasOfLedger(
 }
 
 function refusalOf<Figures>(
+    text: OverviewText,
     label: string,
     slot: EngineSlot<Figures>,
     request: OverviewRequest,
@@ -7022,7 +7468,7 @@ function refusalOf<Figures>(
                   key: overviewRequestKey(request),
                   plan: label,
                   reason: slot.reason,
-                  run: REQUEST_RUN_LABEL[request.kind],
+                  run: text.t(`expectedNet.run.${request.kind}`),
               },
           ]
         : [];
@@ -7044,12 +7490,19 @@ function reportedPayoutsTakenOf(
 }
 
 function retainedCushionLabel(
+    text: OverviewText,
     enginePolicy: EnginePolicy,
     resolved: null | number,
 ): string {
     return resolved === null
-        ? `Retained cushion ${formatCurrency(enginePolicy.retainedCushionRequest ?? 0)} (requested)`
-        : `Retained cushion ${formatCurrency(resolved)} (engine-resolved)`;
+        ? text.t('run.retainedCushion.requested', {
+              amount: text.format.currency(
+                  enginePolicy.retainedCushionRequest ?? 0,
+              ),
+          })
+        : text.t('run.retainedCushion.resolved', {
+              amount: text.format.currency(resolved),
+          });
 }
 
 function rulebookStateOf(load: PortfolioLoad): RulebookState {
@@ -7133,6 +7586,7 @@ function setupAccountRows(
 }
 
 function setupFor(
+    text: OverviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     load: PortfolioLoad,
@@ -7140,7 +7594,7 @@ function setupFor(
     context: AlertContext | null,
     engine: OverviewEngine,
 ): OverviewSetup {
-    const ready = readyRowsOf(load, 'The setup checklist');
+    const ready = readyRowsOf(text, load, 'setupFailed');
     if (ready.kind !== OverviewSectionStatus.Ready) return ready;
     if (context === null) return { kind: OverviewSectionStatus.Pending };
     const computed = ledgerOrDateFailure(() => {
@@ -7152,6 +7606,7 @@ function setupFor(
             rulebookStateOf(load),
         );
         const staleSnapshotNotes = staleSnapshotNotesOf(
+            text,
             new StaleSnapshotRule().evaluate(context),
             latestSnapshotsOf(context),
         );
@@ -7160,6 +7615,7 @@ function setupFor(
             view,
         );
         return setupChecklistCardOf(
+            text,
             accountsText,
             setupChecklistOf({
                 expectedValuePlanSerials,
@@ -7179,7 +7635,9 @@ function setupFor(
         ? { kind: OverviewSectionStatus.Ready, model: computed.value }
         : {
               kind: OverviewSectionStatus.Failed,
-              message: `The setup checklist could not be computed: ${periodTerminated(computed.message)} ${StoredDateFix.InAlerts}`,
+              message: text.t('gap.setupStoredDate', {
+                  error: periodTerminated(computed.message),
+              }),
           };
 }
 
@@ -7222,6 +7680,7 @@ function setupRowStatusOf(
 }
 
 function setupStepDetail(
+    text: OverviewText,
     accountsText: AccountsText,
     result: SetupStepResult,
     failure: null | string,
@@ -7230,36 +7689,42 @@ function setupStepDetail(
     switch (result.step) {
         case SetupStep.BudgetSet: {
             return status === SetupStepStatus.Missing
-                ? 'Add a bankroll deposit or set a bankroll limit in the rulebook.'
+                ? text.t('setup.detail.budgetMissing')
                 : null;
         }
         case SetupStep.CostsEntered: {
             return status === SetupStepStatus.Missing
-                ? 'No purchase or activation fee recorded yet for these accounts.'
+                ? text.t('setup.detail.costsMissing')
                 : null;
         }
         case SetupStep.ExpectedValueComputed: {
             if (status === SetupStepStatus.Missing) {
-                return 'No expected net yet for these plans.';
+                return text.t('setup.detail.expectedValueMissing');
             }
             if (failure !== null) {
-                return `The expected net could not be computed: ${failure}`;
+                return text.t('setup.detail.expectedValueFailed', {
+                    error: failure,
+                });
             }
             return status === SetupStepStatus.NotChecked
-                ? 'Computed once the engine has answered, and not counted in the done total until then.'
+                ? text.t('setup.detail.expectedValuePending')
                 : null;
         }
         case SetupStep.FirmRulesVerified: {
             if (status === SetupStepStatus.Done) {
-                return `Verified: ${result.firmDates.map((entry) => firmDateText(accountsText, entry)).join(', ')}`;
+                return text.t('setup.detail.firmsVerified', {
+                    firms: result.firmDates
+                        .map((entry) => firmDateText(text, accountsText, entry))
+                        .join(', '),
+                });
             }
             return status === SetupStepStatus.Missing
-                ? 'No verification date yet for these firms.'
+                ? text.t('setup.detail.firmsMissing')
                 : null;
         }
         case SetupStep.StagesCaptured: {
             return status === SetupStepStatus.Missing
-                ? 'Enter the current balance for these accounts.'
+                ? text.t('setup.detail.stagesMissing')
                 : null;
         }
     }
@@ -7276,14 +7741,21 @@ function soleEngineOfPlan(
     return matches.length === 1 ? matches[0] : undefined;
 }
 
-function stageCountText(row: FirmFunnel, stage: FunnelCohortStage): string {
-    return independentCountsText(row[stage], row.independent[stage], {
-        plural: 'accounts',
-        singular: 'account',
-    });
+function stageCountText(
+    text: OverviewText,
+    row: FirmFunnel,
+    stage: FunnelCohortStage,
+): string {
+    return independentCountsText(
+        text,
+        row[stage],
+        row.independent[stage],
+        'accounts',
+    );
 }
 
 function staleSnapshotNotesOf(
+    text: OverviewText,
     alerts: readonly AccountAlert[],
     snapshots: readonly Pick<AlertSnapshotRow, 'accountId' | 'asOf'>[],
 ): ReadonlyMap<string, string> {
@@ -7307,8 +7779,10 @@ function staleSnapshotNotesOf(
                 [
                     alert.subject.accountId,
                     asOf === undefined
-                        ? NO_BALANCE_YET_NOTE
-                        : `Last balance ${formatDisplayDate(asOf)}`,
+                        ? text.t('setup.noBalance')
+                        : text.t('setup.lastBalance', {
+                              date: text.format.date(asOf),
+                          }),
                 ],
             ];
         }),
@@ -7324,12 +7798,17 @@ function suppliedQueriesOf(
     });
 }
 
-function survivalBasisDisclosure(engine: EngineView): readonly string[] {
+function survivalBasisDisclosure(
+    text: OverviewText,
+    engine: EngineView,
+): readonly string[] {
     const ready = readyDocumentedFigures(engine);
     return ready === null
         ? []
         : [
-              `The modeled survival is over ${String(ready.fundedHorizonDays)} trading days, but the realized survival is not horizon-matched: it counts every account that reached funded at any age, with open ones as survivors, so a young funded account lifts it.`,
+              text.t('outcomes.survivalBasis', {
+                  days: String(ready.fundedHorizonDays),
+              }),
           ];
 }
 
@@ -7372,23 +7851,14 @@ function unavailableFigure(text: string): ExpectedNetFigure {
     };
 }
 
-function unmodeledFundedNote({
-    count,
-    plural,
-    reason,
-    reasons,
-    singular,
-}: {
-    readonly count: number;
-    readonly plural: string;
-    readonly reason: string;
-    readonly reasons: string;
-    readonly singular: string;
-}): null | string {
-    if (count === 0) return null;
-    return count === 1
-        ? `${counted({ count, plural, singular })} has ${reason}, so its distance to going live is not measured.`
-        : `${counted({ count, plural, singular })} have ${reasons}, so their distance to going live is not measured.`;
+function unmodeledFundedNote(
+    text: OverviewText,
+    kind: 'ledgerOnly' | 'unresolved',
+    count: number,
+): null | string {
+    return count === 0
+        ? null
+        : text.t(`liveProximity.unmodeled.${kind}`, { count });
 }
 
 function valueRequestsOfLedger(
@@ -7410,26 +7880,27 @@ function violationsLoad(
 }
 
 function worstDayKpi(
+    text: OverviewText,
     accountsText: AccountsText,
     load: PortfolioLoad,
     context: AlertContext | null,
 ): OverviewKpi {
     const base = {
         kind: OverviewKpiKind.WorstDay,
-        label: 'Worst day loss',
+        label: text.t('kpis.worstDay.label'),
     } as const;
     if (context === null) {
         return load.alerts.status === OverviewSectionStatus.Failed
             ? {
                   ...base,
-                  detail: `Your ${sourceList(load.alerts.failed)} could not be loaded`,
+                  detail: sourceFailedText(text, load.alerts.failed),
                   note: null,
                   state: KpiState.Failed,
-                  value: NOT_APPLICABLE,
+                  value: text.format.notApplicable,
               }
             : {
                   ...base,
-                  detail: 'Pending your accounts and snapshots',
+                  detail: text.t('kpis.worstDay.pending'),
                   note: null,
                   state: KpiState.Pending,
                   value: PENDING_FIGURE,
@@ -7439,7 +7910,9 @@ function worstDayKpi(
     const unmeasured =
         dayLoss.unmeasured.length === 0
             ? null
-            : `${counted({ count: dayLoss.unmeasured.length, plural: 'accounts', singular: 'account' })} not compared (no previous snapshot, more than one trading day apart, a funded reset, a stage change or not modeled)`;
+            : text.t('kpis.worstDay.unmeasured', {
+                  count: dayLoss.unmeasured.length,
+              });
     const { worstDay } = dayLoss;
     if (worstDay !== null) {
         const breakdown = accountsPartText(
@@ -7450,8 +7923,15 @@ function worstDayKpi(
             ...base,
             detail:
                 worstDay.share === null
-                    ? `On ${formatDisplayDate(worstDay.date)}, ${breakdown}; no available bankroll to compare it with`
-                    : `On ${formatDisplayDate(worstDay.date)}, ${breakdown}: ${formatPercent(worstDay.share)} of your available bankroll`,
+                    ? text.t('kpis.worstDay.noBankroll', {
+                          breakdown,
+                          date: text.format.date(worstDay.date),
+                      })
+                    : text.t('kpis.worstDay.detail', {
+                          breakdown,
+                          date: text.format.date(worstDay.date),
+                          share: text.format.percent(worstDay.share),
+                      }),
             note: combinedNote(
                 ...dayLossBasisNotes(worstDay).map((note) =>
                     sentenceOf(accountsPartText(accountsText, note)),
@@ -7459,48 +7939,57 @@ function worstDayKpi(
                 unmeasured,
             ),
             state: KpiState.Ready,
-            value: formatUsdCents(worstDay.lossCents),
+            value: usdCentsText(text.format, worstDay.lossCents),
         };
     }
     return dayLoss.measuredAccounts > 0
         ? {
               ...base,
-              detail: 'No loss measured on any account since its previous snapshot',
+              detail: text.t('kpis.worstDay.noLoss'),
               note: unmeasured,
               state: KpiState.Ready,
-              value: formatUsdCents(usdCents(0)),
+              value: usdCentsText(text.format, usdCents(0)),
           }
         : {
               ...base,
-              detail: 'No active account could be compared with a previous snapshot yet',
+              detail: text.t('kpis.worstDay.noComparison'),
               note: unmeasured,
               state: KpiState.Ready,
-              value: NOT_APPLICABLE,
+              value: text.format.notApplicable,
           };
 }
 
 const MIN_MONTHS_FOR_DEVIATION = 2;
 
-const PER_SLOT_TARGET_NOTE =
-    'The per-slot target divides the portfolio-wide monthly target evenly across the funded slots active that month.';
-
-function droppedViolationsNoteOf(count: number): null | string {
+function droppedViolationsNoteOf(
+    text: OverviewText,
+    count: number,
+): null | string {
     if (count === 0) return null;
-    const isSingular = count === 1;
-    return `${counted({ count, plural: 'recorded violations', singular: 'recorded violation' })} ${isSingular ? 'belongs' : 'belong'} to no listed account and ${isSingular ? 'is' : 'are'} not in this split.`;
+    return text.t('tilt.dropped', { count });
 }
 
-function formatCohortMultiple(cohort: CohortMultiple | null): string {
-    if (cohort === null) return NOT_APPLICABLE;
+function formatCohortMultiple(
+    text: OverviewText,
+    cohort: CohortMultiple | null,
+): string {
+    if (cohort === null) return text.format.notApplicable;
     return cohort.value === null
-        ? `${NOT_APPLICABLE}, n = ${String(cohort.n)}`
-        : `${formatMultiple(cohort.value)} (P10-P90 ${cohort.interval.lower.toFixed(2)}x to ${cohort.interval.upper.toFixed(2)}x), n = ${String(cohort.n)}`;
+        ? `${text.format.notApplicable}, n = ${String(cohort.n)}`
+        : text.t('statement.cohort', {
+              lower: formatMultiple(text, cohort.interval.lower),
+              multiple: formatMultiple(text, cohort.value),
+              n: String(cohort.n),
+              upper: formatMultiple(text, cohort.interval.upper),
+          });
 }
 
-function futureDatedRowsNoteOf(count: number): null | string {
+function futureDatedRowsNoteOf(
+    text: OverviewText,
+    count: number,
+): null | string {
     if (count === 0) return null;
-    const isSingular = count === 1;
-    return `${counted({ count, plural: 'fee or paid payout rows', singular: 'fee or paid payout row' })} ${isSingular ? 'is' : 'are'} dated after today and ${isSingular ? 'is' : 'are'} left out of the as-of cash.`;
+    return text.t('kpis.cashNote.futureDatedRows', { count });
 }
 
 function netCashBucketsOf(ledger: PortfolioLedger): readonly NetCashBucket[] {
@@ -7515,6 +8004,7 @@ function netCashBucketsOf(ledger: PortfolioLedger): readonly NetCashBucket[] {
 }
 
 function purchaseCohortRows(
+    text: OverviewText,
     ledger: PortfolioLedger,
     today: string,
 ): readonly PurchaseCohortRow[] {
@@ -7523,14 +8013,15 @@ function purchaseCohortRows(
         inProgressCount: String(cohort.inProgressCount),
         key: cohort.month,
         month: cohort.month,
-        payouts: formatUsdCents(cohort.payouts),
-        realizedMultiple: formatCohortMultiple(cohort.realizedMultiple),
-        spend: formatUsdCents(cohort.spend),
-        toDateMultiple: formatMultiple(cohort.toDateMultiple),
+        payouts: usdCentsText(text.format, cohort.payouts),
+        realizedMultiple: formatCohortMultiple(text, cohort.realizedMultiple),
+        spend: usdCentsText(text.format, cohort.spend),
+        toDateMultiple: formatMultiple(text, cohort.toDateMultiple),
     }));
 }
 
 function readyTiltVarianceCard(
+    text: OverviewText,
     accountsText: AccountsText,
     ledger: PortfolioLedger,
     firms: FirmNames,
@@ -7572,7 +8063,7 @@ function readyTiltVarianceCard(
     }
     return {
         disclosure: accountsPartText(accountsText, split.disclosure),
-        droppedNote: droppedViolationsNoteOf(split.droppedViolations),
+        droppedNote: droppedViolationsNoteOf(text, split.droppedViolations),
         rows: byFirmMonth
             .values()
             .toArray()
@@ -7585,54 +8076,66 @@ function readyTiltVarianceCard(
                 firm: firms.of(row.firmKey),
                 key: `${firmKeyId(row.firmKey)}-${row.month}`,
                 month: row.month,
-                netCash: formatUsdCents(usdCents(row.netCashCents)),
-                netWithoutViolations: formatUsdCents(
+                netCash: usdCentsText(text.format, usdCents(row.netCashCents)),
+                netWithoutViolations: usdCentsText(
+                    text.format,
                     usdCents(row.netWithoutViolationsCents),
                 ),
-                violationCost: formatUsdCents(usdCents(row.violationCostCents)),
+                violationCost: usdCentsText(
+                    text.format,
+                    usdCents(row.violationCostCents),
+                ),
             })),
     };
 }
 
 function repeatabilityCard(
+    text: OverviewText,
     statement: MonthlyStatement,
     slots: RealizedNetPerSlot,
     target: null | number,
 ): RepeatabilityCardModel {
     const stats = repeatability(statement, slots, target);
     return {
-        basisNote: REPEATABILITY_BASIS_NOTE,
-        overall: repeatabilityStatsRow(stats.overall),
-        perSlot: repeatabilityStatsRow(stats.perSlot),
-        perSlotTargetNote: target === null ? null : PER_SLOT_TARGET_NOTE,
+        basisNote: text.t('repeatability.basis'),
+        overall: repeatabilityStatsRow(text, stats.overall),
+        perSlot: repeatabilityStatsRow(text, stats.perSlot),
+        perSlotTargetNote:
+            target === null ? null : text.t('repeatability.perSlotTarget'),
     };
 }
 
 function repeatabilityStatsRow(
+    text: OverviewText,
     stats: null | RepeatabilityStats,
 ): null | RepeatabilityStatsRow {
     return stats === null
         ? null
         : {
-              best: formatUsdCents(stats.best),
+              best: usdCentsText(text.format, stats.best),
               count: String(stats.count),
-              mean: formatUsdCents(stats.mean),
+              mean: usdCentsText(text.format, stats.mean),
               shareAtOrAboveTarget:
                   stats.shareAtOrAboveTarget === null
                       ? null
                       : formatSampledRateWithoutLevel(
+                            text,
                             stats.shareAtOrAboveTarget,
                         ),
-              sharePositive: formatSampledRateWithoutLevel(stats.sharePositive),
+              sharePositive: formatSampledRateWithoutLevel(
+                  text,
+                  stats.sharePositive,
+              ),
               standardDeviation:
                   stats.count < MIN_MONTHS_FOR_DEVIATION
-                      ? NOT_APPLICABLE
-                      : formatUsdCents(stats.standardDeviation),
-              worst: formatUsdCents(stats.worst),
+                      ? text.format.notApplicable
+                      : usdCentsText(text.format, stats.standardDeviation),
+              worst: usdCentsText(text.format, stats.worst),
           };
 }
 
 function replacementCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     names: PlanNames,
     sampleThresholds: SampleThresholds,
@@ -7645,20 +8148,23 @@ function replacementCard(
                 attempts: String(row.attempts),
                 attemptsPerFunded:
                     row.attemptsPerFundedAccount === null
-                        ? NOT_APPLICABLE
-                        : row.attemptsPerFundedAccount.toFixed(2),
+                        ? text.format.notApplicable
+                        : text.format.fixed(row.attemptsPerFundedAccount, 2),
                 attemptsSampleLevel: sampleAdequacy(
                     SampleKind.EvalAttempts,
                     row.attempts,
                     sampleThresholds,
                 ),
                 key: row.planSerial,
-                lag: formatSessions(row.lagSessions),
+                lag: formatSessions(text, row.lagSessions),
                 plan: names.of(row.planSerial),
                 rebuyLag:
                     rebuyLag.basis === RebuyLagBasis.Measured
-                        ? `${rebuyLag.days.toFixed(1)} sessions (measured, n = ${String(rebuyLag.samples)})`
-                        : '0 sessions (assumed: no replacement measured yet)',
+                        ? text.t('replacement.lagMeasured', {
+                              days: text.format.fixed(rebuyLag.days, 1),
+                              n: String(rebuyLag.samples),
+                          })
+                        : text.t('replacement.lagAssumed'),
                 unmeasured: String(row.unmeasuredReplacements),
             };
         }),
@@ -7677,98 +8183,90 @@ function sampleThresholdsOf(queries: PortfolioQueries): SampleThresholds {
     return rulebook?.samples ?? DEFAULT_RULEBOOK.samples;
 }
 
-function scaleAtMultipleReasonLabel(reason: ScaleAtMultipleReason): string {
-    switch (reason) {
-        case ScaleAtMultipleReason.CapacityNotSet: {
-            return 'Set your daily account capacity in the rulebook to see what running your full capacity once would project.';
-        }
-        case ScaleAtMultipleReason.NoEndedAccounts: {
-            return 'No account has ended yet, so there is no measured multiple to scale.';
-        }
-    }
-}
-
-function scaleBudgetBasisLabel(basis: ScaleBudgetBasis): string {
-    switch (basis) {
-        case ScaleBudgetBasis.CapacityFill: {
-            return 'one capacity fill (daily account capacity x cheapest measured attempt cost)';
-        }
-        case ScaleBudgetBasis.EnteredMonthly: {
-            return 'your entered monthly budget';
-        }
-        case ScaleBudgetBasis.PlanLimit: {
-            return 'one plan-limit fill (free funded slots x cheapest measured attempt cost)';
-        }
-    }
-}
-
-function scaleCappedByLabel(cappedBy: ScaleCappedBy): string {
-    switch (cappedBy) {
-        case ScaleCappedBy.Capacity: {
-            return 'your daily account capacity fill';
-        }
-        case ScaleCappedBy.PlanLimits: {
-            return 'your plan limits';
-        }
-    }
-}
-
-function shareRow(share: FirmShare, firms: FirmNames): FirmShareRow {
+function shareRow(
+    text: OverviewText,
+    share: FirmShare,
+    firms: FirmNames,
+): FirmShareRow {
     return {
-        amount: formatUsdCents(share.cents),
+        amount: usdCentsText(text.format, share.cents),
         firm: firms.of(share.firmKey),
         key: firmKeyId(share.firmKey),
-        share: formatPercent(share.share),
+        share: text.format.percent(share.share),
     };
 }
 
-function signedCash(cents: UsdCents): string {
-    return cents > 0 ? `+${formatUsdCents(cents)}` : formatUsdCents(cents);
+function shownFigureText({ t }: OverviewText, figure: string): string {
+    if (figure === PENDING_FIGURE) return t('shared.pending');
+    return figure === UNAVAILABLE_FIGURE ? t('shared.notAvailable') : figure;
 }
 
-function singleDayFactText(fact: SingleDayTriggerFact): string {
-    const amount = formatUsdCents(usdCentsFromDollars(fact.amount));
-    const effect = fact.isAutomatic
-        ? 'moves the account live automatically'
-        : 'can move the account live, which the firm does not apply automatically';
-    return `${amount} of profit in one day ${effect}${fact.isExcessForfeited ? '; the excess is forfeited' : ''}`;
+function signedCash(text: OverviewText, cents: UsdCents): string {
+    return cents > 0
+        ? `+${usdCentsText(text.format, cents)}`
+        : usdCentsText(text.format, cents);
 }
 
-function sourceList(sources: readonly PortfolioSource[]): string {
-    return joinWithAnd(sources.map((source) => SOURCE_LABEL[source]));
+function singleDayFactText(
+    text: OverviewText,
+    fact: SingleDayTriggerFact,
+): string {
+    return text.t('liveProximity.singleDay', {
+        amount: usdCentsText(text.format, usdCentsFromDollars(fact.amount)),
+        effect: fact.isAutomatic ? 'automatic' : 'discretionary',
+        excess: fact.isExcessForfeited ? 'forfeited' : 'kept',
+    });
+}
+
+function sourceFailedText(
+    text: OverviewText,
+    sources: readonly PortfolioSource[],
+): string {
+    return text.t('kpis.sourceFailed', { sources: sourceList(text, sources) });
+}
+
+function sourceList(
+    text: OverviewText,
+    sources: readonly PortfolioSource[],
+): string {
+    return text.format.conjunctionList(
+        sources.map((source) => text.t(`shared.source.${source}`)),
+    );
 }
 
 function statementCard(
+    text: OverviewText,
     ledger: PortfolioLedger,
     statement: MonthlyStatement,
     today: string,
     monthlyPayoutTargetCents: null | number,
 ): StatementCardModel {
     return {
-        caveat: STATEMENT_MULTIPLE_CAVEAT,
+        caveat: text.t('statement.caveat'),
         chart: statement.months.map((month) => ({
             month: month.month,
             payouts: month.payouts / CENTS_PER_DOLLAR,
             spend: month.spend / CENTS_PER_DOLLAR,
         })),
         months: statement.months.map((month) => ({
-            cumulativeNet: formatUsdCents(month.cumulativeNet),
+            cumulativeNet: usdCentsText(text.format, month.cumulativeNet),
             isPartial: month.isPartial,
             key: month.month,
             meetsMultipleTarget: month.meetsMultipleTarget,
             meetsPayoutTarget: month.meetsPayoutTarget,
             month: month.month,
-            multiple: formatMultiple(month.multiple),
-            net: formatUsdCents(month.net),
-            payoutCount: statementPayoutCount(month),
-            payoutGrowth: formatOptionalPercent(month.payoutGrowth),
-            payouts: formatUsdCents(month.payouts),
-            spend: formatUsdCents(month.spend),
+            multiple: formatMultiple(text, month.multiple),
+            net: usdCentsText(text.format, month.net),
+            payoutCount: statementPayoutCount(text, month),
+            payoutGrowth: text.format.optionalPercent(month.payoutGrowth),
+            payouts: usdCentsText(text.format, month.payouts),
+            spend: usdCentsText(text.format, month.spend),
             trailingThreeMonthMultiple: formatMultiple(
+                text,
                 month.trailingThreeMonthMultiple,
             ),
         })),
-        purchaseCohorts: purchaseCohortRows(ledger, today),
+        purchaseCohorts: purchaseCohortRows(text, ledger, today),
         targetDollars:
             monthlyPayoutTargetCents === null
                 ? null
@@ -7776,11 +8274,17 @@ function statementCard(
     };
 }
 
-function statementPayoutCount(month: StatementMonth): string {
+function statementPayoutCount(
+    text: OverviewText,
+    month: StatementMonth,
+): string {
     const paid = String(month.paidPayouts);
     return month.grossOnlyPayouts === 0
         ? paid
-        : `${paid} (${counted({ count: month.grossOnlyPayouts, plural: 'payouts', singular: 'payout' })} gross only)`;
+        : text.t('statement.grossOnly', {
+              count: month.grossOnlyPayouts,
+              paid,
+          });
 }
 
 function statementTargetsOf(
@@ -7797,6 +8301,7 @@ function statementTargetsOf(
 }
 
 function tiltVarianceCard(
+    text: OverviewText,
     accountsText: AccountsText,
     ledger: PortfolioLedger,
     firms: FirmNames,
@@ -7805,20 +8310,23 @@ function tiltVarianceCard(
     switch (violations.status) {
         case OverviewSectionStatus.Failed: {
             return {
-                disclosure: `Tilt vs variance could not be split because your ${sourceList(violations.failed)} could not be loaded.`,
+                disclosure: text.t('tilt.failed', {
+                    sources: sourceList(text, violations.failed),
+                }),
                 droppedNote: null,
                 rows: [],
             };
         }
         case OverviewSectionStatus.Pending: {
             return {
-                disclosure: TILT_VARIANCE_LOADING_DISCLOSURE,
+                disclosure: text.t('tilt.pending'),
                 droppedNote: null,
                 rows: [],
             };
         }
         case OverviewSectionStatus.Ready: {
             return readyTiltVarianceCard(
+                text,
                 accountsText,
                 ledger,
                 firms,
@@ -7828,17 +8336,25 @@ function tiltVarianceCard(
     }
 }
 
-function timelineCard(ledger: PortfolioLedger): TimelineCardModel {
+function timelineCard(
+    text: OverviewText,
+    accountsText: AccountsText,
+    ledger: PortfolioLedger,
+): TimelineCardModel {
     const entries = ledgerTimeline(ledger).toReversed();
     return {
         entries: entries
             .slice(0, OVERVIEW_TIMELINE_LIMIT)
-            .map((entry) => timelineRow(entry)),
+            .map((entry) => timelineRow(text, accountsText, entry)),
         hiddenEntries: Math.max(0, entries.length - OVERVIEW_TIMELINE_LIMIT),
     };
 }
 
-function timelineRow(entry: TimelineEntry): TimelineRow {
+function timelineRow(
+    text: OverviewText,
+    accountsText: AccountsText,
+    entry: TimelineEntry,
+): TimelineRow {
     const base = {
         account: entry.accountLabel,
         key: `${entry.kind}-${entry.id}`,
@@ -7849,44 +8365,53 @@ function timelineRow(entry: TimelineEntry): TimelineRow {
             return {
                 ...base,
                 amount: null,
-                description: accountEventKindLabel(entry.eventKind),
+                description: accountEventKindLabel(
+                    accountsText,
+                    entry.eventKind,
+                ),
             };
         }
         case TimelineEntryKind.Fee: {
             return {
                 ...base,
-                amount: signedCash(usdCents(0 - entry.signedCents)),
-                description: feeKindLabel(entry.feeKind),
+                amount: signedCash(text, usdCents(0 - entry.signedCents)),
+                description: feeKindLabel(accountsText, entry.feeKind),
             };
         }
         case TimelineEntryKind.Payout: {
-            const label = payoutStatusLabel(entry.status);
+            const label = payoutStatusLabel(accountsText, entry.status);
             const cash = paidPayoutCash({ ...entry, paidOn: entry.on });
             if (cash === null) {
                 return {
                     ...base,
                     amount: null,
-                    description: `${label} (${formatUsdCents(entry.grossCents)} gross, no cash received)`,
+                    description: text.t('timeline.payoutNoCash', {
+                        amount: usdCentsText(text.format, entry.grossCents),
+                        status: label,
+                    }),
                 };
             }
             return {
                 ...base,
-                amount: signedCash(cash.cents),
+                amount: signedCash(text, cash.cents),
                 description: cash.grossOnly
-                    ? `${label} (no net amount, gross counted)`
+                    ? text.t('timeline.payoutGrossCounted', { status: label })
                     : label,
             };
         }
     }
 }
 
-function undatedPaidPayoutsCaveatOf(count: number): null | string {
+function undatedPaidPayoutsCaveatOf(
+    text: OverviewText,
+    count: number,
+): null | string {
     if (count === 0) return null;
-    const isSingular = count === 1;
-    return `${counted({ count, plural: 'paid payouts', singular: 'paid payout' })} ${isSingular ? 'has' : 'have'} no paid date; ${isSingular ? 'it is' : 'they are'} left out of the as-of cash, the available bankroll and ROI.`;
+    return text.t('shared.undatedPaidPayouts', { count });
 }
 
 function unmeasuredTriggerNote(
+    text: OverviewText,
     groups: readonly PlanGroup[],
     names: PlanNames,
 ): null | string {
@@ -7894,20 +8419,29 @@ function unmeasuredTriggerNote(
         liveTriggersOf(group).flatMap((trigger) =>
             trigger instanceof CumulativeAmountTrigger &&
             trigger.source?.verification === PolicyVerification.Confirmed
-                ? `${names.of(group.planSerial)} has a verified cumulative payout trigger of ${formatUsdCents(usdCentsFromDollars(trigger.amount))} that this card does not measure.`
+                ? text.t('liveProximity.unmeasured', {
+                      amount: usdCentsText(
+                          text.format,
+                          usdCentsFromDollars(trigger.amount),
+                      ),
+                      plan: names.of(group.planSerial),
+                  })
                 : [],
         ),
     );
     return sentences.length === 0 ? null : sentences.join(' ');
 }
 
-function unresolvedNote(unresolvedAccounts: number): null | string {
+function unresolvedNote(
+    text: OverviewText,
+    unresolvedAccounts: number,
+): null | string {
     if (unresolvedAccounts === 0) return null;
-    const isSingular = unresolvedAccounts === 1;
-    return `${counted({ count: unresolvedAccounts, plural: 'accounts', singular: 'account' })} with a plan that is no longer modeled ${isSingular ? 'is' : 'are'} not counted here.`;
+    return text.t('shared.unresolvedAccounts', { count: unresolvedAccounts });
 }
 
 function violationsCardOf(
+    text: OverviewText,
     accountsText: AccountsText,
     violations: readonly OverviewViolationRow[],
     netCashCents: null | UsdCents,
@@ -7915,7 +8449,7 @@ function violationsCardOf(
     const stats: ViolationStats = violationStatsOf(violations, netCashCents);
     return {
         byKind: stats.byKind.map((row) => ({
-            cost: formatUsdCents(usdCents(row.costCents)),
+            cost: usdCentsText(text.format, usdCents(row.costCents)),
             count: row.count,
             key: row.kind,
             kind: row.kind,
@@ -7925,10 +8459,10 @@ function violationsCardOf(
             accountsPartText(accountsText, disclosure),
         ),
         manualCount: stats.manualCount,
-        netCost: formatUsdCents(usdCents(stats.netCostCents)),
+        netCost: usdCentsText(text.format, usdCents(stats.netCostCents)),
         netCostShareOfNetCash:
             stats.netCostShareOfNetCash === null
                 ? null
-                : formatPercent(stats.netCostShareOfNetCash),
+                : text.format.percent(stats.netCostShareOfNetCash),
     };
 }

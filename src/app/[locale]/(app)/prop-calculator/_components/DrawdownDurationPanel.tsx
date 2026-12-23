@@ -12,7 +12,7 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatDays, formatPercent } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { mean } from '~/lib/prop-calculator/stats';
 import { cn } from '~/lib/utilities';
@@ -21,8 +21,6 @@ import { benchCaption } from './benchCaption';
 import { CaptionedFigure } from './CaptionedFigure';
 import { recoveryTaxBench } from './recoveryTaxBench';
 import { ValueOrMissing } from './ValueOrMissing';
-
-const NEAR_AVERAGE_DEPTH_TEXT = 'near your average depth';
 
 interface DdEpisode {
     depthPct: number;
@@ -44,6 +42,7 @@ interface RecoveryRow {
 export default function DrawdownDurationPanel({
     result,
 }: DrawdownDurationPanelProperties) {
+    const { format, t } = useText('propTools');
     const m = useMemo(() => {
         const curves = result.sampleEquityCurves;
         if (curves.length === 0) return null;
@@ -87,10 +86,10 @@ export default function DrawdownDurationPanel({
     if (!m) {
         return (
             <EmptyState
-                description="The run kept no sample equity curves, so there are no drawdowns to measure."
+                description={t('drawdownDuration.emptyDescription')}
                 icon={ChartNoAxesColumn}
                 size={EmptyStateSize.Compact}
-                title="No equity curves"
+                title={t('drawdownDuration.emptyTitle')}
             />
         );
     }
@@ -103,68 +102,86 @@ export default function DrawdownDurationPanel({
                 items={[
                     {
                         caption: benchCaption(
-                            'avg % of days below peak',
-                            underwaterBench(m.avgUnderwaterPct),
+                            t('drawdownDuration.underwaterCaption'),
+                            t(
+                                `drawdownDuration.underwaterBench.${underwaterBench(m.avgUnderwaterPct)}`,
+                            ),
                         ),
                         id: 'time-underwater',
-                        label: 'Time underwater',
-                        value: formatPercent(m.avgUnderwaterPct),
+                        label: t('drawdownDuration.underwater'),
+                        value: format.percent(m.avgUnderwaterPct),
                     },
                     {
-                        caption: `${m.totalEpisodes} total across ${m.sampleSize} paths`,
+                        caption: t('drawdownDuration.episodesCaption', {
+                            paths: String(m.sampleSize),
+                            total: String(m.totalEpisodes),
+                        }),
                         id: 'episodes-per-path',
-                        label: 'DD episodes / path',
-                        value: m.avgEpisodesPerPath.toFixed(1),
+                        label: t('drawdownDuration.episodes'),
+                        value: format.fixed(m.avgEpisodesPerPath, 1),
                     },
                     {
                         caption: (
                             <>
-                                max{' '}
-                                <ValueOrMissing
-                                    value={formatDays(m.maxDuration)}
-                                />
+                                {t.rich('drawdownDuration.avgDurationCaption', {
+                                    value: () => (
+                                        <ValueOrMissing
+                                            value={format.days(m.maxDuration)}
+                                        />
+                                    ),
+                                })}
                             </>
                         ),
                         id: 'avg-duration',
-                        label: 'Avg DD duration',
+                        label: t('drawdownDuration.avgDuration'),
                         value: (
-                            <ValueOrMissing value={formatDays(m.avgDuration)} />
+                            <ValueOrMissing
+                                value={format.days(m.avgDuration)}
+                            />
                         ),
                     },
                     {
-                        caption: 'mean peak-to-trough',
+                        caption: t('drawdownDuration.avgDepthCaption'),
                         id: 'avg-depth',
-                        label: 'Avg DD depth',
-                        value: formatPercent(m.avgDepth),
+                        label: t('drawdownDuration.avgDepth'),
+                        value: format.percent(m.avgDepth),
                     },
                     {
                         caption: benchCaption(
-                            'from trough to new peak',
+                            t('drawdownDuration.avgRecoveryCaption'),
                             hasRecoveries
-                                ? recoveryTimeBench(m.avgRecovery)
+                                ? t(
+                                      `drawdownDuration.recoveryTimeBench.${recoveryTimeBench(m.avgRecovery)}`,
+                                  )
                                 : null,
                         ),
                         id: 'avg-recovery',
-                        label: 'Avg recovery time',
+                        label: t('drawdownDuration.avgRecovery'),
                         value: (
-                            <ValueOrMissing value={formatDays(m.avgRecovery)} />
+                            <ValueOrMissing
+                                value={format.days(m.avgRecovery)}
+                            />
                         ),
                     },
                     {
                         caption: benchCaption(
-                            'fast recovery (< 40% of dur.)',
-                            hasRecoveries ? vShapeBench(m.vShapePct) : null,
+                            t('drawdownDuration.vShapeCaption'),
+                            hasRecoveries
+                                ? t(
+                                      `drawdownDuration.vShapeBench.${vShapeBench(m.vShapePct)}`,
+                                  )
+                                : null,
                         ),
                         id: 'v-shape',
-                        label: 'V-shape episodes',
-                        value: formatPercent(m.vShapePct),
+                        label: t('drawdownDuration.vShape'),
+                        value: format.percent(m.vShapePct),
                     },
                 ]}
             />
 
             <div className="flex flex-col gap-2">
                 <PanelSubheading>
-                    Recovery tax (loss needs more gain to break even)
+                    {t('drawdownDuration.recoveryTax')}
                 </PanelSubheading>
                 <RecoveryTaxTable avgDepth={m.avgDepth} />
             </div>
@@ -228,6 +245,7 @@ function analyzeEquityCurve(path: number[]): {
 }
 
 function RecoveryTaxTable({ avgDepth }: { avgDepth: number }) {
+    const { format, t } = useText('propTools');
     const rows = useMemo<RecoveryRow[]>(
         () =>
             [5, 10, 15, 20, 25, 33].map((ddPct) => ({
@@ -245,12 +263,14 @@ function RecoveryTaxTable({ avgDepth }: { avgDepth: number }) {
                 cell: ({ row }) => (
                     <CaptionedFigure
                         caption={
-                            row.original.near ? NEAR_AVERAGE_DEPTH_TEXT : null
+                            row.original.near
+                                ? t('drawdownDuration.nearAverage')
+                                : null
                         }
                         figure={`−${row.original.ddPct}%`}
                     />
                 ),
-                header: 'Drawdown',
+                header: t('drawdownDuration.drawdown'),
                 id: 'dd',
                 meta: { isRowHeader: true },
             },
@@ -258,15 +278,19 @@ function RecoveryTaxTable({ avgDepth }: { avgDepth: number }) {
                 accessorFn: (r) => r.recovery,
                 cell: ({ row }) => (
                     <CaptionedFigure
-                        caption={recoveryTaxBench(row.original.recovery)}
-                        figure={`${(row.original.recovery * 100).toFixed(1)}% gain required`}
+                        caption={t(
+                            `drawdownDuration.recoveryTaxBench.${recoveryTaxBench(row.original.recovery)}`,
+                        )}
+                        figure={t('drawdownDuration.gainRequired', {
+                            percent: format.percent(row.original.recovery),
+                        })}
                     />
                 ),
-                header: 'Gain to break even',
+                header: t('drawdownDuration.gainToBreakEven'),
                 id: 'gain',
             },
         ],
-        [],
+        [format, t],
     );
     return (
         <DataTable<RecoveryRow>

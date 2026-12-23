@@ -1,4 +1,8 @@
 export const propEngineErrorMessages = {
+    advisor: {
+        instantFundedEval:
+            '{plan}: an instant-funded plan has no eval stage to size',
+    },
     copyGroup: {
         belowOneContract:
             "A copy group cannot be sized at this stop: one contract at it risks more than the size the members' limits leave for each copy.",

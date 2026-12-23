@@ -124,7 +124,7 @@ export const dutchSnapshotErrorMessages: Translated<
     alreadyStored:
         'Er is al een snapshot opgeslagen voor "{account}" op {asOf}; verwijder die eerst of gebruik een andere datum',
     eitherField:
-        'Vul {field, select, dashboardFloorCents {de drawdown-floor op het dashboard of het hoogste saldo tijdens een dag} other {het hoogste saldo tijdens een dag of de drawdown-floor op het dashboard}} in: de floor van dit plan loopt daarin mee',
+        'Vul {field, select, dashboardFloorCents {de drawdown-ondergrens op het dashboard of het hoogste saldo tijdens een dag} other {het hoogste saldo tijdens een dag of de drawdown-ondergrens op het dashboard}} in: de ondergrens van dit plan loopt daarin mee',
     fieldEither: '{first} of {second}',
     fieldRequired: '{field} is verplicht',
     implausible:

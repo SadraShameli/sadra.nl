@@ -35,7 +35,8 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { Textarea } from '~/components/ui/textarea';
-import { formatDisplayDate } from '~/lib/format';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { useText } from '~/lib/i18n/useText';
 import {
     EntryTextKind,
     feeCheckRowOf,
@@ -43,9 +44,8 @@ import {
     feePrefillCents,
     feePrefillDefaultKind,
     type FeePrefillPlan,
-    FeePriceCheck,
-    formatUsdCents,
     parseMoneyText,
+    usdCentsText,
     usdCentsToText,
 } from '~/lib/prop-accounts';
 import { feeCreateSchema } from '~/lib/schemas/propAccounts';
@@ -70,13 +70,6 @@ enum FeesSectionColumn {
 
 type FeeRow = RouterOutputs['propAccounts']['fee']['list'][number];
 
-const FEE_PRICE_CHECK_LABEL: Readonly<Record<FeePriceCheck, string>> = {
-    [FeePriceCheck.AboveList]: 'Above list',
-    [FeePriceCheck.AtList]: 'At list',
-    [FeePriceCheck.Discounted]: 'Discounted',
-    [FeePriceCheck.NoListPrice]: 'No list price',
-};
-
 const feeFormShape = z.object({
     amountCents: z.string(),
     kind: z.enum(FeeKind),
@@ -99,6 +92,8 @@ export function FeesSection({
     readonly plan: FeePrefillPlan | null;
     readonly query: ListQuery<FeeRow>;
 }) {
+    const { format, t } = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
     const api = useTRPC();
     const dialog = useRecordDialog<FeeRow>();
     const queryClient = useQueryClient();
@@ -106,7 +101,7 @@ export function FeesSection({
         api.propAccounts.fee.remove.mutationOptions({
             onError: onFailure,
             onSuccess: () => {
-                toast.success('Fee deleted');
+                toast.success(t('ledgerRecords.fees.deleted'));
                 return queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
                 );
@@ -121,7 +116,7 @@ export function FeesSection({
                 <EmptyState
                     icon={Receipt}
                     size={EmptyStateSize.Compact}
-                    title="No fees recorded yet"
+                    title={t('ledgerRecords.fees.empty')}
                 />
             )}
             {rows !== undefined && rows.length > 0 && (
@@ -130,25 +125,25 @@ export function FeesSection({
                         {
                             cell: ({ row: { original: row } }) => (
                                 <div className="tabular-nums">
-                                    {formatDisplayDate(row.paidOn)}
+                                    {format.date(row.paidOn)}
                                 </div>
                             ),
-                            header: 'Paid on',
+                            header: t('ledgerRecords.paidOn'),
                             id: FeesSectionColumn.PaidOn,
                             meta: { isRowHeader: true },
                         },
                         {
                             cell: ({ row: { original: row } }) => (
-                                <>{feeKindLabel(row.kind)}</>
+                                <>{feeKindLabel(accountsText, row.kind)}</>
                             ),
-                            header: 'Kind',
+                            header: t('ledgerRecords.kind'),
                             id: FeesSectionColumn.Kind,
                         },
                         {
                             cell: ({ row: { original: row } }) => (
-                                <>{formatUsdCents(row.amountCents)}</>
+                                <>{usdCentsText(format, row.amountCents)}</>
                             ),
-                            header: 'Amount',
+                            header: t('ledgerRecords.fees.amount'),
                             id: FeesSectionColumn.Amount,
                             meta: { align: DataTableAlign.End },
                         },
@@ -160,12 +155,15 @@ export function FeesSection({
                                         {priceCheck.listCents === null ? (
                                             <MissingValue />
                                         ) : (
-                                            formatUsdCents(priceCheck.listCents)
+                                            usdCentsText(
+                                                format,
+                                                priceCheck.listCents,
+                                            )
                                         )}
                                     </div>
                                 );
                             },
-                            header: 'List price',
+                            header: t('ledgerRecords.fees.listPrice'),
                             id: FeesSectionColumn.ListPrice,
                             meta: { align: DataTableAlign.End },
                         },
@@ -177,21 +175,20 @@ export function FeesSection({
                                         {priceCheck.differenceCents === null ? (
                                             <MissingValue />
                                         ) : (
-                                            formatUsdCents(
+                                            usdCentsText(
+                                                format,
                                                 priceCheck.differenceCents,
                                             )
                                         )}
                                         <div className="text-xs text-muted-foreground">
-                                            {
-                                                FEE_PRICE_CHECK_LABEL[
-                                                    priceCheck.check
-                                                ]
-                                            }
+                                            {t(
+                                                `ledgerRecords.fees.check.${priceCheck.check}`,
+                                            )}
                                         </div>
                                     </>
                                 );
                             },
-                            header: 'Difference',
+                            header: t('ledgerRecords.fees.difference'),
                             id: FeesSectionColumn.Difference,
                             meta: { align: DataTableAlign.End },
                         },
@@ -201,7 +198,7 @@ export function FeesSection({
                                     {row.note ?? ''}
                                 </div>
                             ),
-                            header: 'Note',
+                            header: t('ledgerRecords.note'),
                             id: FeesSectionColumn.Note,
                         },
                         rowActionsColumn<FeeRow>({
@@ -214,19 +211,23 @@ export function FeesSection({
                                       ]
                                     : []),
                                 deleteRowAction({
-                                    description:
-                                        'This permanently removes the fee from this account and from your totals.',
+                                    description: t(
+                                        'ledgerRecords.fees.deleteDescription',
+                                    ),
                                     onDelete: () => {
                                         remove.mutate({ id: row.id });
                                     },
-                                    title: 'Delete this fee?',
+                                    title: t('ledgerRecords.fees.deleteTitle'),
                                 }),
                             ],
                             isPendingOf: (row) =>
                                 remove.isPending &&
                                 remove.variables.id === row.id,
                             labelOf: (row) =>
-                                `the ${feeKindLabel(row.kind)} paid on ${formatDisplayDate(row.paidOn)}`,
+                                t('ledgerRecords.fees.row', {
+                                    date: format.date(row.paidOn),
+                                    kind: feeKindLabel(accountsText, row.kind),
+                                }),
                         }),
                     ]}
                     data={[...rows]}
@@ -236,7 +237,10 @@ export function FeesSection({
                 />
             )}
             {canRecord && (
-                <AddRecordButton label="Add fee" onAdd={dialog.startAdding} />
+                <AddRecordButton
+                    label={t('ledgerRecords.fees.add')}
+                    onAdd={dialog.startAdding}
+                />
             )}
             <Dialog onOpenChange={dialog.onOpenChange} open={dialog.isOpen}>
                 {dialog.isOpen && (
@@ -280,6 +284,8 @@ function FeeForm({
     readonly onFailure: (error: unknown) => void;
     readonly plan: FeePrefillPlan | null;
 }) {
+    const { t } = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const create = useMutation(api.propAccounts.fee.create.mutationOptions());
@@ -324,7 +330,7 @@ function FeeForm({
         try {
             if (editing === null) {
                 await create.mutateAsync(draft);
-                toast.success('Fee recorded');
+                toast.success(t('ledgerRecords.fees.recorded'));
             } else {
                 await update.mutateAsync({
                     amountCents: draft.amountCents,
@@ -333,7 +339,7 @@ function FeeForm({
                     note: draft.note,
                     paidOn: draft.paidOn,
                 });
-                toast.success('Fee saved');
+                toast.success(t('ledgerRecords.fees.saved'));
             }
             onDone();
         } catch (error) {
@@ -349,8 +355,16 @@ function FeeForm({
             onCancel={onDone}
             onSubmit={save}
             pending={create.isPending || update.isPending}
-            submitLabel={editing === null ? 'Add fee' : 'Save fee'}
-            title={editing === null ? 'Add a fee' : 'Edit fee'}
+            submitLabel={t(
+                editing === null
+                    ? 'ledgerRecords.fees.add'
+                    : 'ledgerRecords.fees.save',
+            )}
+            title={t(
+                editing === null
+                    ? 'ledgerRecords.fees.addTitle'
+                    : 'ledgerRecords.fees.editTitle',
+            )}
         >
             <Controller
                 control={form.control}
@@ -358,7 +372,7 @@ function FeeForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-kind`}>
-                            Fee kind
+                            {t('ledgerRecords.fees.feeKind')}
                         </FieldLabel>
                         <Select
                             onValueChange={(next) => {
@@ -375,13 +389,13 @@ function FeeForm({
                                 ref={field.ref}
                             >
                                 <SelectValue>
-                                    {feeKindLabel(field.value)}
+                                    {feeKindLabel(accountsText, field.value)}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(FeeKind).map((kind) => (
                                     <SelectItem key={kind} value={kind}>
-                                        {feeKindLabel(kind)}
+                                        {feeKindLabel(accountsText, kind)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -397,12 +411,12 @@ function FeeForm({
                     <Field data-invalid={fieldState.invalid}>
                         <LabelWithInfo
                             htmlFor={`${formId}-amountCents`}
-                            info={
+                            info={t(
                                 plan === null
-                                    ? 'Enter what you paid. Record each subscription month as its own subscription fee.'
-                                    : "Prefilled with the plan's list price for this one charge before any coupon, left blank when the plan has no such charge; enter what you actually paid. Record each subscription month, the first one too, as its own subscription fee."
-                            }
-                            label="Amount"
+                                    ? 'ledgerRecords.fees.amountInfoLedger'
+                                    : 'ledgerRecords.fees.amountInfo',
+                            )}
+                            label={t('ledgerRecords.fees.amount')}
                         />
                         <Input
                             aria-invalid={fieldState.invalid}
@@ -421,7 +435,7 @@ function FeeForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-paidOn`}>
-                            Paid on
+                            {t('ledgerRecords.paidOn')}
                         </FieldLabel>
                         <IsoDatePicker
                             aria-invalid={fieldState.invalid}
@@ -437,7 +451,9 @@ function FeeForm({
                 name="note"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-note`}>Note</FieldLabel>
+                        <FieldLabel htmlFor={`${formId}-note`}>
+                            {t('ledgerRecords.note')}
+                        </FieldLabel>
                         <Textarea
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-note`}
@@ -461,7 +477,7 @@ function feeFormSchema(accountId: string) {
                 message:
                     amount.kind === EntryTextKind.Invalid
                         ? amount.message
-                        : 'Enter the amount you paid',
+                        : errorText('propAccounts.form.feeAmount'),
                 path: ['amountCents'],
             });
             return z.NEVER;

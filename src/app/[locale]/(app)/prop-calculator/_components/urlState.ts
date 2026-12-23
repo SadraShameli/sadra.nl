@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { formatCurrency, formatNumber, formatPercent } from '~/lib/format';
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     type DayPolicy,
     type DayStopRule,
@@ -49,6 +49,11 @@ export enum ObjectiveUrlMode {
     Omitted = 'omitted',
 }
 
+enum EntryItem {
+    PortfolioEntry = 'portfolioEntry',
+    Scenario = 'scenario',
+}
+
 export interface EncodeStateOptions {
     readonly objectiveUrl?: ObjectiveUrlMode;
     readonly pageBlobs?: readonly PageStateBlob[];
@@ -60,86 +65,86 @@ type BlobDecode<T> =
     | { issue: string; status: LabLinkStatus.Rejected }
     | { status: LabLinkStatus.Absent }
     | { status: LabLinkStatus.Accepted; value: T };
-
 interface EntryWording<Field extends string> {
     fieldRules: Readonly<Record<Field, string>>;
-    item: string;
-    kind: string;
+    item: EntryItem;
 }
 
 type ParameterRead<T> = { issue: string } | { value: T };
 
 type SharedLab = Pick<CalculatorState, 'labLink' | 'labScenarios'>;
 
-export const LINK_PARAMETER_LABELS: Readonly<Record<LinkParameter, string>> = {
-    [LinkParameter.DayStop]: 'day stop rule',
-    [LinkParameter.EvalDayPolicy]: 'eval ladder',
-    [LinkParameter.Portfolio]: 'portfolio',
-};
-
 const UNREADABLE_LAB_PARAMETER = unreadableParameter(LAB_URL_PARAMETER);
-const NOT_A_SCENARIO_LIST = 'the lab parameter is not a list of scenarios';
-const SCENARIO_COUNT_OUT_OF_RANGE = `the lab parameter must hold 1 to ${formatNumber(MAX_LAB_SCENARIOS)} scenarios`;
-const NOT_A_PORTFOLIO =
-    'the portfolio parameter is not a list of portfolio entries';
-const UNKNOWN_DAY_STOP = 'the day stop rule is not one the calculator knows';
-const UNUSABLE_EVAL_LADDER =
-    'the eval ladder is not one the calculator can use';
-const UNKNOWN_FIRM = 'firm is not one the calculator knows';
+const NOT_A_SCENARIO_LIST = errorText('propTools.link.notScenarioList');
+const SCENARIO_COUNT_OUT_OF_RANGE = errorText('propTools.link.scenarioCount', {
+    max: MAX_LAB_SCENARIOS,
+});
+const NOT_A_PORTFOLIO = errorText('propTools.link.notPortfolio');
+const UNKNOWN_DAY_STOP = errorText('propTools.link.unknownDayStop');
+const UNUSABLE_EVAL_LADDER = errorText('propTools.link.unusableEvalLadder');
+const UNKNOWN_FIRM = errorText('propTools.link.unknownFirm');
 
 const INSTRUMENT_SYMBOLS: readonly InstrumentSymbol[] =
     Object.values(InstrumentSymbol);
 
-const INSTRUMENT_RULE = `instrument must be empty or one of ${INSTRUMENT_SYMBOLS.join(', ')}`;
-const STOP_POINTS_RULE = `stop points must be empty or between ${formatNumber(CALCULATOR_SCALAR_BOUNDS.sp.min)} and ${formatNumber(CALCULATOR_SCALAR_BOUNDS.sp.max)} points`;
+const INSTRUMENT_RULE = errorText('propTools.link.field.instrument', {
+    symbols: INSTRUMENT_SYMBOLS.join(', '),
+});
+const STOP_POINTS_RULE = errorText('propTools.link.field.stopPoints', {
+    max: CALCULATOR_SCALAR_BOUNDS.sp.max,
+    min: CALCULATOR_SCALAR_BOUNDS.sp.min,
+});
 
 const LAB_ENTRY_WORDING: EntryWording<keyof LabScenario> = {
     fieldRules: {
-        accounts: `accounts must be a whole number from ${formatNumber(LAB_SCENARIO_BOUNDS.accounts.min)} to ${formatNumber(LAB_SCENARIO_BOUNDS.accounts.max)}`,
-        correlation: 'account mode is not one the lab knows',
-        dayStop: 'day-stop rule is not one the lab knows',
-        groups: 'groups must be a whole number from 1 up to the number of accounts',
-        id: 'id must be text',
+        accounts: errorText('propTools.link.field.accounts', {
+            max: LAB_SCENARIO_BOUNDS.accounts.max,
+            min: LAB_SCENARIO_BOUNDS.accounts.min,
+        }),
+        correlation: errorText('propTools.link.field.correlation'),
+        dayStop: errorText('propTools.link.field.dayStop'),
+        groups: errorText('propTools.link.field.groups'),
+        id: errorText('propTools.link.field.id'),
         instrument: INSTRUMENT_RULE,
-        label: 'name must be text',
-        riskPerTrade: `risk per trade must be between ${formatCurrency(LAB_SCENARIO_BOUNDS.riskPerTrade.min)} and ${formatCurrency(LAB_SCENARIO_BOUNDS.riskPerTrade.max)}`,
-        rrRatio: `reward to risk must be between ${formatNumber(CALCULATOR_SCALAR_BOUNDS.rr.min)} and ${formatNumber(CALCULATOR_SCALAR_BOUNDS.rr.max)}`,
+        label: errorText('propTools.link.field.label'),
+        riskPerTrade: errorText('propTools.link.field.riskPerTrade', {
+            max: LAB_SCENARIO_BOUNDS.riskPerTrade.max,
+            min: LAB_SCENARIO_BOUNDS.riskPerTrade.min,
+        }),
+        rrRatio: errorText('propTools.link.field.rrRatio', {
+            max: CALCULATOR_SCALAR_BOUNDS.rr.max,
+            min: CALCULATOR_SCALAR_BOUNDS.rr.min,
+        }),
         stopPoints: STOP_POINTS_RULE,
-        tradesPerDay: `trades per day must be a whole number from ${formatNumber(CALCULATOR_SCALAR_BOUNDS.tpd.min)} to ${formatNumber(CALCULATOR_SCALAR_BOUNDS.tpd.max)}`,
-        winrate: `win rate must be between ${formatPercent(CALCULATOR_SCALAR_BOUNDS.wr.min, 0)} and ${formatPercent(CALCULATOR_SCALAR_BOUNDS.wr.max, 0)}`,
+        tradesPerDay: errorText('propTools.link.field.tradesPerDay', {
+            max: CALCULATOR_SCALAR_BOUNDS.tpd.max,
+            min: CALCULATOR_SCALAR_BOUNDS.tpd.min,
+        }),
+        winrate: errorText('propTools.link.field.winrate', {
+            max: wholePercent(CALCULATOR_SCALAR_BOUNDS.wr.max),
+            min: wholePercent(CALCULATOR_SCALAR_BOUNDS.wr.min),
+        }),
     },
-    item: 'scenario',
-    kind: 'a lab scenario',
+    item: EntryItem.Scenario,
 };
 
 const PORTFOLIO_ENTRY_WORDING: EntryWording<keyof PortfolioEntry> = {
     fieldRules: {
-        activationDiscountPercent: discountRule(
-            'activation fee discount',
-            CALCULATOR_SCALAR_BOUNDS.act,
-        ),
-        count: 'count must be a whole number of 1 or more',
-        evalDiscountPercent: discountRule(
-            'eval fee discount',
-            CALCULATOR_SCALAR_BOUNDS.eval,
-        ),
-        firmId: 'firm must be text',
-        id: 'id must be text',
+        activationDiscountPercent: discountRule('act'),
+        count: errorText('propTools.link.field.count'),
+        evalDiscountPercent: discountRule('eval'),
+        firmId: errorText('propTools.link.field.firmId'),
+        id: errorText('propTools.link.field.id'),
         instrument: INSTRUMENT_RULE,
-        linkActivationDiscount: 'linked activation discount must be on or off',
-        monthlySubscriptionDiscountPercent: discountRule(
-            'monthly subscription discount',
-            CALCULATOR_SCALAR_BOUNDS.msub,
+        linkActivationDiscount: errorText(
+            'propTools.link.field.linkActivationDiscount',
         ),
-        planId: 'plan must be text',
-        resetDiscountPercent: discountRule(
-            'reset fee discount',
-            CALCULATOR_SCALAR_BOUNDS.rstd,
-        ),
+        monthlySubscriptionDiscountPercent: discountRule('msub'),
+        planId: errorText('propTools.link.field.planId'),
+        resetDiscountPercent: discountRule('rstd'),
         stopPoints: STOP_POINTS_RULE,
     },
-    item: 'portfolio entry',
-    kind: 'a portfolio entry',
+    item: EntryItem.PortfolioEntry,
 };
 
 function base64UrlDecode(s: string): string {
@@ -196,7 +201,7 @@ function decodeLinkParameter<T>(
 ): BlobDecode<T> {
     return decodeBlobParameter(
         parameters.get(parameter),
-        unreadableParameter(LINK_PARAMETER_LABELS[parameter]),
+        unreadableParameter(parameter),
         read,
     );
 }
@@ -204,15 +209,17 @@ function decodeLinkParameter<T>(
 function describeEntryIssue<Field extends string>(
     issue: z.core.$ZodIssue,
     index: number,
-    { fieldRules, item, kind }: EntryWording<Field>,
+    { fieldRules, item }: EntryWording<Field>,
 ): string {
-    const entry = `${item} ${String(index + 1)}`;
     if (issue.code === 'custom' && issue.message === INSTRUMENT_STOP_PAIR_RULE)
-        return `${entry}: ${INSTRUMENT_STOP_PAIR_RULE}`;
+        return entryIssue(item, index, INSTRUMENT_STOP_PAIR_RULE);
     const [, field] = issue.path;
     return isRuleField(fieldRules, field)
-        ? `${entry}: ${fieldRules[field]}`
-        : `${entry} is not ${kind}`;
+        ? entryIssue(item, index, fieldRules[field])
+        : errorText('propTools.link.entryInvalid', {
+              item,
+              position: String(index + 1),
+          });
 }
 
 function describeLabLinkIssue(issues: readonly z.core.$ZodIssue[]): string {
@@ -234,11 +241,17 @@ function describePortfolioIssue(issues: readonly z.core.$ZodIssue[]): string {
         : NOT_A_PORTFOLIO;
 }
 
-function discountRule(
-    name: string,
-    { max, min }: { max: number; min: number },
-): string {
-    return `${name} must be between ${formatNumber(min)}% and ${formatNumber(max)}%`;
+function discountRule(field: 'act' | 'eval' | 'msub' | 'rstd'): string {
+    const { max, min } = CALCULATOR_SCALAR_BOUNDS[field];
+    return errorText('propTools.link.discount', { field, max, min });
+}
+
+function entryIssue(item: EntryItem, index: number, issue: string): string {
+    return errorText('propTools.link.entry', {
+        issue: errorTextList([issue]),
+        item,
+        position: String(index + 1),
+    });
 }
 
 function isObjectiveWritten(
@@ -293,7 +306,11 @@ function readPortfolio(
         const resolved = resolvePortfolioEntry(wire, firms);
         if ('issue' in resolved)
             return {
-                issue: `${PORTFOLIO_ENTRY_WORDING.item} ${String(index + 1)}: ${resolved.issue}`,
+                issue: entryIssue(
+                    PORTFOLIO_ENTRY_WORDING.item,
+                    index,
+                    resolved.issue,
+                ),
             };
         entries.push(resolved.value);
     }
@@ -326,7 +343,12 @@ function resolvePortfolioEntry(
     const firm = firms.find((f) => f.id === wireFirmId);
     if (!firm) return { issue: UNKNOWN_FIRM };
     const plan = firm.findPlanBySerial(wire.planId);
-    if (!plan) return { issue: `plan is not one ${firm.displayName} offers` };
+    if (!plan)
+        return {
+            issue: errorText('propTools.link.planNotOffered', {
+                firm: firm.displayName,
+            }),
+        };
     return {
         value: {
             activationDiscountPercent: wire.activationDiscountPercent,
@@ -345,8 +367,10 @@ function resolvePortfolioEntry(
     };
 }
 
-function unreadableParameter(label: string): string {
-    return `the ${label} parameter is not readable base64 JSON`;
+function unreadableParameter(
+    parameter: LinkParameter | typeof LAB_URL_PARAMETER,
+): string {
+    return errorText('propTools.link.unreadable', { parameter });
 }
 
 function urlFlag(isOn: boolean): UrlFlag {
@@ -355,6 +379,10 @@ function urlFlag(isOn: boolean): UrlFlag {
 
 function valueOr<T>(decoded: BlobDecode<T>, fallback: T): T {
     return decoded.status === LabLinkStatus.Accepted ? decoded.value : fallback;
+}
+
+function wholePercent(share: number): string {
+    return String(Math.round(share * 100));
 }
 
 const labScenarioArraySchema = z

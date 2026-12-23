@@ -7,6 +7,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { hasFigure } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/figureValues';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import { useText } from '~/lib/i18n/useText';
 
 import { type AttemptEconomicsCardModel } from './overviewModel';
 import {
@@ -16,6 +17,7 @@ import {
     OverviewPanel,
 } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 
 enum AttemptEconomicsCardColumn {
     AttemptCost = 'attempt-cost',
@@ -41,128 +43,132 @@ type AttemptEconomicsRow = AttemptEconomicsCardModel['rows'][number];
 
 const MODELED_CLASS = 'text-muted-foreground';
 
-const ATTEMPT_ECONOMICS_COLUMNS: readonly FigureColumn<AttemptEconomicsRow>[] =
-    [
+function attemptEconomicsColumns(
+    t: OverviewText['t'],
+): readonly FigureColumn<AttemptEconomicsRow>[] {
+    return [
         {
-            header: 'Plan',
+            header: t('columns.plan'),
             id: AttemptEconomicsCardColumn.Plan,
             isRowHeader: true,
             textOf: (row) => row.plan,
         },
         {
             align: DataTableAlign.End,
-            header: 'Attempts',
+            header: t('columns.attempts'),
             id: AttemptEconomicsCardColumn.Attempts,
             textOf: (row) => row.attempts,
         },
         {
             align: DataTableAlign.End,
-            header: 'Attempt cost',
+            header: t('columns.attemptCost'),
             id: AttemptEconomicsCardColumn.AttemptCost,
             textOf: (row) => row.attemptCost,
         },
         {
             align: DataTableAlign.End,
-            header: 'Pass rate',
+            header: t('columns.passRate'),
             id: AttemptEconomicsCardColumn.PassRate,
             textOf: (row) => row.passRate,
         },
         {
             align: DataTableAlign.End,
-            header: 'Payout rate',
+            header: t('columns.payoutRate'),
             id: AttemptEconomicsCardColumn.PayoutRate,
             textOf: (row) => row.payoutRate,
         },
         {
             align: DataTableAlign.End,
-            header: 'Payouts per paid funded',
+            header: t('attempts.payoutsPerPaidFunded'),
             id: AttemptEconomicsCardColumn.PayoutsPerPaidFunded,
             textOf: (row) => row.payoutsPerPaidFunded,
         },
         {
             align: DataTableAlign.End,
-            header: 'Average payout',
+            header: t('attempts.averagePayout'),
             id: AttemptEconomicsCardColumn.AveragePayout,
             textOf: (row) => row.averagePayout,
         },
         {
             align: DataTableAlign.End,
-            header: 'Funded value',
+            header: t('attempts.fundedValue'),
             id: AttemptEconomicsCardColumn.FundedValue,
             textOf: (row) => row.fundedValue,
         },
         {
             align: DataTableAlign.End,
-            header: 'Funded value / attempt cost',
+            header: t('attempts.fundedValueToCost'),
             id: AttemptEconomicsCardColumn.FundedValueAttemptCost,
             textOf: (row) => row.fundedValueToAttemptCost,
         },
         {
             align: DataTableAlign.End,
-            header: 'Breakeven pass rate',
+            header: t('attempts.breakevenPassRate'),
             id: AttemptEconomicsCardColumn.BreakevenPassRate,
             textOf: (row) => row.breakevenPassRate,
         },
         {
             align: DataTableAlign.End,
-            header: 'Realized EV per attempt',
+            header: t('attempts.realizedEv'),
             id: AttemptEconomicsCardColumn.RealizedEVPerAttempt,
             textOf: (row) => row.realizedEvPerAttempt,
         },
         {
             align: DataTableAlign.End,
             className: MODELED_CLASS,
-            header: 'Modeled EV per attempt',
+            header: t('attempts.modeledEv'),
             id: AttemptEconomicsCardColumn.ModeledEVPerAttempt,
             textOf: (row) => row.modeledEvPerAttempt,
         },
         {
             align: DataTableAlign.End,
             className: MODELED_CLASS,
-            header: 'Modeled pass rate',
+            header: t('columns.modeledPassRate'),
             id: AttemptEconomicsCardColumn.ModeledPassRate,
             textOf: (row) => row.modeledPassRate,
         },
         {
             align: DataTableAlign.End,
             className: MODELED_CLASS,
-            header: 'Modeled payout rate',
+            header: t('attempts.modeledPayoutRate'),
             id: AttemptEconomicsCardColumn.ModeledPayoutRate,
             textOf: (row) => row.modeledPayoutRate,
         },
         {
             align: DataTableAlign.End,
             className: MODELED_CLASS,
-            header: 'Modeled payouts per paid funded',
+            header: t('attempts.modeledPayoutsPerPaidFunded'),
             id: AttemptEconomicsCardColumn.ModeledPayoutsPerPaidFunded,
             textOf: (row) => row.modeledPayoutsPerPaidFunded,
         },
         {
             align: DataTableAlign.End,
             className: MODELED_CLASS,
-            header: 'Modeled funded value',
+            header: t('attempts.modeledFundedValue'),
             id: AttemptEconomicsCardColumn.ModeledFundedValue,
             textOf: (row) => row.modeledFundedValue,
         },
         {
             align: DataTableAlign.End,
-            header: 'Margin above breakeven',
+            header: t('attempts.marginHeader'),
             id: AttemptEconomicsCardColumn.MarginAboveBreakeven,
             textOf: (row) => row.marginAboveBreakeven,
         },
     ];
+}
 
 export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
     model,
 }: {
     readonly model: AttemptEconomicsCardModel;
 }) {
+    const { t } = useText('propOverview');
     if (model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
                 icon={Calculator}
                 section={OverviewSectionId.AttemptEconomics}
-                title="No account with a modeled plan yet"
+                title={t('shared.noModeledAccount')}
             />
         );
     }
@@ -171,7 +177,7 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
             info={
                 <InfoStack>
                     <ul
-                        aria-label="Realized formula by plan"
+                        aria-label={t('attempts.formulasLabel')}
                         className="flex flex-col gap-1"
                     >
                         {model.rows
@@ -182,19 +188,15 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
                                 </li>
                             ))}
                     </ul>
-                    <p>Realized EV per attempt: ignores time.</p>
-                    <p>
-                        Modeled EV per attempt: the engine&apos;s credit-free
-                        net per attempt; it ignores time and is not the ranking
-                        objective.
-                    </p>
+                    <p>{t('attempts.realizedEvNote')}</p>
+                    <p>{t('attempts.modeledEvNote')}</p>
                     <InfoLines lines={model.disclosures} />
                 </InfoStack>
             }
             section={OverviewSectionId.AttemptEconomics}
         >
             <DataTable
-                columns={figureColumns(ATTEMPT_ECONOMICS_COLUMNS, model.rows)}
+                columns={figureColumns(attemptEconomicsColumns(t), model.rows)}
                 data={[...model.rows]}
                 isSortable={false}
                 pageSize={null}

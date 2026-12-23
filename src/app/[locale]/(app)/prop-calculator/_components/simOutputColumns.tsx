@@ -1,19 +1,19 @@
 import { type DataTableColumn } from '~/components/ui/data-table';
-import { formatDays, formatOptionalPercent } from '~/lib/format';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
-import { NO_COST_ROI_REASON, NO_PASS_DAYS_REASON } from './missingReasons';
+import { type ToolsText } from './ToolsText';
 import { ValueOrMissing } from './ValueOrMissing';
 
 export function passDaysColumn<Row extends { out: SimOutputs }>(
-    header = 'Days',
+    { format, t }: ToolsText,
+    header = t('column.days'),
 ): DataTableColumn<Row> {
     return {
         accessorFn: (r) => r.out.daysToPassP50,
         cell: ({ row }) => (
             <ValueOrMissing
-                reason={NO_PASS_DAYS_REASON}
-                value={formatDays(row.original.out.daysToPassP50)}
+                reason={t('missingReason.noPassDays')}
+                value={format.days(row.original.out.daysToPassP50)}
             />
         ),
         header,
@@ -21,18 +21,19 @@ export function passDaysColumn<Row extends { out: SimOutputs }>(
     };
 }
 
-export function roiColumn<
-    Row extends { out: SimOutputs },
->(): DataTableColumn<Row> {
+export function roiColumn<Row extends { out: SimOutputs }>({
+    format,
+    t,
+}: ToolsText): DataTableColumn<Row> {
     return {
         accessorFn: (r) => r.out.roiOnCost.value ?? undefined,
         cell: ({ row }) => (
             <ValueOrMissing
-                reason={NO_COST_ROI_REASON}
-                value={formatOptionalPercent(row.original.out.roiOnCost.value)}
+                reason={t('missingReason.noCostRoi')}
+                value={format.optionalPercent(row.original.out.roiOnCost.value)}
             />
         ),
-        header: 'ROI',
+        header: t('column.roi'),
         id: 'roi',
         sortUndefined: 'last',
     };

@@ -42,5 +42,5 @@ export const dutchPropEngineOptimizeMessages: Translated<
         slots: '{count} gekopieerde accountplekken samen (netto per cyclus, horizoncredit en de maandcijfers zijn één plek x {count})',
     },
     survivors:
-        'overlevers = pogingen (van de {trials}) die de eval haalden en in funded nooit verloren gingen (de horizon bereikt of het account beëindigd); een resultaat met heel weinig overlevers komt uit een kleine steekproef met veel ruis en kun je niet zonder meer vertrouwen',
+        'overlevers = simulaties (van de {trials}) die de eval haalden en in funded nooit verloren gingen (de horizon bereikt of het account beëindigd); een resultaat met heel weinig overlevers komt uit een kleine steekproef met veel ruis en kun je niet zonder meer vertrouwen',
 };

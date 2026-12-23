@@ -5,6 +5,7 @@ import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_compo
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import {
     type DiversificationCardModel,
@@ -24,13 +25,14 @@ export const DiversificationCard = memo(function DiversificationCard({
 }: {
     readonly model: DiversificationCardModel;
 }) {
+    const { t } = useText('propOverview');
     if (model.funding.length === 0 && model.payouts.length === 0) {
         return (
             <OverviewEmptyPanel
-                description="Shares by firm appear once an account is funded or a payout is paid."
+                description={t('diversification.emptyDescription')}
                 icon={PieChart}
                 section={OverviewSectionId.Diversification}
-                title="Nothing to diversify yet"
+                title={t('diversification.emptyTitle')}
             />
         );
     }
@@ -40,14 +42,14 @@ export const DiversificationCard = memo(function DiversificationCard({
             section={OverviewSectionId.Diversification}
         >
             <ShareTable
-                emptyTitle="No active funded or live account yet"
+                emptyTitle={t('diversification.noFunding')}
                 rows={model.funding}
-                title="Funding (active funded and live nominal)"
+                title={t('diversification.funding')}
             />
             <ShareTable
-                emptyTitle="No paid payout yet"
+                emptyTitle={t('diversification.noPayout')}
                 rows={model.payouts}
-                title="Payouts received"
+                title={t('diversification.payouts')}
             />
         </OverviewPanel>
     );
@@ -62,6 +64,7 @@ function ShareTable({
     readonly rows: readonly FirmShareRow[];
     readonly title: string;
 }) {
+    const { t } = useText('propOverview');
     return (
         <div className="flex flex-col gap-2">
             <PanelSubheading>{title}</PanelSubheading>
@@ -74,7 +77,7 @@ function ShareTable({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.firm} />
                             ),
-                            header: 'Firm',
+                            header: t('columns.firm'),
                             id: DiversificationCardColumn.Firm,
                             meta: { isRowHeader: true },
                         },
@@ -82,7 +85,7 @@ function ShareTable({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.amount} />
                             ),
-                            header: 'Amount',
+                            header: t('columns.amount'),
                             id: DiversificationCardColumn.Amount,
                             meta: { align: DataTableAlign.End },
                         },
@@ -90,7 +93,7 @@ function ShareTable({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.share} />
                             ),
-                            header: 'Share',
+                            header: t('diversification.share'),
                             id: DiversificationCardColumn.Share,
                             meta: { align: DataTableAlign.End },
                         },

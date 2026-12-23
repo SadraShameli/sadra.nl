@@ -13,6 +13,7 @@ import {
     toolsByGroup,
     ToolUrlCodec,
 } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+import { toolBlurbMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
 import { routes } from '~/lib/site/routes';
 
 import { navigationLabel } from '../navigationLabel';
@@ -76,7 +77,9 @@ describe('TOOL_CATALOG', () => {
             expect(
                 navigationLabel(entry.labelKey).trim().length,
             ).toBeGreaterThan(0);
-            expect(entry.blurb.trim().length).toBeGreaterThan(0);
+            expect(toolBlurbMessages[entry.id].trim().length).toBeGreaterThan(
+                0,
+            );
             expect(entry.icon).toBeTruthy();
             expect(groups).toContain(entry.group);
         }
@@ -98,7 +101,7 @@ describe('TOOL_CATALOG', () => {
     it('keeps every hub blurb to a similar short length, so no card runs to twice the height of its neighbours', () => {
         for (const entry of TOOL_CATALOG) {
             expect(
-                entry.blurb.length,
+                toolBlurbMessages[entry.id].length,
                 navigationLabel(entry.labelKey),
             ).toBeLessThanOrEqual(MAX_HUB_BLURB_LENGTH);
         }

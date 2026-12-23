@@ -4,7 +4,6 @@ import {
     type CalculatorAction,
     CalculatorActionType,
     calculatorReducer,
-    defaultCalculatorState,
     nextLabScenario,
 } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
@@ -19,6 +18,7 @@ import {
     encodeState,
 } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import { initialStateFromSearch } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     ApexVariant,
     CorrelationMode,
@@ -30,12 +30,24 @@ import {
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { MAX_LAB_SCENARIOS } from '~/lib/schemas/url';
 
+import { englishOf } from '../../../stubs/engineText';
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
+
 function throwingDecode(): never {
     throw new Error('decode failed');
 }
 
-const REJECTED: LabLinkOutcome = {
-    issue: 'scenario 1: win rate must be between 5% and 95%',
+const NAMED_DEFAULTS = namedCalculatorState().labScenarios;
+
+const REJECTED: Extract<LabLinkOutcome, { issue: string }> = {
+    issue: errorText('propTools.link.entry', {
+        issue: errorTextList([
+            errorText('propTools.link.field.winrate', { max: '95', min: '5' }),
+        ]),
+        item: 'scenario',
+        position: '1',
+    }),
     status: LabLinkStatus.Rejected,
 };
 
@@ -74,18 +86,18 @@ function labParameter(payload: unknown): string {
 }
 
 function rejectedState(): CalculatorState {
-    return { ...defaultCalculatorState(), labLink: REJECTED };
+    return { ...namedCalculatorState(), labLink: REJECTED };
 }
 
 function sharedLink(payload: unknown): URLSearchParams {
-    const parameters = encodeState(defaultCalculatorState());
+    const parameters = encodeState(namedCalculatorState());
     parameters.set('lab', labParameter(payload));
     return parameters;
 }
 
 describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
     it('starts with no lab link', () => {
-        expect(defaultCalculatorState().labLink).toEqual({
+        expect(namedCalculatorState().labLink).toEqual({
             status: LabLinkStatus.Absent,
         });
     });
@@ -94,7 +106,7 @@ describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
         [
             'adds a scenario',
             (state) => ({
-                scenario: nextLabScenario(state.labScenarios),
+                scenario: nextLabScenario(TOOLS_TEXT, state.labScenarios),
                 type: CalculatorActionType.AddLabScenario,
             }),
         ],
@@ -115,7 +127,10 @@ describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
         ],
         [
             'resets the scenarios',
-            () => ({ type: CalculatorActionType.ResetLabScenarios }),
+            () => ({
+                labScenarios: NAMED_DEFAULTS,
+                type: CalculatorActionType.ResetLabScenarios,
+            }),
         ],
         [
             'replaces the scenarios',
@@ -124,7 +139,13 @@ describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
                 type: CalculatorActionType.SetLabScenarios,
             }),
         ],
-        ['resets the calculator', () => ({ type: CalculatorActionType.Reset })],
+        [
+            'resets the calculator',
+            () => ({
+                labScenarios: NAMED_DEFAULTS,
+                type: CalculatorActionType.Reset,
+            }),
+        ],
     ])('clears a rejected lab link when the user %s', (_name, action) => {
         const state = rejectedState();
         expect(calculatorReducer(state, action(state)).labLink).toEqual({
@@ -134,14 +155,14 @@ describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
 
     it('adds no scenario past the most a link may carry', () => {
         const full: CalculatorState = {
-            ...defaultCalculatorState(),
+            ...namedCalculatorState(),
             labScenarios: Array.from(
                 { length: MAX_LAB_SCENARIOS },
                 (_, index) => ({ ...sharedScenario, id: String(index) }),
             ),
         };
         const next = calculatorReducer(full, {
-            scenario: nextLabScenario(full.labScenarios),
+            scenario: nextLabScenario(TOOLS_TEXT, full.labScenarios),
             type: CalculatorActionType.AddLabScenario,
         });
         expect(next.labScenarios).toHaveLength(MAX_LAB_SCENARIOS);
@@ -156,7 +177,7 @@ describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
     });
 
     it('keeps the lab link of an applied state', () => {
-        const next = calculatorReducer(defaultCalculatorState(), {
+        const next = calculatorReducer(namedCalculatorState(), {
             state: rejectedState(),
             type: CalculatorActionType.ApplyState,
         });
@@ -164,10 +185,13 @@ describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
     });
 
     it('decodeState keeps a rejection and its plain-language reason', () => {
+        expect(englishOf(REJECTED.issue)).toBe(
+            'scenario 1: win rate must be between 5% and 95%',
+        );
         const state = decodeState(
             sharedLink([{ ...sharedScenario, winrate: 2 }]),
             ALL_FIRMS,
-            defaultCalculatorState(),
+            namedCalculatorState(),
         );
         expect(state.labLink).toEqual(REJECTED);
     });
@@ -180,7 +204,7 @@ describe('CalculatorState carries the shared lab link outcome (PT-53f)', () => {
                 rejectedState(),
             ).labLink,
         ).toEqual({ status: LabLinkStatus.Accepted });
-        const parameters = encodeState(defaultCalculatorState());
+        const parameters = encodeState(namedCalculatorState());
         parameters.delete('lab');
         expect(
             decodeState(parameters, ALL_FIRMS, rejectedState()).labLink,
@@ -206,13 +230,11 @@ describe('initialStateFromSearch keeps the shared lab link outcome (PT-53f)', ()
             new URLSearchParams({
                 lab: labParameter([{ ...sharedScenario, winrate: 2 }]),
             }).toString(),
+            decodeState,
+            { ...namedCalculatorState(), labScenarios: NAMED_DEFAULTS },
         );
         expect(state.labLink).toEqual(REJECTED);
-        expect(state.labScenarios.map((scenario) => scenario.label)).toEqual(
-            defaultCalculatorState().labScenarios.map(
-                (scenario) => scenario.label,
-            ),
-        );
+        expect(state.labScenarios).toEqual(NAMED_DEFAULTS);
     });
 
     it('applies the scenarios of a valid lab-only link', () => {
@@ -237,7 +259,7 @@ describe('initialStateFromSearch keeps the shared lab link outcome (PT-53f)', ()
             throwingDecode,
         );
         expect(state.labLink).toEqual(REJECTED);
-        expect(state.firm).toBe(defaultCalculatorState().firm);
+        expect(state.firm).toBe(namedCalculatorState().firm);
     });
 
     it('applies valid lab scenarios when the rest of the link cannot be decoded', () => {
@@ -259,7 +281,7 @@ describe('a lab-only link reports its other parameters too (PT-53h)', () => {
             }).toString(),
         );
         expect(state.linkParameters[LinkParameter.DayStop]).toEqual({
-            issue: 'the day stop rule parameter is not readable base64 JSON',
+            issue: errorText('propTools.link.unreadable', { parameter: 'ds' }),
             status: LabLinkStatus.Rejected,
         });
         expect(state.labLink).toEqual({ status: LabLinkStatus.Accepted });
@@ -271,7 +293,7 @@ describe('a lab-only link reports its other parameters too (PT-53h)', () => {
             new URLSearchParams({ dp: 'not-json!' }).toString(),
         );
         expect(state.linkParameters[LinkParameter.EvalDayPolicy]).toEqual({
-            issue: 'the eval ladder parameter is not readable base64 JSON',
+            issue: errorText('propTools.link.unreadable', { parameter: 'dp' }),
             status: LabLinkStatus.Rejected,
         });
     });
@@ -281,7 +303,7 @@ describe('a lab-only link reports its other parameters too (PT-53h)', () => {
             new URLSearchParams({ pf: 'not-json!' }).toString(),
         );
         expect(state.linkParameters[LinkParameter.Portfolio]).toEqual({
-            issue: 'the portfolio parameter is not readable base64 JSON',
+            issue: errorText('propTools.link.unreadable', { parameter: 'pf' }),
             status: LabLinkStatus.Rejected,
         });
     });
@@ -305,7 +327,7 @@ describe('a lab-only link reports its other parameters too (PT-53h)', () => {
         const state = initialStateFromSearch(
             new URLSearchParams({ ds: 'not-json!' }).toString(),
         );
-        const defaults = defaultCalculatorState();
+        const defaults = namedCalculatorState();
         expect(state.firm).toBe(defaults.firm);
         expect(state.plan).toBe(defaults.plan);
         expect(state.winrate).toBe(defaults.winrate);
@@ -375,7 +397,7 @@ describe('a lab-only link reports its other parameters too (PT-53h)', () => {
                 status: LabLinkStatus.Accepted,
             });
             expect(readField(state)).not.toEqual(
-                readField(defaultCalculatorState()),
+                readField(namedCalculatorState()),
             );
         },
     );
@@ -393,6 +415,6 @@ describe('a lab-only link reports its other parameters too (PT-53h)', () => {
         expect(state.linkParameters[LinkParameter.DayStop]).toEqual({
             status: LabLinkStatus.Absent,
         });
-        expect(state.dayStop).toEqual(defaultCalculatorState().dayStop);
+        expect(state.dayStop).toEqual(namedCalculatorState().dayStop);
     });
 });

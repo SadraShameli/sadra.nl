@@ -38,45 +38,6 @@ export enum OverviewSectionId {
     Violations = 'violations',
 }
 
-export const OVERVIEW_SECTION_TITLE: Readonly<
-    Record<OverviewSectionId, string>
-> = {
-    [OverviewSectionId.Accounts]: 'Accounts',
-    [OverviewSectionId.Alerts]: 'Alerts',
-    [OverviewSectionId.AttemptEconomics]: 'Your attempt economics',
-    [OverviewSectionId.AttemptThroughput]: 'Attempt throughput',
-    [OverviewSectionId.Bankroll]: 'Bankroll',
-    [OverviewSectionId.CapUsage]: 'Plan cap usage',
-    [OverviewSectionId.Costs]: 'Costs',
-    [OverviewSectionId.CushionBoard]: 'Cushion board',
-    [OverviewSectionId.DataNotes]: 'Data notes',
-    [OverviewSectionId.Diversification]: 'Diversification',
-    [OverviewSectionId.EvSources]: 'Where EV comes from',
-    [OverviewSectionId.ExpectedNet]: 'Expected net',
-    [OverviewSectionId.Exposure]: 'Exposure',
-    [OverviewSectionId.FirmReturns]: 'Firm returns',
-    [OverviewSectionId.Firms]: 'Firms',
-    [OverviewSectionId.FreshStartProjection]: 'Fresh-start projection',
-    [OverviewSectionId.FundedPayouts]: 'Payouts per funded account',
-    [OverviewSectionId.Funnel]: 'Stage funnel',
-    [OverviewSectionId.Kpis]: 'Key figures',
-    [OverviewSectionId.LiveProximity]: 'Live proximity',
-    [OverviewSectionId.NextPayout]: "Next payout and value from today's state",
-    [OverviewSectionId.Outcomes]: 'Realized outcomes',
-    [OverviewSectionId.PayoutSizes]: 'Payout sizes',
-    [OverviewSectionId.PayoutTiming]: 'Payout timing',
-    [OverviewSectionId.PooledCaps]: 'Pooled caps',
-    [OverviewSectionId.ProfitConcentration]: 'Profit concentration',
-    [OverviewSectionId.ReadinessBoard]: 'Payout readiness',
-    [OverviewSectionId.Repeatability]: 'Repeatability',
-    [OverviewSectionId.Replacement]: 'Replacement',
-    [OverviewSectionId.Setup]: 'Setup checklist',
-    [OverviewSectionId.Statement]: 'Monthly statement',
-    [OverviewSectionId.TiltVariance]: 'Tilt vs variance',
-    [OverviewSectionId.Timeline]: 'Timeline',
-    [OverviewSectionId.Violations]: 'Rule violations',
-};
-
 export enum OverviewTab {
     Costs = 'costs',
     Money = 'money',
@@ -96,14 +57,6 @@ export const OVERVIEW_TABS: readonly OverviewTab[] = [
 export const OVERVIEW_DEFAULT_TAB = OverviewTab.Today;
 
 export const OVERVIEW_TAB_PARAMETER = 'tab';
-
-export const OVERVIEW_TAB_LABEL: Readonly<Record<OverviewTab, string>> = {
-    [OverviewTab.Costs]: 'Costs',
-    [OverviewTab.Money]: 'Money',
-    [OverviewTab.Payouts]: 'Payouts',
-    [OverviewTab.Timeline]: 'Timeline',
-    [OverviewTab.Today]: 'Today',
-};
 
 const OVERVIEW_SECTION_TAB: Readonly<Record<OverviewSectionId, OverviewTab>> = {
     [OverviewSectionId.Accounts]: OverviewTab.Today,

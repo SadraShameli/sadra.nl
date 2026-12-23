@@ -55,6 +55,8 @@ import {
 } from '~/lib/prop-calculator/optimize';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const SCANNED_FOLDERS = [
     path.join('app', '[locale]', '(app)', 'prop-calculator'),
@@ -298,7 +300,12 @@ describe('the CLI and the page give the same sort for every objective (PT-83 re-
                 false,
             );
             expect(cliSort).toBe(
-                fundedOptimizerRanking(ENGINE_TEXT, objective).sort,
+                fundedOptimizerRanking(
+                    TOOL_PAGES_TEXT,
+                    TOOLS_TEXT,
+                    ENGINE_TEXT,
+                    objective,
+                ).sort,
             );
             expect(cliSort).toBe(fundedSortOfObjective(objective));
         },
@@ -312,7 +319,12 @@ describe('the CLI and the page give the same sort for every objective (PT-83 re-
             ),
         ).toThrow(ObjectiveNotApplicable);
         expect(
-            fundedOptimizerRanking(ENGINE_TEXT, SizingObjective.RuinFirst).sort,
+            fundedOptimizerRanking(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                SizingObjective.RuinFirst,
+            ).sort,
         ).toBe(FundedSortKey.Monthly);
     });
 

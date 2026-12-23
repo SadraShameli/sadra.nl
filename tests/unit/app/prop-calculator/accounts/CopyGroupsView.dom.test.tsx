@@ -51,6 +51,8 @@ import {
 } from '~/lib/schemas/propAccountOutputs';
 import { MAX_ACCOUNT_LABEL_LENGTH } from '~/lib/schemas/propAccounts';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { COPY_GROUPS_TEXT } from '../../../../stubs/accountPagesText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { chooseRowAction } from '../../../components/rowActionsMenu';
@@ -1098,11 +1100,13 @@ describe('CopyGroupsView', () => {
             accounts: readonly ReturnType<typeof sizingAccount>[],
         ) {
             const groups = copyGroupRows(
+                ACCOUNT_DETAIL_TEXT,
                 ACCOUNTS_TEXT,
                 [MAIN],
                 accounts,
             ).groups;
             const sections = copyGroupSizingSectionsOf(
+                COPY_GROUPS_TEXT,
                 ACCOUNTS_TEXT,
                 ENGINE_TEXT,
                 DEFAULT_RULEBOOK,
@@ -1139,11 +1143,13 @@ describe('CopyGroupsView', () => {
             accounts: readonly ReturnType<typeof sizingAccount>[],
         ) {
             const groups = copyGroupRows(
+                ACCOUNT_DETAIL_TEXT,
                 ACCOUNTS_TEXT,
                 [MAIN],
                 accounts,
             ).groups;
             const sections = copyGroupSizingSectionsOf(
+                COPY_GROUPS_TEXT,
                 ACCOUNTS_TEXT,
                 ENGINE_TEXT,
                 DEFAULT_RULEBOOK,
@@ -1502,7 +1508,12 @@ describe('CopyGroupsView', () => {
                     sizing: { ...section.result.sizing, rungs: [] },
                 },
             };
-            const [row] = copyGroupRows(ACCOUNTS_TEXT, [MAIN], accounts).groups;
+            const [row] = copyGroupRows(
+                ACCOUNT_DETAIL_TEXT,
+                ACCOUNTS_TEXT,
+                [MAIN],
+                accounts,
+            ).groups;
             if (row === undefined) throw new Error('no row for the group');
             act(() => {
                 root.render(

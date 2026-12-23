@@ -8,7 +8,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { formatCompactCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import {
     parseFirmId,
     type Plan,
@@ -16,6 +16,8 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 import { cn } from '~/lib/utilities';
+
+import { type ToolsText } from './ToolsText';
 
 interface FirmPlanPickerProperties {
     firm: TradingFirm;
@@ -32,6 +34,8 @@ export default function FirmPlanPicker({
     onPlanChange,
     plan,
 }: FirmPlanPickerProperties) {
+    const toolsText = useText('propTools');
+    const { t } = toolsText;
     return (
         <div
             className={cn(
@@ -40,7 +44,9 @@ export default function FirmPlanPicker({
             )}
         >
             <Field>
-                <FieldLabel htmlFor="firm-select">Firm</FieldLabel>
+                <FieldLabel htmlFor="firm-select">
+                    {t('firmPlan.firm')}
+                </FieldLabel>
                 <Select
                     onValueChange={(v) => {
                         const firmId = parseFirmId(v);
@@ -64,7 +70,7 @@ export default function FirmPlanPicker({
 
             <Field>
                 <FieldLabel htmlFor="plan-select">
-                    Plan &amp; account size
+                    {t('firmPlan.plan')}
                 </FieldLabel>
                 <Select
                     onValueChange={(v) => {
@@ -88,7 +94,7 @@ export default function FirmPlanPicker({
                                 <span className="flex flex-col">
                                     <span>{p.label}</span>
                                     <span className="text-xs text-muted-foreground">
-                                        {planTermsText(p)}
+                                        {planTermsText(toolsText, p)}
                                     </span>
                                 </span>
                             </SelectItem>
@@ -96,13 +102,16 @@ export default function FirmPlanPicker({
                     </SelectContent>
                 </Select>
                 <FieldDescription id="plan-select-terms">
-                    {planTermsText(plan)}
+                    {planTermsText(toolsText, plan)}
                 </FieldDescription>
             </Field>
         </div>
     );
 }
 
-function planTermsText(plan: Plan): string {
-    return `Target ${formatCompactCurrency(plan.profitTarget)} · drawdown ${formatCompactCurrency(plan.drawdown.amount)}`;
+function planTermsText({ format, t }: ToolsText, plan: Plan): string {
+    return t('firmPlan.terms', {
+        drawdown: format.compactCurrency(plan.drawdown.amount),
+        target: format.compactCurrency(plan.profitTarget),
+    });
 }

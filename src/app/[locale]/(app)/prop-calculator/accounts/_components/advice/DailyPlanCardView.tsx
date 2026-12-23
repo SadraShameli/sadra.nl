@@ -3,12 +3,8 @@
 import { Lock } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { WarningNote } from '~/components/WarningNote';
-import {
-    formatConjunctionList,
-    formatCurrency,
-    formatWholeOrCentsCurrency,
-} from '~/lib/format';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -58,10 +54,15 @@ export function DailyPlanCardView({
     readonly sizing?: DailyCardSizing | null;
     readonly stopText?: null | string;
 }) {
+    const { format, t } = useText('propAccountDetail');
     const isStopSettled = sizing === null || sizing.entry.isSettled;
     const unplacedTrades = card.rungPlacements.flatMap((placement, index) =>
         placement === RungPlacement.BelowOneContract ? index + 1 : [],
     );
+    const unplaced = {
+        count: unplacedTrades.length,
+        trades: format.conjunctionList(unplacedTrades.map(String)),
+    };
     return (
         <div className="flex flex-col gap-2">
             {card.rungs.length === 0 ? (
@@ -70,49 +71,56 @@ export function DailyPlanCardView({
                     {card.emptyText}
                 </p>
             ) : (
-                <RungTable label="Today's plan rungs" rungs={card.rungs} />
+                <RungTable
+                    label={t('advicePanel.dailyPlan.rungs')}
+                    rungs={card.rungs}
+                />
             )}
             <CardLimits card={card} />
             <p className="text-sm">
-                {card.stopReasonText}
-                {card.stopCappedByText.length > 0 &&
-                    ` (${card.stopCappedByText.join(', ')})`}
+                {card.stopCappedByText.length === 0
+                    ? card.stopReasonText
+                    : t('advicePanel.dailyPlan.stopReason', {
+                          caps: card.stopCappedByText.join(', '),
+                          reason: card.stopReasonText,
+                      })}
             </p>
             {stopText !== null && (
                 <p className="flex items-center gap-2 text-sm font-medium">
                     <Lock aria-hidden="true" className="size-4" />
-                    Stop for today: {stopText}
+                    {t('advicePanel.dailyPlan.stop', { reason: stopText })}
                 </p>
             )}
             {card.valueNow !== null &&
                 card.valueAfterWin !== null &&
                 card.valueAfterLoss !== null && (
                     <p className="text-sm">
-                        Value now {formatWholeOrCentsCurrency(card.valueNow)};
-                        after a win{' '}
-                        {formatWholeOrCentsCurrency(card.valueAfterWin)}; after
-                        a loss {formatWholeOrCentsCurrency(card.valueAfterLoss)}{' '}
-                        (credit-free expected cash, if the next trade is taken
-                        at the first rung).
+                        {t('advicePanel.dailyPlan.value', {
+                            loss: format.wholeOrCentsCurrency(
+                                card.valueAfterLoss,
+                            ),
+                            now: format.wholeOrCentsCurrency(card.valueNow),
+                            win: format.wholeOrCentsCurrency(
+                                card.valueAfterWin,
+                            ),
+                        })}
                     </p>
                 )}
             {isStopSettled && unplacedTrades.length > 0 && (
                 <WarningNote className="text-sm">
-                    {unplacedTrades.length === 1 ? 'Trade' : 'Trades'}{' '}
-                    {formatConjunctionList(unplacedTrades.map(String))} cannot
-                    be placed: below one contract at this stop
-                    {card.oneContractRisk !== null &&
-                        `, where one contract risks ${formatCurrency(card.oneContractRisk, 2)}`}
-                    .
+                    {card.oneContractRisk === null
+                        ? t('advicePanel.dailyPlan.cannotPlace', unplaced)
+                        : t('advicePanel.dailyPlan.cannotPlaceAtRisk', {
+                              ...unplaced,
+                              risk: format.currency(card.oneContractRisk, 2),
+                          })}
                 </WarningNote>
             )}
             {sizing?.phase === TradingPhase.Eval &&
                 sizing.entry.stopPoints !== null &&
                 card.rungPlacements.includes(RungPlacement.NotChecked) && (
                     <p className="text-sm text-muted-foreground">
-                        Placement at the entered stop is not checked for
-                        evaluation accounts, so a trade above may still be below
-                        one contract.
+                        {t('advicePanel.dailyPlan.placementNotChecked')}
                     </p>
                 )}
             {sizing !== null && card.rungs[0] !== undefined && (
@@ -122,11 +130,16 @@ export function DailyPlanCardView({
     );
 }
 
-function cappedLine(label: string, capped: CappedAmountView): string {
-    return `${label} ${formatCurrency(capped.amount, 2)}. ${capped.text}`;
+function cappedValues(
+    { format }: AccountDetailText,
+    capped: CappedAmountView,
+): { readonly amount: string; readonly reason: string } {
+    return { amount: format.currency(capped.amount, 2), reason: capped.text };
 }
 
 function CardLimits({ card }: { readonly card: DailyPlanCardViewModel }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const { dailyProfitCeiling, profitCeiling } = card;
     const isRuleCeilingShown =
         profitCeiling !== null &&
@@ -134,15 +147,26 @@ function CardLimits({ card }: { readonly card: DailyPlanCardViewModel }) {
     return (
         <ul className="flex flex-col gap-1 text-sm text-muted-foreground">
             <li>{card.windowRuleText}</li>
-            <li>{cappedLine('Daily loss cap', card.dailyLossCap)}</li>
+            <li>
+                {t(
+                    'advicePanel.dailyPlan.dailyLossCap',
+                    cappedValues(text, card.dailyLossCap),
+                )}
+            </li>
             {dailyProfitCeiling !== null && (
                 <li>
-                    {cappedLine('Daily profit ceiling', dailyProfitCeiling)}
+                    {t(
+                        'advicePanel.dailyPlan.dailyProfitCeiling',
+                        cappedValues(text, dailyProfitCeiling),
+                    )}
                 </li>
             )}
             {isRuleCeilingShown && (
                 <li>
-                    {cappedLine('Profit ceiling from the rules', profitCeiling)}
+                    {t(
+                        'advicePanel.dailyPlan.ruleProfitCeiling',
+                        cappedValues(text, profitCeiling),
+                    )}
                 </li>
             )}
             {card.consistencyNoteText !== null && (
@@ -159,6 +183,9 @@ function ContractsSizing({
     readonly risk: number;
     readonly sizing: DailyCardSizing;
 }) {
+    const { t } = useText('propAccountDetail');
+    const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
     const engineText = useText('propEngine');
     const {
         instrument,
@@ -171,7 +198,7 @@ function ContractsSizing({
     const { cushionLeft, dailyLossRoom } = sizing;
     const result = useMemo(
         () =>
-            contractsSizingOf(engineText, {
+            contractsSizingOf(toolText, toolsText, engineText, {
                 cushionLeft,
                 dailyLossRoom,
                 instrument,
@@ -185,6 +212,7 @@ function ContractsSizing({
         [
             cushionLeft,
             dailyLossRoom,
+            engineText,
             instrument,
             risk,
             sizing.phase,
@@ -192,6 +220,8 @@ function ContractsSizing({
             sizing.tierContext,
             sizing.unit,
             stopPoints,
+            toolText,
+            toolsText,
         ],
     );
     return (
@@ -209,7 +239,7 @@ function ContractsSizing({
                     href={result.href}
                     prefetch={false}
                 >
-                    Size in contracts
+                    {t('advicePanel.dailyPlan.sizeInContracts')}
                 </Link>
             </InstrumentStopEntry>
             {isSettled && result.inline !== null && (

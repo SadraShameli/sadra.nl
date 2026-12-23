@@ -1,5 +1,5 @@
-import { kpiDescriptions } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { kpiDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import {
     attemptEconomicsOfRun,
     type EconomicsReason,
@@ -12,6 +12,17 @@ import {
 } from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
+
+export enum AttemptEconomicsRowId {
+    AttemptPrice = 'attempt-price',
+    AveragePayout = 'average-payout',
+    BreakevenPassRate = 'breakeven-pass-rate',
+    FundedValue = 'funded-value',
+    FundedValueToCost = 'funded-value-to-cost',
+    PayoutGivenFunded = 'payout-given-funded',
+    PayoutsPerPaidFunded = 'payouts-per-paid-funded',
+    PerAttemptPass = 'per-attempt-pass',
+}
 
 export type AttemptEconomicsCardModel =
     | {
@@ -30,6 +41,7 @@ export type AttemptEconomicsCardModel =
       };
 
 export interface AttemptEconomicsDecompositionRow {
+    id: AttemptEconomicsRowId;
     infoText?: string;
     label: string;
     valueText: null | string;
@@ -48,10 +60,12 @@ export type AttemptEconomicsRunOutputs = RunAttemptOutputs & {
 };
 
 export function attemptEconomicsCardModel(
+    toolText: ToolPagesText,
     engineText: EngineText,
     outputs: AttemptEconomicsRunOutputs,
     fundedHorizonDays: number,
 ): AttemptEconomicsCardModel {
+    const { format, t } = toolText;
     const decomposition = attemptEconomicsOfRun(outputs, fundedHorizonDays);
     if (decomposition.value === null) {
         return {
@@ -67,102 +81,111 @@ export function attemptEconomicsCardModel(
         paidFundedPayoutStatsOf(outputs);
     const trialCount = outputs.netValues.length;
     const fundedCount = outputs.fundedPayoutValues.length;
-    const fundedTrials = nCountText(fundedCount, 'funded trials');
-    const allTrials = nCountText(trialCount, 'trials');
+    const fundedTrials = t('economics.fundedTrials', {
+        count: String(fundedCount),
+    });
+    const allTrials = t('economics.trials', { count: String(trialCount) });
     const fundedValueStandardError =
         outputs.estimates.expectedPayoutPerFundedAccount.standardError === null
             ? null
             : outputs.estimates.expectedPayoutPerFundedAccount.standardError *
               economics.copyAccounts;
     const { breakevenPassRate, fundedValueToAttemptCost } = economics;
-    const liveTransferSuffix =
-        economics.liveTransferCashPerAttempt === 0
-            ? ''
-            : ' (incl. live transfer cash)';
+    const liveTransfer =
+        economics.liveTransferCashPerAttempt === 0 ? 'no' : 'yes';
+    const expectedNet = withStandardError(
+        format.currency(economics.expectedNetPerAttempt.value),
+        economics.expectedNetPerAttempt.standardError,
+        format.currency,
+    );
     return {
         decomposition: [
             {
-                label: 'Attempt price',
+                id: AttemptEconomicsRowId.AttemptPrice,
+                label: t('economics.attemptPrice'),
                 valueText: withStandardError(
-                    formatCurrency(economics.attemptCost),
+                    format.currency(economics.attemptCost),
                     economics.attemptCostStandardError,
-                    formatCurrency,
+                    format.currency,
                 ),
             },
             {
-                label: 'Per-attempt pass',
+                id: AttemptEconomicsRowId.PerAttemptPass,
+                label: t('economics.perAttemptPass'),
                 valueText: withStandardError(
-                    formatPercent(economics.passProbability),
+                    format.percent(economics.passProbability),
                     economics.passProbabilityStandardError,
-                    formatPercent,
+                    format.percent,
                 ),
             },
             {
-                label: 'P(payout | funded)',
+                id: AttemptEconomicsRowId.PayoutGivenFunded,
+                label: t('economics.payoutGivenFunded'),
                 valueText: withUncertainty(
-                    formatPercent(outputs.anyPayoutGivenFundedProbability),
+                    format.percent(outputs.anyPayoutGivenFundedProbability),
                     outputs.estimates.anyPayoutGivenFundedProbability
                         .standardError,
-                    formatPercent,
+                    format.percent,
                     fundedTrials,
                 ),
             },
             {
-                label: 'Payouts per paid funded',
+                id: AttemptEconomicsRowId.PayoutsPerPaidFunded,
+                label: t('economics.payoutsPerPaidFunded'),
                 valueText:
                     payoutsPerPaidFunded === null
                         ? null
-                        : `${payoutsPerPaidFunded.toFixed(2)} ${fundedTrials}`,
+                        : `${format.fixed(payoutsPerPaidFunded, 2)} ${fundedTrials}`,
             },
             {
-                label: 'Average payout',
+                id: AttemptEconomicsRowId.AveragePayout,
+                label: t('economics.averagePayout'),
                 valueText:
                     averagePayout === null
                         ? null
-                        : `${formatCurrency(averagePayout)} ${fundedTrials}`,
+                        : `${format.currency(averagePayout)} ${fundedTrials}`,
             },
             {
-                label: `Funded value (${String(economics.fundedHorizonDays)}-day horizon, ${economics.basis} net)`,
+                id: AttemptEconomicsRowId.FundedValue,
+                label: t(`economics.fundedValue.${economics.basis}`, {
+                    days: String(economics.fundedHorizonDays),
+                }),
                 valueText: withUncertainty(
-                    formatCurrency(economics.fundedValue),
+                    format.currency(economics.fundedValue),
                     fundedValueStandardError,
-                    formatCurrency,
+                    format.currency,
                     fundedTrials,
                 ),
             },
             {
-                infoText: kpiDescriptions.breakevenPassRate,
-                label: `Breakeven pass rate${liveTransferSuffix}`,
+                id: AttemptEconomicsRowId.BreakevenPassRate,
+                infoText: kpiDescription(toolText, 'breakevenPassRate'),
+                label: t('economics.breakevenPassRate', {
+                    hasLiveTransfer: liveTransfer,
+                }),
                 valueText:
                     breakevenPassRate.value === null
                         ? null
-                        : `${formatPercent(breakevenPassRate.value)} ${allTrials}`,
+                        : `${format.percent(breakevenPassRate.value)} ${allTrials}`,
             },
             {
-                label: `Funded value / attempt cost${liveTransferSuffix}`,
+                id: AttemptEconomicsRowId.FundedValueToCost,
+                label: t('economics.fundedValueToCost', {
+                    hasLiveTransfer: liveTransfer,
+                }),
                 valueText:
                     fundedValueToAttemptCost.value === null
                         ? null
-                        : `${ratioToOneText(engineText, fundedValueToAttemptCost.value.ratio)}, net ${ratioToOneText(engineText, fundedValueToAttemptCost.value.netToOne)} ${allTrials}`,
+                        : `${t('economics.ratio', { net: ratioToOneText(engineText, fundedValueToAttemptCost.value.netToOne), ratio: ratioToOneText(engineText, fundedValueToAttemptCost.value.ratio) })} ${allTrials}`,
             },
         ],
         economics,
-        formula: `EV per attempt = ${filledEvFormulaText(
-            engineText,
-            economics,
-            withStandardError(
-                formatCurrency(economics.expectedNetPerAttempt.value),
-                economics.expectedNetPerAttempt.standardError,
-                formatCurrency,
-            ),
-        )}`,
+        formula: t('economics.evPerAttempt', {
+            formula: filledEvFormulaText(engineText, economics, expectedNet),
+        }),
         reason: null,
         reasonCode: null,
     };
-}
-
-function nCountText(count: number, noun: string): string {
-    return `(n = ${String(count)} ${noun})`;
 }
 
 function standardErrorSuffix(

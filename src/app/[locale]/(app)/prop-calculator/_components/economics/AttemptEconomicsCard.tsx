@@ -15,19 +15,20 @@ export default function AttemptEconomicsCard({
     model,
 }: AttemptEconomicsCardProperties) {
     const engineText = useText('propEngine');
+    const { t } = useText('propToolPages.economics');
     return (
         <Card
             className="app-prop-calculator__attempt-economics gap-2 px-5 py-4"
             data-testid="attempt-economics-card"
         >
             <CardContent className="flex flex-col gap-1.5 px-0">
-                <PanelSubheading as="h4">Attempt economics</PanelSubheading>
+                <PanelSubheading as="h4">{t('title')}</PanelSubheading>
                 {model.reason === null ? (
                     <>
                         <DetailList
                             className="mt-1 tabular-nums"
                             items={model.decomposition.map((row) => ({
-                                id: row.label,
+                                id: row.id,
                                 info: row.infoText,
                                 label: row.label,
                                 value: <ValueOrMissing value={row.valueText} />,

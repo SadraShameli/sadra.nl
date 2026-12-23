@@ -8,17 +8,14 @@ import {
 } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { WarningNote } from '~/components/WarningNote';
+import { useText } from '~/lib/i18n/useText';
 
 import {
     PERSONAL_RULE_FIELDS,
     type PersonalRuleKey,
     type PersonalRulesText,
 } from './accountPlanOptions';
-import {
-    MONEY_UNIT,
-    OPTIONAL_REQUIREMENT,
-    RequirementLabel,
-} from './RequirementLabel';
+import { MONEY_UNIT, RequirementLabel } from './RequirementLabel';
 
 interface PersonalRulesFieldsProperties {
     readonly errors: Partial<Record<PersonalRuleKey, string>>;
@@ -33,6 +30,7 @@ export function PersonalRulesFields({
     payoutNotice,
     values,
 }: PersonalRulesFieldsProperties) {
+    const { t } = useText('propAccountDetail');
     return (
         <div className="app-prop-accounts__personal-rules grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {PERSONAL_RULE_FIELDS.map((field) => {
@@ -56,8 +54,10 @@ export function PersonalRulesFields({
                     <Field data-invalid={error !== undefined} key={field.key}>
                         <FieldLabel htmlFor={id}>
                             <RequirementLabel
-                                label={field.label}
-                                requirement={OPTIONAL_REQUIREMENT}
+                                label={t(
+                                    `form.personalRule.${field.key}.label`,
+                                )}
+                                requirement={t('shared.requirement.optional')}
                                 unit={field.isMoney ? MONEY_UNIT : undefined}
                             />
                         </FieldLabel>
@@ -72,7 +72,7 @@ export function PersonalRulesFields({
                             value={values[field.key]}
                         />
                         <FieldDescription id={hintId}>
-                            {field.hint}
+                            {t(`form.personalRule.${field.key}.hint`)}
                         </FieldDescription>
                         {notice !== null && (
                             <WarningNote

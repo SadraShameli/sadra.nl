@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const synthetic = vi.hoisted(() => ({
     rows: null as null | readonly unknown[],
@@ -650,7 +651,9 @@ describe('PlanComparisonTable grades each PT:DD ratio in words under the figure 
         expect(plans).toHaveLength(graded.length);
         for (const [index, { bench, ratio }] of graded.entries()) {
             const label = plans[index]?.label ?? '';
-            expect(ptddCellText(label)).toBe(`${formatPtdd(ratio)}${bench}`);
+            expect(ptddCellText(label)).toBe(
+                `${formatPtdd(TOOLS_TEXT.format, ratio)}${bench}`,
+            );
         }
     });
 });

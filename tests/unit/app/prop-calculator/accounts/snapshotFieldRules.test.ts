@@ -4,7 +4,6 @@ import {
     emptySnapshotFormValues,
     initialSnapshotRules,
     initialSnapshotStage,
-    LEDGER_ONLY_SNAPSHOT_NOTICE,
     ledgerOnlySnapshotRules,
     parseSnapshotForm,
     parseTagsText,
@@ -43,6 +42,9 @@ import {
 
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { englishErrorText } from '../../../../stubs/engineText';
+
+const LEDGER_ONLY_SNAPSHOT_NOTICE =
+    'This account is ledger-only, so no plan plausibility check runs on this snapshot: it is stored as you enter it. A modeled plan needs fields a ledger-only snapshot cannot hold, such as trading days, so remove its snapshots before you upgrade it to a modeled plan.';
 
 const AS_OF = '2026-09-25';
 

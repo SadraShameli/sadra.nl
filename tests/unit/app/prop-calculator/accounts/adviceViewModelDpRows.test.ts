@@ -23,12 +23,15 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { DpValueStateKind } from '~/lib/schemas/propAccountOutputs';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const CONFIG_KEY = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
 
 function onlyRow(input: DpAdviceRecordInput) {
-    const { rows } = dpAdviceRowViewsOf(ENGINE_TEXT, [input]);
+    const { rows } = dpAdviceRowViewsOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, [
+        input,
+    ]);
     const [row] = rows;
     if (row === undefined || rows.length !== 1) {
         throw new Error('expected exactly one DP row view');
@@ -182,7 +185,7 @@ describe('dpAdviceRowViewsOf', () => {
             }),
         );
         expect(ineligible.eligibilityText).toBe(
-            'Not eligible for the DP solve: Plan is instant-funded, so there is no eval phase.',
+            'Not eligible for the DP solve: Plan is instant-funded, so there is no eval phase for the DP to solve. Use a fixed funded-phase policy sweep instead (cli prop optimize funded).',
         );
         expect(ineligible.samples).toEqual({
             kind: DpSamplesViewKind.Unavailable,
@@ -479,11 +482,11 @@ describe('dpAdviceRowViewsOf', () => {
             id: 'other',
             solvedAt: new Date('2026-09-15T00:00:00Z'),
         });
-        const { hiddenCount, rows } = dpAdviceRowViewsOf(ENGINE_TEXT, [
-            older,
-            other,
-            newer,
-        ]);
+        const { hiddenCount, rows } = dpAdviceRowViewsOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            [older, other, newer],
+        );
         expect(rows.map((row) => row.id)).toEqual(['newer', 'other']);
         expect(hiddenCount).toBe(0);
     });
@@ -497,6 +500,7 @@ describe('dpAdviceRowViewsOf', () => {
             }),
         );
         const { hiddenCount, hiddenText, rows } = dpAdviceRowViewsOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             many,
         );
@@ -507,6 +511,7 @@ describe('dpAdviceRowViewsOf', () => {
         );
         expect(
             dpAdviceRowViewsOf(
+                ACCOUNT_DETAIL_TEXT,
                 ENGINE_TEXT,
                 many.slice(0, DP_ADVICE_ROWS_SHOWN + 1),
             ).hiddenText,
@@ -515,7 +520,9 @@ describe('dpAdviceRowViewsOf', () => {
     });
 
     it('is empty for no records', () => {
-        expect(dpAdviceRowViewsOf(ENGINE_TEXT, [])).toEqual({
+        expect(
+            dpAdviceRowViewsOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, []),
+        ).toEqual({
             hiddenCount: 0,
             hiddenText: null,
             rows: [],

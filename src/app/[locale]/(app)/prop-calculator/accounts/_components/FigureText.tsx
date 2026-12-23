@@ -1,4 +1,5 @@
 import { type RowData } from '@tanstack/react-table';
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
 import { MissingValue } from '~/components/MissingValue';
@@ -20,13 +21,12 @@ export interface FigureColumn<Row extends RowData> {
     readonly textOf: (row: Row) => string;
 }
 
-const COMPUTING_TEXT = 'Computing';
-
 export function ComputingFigure() {
+    const t = useTranslations('common.status');
     return (
         <span className="inline-flex">
             <Skeleton aria-hidden className="h-4 w-16" />
-            <span className="sr-only">{COMPUTING_TEXT}</span>
+            <span className="sr-only">{t('computing')}</span>
         </span>
     );
 }

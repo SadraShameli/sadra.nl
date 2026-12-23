@@ -3,7 +3,7 @@ import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
-import { formatDisplayDate } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { type TimelineCardModel } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
@@ -21,18 +21,19 @@ export const TimelineCard = memo(function TimelineCard({
 }: {
     readonly model: TimelineCardModel;
 }) {
+    const { format, t } = useText('propOverview');
     if (model.entries.length === 0) {
         return (
             <OverviewEmptyPanel
                 icon={History}
                 section={OverviewSectionId.Timeline}
-                title="No fee, payout or event recorded yet"
+                title={t('timeline.emptyTitle')}
             />
         );
     }
     return (
         <OverviewPanel
-            info="Cash you received shows as positive and cash you spent as negative. A payout that is not paid moved no cash."
+            info={t('timeline.info')}
             section={OverviewSectionId.Timeline}
         >
             <DataTable
@@ -40,10 +41,10 @@ export const TimelineCard = memo(function TimelineCard({
                     {
                         cell: ({ row }) => (
                             <span className="tabular-nums">
-                                {formatDisplayDate(row.original.on)}
+                                {format.date(row.original.on)}
                             </span>
                         ),
-                        header: 'Date',
+                        header: t('timeline.date'),
                         id: TimelineCardColumn.Date,
                         meta: { isRowHeader: true },
                     },
@@ -51,21 +52,21 @@ export const TimelineCard = memo(function TimelineCard({
                         cell: ({ row }) => (
                             <FigureText text={row.original.account} />
                         ),
-                        header: 'Account',
+                        header: t('columns.account'),
                         id: TimelineCardColumn.Account,
                     },
                     {
                         cell: ({ row }) => (
                             <FigureText text={row.original.description} />
                         ),
-                        header: 'Entry',
+                        header: t('timeline.entry'),
                         id: TimelineCardColumn.Entry,
                     },
                     {
                         cell: ({ row }) => (
                             <FigureText text={row.original.amount ?? ''} />
                         ),
-                        header: 'Cash',
+                        header: t('timeline.cash'),
                         id: TimelineCardColumn.Cash,
                         meta: { align: DataTableAlign.End },
                     },
@@ -77,10 +78,10 @@ export const TimelineCard = memo(function TimelineCard({
             />
             {model.hiddenEntries > 0 && (
                 <p className="text-xs text-muted-foreground">
-                    Showing the newest {model.entries.length} entries;{' '}
-                    {model.hiddenEntries} older{' '}
-                    {model.hiddenEntries === 1 ? 'entry is' : 'entries are'} not
-                    shown here.
+                    {t('timeline.hidden', {
+                        count: model.hiddenEntries,
+                        shown: String(model.entries.length),
+                    })}
                 </p>
             )}
         </OverviewPanel>

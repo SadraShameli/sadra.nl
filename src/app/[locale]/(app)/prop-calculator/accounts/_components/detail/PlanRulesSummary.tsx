@@ -1,9 +1,7 @@
 import PlanStatsBadges from '~/app/[locale]/(app)/prop-calculator/_components/PlanStatsBadges';
-import { LEDGER_ONLY_STATUS_NOTE } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountPlanOptions';
 import { DisclosureTrigger } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/DisclosureTrigger';
 import { DetailList, type DetailListItem } from '~/components/DetailList';
 import { Collapsible, CollapsibleContent } from '~/components/ui/collapsible';
-import { formatCurrency } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import {
     describePlanOptIn,
@@ -12,8 +10,6 @@ import {
 } from '~/lib/prop-accounts';
 import { type Plan, type PlanOptIns } from '~/lib/prop-calculator';
 import { describePlanRules } from '~/lib/prop-calculator/describe';
-
-const NO_LIMIT = 'None';
 
 export function LedgerOnlyPlanSummary({
     accountSize,
@@ -24,27 +20,35 @@ export function LedgerOnlyPlanSummary({
     readonly firmName: string;
     readonly planLabel: string;
 }) {
+    const { format, t } = useText('propAccountDetail');
     const items: readonly DetailListItem[] = [
-        { id: 'plan', label: 'Plan', value: `${firmName} ${planLabel}` },
+        {
+            id: 'plan',
+            label: t('state.ledgerOnlyPlan.plan'),
+            value: t('state.planRules.name', {
+                firm: firmName,
+                plan: planLabel,
+            }),
+        },
         {
             id: 'account-size',
-            label: 'Account size',
-            value: formatCurrency(accountSize),
+            label: t('state.ledgerOnlyPlan.accountSize'),
+            value: format.currency(accountSize),
         },
-        { id: 'tracking', label: 'Tracking', value: 'Ledger only' },
+        {
+            id: 'tracking',
+            label: t('state.ledgerOnlyPlan.tracking'),
+            value: t('accounts.ledgerOnly'),
+        },
     ];
     return (
         <div className="flex flex-col gap-4">
             <DetailList items={items} />
             <p className="text-sm text-muted-foreground">
-                This plan is not modeled, so the engine never values this
-                account: it shows no plan rules, projections or sizing advice
-                here. Its fees and payouts still count in every cash, firm and
-                funnel figure. Upgrade it to a modeled plan once its plan is
-                modeled.
+                {t('state.ledgerOnlyPlan.note')}
             </p>
             <p className="text-sm text-muted-foreground">
-                {LEDGER_ONLY_STATUS_NOTE}
+                {t('form.ledgerOnly.statusNote')}
             </p>
         </div>
     );
@@ -59,6 +63,7 @@ export function PlanRulesSummary({
     readonly optIns: PlanOptIns;
     readonly plan: Plan;
 }) {
+    const { format, t } = useText('propAccountDetail');
     const engineText = useText('propEngine');
     const accountsText = useText('propAccounts');
     const takenOptIns = offeredPlanOptIns(plan).filter(
@@ -75,19 +80,26 @@ export function PlanRulesSummary({
         })),
     );
     const items: readonly DetailListItem[] = [
-        { id: 'plan', label: 'Plan', value: `${firmName} ${plan.label}` },
+        {
+            id: 'plan',
+            label: t('state.ledgerOnlyPlan.plan'),
+            value: t('state.planRules.name', {
+                firm: firmName,
+                plan: plan.label,
+            }),
+        },
         {
             id: 'account-size',
-            label: 'Account size',
-            value: formatCurrency(plan.accountSize),
+            label: t('state.ledgerOnlyPlan.accountSize'),
+            value: format.currency(plan.accountSize),
         },
         ...ruleItems,
         {
             id: 'rule-options-taken',
-            label: 'Rule options taken',
+            label: t('state.planRules.optionsTaken'),
             value:
                 takenOptIns.length === 0
-                    ? NO_LIMIT
+                    ? t('state.planRules.none')
                     : takenOptIns
                           .map((optIn) =>
                               describePlanOptIn(accountsText, optIn),
@@ -100,7 +112,7 @@ export function PlanRulesSummary({
             <PlanStatsBadges plan={plan} />
             <Collapsible className="flex flex-col">
                 <DisclosureTrigger>
-                    All {items.length} plan rules
+                    {t('state.planRules.all', { count: items.length })}
                 </DisclosureTrigger>
                 <CollapsibleContent>
                     <DetailList className="mt-3" items={items} />

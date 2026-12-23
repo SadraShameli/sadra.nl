@@ -2,7 +2,6 @@ import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { ComputationCache } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
 import { type LabScenario } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
@@ -16,6 +15,8 @@ import {
     simulatePortfolio,
 } from '~/lib/prop-calculator';
 
+import { englishOf } from '../../../stubs/engineText';
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 import { labResultMessage } from './labWorkerFixtures';
 import { FakeWorker } from './toolsWorkerFixtures';
 
@@ -28,7 +29,7 @@ vi.mock(import('~/lib/prop-calculator'), async (importOriginal) => {
 });
 
 const DEBOUNCE_MS = 600;
-const plan = defaultCalculatorState().plan;
+const plan = namedCalculatorState().plan;
 
 const scenarioOne: LabScenario = {
     accounts: 1,
@@ -344,7 +345,9 @@ describe('useLabSimulation runs every scenario in the tools worker (PT-73e)', ()
 
         expect(latest.current?.pending).toBe(false);
         expect(latest.current?.results.size).toBe(0);
-        expect(latest.current?.error).toContain('unexpected response');
+        expect(englishOf(latest.current?.error)).toContain(
+            'unexpected response',
+        );
         expect(latest.current?.error).not.toContain('Invalid');
     });
 
@@ -362,7 +365,9 @@ describe('useLabSimulation runs every scenario in the tools worker (PT-73e)', ()
         });
 
         expect(latest.current?.pending).toBe(false);
-        expect(latest.current?.error).toContain('unexpected response');
+        expect(englishOf(latest.current?.error)).toContain(
+            'unexpected response',
+        );
     });
 
     it('shows the worker failure reason and no results', () => {
@@ -392,7 +397,9 @@ describe('useLabSimulation runs every scenario in the tools worker (PT-73e)', ()
         act(() => {
             first?.emit('error', undefined);
         });
-        expect(latest.current?.error).toBe('The tools worker failed.');
+        expect(englishOf(latest.current?.error)).toBe(
+            'The tools worker failed.',
+        );
         expect(latest.current?.pending).toBe(false);
         expect(first?.terminated).toBe(true);
 

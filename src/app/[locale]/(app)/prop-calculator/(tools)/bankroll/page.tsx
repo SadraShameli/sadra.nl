@@ -6,12 +6,14 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { BankrollView } from './BankrollView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.Bankroll);
-
 export default function BankrollPage() {
     return (
         <PageTransition>
             <BankrollView />
         </PageTransition>
     );
+}
+
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.Bankroll);
 }

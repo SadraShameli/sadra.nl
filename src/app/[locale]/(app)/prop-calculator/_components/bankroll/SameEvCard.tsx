@@ -10,7 +10,7 @@ import {
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import { type Dollars } from '~/lib/prop-calculator';
 import { stableJson } from '~/lib/stableJson';
 
@@ -33,6 +33,7 @@ import { useToolsRequest } from './useToolsRequest';
 const RISK_B_CONFLICT_MESSAGE_ID = 'bankroll-same-ev-risk-b-conflict';
 
 export function SameEvCard() {
+    const { t } = useText('propToolPages.bankroll.sameEv');
     const { variant: variantA } = useBankrollVariant();
 
     const [riskB, setRiskB] = useState<Dollars | null>(null);
@@ -64,17 +65,17 @@ export function SameEvCard() {
     return (
         <BankrollSection
             headingId="bankroll-same-ev-heading"
-            info="Two risk sizes can earn a similar expected value per attempt yet carry very different odds of losing the bankroll. Compare them at one bankroll."
+            info={t('info')}
             inputs={
                 <>
                     <BankrollField
                         id="bankroll-same-ev-bankroll"
-                        info="The bankroll both strategies spend from, in dollars. Loss risk is measured at this budget."
-                        label="Bankroll"
+                        info={t('bankrollInfo')}
+                        label={t('bankroll')}
                         onChange={(raw) =>
                             setBankroll(parseBankrollDollarsField(raw))
                         }
-                        placeholder="Enter your bankroll"
+                        placeholder={t('bankrollPlaceholder')}
                     />
                     <StrategyBRiskField
                         conflictId={RISK_B_CONFLICT_MESSAGE_ID}
@@ -88,7 +89,7 @@ export function SameEvCard() {
             results={
                 results === null ? (
                     <BankrollRunStatus
-                        emptyText="Enter a bankroll and a strategy B risk to compare."
+                        emptyText={t('empty')}
                         isRequested={canRun}
                         skeleton={
                             <>
@@ -105,7 +106,7 @@ export function SameEvCard() {
                     </>
                 )
             }
-            title="Same EV, different risk"
+            title={t('title')}
         />
     );
 }
@@ -117,38 +118,41 @@ function StrategyOutcome({
     readonly label: string;
     readonly outcome: null | SameEvOutcome;
 }) {
+    const { format, t } = useText('propToolPages.bankroll');
     return (
         <div className="flex flex-col gap-3">
-            <PanelSubheading>Strategy {label}</PanelSubheading>
+            <PanelSubheading>
+                {t('strategy.heading', { label })}
+            </PanelSubheading>
             <StatStrip
                 isLoading={outcome === null}
                 items={[
                     {
                         id: 'ev-per-attempt',
-                        label: 'EV per attempt',
+                        label: t('sameEv.evPerAttempt'),
                         value: readyValue(outcome, (ready) =>
-                            formatWholeOrCentsCurrency(ready.evPerAttempt),
+                            format.wholeOrCentsCurrency(ready.evPerAttempt),
                         ),
                     },
                     {
                         id: 'no-payout',
-                        label: 'P(no payout)',
+                        label: t('sameEv.noPayout'),
                         value: readyValue(outcome, (ready) =>
                             ready.noPayoutProbability === null ? (
                                 <MissingValue />
                             ) : (
-                                formatPercent(ready.noPayoutProbability)
+                                format.percent(ready.noPayoutProbability)
                             ),
                         ),
                     },
                     {
                         id: 'loss-risk',
-                        label: 'Loss risk at the budget',
+                        label: t('sameEv.lossRisk'),
                         value: readyValue(outcome, (ready) =>
                             ready.lossRisk === null ? (
                                 <MissingValue />
                             ) : (
-                                formatPercent(ready.lossRisk)
+                                format.percent(ready.lossRisk)
                             ),
                         ),
                     },

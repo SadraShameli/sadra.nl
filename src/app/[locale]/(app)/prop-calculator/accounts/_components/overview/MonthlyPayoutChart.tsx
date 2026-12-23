@@ -13,14 +13,9 @@ import {
     ChartContainer,
 } from '~/components/ui/chart';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatCompactCurrency, formatDisplayMonth } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { type StatementChartPoint } from './overviewModel';
-
-const chartConfig: ChartConfig = {
-    payouts: { color: 'var(--chart-1)', label: 'Payouts' },
-    spend: { color: 'var(--chart-3)', label: 'Spend' },
-};
 
 export function MonthlyPayoutChart({
     points,
@@ -29,19 +24,24 @@ export function MonthlyPayoutChart({
     readonly points: readonly StatementChartPoint[];
     readonly targetDollars: null | number;
 }) {
+    const { format, t } = useText('propOverview');
+    const config: ChartConfig = {
+        payouts: { color: 'var(--chart-1)', label: t('columns.payouts') },
+        spend: { color: 'var(--chart-3)', label: t('columns.spend') },
+    };
     if (points.length === 0) {
         return (
             <EmptyState
                 icon={ChartColumn}
                 size={EmptyStateSize.Compact}
-                title="No month recorded yet"
+                title={t('statement.chart.emptyTitle')}
             />
         );
     }
     return (
         <ChartContainer
             className="app-prop-accounts__monthly-payout-chart"
-            config={chartConfig}
+            config={config}
             size={ChartSize.Tall}
         >
             <BarChart
@@ -51,18 +51,18 @@ export function MonthlyPayoutChart({
                 <XAxis
                     {...CHART_X_AXIS_PROPS}
                     dataKey="month"
-                    tickFormatter={(value: string) => formatDisplayMonth(value)}
+                    tickFormatter={(value: string) => format.month(value)}
                 />
                 <YAxis
                     {...CHART_Y_AXIS_PROPS}
                     tickFormatter={(value: number) =>
-                        formatCompactCurrency(value)
+                        format.compactCurrency(value)
                     }
                 />
                 {targetDollars !== null && (
                     <ReferenceLine
                         {...CHART_REFERENCE_LINE_PROPS}
-                        label="Target"
+                        label={t('statement.chart.target')}
                         y={targetDollars}
                     />
                 )}

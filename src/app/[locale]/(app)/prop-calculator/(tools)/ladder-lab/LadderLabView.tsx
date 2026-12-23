@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 
 import {
@@ -20,6 +21,7 @@ const LadderLabPanel = dynamic(
 );
 
 export function LadderLabView() {
+    const t = useTranslations('propToolPages.section.ladderLab');
     const { simInputs, state } = useCalculatorInputs();
     const { setEvalDayPolicy } = useCalculatorActions();
     return (
@@ -30,7 +32,7 @@ export function LadderLabView() {
                 <ToolSection
                     id={ToolSectionId.LadderLabSection}
                     srOnlyHeading
-                    title="Ladder search"
+                    title={t('search')}
                 >
                     <LadderLabPanel
                         activePolicy={state.evalDayPolicy}

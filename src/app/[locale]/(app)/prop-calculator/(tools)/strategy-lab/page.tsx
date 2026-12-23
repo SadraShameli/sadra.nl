@@ -6,7 +6,9 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { StrategyLabView } from './StrategyLabView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.StrategyLab);
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.StrategyLab);
+}
 
 export default function StrategyLabPage() {
     return (

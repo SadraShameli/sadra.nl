@@ -11,11 +11,11 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import { EvSwingRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/EvSwingRow';
 import { OneStepTree } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/OneStepTree';
-import {
-    DOCUMENTED_RUNG_MARK,
-    ENGINE_OPTIMUM_MARK,
-    RiskCandidatesTable,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
+import { RiskCandidatesTable } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
+
+const DOCUMENTED_RUNG_MARK = 'Documented rung';
+
+const ENGINE_OPTIMUM_MARK = 'Engine optimum for this one step';
 
 const VIDEO_FIGURES = ['600', '350', '466'];
 

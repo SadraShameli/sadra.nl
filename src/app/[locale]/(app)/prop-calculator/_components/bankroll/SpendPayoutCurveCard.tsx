@@ -11,7 +11,7 @@ import {
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { DataTable } from '~/components/ui/data-table';
 import { FieldError } from '~/components/ui/field';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import { economicsReasonText } from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
@@ -41,14 +41,13 @@ enum CurveColumn {
 }
 
 const MAX_BUDGETS = 10;
-const NOT_PRICED_TEXT = 'This budget was not priced.';
-const TOO_MANY_BUDGETS_TEXT = `Enter at most ${String(MAX_BUDGETS)} budgets.`;
 
 const CurveChart = dynamic(() => import('./CurveChart'), {
     loading: () => <ChartSkeleton />,
 });
 
 export function SpendPayoutCurveCard() {
+    const { t } = useText('propToolPages.bankroll.curve');
     const { variant } = useBankrollVariant();
     const [budgetsText, setBudgetsText] = useState('');
 
@@ -86,19 +85,21 @@ export function SpendPayoutCurveCard() {
     return (
         <BankrollSection
             headingId="bankroll-spend-payout-curve-heading"
-            info="What each budget buys: whole attempts at the plan's attempt cost, priced on the same variant and seed as the cards above, every trial one attempt."
+            info={t('info')}
             inputs={
                 <BankrollField
                     id="bankroll-curve-budgets"
-                    info={`Up to ${String(MAX_BUDGETS)} budgets to compare, in dollars, separated by commas.`}
+                    info={t('budgetsInfo', { max: String(MAX_BUDGETS) })}
                     isInvalid={isTooMany}
                     kind={BankrollFieldKind.List}
-                    label="Budgets"
+                    label={t('budgets')}
                     onChange={setBudgetsText}
-                    placeholder="e.g. 5000, 10000, 20000"
+                    placeholder={t('budgetsPlaceholder')}
                 >
                     {isTooMany ? (
-                        <FieldError>{TOO_MANY_BUDGETS_TEXT}</FieldError>
+                        <FieldError>
+                            {t('tooMany', { max: String(MAX_BUDGETS) })}
+                        </FieldError>
                     ) : null}
                 </BankrollField>
             }
@@ -109,7 +110,7 @@ export function SpendPayoutCurveCard() {
             results={
                 rows === null ? (
                     <BankrollRunStatus
-                        emptyText="Enter budgets to chart what each one buys."
+                        emptyText={t('empty')}
                         isRequested={requestBudgets !== null}
                         skeleton={
                             <>
@@ -126,7 +127,7 @@ export function SpendPayoutCurveCard() {
                     </>
                 )
             }
-            title="Spend vs payout"
+            title={t('title')}
         />
     );
 }
@@ -139,17 +140,19 @@ function CurveTable({
     readonly rows: readonly SpendPayoutCurveRow[];
 }) {
     const engineText = useText('propEngine');
+    const text = useText('propToolPages.bankroll.curve');
+    const { format, t } = text;
     return (
         <DataTable
-            aria-label="Spend and payout per budget"
+            aria-label={t('table')}
             columns={[
                 {
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
-                            {formatWholeOrCentsCurrency(row.budget)}
+                            {format.wholeOrCentsCurrency(row.budget)}
                         </span>
                     ),
-                    header: 'Budget',
+                    header: t('budget'),
                     id: CurveColumn.Budget,
                     meta: { isRowHeader: true },
                 },
@@ -159,7 +162,7 @@ function CurveTable({
                             {row.figures?.attempts}
                         </span>
                     ),
-                    header: 'Attempts',
+                    header: t('attempts'),
                     id: CurveColumn.Attempts,
                 },
                 {
@@ -167,12 +170,12 @@ function CurveTable({
                         <span className="font-mono">
                             {row.figures === null
                                 ? null
-                                : formatWholeOrCentsCurrency(
+                                : format.wholeOrCentsCurrency(
                                       row.figures.expectedSpend,
                                   )}
                         </span>
                     ),
-                    header: 'Expected spend',
+                    header: t('expectedSpend'),
                     id: CurveColumn.ExpectedSpend,
                 },
                 {
@@ -180,12 +183,12 @@ function CurveTable({
                         <span className="font-mono">
                             {row.figures === null
                                 ? null
-                                : formatWholeOrCentsCurrency(
+                                : format.wholeOrCentsCurrency(
                                       row.figures.expectedPayouts,
                                   )}
                         </span>
                     ),
-                    header: 'Expected payouts',
+                    header: t('expectedPayouts'),
                     id: CurveColumn.ExpectedPayouts,
                 },
                 {
@@ -193,12 +196,12 @@ function CurveTable({
                         <span className="font-mono">
                             {row.figures === null
                                 ? null
-                                : formatWholeOrCentsCurrency(
+                                : format.wholeOrCentsCurrency(
                                       row.figures.expectedNet,
                                   )}
                         </span>
                     ),
-                    header: 'Expected net',
+                    header: t('expectedNet'),
                     id: CurveColumn.ExpectedNet,
                 },
                 {
@@ -206,12 +209,12 @@ function CurveTable({
                         <span className="font-mono">
                             {row.figures === null
                                 ? null
-                                : formatWholeOrCentsCurrency(
+                                : format.wholeOrCentsCurrency(
                                       row.figures.netP10,
                                   )}
                         </span>
                     ),
-                    header: 'Net P10',
+                    header: t('netP10'),
                     id: CurveColumn.NetP10,
                 },
                 {
@@ -219,12 +222,12 @@ function CurveTable({
                         <span className="font-mono">
                             {row.figures === null
                                 ? null
-                                : formatWholeOrCentsCurrency(
+                                : format.wholeOrCentsCurrency(
                                       row.figures.netP90,
                                   )}
                         </span>
                     ),
-                    header: 'Net P90',
+                    header: t('netP90'),
                     id: CurveColumn.NetP90,
                 },
                 {
@@ -232,10 +235,10 @@ function CurveTable({
                         <span className="font-mono">
                             {row.figures === null
                                 ? null
-                                : lossProbabilityText(row.figures)}
+                                : lossProbabilityText(text, row.figures)}
                         </span>
                     ),
-                    header: 'P(net < 0)',
+                    header: t('lossProbability'),
                     id: CurveColumn.LossProbability,
                 },
             ]}
@@ -248,7 +251,7 @@ function CurveTable({
                 row.figures === null ? (
                     <span className="text-ink-muted">
                         {row.reason === null
-                            ? NOT_PRICED_TEXT
+                            ? t('notPriced')
                             : economicsReasonText(engineText, row.reason)}
                     </span>
                 ) : undefined
@@ -258,9 +261,15 @@ function CurveTable({
 }
 
 function lossProbabilityText(
+    { format, t }: TextContext<'propToolPages.bankroll.curve'>,
     figures: NonNullable<SpendPayoutCurveRow['figures']>,
 ): string {
     return figures.lossProbabilityStandardError === null
-        ? formatPercent(figures.lossProbability)
-        : `${formatPercent(figures.lossProbability)} (SE ${formatPercent(figures.lossProbabilityStandardError)})`;
+        ? format.percent(figures.lossProbability)
+        : t('lossWithError', {
+              probability: format.percent(figures.lossProbability),
+              standardError: format.percent(
+                  figures.lossProbabilityStandardError,
+              ),
+          });
 }

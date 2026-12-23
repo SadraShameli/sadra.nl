@@ -4,10 +4,8 @@ import type {
     PlanValuesFigures,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 
-import {
-    ACCOUNT_ACTION_TEXT,
-    accountActionFor,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/accountActionModel';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
+import { accountActionFor } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/accountActionModel';
 import {
     type EngineSlot,
     EngineSlotKind,
@@ -17,9 +15,9 @@ import {
     estimateCurrency,
     estimatePercent,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/uncertainText';
-import { formatCurrency, formatDisplayDate, formatPercent } from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
-    AdviceUnavailableReason,
+    type AdviceUnavailableReason,
     sampleAdequacy,
     SampleKind,
     SampleLevel,
@@ -196,43 +194,8 @@ interface RealizedFigure {
 
 export const MIN_PAYING_SHARE_FOR_NEXT_PAYOUT_HIGHLIGHT = 0.5;
 
-const AT_RISK_LABEL = 'At risk if busted: ';
-
-const AT_RISK_UNAVAILABLE_LABEL = 'At risk if busted is not available: ';
-
-const AVERAGED_OVER_PAYING_TRIALS_TEXT =
-    'Days are averaged over the trials that reached a payout.';
-
-function eligibleNowNote(engineText: EngineText): string {
-    return `By the engine's payout check on the latest snapshot, at the retained cushion and payout request of your rulebook or personal rules; ${engineText.t('advisor.nextPayout.eligibleNowCaveat')}.`;
-}
-
-const EV_LABEL = 'EV per attempt: ';
-
-const LEDGER_ONLY_TEXT: Readonly<Record<AdviceUnavailableReason, string>> = {
-    [AdviceUnavailableReason.LedgerOnly]:
-        'Ledger only: the engine does not model this account, so it is not valued or sized.',
-};
-
-const NO_DOCUMENTED_SIZING_TEXT =
-    'The engine documents no sizing for this account.';
-
-const NO_NEXT_PAYOUT_TEXT = 'No next payout figure for this account.';
-
-const NOT_FUNDED_TEXT = 'Not funded yet';
-
-const PENDING_TEXT = 'Computing';
-
-const EV_PER_ATTEMPT_NOTE =
-    'Per attempt, ignores time; not the ranking objective.';
-
-const FRESH_EVAL_WORTH_MORE_TEXT =
-    'A fresh eval is worth more than this account net of the retry fee, so the bust cost is shown as $0';
-
-const STOP_FOR_TODAY_TEXT =
-    'The documented day plan has no risk room left today.';
-
 export function accountValueColumnsOf(
+    text: AccountDetailText,
     engineText: EngineText,
     input: AccountValueInput,
     options: AccountValueOptions,
@@ -240,20 +203,28 @@ export function accountValueColumnsOf(
     switch (input.kind) {
         case AccountValueInputKind.LedgerOnly: {
             return notValuedColumns(
-                nextActionOf(engineText, {
+                nextActionOf(text, engineText, {
                     kind: NextActionSourceKind.LedgerOnly,
                     reason: input.reason,
                 }),
-                LEDGER_ONLY_TEXT[input.reason],
+                text.t(`values.unavailable.${input.reason}`),
             );
         }
         case AccountValueInputKind.Modeled: {
             return {
                 action: input.action,
-                atRisk: atRiskOf(engineText, input),
-                evPerAttempt: evPerAttemptOf(engineText, input, options),
-                expectedPayouts: expectedPayoutsOf(input.fromState),
-                nextPayout: nextPayoutOf(engineText, input.fromState, options),
+                atRisk: atRiskOf(text, engineText, input),
+                evPerAttempt: evPerAttemptOf(text, engineText, input, options),
+                expectedPayouts: expectedPayoutsOf(
+                    text.format,
+                    input.fromState,
+                ),
+                nextPayout: nextPayoutOf(
+                    text,
+                    engineText,
+                    input.fromState,
+                    options,
+                ),
             };
         }
         case AccountValueInputKind.NotValued: {
@@ -271,33 +242,36 @@ export function expectedValueOf(
 }
 
 export function nextActionOf(
+    text: AccountDetailText,
     engineText: EngineText,
     source: NextActionSource,
 ): NextActionView {
     switch (source.kind) {
         case NextActionSourceKind.Advice: {
-            return adviceActionOf(engineText, source.advice);
+            return adviceActionOf(text, engineText, source.advice);
         }
         case NextActionSourceKind.EnterSnapshot: {
-            return actionView(AccountAction.EnterSnapshot, source.reason);
+            return actionView(text, AccountAction.EnterSnapshot, source.reason);
         }
         case NextActionSourceKind.LedgerOnly: {
             return actionView(
+                text,
                 AccountAction.NotModeled,
-                LEDGER_ONLY_TEXT[source.reason],
+                text.t(`values.unavailable.${source.reason}`),
             );
         }
         case NextActionSourceKind.NotModeled: {
-            return actionView(AccountAction.NotModeled, source.reason);
+            return actionView(text, AccountAction.NotModeled, source.reason);
         }
     }
 }
 
 function actionView(
+    { t }: AccountDetailText,
     action: AccountAction,
     reason: null | string,
 ): NextActionView {
-    return { action, reason, text: ACCOUNT_ACTION_TEXT[action] };
+    return { action, reason, text: t(`shared.accountAction.${action}`) };
 }
 
 function adequateFigureOf(
@@ -312,6 +286,7 @@ function adequateFigureOf(
 }
 
 function adviceActionOf(
+    text: AccountDetailText,
     engineText: EngineText,
     advice: Advice,
 ): NextActionView {
@@ -319,25 +294,36 @@ function adviceActionOf(
     switch (action) {
         case AccountAction.EnterSnapshot: {
             return actionView(
+                text,
                 action,
                 advice.staleness.kind === AdviceStalenessKind.Stale
-                    ? `The latest snapshot (${formatDisplayDate(advice.staleness.snapshotAsOf)}) is out of date.`
+                    ? text.t('values.nextAction.staleSnapshot', {
+                          date: text.format.date(advice.staleness.snapshotAsOf),
+                      })
                     : null,
             );
         }
         case AccountAction.NotModeled: {
-            return actionView(action, NO_DOCUMENTED_SIZING_TEXT);
+            return actionView(
+                text,
+                action,
+                text.t('values.nextAction.noSizing'),
+            );
         }
         case AccountAction.RequestPayout: {
             return actionView(
+                text,
                 action,
                 joinedSentences([
-                    payoutRequestTextOf(advice),
+                    payoutRequestTextOf(text, advice),
                     documentedSizingTextOf(
+                        text,
                         engineText,
                         advice.documented,
                         (risk) =>
-                            `Documented sizing is unchanged: ${formatCurrency(risk)} risk per trade.`,
+                            text.t('values.nextAction.sizingUnchanged', {
+                                risk,
+                            }),
                     ),
                 ]),
             );
@@ -345,29 +331,37 @@ function adviceActionOf(
         case AccountAction.Retire:
         case AccountAction.Trade: {
             return actionView(
+                text,
                 action,
                 documentedSizingTextOf(
+                    text,
                     engineText,
                     advice.documented,
                     (risk) =>
-                        `Documented risk per trade: ${formatCurrency(risk)}.`,
+                        text.t('values.nextAction.documentedRisk', { risk }),
                 ),
             );
         }
         case AccountAction.StopForToday: {
-            return actionView(action, STOP_FOR_TODAY_TEXT);
+            return actionView(
+                text,
+                action,
+                text.t('values.nextAction.stopForToday'),
+            );
         }
     }
 }
 
 function atRiskOf(
+    text: AccountDetailText,
     engineText: EngineText,
     input: AccountValueModeledInput,
 ): AtRiskView | null {
     if (input.stage !== SizingStage.Eval) return null;
+    const { format, t } = text;
     const { fromState, planValues } = input;
     const failure = failureReasonOf(fromState, planValues);
-    if (failure !== null) return atRiskUnavailable(failure);
+    if (failure !== null) return atRiskUnavailable(text, failure);
     if (
         fromState.kind !== EngineSlotKind.Ready ||
         planValues.kind !== EngineSlotKind.Ready
@@ -375,7 +369,9 @@ function atRiskOf(
         return {
             kind: AtRiskKind.AtLeast,
             note: null,
-            text: `${AT_RISK_LABEL}at least ${formatCurrency(input.retryFee)} (the retry fee; exact only at a fresh eval)`,
+            text: t('values.atRisk.atLeast', {
+                amount: format.currency(input.retryFee),
+            }),
         };
     }
     const bust = bustCost({
@@ -387,7 +383,10 @@ function atRiskOf(
         valueNow: dollars(fromState.figures.valueNow.creditFree.value),
     });
     if (bust.value === null) {
-        return atRiskUnavailable(economicsReasonText(engineText, bust.reason));
+        return atRiskUnavailable(
+            text,
+            economicsReasonText(engineText, bust.reason),
+        );
     }
     const disclosure = bust.disclosures
         .map((entry) => engineText.t(`economics.disclosure.${entry}`))
@@ -395,38 +394,48 @@ function atRiskOf(
     return bust.value < 0
         ? {
               kind: AtRiskKind.Exact,
-              note: `${FRESH_EVAL_WORTH_MORE_TEXT} (the unclamped figure is ${formatCurrency(bust.value)}). ${disclosure}`,
-              text: `${AT_RISK_LABEL}${formatCurrency(0)}`,
+              note: t('values.atRisk.freshWorthMore', {
+                  amount: format.currency(bust.value),
+                  disclosure,
+                  zero: format.currency(0),
+              }),
+              text: t('values.atRisk.exact', { amount: format.currency(0) }),
           }
         : {
               kind: AtRiskKind.Exact,
               note: disclosure,
-              text: `${AT_RISK_LABEL}${formatCurrency(bust.value)}`,
+              text: t('values.atRisk.exact', {
+                  amount: format.currency(bust.value),
+              }),
           };
 }
 
-function atRiskUnavailable(reason: string): AtRiskView {
+function atRiskUnavailable(
+    { t }: AccountDetailText,
+    reason: string,
+): AtRiskView {
     return {
         kind: AtRiskKind.Unavailable,
         note: null,
-        text: `${AT_RISK_UNAVAILABLE_LABEL}${reason}`,
+        text: t('values.atRisk.unavailable', { reason }),
     };
 }
 
-function basisTextOf(figure: null | RealizedFigure): string {
-    return figure === null ? 'modeled' : `realized, n = ${String(figure.n)}`;
-}
-
 function documentedSizingTextOf(
+    { format, t }: AccountDetailText,
     engineText: EngineText,
     documented: DocumentedSizing | null,
-    leadOf: (risk: number) => string,
+    leadOf: (risk: string) => string,
 ): null | string {
     const rung = documented?.rungs[0];
     if (documented === null || rung === undefined) return null;
     return joinedSentences([
-        leadOf(rung.risk),
-        `Basis: ${engineText.t(`advisor.sizing.provenance.${documented.provenance}`)}.`,
+        leadOf(format.currency(rung.risk)),
+        t('values.nextAction.basis', {
+            basis: engineText.t(
+                `advisor.sizing.provenance.${documented.provenance}`,
+            ),
+        }),
         ...rung.cappedBy.map((constraint) =>
             engineText.t(`advisor.sizing.constraint.${constraint}`),
         ),
@@ -437,6 +446,7 @@ function documentedSizingTextOf(
 }
 
 function evPerAttemptOf(
+    text: AccountDetailText,
     engineText: EngineText,
     input: AccountValueModeledInput,
     options: AccountValueOptions,
@@ -456,6 +466,7 @@ function evPerAttemptOf(
         }
         case EngineSlotKind.Ready: {
             return readyEvPerAttemptOf(
+                text,
                 engineText,
                 slot.figures,
                 input.realized,
@@ -466,6 +477,7 @@ function evPerAttemptOf(
 }
 
 function expectedPayoutsOf(
+    format: LocaleFormat,
     slot: EngineSlot<AccountFromStateFigures>,
 ): ExpectedPayoutsView {
     switch (slot.kind) {
@@ -484,7 +496,7 @@ function expectedPayoutsOf(
             return {
                 creditFree: creditFree.value,
                 kind: ExpectedPayoutsKind.Ready,
-                text: estimateCurrency(creditFree),
+                text: estimateCurrency(format, creditFree),
             };
         }
     }
@@ -495,34 +507,54 @@ function joinedSentences(sentences: readonly (null | string)[]): null | string {
     return present.length === 0 ? null : present.join(' ');
 }
 
-function moneyText(amount: number): string {
-    return formatCurrency(amount, Number.isSafeInteger(amount) ? 0 : 2);
+function moneyText(format: LocaleFormat, amount: number): string {
+    return format.currency(amount, Number.isSafeInteger(amount) ? 0 : 2);
 }
 
 function nextPayoutDisclosureOf(
+    text: AccountDetailText,
     engineText: EngineText,
     projection: NextPayoutProjection,
     payingShare: number,
     options: AccountValueOptions,
 ): string {
+    const { format, t } = text;
     const lost = projection.accountLostBeforeFirstPayoutProbability;
     const breach = projection.firstPayoutCausedBreachProbability;
     return [
-        `${nextPayoutEvidenceText(engineText, projection)}.`,
+        t('values.nextPayout.evidence', {
+            evidence: nextPayoutEvidenceText(engineText, projection),
+        }),
         lost === null
             ? null
-            : `Account lost before the first payout: ${estimatePercent({ standardError: projection.accountLostBeforeFirstPayoutStandardError, value: lost })}.`,
+            : t('values.nextPayout.lost', {
+                  share: estimatePercent(format, {
+                      standardError:
+                          projection.accountLostBeforeFirstPayoutStandardError,
+                      value: lost,
+                  }),
+              }),
         breach === null
             ? null
-            : `The first payout caused a breach: ${estimatePercent({ standardError: projection.firstPayoutCausedBreachStandardError, value: breach })}.`,
-        payingShare < 1 ? AVERAGED_OVER_PAYING_TRIALS_TEXT : null,
-        `Marked soon when the first payout is expected within ${String(options.highlightWithinDays)} calendar days and at least ${formatPercent(MIN_PAYING_SHARE_FOR_NEXT_PAYOUT_HIGHLIGHT)} of the simulated trials reach one.`,
+            : t('values.nextPayout.breach', {
+                  share: estimatePercent(format, {
+                      standardError:
+                          projection.firstPayoutCausedBreachStandardError,
+                      value: breach,
+                  }),
+              }),
+        payingShare < 1 ? t('values.nextPayout.averaged') : null,
+        t('values.nextPayout.soonRule', {
+            days: String(options.highlightWithinDays),
+            share: format.percent(MIN_PAYING_SHARE_FOR_NEXT_PAYOUT_HIGHLIGHT),
+        }),
     ]
         .filter((sentence) => sentence !== null)
         .join(' ');
 }
 
 function nextPayoutOf(
+    text: AccountDetailText,
     engineText: EngineText,
     slot: EngineSlot<AccountFromStateFigures>,
     options: AccountValueOptions,
@@ -533,10 +565,10 @@ function nextPayoutOf(
             return nextPayoutView(NextPayoutKind.NotValued, slot.reason);
         }
         case EngineSlotKind.Pending: {
-            return nextPayoutView(NextPayoutKind.Pending, PENDING_TEXT);
+            return nextPayoutView(NextPayoutKind.Pending, '');
         }
         case EngineSlotKind.Ready: {
-            return readyNextPayoutOf(engineText, slot.figures, options);
+            return readyNextPayoutOf(text, engineText, slot.figures, options);
         }
     }
 }
@@ -570,21 +602,33 @@ function notValuedColumns(
     };
 }
 
-function payoutRequestTextOf(advice: Advice): null | string {
+function payoutRequestTextOf(
+    { format, t }: AccountDetailText,
+    advice: Advice,
+): null | string {
     const decision = advice.payoutAdvice?.documented;
     if (decision?.kind !== PayoutRequestDecisionKind.Request) return null;
     const net = advice.payoutAdvice?.netAfterSplit ?? null;
-    const receives =
-        net === null ? '' : `, you receive ${moneyText(net)} after the split`;
-    return `Request ${moneyText(decision.requestAmount)}${receives}; ${moneyText(decision.retainedCushion)} stays in the account as cushion.`;
+    const values = {
+        amount: moneyText(format, decision.requestAmount),
+        cushion: moneyText(format, decision.retainedCushion),
+    };
+    return net === null
+        ? t('values.nextAction.request', values)
+        : t('values.nextAction.requestWithNet', {
+              ...values,
+              net: moneyText(format, net),
+          });
 }
 
 function readyEvPerAttemptOf(
+    text: AccountDetailText,
     engineText: EngineText,
     figures: DocumentedRunFigures,
     realized: null | RealizedAttemptFigures,
     options: AccountValueOptions,
 ): EvPerAttemptView {
+    const { format, t } = text;
     const passRealized = adequateFigureOf(
         realized?.passRate ?? null,
         SampleKind.EvalAttempts,
@@ -600,9 +644,17 @@ function readyEvPerAttemptOf(
     const fundedValueBasis =
         fundedRealized === null ? FigureBasis.Modeled : FigureBasis.Realized;
     const note = [
-        EV_PER_ATTEMPT_NOTE,
-        `Pass rate: ${basisTextOf(passRealized)}.`,
-        `Funded value: ${fundedRealized === null ? 'engine' : basisTextOf(fundedRealized)}.`,
+        t('values.evPerAttempt.note'),
+        passRealized === null
+            ? t('values.evPerAttempt.basisPassModeled')
+            : t('values.evPerAttempt.basisPassRealized', {
+                  n: String(passRealized.n),
+              }),
+        fundedRealized === null
+            ? t('values.evPerAttempt.basisEngine')
+            : t('values.evPerAttempt.basisFundedRealized', {
+                  n: String(fundedRealized.n),
+              }),
     ].join(' ');
     if (passRealized === null && fundedRealized === null) {
         return {
@@ -610,7 +662,9 @@ function readyEvPerAttemptOf(
             kind: EvPerAttemptKind.Ready,
             note,
             passBasis,
-            text: `${EV_LABEL}${estimateCurrency(figures.expectedNetPerAttempt)}`,
+            text: t('values.evPerAttempt.value', {
+                amount: estimateCurrency(format, figures.expectedNetPerAttempt),
+            }),
         };
     }
     const net = expectedNetPerAttemptOf({
@@ -633,21 +687,31 @@ function readyEvPerAttemptOf(
               kind: EvPerAttemptKind.Ready,
               note,
               passBasis,
-              text: `${EV_LABEL}${formatCurrency(net.value)}`,
+              text: t('values.evPerAttempt.value', {
+                  amount: format.currency(net.value),
+              }),
           };
 }
 
 function readyNextPayoutOf(
+    text: AccountDetailText,
     engineText: EngineText,
     figures: AccountFromStateFigures,
     options: AccountValueOptions,
 ): NextPayoutView {
+    const { format, t } = text;
     if (figures.stage === SizingStage.Eval) {
-        return nextPayoutView(NextPayoutKind.NotFunded, NOT_FUNDED_TEXT);
+        return nextPayoutView(
+            NextPayoutKind.NotFunded,
+            t('values.nextPayout.notFunded'),
+        );
     }
     const { nextPayout } = figures;
     if (nextPayout === null) {
-        return nextPayoutView(NextPayoutKind.NotValued, NO_NEXT_PAYOUT_TEXT);
+        return nextPayoutView(
+            NextPayoutKind.NotValued,
+            t('values.nextPayout.none'),
+        );
     }
     const payingShare = nextPayout.payingTrials / nextPayout.trials;
     const timing = nextPayoutTimingOf(nextPayout);
@@ -659,19 +723,26 @@ function readyNextPayoutOf(
                 {
                     days: 0,
                     isSoon: false,
-                    note: eligibleNowNote(engineText),
+                    note: t('values.nextPayout.eligibleNow', {
+                        caveat: engineText.t(
+                            'advisor.nextPayout.eligibleNowCaveat',
+                        ),
+                    }),
                     payingShare,
                 },
             );
         }
         case NextPayoutTimingKind.InDays: {
             const days = timing.calendarDays;
-            const daysText = `${days.value.toFixed(1)} calendar days`;
+            const daysText = format.fixed(days.value, 1);
             return nextPayoutView(
                 NextPayoutKind.InDays,
                 days.standardError === null
-                    ? daysText
-                    : `${daysText} (SE ${days.standardError.toFixed(1)})`,
+                    ? t('values.nextPayout.days', { days: daysText })
+                    : t('values.nextPayout.daysWithError', {
+                          days: daysText,
+                          standardError: format.fixed(days.standardError, 1),
+                      }),
                 {
                     days: days.value,
                     isSoon:
@@ -679,6 +750,7 @@ function readyNextPayoutOf(
                         payingShare >=
                             MIN_PAYING_SHARE_FOR_NEXT_PAYOUT_HIGHLIGHT,
                     note: nextPayoutDisclosureOf(
+                        text,
                         engineText,
                         nextPayout,
                         payingShare,

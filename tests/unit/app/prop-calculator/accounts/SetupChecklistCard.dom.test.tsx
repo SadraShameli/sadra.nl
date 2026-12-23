@@ -16,6 +16,7 @@ import { setupChecklistOf, SetupStep } from '~/lib/prop-accounts/metrics';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
 import {
     account,
     EVAL_PLAN,
@@ -52,7 +53,7 @@ function modelOf(options: {
         rulebook: DEFAULT_RULEBOOK,
         staleSnapshotNotes: new Map(),
     });
-    const card = setupChecklistCardOf(ACCOUNTS_TEXT, checklist, {
+    const card = setupChecklistCardOf(OVERVIEW_TEXT, ACCOUNTS_TEXT, checklist, {
         expectedValueFailure,
         isCounting: false,
     });

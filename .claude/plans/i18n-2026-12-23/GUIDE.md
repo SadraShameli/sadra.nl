@@ -127,3 +127,31 @@ cushion, consistency (`consistency-regel`), high-water mark, sets, reps, 1RM.
 | cover letter        | motivatiebrief                                          |
 | ledger-only account | kasboekaccount                                          |
 | bust reversal       | herstel door de firm                                    |
+
+## Prop calculator screens
+
+| Namespace | Folder it belongs to (under `prop-calculator/`) |
+| --- | --- |
+| `propTools` | `_components/*` (top-level files), `_workers` |
+| `propToolPages` | `(tools)/**`, `page.tsx`, `_components/<subfolder>/**`, `kpiDescriptions.ts`, `toolCatalog.ts`, `pageMetadata.ts` |
+| `propOverview` | `accounts/page.tsx`, `accounts/_components/overview/**` |
+| `propAccountDetail` | `accounts/[id]/**`, `accounts/new/**`, `accounts/_components/**` except `overview` |
+| `propAccountPages` | every other folder of `accounts/` |
+
+- A component keeps the text of its own namespace. One that is used in another
+  area still reads its own namespace, so that namespace is added to the
+  `ScopedMessages` of every page that shows it. Give the text to the smallest
+  layout or page that needs it: every namespace is sent with the page.
+- Model functions take their contexts first, in this order: own namespace,
+  `accountsText`, `engineText`. Workers return data; text is written at display.
+- A `useMemo`, `useCallback` or `useEffect` that uses a text context lists it as
+  a dependency. The lint warnings about this in your files must be gone.
+- Everything here informs trades with real money: no number, condition, order or
+  default changes. Values that are cached, compared, stored, put in a URL or used
+  as a React key never become translated text.
+- Use the helpers the engine and accounts libraries offer (`differenceReasonText`,
+  `alertMessage`, `accountsPartText`, `usdCentsText`, `fundedCandidateLabelText`,
+  ...) instead of writing their sentences again.
+- The Mac is shared with other heavy sessions: one command at a time, tests with
+  `--maxWorkers=2` and only the files of your area, lint only your files, and
+  never a run over 5 minutes.

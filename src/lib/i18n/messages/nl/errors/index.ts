@@ -7,6 +7,7 @@ import { dutchContactErrorMessages } from './contact';
 import { dutchLiftingErrorMessages } from './lifting';
 import { dutchPropAccountsErrorMessages } from './propAccounts';
 import { dutchPropEngineErrorMessages } from './propEngine';
+import { dutchPropToolsErrorMessages } from './propTools';
 import { dutchResumeErrorMessages } from './resume';
 import { dutchSensorHubErrorMessages } from './sensorHub';
 import { dutchTradingErrorMessages } from './trading';
@@ -20,6 +21,7 @@ export const dutchErrorsMessages: Translated<typeof errorsMessages> = {
     lifting: dutchLiftingErrorMessages,
     propAccounts: dutchPropAccountsErrorMessages,
     propEngine: dutchPropEngineErrorMessages,
+    propTools: dutchPropToolsErrorMessages,
     resume: dutchResumeErrorMessages,
     sensorHub: dutchSensorHubErrorMessages,
     trading: dutchTradingErrorMessages,

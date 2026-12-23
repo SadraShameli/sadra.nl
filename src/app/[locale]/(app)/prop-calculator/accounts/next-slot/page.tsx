@@ -2,6 +2,7 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { AccountPageMessages } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountPageMessages';
 import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsPageHeader';
 import { NextSlotSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
@@ -10,6 +11,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
+import { serverText } from '~/lib/i18n/serverText';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
@@ -18,37 +20,31 @@ import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 import { NextSlotView } from './NextSlotView';
 
-export const metadata: Metadata = {
-    description:
-        'Which prop plan to buy next, ranked by modeled monthly net per slot within your verified account caps.',
-    title: 'Next slot',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propAccountPages.nextSlot');
+    return { description: t('metaDescription'), title: t('metaTitle') };
+}
 
-export default function PropAccountsNextSlotPage() {
+export default async function PropAccountsNextSlotPage() {
+    const { t } = await serverText('propAccountPages.nextSlot');
     return (
         <PageTransition>
-            <main
-                className={cn(
-                    'app-prop-accounts__next-slot',
-                    'container pt-spacing pb-24',
-                )}
-            >
-                <AccountsPageHeader
-                    description={
-                        <>
-                            Which plan to buy next, ranked by modeled monthly
-                            net per slot under your documented payout rule, with
-                            the payout-size optimum beside it. Firms with
-                            unverified caps or live triggers are listed, never
-                            ranked.
-                        </>
-                    }
-                    title="Next slot"
-                />
-                <Suspense fallback={<NextSlotSkeleton />}>
-                    <PropAccountsNextSlotContent />
-                </Suspense>
-            </main>
+            <AccountPageMessages namespaces={['propTools']} page="nextSlot">
+                <main
+                    className={cn(
+                        'app-prop-accounts__next-slot',
+                        'container pt-spacing pb-24',
+                    )}
+                >
+                    <AccountsPageHeader
+                        description={t('lead')}
+                        title={t('title')}
+                    />
+                    <Suspense fallback={<NextSlotSkeleton />}>
+                        <PropAccountsNextSlotContent />
+                    </Suspense>
+                </main>
+            </AccountPageMessages>
         </PageTransition>
     );
 }

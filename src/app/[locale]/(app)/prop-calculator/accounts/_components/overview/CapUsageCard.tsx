@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { figureColumns } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import { type CapUsageCardModel } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
@@ -22,6 +23,7 @@ export const CapUsageCard = memo(function CapUsageCard({
 }: {
     readonly model: CapUsageCardModel;
 }) {
+    const { t } = useText('propOverview');
     return (
         <OverviewPanel
             info={model.disclosure}
@@ -31,38 +33,38 @@ export const CapUsageCard = memo(function CapUsageCard({
                 <EmptyState
                     icon={Layers}
                     size={EmptyStateSize.Compact}
-                    title="No plan in use yet"
+                    title={t('caps.emptyTitle')}
                 />
             ) : (
                 <DataTable
                     columns={figureColumns(
                         [
                             {
-                                header: 'Plan',
+                                header: t('columns.plan'),
                                 id: CapUsageCardColumn.Plan,
                                 isRowHeader: true,
                                 textOf: (row) => row.plan,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Funded in use',
+                                header: t('columns.fundedInUse'),
                                 id: CapUsageCardColumn.FundedInUse,
                                 textOf: (row) => row.used,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Cap',
+                                header: t('caps.cap'),
                                 id: CapUsageCardColumn.Cap,
                                 textOf: (row) => row.cap,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Free slots',
+                                header: t('columns.freeSlots'),
                                 id: CapUsageCardColumn.FreeSlots,
                                 textOf: (row) => row.freeSlots,
                             },
                             {
-                                header: 'Note',
+                                header: t('columns.note'),
                                 id: CapUsageCardColumn.Note,
                                 textOf: (row) => row.note ?? '',
                             },

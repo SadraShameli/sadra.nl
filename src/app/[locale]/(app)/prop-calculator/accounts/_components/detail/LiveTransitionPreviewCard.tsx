@@ -16,27 +16,29 @@ export function LiveTransitionPreviewCard({
     readonly account: ReconstructedAccount;
     readonly plan: Plan;
 }) {
+    const text = useText('propAccountDetail');
     const engineText = useText('propEngine');
     const model = useMemo(
         () =>
             liveTransitionPreviewCardOf(
+                text,
                 engineText,
                 liveTransitionPreview(plan, account),
             ),
-        [account, plan],
+        [account, engineText, plan, text],
     );
     return (
         <div className="flex flex-col gap-2 text-sm">
             <p>{model.headline}</p>
-            {model.lines.map((line) => (
-                <p className="text-muted-foreground" key={line}>
+            {model.lines.map((line, index) => (
+                <p className="text-muted-foreground" key={String(index)}>
                     {line}
                 </p>
             ))}
             {model.caveats.length > 0 && (
                 <ul className="flex list-disc flex-col gap-1 pl-5 text-xs text-muted-foreground">
-                    {model.caveats.map((caveat) => (
-                        <li key={caveat}>{caveat}</li>
+                    {model.caveats.map((caveat, index) => (
+                        <li key={String(index)}>{caveat}</li>
                     ))}
                 </ul>
             )}

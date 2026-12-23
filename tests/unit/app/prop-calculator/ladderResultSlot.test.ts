@@ -34,6 +34,8 @@ import {
 } from '~/lib/prop-calculator';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
+
 function apexPlan(): Plan {
     const plan = findFirm(FirmId.Apex)?.findPlan({
         accountSize: 50_000,
@@ -254,7 +256,7 @@ describe('ladder result slot', () => {
         expect(slot.inputs.stopPoints).toBe(10);
         expect(slot.displayInstrument).toBe(InstrumentSymbol.ES);
         expect(slot.cancelledByNavigation).toBe(false);
-        expect(describeLadderSlot(slot)).toBeNull();
+        expect(describeLadderSlot(TOOLS_TEXT, slot)).toBeNull();
     });
 
     it('applies only to inputs with the same key', () => {
@@ -314,7 +316,9 @@ describe('ladder result slot', () => {
             result: { phase: LadderRunPhase.Cancelled, progress },
         });
         if (!slot) throw new Error('expected a slot');
-        expect(describeLadderSlot(slot)).toBe('Search cancelled by navigation');
+        expect(describeLadderSlot(TOOLS_TEXT, slot)).toBe(
+            'Search cancelled by navigation',
+        );
     });
 
     it('keeps a user cancel as Cancelled without blaming navigation', () => {
@@ -330,7 +334,7 @@ describe('ladder result slot', () => {
         });
         expect(slot?.cancelledByNavigation).toBe(false);
         if (!slot) throw new Error('expected a slot');
-        expect(describeLadderSlot(slot)).toBe('Search cancelled');
+        expect(describeLadderSlot(TOOLS_TEXT, slot)).toBe('Search cancelled');
     });
 
     it('keeps a finished result on unmount', () => {

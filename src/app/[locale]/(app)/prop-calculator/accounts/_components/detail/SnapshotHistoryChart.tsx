@@ -13,20 +13,26 @@ import {
     ChartContainer,
 } from '~/components/ui/chart';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatCompactCurrency, formatDisplayDate } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { type SnapshotSeries } from './snapshotSeries';
-
-const chartConfig: ChartConfig = {
-    balance: { color: 'var(--chart-1)', label: 'Balance' },
-    event: { color: 'var(--chart-2)', label: 'Event' },
-};
 
 export function SnapshotHistoryChart({
     series,
 }: {
     readonly series: SnapshotSeries;
 }) {
+    const { format, t } = useText('propAccountDetail');
+    const chartConfig: ChartConfig = {
+        balance: {
+            color: 'var(--chart-1)',
+            label: t('state.history.balance'),
+        },
+        event: {
+            color: 'var(--chart-2)',
+            label: t('state.history.event'),
+        },
+    };
     const snapshotDates = new Set(series.points.map((point) => point.asOf));
     return (
         <div className="flex flex-col gap-3">
@@ -34,11 +40,11 @@ export function SnapshotHistoryChart({
                 <EmptyState
                     icon={ChartLine}
                     size={EmptyStateSize.Compact}
-                    title="No balances recorded yet"
+                    title={t('state.history.empty')}
                 />
             ) : (
                 <ChartContainer
-                    aria-label="Balance history"
+                    aria-label={t('state.history.balanceHistory')}
                     className="app-prop-accounts__snapshot-chart"
                     config={chartConfig}
                     role="img"
@@ -52,14 +58,14 @@ export function SnapshotHistoryChart({
                             {...CHART_X_AXIS_PROPS}
                             dataKey="asOf"
                             tickFormatter={(value: string) =>
-                                formatDisplayDate(value)
+                                format.date(value)
                             }
                         />
                         <YAxis
                             {...CHART_Y_AXIS_PROPS}
                             domain={['auto', 'auto']}
                             tickFormatter={(value: number) =>
-                                formatCompactCurrency(value)
+                                format.compactCurrency(value)
                             }
                         />
                         {series.markers
@@ -85,13 +91,13 @@ export function SnapshotHistoryChart({
             )}
             {series.markers.length > 0 && (
                 <ul
-                    aria-label="Lifecycle events"
+                    aria-label={t('state.history.lifecycleEvents')}
                     className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
                 >
                     {series.markers.map((marker) => (
                         <li key={marker.id}>
                             <span className="tabular-nums">
-                                {formatDisplayDate(marker.on)}
+                                {format.date(marker.on)}
                             </span>{' '}
                             {marker.label}
                         </li>

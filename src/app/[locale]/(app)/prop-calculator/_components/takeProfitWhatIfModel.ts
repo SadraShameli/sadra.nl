@@ -5,7 +5,7 @@ import {
     ToolsRequestKind,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 
-export const YOUR_DOCUMENTED_RR_LABEL = 'your documented rr';
+import { type ToolsText } from './ToolsText';
 
 export const DEFAULT_TAKE_PROFIT_RR_CANDIDATES: readonly number[] = [
     1, 1.5, 2, 3,
@@ -36,8 +36,11 @@ export function defaultTakeProfitWhatIfInputs(
     };
 }
 
-export function takeProfitWhatIfNonAnchorLabel(anchorRrRatio: number): string {
-    return `what-if: win rate derived from your stated point, differs from your documented 1:${anchorRrRatio.toFixed(2)}`;
+export function takeProfitWhatIfNonAnchorLabel(
+    { format, t }: ToolsText,
+    anchorRrRatio: number,
+): string {
+    return t('takeProfit.whatIf', { ratio: format.fixed(anchorRrRatio, 2) });
 }
 
 export function takeProfitWhatIfRequest(
@@ -55,6 +58,7 @@ export function takeProfitWhatIfRequest(
 }
 
 export function takeProfitWhatIfRowViews(
+    toolsText: ToolsText,
     rows: readonly TakeProfitRowSummary[],
     anchorRrRatio: number,
 ): readonly TakeProfitWhatIfRowView[] {
@@ -67,8 +71,8 @@ export function takeProfitWhatIfRowViews(
             isAnchor: row.rrRatio === anchorRrRatio,
             label:
                 row.rrRatio === anchorRrRatio
-                    ? YOUR_DOCUMENTED_RR_LABEL
-                    : takeProfitWhatIfNonAnchorLabel(anchorRrRatio),
+                    ? toolsText.t('takeProfit.documented')
+                    : takeProfitWhatIfNonAnchorLabel(toolsText, anchorRrRatio),
             rrRatio: row.rrRatio,
             winrate: row.winrate,
         }))

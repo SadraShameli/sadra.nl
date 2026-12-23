@@ -3,13 +3,14 @@ import type { z } from 'zod';
 import type { propAccountSnapshotOutputSchema } from '~/lib/schemas/propRecordOutputs';
 import type { PropAccountRow } from '~/server/db/schemas/prop';
 
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import {
     type AccountAlert,
     type AccountReadIssue,
     AccountReadIssueKind,
     type AccountStage,
     type AccountStateUnavailableReason,
-    AccountStatus,
+    type AccountStatus,
     AccountTracking,
     AlertSubjectKind,
     compareSnapshots,
@@ -33,7 +34,6 @@ import {
     trackedAccountOf,
     type TrackedAccountRow,
     type TrackedColumns,
-    UnresolvedPlanReason,
     type UsdCents,
     usdCents,
 } from '~/lib/prop-accounts';
@@ -45,10 +45,8 @@ import {
     PayoutWaitBasis,
 } from '~/lib/prop-calculator/advisor';
 
-import {
-    accountStateUnavailableText,
-    NO_DASHBOARD_FLOOR_REASON,
-} from './accountStateReasonText';
+import { type AccountDetailText } from './AccountDetailText';
+import { accountStateUnavailableText } from './accountStateReasonText';
 import { sentenceOf } from './sentenceText';
 
 export enum AccountSortKey {
@@ -172,30 +170,11 @@ export const DEFAULT_ACCOUNT_LIST_SORT: AccountListSort = {
 
 const NO_EXPECTED_VALUES: ReadonlyMap<string, null | number> = new Map();
 
-const ARCHIVED_CUSHION_REASON =
-    'An archived account is not reconstructed, so its cushion is not computed.';
-
 const READINESS_TIER_RANK: Readonly<Record<PayoutReadinessTier, number>> = {
     [PayoutReadinessTier.Blocked]: 2,
     [PayoutReadinessTier.Eligible]: 0,
     [PayoutReadinessTier.Waiting]: 1,
 };
-
-const STATUS_LABEL: Readonly<Record<AccountStatus, string>> = {
-    [AccountStatus.Active]: 'Active',
-    [AccountStatus.Busted]: 'Busted',
-    [AccountStatus.Closed]: 'Closed',
-    [AccountStatus.Concluded]: 'Concluded',
-    [AccountStatus.Suspended]: 'Suspended',
-};
-
-const CORRUPT_TAGS_NOTICE =
-    'The saved tags of this account cannot be read, so they show as none. Saving the account with at least one tag replaces them.';
-
-const READ_ONLY_CLOSING =
-    'While it is read-only, the account cannot be edited here and gets no sizing advice. Archiving keeps its payouts and fees in your totals; deleting it removes its balances, payouts, fees and events for good.';
-
-const LABEL_COLLATOR = new Intl.Collator('en', { sensitivity: 'base' });
 
 export function accountFirmLabel(
     accountsText: AccountsText,
@@ -217,8 +196,11 @@ export function accountPlanLabel<Row extends PlanLabelColumns>(
         : account.planSerial;
 }
 
-export function accountStatusLabel(status: AccountStatus): string {
-    return STATUS_LABEL[status];
+export function accountStatusLabel(
+    { t }: AccountDetailText,
+    status: AccountStatus,
+): string {
+    return t(`shared.accountStatus.${status}`);
 }
 
 export function accountTagOptions(
@@ -229,7 +211,10 @@ export function accountTagOptions(
     );
 }
 
-export function alertSubjectView(alert: AccountAlert): AccountAlertSubjectView {
+export function alertSubjectView(
+    accountsText: AccountsText,
+    alert: AccountAlert,
+): AccountAlertSubjectView {
     const { subject } = alert;
     switch (subject.kind) {
         case AlertSubjectKind.Account: {
@@ -252,13 +237,14 @@ export function alertSubjectView(alert: AccountAlert): AccountAlertSubjectView {
                     subject.accountIds.toSorted(compareText).join('+'),
                     alertMessageKey(alert),
                 ].join('-'),
-                label: 'Portfolio',
+                label: accountsText.t('accountState.alertPortfolio'),
             };
         }
     }
 }
 
 export function buildAccountListRows(
+    text: AccountDetailText,
     accountsText: AccountsText,
     accounts: readonly AccountListAccount[],
     snapshots: readonly AccountListSnapshot[],
@@ -288,8 +274,9 @@ export function buildAccountListRows(
         const latestSnapshot = latest.get(account.id) ?? null;
         const cushion =
             boards === null
-                ? snapshotCushionOf(latestSnapshot)
+                ? snapshotCushionOf(accountsText, latestSnapshot)
                 : boardCushionOf(
+                      text,
                       accountsText,
                       stored,
                       cushionRows.get(account.id),
@@ -320,9 +307,16 @@ export function buildAccountListRows(
             readOnlyNotice:
                 issues.length === 0
                     ? null
-                    : readOnlyAccountNotice(accountsText, account, issues),
+                    : readOnlyAccountNotice(
+                          text,
+                          accountsText,
+                          account,
+                          issues,
+                      ),
             tagsNotice:
-                account.hasCorruptTags === true ? CORRUPT_TAGS_NOTICE : null,
+                account.hasCorruptTags === true
+                    ? text.t('accounts.readOnly.corruptTags')
+                    : null,
         };
     });
 }
@@ -377,24 +371,24 @@ export function readIssuesOf(
 }
 
 export function readOnlyAccountNotice(
+    text: AccountDetailText,
     accountsText: AccountsText,
     key: LedgerOnlyPlanKey | PlanKeyInput,
     issues: readonly AccountReadIssue[],
 ): string {
     return [
-        ...issues.map(
-            (issue) =>
-                `${describeAccountReadIssue(accountsText, key, issue)}. ${readOnlyExplanation(accountsText, issue)}`,
+        ...issues.map((issue) =>
+            text.t('accounts.readOnly.issue', {
+                explanation: readOnlyExplanation(text, accountsText, issue),
+                issue: describeAccountReadIssue(accountsText, key, issue),
+            }),
         ),
-        READ_ONLY_CLOSING,
+        text.t('accounts.readOnly.closing'),
     ].join(' ');
 }
 
-export function readOnlyAlertTitle(label: string): string {
-    return `Read-only account: ${label}`;
-}
-
 export function sortAccountRows(
+    format: LocaleFormat,
     rows: readonly AccountListRow[],
     sort: AccountListSort,
 ): readonly AccountListRow[] {
@@ -407,7 +401,7 @@ export function sortAccountRows(
                         left.cushionCents,
                         right.cushionCents,
                         sign,
-                    ) || compareLabels(left, right)
+                    ) || compareLabels(format, left, right)
                 );
             }
             case AccountSortKey.ExpectedValue: {
@@ -422,11 +416,11 @@ export function sortAccountRows(
                         readinessRankOf(right.readiness),
                         1,
                     ) ||
-                    compareLabels(left, right)
+                    compareLabels(format, left, right)
                 );
             }
             case AccountSortKey.Label: {
-                return sign * compareLabels(left, right);
+                return sign * compareLabels(format, left, right);
             }
             case AccountSortKey.Readiness: {
                 return (
@@ -434,7 +428,7 @@ export function sortAccountRows(
                         readinessRankOf(left.readiness),
                         readinessRankOf(right.readiness),
                         sign,
-                    ) || compareLabels(left, right)
+                    ) || compareLabels(format, left, right)
                 );
             }
         }
@@ -442,6 +436,7 @@ export function sortAccountRows(
 }
 
 function boardCushionOf(
+    text: AccountDetailText,
     accountsText: AccountsText,
     account: AccountListAccount,
     row: CushionBoardRow | undefined,
@@ -451,7 +446,9 @@ function boardCushionOf(
         return {
             cents: row.cushionCents,
             missingReason:
-                row.cushionCents === null ? NO_DASHBOARD_FLOOR_REASON : null,
+                row.cushionCents === null
+                    ? accountsText.t('accountState.noDashboardFloor')
+                    : null,
         };
     }
     if (gap !== undefined) {
@@ -465,7 +462,9 @@ function boardCushionOf(
     return {
         cents: null,
         missingReason:
-            account.archivedAt === null ? null : ARCHIVED_CUSHION_REASON,
+            account.archivedAt === null
+                ? null
+                : text.t('accounts.readOnly.archivedCushion'),
     };
 }
 
@@ -479,9 +478,13 @@ function compareKnownFirst(
         : sign * (left - right);
 }
 
-function compareLabels(left: AccountListRow, right: AccountListRow): number {
+function compareLabels(
+    { collator }: LocaleFormat,
+    left: AccountListRow,
+    right: AccountListRow,
+): number {
     return (
-        LABEL_COLLATOR.compare(left.account.label, right.account.label) ||
+        collator.compare(left.account.label, right.account.label) ||
         compareText(left.account.id, right.account.id)
     );
 }
@@ -521,55 +524,37 @@ function readinessTierOf(
 }
 
 function readOnlyExplanation(
+    text: AccountDetailText,
     accountsText: AccountsText,
     issue: AccountReadIssue,
 ): string {
     switch (issue.kind) {
         case AccountReadIssueKind.CorruptPersonalRules: {
-            return `Its saved caps and limits cannot be read, and showing them as unset would hide rules you set. ${ownerRepairText(accountsText)}.`;
+            return text.t('accounts.readOnly.corruptPersonalRules', {
+                repair: ownerRepairText(accountsText),
+            });
         }
         case AccountReadIssueKind.UnresolvablePlan: {
-            return unresolvedPlanExplanation(accountsText, issue.reason);
+            return text.t(`accounts.readOnly.plan.${issue.reason}`, {
+                repair: ownerRepairText(accountsText),
+            });
         }
     }
 }
 
-function repairOrReplaceText(accountsText: AccountsText): string {
-    return `${ownerRepairText(accountsText)}, or archive it and add it again as a new account`;
-}
-
 function snapshotCushionOf(
+    accountsText: AccountsText,
     snapshot: AccountListSnapshot | null,
 ): CushionFigure {
     if (snapshot === null) return { cents: null, missingReason: null };
     const floor = snapshot.dashboardFloorCents;
     return floor === null
-        ? { cents: null, missingReason: NO_DASHBOARD_FLOOR_REASON }
+        ? {
+              cents: null,
+              missingReason: accountsText.t('accountState.noDashboardFloor'),
+          }
         : {
               cents: usdCents(snapshot.balanceCents - floor),
               missingReason: null,
           };
-}
-
-function unresolvedPlanExplanation(
-    accountsText: AccountsText,
-    reason: UnresolvedPlanReason,
-): string {
-    switch (reason) {
-        case UnresolvedPlanReason.AccountSizeMismatch: {
-            return `The stored account size disagrees with the size of its plan, so the plan rules cannot be applied safely. ${repairOrReplaceText(accountsText)} with the plan's account size.`;
-        }
-        case UnresolvedPlanReason.CorruptOptIns: {
-            return `Its saved funded reset and early withdrawal choices cannot be read, and guessing them could change the plan rules. ${repairOrReplaceText(accountsText)} with the right opt-ins.`;
-        }
-        case UnresolvedPlanReason.OptInNotOffered: {
-            return `The plan does not offer an opt-in this account took (the firm may have dropped it), so its rules with that opt-in are not known. ${repairOrReplaceText(accountsText)} without that opt-in.`;
-        }
-        case UnresolvedPlanReason.UnknownFirm: {
-            return 'This firm is no longer modeled.';
-        }
-        case UnresolvedPlanReason.UnknownPlanSerial: {
-            return 'This plan is no longer modeled.';
-        }
-    }
 }

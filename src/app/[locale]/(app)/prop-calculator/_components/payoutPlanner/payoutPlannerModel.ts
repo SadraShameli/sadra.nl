@@ -1,6 +1,6 @@
 import { ZodError } from 'zod';
 
-import { formatDisplayDate, formatWholeOrCentsCurrency } from '~/lib/format';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import {
     type Dollars,
     dollars,
@@ -61,12 +61,6 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
-export const PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT =
-    "Live triggers are not checked here: this planner does not know how many payouts your accounts at the firm have been paid, so a payout that moves an account live is not flagged. Compare the firm's live-transition rule with your own payout history before you request.";
-
-export const PAST_PAYOUTS_NOT_COUNTED_TEXT =
-    'Payouts you already took are not counted: the outlook simulations start from $0 paid toward this trigger, so an account that has paid out before reaches it sooner than shown. Compare the trigger with your own payout history.';
-
 const TERMINAL_GATES: ReadonlySet<PayoutGate> = new Set([
     PayoutGate.AccountConcluded,
     PayoutGate.LadderExhausted,
@@ -117,7 +111,6 @@ export interface PayoutPlannerImplausibleResult {
 
 export interface PayoutPlannerOutlook {
     readonly cumulativePayoutTrigger?: CumulativePayoutTriggerAssumption;
-    readonly pastPayoutsNote?: string;
     readonly projection: NextPayoutProjection;
     readonly stakeComparison: null | PayoutStakeComparisonOutcome;
 }
@@ -164,150 +157,100 @@ export interface SimStayCeiling {
 }
 
 export function payoutBlockReasonText(
+    { t }: ToolPagesText,
     engineText: EngineText,
     reason: PayoutBlockReason,
 ): string {
     switch (reason.kind) {
         case PayoutBlockReasonKind.Gate: {
-            return payoutGateText(reason.gate);
+            return t(`payoutGate.blocked.${reason.gate}`);
         }
         case PayoutBlockReasonKind.PayoutPending: {
-            return 'a payout request is already pending';
+            return t('payoutGate.payoutPending');
         }
         case PayoutBlockReasonKind.WouldTriggerLive: {
-            return `this payout would trigger a live-account transition (${liveTriggerCountText(engineText, reason.trigger)})`;
+            return t('payoutGate.wouldTriggerLive', {
+                trigger: liveTriggerCountText(engineText, reason.trigger),
+            });
         }
     }
 }
 
 export function payoutFirmMinimumMessage(
+    { format, t }: ToolPagesText,
     notice: FirmMinimumAboveRequestNotice,
 ): string {
-    return `firm minimum ${money(notice.minimumRequestAmount)} is above your ${money(notice.requestedAmount)} request`;
+    return t('payoutPlanner.readiness.firmMinimum', {
+        minimum: format.wholeOrCentsCurrency(notice.minimumRequestAmount),
+        requested: format.wholeOrCentsCurrency(notice.requestedAmount),
+    });
 }
 
-export function payoutGateClearedText(gate: PayoutGate): string {
-    switch (gate) {
-        case PayoutGate.AccountConcluded: {
-            return 'the account is still open (the lifetime payout limit is not reached)';
-        }
-        case PayoutGate.BelowFullRequest: {
-            return 'the ladder step affords the full requested amount';
-        }
-        case PayoutGate.BelowMinPayoutProfit: {
-            return 'the account has reached the minimum payout profit';
-        }
-        case PayoutGate.BelowMinRequest: {
-            return 'the withdrawable amount meets the plan minimum request';
-        }
-        case PayoutGate.DayGateNotMet: {
-            return 'the day gate since the last pass or payout is met';
-        }
-        case PayoutGate.EarlyWithdrawalBelowFloor: {
-            return 'no one-time early withdrawal puts the balance at or below the floor';
-        }
-        case PayoutGate.EarlyWithdrawalBelowMinimum: {
-            return 'no one-time early withdrawal falls below its own minimum';
-        }
-        case PayoutGate.FundedConsistency: {
-            return 'the funded consistency rule is met';
-        }
-        case PayoutGate.LadderExhausted: {
-            return 'a payout-ladder step is still available';
-        }
-        case PayoutGate.LadderStepUnaffordable: {
-            return 'the current ladder step can afford this request';
-        }
-        case PayoutGate.LifetimeDollarCapReached: {
-            return 'the lifetime payout dollar cap is not reached';
-        }
-        case PayoutGate.NothingWithdrawable: {
-            return 'there is an amount withdrawable above the retained cushion';
-        }
+export function payoutPathStepText(
+    { format, t }: ToolPagesText,
+    step: PayoutPathStep,
+): string {
+    if (step.satisfied) {
+        return t('payoutGate.step.cleared', {
+            gate: t(`payoutGate.cleared.${step.gate}`),
+        });
     }
-}
-
-export function payoutGateText(gate: PayoutGate): string {
-    switch (gate) {
-        case PayoutGate.AccountConcluded: {
-            return 'the account has already concluded (the lifetime payout limit is reached)';
-        }
-        case PayoutGate.BelowFullRequest: {
-            return 'the ladder step affords less than the full requested amount';
-        }
-        case PayoutGate.BelowMinPayoutProfit: {
-            return 'the account has not reached the minimum payout profit yet';
-        }
-        case PayoutGate.BelowMinRequest: {
-            return 'the withdrawable amount is below the plan minimum request';
-        }
-        case PayoutGate.DayGateNotMet: {
-            return 'the day gate since the last pass or payout has not been met yet';
-        }
-        case PayoutGate.EarlyWithdrawalBelowFloor: {
-            return 'a one-time early withdrawal would put the balance at or below the floor';
-        }
-        case PayoutGate.EarlyWithdrawalBelowMinimum: {
-            return 'a one-time early withdrawal would be below its own minimum';
-        }
-        case PayoutGate.FundedConsistency: {
-            return 'the funded consistency rule is currently violated';
-        }
-        case PayoutGate.LadderExhausted: {
-            return 'every payout-ladder step has already been used';
-        }
-        case PayoutGate.LadderStepUnaffordable: {
-            return 'the current ladder step cannot afford this request';
-        }
-        case PayoutGate.LifetimeDollarCapReached: {
-            return 'the lifetime payout dollar cap has been reached';
-        }
-        case PayoutGate.NothingWithdrawable: {
-            return 'nothing is withdrawable above the retained cushion';
-        }
-    }
-}
-
-export function payoutPathStepText(step: PayoutPathStep): string {
-    if (step.satisfied) return `cleared: ${payoutGateClearedText(step.gate)}`;
-    const label = payoutGateText(step.gate);
-    if (step.remaining === null) return label;
+    const gate = t(`payoutGate.blocked.${step.gate}`);
+    if (step.remaining === null) return gate;
     switch (step.unit) {
         case PayoutPathStepUnit.Count: {
-            return `${label}: ${countText(step.remaining, 'more')}`;
+            return t('payoutGate.step.count', {
+                count: step.remaining,
+                countText: format.exact(step.remaining),
+                gate,
+            });
         }
         case PayoutPathStepUnit.Days: {
-            return `${label}: ${countText(step.remaining, 'day')} left`;
+            return t('payoutGate.step.days', {
+                count: step.remaining,
+                countText: format.exact(step.remaining),
+                gate,
+            });
         }
         case PayoutPathStepUnit.Dollars: {
-            return `${label}: ${money(step.remaining)} left`;
+            return t('payoutGate.step.dollars', {
+                amount: format.wholeOrCentsCurrency(step.remaining),
+                gate,
+            });
         }
         case PayoutPathStepUnit.None: {
-            return label;
+            return gate;
         }
     }
 }
 
 export function payoutWaitText(
+    { format, t }: ToolPagesText,
     wait: null | PayoutWait,
     reason: PayoutBlockReason,
 ): string {
     const resolved = wait ?? unmeasuredWaitFor(reason);
-    if (resolved === null) {
-        return 'wait: no further profit or time reaches this payout';
-    }
+    if (resolved === null) return t('payoutGate.wait.never');
     switch (resolved.basis) {
         case PayoutWaitBasis.CalendarDays: {
-            return `wait: ${countText(resolved.daysStillNeeded, 'calendar day')}`;
+            return t('payoutGate.wait.calendarDays', {
+                count: resolved.daysStillNeeded,
+                countText: format.exact(resolved.daysStillNeeded),
+            });
         }
         case PayoutWaitBasis.NoClosedForm: {
-            return 'wait: more profit or time (no closed-form estimate)';
+            return t('payoutGate.wait.noClosedForm');
         }
         case PayoutWaitBasis.Profit: {
-            return `wait: ${money(resolved.profitStillNeeded)} more profit`;
+            return t('payoutGate.wait.profit', {
+                amount: format.wholeOrCentsCurrency(resolved.profitStillNeeded),
+            });
         }
         case PayoutWaitBasis.QualifyingDays: {
-            return `wait: ${countText(resolved.daysStillNeeded, 'qualifying day')}`;
+            return t('payoutGate.wait.qualifyingDays', {
+                count: resolved.daysStillNeeded,
+                countText: format.exact(resolved.daysStillNeeded),
+            });
         }
     }
 }
@@ -340,7 +283,6 @@ export function planPayoutOutlook(
     return {
         ...(cumulativePayoutTrigger !== undefined && {
             cumulativePayoutTrigger,
-            pastPayoutsNote: PAST_PAYOUTS_NOT_COUNTED_TEXT,
         }),
         projection,
         stakeComparison: isEligible
@@ -350,6 +292,7 @@ export function planPayoutOutlook(
 }
 
 export function planPayoutReadiness(
+    text: ToolPagesText,
     engineText: EngineText,
     input: PayoutPlannerAccountInput,
 ): PayoutPlannerResult {
@@ -393,7 +336,7 @@ export function planPayoutReadiness(
     );
     const liveTriggerNote =
         liveTrigger.coverage === LiveTriggerCoverage.NotChecked
-            ? PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT
+            ? text.t('payoutPlanner.readiness.liveTriggersNotChecked')
             : null;
     const readiness = payoutReadiness(input.plan, state, fundedTracker, {
         ...NO_PENDING_PAYOUT_COUNTS,
@@ -421,6 +364,7 @@ export function planPayoutReadiness(
             return {
                 account,
                 blockingGateText: payoutBlockReasonText(
+                    text,
                     engineText,
                     readiness.reason,
                 ),
@@ -430,7 +374,11 @@ export function planPayoutReadiness(
                 path,
                 readiness,
                 simStayCeiling: simStayCeilingOf(input.plan),
-                waitText: payoutWaitText(readiness.wait, readiness.reason),
+                waitText: payoutWaitText(
+                    text,
+                    readiness.wait,
+                    readiness.reason,
+                ),
             };
         }
         case PayoutReadinessKind.Eligible: {
@@ -494,16 +442,15 @@ export function reconstructPayoutPlannerAccount(
     return { account, retainedCushion };
 }
 
-export function simStayCeilingText(ceiling: SimStayCeiling): string {
-    return `This planner's simulations send an account live once the payouts it receives, counted after the profit split, reach ${money(ceiling.cumulativePayoutLimit)} (${ceiling.sourceUrl}, fetched ${formatDisplayDate(ceiling.fetchedOn)}), and the payout that reaches it is still paid, so a withdrawal size it favors can cross it. The size you type here is not checked against this trigger. Keep your total paid below it to stay simulated. The firm may count gross payouts rather than what you receive after the split and fees, which would put the ceiling lower in what you receive. This tool cannot subtract your past payouts, so compare the trigger with your own payout history.`;
-}
-
-function countText(count: number, noun: string): string {
-    return `${count} ${noun}${count === 1 ? '' : 's'}`;
-}
-
-function money(amount: number): string {
-    return formatWholeOrCentsCurrency(amount);
+export function simStayCeilingText(
+    { format, t }: ToolPagesText,
+    ceiling: SimStayCeiling,
+): string {
+    return t('payoutPlanner.readiness.simStayCeiling', {
+        date: format.date(ceiling.fetchedOn),
+        limit: format.wholeOrCentsCurrency(ceiling.cumulativePayoutLimit),
+        source: ceiling.sourceUrl,
+    });
 }
 
 function payoutPlannerSnapshotOf(

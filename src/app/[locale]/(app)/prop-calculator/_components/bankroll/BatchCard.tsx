@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 import {
     type BatchToolsSummary,
@@ -9,7 +10,6 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { MissingValue } from '~/components/MissingValue';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import { economicsReasonText } from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
@@ -29,6 +29,8 @@ import { useToolsRequest } from './useToolsRequest';
 
 export function BatchCard() {
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const { t } = useText('propToolPages.bankroll.batch');
     const { variant } = useBankrollVariant();
 
     const [attempts, setAttempts] = useState<null | number>(null);
@@ -54,17 +56,17 @@ export function BatchCard() {
     return (
         <BankrollSection
             headingId="bankroll-batch-heading"
-            info="Prices a fixed number of attempts: the expected net and the chance the whole batch loses money."
+            info={t('info')}
             inputs={
                 <BankrollField
                     id="bankroll-batch-attempts"
-                    info="How many attempts the batch buys, as a whole number."
+                    info={t('attemptsInfo')}
                     kind={BankrollFieldKind.Integer}
-                    label="Attempts"
+                    label={t('attempts')}
                     onChange={(raw) =>
                         setAttempts(parseBankrollPositiveIntField(raw))
                     }
-                    placeholder="e.g. 40"
+                    placeholder={t('attemptsPlaceholder')}
                 />
             }
             isComputing={isAwaitingRequestedResult(
@@ -74,56 +76,59 @@ export function BatchCard() {
             results={
                 result === null ? (
                     <BankrollRunStatus
-                        emptyText="Enter a number of attempts to price the batch."
+                        emptyText={t('empty')}
                         isRequested={attempts !== null}
                         skeleton={
                             <StatStrip
                                 isLoading
-                                items={batchItems(engineText, null)}
+                                items={batchItems(toolText, engineText, null)}
                             />
                         }
                         state={worker.state}
                     />
                 ) : (
-                    <StatStrip items={batchItems(engineText, result)} />
+                    <StatStrip
+                        items={batchItems(toolText, engineText, result)}
+                    />
                 )
             }
-            title="Batch"
+            title={t('title')}
         />
     );
 }
 
 function batchItems(
+    { format, t }: ToolPagesText,
     engineText: EngineText,
     result: BatchToolsSummary | null,
 ): readonly StatStripItem[] {
     return [
         {
             id: 'mean-net',
-            label: 'EV (mean net)',
+            label: t('bankroll.batch.meanNet'),
             value: readyValue(result, (ready) =>
                 ready.meanNet === null ? (
                     <MissingValue />
                 ) : (
-                    formatWholeOrCentsCurrency(ready.meanNet)
+                    format.wholeOrCentsCurrency(ready.meanNet)
                 ),
             ),
         },
         {
             id: 'funded-value-ratio',
-            label: 'Funded value / attempt cost',
+            label: t('bankroll.batch.fundedValueRatio'),
             value: readyValue(result, (ready) =>
                 ready.fundedValueToAttemptCostRatio === null ? (
                     <MissingValue />
                 ) : (
-                    ready.fundedValueToAttemptCostRatio.toFixed(2)
+                    format.fixed(ready.fundedValueToAttemptCostRatio, 2)
                 ),
             ),
         },
         {
-            caption: 'compound distribution',
+            caption: t('bankroll.batch.compoundDistribution'),
             id: 'loss-probability',
-            label: 'P(net < 0)',
+            label: t('bankroll.batch.lossProbability'),
             value: readyValue(result, (ready) =>
                 ready.lossProbability === null ? (
                     ready.lossProbabilityReason === null ? (
@@ -135,19 +140,19 @@ function batchItems(
                         )
                     )
                 ) : (
-                    formatPercent(ready.lossProbability)
+                    format.percent(ready.lossProbability)
                 ),
             ),
         },
         {
-            caption: 'labelled cross-check, not the headline',
+            caption: t('bankroll.batch.crossCheckCaption'),
             id: 'cross-check',
-            label: 'One-value binomial cross-check',
+            label: t('bankroll.batch.crossCheck'),
             value: readyValue(result, (ready) =>
                 ready.crossCheckLossProbability === null ? (
                     <MissingValue />
                 ) : (
-                    formatPercent(ready.crossCheckLossProbability)
+                    format.percent(ready.crossCheckLossProbability)
                 ),
             ),
         },

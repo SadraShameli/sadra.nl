@@ -65,6 +65,7 @@ enum DatePattern {
 export class LocaleFormat {
     private readonly conjunction: Intl.ListFormat;
     private readonly conventions: LocaleConventions;
+    private readonly disjunction: Intl.ListFormat;
     private readonly numberFormats = new Map<string, Intl.NumberFormat>();
     readonly collator: Intl.Collator;
     readonly notApplicable: string;
@@ -162,6 +163,9 @@ export class LocaleFormat {
         };
     };
 
+    readonly disjunctionList = (items: readonly string[]): string =>
+        this.disjunction.format(items);
+
     readonly distanceToNow = (value: Date | string): string =>
         formatDistanceToNow(dateOf(value), {
             addSuffix: true,
@@ -253,6 +257,10 @@ export class LocaleFormat {
         this.conjunction = new Intl.ListFormat(this.conventions.list, {
             style: 'long',
             type: 'conjunction',
+        });
+        this.disjunction = new Intl.ListFormat(this.conventions.list, {
+            style: 'long',
+            type: 'disjunction',
         });
     }
 

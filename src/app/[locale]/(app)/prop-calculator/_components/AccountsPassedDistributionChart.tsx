@@ -12,6 +12,7 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
+import { useText } from '~/lib/i18n/useText';
 
 interface Properties {
     caption?: string;
@@ -19,17 +20,18 @@ interface Properties {
     halfThreshold?: boolean;
 }
 
-const chartConfig: ChartConfig = {
-    p: { color: 'var(--chart-1)', label: 'Probability' },
-};
-
-const DEFAULT_CAPTION = '# accounts passed';
-
 export default function AccountsPassedDistributionChart({
-    caption = DEFAULT_CAPTION,
+    caption,
     distribution,
     halfThreshold = true,
 }: Properties) {
+    const { format, t } = useText('propTools');
+    const chartConfig: ChartConfig = {
+        p: {
+            color: 'var(--chart-1)',
+            label: t('accountsPassedChart.probability'),
+        },
+    };
     const N = Math.max(0, distribution.length - 1);
     const halfK = Math.ceil(N / 2);
     const data = distribution.map((p, k) => ({ k, p }));
@@ -51,13 +53,13 @@ export default function AccountsPassedDistributionChart({
                         fontSize: 10,
                         offset: 6,
                         position: 'bottom',
-                        value: caption,
+                        value: caption ?? t('accountsPassedChart.caption'),
                     }}
                 />
                 <YAxis
                     {...CHART_Y_AXIS_PROPS}
                     domain={[0, maxP > 0 ? maxP * 1.1 : 1]}
-                    tickFormatter={(v: number) => `${(v * 100).toFixed(0)}%`}
+                    tickFormatter={(v: number) => format.percent(v, 0)}
                 />
                 {halfThreshold && halfK > 0 && halfK <= N && (
                     <ReferenceLine

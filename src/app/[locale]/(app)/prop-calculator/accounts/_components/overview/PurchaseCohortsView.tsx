@@ -3,7 +3,7 @@ import { ShoppingCart } from 'lucide-react';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatDisplayMonth } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { type PurchaseCohortRow } from './overviewModel';
 
@@ -21,12 +21,13 @@ export function PurchaseCohortsView({
 }: {
     readonly rows: readonly PurchaseCohortRow[];
 }) {
+    const { format, t } = useText('propOverview');
     if (rows.length === 0) {
         return (
             <EmptyState
                 icon={ShoppingCart}
                 size={EmptyStateSize.Compact}
-                title="No purchase recorded yet"
+                title={t('statement.cohorts.emptyTitle')}
             />
         );
     }
@@ -36,16 +37,16 @@ export function PurchaseCohortsView({
                 {
                     cell: ({ row }) => (
                         <span className="tabular-nums">
-                            {formatDisplayMonth(row.original.month)}
+                            {format.month(row.original.month)}
                         </span>
                     ),
-                    header: 'Purchase month',
+                    header: t('statement.cohorts.month'),
                     id: PurchaseCohortsViewColumn.PurchaseMonth,
                     meta: { isRowHeader: true },
                 },
                 {
                     cell: ({ row }) => <FigureText text={row.original.spend} />,
-                    header: 'Spend',
+                    header: t('columns.spend'),
                     id: PurchaseCohortsViewColumn.Spend,
                     meta: { align: DataTableAlign.End },
                 },
@@ -53,7 +54,7 @@ export function PurchaseCohortsView({
                     cell: ({ row }) => (
                         <FigureText text={row.original.payouts} />
                     ),
-                    header: 'Payouts',
+                    header: t('columns.payouts'),
                     id: PurchaseCohortsViewColumn.Payouts,
                     meta: { align: DataTableAlign.End },
                 },
@@ -61,7 +62,7 @@ export function PurchaseCohortsView({
                     cell: ({ row }) => (
                         <FigureText text={row.original.realizedMultiple} />
                     ),
-                    header: 'Realized multiple (ended)',
+                    header: t('statement.cohorts.realizedMultiple'),
                     id: PurchaseCohortsViewColumn.RealizedMultipleEnded,
                     meta: { align: DataTableAlign.End },
                 },
@@ -69,7 +70,7 @@ export function PurchaseCohortsView({
                     cell: ({ row }) => (
                         <FigureText text={row.original.toDateMultiple} />
                     ),
-                    header: 'To-date multiple',
+                    header: t('statement.cohorts.toDate'),
                     id: PurchaseCohortsViewColumn.ToDateMultiple,
                     meta: { align: DataTableAlign.End },
                 },
@@ -77,7 +78,7 @@ export function PurchaseCohortsView({
                     cell: ({ row }) => (
                         <FigureText text={row.original.inProgressCount} />
                     ),
-                    header: 'In progress',
+                    header: t('statement.cohorts.inProgress'),
                     id: PurchaseCohortsViewColumn.InProgress,
                     meta: { align: DataTableAlign.End },
                 },

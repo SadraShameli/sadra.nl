@@ -1,14 +1,8 @@
 import { Badge } from '~/components/ui/badge';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { AssumptionBias } from '~/lib/prop-calculator/advisor';
+import { useText } from '~/lib/i18n/useText';
 
 import { type AssumptionView } from './adviceViewModel';
-
-const BIAS_LABEL: Readonly<Record<AssumptionBias, string>> = {
-    [AssumptionBias.Conservative]: 'conservative',
-    [AssumptionBias.Neutral]: 'neutral',
-    [AssumptionBias.Optimistic]: 'optimistic',
-};
 
 export function AssumptionsList({
     assumptions,
@@ -17,28 +11,35 @@ export function AssumptionsList({
     readonly assumptions: readonly AssumptionView[];
     readonly isFirmDataUnverified?: boolean;
 }) {
+    const { t } = useText('propAccountDetail');
     return (
         <div className="flex flex-col gap-1">
             {isFirmDataUnverified && (
                 <p className="text-sm">
-                    <Badge asChild>
-                        <span>unverified</span>
-                    </Badge>{' '}
-                    The firm data these figures rest on has no verification
-                    date.
+                    {t.rich('advicePanel.assumptions.unverified', {
+                        badge: (chunks) => (
+                            <Badge asChild>
+                                <span>{chunks}</span>
+                            </Badge>
+                        ),
+                    })}
                 </p>
             )}
             {assumptions.length === 0 ? (
                 <EmptyState
                     size={EmptyStateSize.Compact}
-                    title="No inputs were defaulted"
+                    title={t('advicePanel.assumptions.empty')}
                 />
             ) : (
                 <ul className="flex flex-col gap-1 text-sm">
                     {assumptions.map((assumption, index) => (
                         <li key={String(index)}>
                             {assumption.text}{' '}
-                            <Badge>{BIAS_LABEL[assumption.bias]}</Badge>
+                            <Badge>
+                                {t(
+                                    `advicePanel.assumptions.bias.${assumption.bias}`,
+                                )}
+                            </Badge>
                         </li>
                     ))}
                 </ul>

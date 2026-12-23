@@ -7,6 +7,7 @@ import { englishMessages } from '~/lib/i18n/messages/en';
 import { ValueChainStepKind } from '~/lib/prop-calculator/advisor/value';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { posixPath } from '../../posixPath';
 
 const VALUE_CHAIN_STEP_LABEL = englishMessages.propEngine.advisor.value.step;
@@ -68,6 +69,7 @@ describe('the value chain step labels (PT-37b, F-V18)', () => {
     it('builds every step assumptions heading in the label leaf only', () => {
         expect(
             stepAssumptionsHeading(
+                TOOL_PAGES_TEXT,
                 ENGINE_TEXT,
                 ValueChainStepKind.FirstPayoutEligible,
             ),
@@ -79,7 +81,7 @@ describe('the value chain step labels (PT-37b, F-V18)', () => {
             .filter((entry) => entry.isFile() && /\.tsx?$/u.test(entry.name))
             .map((entry) => path.join(entry.parentPath, entry.name))
             .filter((file) =>
-                /\} assumptions`|\]\}\{' '\}\s*assumptions/u.test(
+                /valueChain\.assumptions'|\} assumptions`|\]\}\{' '\}\s*assumptions/u.test(
                     readFileSync(file, 'utf8'),
                 ),
             )

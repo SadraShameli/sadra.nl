@@ -28,7 +28,8 @@ import {
     NO_PENDING_PAYOUT_COUNTS,
 } from '~/lib/prop-calculator/advisor';
 
-import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { ADVICE_TEXTS } from '../../../../stubs/adviceTexts';
 import { NO_PERSONAL_LIMITS } from './personalLimitsFixture';
 
 function apexEod(): Plan {
@@ -125,7 +126,7 @@ function rowsOf(
     advice: ReturnType<EvalSizingAdvisor['assemble']>,
     limits: PersonalLimits,
 ) {
-    const view = adviceViewModel(ENGINE_TEXT, advice, limits);
+    const view = adviceViewModel(ADVICE_TEXTS, advice, limits);
     if (view.kind !== AdviceDisplayKind.Ready) {
         throw new Error('expected ready advice');
     }
@@ -154,7 +155,7 @@ describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12
 
     it('puts the ledger row after the engine rows', () => {
         const advice = evalAdvisor().assemble([]);
-        const view = adviceViewModel(ENGINE_TEXT, advice, WITH_PLAN);
+        const view = adviceViewModel(ADVICE_TEXTS, advice, WITH_PLAN);
         if (view.kind !== AdviceDisplayKind.Ready) {
             throw new Error('expected ready advice');
         }
@@ -165,7 +166,7 @@ describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12
     });
 
     it('marks a stale ledger row as stale', () => {
-        const row = ledgerRecordedLadderRowOf({
+        const row = ledgerRecordedLadderRowOf(ACCOUNT_DETAIL_TEXT, {
             ...recordedRow(),
             stale: true,
         });
@@ -174,7 +175,7 @@ describe('the ledger-recorded ladder is a row of the eval advice (PT-108 step 12
     });
 
     it('says nothing about staleness for a current ledger row', () => {
-        const row = ledgerRecordedLadderRowOf({
+        const row = ledgerRecordedLadderRowOf(ACCOUNT_DETAIL_TEXT, {
             ...recordedRow(),
             stale: false,
         });

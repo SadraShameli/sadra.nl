@@ -3,10 +3,8 @@
 import { matchQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
+import { useText } from '~/lib/i18n/useText';
 import { useTRPC } from '~/trpc/react';
-
-export const ACCOUNT_DELETE_DESCRIPTION =
-    'This permanently removes the account with its balances, payouts, fees, events and sizing decisions. Archive it instead to keep its history in your totals.';
 
 export interface LifecycleAccount {
     readonly archivedAt: Date | null;
@@ -24,11 +22,8 @@ interface AccountRemoval {
     readonly remove: (account: Pick<LifecycleAccount, 'id' | 'label'>) => void;
 }
 
-export function accountDeleteTitle(label: string): string {
-    return `Delete “${label}”?`;
-}
-
 export function useAccountArchiving(): AccountArchiving {
+    const { t } = useText('propAccountDetail');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const invalidate = () =>
@@ -55,7 +50,11 @@ export function useAccountArchiving(): AccountArchiving {
                     { id: account.id },
                     {
                         onSuccess: () => {
-                            toast.success(`${account.label} archived`);
+                            toast.success(
+                                t('accounts.toast.archived', {
+                                    account: account.label,
+                                }),
+                            );
                         },
                     },
                 );
@@ -65,7 +64,11 @@ export function useAccountArchiving(): AccountArchiving {
                 { id: account.id },
                 {
                     onSuccess: () => {
-                        toast.success(`${account.label} restored`);
+                        toast.success(
+                            t('accounts.toast.restored', {
+                                account: account.label,
+                            }),
+                        );
                     },
                 },
             );
@@ -74,6 +77,7 @@ export function useAccountArchiving(): AccountArchiving {
 }
 
 export function useAccountRemoval(onDeleted?: () => void): AccountRemoval {
+    const { t } = useText('propAccountDetail');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const removal = useMutation(
@@ -106,7 +110,11 @@ export function useAccountRemoval(onDeleted?: () => void): AccountRemoval {
                 { id: account.id },
                 {
                     onSuccess: () => {
-                        toast.success(`${account.label} deleted`);
+                        toast.success(
+                            t('accounts.toast.deleted', {
+                                account: account.label,
+                            }),
+                        );
                     },
                 },
             );

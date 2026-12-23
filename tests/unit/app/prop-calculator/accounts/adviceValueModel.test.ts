@@ -16,25 +16,19 @@ import {
     type AdvisorValueRequest,
     type AdvisorValueResult,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
-import {
-    ACCOUNT_ACTION_TEXT,
-    accountActionFor,
-} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/accountActionModel';
+import { accountActionFor } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/accountActionModel';
 import {
     AdviceValueRequestKind,
     adviceValueRequestOf,
     adviceValueViewOf,
     adviceWithValues,
     candidateRiskGridOf,
-    EVAL_CANDIDATES_NOTE_TEXT,
     evSwingViewsOf,
     filledDailyPlanCard,
     flatRiskReasonOf,
     oneStepTreeOf,
-    PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT,
     payoutStakeViewOf,
     riskCandidatesViewOf,
-    SESSION_BOUNDARY_CONTINUES_TEXT,
     valueCumulativeTriggerOf,
     valueRunNoteOf,
     ValueSectionKind,
@@ -139,11 +133,23 @@ import {
 } from '~/lib/prop-calculator/simulator';
 import { routes } from '~/lib/site/routes';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
+import { TOOLS_TEXT } from '../../../../stubs/toolsText';
 import {
     dailyPlanCardOf,
     payoutAdviceOf,
 } from '../../../lib/prop-calculator/fixtures/advisorCardFixtures';
+
+const PAYOUT_STAKE_REQUEST_NOW_TRANSFER_TEXT =
+    "The request-now figure prices the requested payout's own transfer chance at this hazard.";
+
+const EVAL_CANDIDATES_NOTE_TEXT =
+    'Eval sizing is the maximum allowed risk under a daily cap, for speed to funded. This table values one trade at smaller sizes; it is not a smaller eval size to take.';
+
+const SESSION_BOUNDARY_CONTINUES_TEXT =
+    "The documented rule keeps trading after a loss, and the rest of today's rungs are not in the after-loss value. Each later rung is priced as reached after the earlier rungs lost.";
 
 const plan = topStep50k();
 
@@ -329,6 +335,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
         const swing = swingResult();
 
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swing), rung: { risk: 250, rr: 2 } }],
             FUNDED_CONTEXT,
@@ -355,6 +362,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
         const swing = swingResult();
 
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swing), rung: { risk: 250, rr: 2 } }],
             FUNDED_CONTEXT,
@@ -370,6 +378,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
 
     it('numbers the rungs in order and states a failed swing and a not-modeled swing instead of dropping them', () => {
         const views = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [
                 {
@@ -413,6 +422,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
         });
 
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swing), rung: { risk: 250, rr: 2 } }],
             EVAL_CONTEXT,
@@ -428,6 +438,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
 
     it('shows the risk in the unit the user chose through riskDisplay (account dollars)', () => {
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swingResult()), rung: { risk: 250, rr: 2 } }],
             FUNDED_CONTEXT,
@@ -436,16 +447,22 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
         if (view?.kind !== ValueSectionKind.Ready)
             throw new Error('expected a row');
         expect(view.row.risk).toEqual(
-            formatRiskDisplay(ENGINE_TEXT, RiskDisplayUnit.AccountDollars, {
-                accountDollars: 250,
-                evAtStake: null,
-                feeEquivalent: null,
-            }),
+            formatRiskDisplay(
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                RiskDisplayUnit.AccountDollars,
+                {
+                    accountDollars: 250,
+                    evAtStake: null,
+                    feeEquivalent: null,
+                },
+            ),
         );
     });
 
     it('shows EV at stake for a funded loss as the credit-free value lost', () => {
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swingResult()), rung: { risk: 250, rr: 2 } }],
             { ...FUNDED_CONTEXT, unit: RiskDisplayUnit.EvAtStake },
@@ -466,6 +483,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
         });
 
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swing), rung: { risk: 250, rr: 2 } }],
             { ...EVAL_CONTEXT, unit: RiskDisplayUnit.EvAtStake },
@@ -486,6 +504,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
         });
 
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swing), rung: { risk: 250, rr: 2 } }],
             { ...EVAL_CONTEXT, unit: RiskDisplayUnit.EvAtStake },
@@ -509,6 +528,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
 
     it('does not add the replacement fee to a loss that does not bust', () => {
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swingResult()), rung: { risk: 250, rr: 2 } }],
             EVAL_CONTEXT,
@@ -523,11 +543,13 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
     it('passes an engine refusal through unchanged for an eval and a funded account alike, with no eval-specific rewrite', () => {
         const message = 'the account has already passed the eval';
         const [evalView] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [failedSwing(message)],
             EVAL_CONTEXT,
         );
         const [fundedView] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [failedSwing(message)],
             FUNDED_CONTEXT,
@@ -545,6 +567,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
 
     it('shows a real swing for an eval account instead of a fixed not-modeled line', () => {
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swingResult()), rung: { risk: 500, rr: 2 } }],
             EVAL_CONTEXT,
@@ -558,6 +581,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
 
     it('shows the fee equivalent for an eval from the retry fee scaled by risk over the drawdown', () => {
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swingResult()), rung: { risk: 500, rr: 2 } }],
             { ...EVAL_CONTEXT, unit: RiskDisplayUnit.FeeEquivalent },
@@ -575,11 +599,13 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
             `economics.disclosure.${EconomicsDisclosure.NearFreshEvalApproximation}`,
         );
         const [feeView] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swingResult()), rung: { risk: 500, rr: 2 } }],
             { ...EVAL_CONTEXT, unit: RiskDisplayUnit.FeeEquivalent },
         );
         const [dollarsView] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swingResult()), rung: { risk: 500, rr: 2 } }],
             { ...EVAL_CONTEXT, unit: RiskDisplayUnit.AccountDollars },
@@ -599,6 +625,8 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
 
     it('labels the fee-equivalent figure of a candidate row the same way', () => {
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf([candidateRowOf(250, 900)]),
             250,
@@ -614,6 +642,7 @@ describe('evSwingViewsOf (PT-67 step 1)', () => {
 
     it('falls back with a label when the fee equivalent has no value for a funded account', () => {
         const [view] = evSwingViewsOf(
+            TOOLS_TEXT,
             ENGINE_TEXT,
             [{ outcome: succeeded(swingResult()), rung: { risk: 500, rr: 2 } }],
             { ...FUNDED_CONTEXT, unit: RiskDisplayUnit.FeeEquivalent },
@@ -693,6 +722,8 @@ describe('a loss that busts the account (PT-67 review)', () => {
         const safeRow = candidateRowOf(250, 880);
 
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf([bustRow, safeRow]),
             250,
@@ -710,11 +741,16 @@ describe('a loss that busts the account (PT-67 review)', () => {
             10,
         );
         expect(view.rows[1]?.risk.text).toBe(
-            formatRiskDisplay(ENGINE_TEXT, RiskDisplayUnit.AccountDollars, {
-                accountDollars: 500,
-                evAtStake: null,
-                feeEquivalent: null,
-            }).text,
+            formatRiskDisplay(
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                RiskDisplayUnit.AccountDollars,
+                {
+                    accountDollars: 500,
+                    evAtStake: null,
+                    feeEquivalent: null,
+                },
+            ).text,
         );
     });
 
@@ -734,6 +770,8 @@ describe('a loss that busts the account (PT-67 review)', () => {
 describe('riskCandidatesViewOf (PT-67 step 1)', () => {
     it('keeps the library ranking, labels the comparison and marks the documented rung', () => {
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf([
                 candidateRowOf(250, 900),
@@ -758,6 +796,8 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
 
     it('ranks a funded table and flags the first row as the engine optimum, with no sizing note', () => {
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf([candidateRowOf(250, 900), candidateRowOf(500, 880)]),
             500,
@@ -771,6 +811,8 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
 
     it('never ranks an eval table: the documented rung comes first, the engine optimum is only flagged, and the sizing rule is stated', () => {
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf([
                 candidateRowOf(250, 900),
@@ -799,6 +841,8 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
 
     it('shows every candidate risk through riskDisplay in the chosen unit', () => {
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf([candidateRowOf(250, 900)]),
             500,
@@ -820,6 +864,8 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
         };
 
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf([placed, candidateRowOf(125, 700)]),
             250,
@@ -832,6 +878,8 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
 
     it('marks no row as documented when the documented rung is not in the grid', () => {
         const view = riskCandidatesViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
             ENGINE_TEXT,
             candidatesOf([candidateRowOf(250, 900)]),
             333,
@@ -1114,7 +1162,7 @@ describe('payoutStakeViewOf (PT-67 step 2, QV-18)', () => {
     };
 
     it('compares requesting now with continuing on the credit-free basis with the conservative standard error', () => {
-        const view = payoutStakeViewOf(ENGINE_TEXT, stake);
+        const view = payoutStakeViewOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, stake);
 
         expect(view.requestNow).toEqual({ standardError: 9, value: 1300 });
         expect(view.continueNow).toEqual({ standardError: 10, value: 1000 });
@@ -1123,16 +1171,15 @@ describe('payoutStakeViewOf (PT-67 step 2, QV-18)', () => {
         expect(view.traderReceivesNow).toBe(450);
     });
 
-    it('carries the reduced-risk row only as the labelled what-if', () => {
-        const view = payoutStakeViewOf(ENGINE_TEXT, stake);
+    it('carries the reduced-risk row only as the what-if', () => {
+        const view = payoutStakeViewOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, stake);
 
         expect(view.whatIf).toEqual({
-            label: 'what-if: your documented rung is unchanged (QV-18)',
             risk: 125,
             value: { standardError: 11, value: 900 },
         });
         expect(
-            payoutStakeViewOf(ENGINE_TEXT, {
+            payoutStakeViewOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
                 ...stake,
                 reducedRiskWhatIf: null,
             }).whatIf,
@@ -1157,6 +1204,7 @@ function checkResult(
 
 function flagViewOf(excess: number, isPayoutEligible: boolean) {
     return riskCheckViewOf(
+        ACCOUNT_DETAIL_TEXT,
         ENGINE_TEXT,
         checkResult({
             excessCents: excess * 100,
@@ -1402,7 +1450,12 @@ describe('valueRunNoteOf (PT-67 review)', () => {
     it('states the run size, the seed, the horizon and an assumed zero rebuy lag as optimistic', () => {
         const request = readyRequestOf(valueRequestInputOf());
 
-        const note = valueRunNoteOf(ENGINE_TEXT, request, null);
+        const note = valueRunNoteOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            request,
+            null,
+        );
 
         expect(note).toContain('1000 trials');
         expect(note).toContain('seed 42');
@@ -1416,9 +1469,9 @@ describe('valueRunNoteOf (PT-67 review)', () => {
             measuredRebuyLag: { days: 4, samples: 3 },
         });
 
-        expect(valueRunNoteOf(ENGINE_TEXT, request, null)).toContain(
-            'rebuy lag measured at 4 days',
-        );
+        expect(
+            valueRunNoteOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, request, null),
+        ).toContain('rebuy lag measured at 4 days');
     });
 });
 
@@ -1465,6 +1518,7 @@ describe('the value request carries the personal limits (PT-68f, F-V16)', () => 
 
     it('names no personal limit in the value run note when none is set', () => {
         const note = valueRunNoteOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             readyRequestOf(valueRequestInputOf()),
             null,
@@ -1488,7 +1542,12 @@ describe('the value request carries the personal limits (PT-68f, F-V16)', () => 
                 },
             }),
         );
-        const note = valueRunNoteOf(ENGINE_TEXT, request, null);
+        const note = valueRunNoteOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            request,
+            null,
+        );
 
         expect(note).toContain('max risk per trade $100.00');
         expect(note).toContain('max 2 trades per day');
@@ -1511,7 +1570,12 @@ describe('the value request carries the personal limits (PT-68f, F-V16)', () => 
                 personalDll: dollars(600),
             }),
         );
-        const note = valueRunNoteOf(ENGINE_TEXT, request, null);
+        const note = valueRunNoteOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            request,
+            null,
+        );
 
         expect(note).toContain('daily loss limit $600.00');
         expect(note).toContain('daily profit cap $700.00');
@@ -1605,11 +1669,16 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
     }
 
     it('has no sections without a worker outcome', () => {
-        const view = adviceValueViewOf(ENGINE_TEXT, {
-            context: FUNDED_CONTEXT,
-            documentedRisk: 500,
-            outcome: null,
-        });
+        const view = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: FUNDED_CONTEXT,
+                documentedRisk: 500,
+                outcome: null,
+            },
+        );
 
         expect(view.swings).toEqual([]);
         expect(view.candidates).toBeNull();
@@ -1620,11 +1689,16 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
     });
 
     it('builds the swing rows, the tree of the first rung, the ranked candidates and the flat-risk reason', () => {
-        const view = adviceValueViewOf(ENGINE_TEXT, {
-            context: FUNDED_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf(),
-        });
+        const view = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: FUNDED_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf(),
+            },
+        );
 
         expect(view.swings).toHaveLength(1);
         expect(view.tree?.valueNow.value).toBe(1000);
@@ -1641,11 +1715,19 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
             reason: 'refused',
         };
 
-        const view = adviceValueViewOf(ENGINE_TEXT, {
-            context: FUNDED_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf({ candidates: failure, payoutStake: failure }),
-        });
+        const view = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: FUNDED_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf({
+                    candidates: failure,
+                    payoutStake: failure,
+                }),
+            },
+        );
 
         expect(view.candidates).toEqual({
             kind: ValueSectionKind.Failed,
@@ -1664,14 +1746,19 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
             reason: 'the engine refused this start',
         };
 
-        const view = adviceValueViewOf(ENGINE_TEXT, {
-            context: EVAL_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf({
-                candidates: failure,
-                swings: [{ outcome: failure, rung: { risk: 500, rr: 2 } }],
-            }),
-        });
+        const view = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: EVAL_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf({
+                    candidates: failure,
+                    swings: [{ outcome: failure, rung: { risk: 500, rr: 2 } }],
+                }),
+            },
+        );
 
         expect(view.candidates).toEqual({
             kind: ValueSectionKind.Failed,
@@ -1688,11 +1775,16 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
             outcome: succeeded(swingResult()),
             rung: { risk: 500, rr: 2 },
         };
-        const oneRung = adviceValueViewOf(ENGINE_TEXT, {
-            context: EVAL_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf({ swings: [swing] }),
-        });
+        const oneRung = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: EVAL_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf({ swings: [swing] }),
+            },
+        );
 
         expect(oneRung.boundaryNote).toBe(
             `Assumption: ${ENGINE_TEXT.t('advisor.value.tradeSwing')}.`,
@@ -1708,11 +1800,16 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
             outcome: succeeded(swingResult()),
             rung: { risk: 750, rr: 2 },
         };
-        const twoRungs = adviceValueViewOf(ENGINE_TEXT, {
-            context: FUNDED_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf({ swings: [first, second] }),
-        });
+        const twoRungs = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: FUNDED_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf({ swings: [first, second] }),
+            },
+        );
 
         expect(twoRungs.boundaryNote).toBe(
             `Assumption: ${ENGINE_TEXT.t('advisor.value.tradeSwing')}. ${SESSION_BOUNDARY_CONTINUES_TEXT}`,
@@ -1726,43 +1823,68 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
     });
 
     it('has no boundary note when no swing was valued', () => {
-        const none = adviceValueViewOf(ENGINE_TEXT, {
-            context: FUNDED_CONTEXT,
-            documentedRisk: 500,
-            outcome: null,
-        });
-        const failed = adviceValueViewOf(ENGINE_TEXT, {
-            context: FUNDED_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf({ swings: [failedSwing('refused')] }),
-        });
+        const none = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: FUNDED_CONTEXT,
+                documentedRisk: 500,
+                outcome: null,
+            },
+        );
+        const failed = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: FUNDED_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf({ swings: [failedSwing('refused')] }),
+            },
+        );
 
         expect(none.boundaryNote).toBeNull();
         expect(failed.boundaryNote).toBeNull();
     });
 
     it('does not name a flat-risk reason for an eval, where the documented rung is the maximum and the grid only reaches lower', () => {
-        const funded = adviceValueViewOf(ENGINE_TEXT, {
-            context: FUNDED_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf(),
-        });
-        const evalView = adviceValueViewOf(ENGINE_TEXT, {
-            context: EVAL_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf(),
-        });
+        const funded = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: FUNDED_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf(),
+            },
+        );
+        const evalView = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: EVAL_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf(),
+            },
+        );
 
         expect(funded.flatRiskReason).not.toBeNull();
         expect(evalView.flatRiskReason).toBeNull();
     });
 
     it('carries the replacement fee for the daily card and the tree', () => {
-        const view = adviceValueViewOf(ENGINE_TEXT, {
-            context: FUNDED_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf(),
-        });
+        const view = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: FUNDED_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf(),
+            },
+        );
 
         expect(view.replacementFee).toBe(REPLACEMENT_FEE);
     });
@@ -1773,13 +1895,18 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
             reason: 'refused',
         };
 
-        const view = adviceValueViewOf(ENGINE_TEXT, {
-            context: FUNDED_CONTEXT,
-            documentedRisk: 500,
-            outcome: outcomeOf({
-                swings: [{ outcome: failure, rung: { risk: 500, rr: 2 } }],
-            }),
-        });
+        const view = adviceValueViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                context: FUNDED_CONTEXT,
+                documentedRisk: 500,
+                outcome: outcomeOf({
+                    swings: [{ outcome: failure, rung: { risk: 500, rr: 2 } }],
+                }),
+            },
+        );
 
         expect(view.tree).toBeNull();
         expect(view.firstSwing).toBeNull();
@@ -1790,10 +1917,14 @@ describe('adviceValueViewOf (PT-67 steps 1 and 2)', () => {
 describe('parseRiskCheckInputs (PT-67 step 3)', () => {
     it('is Empty while no risk is entered', () => {
         expect(
-            parseRiskCheckInputs({ losses: '', risk: '', wins: '' }).kind,
+            parseRiskCheckInputs(ACCOUNT_DETAIL_TEXT, {
+                losses: '',
+                risk: '',
+                wins: '',
+            }).kind,
         ).toBe(RiskCheckInputKind.Empty);
         expect(
-            parseRiskCheckInputs({
+            parseRiskCheckInputs(ACCOUNT_DETAIL_TEXT, {
                 losses: '2',
                 risk: ' '.repeat(3),
                 wins: '1',
@@ -1802,7 +1933,7 @@ describe('parseRiskCheckInputs (PT-67 step 3)', () => {
     });
 
     it('reads a risk in whole cents and blank wins and losses as zero', () => {
-        const parsed = parseRiskCheckInputs({
+        const parsed = parseRiskCheckInputs(ACCOUNT_DETAIL_TEXT, {
             losses: '',
             risk: '250.50',
             wins: '',
@@ -1826,7 +1957,11 @@ describe('parseRiskCheckInputs (PT-67 step 3)', () => {
     ])(
         'is Invalid for %s, never a within-plan check at a different risk',
         (_name, risk) => {
-            const parsed = parseRiskCheckInputs({ losses: '', risk, wins: '' });
+            const parsed = parseRiskCheckInputs(ACCOUNT_DETAIL_TEXT, {
+                losses: '',
+                risk,
+                wins: '',
+            });
 
             expect(parsed.kind).toBe(RiskCheckInputKind.Invalid);
         },
@@ -1834,7 +1969,11 @@ describe('parseRiskCheckInputs (PT-67 step 3)', () => {
 
     it('reads whole wins and losses', () => {
         expect(
-            parseRiskCheckInputs({ losses: '2', risk: '100', wins: '1' }),
+            parseRiskCheckInputs(ACCOUNT_DETAIL_TEXT, {
+                losses: '2',
+                risk: '100',
+                wins: '1',
+            }),
         ).toEqual({
             kind: RiskCheckInputKind.Valid,
             losses: 2,
@@ -1851,7 +1990,7 @@ describe('parseRiskCheckInputs (PT-67 step 3)', () => {
         ['a negative win count', { losses: '', risk: '100', wins: '-1' }],
         ['an absurd loss count', { losses: '1000', risk: '100', wins: '' }],
     ])('is Invalid with a stated message for %s', (_name, inputs) => {
-        const parsed = parseRiskCheckInputs(inputs);
+        const parsed = parseRiskCheckInputs(ACCOUNT_DETAIL_TEXT, inputs);
 
         expect(parsed.kind).toBe(RiskCheckInputKind.Invalid);
         if (parsed.kind !== RiskCheckInputKind.Invalid) return;
@@ -1861,7 +2000,12 @@ describe('parseRiskCheckInputs (PT-67 step 3)', () => {
 
 describe('riskCheckViewOf (PT-67 step 3)', () => {
     it('says within plan and never offers a violation log, even after a loss (the ladder step up is not a violation)', () => {
-        const view = riskCheckViewOf(ENGINE_TEXT, checkResult(), 2);
+        const view = riskCheckViewOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            checkResult(),
+            2,
+        );
 
         expect(view.verdict).toBe(NextTradeRiskVerdict.WithinPlan);
         expect(view.verdictText).toBe('Within your documented plan.');
@@ -1871,6 +2015,7 @@ describe('riskCheckViewOf (PT-67 step 3)', () => {
 
     it('states the excess over the documented rung in dollars and offers the log after a loss', () => {
         const view = riskCheckViewOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             checkResult({
                 excessCents: 12_550,
@@ -1888,6 +2033,7 @@ describe('riskCheckViewOf (PT-67 step 3)', () => {
 
     it('does not offer the log for an above-rung risk before any loss', () => {
         const view = riskCheckViewOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             checkResult({
                 excessCents: 5000,
@@ -1901,6 +2047,7 @@ describe('riskCheckViewOf (PT-67 step 3)', () => {
 
     it('says the day has stopped, with the reason, when there is no documented rung left', () => {
         const view = riskCheckViewOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             checkResult({
                 documentedRung: null,
@@ -1918,6 +2065,7 @@ describe('riskCheckViewOf (PT-67 step 3)', () => {
 
     it('carries the payout-eligible flag for the banner', () => {
         const view = riskCheckViewOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             checkResult({
                 excessCents: 5000,
@@ -1932,6 +2080,7 @@ describe('riskCheckViewOf (PT-67 step 3)', () => {
 
     it('describes a risk above the engine suggestion but within the rung', () => {
         const view = riskCheckViewOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             checkResult({
                 dpRisk: dollars(100),
@@ -1974,7 +2123,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
     const firstRung = rungs[0]?.risk ?? 0;
 
     it('links the recorded block to the decision that holds the recorded actual risk, not the latest decision of the day', () => {
-        const checks = riskChecksOf(ENGINE_TEXT, {
+        const checks = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor,
             decisions: [decision('latest', null), decision('recorded', 900)],
             inputs: EMPTY_RISK_CHECK_INPUTS,
@@ -1989,7 +2138,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
     });
 
     it('has no recorded check without a recorded actual risk today', () => {
-        const checks = riskChecksOf(ENGINE_TEXT, {
+        const checks = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor,
             decisions: [
                 decision('latest', null),
@@ -2003,7 +2152,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
     });
 
     it('says the recorded risk was judged as the first trade of the day while no wins or losses are entered', () => {
-        const checks = riskChecksOf(ENGINE_TEXT, {
+        const checks = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor,
             decisions: [decision('recorded', firstRung)],
             inputs: EMPTY_RISK_CHECK_INPUTS,
@@ -2019,7 +2168,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
     });
 
     it('says which wins and losses the recorded risk was judged against once they are entered, and judges it by the entered progress', () => {
-        const checks = riskChecksOf(ENGINE_TEXT, {
+        const checks = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor,
             decisions: [decision('recorded', firstRung)],
             inputs: { losses: '1', risk: '', wins: '0' },
@@ -2032,7 +2181,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
     });
 
     it('says the entered counts are not valid when they cannot be read', () => {
-        const checks = riskChecksOf(ENGINE_TEXT, {
+        const checks = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor,
             decisions: [decision('recorded', firstRung)],
             inputs: { losses: 'x', risk: '', wins: '' },
@@ -2045,7 +2194,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
     });
 
     it('checks a proposed risk against the entered day and names the stop once the day has stopped', () => {
-        const checks = riskChecksOf(ENGINE_TEXT, {
+        const checks = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor,
             decisions: [],
             inputs: { losses: '50', risk: '100', wins: '0' },
@@ -2060,7 +2209,7 @@ describe('riskChecksOf (PT-67 step 3 and review)', () => {
     });
 
     it('has no proposed check and no stop while nothing is entered', () => {
-        const checks = riskChecksOf(ENGINE_TEXT, {
+        const checks = riskChecksOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advisor,
             decisions: [],
             inputs: EMPTY_RISK_CHECK_INPUTS,
@@ -2095,7 +2244,12 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
     };
 
     it('links to the position size page with the risk, plan, phase and instrument prefilled through its URL codec', () => {
-        const { href } = contractsSizingOf(ENGINE_TEXT, base);
+        const { href } = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            base,
+        );
 
         const decoded = decodePositionSize(queryOf(href));
         expect(decoded.risk).toBe(450);
@@ -2106,7 +2260,12 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
     });
 
     it('leaves the stop out of the link and shows nothing inline until a stop is entered', () => {
-        const sizing = contractsSizingOf(ENGINE_TEXT, base);
+        const sizing = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            base,
+        );
 
         expect(queryOf(sizing.href).has(PositionSizeUrlParameter.Stop)).toBe(
             false,
@@ -2115,17 +2274,27 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
     });
 
     it('shows the whole contracts for the risk at the entered stop inline and puts the stop in the link', () => {
-        const sizing = contractsSizingOf(ENGINE_TEXT, {
-            ...base,
-            risk: 150,
-            stopPoints: 7.5,
-        });
+        const sizing = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...base,
+                risk: 150,
+                stopPoints: 7.5,
+            },
+        );
 
         const decoded = decodePositionSize(queryOf(sizing.href));
-        const expected = positionSizeFor(ENGINE_TEXT, {
-            ...decoded,
-            stopPoints: points(7.5),
-        });
+        const expected = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...decoded,
+                stopPoints: points(7.5),
+            },
+        );
 
         expect(sizing.inline?.contracts).toBe(expected.contracts);
         expect(sizing.inline?.contracts).toBe(1);
@@ -2136,22 +2305,32 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
     });
 
     it('floors to whole contracts, never rounding the risk up', () => {
-        const sizing = contractsSizingOf(ENGINE_TEXT, {
-            ...base,
-            risk: 449,
-            stopPoints: 7.5,
-        });
+        const sizing = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...base,
+                risk: 449,
+                stopPoints: 7.5,
+            },
+        );
 
         expect(sizing.inline?.contracts).toBe(2);
     });
 
     it('names the risk of the same count on the sibling instrument, with its severity when it passes the planned risk', () => {
-        const sizing = contractsSizingOf(ENGINE_TEXT, {
-            ...base,
-            instrument: InstrumentSymbol.MNQ,
-            risk: 150,
-            stopPoints: 7.5,
-        });
+        const sizing = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...base,
+                instrument: InstrumentSymbol.MNQ,
+                risk: 150,
+                stopPoints: 7.5,
+            },
+        );
 
         expect(sizing.inline?.siblingText).toContain('NQ would risk');
         expect(sizing.inline?.siblingSeverityText).not.toBeNull();
@@ -2164,29 +2343,44 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
             risk: 150,
             stopPoints: 7.5,
         };
-        const both = contractsSizingOf(ENGINE_TEXT, {
-            ...mismatch,
-            cushionLeft: 900,
-            dailyLossRoom: 300,
-        });
+        const both = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...mismatch,
+                cushionLeft: 900,
+                dailyLossRoom: 300,
+            },
+        );
         expect(both.inline?.siblingSeverityText).toContain('room left today');
         expect(queryOf(both.href).get(PositionSizeUrlParameter.Room)).toBe(
             '300',
         );
-        const cushionOnly = contractsSizingOf(ENGINE_TEXT, {
-            ...mismatch,
-            cushionLeft: 200,
-        });
+        const cushionOnly = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...mismatch,
+                cushionLeft: 200,
+            },
+        );
         expect(cushionOnly.inline?.siblingSeverityText).toContain(
             'room left today',
         );
         expect(
             queryOf(cushionOnly.href).get(PositionSizeUrlParameter.Room),
         ).toBe('200');
-        const dailyOnly = contractsSizingOf(ENGINE_TEXT, {
-            ...mismatch,
-            dailyLossRoom: 250,
-        });
+        const dailyOnly = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...mismatch,
+                dailyLossRoom: 250,
+            },
+        );
         expect(queryOf(dailyOnly.href).get(PositionSizeUrlParameter.Room)).toBe(
             '250',
         );
@@ -2199,31 +2393,46 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
             risk: 150,
             stopPoints: 7.5,
         };
-        const spent = contractsSizingOf(ENGINE_TEXT, {
-            ...mismatch,
-            cushionLeft: -40,
-            dailyLossRoom: 900,
-        });
+        const spent = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...mismatch,
+                cushionLeft: -40,
+                dailyLossRoom: 900,
+            },
+        );
         expect(spent.inline?.siblingSeverityText).toContain('room left today');
         expect(queryOf(spent.href).get(PositionSizeUrlParameter.Room)).toBe(
             '0',
         );
         const decoded = decodePositionSize(queryOf(spent.href));
         expect(decoded.roomDollars).toBe(0);
-        const onPage = positionSizeFor(ENGINE_TEXT, decoded);
-        expect(siblingInstrumentSeverityText(onPage)).toBe(
+        const onPage = positionSizeFor(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            decoded,
+        );
+        expect(siblingInstrumentSeverityText(TOOL_PAGES_TEXT, onPage)).toBe(
             spent.inline?.siblingSeverityText,
         );
     });
 
     it('floors a room that is not whole cents so the card and the page judge the same room (F-V31)', () => {
-        const sizing = contractsSizingOf(ENGINE_TEXT, {
-            ...base,
-            cushionLeft: 123.456,
-            instrument: InstrumentSymbol.MNQ,
-            risk: 150,
-            stopPoints: 7.5,
-        });
+        const sizing = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...base,
+                cushionLeft: 123.456,
+                instrument: InstrumentSymbol.MNQ,
+                risk: 150,
+                stopPoints: 7.5,
+            },
+        );
         expect(queryOf(sizing.href).get(PositionSizeUrlParameter.Room)).toBe(
             '123.45',
         );
@@ -2239,30 +2448,45 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
             risk: 150,
             stopPoints: 7.5,
         };
-        const unknown = contractsSizingOf(ENGINE_TEXT, mismatch);
+        const unknown = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            mismatch,
+        );
         expect(unknown.inline?.siblingSeverityText).toContain(
             'more than you intended',
         );
         expect(queryOf(unknown.href).has(PositionSizeUrlParameter.Room)).toBe(
             false,
         );
-        const roomy = contractsSizingOf(ENGINE_TEXT, {
-            ...mismatch,
-            cushionLeft: 5000,
-            dailyLossRoom: 4000,
-        });
+        const roomy = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...mismatch,
+                cushionLeft: 5000,
+                dailyLossRoom: 4000,
+            },
+        );
         expect(roomy.inline?.siblingSeverityText).toContain(
             'more than you intended',
         );
     });
 
     it('has no sibling line for an instrument with no sibling', () => {
-        const sizing = contractsSizingOf(ENGINE_TEXT, {
-            ...base,
-            instrument: InstrumentSymbol.ES,
-            risk: 150,
-            stopPoints: 3,
-        });
+        const sizing = contractsSizingOf(
+            TOOL_PAGES_TEXT,
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            {
+                ...base,
+                instrument: InstrumentSymbol.ES,
+                risk: 150,
+                stopPoints: 3,
+            },
+        );
 
         expect(sizing.inline?.siblingText ?? null).toBeNull();
         expect(sizing.inline?.siblingSeverityText ?? null).toBeNull();
@@ -2320,14 +2544,24 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
                 stopPoints: 1,
             };
 
-            const atStart = contractsSizingOf(ENGINE_TEXT, {
-                ...wide,
-                tierContext: null,
-            });
-            const scaled = contractsSizingOf(ENGINE_TEXT, {
-                ...wide,
-                tierContext: context,
-            });
+            const atStart = contractsSizingOf(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                {
+                    ...wide,
+                    tierContext: null,
+                },
+            );
+            const scaled = contractsSizingOf(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                {
+                    ...wide,
+                    tierContext: context,
+                },
+            );
 
             expect(atStart.inline?.contracts).toBe(startCap);
             expect(scaled.inline?.contracts).toBe(scaledCap);
@@ -2337,16 +2571,21 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
         });
 
         it('leaves the starting tier alone for an account that has not scaled', () => {
-            const sizing = contractsSizingOf(ENGINE_TEXT, {
-                ...base,
-                phase: TradingPhase.Funded,
-                plan: tieredPlan,
-                risk: 1_000_000,
-                stopPoints: 1,
-                tierContext: tieredPlan.tierProfitContext(
-                    tieredPlan.initialState(),
-                ),
-            });
+            const sizing = contractsSizingOf(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                {
+                    ...base,
+                    phase: TradingPhase.Funded,
+                    plan: tieredPlan,
+                    risk: 1_000_000,
+                    stopPoints: 1,
+                    tierContext: tieredPlan.tierProfitContext(
+                        tieredPlan.initialState(),
+                    ),
+                },
+            );
 
             expect(
                 queryOf(sizing.href).has(PositionSizeUrlParameter.Tier),
@@ -2354,12 +2593,17 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
         });
 
         it('ignores the tier for an eval account', () => {
-            const sizing = contractsSizingOf(ENGINE_TEXT, {
-                ...base,
-                phase: TradingPhase.Eval,
-                plan: tieredPlan,
-                tierContext: scaledContext(),
-            });
+            const sizing = contractsSizingOf(
+                TOOL_PAGES_TEXT,
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                {
+                    ...base,
+                    phase: TradingPhase.Eval,
+                    plan: tieredPlan,
+                    tierContext: scaledContext(),
+                },
+            );
 
             expect(
                 queryOf(sizing.href).has(PositionSizeUrlParameter.Tier),
@@ -2371,7 +2615,10 @@ describe('contractsSizingOf (PT-67 step 4)', () => {
         'shows nothing inline for an unusable stop of %s',
         (stopPoints) => {
             expect(
-                contractsSizingOf(ENGINE_TEXT, { ...base, stopPoints }).inline,
+                contractsSizingOf(TOOL_PAGES_TEXT, TOOLS_TEXT, ENGINE_TEXT, {
+                    ...base,
+                    stopPoints,
+                }).inline,
             ).toBeNull();
         },
     );
@@ -2410,10 +2657,12 @@ describe('parseDayCounts (PT-67 step 4)', () => {
     });
 });
 
-describe('ACCOUNT_ACTION_TEXT', () => {
+describe('the account action texts', () => {
     it('has a stated text for every account action', () => {
         for (const action of Object.values(AccountAction)) {
-            expect(ACCOUNT_ACTION_TEXT[action].length).toBeGreaterThan(0);
+            expect(
+                ACCOUNT_DETAIL_TEXT.t(`shared.accountAction.${action}`).length,
+            ).toBeGreaterThan(0);
         }
     });
 });
@@ -2427,6 +2676,7 @@ function hazardNoteOf(
         rulebook: rulebookWithHazard(hazards),
     });
     return valueRunNoteOf(
+        ACCOUNT_DETAIL_TEXT,
         ENGINE_TEXT,
         {
             ...request,
@@ -2495,6 +2745,7 @@ describe('the value run note names the live-transfer hazard the run priced (PT-7
         });
 
         const note = valueRunNoteOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             {
                 ...request,
@@ -2517,6 +2768,7 @@ describe('the value run note names the live-transfer hazard the run priced (PT-7
         });
 
         const note = valueRunNoteOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             {
                 ...request,
@@ -2533,6 +2785,7 @@ describe('the value run note names the live-transfer hazard the run priced (PT-7
 
         expect(
             valueRunNoteOf(
+                ACCOUNT_DETAIL_TEXT,
                 ENGINE_TEXT,
                 {
                     ...request,
@@ -2586,7 +2839,12 @@ function hazardRequest(): AdvisorValueRequest {
 
 describe('the value run note states the share of runs sent live (PT-73d step 2)', () => {
     it('words the share right after the hazard assumption, in the one hazard wording', () => {
-        const note = valueRunNoteOf(ENGINE_TEXT, hazardRequest(), 0.413);
+        const note = valueRunNoteOf(
+            ACCOUNT_DETAIL_TEXT,
+            ENGINE_TEXT,
+            hazardRequest(),
+            0.413,
+        );
 
         expect(note).toContain(liveTransferSentLiveText(ENGINE_TEXT, 0.413));
         expect(note.indexOf('per paid payout')).toBeLessThan(
@@ -2596,16 +2854,21 @@ describe('the value run note states the share of runs sent live (PT-73d step 2)'
 
     it('states no share when the run reports none', () => {
         expect(
-            valueRunNoteOf(ENGINE_TEXT, hazardRequest(), null),
+            valueRunNoteOf(
+                ACCOUNT_DETAIL_TEXT,
+                ENGINE_TEXT,
+                hazardRequest(),
+                null,
+            ),
         ).not.toContain('of runs are sent live');
     });
 
     it('states no share when no hazard is entered for the account firm', () => {
         const request = readyRequestOf(valueRequestInputOf());
 
-        expect(valueRunNoteOf(ENGINE_TEXT, request, 0.413)).toBe(
-            valueRunNoteOf(ENGINE_TEXT, request, null),
-        );
+        expect(
+            valueRunNoteOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, request, 0.413),
+        ).toBe(valueRunNoteOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, request, null));
     });
 
     it('reads the share from the value run of the account as it stands', () => {
@@ -2701,6 +2964,7 @@ describe('payoutStakeViewOf prints the request-now live-trial cap line (PT-63d, 
     it('adds the line the request-now run carries beyond the continue notes, once', () => {
         if (hazard === undefined) throw new Error('expected a hazard');
         const view = payoutStakeViewOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             stakeWith([...hazard.notes, CAP_NOTE]),
         );
@@ -2715,10 +2979,12 @@ describe('payoutStakeViewOf prints the request-now live-trial cap line (PT-63d, 
     it('does not repeat a continue note, and adds nothing when the request-now run carried no extra line', () => {
         if (hazard === undefined) throw new Error('expected a hazard');
         const withoutCap = payoutStakeViewOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             stakeWith(hazard.notes),
         );
         const withCap = payoutStakeViewOf(
+            ACCOUNT_DETAIL_TEXT,
             ENGINE_TEXT,
             stakeWith([...hazard.notes, CAP_NOTE]),
         );
@@ -2821,16 +3087,30 @@ describe('the next-trade value names the cumulative trigger it priced (PT-36r re
     it('ends the value run note with the trigger text', () => {
         const request = readyRequestOf(valueRequestInputOf());
 
-        expect(valueRunNoteOf(ENGINE_TEXT, request, null, trigger)).toBe(
-            `${valueRunNoteOf(ENGINE_TEXT, request, null)} ${assumptionText(ENGINE_TEXT, trigger)}`,
+        expect(
+            valueRunNoteOf(
+                ACCOUNT_DETAIL_TEXT,
+                ENGINE_TEXT,
+                request,
+                null,
+                trigger,
+            ),
+        ).toBe(
+            `${valueRunNoteOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, request, null)} ${assumptionText(ENGINE_TEXT, trigger)}`,
         );
     });
 
     it('adds nothing to the value run note without a trigger', () => {
         const request = readyRequestOf(valueRequestInputOf());
 
-        expect(valueRunNoteOf(ENGINE_TEXT, request, null, null)).toBe(
-            valueRunNoteOf(ENGINE_TEXT, request, null),
-        );
+        expect(
+            valueRunNoteOf(
+                ACCOUNT_DETAIL_TEXT,
+                ENGINE_TEXT,
+                request,
+                null,
+                null,
+            ),
+        ).toBe(valueRunNoteOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, request, null));
     });
 });

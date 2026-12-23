@@ -8,6 +8,7 @@ import {
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import { type CostCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
@@ -64,6 +65,7 @@ export const CostCard = memo(function CostCard({
 }: {
     readonly model: CostCardModel;
 }) {
+    const { t } = useText('propOverview');
     return (
         <OverviewPanel
             contentClassName="gap-6"
@@ -71,26 +73,26 @@ export const CostCard = memo(function CostCard({
             section={OverviewSectionId.Costs}
         >
             <div className="flex flex-col gap-2">
-                <PanelSubheading>Net spend by firm</PanelSubheading>
+                <PanelSubheading>{t('costs.netSpendByFirm')}</PanelSubheading>
                 {model.byFirm.length === 0 ? (
                     <EmptyState
                         icon={Receipt}
                         size={EmptyStateSize.Compact}
-                        title="No fee recorded yet"
+                        title={t('costs.noFee')}
                     />
                 ) : (
                     <DataTable
                         columns={figureColumns(
                             [
                                 {
-                                    header: 'Firm',
+                                    header: t('columns.firm'),
                                     id: CostByFirmColumn.Firm,
                                     isRowHeader: true,
                                     textOf: (row) => row.firm,
                                 },
                                 {
                                     align: DataTableAlign.End,
-                                    header: 'Net spend',
+                                    header: t('costs.netSpend'),
                                     id: CostByFirmColumn.NetSpend,
                                     textOf: (row) => row.amount,
                                 },
@@ -106,19 +108,21 @@ export const CostCard = memo(function CostCard({
             </div>
             {model.byKind.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <PanelSubheading>Net spend by fee kind</PanelSubheading>
+                    <PanelSubheading>
+                        {t('costs.netSpendByKind')}
+                    </PanelSubheading>
                     <DataTable
                         columns={figureColumns(
                             [
                                 {
-                                    header: 'Fee kind',
+                                    header: t('costs.feeKind'),
                                     id: CostByFeeKindColumn.FeeKind,
                                     isRowHeader: true,
                                     textOf: (row) => row.kind,
                                 },
                                 {
                                     align: DataTableAlign.End,
-                                    header: 'Amount',
+                                    header: t('columns.amount'),
                                     id: CostByFeeKindColumn.Amount,
                                     textOf: (row) => row.amount,
                                 },
@@ -133,12 +137,12 @@ export const CostCard = memo(function CostCard({
                 </div>
             )}
             <div className="flex flex-col gap-2">
-                <PanelSubheading>Cost per funded account</PanelSubheading>
+                <PanelSubheading>{t('costs.costPerFunded')}</PanelSubheading>
                 {model.perPlan.length === 0 ? (
                     <EmptyState
                         icon={Receipt}
                         size={EmptyStateSize.Compact}
-                        title="No account with a modeled plan yet"
+                        title={t('shared.noModeledAccount')}
                     />
                 ) : (
                     <DataTable
@@ -147,7 +151,7 @@ export const CostCard = memo(function CostCard({
                                 cell: ({ row }) => (
                                     <FigureText text={row.original.plan} />
                                 ),
-                                header: 'Plan',
+                                header: t('columns.plan'),
                                 id: CostByPlanColumn.Plan,
                                 meta: { isRowHeader: true },
                             },
@@ -157,7 +161,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.acquisitionSpend}
                                     />
                                 ),
-                                header: 'Decided spend',
+                                header: t('costs.decidedSpend'),
                                 id: CostByPlanColumn.DecidedSpend,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -175,7 +179,7 @@ export const CostCard = memo(function CostCard({
                                         </span>
                                     </>
                                 ),
-                                header: 'Attempts',
+                                header: t('columns.attempts'),
                                 id: CostByPlanColumn.Attempts,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -185,7 +189,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.costPerAttempt}
                                     />
                                 ),
-                                header: 'Cost per attempt',
+                                header: t('columns.costPerAttempt'),
                                 id: CostByPlanColumn.CostPerAttempt,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -195,7 +199,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.impliedAttempts}
                                     />
                                 ),
-                                header: 'Implied attempts',
+                                header: t('columns.impliedAttempts'),
                                 id: CostByPlanColumn.ImpliedAttempts,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -213,7 +217,7 @@ export const CostCard = memo(function CostCard({
                                         </span>
                                     </>
                                 ),
-                                header: 'Funded',
+                                header: t('columns.funded'),
                                 id: CostByPlanColumn.Funded,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -223,7 +227,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.costPerFunded}
                                     />
                                 ),
-                                header: 'Realized cost per funded',
+                                header: t('costs.realizedCostHeader'),
                                 id: CostByPlanColumn.RealizedCostPerFunded,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -233,7 +237,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.pendingSpend}
                                     />
                                 ),
-                                header: 'Pending spend',
+                                header: t('costs.pendingSpend'),
                                 id: CostByPlanColumn.PendingSpend,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -243,7 +247,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.pendingEvalAccounts}
                                     />
                                 ),
-                                header: 'Open eval attempts',
+                                header: t('costs.openEvalAttempts'),
                                 id: CostByPlanColumn.OpenEvalAttempts,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -254,7 +258,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.modeled}
                                     />
                                 ),
-                                header: 'Modeled cost per funded',
+                                header: t('costs.modeledCostHeader'),
                                 id: CostByPlanColumn.ModeledCostPerFunded,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -264,7 +268,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.realizedMinusModeled}
                                     />
                                 ),
-                                header: 'Realized minus modeled',
+                                header: t('costs.realizedMinusModeled'),
                                 id: CostByPlanColumn.RealizedMinusModeled,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -279,7 +283,7 @@ export const CostCard = memo(function CostCard({
             {model.byAccountSize.length > 0 && (
                 <div className="flex flex-col gap-2">
                     <PanelSubheading>
-                        Attempts and cost per attempt by account size
+                        {t('costs.byAccountSize')}
                     </PanelSubheading>
                     <DataTable
                         columns={[
@@ -289,7 +293,7 @@ export const CostCard = memo(function CostCard({
                                         {row.original.accountSize}
                                     </span>
                                 ),
-                                header: 'Account size',
+                                header: t('columns.accountSize'),
                                 id: CostByAccountSizeColumn.AccountSize,
                                 meta: { isRowHeader: true },
                             },
@@ -307,7 +311,7 @@ export const CostCard = memo(function CostCard({
                                         </span>
                                     </>
                                 ),
-                                header: 'Attempts',
+                                header: t('columns.attempts'),
                                 id: CostByAccountSizeColumn.Attempts,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -317,7 +321,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.costPerAttempt}
                                     />
                                 ),
-                                header: 'Cost per attempt',
+                                header: t('columns.costPerAttempt'),
                                 id: CostByAccountSizeColumn.CostPerAttempt,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -325,7 +329,7 @@ export const CostCard = memo(function CostCard({
                                 cell: ({ row }) => (
                                     <FigureText text={row.original.spend} />
                                 ),
-                                header: 'Decided spend',
+                                header: t('costs.decidedSpend'),
                                 id: CostByAccountSizeColumn.DecidedSpend,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -339,16 +343,14 @@ export const CostCard = memo(function CostCard({
             )}
             {model.byFirmAttemptCost.length > 0 && (
                 <div className="flex flex-col gap-2">
-                    <PanelSubheading>
-                        Attempts and cost per attempt by firm
-                    </PanelSubheading>
+                    <PanelSubheading>{t('costs.byFirm')}</PanelSubheading>
                     <DataTable
                         columns={[
                             {
                                 cell: ({ row }) => (
                                     <FigureText text={row.original.firm} />
                                 ),
-                                header: 'Firm',
+                                header: t('columns.firm'),
                                 id: AttemptsByFirmColumn.Firm,
                                 meta: { isRowHeader: true },
                             },
@@ -366,7 +368,7 @@ export const CostCard = memo(function CostCard({
                                         </span>
                                     </>
                                 ),
-                                header: 'Attempts',
+                                header: t('columns.attempts'),
                                 id: AttemptsByFirmColumn.Attempts,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -376,7 +378,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.costPerAttempt}
                                     />
                                 ),
-                                header: 'Cost per attempt',
+                                header: t('columns.costPerAttempt'),
                                 id: AttemptsByFirmColumn.CostPerAttempt,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -386,7 +388,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.impliedAttempts}
                                     />
                                 ),
-                                header: 'Implied attempts',
+                                header: t('columns.impliedAttempts'),
                                 id: AttemptsByFirmColumn.ImpliedAttempts,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -396,7 +398,7 @@ export const CostCard = memo(function CostCard({
                                         text={row.original.retryFeeAttempts}
                                     />
                                 ),
-                                header: 'Resets and rebuys',
+                                header: t('costs.retries'),
                                 id: AttemptsByFirmColumn.ResetsAndRebuys,
                                 meta: { align: DataTableAlign.End },
                             },
@@ -411,28 +413,26 @@ export const CostCard = memo(function CostCard({
             {(model.discountsByFirm.length > 0 ||
                 model.discountsNote !== null) && (
                 <div className="flex flex-col gap-2">
-                    <PanelSubheading>
-                        Discounts captured by firm
-                    </PanelSubheading>
+                    <PanelSubheading>{t('costs.discounts')}</PanelSubheading>
                     {model.discountsByFirm.length > 0 && (
                         <DataTable
                             columns={figureColumns(
                                 [
                                     {
-                                        header: 'Firm',
+                                        header: t('columns.firm'),
                                         id: FeeCheckColumn.Firm,
                                         isRowHeader: true,
                                         textOf: (row) => row.firm,
                                     },
                                     {
                                         align: DataTableAlign.End,
-                                        header: 'Discount vs list price',
+                                        header: t('costs.discount'),
                                         id: FeeCheckColumn.DiscountVsListPrice,
                                         textOf: (row) => row.discount,
                                     },
                                     {
                                         align: DataTableAlign.End,
-                                        header: 'Fees checked',
+                                        header: t('costs.feesChecked'),
                                         id: FeeCheckColumn.FeesChecked,
                                         textOf: (row) => row.feesChecked,
                                     },

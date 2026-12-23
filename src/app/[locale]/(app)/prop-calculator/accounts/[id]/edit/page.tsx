@@ -7,18 +7,15 @@ import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/account
 import { AccountFormSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { openAccountPage } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/accountIdParameter';
 import { PageTransition } from '~/components/PageTransition';
+import { serverText } from '~/lib/i18n/serverText';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-export const metadata: Metadata = {
-    description: 'Edit a prop firm account.',
-    title: 'Edit account',
-};
-
-export default function EditPropAccountPage({
+export default async function EditPropAccountPage({
     params,
 }: Pick<PageProps<'/[locale]/prop-calculator/accounts/[id]/edit'>, 'params'>) {
+    const { t } = await serverText('propAccountDetail.pages.edit');
     return (
         <PageTransition>
             <main
@@ -28,8 +25,8 @@ export default function EditPropAccountPage({
                 )}
             >
                 <AccountsPageHeader
-                    description="Change this account's plan, details and personal rules."
-                    title="Edit account"
+                    description={t('lead')}
+                    title={t('title')}
                 />
                 <Suspense fallback={<AccountFormSkeleton />}>
                     <EditPropAccountContent params={params} />
@@ -37,6 +34,11 @@ export default function EditPropAccountPage({
             </main>
         </PageTransition>
     );
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propAccountDetail.pages.edit');
+    return { description: t('description'), title: t('title') };
 }
 
 async function EditPropAccountContent({

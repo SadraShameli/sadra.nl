@@ -16,7 +16,10 @@ import {
     assumptionText,
     liveTransferAssumptionLines,
 } from '~/lib/prop-calculator/advisor';
-import { valueAssumptionText } from '~/lib/prop-calculator/advisor/value';
+import {
+    valueAssumptionText,
+    type ValueChainStepKind,
+} from '~/lib/prop-calculator/advisor/value';
 import { stableJson } from '~/lib/stableJson';
 
 import {
@@ -35,6 +38,8 @@ import { stepAssumptionsHeading } from './valueChainStepLabels';
 export function ValueChainCard({ cards }: { cards: ValueCardsInput }) {
     const writeError = useErrorText();
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const { format, t } = toolText;
     const settledInput = useDebouncedValue(cards, SIM_DEBOUNCE_MS);
     const settledCards =
         settledInput.kind === ValueCardsInputKind.Ready
@@ -61,7 +66,9 @@ export function ValueChainCard({ cards }: { cards: ValueCardsInput }) {
         result === null ? [] : valueChainCardFailures(engineText, result);
     const failureReason = refusal ?? toolsWorkerFailureReason(worker.state);
     const cancelledText =
-        refusal === null ? toolsWorkerCancelledText(worker.state) : null;
+        refusal === null
+            ? toolsWorkerCancelledText(toolText, worker.state)
+            : null;
     const isComputing =
         refusal === null && worker.state.phase === ToolsWorkerPhase.Running;
 
@@ -74,7 +81,7 @@ export function ValueChainCard({ cards }: { cards: ValueCardsInput }) {
                     )
                 }
                 isComputing={isComputing}
-                title="Value chain"
+                title={t('valueChain.title')}
                 titleAs="h3"
                 titleId="value-chain-heading"
             >
@@ -105,8 +112,18 @@ export function ValueChainCard({ cards }: { cards: ValueCardsInput }) {
                                 caption: [
                                     step.gapFromPrevious === null
                                         ? null
-                                        : `${signedCurrencyText(step.gapFromPrevious.value)} from the previous step`,
-                                    `credit-free; with end-of-horizon credit ${uncertainCurrencyText(step.creditInclusive)}`,
+                                        : t('valueChain.gap', {
+                                              gap: signedCurrencyText(
+                                                  format,
+                                                  step.gapFromPrevious.value,
+                                              ),
+                                          }),
+                                    t('valueChain.credit', {
+                                        value: uncertainCurrencyText(
+                                            format,
+                                            step.creditInclusive,
+                                        ),
+                                    }),
                                 ]
                                     .filter((line) => line !== null)
                                     .join(' · '),
@@ -114,7 +131,10 @@ export function ValueChainCard({ cards }: { cards: ValueCardsInput }) {
                                 label: engineText.t(
                                     `advisor.value.step.${step.kind}`,
                                 ),
-                                value: uncertainCurrencyText(step.creditFree),
+                                value: uncertainCurrencyText(
+                                    format,
+                                    step.creditFree,
+                                ),
                             }))}
                         />
                     )}
@@ -130,31 +150,32 @@ function ValueChainAssumptions({
     cardSteps: ReturnType<typeof valueChainCardSteps>;
 }) {
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const { t } = toolText;
+    const stepLabel = (kind: ValueChainStepKind) =>
+        engineText.t(`advisor.value.step.${kind}`);
     return (
         <div className="flex flex-col gap-3">
-            <p>
-                Expected credit-free cash from each state under the documented
-                policy, with the value including the end-of-horizon credit
-                beside it. A gap is the credit-free value minus the previous
-                built step&apos;s, with the two standard errors combined in
-                quadrature.
-            </p>
+            <p>{t('valueChain.lead')}</p>
             {cardSteps.map((step) =>
                 step.liveTransfer === undefined ? null : (
                     <div className="flex flex-col gap-1" key={step.kind}>
                         <PanelSubheading as="h4">
-                            {engineText.t(`advisor.value.step.${step.kind}`)}{' '}
-                            hazard
+                            {t('valueChain.hazard', {
+                                step: stepLabel(step.kind),
+                            })}
                         </PanelSubheading>
                         <ul
-                            aria-label={`Live-transfer and payout-trigger assumptions behind the ${engineText.t(`advisor.value.step.${step.kind}`)} value`}
+                            aria-label={t('valueChain.assumptionsLabel', {
+                                step: stepLabel(step.kind),
+                            })}
                             className="flex flex-col gap-1"
                         >
                             {liveTransferAssumptionLines(
                                 engineText,
                                 step.liveTransfer,
-                            ).map((line) => (
-                                <li key={line}>{line}</li>
+                            ).map((line, index) => (
+                                <li key={String(index)}>{line}</li>
                             ))}
                         </ul>
                     </div>
@@ -164,11 +185,14 @@ function ValueChainAssumptions({
                 step.cumulativePayoutTrigger === undefined ? null : (
                     <div className="flex flex-col gap-1" key={step.kind}>
                         <PanelSubheading as="h4">
-                            {engineText.t(`advisor.value.step.${step.kind}`)}{' '}
-                            cumulative payout trigger
+                            {t('valueChain.trigger', {
+                                step: stepLabel(step.kind),
+                            })}
                         </PanelSubheading>
                         <ul
-                            aria-label={`Cumulative payout trigger behind the ${engineText.t(`advisor.value.step.${step.kind}`)} value`}
+                            aria-label={t('valueChain.triggerLabel', {
+                                step: stepLabel(step.kind),
+                            })}
                             className="flex flex-col gap-1"
                         >
                             <li>
@@ -186,10 +210,15 @@ function ValueChainAssumptions({
                 .map((step) => (
                     <div className="flex flex-col gap-1" key={step.kind}>
                         <PanelSubheading as="h4">
-                            {stepAssumptionsHeading(engineText, step.kind)}
+                            {stepAssumptionsHeading(
+                                toolText,
+                                engineText,
+                                step.kind,
+                            )}
                         </PanelSubheading>
                         <ul
                             aria-label={stepAssumptionsHeading(
+                                toolText,
                                 engineText,
                                 step.kind,
                             )}
@@ -199,8 +228,8 @@ function ValueChainAssumptions({
                                 .map((assumption) =>
                                     valueAssumptionText(engineText, assumption),
                                 )
-                                .map((assumption) => (
-                                    <li key={assumption}>{assumption}</li>
+                                .map((assumption, index) => (
+                                    <li key={String(index)}>{assumption}</li>
                                 ))}
                         </ul>
                     </div>

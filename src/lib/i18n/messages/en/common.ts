@@ -75,6 +75,8 @@ export const commonMessages = {
         globalLead:
             'The site hit an unexpected error. Your data is safe. Try again, and if it keeps happening, come back in a few minutes.',
         globalTitle: 'Something went wrong',
+        propAccounts: 'Prop accounts',
+        propCalculator: 'The prop calculator',
         sectionLead:
             'Something went wrong while loading {scope, select, page {this page} other {this section}}. Your data is safe. Try again, and if it keeps happening, reload the page or come back in a few minutes.',
         sectionTitle: '{section} could not load',
@@ -130,6 +132,7 @@ export const commonMessages = {
     status: {
         computing: 'Computing',
         loading: 'Loading',
+        loadingPanel: 'Loading panel',
         notAvailable: 'Not available',
     },
     table: {

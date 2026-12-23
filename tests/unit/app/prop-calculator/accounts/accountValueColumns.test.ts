@@ -23,7 +23,6 @@ import {
     NextActionSourceKind,
     NextPayoutKind,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountValueColumns';
-import { ACCOUNT_ACTION_TEXT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/accountActionModel';
 import {
     type EngineSlot,
     EngineSlotKind,
@@ -63,6 +62,7 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { payoutAdviceOf } from '../../../lib/prop-calculator/fixtures/advisorCardFixtures';
 
@@ -136,7 +136,7 @@ function columnsOf(
     input: AccountValueInput,
     options: Partial<AccountValueOptions> = {},
 ): AccountValueColumns {
-    return accountValueColumnsOf(ENGINE_TEXT, input, {
+    return accountValueColumnsOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, input, {
         ...OPTIONS,
         ...options,
     });
@@ -245,7 +245,7 @@ function modeled(
     overrides: Partial<AccountValueModeledInput> = {},
 ): AccountValueModeledInput {
     return {
-        action: nextActionOf(ENGINE_TEXT, {
+        action: nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice: adviceOf(SizingStage.Funded, AccountSubstate.Fresh),
             kind: NextActionSourceKind.Advice,
         }),
@@ -294,12 +294,12 @@ function projection(
 describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
     it('says Trade at the documented rung for a fresh funded account', () => {
         const advice = adviceOf(SizingStage.Funded, AccountSubstate.Fresh);
-        const view = nextActionOf(ENGINE_TEXT, {
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
         expect(view.action).toBe(AccountAction.Trade);
-        expect(view.text).toBe(ACCOUNT_ACTION_TEXT[AccountAction.Trade]);
+        expect(view.text).toBe('Trade at the documented rung');
         const risk = advice.documented?.rungs[0]?.risk;
         expect(risk).toBeGreaterThan(0);
         expect(view.reason).toContain(`$${String(risk)}`);
@@ -324,7 +324,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
                 ],
             },
         };
-        const { reason } = nextActionOf(ENGINE_TEXT, {
+        const { reason } = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
@@ -343,20 +343,18 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
 
     it('says RequestPayout for a payout-eligible account and leaves the documented rung in view', () => {
         const advice = payoutEligibleAdvice();
-        const view = nextActionOf(ENGINE_TEXT, {
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
         expect(view.action).toBe(AccountAction.RequestPayout);
-        expect(view.text).toBe(
-            ACCOUNT_ACTION_TEXT[AccountAction.RequestPayout],
-        );
+        expect(view.text).toBe('Request payout');
         const risk = advice.documented?.rungs[0]?.risk;
         expect(view.reason).toContain(`$${String(risk)}`);
     });
 
     it('shows the requested amount, what the trader receives and the cushion the request leaves behind', () => {
-        const { reason } = nextActionOf(ENGINE_TEXT, {
+        const { reason } = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice: payoutEligibleAdvice(),
             kind: NextActionSourceKind.Advice,
         });
@@ -375,7 +373,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
                 snapshotAsOf: '2026-08-01',
             },
         };
-        const view = nextActionOf(ENGINE_TEXT, {
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
@@ -390,7 +388,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
             ...fresh,
             dailyPlanCard: { ...fresh.dailyPlanCard, rungs: [] },
         };
-        const view = nextActionOf(ENGINE_TEXT, {
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice,
             kind: NextActionSourceKind.Advice,
         });
@@ -400,7 +398,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
 
     it('says NotModeled when the engine documents no sizing', () => {
         const fresh = adviceOf(SizingStage.Funded, AccountSubstate.Fresh);
-        const view = nextActionOf(ENGINE_TEXT, {
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             advice: { ...fresh, dailyPlanCard: null, documented: null },
             kind: NextActionSourceKind.Advice,
         });
@@ -409,7 +407,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
     });
 
     it('says NotModeled with the ledger reason for a ledger-only account', () => {
-        const view = nextActionOf(ENGINE_TEXT, {
+        const view = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             kind: NextActionSourceKind.LedgerOnly,
             reason: AdviceUnavailableReason.LedgerOnly,
         });
@@ -419,16 +417,16 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
 
     it('passes a typed unavailable state through with its reason', () => {
         expect(
-            nextActionOf(ENGINE_TEXT, {
+            nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
                 kind: NextActionSourceKind.EnterSnapshot,
                 reason: 'it has no snapshot yet',
             }),
         ).toStrictEqual({
             action: AccountAction.EnterSnapshot,
             reason: 'it has no snapshot yet',
-            text: ACCOUNT_ACTION_TEXT[AccountAction.EnterSnapshot],
+            text: "Enter today's balance",
         });
-        const notModeled = nextActionOf(ENGINE_TEXT, {
+        const notModeled = nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
             kind: NextActionSourceKind.NotModeled,
             reason: 'this firm is no longer modeled',
         });
@@ -447,7 +445,7 @@ describe('nextActionOf (F-V18, PT-74 accountActionOf)', () => {
                     AccountSubstate.PostPayout,
                 ].map(
                     (substate) =>
-                        nextActionOf(ENGINE_TEXT, {
+                        nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
                             advice: adviceOf(stage, substate),
                             kind: NextActionSourceKind.Advice,
                         }).action,
@@ -517,7 +515,7 @@ describe('accountValueColumnsOf: expected payouts (Q1, V-70)', () => {
 
     it('is not valued for an account the engine cannot value, keeping its next action', () => {
         const columns = columnsOf({
-            action: nextActionOf(ENGINE_TEXT, {
+            action: nextActionOf(ACCOUNT_DETAIL_TEXT, ENGINE_TEXT, {
                 kind: NextActionSourceKind.EnterSnapshot,
                 reason: 'it has no snapshot yet',
             }),

@@ -445,7 +445,9 @@ describe('the daily plan card renders its rungs through the one shared rung tabl
 
     it('keeps one rung table component under accounts/_components', () => {
         const withRungHeader = sourcesUnder(COMPONENTS).filter((file) =>
-            readFileSync(file, 'utf8').includes('Running loss after'),
+            readFileSync(file, 'utf8').includes(
+                'advicePanel.rung.column.runningLoss',
+            ),
         );
 
         expect(withRungHeader.map((file) => path.basename(file))).toEqual([

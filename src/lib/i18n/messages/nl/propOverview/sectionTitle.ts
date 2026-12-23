@@ -1,0 +1,41 @@
+import { type propOverviewSectionTitleMessages } from '~/lib/i18n/messages/en/propOverview/sectionTitle';
+import { type Translated } from '~/lib/i18n/messages/Translated';
+
+export const dutchPropOverviewSectionTitleMessages: Translated<
+    typeof propOverviewSectionTitleMessages
+> = {
+    accounts: 'Accounts',
+    alerts: 'Meldingen',
+    'attempt-economics': 'Wat je pogingen opleveren',
+    'attempt-throughput': 'Aantal pogingen',
+    bankroll: 'Bankroll',
+    'cap-usage': 'Gebruik van planlimieten',
+    costs: 'Kosten',
+    'cushion-board': 'Cushionbord',
+    diversification: 'Spreiding',
+    'ev-sources': 'Waar EV vandaan komt',
+    'expected-net': 'Verwacht netto',
+    exposure: 'Blootstelling',
+    'firm-returns': 'Rendement per firm',
+    firms: 'Firms',
+    'fresh-start-projection': 'Projectie vanaf een verse start',
+    'funded-payouts': 'Payouts per funded account',
+    funnel: 'Funnel per fase',
+    kpis: 'Kerncijfers',
+    'live-proximity': 'Afstand tot live',
+    'next-payout': 'Volgende payout en waarde vanaf de stand van vandaag',
+    notes: 'Opmerkingen bij de data',
+    outcomes: 'Gerealiseerde uitkomsten',
+    'payout-sizes': 'Payoutgroottes',
+    'payout-timing': 'Payouttiming',
+    'pooled-caps': 'Gezamenlijke limieten',
+    'profit-concentration': 'Winstconcentratie',
+    'readiness-board': 'Payoutgereedheid',
+    repeatability: 'Herhaalbaarheid',
+    replacement: 'Vervanging',
+    setup: 'Checklist voor je setup',
+    statement: 'Maandoverzicht',
+    'tilt-variance': 'Tilt tegenover variantie',
+    timeline: 'Tijdlijn',
+    violations: 'Regelovertredingen',
+};

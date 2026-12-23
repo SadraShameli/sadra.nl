@@ -9,13 +9,13 @@ import {
     type DataTableColumn,
 } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatCount, NOT_APPLICABLE } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import { type AccountsText, ruleViolationKindLabel } from '~/lib/prop-accounts';
 
 import { type ViolationsCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 
 enum ViolationKindColumn {
     Cost = 'cost',
@@ -26,24 +26,25 @@ enum ViolationKindColumn {
 type ViolationKindRow = ViolationsCardModel['byKind'][number];
 
 function violationKindColumns(
+    t: OverviewText['t'],
     accountsText: AccountsText,
 ): DataTableColumn<ViolationKindRow>[] {
     return [
         {
             accessorFn: (row) => ruleViolationKindLabel(accountsText, row.kind),
-            header: 'Kind',
+            header: t('violations.kind'),
             id: ViolationKindColumn.Kind,
             meta: { isRowHeader: true },
         },
         {
             accessorFn: (row) => row.count,
-            header: 'Count',
+            header: t('violations.count'),
             id: ViolationKindColumn.Count,
             meta: { align: DataTableAlign.End },
         },
         {
             accessorFn: (row) => row.cost,
-            header: 'Cost',
+            header: t('violations.cost'),
             id: ViolationKindColumn.Cost,
             meta: { align: DataTableAlign.End },
         },
@@ -55,6 +56,7 @@ export const ViolationsCard = memo(function ViolationsCard({
 }: {
     readonly model: ViolationsCardModel;
 }) {
+    const { format, t } = useText('propOverview');
     const accountsText = useText('propAccounts');
     return (
         <OverviewPanel
@@ -65,7 +67,7 @@ export const ViolationsCard = memo(function ViolationsCard({
                 <EmptyState
                     icon={ShieldCheck}
                     size={EmptyStateSize.Compact}
-                    title="No rule violations recorded yet"
+                    title={t('violations.emptyTitle')}
                 />
             ) : (
                 <>
@@ -73,30 +75,30 @@ export const ViolationsCard = memo(function ViolationsCard({
                         items={[
                             {
                                 id: 'total-cost',
-                                label: 'Total cost',
+                                label: t('violations.totalCost'),
                                 value: model.netCost,
                             },
                             {
                                 id: 'share-of-net-cash',
-                                label: 'Share of net cash',
+                                label: t('violations.shareOfNetCash'),
                                 value:
                                     model.netCostShareOfNetCash ??
-                                    NOT_APPLICABLE,
+                                    format.notApplicable,
                             },
                             {
                                 id: 'logged-by-you',
-                                label: 'Logged by you',
-                                value: formatCount(model.manualCount),
+                                label: t('violations.logged'),
+                                value: format.count(model.manualCount),
                             },
                             {
                                 id: 'detected-from-journal',
-                                label: 'Detected from your journal',
-                                value: formatCount(model.detectedCount),
+                                label: t('violations.detected'),
+                                value: format.count(model.detectedCount),
                             },
                         ].filter((item) => hasFigure(item.value))}
                     />
                     <DataTable
-                        columns={violationKindColumns(accountsText)}
+                        columns={violationKindColumns(t, accountsText)}
                         data={[...model.byKind]}
                         isSortable={false}
                         pageSize={null}

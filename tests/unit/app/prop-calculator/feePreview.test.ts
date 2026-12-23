@@ -22,6 +22,8 @@ import {
     resetFee,
 } from '~/lib/prop-calculator';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
+
 const NO_COUPON = {
     activationDiscountPercent: 0,
     evalDiscountPercent: 0,
@@ -54,7 +56,9 @@ describe('web fee previews price the eval like the engine (N-52 web half)', () =
         );
 
         expect(initialEvalFee(plan.fees, discounts)).toBeCloseTo(140.4, 10);
-        expect(describeEvalFee(plan.fees, discounts)).toBe('$192 → $140');
+        expect(describeEvalFee(TOOLS_TEXT, plan.fees, discounts)).toBe(
+            '$192 → $140',
+        );
     });
 
     it('shows the undiscounted checkout price with no coupon', () => {
@@ -62,6 +66,7 @@ describe('web fee previews price the eval like the engine (N-52 web half)', () =
 
         expect(
             describeEvalFee(
+                TOOLS_TEXT,
                 plan.fees,
                 purchaseCouponDiscounts(plan, NO_COUPON, 1),
             ),
@@ -80,9 +85,12 @@ describe('web fee previews price the eval like the engine (N-52 web half)', () =
         expect(discounts?.bundlePercent).toBe(
             plan.purchaseDiscounts(undefined, 5)?.bundlePercent,
         );
-        expect(describeEvalFee(plan.fees, discounts)).toBe('$200 → $194');
+        expect(describeEvalFee(TOOLS_TEXT, plan.fees, discounts)).toBe(
+            '$200 → $194',
+        );
         expect(
             describeEvalFee(
+                TOOLS_TEXT,
                 plan.fees,
                 purchaseCouponDiscounts(plan, NO_COUPON, 1),
             ),
@@ -96,7 +104,9 @@ describe('web fee previews price the eval like the engine (N-52 web half)', () =
             oneTimeEval: dollars(0),
             reset: dollars(0),
         };
-        expect(describeEvalFee(free, undefined)).toBe('no eval fee');
+        expect(describeEvalFee(TOOLS_TEXT, free, undefined)).toBe(
+            'no eval fee',
+        );
     });
 });
 
@@ -110,7 +120,7 @@ describe('web activation preview uses the engine activation fee', () => {
 
     it('stacks the activation coupon and the bundle discount', () => {
         expect(
-            describeActivationFee(fees, {
+            describeActivationFee(TOOLS_TEXT, fees, {
                 activationPercent: percent(10),
                 bundlePercent: percent(5),
                 evalPercent: percent(0),
@@ -137,6 +147,7 @@ describe('web activation preview uses the engine activation fee', () => {
     it('says so when the plan has no activation fee', () => {
         expect(
             describeActivationFee(
+                TOOLS_TEXT,
                 { ...fees, activation: dollars(0) },
                 undefined,
             ),
@@ -154,7 +165,9 @@ describe('web reset preview uses the engine reset fee (N-52 reset half)', () => 
         );
 
         expect(resetFee(plan.fees, discounts)).toBeCloseTo(104, 10);
-        expect(describeResetFee(plan.fees, discounts)).toBe('$140 → $104');
+        expect(describeResetFee(TOOLS_TEXT, plan.fees, discounts)).toBe(
+            '$140 → $104',
+        );
     });
 
     it('floors a promo-carrying reset at $0 under a 100% coupon', () => {
@@ -169,7 +182,9 @@ describe('web reset preview uses the engine reset fee (N-52 reset half)', () => 
             1,
         );
 
-        expect(describeResetFee(plan.fees, discounts)).toBe('$115 → $0');
+        expect(describeResetFee(TOOLS_TEXT, plan.fees, discounts)).toBe(
+            '$115 → $0',
+        );
     });
 });
 
@@ -189,9 +204,9 @@ describe('web monthly subscription preview uses the engine subscription fee', ()
         };
 
         expect(monthlySubscriptionFee(fees, discounts)).toBeCloseTo(111.2, 10);
-        expect(describeMonthlySubscriptionFee(fees, discounts)).toBe(
-            '$139 → $111',
-        );
+        expect(
+            describeMonthlySubscriptionFee(TOOLS_TEXT, fees, discounts),
+        ).toBe('$139 → $111');
     });
 
     it('leaves the subscription out of the automatic bundle discount, as the engine does', () => {
@@ -202,16 +217,21 @@ describe('web monthly subscription preview uses the engine subscription fee', ()
         };
 
         expect(monthlySubscriptionFee(fees, discounts)).toBe(139);
-        expect(describeMonthlySubscriptionFee(fees, discounts)).toBe('$139');
+        expect(
+            describeMonthlySubscriptionFee(TOOLS_TEXT, fees, discounts),
+        ).toBe('$139');
     });
 
     it('shows the listed price with no coupon', () => {
-        expect(describeMonthlySubscriptionFee(fees, undefined)).toBe('$139');
+        expect(
+            describeMonthlySubscriptionFee(TOOLS_TEXT, fees, undefined),
+        ).toBe('$139');
     });
 
     it('says so when the plan has no monthly subscription', () => {
         expect(
             describeMonthlySubscriptionFee(
+                TOOLS_TEXT,
                 { ...fees, monthlySubscription: dollars(0) },
                 undefined,
             ),

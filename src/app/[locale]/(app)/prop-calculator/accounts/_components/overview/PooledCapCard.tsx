@@ -4,6 +4,7 @@ import { memo } from 'react';
 import { figureColumns } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { useText } from '~/lib/i18n/useText';
 
 import { type PooledCapCardModel } from './overviewModel';
 import { InfoStack, OverviewPanel } from './OverviewPanel';
@@ -24,6 +25,7 @@ export const PooledCapCard = memo(function PooledCapCard({
 }: {
     readonly model: PooledCapCardModel;
 }) {
+    const { t } = useText('propOverview');
     return (
         <OverviewPanel
             info={
@@ -41,49 +43,49 @@ export const PooledCapCard = memo(function PooledCapCard({
                 <EmptyState
                     icon={Layers}
                     size={EmptyStateSize.Compact}
-                    title="No plan in use yet"
+                    title={t('caps.emptyTitle')}
                 />
             ) : (
                 <DataTable
                     columns={figureColumns(
                         [
                             {
-                                header: 'Plan',
+                                header: t('columns.plan'),
                                 id: PooledCapCardColumn.Plan,
                                 isRowHeader: true,
                                 textOf: (row) => row.plan,
                             },
                             {
-                                header: 'Cap scope',
+                                header: t('caps.capScope'),
                                 id: PooledCapCardColumn.CapScope,
-                                textOf: (row) => row.scope,
+                                textOf: (row) => t(`caps.scope.${row.scope}`),
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Funded in use',
+                                header: t('columns.fundedInUse'),
                                 id: PooledCapCardColumn.FundedInUse,
                                 textOf: (row) => row.used,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Plan cap',
+                                header: t('caps.planCap'),
                                 id: PooledCapCardColumn.PlanCap,
                                 textOf: (row) => row.cap,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Pool free slots',
+                                header: t('caps.poolFreeSlots'),
                                 id: PooledCapCardColumn.PoolFreeSlots,
                                 textOf: (row) => row.poolFreeSlots,
                             },
                             {
                                 align: DataTableAlign.End,
-                                header: 'Free slots',
+                                header: t('columns.freeSlots'),
                                 id: PooledCapCardColumn.FreeSlots,
                                 textOf: (row) => row.freeSlots,
                             },
                             {
-                                header: 'Note',
+                                header: t('columns.note'),
                                 id: PooledCapCardColumn.Note,
                                 textOf: (row) => row.note ?? '',
                             },
@@ -98,11 +100,11 @@ export const PooledCapCard = memo(function PooledCapCard({
             )}
             {model.unverifiedFirms.length > 0 && (
                 <ul
-                    aria-label="Firms with an unverified cap scope"
+                    aria-label={t('caps.unverifiedFirmsLabel')}
                     className="flex list-disc flex-col gap-1 pl-5 text-xs text-muted-foreground"
                 >
                     {model.unverifiedFirms.map((firm) => (
-                        <li key={firm}>{firm}: cap scope unverified</li>
+                        <li key={firm}>{t('caps.unverifiedFirm', { firm })}</li>
                     ))}
                 </ul>
             )}

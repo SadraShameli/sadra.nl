@@ -1,22 +1,36 @@
-import {
-    formatCompactCurrency,
-    formatWholeOrCentsCurrency,
-} from '~/lib/format';
 import { describePayoutDayGate, type Plan } from '~/lib/prop-calculator';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
+import { type ToolsText } from './ToolsText';
+
 export function describeFirstPayoutGate(
+    { format, t }: ToolsText,
     engineText: EngineText,
     plan: Plan,
 ): string {
-    const gate = `${describePayoutDayGate(engineText, plan)} · ${formatCompactCurrency(plan.minPayoutProfit)} profit`;
     const perCycle = plan.minPayoutProfitPerCycle;
-    const withCycle =
-        perCycle === null
-            ? gate
-            : `${gate} · ${formatWholeOrCentsCurrency(perCycle, { compact: true })}/cycle`;
     const bufferBalance = plan.payoutBufferBalance();
-    return bufferBalance === null
-        ? withCycle
-        : `${withCycle} · balance at least ${formatCompactCurrency(bufferBalance)}`;
+    const parts = [
+        describePayoutDayGate(engineText, plan),
+        t('firstPayoutGate.profit', {
+            amount: format.compactCurrency(plan.minPayoutProfit),
+        }),
+        ...(perCycle === null
+            ? []
+            : [
+                  t('firstPayoutGate.perCycle', {
+                      amount: format.wholeOrCentsCurrency(perCycle, {
+                          compact: true,
+                      }),
+                  }),
+              ]),
+        ...(bufferBalance === null
+            ? []
+            : [
+                  t('firstPayoutGate.balance', {
+                      amount: format.compactCurrency(bufferBalance),
+                  }),
+              ]),
+    ];
+    return parts.join(' · ');
 }

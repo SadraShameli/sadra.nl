@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     LabLinkStatus,
     type LabScenario,
@@ -13,6 +12,9 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import { CorrelationMode, DayStopRuleKind } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
+
+import { englishOf } from '../../../stubs/engineText';
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 
 const sharedScenario: LabScenario = {
     accounts: 3,
@@ -38,18 +40,18 @@ function labParameter(payload: unknown): string {
 
 function rejectionIssue(decoded: LabLinkDecode): string | undefined {
     return decoded.status === LabLinkStatus.Rejected
-        ? decoded.issue
+        ? englishOf(decoded.issue)
         : undefined;
 }
 
 function sharedLink(lab: string): URLSearchParams {
-    const parameters = encodeState(defaultCalculatorState());
+    const parameters = encodeState(namedCalculatorState());
     parameters.set('lab', lab);
     return parameters;
 }
 
 describe('decodeLabLink says whether a shared link carried lab scenarios and whether they were rejected', () => {
-    const fallback = defaultCalculatorState().labScenarios;
+    const fallback = namedCalculatorState().labScenarios;
 
     it('accepts scenarios that pass the lab scenario schema', () => {
         const decoded = decodeLabLink(
@@ -74,7 +76,7 @@ describe('decodeLabLink says whether a shared link carried lab scenarios and whe
     });
 
     it('reports a link without a lab parameter as absent and keeps the fallback', () => {
-        const parameters = encodeState(defaultCalculatorState());
+        const parameters = encodeState(namedCalculatorState());
         parameters.delete('lab');
         const decoded = decodeLabLink(parameters, fallback);
         expect(decoded.status).toBe(LabLinkStatus.Absent);
@@ -206,7 +208,7 @@ describe('decodeLabLink says whether a shared link carried lab scenarios and whe
     });
 
     it('decodeState uses the same decode, so a rejected link keeps the fallback scenarios', () => {
-        const fallbackState = defaultCalculatorState();
+        const fallbackState = namedCalculatorState();
         const rejected = decodeState(
             sharedLink(labParameter([{ ...sharedScenario, winrate: 2 }])),
             ALL_FIRMS,

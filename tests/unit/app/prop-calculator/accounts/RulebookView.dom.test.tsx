@@ -7,6 +7,7 @@ import {
     TradingPlanSourceKind,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
 import { RulebookView } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView';
+import { Locale } from '~/lib/i18n/Locale';
 import { LiveTransferRateUnavailable } from '~/lib/prop-accounts/firms';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { fraction, TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator/core';
@@ -21,6 +22,7 @@ import {
 } from '~/lib/schemas/propAccountOutputs';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
+import { withMessages } from '../../../../stubs/withMessages';
 import { typeInto } from '../../../components/formDialog';
 import { infoText } from '../infoPopover';
 
@@ -333,6 +335,77 @@ describe('RulebookView import preview', () => {
         expect(harness.toastSuccess).toHaveBeenCalledWith(
             'Imported into the form. Save to keep it.',
         );
+    });
+});
+
+describe('RulebookView in Dutch', () => {
+    let container: HTMLDivElement;
+    let root: Root;
+
+    beforeEach(() => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        harness.rulebookQuery = answered(DEFAULT_RULEBOOK);
+        harness.toastSuccess.mockClear();
+        harness.upsert.mockClear();
+        container = document.createElement('div');
+        document.body.append(container);
+        root = createRoot(container);
+        act(() => {
+            root.render(
+                withMessages(
+                    Locale.Dutch,
+                    <RulebookView tradingPlan={READY_PLAN} />,
+                ),
+            );
+        });
+    });
+
+    afterEach(() => {
+        act(() => {
+            root.unmount();
+        });
+        container.remove();
+        vi.unstubAllGlobals();
+    });
+
+    it('labels the fields in Dutch and keeps every value in the notation the form reads', async () => {
+        const values = [...container.querySelectorAll('input')].map(
+            (input) => input.value,
+        );
+        expect(container.textContent).toContain('Funded risico per trade ($)');
+        expect(container.textContent).toContain('Winstpercentage (%)');
+        expect(container.textContent).toContain('Minstens $\u{A0}2.000');
+        expect(container.textContent).not.toContain('Win rate');
+        expect(values).toContain(
+            DEFAULT_RULEBOOK.eval.mffSearchFractions.join(', '),
+        );
+
+        click(requireButton(container, 'Regelboek opslaan'));
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+        expect(harness.upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                eval: DEFAULT_RULEBOOK.eval,
+                funded: DEFAULT_RULEBOOK.funded,
+                review: DEFAULT_RULEBOOK.review,
+                strategy: DEFAULT_RULEBOOK.strategy,
+            }),
+        );
+        expect(harness.toastSuccess).toHaveBeenCalledWith(
+            'Regelboek opgeslagen',
+        );
+    });
+
+    it('describes the import from the trading plan in Dutch', () => {
+        click(requireButton(container, 'Voorbeeld van de import tonen'));
+        const region = container.querySelector(
+            '[role="region"][aria-label="Voorbeeld van de import"]',
+        );
+        expect(region?.textContent).toContain(
+            'Funded risico per trade: $\u{A0}250 wordt $\u{A0}200 uit het tradingplan (harde regel 5)',
+        );
+        expect(region?.textContent).toContain('Overnemen in het formulier');
     });
 });
 

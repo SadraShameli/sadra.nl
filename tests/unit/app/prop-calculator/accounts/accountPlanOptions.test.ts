@@ -44,6 +44,7 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 interface FirmPlan {
@@ -142,13 +143,15 @@ describe('accountPlanOptions', () => {
     });
 
     it('labels every tag', () => {
-        expect(planTagLabel(AccountPlanTag.CallUpOnly)).toBe('call-up only');
-        expect(planTagLabel(AccountPlanTag.InstantFunded)).toBe(
-            'instant funded',
-        );
-        expect(planTagLabel(AccountPlanTag.Discontinued)).toBe(
-            'no longer sold',
-        );
+        expect(
+            planTagLabel(ACCOUNT_DETAIL_TEXT, AccountPlanTag.CallUpOnly),
+        ).toBe('call-up only');
+        expect(
+            planTagLabel(ACCOUNT_DETAIL_TEXT, AccountPlanTag.InstantFunded),
+        ).toBe('instant funded');
+        expect(
+            planTagLabel(ACCOUNT_DETAIL_TEXT, AccountPlanTag.Discontinued),
+        ).toBe('no longer sold');
     });
 
     it('leaves a discontinued plan (PT-71b, FundedNext FNL:003) out of a new purchase (PT-71e)', () => {
@@ -237,9 +240,11 @@ describe('accountOptInOptions', () => {
 describe('accountSizeOptions', () => {
     it('enables the modeled size of the plan and links it to the plan serial', () => {
         for (const { firm, plan } of ALL_FIRM_PLANS) {
-            const own = accountSizeOptions(firm, plan).find(
-                (option) => option.accountSize === plan.id.accountSize,
-            );
+            const own = accountSizeOptions(
+                ACCOUNT_DETAIL_TEXT,
+                firm,
+                plan,
+            ).find((option) => option.accountSize === plan.id.accountSize);
             expect(own?.isModeled).toBe(true);
             expect(own?.planSerial).toBe(serializePlanId(plan.id));
         }
@@ -247,7 +252,11 @@ describe('accountSizeOptions', () => {
 
     it('only links a size to a plan of the same firm and variant', () => {
         for (const { firm, plan } of ALL_FIRM_PLANS) {
-            for (const option of accountSizeOptions(firm, plan)) {
+            for (const option of accountSizeOptions(
+                ACCOUNT_DETAIL_TEXT,
+                firm,
+                plan,
+            )) {
                 if (option.planSerial === null) continue;
                 const sibling = firm.findPlanBySerial(option.planSerial);
                 expect(sibling).not.toBeNull();
@@ -260,7 +269,7 @@ describe('accountSizeOptions', () => {
 
     it('shows sizes the engine does not model as disabled "not modeled"', () => {
         const { firm, plan } = ALL_FIRM_PLANS[0] ?? findFirmPlan(() => true);
-        const options = accountSizeOptions(firm, plan);
+        const options = accountSizeOptions(ACCOUNT_DETAIL_TEXT, firm, plan);
         const unmodeled = options.filter((option) => !option.isModeled);
         expect(unmodeled.length).toBeGreaterThan(0);
         for (const option of unmodeled) {
@@ -279,6 +288,7 @@ describe('accountSizeOptions', () => {
     it('keeps every size the engine does not model disabled in the modeled mode', () => {
         for (const { firm, plan } of ALL_FIRM_PLANS) {
             for (const option of accountSizeOptions(
+                ACCOUNT_DETAIL_TEXT,
                 firm,
                 plan,
                 AccountPlanMode.Modeled,
@@ -291,6 +301,7 @@ describe('accountSizeOptions', () => {
     it('enables every size, the ones the engine does not model included, only in the ledger-only mode', () => {
         const { firm, plan } = ALL_FIRM_PLANS[0] ?? findFirmPlan(() => true);
         const options = accountSizeOptions(
+            ACCOUNT_DETAIL_TEXT,
             firm,
             plan,
             AccountPlanMode.LedgerOnly,
@@ -303,15 +314,19 @@ describe('accountSizeOptions', () => {
             expect(option.label).not.toContain('not modeled');
         }
         expect(
-            accountSizeOptions(firm, plan).map((option) => option.accountSize),
+            accountSizeOptions(ACCOUNT_DETAIL_TEXT, firm, plan).map(
+                (option) => option.accountSize,
+            ),
         ).toEqual(options.map((option) => option.accountSize));
     });
 
     it('lists each size once, ascending, including every displayed size', () => {
         for (const { firm, plan } of ALL_FIRM_PLANS) {
-            const sizes = accountSizeOptions(firm, plan).map(
-                (option) => option.accountSize,
-            );
+            const sizes = accountSizeOptions(
+                ACCOUNT_DETAIL_TEXT,
+                firm,
+                plan,
+            ).map((option) => option.accountSize);
             expect(sizes).toEqual(
                 [...new Set(sizes)].toSorted((a, b) => a - b),
             );
@@ -562,11 +577,17 @@ describe('personalPayoutOverrideNotice', () => {
         plan.payoutLadder?.minRequestAmount ?? plan.minPayoutRequest;
 
     it('says nothing without an override', () => {
-        expect(personalPayoutOverrideNotice(plan, undefined)).toBeNull();
+        expect(
+            personalPayoutOverrideNotice(ACCOUNT_DETAIL_TEXT, plan, undefined),
+        ).toBeNull();
     });
 
     it('names the firm minimum when the override is below it', () => {
-        const notice = personalPayoutOverrideNotice(plan, usdCents(12_345));
+        const notice = personalPayoutOverrideNotice(
+            ACCOUNT_DETAIL_TEXT,
+            plan,
+            usdCents(12_345),
+        );
         expect(notice).toContain(
             `firm minimum $${minimum.toLocaleString('en-US')} is above your $123.45`,
         );
@@ -574,7 +595,11 @@ describe('personalPayoutOverrideNotice', () => {
 
     it('warns that the override is not a tighter cap when it is at or above the minimum', () => {
         const atMinimum = usdCents(Math.round(minimum * 100));
-        const notice = personalPayoutOverrideNotice(plan, atMinimum);
+        const notice = personalPayoutOverrideNotice(
+            ACCOUNT_DETAIL_TEXT,
+            plan,
+            atMinimum,
+        );
         expect(notice).not.toBeNull();
         expect(notice).not.toContain('firm minimum');
         expect(notice).toContain('not a tighter cap');

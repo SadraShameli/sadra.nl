@@ -1,4 +1,3 @@
-import { formatCurrency } from '~/lib/format';
 import {
     CENTS_PER_DOLLAR,
     contracts,
@@ -32,6 +31,8 @@ import {
     rulebookOwnerText,
     type RulebookSource,
 } from './bankroll/rulebookSource';
+import { type ToolPagesText } from './ToolPagesText';
+import { type ToolsText } from './ToolsText';
 
 export interface ComparisonRankFigures {
     readonly out: Pick<
@@ -100,38 +101,38 @@ export class BatchLossCache {
     }
 }
 
-export const ENGINE_OPTIMUM_NOTE =
-    'The starred row is the engine optimum for this sweep, not the documented sizing: it assumes no daily profit cap in the eval and one risk per trade for both the eval and funded phases. Ruin first and cycle cash do not change documented sizing.';
-
-export const RUIN_FIRST_RISK_TABLE_NOTE =
-    "Ruin first ranks which plan to buy; risk sizing stays on monthly net, because evals risk the most the plan's limits allow";
-
 export function documentedSizingHeadline(
+    { format, t }: ToolsText,
+    pagesText: ToolPagesText,
     rulebook: Pick<RulebookParameters, 'eval' | 'funded'>,
     source: RulebookSource,
 ): string {
-    const owner = rulebookOwnerText(source);
-    const funded = `funded risk is a fixed ${formatCurrency(rulebook.funded.riskCents / CENTS_PER_DOLLAR)} per trade`;
+    const owner = rulebookOwnerText(pagesText, source);
+    const funded = t('objective.fundedRisk', {
+        amount: format.currency(rulebook.funded.riskCents / CENTS_PER_DOLLAR),
+    });
     switch (rulebook.eval.mode) {
         case EvalSizingMode.Ladder: {
-            return `Documented sizing: eval risk follows ${owner} ladder rungs; ${funded}.`;
+            return t('objective.evalLadder', { funded, owner });
         }
         case EvalSizingMode.MaxRisk: {
-            return `Documented sizing: eval risk is the maximum the constraints allow in ${owner}, with a daily profit cap of ${rulebook.eval.maxRiskDailyCapMultiple}x that risk; ${funded}.`;
+            return t('objective.evalMaxRisk', {
+                funded,
+                multiple: format.exact(rulebook.eval.maxRiskDailyCapMultiple),
+                owner,
+            });
         }
     }
 }
 
 export function ladderObjectiveStar(
-    engineText: EngineText,
     result: Pick<LadderSearchResult, 'byCost' | 'bySpeed'>,
     objective: SizingObjective,
 ): LadderScore | null {
-    const effective = riskTableObjective(
-        engineText,
+    const { effectiveObjective: effective } = objectiveApplicability(
         objective,
         RankingSurface.Ladder,
-    ).effective;
+    );
     switch (effective) {
         case SizingObjective.CycleCash: {
             return result.byCost[0] ?? null;
@@ -228,6 +229,7 @@ export function riskRowFigures(
 }
 
 export function riskTableObjective(
+    { t }: ToolsText,
     engineText: EngineText,
     requested: SizingObjective,
     surface: RankingSurface = RankingSurface.DocumentedRules,
@@ -239,18 +241,20 @@ export function riskTableObjective(
         note:
             applicability.verdict === ObjectiveApplicabilityVerdict.Applicable
                 ? null
-                : RUIN_FIRST_RISK_TABLE_NOTE,
+                : t('objective.ruinFirstNote'),
         requested,
     };
 }
 
 export function starredRows<Row>(
-    engineText: EngineText,
     rows: readonly Row[],
     objective: SizingObjective,
     figures: (row: Row) => RiskRowFigures,
 ): ReadonlySet<Row> {
-    const effective = riskTableObjective(engineText, objective).effective;
+    const { effectiveObjective: effective } = objectiveApplicability(
+        objective,
+        RankingSurface.DocumentedRules,
+    );
     const score = (row: Row): number => {
         const { cycleNet, monthlyNet } = figures(row);
         return effective === SizingObjective.CycleCash ? cycleNet : monthlyNet;

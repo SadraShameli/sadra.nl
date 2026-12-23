@@ -5,12 +5,9 @@ import { type ReactNode } from 'react';
 import { InfoNote } from '~/components/InfoNote';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
+import { useText } from '~/lib/i18n/useText';
 
-import {
-    type AdviceValueView,
-    NO_LIVE_VALUE_TEXT,
-    ValueSectionKind,
-} from './adviceValueModel';
+import { type AdviceValueView, ValueSectionKind } from './adviceValueModel';
 import { EvSwingRow } from './EvSwingRow';
 import { OneStepTree } from './OneStepTree';
 import { RiskCandidatesTable } from './RiskCandidatesTable';
@@ -21,12 +18,9 @@ export function NextTradeValue({
 }: {
     readonly valueView: AdviceValueView;
 }) {
+    const { t } = useText('propAccountDetail');
     if (valueView.swings.length === 0) {
-        return (
-            <InfoNote>
-                No trade is placeable today, so there is no next trade to value.
-            </InfoNote>
-        );
+        return <InfoNote>{t('advicePanel.values.noTrade')}</InfoNote>;
     }
     return (
         <div className="flex flex-col gap-3">
@@ -46,9 +40,9 @@ export function NextTradeValue({
             {valueView.boundaryNote !== null && (
                 <InfoNote
                     info={valueView.boundaryNote}
-                    infoTitle="Valuation assumption"
+                    infoTitle={t('advicePanel.values.valuationAssumption')}
                 >
-                    Valuation assumption
+                    {t('advicePanel.values.valuationAssumption')}
                 </InfoNote>
             )}
         </div>
@@ -60,19 +54,22 @@ export function RiskCandidates({
 }: {
     readonly valueView: AdviceValueView;
 }) {
+    const { t } = useText('propAccountDetail');
     const { candidates } = valueView;
     if (candidates === null) {
-        return <InfoNote>No risk candidates were computed.</InfoNote>;
+        return <InfoNote>{t('advicePanel.candidates.none')}</InfoNote>;
     }
     switch (candidates.kind) {
         case ValueSectionKind.Failed: {
-            return <InfoNote>Left out: {candidates.reason}</InfoNote>;
+            return (
+                <InfoNote>
+                    {t('shared.leftOut', { reason: candidates.reason })}
+                </InfoNote>
+            );
         }
         case ValueSectionKind.NotModeled: {
             return (
-                <InfoNote>
-                    Risk candidates are not modeled for this account.
-                </InfoNote>
+                <InfoNote>{t('advicePanel.candidates.notModeled')}</InfoNote>
             );
         }
         case ValueSectionKind.Ready: {
@@ -92,34 +89,36 @@ export function ValuesNotice({
     readonly runNote?: null | string;
     readonly values: AdviceValuesState;
 }) {
+    const { t } = useText('propAccountDetail');
     if (isLive) {
-        return <InfoNote>{NO_LIVE_VALUE_TEXT}</InfoNote>;
+        return <InfoNote>{t('adviceValue.noLiveValue')}</InfoNote>;
     }
     switch (values.phase) {
         case AdviceValuesPhase.Failed: {
             return (
                 <div className="flex flex-col gap-2">
-                    <InfoNote>Left out: {values.reason}</InfoNote>
+                    <InfoNote>
+                        {t('shared.leftOut', { reason: values.reason })}
+                    </InfoNote>
                     <Button
                         className="self-start"
                         onClick={values.retry}
                         variant="outline"
                     >
-                        Retry the value views
+                        {t('advicePanel.values.retry')}
                     </Button>
                 </div>
             );
         }
         case AdviceValuesPhase.Idle: {
-            return (
-                <InfoNote>
-                    The value views are unavailable for this account state.
-                </InfoNote>
-            );
+            return <InfoNote>{t('advicePanel.values.idle')}</InfoNote>;
         }
         case AdviceValuesPhase.Loading: {
             return (
-                <div aria-busy="true" aria-label="Computing the value views">
+                <div
+                    aria-busy="true"
+                    aria-label={t('advicePanel.values.computing')}
+                >
                     <Skeleton className="h-16 w-full" />
                 </div>
             );
@@ -129,15 +128,22 @@ export function ValuesNotice({
                 <div className="flex flex-col gap-2">
                     {children}
                     {runNote !== null && (
-                        <InfoNote info={runNote} infoTitle="Run settings">
-                            Run settings and assumptions
+                        <InfoNote
+                            info={runNote}
+                            infoTitle={t('advicePanel.values.runSettings')}
+                        >
+                            {t('advicePanel.values.runSettingsAndAssumptions')}
                         </InfoNote>
                     )}
                 </div>
             );
         }
         case AdviceValuesPhase.Unavailable: {
-            return <InfoNote>Left out: {values.reason}</InfoNote>;
+            return (
+                <InfoNote>
+                    {t('shared.leftOut', { reason: values.reason })}
+                </InfoNote>
+            );
         }
     }
 }

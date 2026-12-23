@@ -13,7 +13,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { formatCurrency } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import { CENTS_PER_DOLLAR } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
@@ -29,10 +28,9 @@ import {
 } from './CalculatorProvider';
 import { CalculatorActionType } from './calculatorReducer';
 import { objectiveOptions, riskTableObjective } from './objectiveRanking';
+import { type ToolsText } from './ToolsText';
 
 const objectiveSchema = z.enum(SizingObjective);
-
-const OBJECTIVE_SELECT_LABEL = 'Ranking objective';
 
 interface ObjectiveChipProperties extends ObjectiveNotesProperties {
     className?: string;
@@ -76,25 +74,41 @@ export function ObjectiveChip({
 }
 
 export function objectiveChoiceNotes(
+    toolsText: ToolsText,
     engineText: EngineText,
     choice: ObjectiveChoice,
     objective: SizingObjective,
-    effective: SizingObjective = riskTableObjective(engineText, objective)
-        .effective,
+    effective: SizingObjective = riskTableObjective(
+        toolsText,
+        engineText,
+        objective,
+    ).effective,
 ): readonly string[] {
+    const { format, t } = toolsText;
     const notes: string[] = [];
     if (choice.automaticBasis !== null) {
         const { availableCents, switchCents } = choice.automaticBasis;
         const threshold =
             switchCents === null
-                ? 'objective threshold'
-                : `${formatCurrency(switchCents / CENTS_PER_DOLLAR)} objective threshold`;
+                ? t('objective.threshold')
+                : t('objective.thresholdAmount', {
+                      amount: format.currency(switchCents / CENTS_PER_DOLLAR),
+                  });
         notes.push(
-            `Chosen automatically: your available bankroll ${formatCurrency(availableCents / CENTS_PER_DOLLAR)} is below your ${threshold}, ${automaticScope(engineText, objective, effective)}. Pick another objective here to override it.`,
+            t('objective.automatic', {
+                available: format.currency(availableCents / CENTS_PER_DOLLAR),
+                scope: automaticScope(
+                    toolsText,
+                    engineText,
+                    objective,
+                    effective,
+                ),
+                threshold,
+            }),
         );
     }
     if (choice.queryFailure !== null) {
-        notes.push(objectiveQueryFailureNote(choice.queryFailure));
+        notes.push(objectiveQueryFailureNote(toolsText, choice.queryFailure));
     }
     return notes;
 }
@@ -123,6 +137,7 @@ export function ObjectiveSelect({
     objective,
     onChange,
 }: ObjectiveSelectProperties) {
+    const { t } = useText('propTools');
     const engineText = useText('propEngine');
     const selectId = useId();
     return (
@@ -130,7 +145,7 @@ export function ObjectiveSelect({
             className="app-prop-calculator__objective-select w-auto max-w-full min-w-0 gap-2"
             orientation="horizontal"
         >
-            <FieldLabel htmlFor={selectId}>{OBJECTIVE_SELECT_LABEL}</FieldLabel>
+            <FieldLabel htmlFor={selectId}>{t('objective.select')}</FieldLabel>
             <Select
                 onValueChange={(value) => {
                     const chosen = objectiveSchema.safeParse(value);
@@ -158,7 +173,7 @@ export function ObjectiveSelect({
                     ))}
                 </SelectContent>
             </Select>
-            <InfoPopover title={OBJECTIVE_SELECT_LABEL}>
+            <InfoPopover title={t('objective.select')}>
                 {engineText.t(`advisor.objective.text.${objective}`)}
             </InfoPopover>
         </Field>
@@ -167,13 +182,19 @@ export function ObjectiveSelect({
 
 export function useCalculatorObjectiveChip(): ObjectiveSelectProperties &
     Required<ObjectiveNotesProperties> {
+    const toolsText = useText('propTools');
     const engineText = useText('propEngine');
     const { state } = useCalculatorInputs();
     const { dispatch } = useCalculatorActions();
     const choice = useObjectiveChoice();
-    const view = riskTableObjective(engineText, state.objective);
+    const view = riskTableObjective(toolsText, engineText, state.objective);
     return {
-        choiceNotes: objectiveChoiceNotes(engineText, choice, state.objective),
+        choiceNotes: objectiveChoiceNotes(
+            toolsText,
+            engineText,
+            choice,
+            state.objective,
+        ),
         note: view.note,
         objective: state.objective,
         onChange: (objective) =>
@@ -185,22 +206,31 @@ export function useCalculatorObjectiveChip(): ObjectiveSelectProperties &
 }
 
 function automaticScope(
+    { t }: ToolsText,
     engineText: EngineText,
     objective: SizingObjective,
     effective: SizingObjective,
 ): string {
     return effective === objective
-        ? `so this page ranks by ${engineText.t(`advisor.objective.label.${objective}`)}`
-        : `so your bankroll selected ${engineText.t(`advisor.objective.label.${objective}`)}, which ranks which plan to buy; this page's sizing stays on ${engineText.t(`advisor.objective.label.${effective}`)}`;
+        ? t('objective.scopeRank', {
+              objective: engineText.t(`advisor.objective.label.${objective}`),
+          })
+        : t('objective.scopePlan', {
+              effective: engineText.t(`advisor.objective.label.${effective}`),
+              objective: engineText.t(`advisor.objective.label.${objective}`),
+          });
 }
 
-function objectiveQueryFailureNote(failure: ObjectiveQueryFailure): string {
+function objectiveQueryFailureNote(
+    { t }: ToolsText,
+    failure: ObjectiveQueryFailure,
+): string {
     switch (failure) {
         case ObjectiveQueryFailure.BankrollSummary: {
-            return 'Your bankroll could not be loaded, so the objective was not chosen from your bankroll threshold.';
+            return t('objective.bankrollFailed');
         }
         case ObjectiveQueryFailure.Rulebook: {
-            return 'Your rulebook could not be loaded, so the objective was not chosen from your bankroll threshold.';
+            return t('objective.rulebookFailed');
         }
     }
 }

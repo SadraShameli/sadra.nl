@@ -6,8 +6,13 @@ import { errorsMessages } from './errors';
 import { liftingMessages } from './lifting';
 import { navigationMessages } from './navigation';
 import { profileMessages } from './profile';
+import { propAccountDetailMessages } from './propAccountDetail';
+import { propAccountPagesMessages } from './propAccountPages';
 import { propAccountsMessages } from './propAccounts';
 import { propEngineMessages } from './propEngine';
+import { propOverviewMessages } from './propOverview';
+import { propToolPagesMessages } from './propToolPages';
+import { propToolsMessages } from './propTools';
 import { resumeMessages } from './resume';
 import { sensorHubMessages } from './sensorHub';
 import { siteMessages } from './site';
@@ -22,8 +27,13 @@ export const englishMessages = {
     lifting: liftingMessages,
     navigation: navigationMessages,
     profile: profileMessages,
+    propAccountDetail: propAccountDetailMessages,
+    propAccountPages: propAccountPagesMessages,
     propAccounts: propAccountsMessages,
     propEngine: propEngineMessages,
+    propOverview: propOverviewMessages,
+    propToolPages: propToolPagesMessages,
+    propTools: propToolsMessages,
     resume: resumeMessages,
     sensorHub: sensorHubMessages,
     site: siteMessages,

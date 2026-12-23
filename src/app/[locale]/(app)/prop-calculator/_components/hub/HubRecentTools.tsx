@@ -28,6 +28,7 @@ const RECENT_ROW_HEIGHT_CLASS = 'min-h-9';
 const RECENT_ROW_CLASS = cn('flex flex-wrap gap-2', RECENT_ROW_HEIGHT_CLASS);
 
 export function HubRecentTools() {
+    const hub = useTranslations('propToolPages.hub');
     const t = useTranslations('navigation');
     const [recent, setRecent] = useState<null | RecentToolsState>(null);
 
@@ -42,7 +43,7 @@ export function HubRecentTools() {
         <section aria-labelledby="hub-recent-tools" className="mb-10">
             <ToolPanel
                 contentClassName="gap-3"
-                title="Recently used"
+                title={hub('recent.title')}
                 titleId="hub-recent-tools"
             >
                 {recent === null ? (
@@ -58,7 +59,7 @@ export function HubRecentTools() {
                     <EmptyState
                         className={cn(RECENT_ROW_HEIGHT_CLASS, 'p-0 md:p-0')}
                         size={EmptyStateSize.Compact}
-                        title="No tools opened yet"
+                        title={hub('recent.empty')}
                     />
                 ) : (
                     <ul className={RECENT_ROW_CLASS}>

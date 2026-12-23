@@ -8,6 +8,7 @@ import {
     ToolId,
 } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading';
+import { toolBlurbMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
 import { routes } from '~/lib/site/routes';
 
 import { navigationLabel } from '../navigationLabel';
@@ -102,7 +103,7 @@ describe('ToolPageHeading', () => {
             navigationLabel(entry.labelKey),
         );
         expect(container.querySelector(':scope header p')?.textContent).toBe(
-            entry.blurb,
+            toolBlurbMessages[entry.id],
         );
         expect(
             container.querySelectorAll('[data-testid="share-link"]'),
@@ -147,7 +148,7 @@ describe('ToolPageHeading', () => {
             navigationLabel(entry.labelKey),
         );
         expect(container.querySelector(':scope header p')?.textContent).toBe(
-            entry.blurb,
+            toolBlurbMessages[entry.id],
         );
         expect(
             container.querySelector('[data-testid="share-link"]'),

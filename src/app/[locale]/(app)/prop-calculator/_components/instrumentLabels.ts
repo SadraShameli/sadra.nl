@@ -1,6 +1,13 @@
-import { formatWholeOrCentsCurrency } from '~/lib/format';
 import { type InstrumentSpec } from '~/lib/prop-calculator';
 
-export function instrumentPointValueLabel(spec: InstrumentSpec): string {
-    return `${spec.symbol} (${formatWholeOrCentsCurrency(spec.pointValue)}/pt)`;
+import { type ToolsText } from './ToolsText';
+
+export function instrumentPointValueLabel(
+    { format, t }: ToolsText,
+    spec: InstrumentSpec,
+): string {
+    return t('pointValue', {
+        symbol: spec.symbol,
+        value: format.wholeOrCentsCurrency(spec.pointValue),
+    });
 }

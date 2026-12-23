@@ -19,6 +19,7 @@ import {
     DataTableAlign,
     type DataTableColumn,
 } from '~/components/ui/data-table';
+import { useText } from '~/lib/i18n/useText';
 
 import { AccountFromStateDetails } from './AccountFromStateDetails';
 import {
@@ -35,14 +36,14 @@ import {
     OverviewPanel,
 } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
-
-const NOT_FUNDED_TEXT = 'Not funded yet';
+import { type OverviewText } from './OverviewText';
 
 export const NextPayoutCard = memo(function NextPayoutCard({
     model,
 }: {
     readonly model: NextPayoutCardModel;
 }) {
+    const { t } = useText('propOverview');
     if (model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
@@ -50,7 +51,7 @@ export const NextPayoutCard = memo(function NextPayoutCard({
                 description={model.statusNote ?? undefined}
                 icon={CalendarClock}
                 section={OverviewSectionId.NextPayout}
-                title="Enter balances to see the next payout"
+                title={t('fromState.emptyTitle')}
             />
         );
     }
@@ -63,7 +64,7 @@ export const NextPayoutCard = memo(function NextPayoutCard({
             section={OverviewSectionId.NextPayout}
         >
             <DataTable
-                columns={NEXT_PAYOUT_COLUMNS}
+                columns={nextPayoutColumns(t)}
                 data={[...model.rows]}
                 isSortable={false}
                 pageSize={null}
@@ -87,7 +88,10 @@ enum NextPayoutColumn {
     Time = 'time',
 }
 
-function cellsOf(row: NextPayoutCardRow): {
+function cellsOf(
+    t: OverviewText['t'],
+    row: NextPayoutCardRow,
+): {
     readonly creditFree: string;
     readonly creditInclusive: string;
     readonly lost: string;
@@ -113,12 +117,63 @@ function cellsOf(row: NextPayoutCardRow): {
             };
         }
         case AccountFromStateViewKind.Ready: {
-            return readyCellsOf(view.model);
+            return readyCellsOf(t, view.model);
         }
     }
 }
 
+function nextPayoutColumns(
+    t: OverviewText['t'],
+): DataTableColumn<NextPayoutCardRow>[] {
+    return [
+        {
+            cell: ({ row: { original: row } }) => row.label,
+            header: t('columns.account'),
+            id: NextPayoutColumn.Account,
+            meta: { isRowHeader: true },
+        },
+        {
+            cell: ({ row: { original: row } }) => row.plan,
+            header: t('columns.plan'),
+            id: NextPayoutColumn.Plan,
+        },
+        {
+            cell: ({ row }) => (
+                <FigureText text={cellsOf(t, row.original).creditFree} />
+            ),
+            header: t('fromState.valueCreditFree'),
+            id: NextPayoutColumn.CreditFree,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row }) => (
+                <FigureText text={cellsOf(t, row.original).creditInclusive} />
+            ),
+            header: t('fromState.valueWithCredit'),
+            id: NextPayoutColumn.CreditInclusive,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row }) => (
+                <FigureText text={cellsOf(t, row.original).time} />
+            ),
+            header: t('fromState.expectedTime'),
+            id: NextPayoutColumn.Time,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row }) => (
+                <FigureText text={cellsOf(t, row.original).lost} />
+            ),
+            header: t('fromState.accountLostFirst'),
+            id: NextPayoutColumn.Lost,
+            meta: { align: DataTableAlign.End },
+        },
+    ];
+}
+
 function NextPayoutRowNotes({ row }: { readonly row: NextPayoutCardRow }) {
+    const { t } = useText('propOverview');
     const { view } = row;
     switch (view.kind) {
         case AccountFromStateViewKind.Failed:
@@ -136,7 +191,7 @@ function NextPayoutRowNotes({ row }: { readonly row: NextPayoutCardRow }) {
             return (
                 <AccordionItem value={row.accountId}>
                     <AccordionTrigger>
-                        {row.label}: figures from its own state
+                        {t('fromState.ownState', { account: row.label })}
                     </AccordionTrigger>
                     <AccordionContent>
                         <AccountFromStateDetails model={view.model} />
@@ -147,53 +202,13 @@ function NextPayoutRowNotes({ row }: { readonly row: NextPayoutCardRow }) {
     }
 }
 
-const NEXT_PAYOUT_COLUMNS: DataTableColumn<NextPayoutCardRow>[] = [
-    {
-        cell: ({ row: { original: row } }) => row.label,
-        header: 'Account',
-        id: NextPayoutColumn.Account,
-        meta: { isRowHeader: true },
-    },
-    {
-        cell: ({ row: { original: row } }) => row.plan,
-        header: 'Plan',
-        id: NextPayoutColumn.Plan,
-    },
-    {
-        cell: ({ row }) => (
-            <FigureText text={cellsOf(row.original).creditFree} />
-        ),
-        header: 'Value from this state, credit-free',
-        id: NextPayoutColumn.CreditFree,
-        meta: { align: DataTableAlign.End },
-    },
-    {
-        cell: ({ row }) => (
-            <FigureText text={cellsOf(row.original).creditInclusive} />
-        ),
-        header: 'Value with end-of-horizon credit',
-        id: NextPayoutColumn.CreditInclusive,
-        meta: { align: DataTableAlign.End },
-    },
-    {
-        cell: ({ row }) => <FigureText text={cellsOf(row.original).time} />,
-        header: 'Expected time to the next payout',
-        id: NextPayoutColumn.Time,
-        meta: { align: DataTableAlign.End },
-    },
-    {
-        cell: ({ row }) => <FigureText text={cellsOf(row.original).lost} />,
-        header: 'Chance the account is lost first',
-        id: NextPayoutColumn.Lost,
-        meta: { align: DataTableAlign.End },
-    },
-];
-
-function readyCellsOf(model: AccountFromStateModel) {
+function readyCellsOf(t: OverviewText['t'], model: AccountFromStateModel) {
     return {
         creditFree: model.value.creditFree,
         creditInclusive: model.value.creditInclusive,
-        lost: model.nextPayout?.accountLostBeforePayout ?? NOT_FUNDED_TEXT,
-        time: model.nextPayout?.calendarDays ?? NOT_FUNDED_TEXT,
+        lost:
+            model.nextPayout?.accountLostBeforePayout ??
+            t('fromState.notFunded'),
+        time: model.nextPayout?.calendarDays ?? t('fromState.notFunded'),
     };
 }

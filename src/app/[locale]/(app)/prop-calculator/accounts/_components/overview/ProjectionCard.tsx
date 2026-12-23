@@ -6,6 +6,7 @@ import { SimulationFailureNotice } from '~/app/[locale]/(app)/prop-calculator/_c
 import { figureColumns } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import { useText } from '~/lib/i18n/useText';
 
 import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
 import {
@@ -34,10 +35,11 @@ export const ProjectionCard = memo(function ProjectionCard({
 }: {
     readonly model: ProjectionCardModel;
 }) {
+    const { t } = useText('propOverview');
     if (model.rows.length === 0) {
         return (
             <ModelStatusPanel
-                emptyTitle="No modeled plan to project yet"
+                emptyTitle={t('projection.emptyTitle')}
                 icon={TrendingUp}
                 section={OverviewSectionId.FreshStartProjection}
                 status={model.status}
@@ -73,60 +75,60 @@ export const ProjectionCard = memo(function ProjectionCard({
                 columns={figureColumns(
                     [
                         {
-                            header: 'Plan',
+                            header: t('columns.plan'),
                             id: ProjectionCardColumn.Plan,
                             isRowHeader: true,
                             textOf: (row) => row.plan,
                         },
                         {
-                            header: 'Accounts',
+                            header: t('columns.accounts'),
                             id: ProjectionCardColumn.Accounts,
                             textOf: (row) => row.accounts,
                         },
                         {
                             align: DataTableAlign.End,
-                            header: 'Final net, P10',
+                            header: t('projection.finalNetP10'),
                             id: ProjectionCardColumn.FinalNetP10,
                             textOf: (row) => row.finalNet.p10,
                         },
                         {
                             align: DataTableAlign.End,
-                            header: 'Final net, median',
+                            header: t('projection.finalNetMedian'),
                             id: ProjectionCardColumn.FinalNetMedian,
                             textOf: (row) => row.finalNet.p50,
                         },
                         {
                             align: DataTableAlign.End,
-                            header: 'Final net, P90',
+                            header: t('projection.finalNetP90'),
                             id: ProjectionCardColumn.FinalNetP90,
                             textOf: (row) => row.finalNet.p90,
                         },
                         {
                             align: DataTableAlign.End,
-                            header: 'Median spend',
+                            header: t('projection.medianSpend'),
                             id: ProjectionCardColumn.MedianSpend,
                             textOf: (row) => row.finalSpendMedian,
                         },
                         {
                             align: DataTableAlign.End,
-                            header: 'Median payouts',
+                            header: t('projection.medianPayouts'),
                             id: ProjectionCardColumn.MedianPayouts,
                             textOf: (row) => row.finalPayoutMedian,
                         },
                         {
                             align: DataTableAlign.End,
-                            header: 'Chance the final net is negative',
+                            header: t('projection.finalNegative'),
                             id: ProjectionCardColumn.ChanceTheFinalNetIsNegative,
                             textOf: (row) => row.probabilityFinalNetNegative,
                         },
                         {
                             align: DataTableAlign.End,
-                            header: 'Chance of ever being cash-positive',
+                            header: t('projection.everPositive'),
                             id: ProjectionCardColumn.ChanceOfEverBeingCashPositive,
                             textOf: (row) => row.probabilityEverPositive,
                         },
                         {
-                            header: 'Break-even month',
+                            header: t('projection.breakEvenHeader'),
                             id: ProjectionCardColumn.BreakEvenMonth,
                             textOf: (row) => row.breakEvenMonth,
                         },
@@ -152,20 +154,20 @@ export const ProjectionCard = memo(function ProjectionCard({
 });
 
 function ProjectionDetail({ row }: { readonly row: ProjectionRow }) {
+    const { t } = useText('propOverview');
     return (
         <div className="flex flex-col gap-2">
             {row.result !== null && (
                 <>
                     <PanelSubheading>
-                        {row.plan}: net cash by month, P10 to P90 band and
-                        median
+                        {t('projection.chartTitle', { plan: row.plan })}
                     </PanelSubheading>
                     <CashFlowBandChartView result={row.result} />
                 </>
             )}
             {row.notHonoured.length > 0 && (
                 <ul
-                    aria-label={`Policy fields the timeline does not honour for ${row.plan}`}
+                    aria-label={t('projection.notHonoured', { plan: row.plan })}
                     className="flex list-disc flex-col gap-1 pl-5 text-xs"
                 >
                     {row.notHonoured.map((text) => (

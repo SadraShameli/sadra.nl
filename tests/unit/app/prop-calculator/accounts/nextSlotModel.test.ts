@@ -51,6 +51,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
 
+import { NEXT_SLOT_TEXT } from '../../../../stubs/accountPagesText';
 import { ACCOUNTS_TEXT, englishPart } from '../../../../stubs/accountsText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import {
@@ -173,7 +174,7 @@ function modelFor(
         const rulebook = options.rulebook ?? DEFAULT_RULEBOOK;
         const requests =
             options.requests ?? nextSlotRequestsOf(portfolio, rulebook, TODAY);
-        return nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
+        return nextSlotModelOf(NEXT_SLOT_TEXT, ACCOUNTS_TEXT, ENGINE_TEXT, {
             engine: engineOf(requests, options.answer ?? answerAll()),
             ledger: portfolio,
             objective: options.objective,
@@ -231,14 +232,19 @@ describe('nextSlotModelOf with an unverified policy', () => {
                     firm.accountPolicy instanceof UnverifiedFirmAccountPolicy,
             ),
         ).toBe(true);
-        const model = nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
-            engine: engineOf(requests, answerAll()),
-            ledger: ledger({}),
-            requests,
-            rulebook: DEFAULT_RULEBOOK,
-            today: TODAY,
-            trades: 0,
-        });
+        const model = nextSlotModelOf(
+            NEXT_SLOT_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                engine: engineOf(requests, answerAll()),
+                ledger: ledger({}),
+                requests,
+                rulebook: DEFAULT_RULEBOOK,
+                today: TODAY,
+                trades: 0,
+            },
+        );
         expect(model.ranked).toEqual([]);
         expect(model.unverified.length).toBeGreaterThan(0);
         expect(model.computed).toBe(model.requested);
@@ -268,22 +274,27 @@ describe('nextSlotModelOf with an unverified policy', () => {
     });
 
     it('lists a plan whose engine run was refused as not rankable with the refusal text', () => {
-        const model = nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
-            engine: engineOf(requests, (request) =>
-                request.kind === OverviewRequestKind.DocumentedRun
-                    ? {
-                          key: overviewRequestKey(request),
-                          kind: OverviewOutcomeKind.Failed,
-                          reason: 'the stop is below one tick',
-                      }
-                    : undefined,
-            ),
-            ledger: ledger({}),
-            requests,
-            rulebook: DEFAULT_RULEBOOK,
-            today: TODAY,
-            trades: 0,
-        });
+        const model = nextSlotModelOf(
+            NEXT_SLOT_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                engine: engineOf(requests, (request) =>
+                    request.kind === OverviewRequestKind.DocumentedRun
+                        ? {
+                              key: overviewRequestKey(request),
+                              kind: OverviewOutcomeKind.Failed,
+                              reason: 'the stop is below one tick',
+                          }
+                        : undefined,
+                ),
+                ledger: ledger({}),
+                requests,
+                rulebook: DEFAULT_RULEBOOK,
+                today: TODAY,
+                trades: 0,
+            },
+        );
         const refused = model.allocation.notRanked.filter((row) =>
             row.reasons.some((reason) =>
                 englishPart(reason.detail).includes(
@@ -298,14 +309,19 @@ describe('nextSlotModelOf with an unverified policy', () => {
     });
 
     it('shows every plan as still computing before any engine run has answered and as provisional', () => {
-        const model = nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
-            engine: { ...uniformSlotEngine(null), outcomes: new Map() },
-            ledger: ledger({}),
-            requests,
-            rulebook: DEFAULT_RULEBOOK,
-            today: TODAY,
-            trades: 0,
-        });
+        const model = nextSlotModelOf(
+            NEXT_SLOT_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                engine: { ...uniformSlotEngine(null), outcomes: new Map() },
+                ledger: ledger({}),
+                requests,
+                rulebook: DEFAULT_RULEBOOK,
+                today: TODAY,
+                trades: 0,
+            },
+        );
         expect(model.computed).toBe(0);
         expect(model.ranked).toEqual([]);
         expect(model.requested).toBe(requests.length);
@@ -345,7 +361,7 @@ function verifiedModelWith(engine: OverviewEngine) {
     return withAllFirmsVerified(() => {
         const portfolio = ledger({});
         const requests = nextSlotRequestsOf(portfolio, DEFAULT_RULEBOOK, TODAY);
-        return nextSlotModelOf(ACCOUNTS_TEXT, ENGINE_TEXT, {
+        return nextSlotModelOf(NEXT_SLOT_TEXT, ACCOUNTS_TEXT, ENGINE_TEXT, {
             engine,
             ledger: portfolio,
             requests,

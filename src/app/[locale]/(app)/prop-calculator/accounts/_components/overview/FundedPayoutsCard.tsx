@@ -18,6 +18,7 @@ import {
     DataTableNarrowLayout,
 } from '~/components/ui/data-table';
 import { WarningNote } from '~/components/WarningNote';
+import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 import { type FundedPayoutsCardModel } from './overviewModel';
@@ -27,15 +28,7 @@ import {
     OverviewPanel,
 } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
-
-const PAYOUT_COUNT_CAPTION = '# payouts per funded account';
-
-const MODELED_DISTRIBUTION_LABEL = 'Modeled distribution:';
-
-const NO_MODELED_DISTRIBUTION_TEXT = `${MODELED_DISTRIBUTION_LABEL} the engine has none for this plan.`;
-
-const NO_REALIZED_DISTRIBUTION_TEXT =
-    'Realized distribution: no fully observed funded account yet.';
+import { type OverviewText } from './OverviewText';
 
 enum FundedPayoutsColumn {
     ModeledFundedValue = 'modeled-funded-value',
@@ -57,15 +50,16 @@ interface FundedPayoutsLineRow {
 type FundedPayoutsPlanRow = FundedPayoutsCardModel['rows'][number];
 
 function fundedPayoutsColumns(
+    t: OverviewText['t'],
     payoutCountCap: number,
 ): DataTableColumn<FundedPayoutsLineRow>[] {
     return [
         {
             cell: ({ row: { original: line } }) =>
                 line.kind === FundedPayoutsLine.Modeled
-                    ? `${line.row.plan} (modeled share)`
+                    ? t('fundedPayouts.modeledShare', { plan: line.row.plan })
                     : line.row.plan,
-            header: 'Plan',
+            header: t('columns.plan'),
             id: FundedPayoutsColumn.Plan,
             meta: { isRowHeader: true },
         },
@@ -87,7 +81,7 @@ function fundedPayoutsColumns(
         {
             cell: ({ row: { original: line } }) =>
                 realizedOnly(line, (row) => row.openAccounts),
-            header: 'Too young',
+            header: t('fundedPayouts.tooYoung'),
             id: FundedPayoutsColumn.TooYoung,
             meta: { align: DataTableAlign.End },
         },
@@ -96,7 +90,7 @@ function fundedPayoutsColumns(
                 realizedOnly(line, (row) => (
                     <FigureText text={row.realizedFundedValue} />
                 )),
-            header: 'Realized funded value',
+            header: t('fundedPayouts.realizedValue'),
             id: FundedPayoutsColumn.RealizedFundedValue,
             meta: { align: DataTableAlign.End },
         },
@@ -112,7 +106,7 @@ function fundedPayoutsColumns(
                         )}
                     </div>
                 )),
-            header: 'Modeled funded value',
+            header: t('fundedPayouts.modeledValue'),
             id: FundedPayoutsColumn.ModeledFundedValue,
             meta: { align: DataTableAlign.End },
         },
@@ -146,12 +140,13 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
 }: {
     readonly model: FundedPayoutsCardModel;
 }) {
+    const { t } = useText('propOverview');
     if (model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
                 icon={HandCoins}
                 section={OverviewSectionId.FundedPayouts}
-                title="No funded account yet"
+                title={t('fundedPayouts.emptyTitle')}
             />
         );
     }
@@ -161,7 +156,7 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
             section={OverviewSectionId.FundedPayouts}
         >
             <DataTable
-                columns={fundedPayoutsColumns(model.payoutCountCap).filter(
+                columns={fundedPayoutsColumns(t, model.payoutCountCap).filter(
                     (column) =>
                         column.id !== FundedPayoutsColumn.RealizedFundedValue ||
                         model.rows.some((row) =>
@@ -188,13 +183,14 @@ function DistributionPair({
 }: {
     readonly row: FundedPayoutsCardModel['rows'][number];
 }) {
+    const { t } = useText('propOverview');
     const hasRealized = row.realizedProbabilities.length > 0;
     const isModeledPending = isPendingFigure(row.modeledFundedValue);
     const hasModeled = row.modeledProbabilities !== null || isModeledPending;
     return (
         <div className="flex flex-col gap-2">
             <PanelSubheading>
-                {row.plan}: payout-count distribution
+                {t('fundedPayouts.distributionTitle', { plan: row.plan })}
             </PanelSubheading>
             <div
                 className={cn(
@@ -204,7 +200,7 @@ function DistributionPair({
             >
                 {hasRealized && (
                     <DeferredDistributionChart
-                        caption={`${PAYOUT_COUNT_CAPTION}, realized`}
+                        caption={t('fundedPayouts.chartRealized')}
                         distribution={[...row.realizedProbabilities]}
                         halfThreshold={false}
                     />
@@ -215,7 +211,7 @@ function DistributionPair({
                     )
                 ) : (
                     <DeferredDistributionChart
-                        caption={`${PAYOUT_COUNT_CAPTION}, modeled`}
+                        caption={t('fundedPayouts.chartModeled')}
                         distribution={[...row.modeledProbabilities]}
                         halfThreshold={false}
                     />
@@ -223,7 +219,7 @@ function DistributionPair({
             </div>
             {!hasRealized && (
                 <p className="text-xs text-muted-foreground">
-                    {NO_REALIZED_DISTRIBUTION_TEXT}
+                    {t('fundedPayouts.noRealized')}
                 </p>
             )}
             {!hasModeled && <NoModeledDistribution row={row} />}
@@ -236,13 +232,14 @@ function NoModeledDistribution({
 }: {
     readonly row: FundedPayoutsPlanRow;
 }) {
+    const { t } = useText('propOverview');
     return row.modeledUnavailableReason === null ? (
         <p className="text-xs text-muted-foreground">
-            {NO_MODELED_DISTRIBUTION_TEXT}
+            {t('fundedPayouts.noModeled')}
         </p>
     ) : (
         <p className="text-xs text-muted-foreground">
-            {MODELED_DISTRIBUTION_LABEL}{' '}
+            {t('fundedPayouts.modeledUnavailable')}{' '}
             <MissingValue reason={sentenceOf(row.modeledUnavailableReason)} />
         </p>
     );

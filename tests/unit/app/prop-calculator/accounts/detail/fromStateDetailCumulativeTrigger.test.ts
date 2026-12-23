@@ -47,7 +47,9 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../../stubs/accountDetailText';
 import { ENGINE_TEXT } from '../../../../../stubs/engineText';
+import { OVERVIEW_TEXT } from '../../../../../stubs/overviewText';
 
 function topStep(): Plan {
     const plan = findFirm(FirmId.TopStep)?.findPlan({
@@ -133,6 +135,7 @@ function accountModelOf(
         },
     };
     const view = accountFromStateViewOf(
+        OVERVIEW_TEXT,
         ENGINE_TEXT,
         { ...uniformSlotEngine(null), outcomes: new Map([[key, outcome]]) },
         account,
@@ -166,6 +169,7 @@ function retireModelOf(figures: RetireComparisonResult) {
         result: { figures, kind: OverviewRequestKind.RetireComparison },
     };
     const view = retireViewOf(
+        ACCOUNT_DETAIL_TEXT,
         ENGINE_TEXT,
         { ...uniformSlotEngine(null), outcomes: new Map([[key, outcome]]) },
         retire,

@@ -16,17 +16,14 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '~/components/ui/tooltip';
-import {
-    formatCompactCurrency,
-    formatCurrency,
-    formatPercent,
-} from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { useText } from '~/lib/i18n/useText';
 import { type SimInputs } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 import { cn } from '~/lib/utilities';
 
 import { ComputationId } from './ComputationId';
-import { panelDescriptions } from './kpiDescriptions';
+import { panelDescription } from './kpiDescriptions';
 import { runSimulation } from './runSimulation';
 import { simInputsCacheKey, SimInputsKeyField } from './simInputsCacheKey';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
@@ -38,9 +35,6 @@ enum SensitivityMetric {
     FundedSurvival = 'funded-survive',
     MonthlyNet = 'net',
 }
-
-const EV_PER_ATTEMPT_DESCRIPTION =
-    'Expected value per attempt (pass probability x funded value over the funded horizon, minus attempt cost) across the same winrate x reward-to-risk grid, labelled per attempt: it ignores how long an attempt takes and is not the ranking objective. Pairs with the monthly net heatmap to spot where a small per-attempt edge still compounds into a strong monthly result.';
 
 export interface Cell {
     evalPass: number;
@@ -60,7 +54,7 @@ const WINRATES = [0.3, 0.35, 0.4, 0.45, 0.5, 0.55, 0.6] as const;
 const RR_RATIOS = [1, 1.5, 2, 2.5, 3, 3.5, 4] as const;
 const DEBOUNCE_MS = 700;
 const MAX_TRIALS = 300;
-const HEATMAP_CORNER_HEADER = 'WR ↓ RR →';
+
 const HEATMAP_TABLE_CLASS = cn(
     'app-prop-calculator__sensitivity-table',
     'text-xs tabular-nums',
@@ -80,7 +74,6 @@ interface HeatmapCardProperties {
     description: string;
     metric: SensitivityMetric;
     pending: boolean;
-    title: string;
 }
 
 interface HeatmapCellsProperties {
@@ -102,6 +95,8 @@ export default function SensitivityHeatmap({
     currentRR,
     currentWinrate,
 }: SensitivityHeatmapProperties) {
+    const { t } = useText('propTools');
+    const pagesText = useText('propToolPages');
     const { cells, error, pending } = useSensitivityGrid(baseInputs);
 
     if (error !== null) return <SimulationFailureNotice message={error} />;
@@ -117,37 +112,36 @@ export default function SensitivityHeatmap({
                 cells={cells}
                 currentRR={currentRR}
                 currentWinrate={currentWinrate}
-                description={panelDescriptions.sensitivityPass}
+                description={panelDescription(pagesText, 'sensitivityPass')}
                 metric={SensitivityMetric.EvalPass}
                 pending={pending}
-                title="Eval pass sensitivity"
             />
             <HeatmapCard
                 cells={cells}
                 currentRR={currentRR}
                 currentWinrate={currentWinrate}
-                description={panelDescriptions.sensitivityFundedSurvival}
+                description={panelDescription(
+                    pagesText,
+                    'sensitivityFundedSurvival',
+                )}
                 metric={SensitivityMetric.FundedSurvival}
                 pending={pending}
-                title="Funded survive sensitivity"
             />
             <HeatmapCard
                 cells={cells}
                 currentRR={currentRR}
                 currentWinrate={currentWinrate}
-                description={panelDescriptions.sensitivityNet}
+                description={panelDescription(pagesText, 'sensitivityNet')}
                 metric={SensitivityMetric.MonthlyNet}
                 pending={pending}
-                title="Monthly net sensitivity"
             />
             <HeatmapCard
                 cells={cells}
                 currentRR={currentRR}
                 currentWinrate={currentWinrate}
-                description={EV_PER_ATTEMPT_DESCRIPTION}
+                description={t('sensitivity.evDescription')}
                 metric={SensitivityMetric.EvPerAttempt}
                 pending={pending}
-                title="EV per attempt sensitivity"
             />
         </div>
     );
@@ -159,29 +153,38 @@ function buildCacheKey(inputs: Omit<SimInputs, 'riskPerTrade'>): string {
     });
 }
 
-function cellDisplay(cell: Cell, metric: SensitivityMetric): string {
-    return formatMetricValue(metricValue(cell, metric), metric);
+function cellDisplay(
+    format: LocaleFormat,
+    cell: Cell,
+    metric: SensitivityMetric,
+): string {
+    return formatMetricValue(format, metricValue(cell, metric), metric);
 }
 
-function formatMetricValue(value: number, metric: SensitivityMetric): string {
+function formatMetricValue(
+    format: LocaleFormat,
+    value: number,
+    metric: SensitivityMetric,
+): string {
     switch (metric) {
         case SensitivityMetric.EvalPass:
         case SensitivityMetric.FundedSurvival: {
-            return formatPercent(value, 0);
+            return format.percent(value, 0);
         }
         case SensitivityMetric.EvPerAttempt:
         case SensitivityMetric.MonthlyNet: {
-            return formatCompactCurrency(value);
+            return format.compactCurrency(value);
         }
     }
 }
 
 function HeatLegend({ high, low }: HeatLegendProperties) {
+    const { t } = useText('propTools');
     return (
         <span className="app-prop-calculator__heat-legend flex items-center gap-2 text-xs tabular-nums">
             <span data-heat-legend-end>{low}</span>
             <span
-                aria-label={`Tile scale from ${low}, nearest the card, to ${high}, the strongest camel`}
+                aria-label={t('sensitivity.legend', { high, low })}
                 className="flex h-2 w-24 overflow-hidden rounded-full border border-line-faint"
                 role="img"
             >
@@ -204,8 +207,8 @@ function HeatmapCard({
     description,
     metric,
     pending,
-    title,
 }: HeatmapCardProperties) {
+    const { format, t } = useText('propTools');
     const scale = useMemo(() => metricScale(cells, metric), [cells, metric]);
     return (
         <ToolPanel
@@ -213,14 +216,14 @@ function HeatmapCard({
             description={
                 cells.length === 0 ? undefined : (
                     <HeatLegend
-                        high={formatMetricValue(scale.high, metric)}
-                        low={formatMetricValue(scale.low, metric)}
+                        high={formatMetricValue(format, scale.high, metric)}
+                        low={formatMetricValue(format, scale.low, metric)}
                     />
                 )
             }
             info={description}
             isComputing={pending}
-            title={title}
+            title={t(`sensitivity.title.${metric}`)}
             titleAs="h3"
         >
             <HeatmapCells
@@ -241,6 +244,7 @@ function HeatmapCells({
     metric,
     scale,
 }: HeatmapCellsProperties) {
+    const { format, t } = useText('propTools');
     const rows = useMemo<HeatmapRow[]>(
         () =>
             WINRATES.map((winrate) => {
@@ -261,10 +265,10 @@ function HeatmapCells({
             {
                 cell: ({ row }) => (
                     <span className="text-muted-foreground">
-                        {formatPercent(row.original.winrate, 0)}
+                        {format.percent(row.original.winrate, 0)}
                     </span>
                 ),
-                header: HEATMAP_CORNER_HEADER,
+                header: t('sensitivity.corner'),
                 id: 'winrate',
                 meta: { isRowHeader: true },
             },
@@ -276,9 +280,18 @@ function HeatmapCells({
                     const isCurrent =
                         row.original.winrate === closestWinrate &&
                         rr === closestRR;
-                    const display = cell ? cellDisplay(cell, metric) : '';
+                    const display = cell
+                        ? cellDisplay(format, cell, metric)
+                        : '';
                     const tooltip = cell
-                        ? `winrate ${formatPercent(row.original.winrate, 0)} · RR ${rr}:1\neval pass ${formatPercent(cell.evalPass)}\nfunded survive ${formatPercent(cell.fundedSurvival)}\nmonthly net ${formatCurrency(cell.monthlyNet)}\nEV per attempt ${formatCurrency(cell.evPerAttempt)}`
+                        ? t('sensitivity.tooltip', {
+                              ev: format.currency(cell.evPerAttempt),
+                              net: format.currency(cell.monthlyNet),
+                              pass: format.percent(cell.evalPass),
+                              ratio: format.exact(rr),
+                              survive: format.percent(cell.fundedSurvival),
+                              winrate: format.percent(row.original.winrate, 0),
+                          })
                         : '';
                     if (!cell) return <span className="flex h-9 w-12" />;
                     const value = metricValue(cell, metric);
@@ -303,13 +316,13 @@ function HeatmapCells({
                         </Tooltip>
                     );
                 },
-                header: `${rr}:1`,
+                header: `${format.exact(rr)}:1`,
                 id: `rr-${rr}`,
                 meta: { align: DataTableAlign.Center },
             });
         }
         return cols;
-    }, [closestRR, closestWinrate, metric, scale]);
+    }, [closestRR, closestWinrate, format, metric, scale, t]);
 
     return (
         <DataTable<HeatmapRow>

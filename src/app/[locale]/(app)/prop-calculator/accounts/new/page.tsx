@@ -11,19 +11,21 @@ import { AccountsPageHeader } from '~/app/[locale]/(app)/prop-calculator/account
 import { AccountFormSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
+import { serverText } from '~/lib/i18n/serverText';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-export const metadata: Metadata = {
-    description: 'Add a prop firm account.',
-    title: 'Add account',
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { t } = await serverText('propAccountDetail.pages.new');
+    return { description: t('description'), title: t('title') };
+}
 
-export default function NewPropAccountPage({
+export default async function NewPropAccountPage({
     searchParams,
 }: Pick<PageProps<'/[locale]/prop-calculator/accounts/new'>, 'searchParams'>) {
+    const { t } = await serverText('propAccountDetail.pages.new');
     return (
         <PageTransition>
             <main
@@ -33,8 +35,8 @@ export default function NewPropAccountPage({
                 )}
             >
                 <AccountsPageHeader
-                    description="Pick the firm and plan, then enter what the firm dashboard shows today."
-                    title="Add account"
+                    description={t('lead')}
+                    title={t('title')}
                 />
                 <Suspense fallback={<AccountFormSkeleton />}>
                     <NewPropAccountContent searchParams={searchParams} />

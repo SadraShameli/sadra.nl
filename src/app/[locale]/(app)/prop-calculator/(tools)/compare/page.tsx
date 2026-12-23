@@ -6,12 +6,14 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { CompareView } from './CompareView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.Compare);
-
 export default function ComparePage() {
     return (
         <PageTransition>
             <CompareView />
         </PageTransition>
     );
+}
+
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.Compare);
 }

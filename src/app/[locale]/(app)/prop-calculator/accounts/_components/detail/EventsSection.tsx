@@ -38,7 +38,7 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { Textarea } from '~/components/ui/textarea';
-import { formatDisplayDate } from '~/lib/format';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { useText } from '~/lib/i18n/useText';
 import {
     AccountEventKind,
@@ -87,11 +87,6 @@ const eventFormShape = z.object({
     occurredOn: z.string(),
 });
 
-const EVENT_KIND_REQUIRED_MESSAGE = 'Choose the event to record.';
-
-const LEDGER_ONLY_EVENTS_NOTE =
-    'This account is ledger only, so no plan rules check its events: record a bust, a closure or its conclusion here to keep its status current. A funded reset needs a modeled plan; record the firm reinstating the account as a bust reversal with a note.';
-
 export function EventsSection({
     accountId,
     onFailure,
@@ -109,8 +104,11 @@ export function EventsSection({
     readonly state: AccountLifecycleState;
     readonly tracking: AccountTracking;
 }) {
+    const { format, t } = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
     const api = useTRPC();
-    const options = plan === null ? [] : eventOptions(plan, state);
+    const options =
+        plan === null ? [] : eventOptions(accountsText, plan, state);
     const rows = query.data;
     const accountQuery = useQuery(
         api.propAccounts.account.get.queryOptions({
@@ -133,7 +131,7 @@ export function EventsSection({
                 <EmptyState
                     icon={History}
                     size={EmptyStateSize.Compact}
-                    title="No lifecycle events recorded yet"
+                    title={t('ledgerRecords.events.empty')}
                 />
             )}
             {rows !== undefined && rows.length > 0 && (
@@ -142,10 +140,13 @@ export function EventsSection({
                         <li className="flex flex-col" key={row.id}>
                             <span>
                                 <span className="tabular-nums">
-                                    {formatDisplayDate(row.occurredOn)}
+                                    {format.date(row.occurredOn)}
                                 </span>{' '}
                                 <span className="font-medium">
-                                    {accountEventKindLabel(row.kind)}
+                                    {accountEventKindLabel(
+                                        accountsText,
+                                        row.kind,
+                                    )}
                                 </span>
                             </span>
                             {row.detail.changes.map((change) => (
@@ -153,8 +154,11 @@ export function EventsSection({
                                     className="text-xs text-muted-foreground"
                                     key={change.field}
                                 >
-                                    {change.field}: {String(change.from)} to{' '}
-                                    {String(change.to)}
+                                    {t('ledgerRecords.events.change', {
+                                        field: change.field,
+                                        from: String(change.from),
+                                        to: String(change.to),
+                                    })}
                                 </span>
                             ))}
                             {row.detail.note !== null && (
@@ -168,19 +172,18 @@ export function EventsSection({
             )}
             {plan !== null && tracking === AccountTracking.LedgerOnly && (
                 <p className="text-sm text-muted-foreground">
-                    {LEDGER_ONLY_EVENTS_NOTE}
+                    {t('ledgerRecords.events.ledgerOnly')}
                 </p>
             )}
             {plan === null && (
                 <p className="text-sm text-muted-foreground">
-                    Events can be recorded once the account&apos;s plan can be
-                    read again.
+                    {t('ledgerRecords.events.planUnreadable')}
                 </p>
             )}
             {plan !== null && options.length === 0 && (
                 <EmptyState
                     size={EmptyStateSize.Compact}
-                    title="No lifecycle event applies to this account now"
+                    title={t('ledgerRecords.events.noneApply')}
                 />
             )}
             {options.length > 0 && (
@@ -232,6 +235,8 @@ function EventForm({
     readonly options: readonly EventOption[];
     readonly preview: EventPreviewer;
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const accountsText = useText('propAccounts');
     type EventFormValues = z.input<typeof eventFormShape>;
     const api = useTRPC();
@@ -274,9 +279,9 @@ function EventForm({
     const exclusivity = useMemo(
         () =>
             isMovedLive && accounts !== undefined
-                ? liveExclusivityPreviewOf(accounts, accountId)
+                ? liveExclusivityPreviewOf(text, accounts, accountId)
                 : null,
-        [accountId, accounts, isMovedLive],
+        [accountId, accounts, isMovedLive, text],
     );
     const exclusivityKey =
         exclusivity === null ? null : exclusivity.confirmedAccountIds.join(',');
@@ -313,7 +318,12 @@ function EventForm({
                     : parsed.data,
             );
             toast.success(
-                `${accountEventKindLabel(parsed.data.kind)} recorded`,
+                t('ledgerRecords.events.recorded', {
+                    event: accountEventKindLabel(
+                        accountsText,
+                        parsed.data.kind,
+                    ),
+                }),
             );
             setConfirmedKey(null);
             setSuspendedKey(null);
@@ -333,7 +343,7 @@ function EventForm({
 
     return (
         <form
-            aria-label="Record an event"
+            aria-label={t('ledgerRecords.events.formLabel')}
             className="grid gap-4 md:grid-cols-2"
             noValidate
             onSubmit={(event) => {
@@ -346,7 +356,7 @@ function EventForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-kind`}>
-                            Event
+                            {t('ledgerRecords.events.event')}
                         </FieldLabel>
                         <Select
                             onValueChange={(next) => {
@@ -367,7 +377,11 @@ function EventForm({
                                 id={`${formId}-kind`}
                                 ref={field.ref}
                             >
-                                <SelectValue placeholder="Choose an event">
+                                <SelectValue
+                                    placeholder={t(
+                                        'ledgerRecords.events.choose',
+                                    )}
+                                >
                                     {
                                         options.find(
                                             (option) =>
@@ -388,8 +402,7 @@ function EventForm({
                             </SelectContent>
                         </Select>
                         <FieldDescription>
-                            Only events the account&apos;s current stage and
-                            status allow are offered.
+                            {t('ledgerRecords.events.eventHint')}
                         </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -402,7 +415,7 @@ function EventForm({
                     render={({ field, fieldState }) => (
                         <Field data-invalid={fieldState.invalid}>
                             <FieldLabel htmlFor={`${formId}-bustCause`}>
-                                Bust cause
+                                {t('ledgerRecords.events.bustCause')}
                             </FieldLabel>
                             <Select
                                 onValueChange={(next) => {
@@ -449,7 +462,7 @@ function EventForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-occurredOn`}>
-                            Date
+                            {t('ledgerRecords.date')}
                         </FieldLabel>
                         <IsoDatePicker
                             aria-invalid={fieldState.invalid}
@@ -468,7 +481,9 @@ function EventForm({
                         className="md:col-span-2"
                         data-invalid={fieldState.invalid}
                     >
-                        <FieldLabel htmlFor={`${formId}-note`}>Note</FieldLabel>
+                        <FieldLabel htmlFor={`${formId}-note`}>
+                            {t('ledgerRecords.note')}
+                        </FieldLabel>
                         <Textarea
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-note`}
@@ -477,7 +492,7 @@ function EventForm({
                         />
                         {selected?.requiresNote === true && (
                             <FieldDescription>
-                                Say why the firm reversed the bust.
+                                {t('ledgerRecords.events.reversalNote')}
                             </FieldDescription>
                         )}
                         <FieldError errors={[fieldState.error]} />
@@ -498,16 +513,14 @@ function EventForm({
             )}
             {isAwaitingAccounts && (
                 <InfoNote className="md:col-span-2">
-                    Loading your other accounts. What the firm&apos;s rules do
-                    to your other accounts when this one goes live is shown once
-                    they are loaded; recording waits until then.
+                    {t('ledgerRecords.events.affectedLoading')}
                 </InfoNote>
             )}
             {isMovedLive && accountsFailed && (
                 <QueryErrorNotice
                     className="md:col-span-2"
-                    message="Your other accounts could not be loaded, so what the firm's rules do to them is not shown. Recording this event is refused if the firm's policy suspends another of your accounts; reload to see which."
-                    title="Other accounts not loaded"
+                    message={t('ledgerRecords.events.affectedUnavailable')}
+                    title={t('ledgerRecords.events.affectedUnavailableTitle')}
                 />
             )}
             {exclusivity !== null && (
@@ -528,7 +541,7 @@ function EventForm({
                         checked={suspendedIds.length > 0}
                         className="md:col-span-2"
                         id={suspendId}
-                        label="Suspend these accounts when recording"
+                        label={t('ledgerRecords.events.suspend')}
                         onCheckedChange={(isChecked) => {
                             setSuspendedKey(isChecked ? exclusivityKey : null);
                         }}
@@ -536,8 +549,7 @@ function EventForm({
                 )}
             {isAwaitingSuspensions && (
                 <p className="text-sm text-muted-foreground md:col-span-2">
-                    Confirm the accounts the firm suspends before recording this
-                    move live; recording without them is refused.
+                    {t('ledgerRecords.events.suspendRequired')}
                 </p>
             )}
             {shown?.requiresConfirmation === true && (
@@ -545,7 +557,7 @@ function EventForm({
                     checked={isConfirmed}
                     className="md:col-span-2"
                     id={confirmId}
-                    label="I have read what recording this event changes"
+                    label={t('ledgerRecords.events.confirmRead')}
                     onCheckedChange={(isChecked) => {
                         setConfirmedKey(isChecked ? shownKey : null);
                     }}
@@ -561,7 +573,7 @@ function EventForm({
                     }
                     type="submit"
                 >
-                    Record event
+                    {t('ledgerRecords.events.record')}
                 </Button>
             </div>
         </form>
@@ -573,7 +585,7 @@ function eventFormSchema(accountId: string) {
         if (values.kind === UNSET_SELECT_VALUE) {
             context.addIssue({
                 code: 'custom',
-                message: EVENT_KIND_REQUIRED_MESSAGE,
+                message: errorText('propAccounts.form.eventKind'),
                 path: ['kind'],
             });
             return z.NEVER;
@@ -609,8 +621,8 @@ function firmColumnsOf(
 }
 
 function LineSpans({ lines }: { readonly lines: readonly string[] }) {
-    return lines.map((line) => (
-        <span className="block" key={line}>
+    return lines.map((line, index) => (
+        <span className="block" key={String(index)}>
             {line}
         </span>
     ));
@@ -627,6 +639,7 @@ function MovedLiveSuggestion({
     readonly onDismiss: () => void;
     readonly sentLiveOn: string;
 }) {
+    const { t } = useText('propAccountDetail');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -641,7 +654,11 @@ function MovedLiveSuggestion({
                 toast.error(error.message);
             },
             onSuccess: () => {
-                toast.success(`${firmLabel} marked sent live`);
+                toast.success(
+                    t('ledgerRecords.events.sentLive.done', {
+                        firm: firmLabel,
+                    }),
+                );
                 onDismiss();
                 return queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
@@ -669,7 +686,9 @@ function MovedLiveSuggestion({
                         size="sm"
                         type="button"
                     >
-                        Mark {firmLabel} sent live
+                        {t('ledgerRecords.events.sentLive.mark', {
+                            firm: firmLabel,
+                        })}
                     </Button>
                     <Button
                         onClick={onDismiss}
@@ -677,13 +696,17 @@ function MovedLiveSuggestion({
                         type="button"
                         variant="ghost"
                     >
-                        Not now
+                        {t('ledgerRecords.events.sentLive.notNow')}
                     </Button>
                 </>
             }
             className="mt-4"
-            detail={`This account just moved live at ${firmLabel}. Recording the firm as "Retired: sent live" flags any other account you still simulate there.`}
-            title={`Mark ${firmLabel} as sent live?`}
+            detail={t('ledgerRecords.events.sentLive.detail', {
+                firm: firmLabel,
+            })}
+            title={t('ledgerRecords.events.sentLive.title', {
+                firm: firmLabel,
+            })}
             tone={StatusTone.Neutral}
         />
     );

@@ -21,23 +21,32 @@ import {
     ChartLegend,
     ChartLegendContent,
 } from '~/components/ui/chart';
-import { formatCompactCurrency } from '~/lib/format';
-
-const chartConfig: ChartConfig = {
-    band: {
-        color: 'color-mix(in oklab, var(--chart-1) 18%, transparent)',
-        label: 'Net P10 to P90',
-    },
-    expectedNet: { color: 'var(--chart-1)', label: 'Expected net' },
-    expectedPayouts: { color: 'var(--chart-2)', label: 'Expected payouts' },
-    expectedSpend: { color: 'var(--chart-3)', label: 'Expected spend' },
-};
+import { useText } from '~/lib/i18n/useText';
 
 export default function CurveChart({
     rows,
 }: {
     rows: readonly SpendPayoutCurveRow[];
 }) {
+    const { format, t } = useText('propToolPages.chart');
+    const chartConfig: ChartConfig = {
+        band: {
+            color: 'color-mix(in oklab, var(--chart-1) 18%, transparent)',
+            label: t('series.netRange'),
+        },
+        expectedNet: {
+            color: 'var(--chart-1)',
+            label: t('series.expectedNet'),
+        },
+        expectedPayouts: {
+            color: 'var(--chart-2)',
+            label: t('series.expectedPayouts'),
+        },
+        expectedSpend: {
+            color: 'var(--chart-3)',
+            label: t('series.expectedSpend'),
+        },
+    };
     const data = rows.flatMap((row) =>
         row.figures === null
             ? []
@@ -67,17 +76,13 @@ export default function CurveChart({
                         fontSize: 11,
                         offset: 12,
                         position: 'bottom',
-                        value: 'Budget',
+                        value: t('axis.budget'),
                     }}
-                    tickFormatter={(value: number) =>
-                        formatCompactCurrency(value)
-                    }
+                    tickFormatter={format.compactCurrency}
                 />
                 <YAxis
                     {...CHART_Y_AXIS_PROPS}
-                    tickFormatter={(value: number) =>
-                        formatCompactCurrency(value)
-                    }
+                    tickFormatter={format.compactCurrency}
                 />
                 <ChartLegend
                     content={<ChartLegendContent className="pt-0 pb-2" />}

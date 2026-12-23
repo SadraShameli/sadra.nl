@@ -8,6 +8,7 @@ import {
     type LadderWorkerResponse,
     LadderWorkerResponseKind,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/ladderWorkerMessages';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     buildLadderGrid,
     canonicaliseGrid,
@@ -28,23 +29,19 @@ const BLOCK_SIZE = 20;
 const MAX_WORKERS = 16;
 const TOP_N = 25;
 
-const LADDER_GRID_FIELD_LABELS: LadderGridLabels = {
-    lo: 'Min rung',
-    max: 'Max rung',
-    slots: 'Rungs',
-    step: 'Step',
-};
-
 const IDLE: LadderSearchState = { phase: LadderRunPhase.Idle };
 
-export function describeLadderGridFailure(error: unknown): string {
+export function describeLadderGridFailure(
+    labels: LadderGridLabels,
+    error: unknown,
+): string {
     if (error instanceof LadderGridError) {
-        return error.describe(LADDER_GRID_FIELD_LABELS);
+        return error.describe(labels);
     }
     return error instanceof Error ? error.message : String(error);
 }
 
-export function useLadderSearch() {
+export function useLadderSearch(gridLabels: LadderGridLabels) {
     const [state, setState] = useState<LadderSearchState>(IDLE);
     const [runInputs, setRunInputs] = useState<LadderSearchInputs | null>(null);
     const workersReference = useRef<Worker[]>([]);
@@ -90,7 +87,7 @@ export function useLadderSearch() {
             } catch (error) {
                 setState({
                     phase: LadderRunPhase.Failed,
-                    reason: describeLadderGridFailure(error),
+                    reason: describeLadderGridFailure(gridLabels, error),
                 });
                 return;
             }
@@ -101,7 +98,7 @@ export function useLadderSearch() {
             if (total === 0) {
                 setState({
                     phase: LadderRunPhase.Failed,
-                    reason: 'The grid is empty. Widen the risk range or step.',
+                    reason: errorText('propTools.ladder.emptyGrid'),
                 });
                 return;
             }
@@ -233,14 +230,13 @@ export function useLadderSearch() {
                 );
                 worker.addEventListener('error', () => {
                     if (cancelReference.current) return;
-                    fail('The ladder search worker failed.');
+                    fail(errorText('propTools.ladder.workerFailed'));
                 });
                 workersReference.current.push(worker);
                 dispatch(worker);
             }
         },
-        [teardown],
+        [gridLabels, teardown],
     );
-
     return { cancel, run, runInputs, state };
 }

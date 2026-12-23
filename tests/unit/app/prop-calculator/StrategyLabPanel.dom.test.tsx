@@ -10,7 +10,6 @@ import {
     vi,
 } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     type ComputationId,
     type ComputationResultMap,
@@ -42,6 +41,7 @@ import {
 } from '~/lib/prop-calculator/simulator';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 import {
     dialogField,
     isDialogOpen,
@@ -112,7 +112,7 @@ function LabHarness({
     fundedHorizonDays = 5,
     initial,
     liveTransferHazard,
-    plan = defaultCalculatorState().plan,
+    plan = namedCalculatorState().plan,
 }: {
     fundedHorizonDays?: number;
     initial: LabScenario[];
@@ -312,7 +312,7 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
                     onReset={vi.fn()}
                     onUpdate={vi.fn()}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={[baseScenario]}
@@ -340,7 +340,7 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
                     onReset={vi.fn()}
                     onUpdate={vi.fn()}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={scenarios}
@@ -374,7 +374,7 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
                     onReset={vi.fn()}
                     onUpdate={vi.fn()}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={[baseScenario]}
@@ -756,7 +756,7 @@ describe('StrategyLabPanel scenario waiting for its run', () => {
                     onReset={vi.fn()}
                     onUpdate={vi.fn()}
                     payoutRequestSize={undefined}
-                    plan={defaultCalculatorState().plan}
+                    plan={namedCalculatorState().plan}
                     resetDiscountPercent={0}
                     rungSizing={undefined}
                     scenarios={list}

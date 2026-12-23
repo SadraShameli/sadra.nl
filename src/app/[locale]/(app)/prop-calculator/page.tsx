@@ -12,12 +12,24 @@ import { HubRecentTools } from './_components/hub/HubRecentTools';
 import { HubToolCards } from './_components/HubToolCards';
 import { buildHubMetadata } from './_components/pageMetadata';
 
-export const metadata: Metadata = buildHubMetadata();
+export function generateMetadata(): Promise<Metadata> {
+    return buildHubMetadata();
+}
 
 export default async function PropertyCalculatorPage() {
     const navigation = await serverText('navigation');
+    const { t } = await serverText('propToolPages.hub');
     return (
-        <ScopedMessages namespaces={['propAccounts', 'propEngine']}>
+        <ScopedMessages
+            namespaces={[
+                'propAccountDetail',
+                'propAccounts',
+                'propEngine',
+                'propOverview',
+                'propToolPages',
+                'propTools',
+            ]}
+        >
             <PageTransition>
                 <main
                     className={cn(
@@ -30,17 +42,8 @@ export default async function PropertyCalculatorPage() {
                             navigation,
                             ToolTicker.PropCalculator,
                         )}
-                        lead={
-                            <>
-                                Pick a tool. The simulations run a Monte Carlo
-                                against each firm&apos;s real drawdown,
-                                daily-loss, and consistency rules. Your inputs
-                                carry over between tools; pinned scenarios and
-                                lab results reset when you leave the tools and
-                                come back here.
-                            </>
-                        }
-                        title="Futures prop firms"
+                        lead={t('lead')}
+                        title={t('title')}
                     />
 
                     <HubRecentTools />

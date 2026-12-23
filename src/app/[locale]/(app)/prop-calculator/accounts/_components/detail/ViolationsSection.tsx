@@ -12,6 +12,7 @@ import {
     useFollowToday,
     useTodayIsoDate,
 } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { FormDialog } from '~/components/FormDialog';
 import { MissingValue } from '~/components/MissingValue';
 import {
@@ -38,12 +39,11 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { Textarea } from '~/components/ui/textarea';
-import { formatDisplayDate } from '~/lib/format';
 import { useText } from '~/lib/i18n/useText';
 import {
-    formatUsdCents,
     RuleViolationKind,
     ruleViolationKindLabel,
+    usdCentsText,
 } from '~/lib/prop-accounts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
@@ -94,6 +94,8 @@ export function ViolationForm({
     readonly onDone: () => void;
     readonly onFailure: (error: unknown) => void;
 }) {
+    const text = useText('propAccountDetail');
+    const { t } = text;
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -130,7 +132,7 @@ export function ViolationForm({
         try {
             if (editing === null) {
                 await create.mutateAsync(draft);
-                toast.success('Violation recorded');
+                toast.success(t('ledgerRecords.violations.recorded'));
             } else {
                 await update.mutateAsync({
                     costCents: draft.costCents,
@@ -140,7 +142,7 @@ export function ViolationForm({
                     note: draft.note,
                     occurredOn: draft.occurredOn,
                 });
-                toast.success('Violation saved');
+                toast.success(t('ledgerRecords.violations.saved'));
             }
             onDone();
         } catch (error) {
@@ -156,15 +158,21 @@ export function ViolationForm({
             onCancel={onDone}
             onSubmit={save}
             pending={create.isPending || update.isPending}
-            submitLabel={editing === null ? 'Add violation' : 'Save violation'}
-            title={formTitleOf(editing, initial)}
+            submitLabel={t(
+                editing === null
+                    ? 'ledgerRecords.violations.add'
+                    : 'ledgerRecords.violations.save',
+            )}
+            title={formTitleOf(text, editing, initial)}
         >
             <Controller
                 control={form.control}
                 name="kind"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-kind`}>Kind</FieldLabel>
+                        <FieldLabel htmlFor={`${formId}-kind`}>
+                            {t('ledgerRecords.kind')}
+                        </FieldLabel>
                         <Select
                             onValueChange={(next) => {
                                 const parsed = z
@@ -205,7 +213,7 @@ export function ViolationForm({
                             </SelectContent>
                         </Select>
                         <FieldDescription>
-                            {violationKindHelpText(accountsText, kind)}
+                            {violationKindHelpText(text, accountsText, kind)}
                         </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -217,7 +225,7 @@ export function ViolationForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-occurredOn`}>
-                            Date
+                            {t('ledgerRecords.date')}
                         </FieldLabel>
                         <IsoDatePicker
                             aria-invalid={fieldState.invalid}
@@ -234,7 +242,7 @@ export function ViolationForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-costCents`}>
-                            Cost
+                            {t('ledgerRecords.violations.cost')}
                         </FieldLabel>
                         <Input
                             aria-invalid={fieldState.invalid}
@@ -244,8 +252,7 @@ export function ViolationForm({
                             {...field}
                         />
                         <FieldDescription>
-                            Leave blank when the dollar cost is not known. A
-                            negative amount means the violation still won money.
+                            {t('ledgerRecords.violations.costHint')}
                         </FieldDescription>
                         <FieldError errors={[fieldState.error]} />
                     </Field>
@@ -257,7 +264,7 @@ export function ViolationForm({
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
                         <FieldLabel htmlFor={`${formId}-decisionId`}>
-                            Linked decision
+                            {t('ledgerRecords.violations.linkedDecision')}
                         </FieldLabel>
                         <Select
                             disabled={isDecisionLocked}
@@ -271,6 +278,7 @@ export function ViolationForm({
                             >
                                 <SelectValue>
                                     {decisionOptionLabel(
+                                        text,
                                         field.value,
                                         decisions,
                                     )}
@@ -278,7 +286,7 @@ export function ViolationForm({
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value={NO_LINKED_DECISION}>
-                                    {NO_LINKED_DECISION_LABEL}
+                                    {t('ledgerRecords.violations.noDecision')}
                                 </SelectItem>
                                 {decisions.map((decision) => (
                                     <SelectItem
@@ -286,6 +294,7 @@ export function ViolationForm({
                                         value={decision.id}
                                     >
                                         {decisionOptionLabel(
+                                            text,
                                             decision.id,
                                             decisions,
                                         )}
@@ -302,7 +311,9 @@ export function ViolationForm({
                 name="note"
                 render={({ field, fieldState }) => (
                     <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-note`}>Note</FieldLabel>
+                        <FieldLabel htmlFor={`${formId}-note`}>
+                            {t('ledgerRecords.note')}
+                        </FieldLabel>
                         <Textarea
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-note`}
@@ -328,6 +339,7 @@ export function ViolationsSection({
     readonly onFailure: (error: unknown) => void;
     readonly query: ListQuery<ViolationRow>;
 }) {
+    const { format, t } = useText('propAccountDetail');
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const dialog = useRecordDialog<ViolationRow>();
@@ -345,7 +357,7 @@ export function ViolationsSection({
         api.propAccounts.violation.remove.mutationOptions({
             onError: onFailure,
             onSuccess: () => {
-                toast.success('Violation deleted');
+                toast.success(t('ledgerRecords.violations.deleted'));
                 return queryClient.invalidateQueries(
                     api.propAccounts.pathFilter(),
                 );
@@ -360,7 +372,7 @@ export function ViolationsSection({
                 <EmptyState
                     icon={ShieldCheck}
                     size={EmptyStateSize.Compact}
-                    title="No rule violations recorded yet"
+                    title={t('ledgerRecords.violations.empty')}
                 />
             )}
             {rows !== undefined && rows.length > 0 && (
@@ -369,10 +381,10 @@ export function ViolationsSection({
                         {
                             cell: ({ row: { original: row } }) => (
                                 <div className="tabular-nums">
-                                    {formatDisplayDate(row.occurredOn)}
+                                    {format.date(row.occurredOn)}
                                 </div>
                             ),
-                            header: 'Date',
+                            header: t('ledgerRecords.date'),
                             id: ViolationsSectionColumn.Date,
                             meta: { isRowHeader: true },
                         },
@@ -384,20 +396,24 @@ export function ViolationsSection({
                                 );
                                 return <>{label}</>;
                             },
-                            header: 'Kind',
+                            header: t('ledgerRecords.kind'),
                             id: ViolationsSectionColumn.Kind,
                         },
                         {
                             cell: ({ row: { original: row } }) => (
                                 <>
                                     {row.costCents === null ? (
-                                        <MissingValue reason="No cost was recorded for this violation." />
+                                        <MissingValue
+                                            reason={t(
+                                                'ledgerRecords.violations.costMissing',
+                                            )}
+                                        />
                                     ) : (
-                                        formatUsdCents(row.costCents)
+                                        usdCentsText(format, row.costCents)
                                     )}
                                 </>
                             ),
-                            header: 'Cost',
+                            header: t('ledgerRecords.violations.cost'),
                             id: ViolationsSectionColumn.Cost,
                             meta: { align: DataTableAlign.End },
                         },
@@ -412,11 +428,20 @@ export function ViolationsSection({
                                     <div className="tabular-nums">
                                         {linkedDecision === null
                                             ? ''
-                                            : `Decision on ${formatDisplayDate(linkedDecision.decidedOn)}`}
+                                            : t(
+                                                  'ledgerRecords.violations.decisionOn',
+                                                  {
+                                                      date: format.date(
+                                                          linkedDecision.decidedOn,
+                                                      ),
+                                                  },
+                                              )}
                                     </div>
                                 );
                             },
-                            header: 'Linked decision',
+                            header: t(
+                                'ledgerRecords.violations.linkedDecision',
+                            ),
                             id: ViolationsSectionColumn.LinkedDecision,
                         },
                         {
@@ -425,7 +450,7 @@ export function ViolationsSection({
                                     {row.note ?? ''}
                                 </div>
                             ),
-                            header: 'Note',
+                            header: t('ledgerRecords.note'),
                             id: ViolationsSectionColumn.Note,
                         },
                         rowActionsColumn<ViolationRow>({
@@ -438,19 +463,28 @@ export function ViolationsSection({
                                       ]
                                     : []),
                                 deleteRowAction({
-                                    description:
-                                        'This permanently removes the violation from this account.',
+                                    description: t(
+                                        'ledgerRecords.violations.deleteDescription',
+                                    ),
                                     onDelete: () => {
                                         remove.mutate({ id: row.id });
                                     },
-                                    title: 'Delete this violation?',
+                                    title: t(
+                                        'ledgerRecords.violations.deleteTitle',
+                                    ),
                                 }),
                             ],
                             isPendingOf: (row) =>
                                 remove.isPending &&
                                 remove.variables.id === row.id,
                             labelOf: (row) =>
-                                `the ${ruleViolationKindLabel(accountsText, row.kind)} violation of ${formatDisplayDate(row.occurredOn)}`,
+                                t('ledgerRecords.violations.row', {
+                                    date: format.date(row.occurredOn),
+                                    kind: ruleViolationKindLabel(
+                                        accountsText,
+                                        row.kind,
+                                    ),
+                                }),
                         }),
                     ]}
                     data={[...rows]}
@@ -461,7 +495,7 @@ export function ViolationsSection({
             )}
             {canRecord && (
                 <AddRecordButton
-                    label="Add violation"
+                    label={t('ledgerRecords.violations.add')}
                     onAdd={dialog.startAdding}
                 />
             )}
@@ -480,39 +514,42 @@ export function ViolationsSection({
     );
 }
 
-const NO_LINKED_DECISION_LABEL = 'No linked decision';
-
-const RULE_VIOLATION_KIND_DISCLAIMER: Partial<
-    Record<RuleViolationKind, string>
-> = {
-    [RuleViolationKind.ForcedRecovery]:
-        "the documented ladder's step up after a loss is not a violation",
-};
-
 function decisionOptionLabel(
+    { format, t }: AccountDetailText,
     decisionId: string,
     decisions: readonly { readonly decidedOn: string; readonly id: string }[],
 ): string | undefined {
-    if (decisionId === NO_LINKED_DECISION) return NO_LINKED_DECISION_LABEL;
+    if (decisionId === NO_LINKED_DECISION) {
+        return t('ledgerRecords.violations.noDecision');
+    }
     const decision = decisions.find((candidate) => candidate.id === decisionId);
     return decision === undefined
         ? undefined
-        : `Decision on ${formatDisplayDate(decision.decidedOn)}`;
+        : t('ledgerRecords.violations.decisionOn', {
+              date: format.date(decision.decidedOn),
+          });
 }
 
 function formTitleOf(
+    { t }: AccountDetailText,
     editing: null | ViolationRow,
     initial: undefined | ViolationFormValues,
 ): string {
-    if (editing !== null) return 'Edit violation';
-    return initial === undefined ? 'Add a violation' : 'Log a violation';
+    if (editing !== null) return t('ledgerRecords.violations.editTitle');
+    return t(
+        initial === undefined
+            ? 'ledgerRecords.violations.addTitle'
+            : 'ledgerRecords.violations.logTitle',
+    );
 }
 
 function violationKindHelpText(
+    { t }: AccountDetailText,
     accountsText: AccountsText,
     kind: RuleViolationKind,
 ): string {
-    const disclaimer = RULE_VIOLATION_KIND_DISCLAIMER[kind];
     const label = ruleViolationKindLabel(accountsText, kind);
-    return disclaimer === undefined ? label : `${label}; ${disclaimer}`;
+    return kind === RuleViolationKind.ForcedRecovery
+        ? t('ledgerRecords.violations.forcedRecovery', { kind: label })
+        : label;
 }

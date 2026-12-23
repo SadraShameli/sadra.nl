@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CompareView } from '~/app/[locale]/(app)/prop-calculator/(tools)/compare/CompareView';
 import { CalculatorProvider } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
-import { RUIN_FIRST_RISK_TABLE_NOTE } from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
@@ -12,6 +11,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     chosenObjective,
     hasObjectiveSelect,
@@ -243,7 +243,9 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         await open();
         await pickObjective(container, SizingObjective.RuinFirst);
         expect(chosenObjective(container)).toBe(SizingObjective.RuinFirst);
-        expect(container.textContent).not.toContain(RUIN_FIRST_RISK_TABLE_NOTE);
+        expect(container.textContent).not.toContain(
+            TOOLS_TEXT.t('objective.ruinFirstNote'),
+        );
         expect(container.textContent).not.toContain('sizing stays on');
         expect(container.textContent).not.toContain(
             ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
@@ -257,7 +259,9 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         await open();
         await pickObjective(container, SizingObjective.RuinFirst);
         expect(chosenObjective(container)).toBe(SizingObjective.RuinFirst);
-        expect(container.textContent).not.toContain(RUIN_FIRST_RISK_TABLE_NOTE);
+        expect(container.textContent).not.toContain(
+            TOOLS_TEXT.t('objective.ruinFirstNote'),
+        );
         expect(container.textContent).not.toContain('sizing stays on');
     });
 
@@ -272,6 +276,6 @@ describe('CompareView mounts the objective chip and hands the objective and bank
         expect(text).toContain('$5,000');
         expect(text).toContain('this page ranks by ruin first');
         expect(text).not.toContain('sizing stays on');
-        expect(text).not.toContain(RUIN_FIRST_RISK_TABLE_NOTE);
+        expect(text).not.toContain(TOOLS_TEXT.t('objective.ruinFirstNote'));
     });
 });

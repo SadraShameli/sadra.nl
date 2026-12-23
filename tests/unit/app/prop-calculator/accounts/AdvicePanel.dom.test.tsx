@@ -2472,7 +2472,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            const input = vi.mocked(contractsSizingOf).mock.calls.at(-1)?.[1];
+            const input = vi.mocked(contractsSizingOf).mock.calls.at(-1)?.[3];
             expect(input?.cushionLeft).toBe(1234);
             expect(input?.dailyLossRoom).toBe(321);
         });
@@ -2498,7 +2498,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             };
             render();
 
-            const input = vi.mocked(contractsSizingOf).mock.calls.at(-1)?.[1];
+            const input = vi.mocked(contractsSizingOf).mock.calls.at(-1)?.[3];
             expect(input?.dailyLossRoom).toBeNull();
             expect(typeof input?.cushionLeft).toBe('number');
         });

@@ -43,7 +43,9 @@ export const simulationJobs = {
     }) => {
         const model = buildLiveToolModel(unpackInputs(input), { payout });
         if (model.status !== LiveToolStatus.Modeled)
-            throw new Error(model.message);
+            throw new Error(
+                `simulationJobs: the live stage is ${model.status} for these inputs`,
+            );
         return simulateLiveAccount(model.simInputs);
     },
     optimal: ({
@@ -94,9 +96,9 @@ export const simulationJobs = {
     stress: (input: Simulation) => {
         const inputs = unpackInputs(input);
         return buildStressScenarios(inputs.plan).map(
-            ({ isNoOp, label, plan }) => ({
+            ({ isNoOp, kind, plan }) => ({
                 isNoOp,
-                label,
+                kind,
                 out: simulate({ ...inputs, plan }),
             }),
         );

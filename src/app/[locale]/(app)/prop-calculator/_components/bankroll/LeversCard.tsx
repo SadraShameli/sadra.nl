@@ -11,13 +11,14 @@ import {
 import { MissingValue } from '~/components/MissingValue';
 import { Badge } from '~/components/ui/badge';
 import { DataTable } from '~/components/ui/data-table';
-import {
-    formatDelta,
-    formatPercent,
-    formatWholeOrCentsCurrency,
-} from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { type MessageKey } from '~/lib/i18n/Translator';
+import { useText } from '~/lib/i18n/useText';
 import { type Dollars } from '~/lib/prop-calculator';
-import { BankrollLeverKind } from '~/lib/prop-calculator/economics';
+import {
+    BankrollLeverKind,
+    BankrollLeverLabel,
+} from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -48,14 +49,16 @@ enum LeverColumn {
     Value = 'value',
 }
 
-const LEVER_KIND_LABEL: Readonly<Record<BankrollLeverKind, string>> = {
-    [BankrollLeverKind.Base]: 'Base',
-    [BankrollLeverKind.RequestSize]: 'Payout request',
-    [BankrollLeverKind.Risk]: 'Risk',
-    [BankrollLeverKind.TradesPerDay]: 'Trades per day',
+const LEVER_LABEL_KEYS: Readonly<
+    Record<BankrollLeverLabel, MessageKey<'propToolPages.bankroll.levers'>>
+> = {
+    [BankrollLeverLabel.ConflictsWithHardRule3]:
+        'label.conflictsWithEvalSizing',
+    [BankrollLeverLabel.RequestUnchanged]: 'label.requestUnchanged',
 };
 
 export function LeversCard() {
+    const { t } = useText('propToolPages.bankroll.levers');
     const { variant } = useBankrollVariant();
 
     const [bankroll, setBankroll] = useState<Dollars | null>(null);
@@ -99,41 +102,41 @@ export function LeversCard() {
     return (
         <BankrollSection
             headingId="bankroll-levers-heading"
-            info="Tries each candidate risk, trades per day and payout request against your current setup and shows how much each one moves the results."
+            info={t('info')}
             inputs={
                 <>
                     <BankrollField
                         id="bankroll-levers-bankroll"
-                        info="The bankroll the loss risk is measured at, in dollars."
-                        label="Bankroll"
+                        info={t('bankrollInfo')}
+                        label={t('bankroll')}
                         onChange={(raw) =>
                             setBankroll(parseBankrollDollarsField(raw))
                         }
-                        placeholder="Enter your bankroll"
+                        placeholder={t('bankrollPlaceholder')}
                     />
                     <BankrollField
                         id="bankroll-levers-risks"
-                        info="Risk per trade values to try, in dollars, separated by commas."
+                        info={t('risksInfo')}
                         kind={BankrollFieldKind.List}
-                        label="Risk per trade"
+                        label={t('risks')}
                         onChange={setRisksText}
-                        placeholder="e.g. 200, 300"
+                        placeholder={t('risksPlaceholder')}
                     />
                     <BankrollField
                         id="bankroll-levers-trades-per-day"
-                        info="Trades per day values to try, separated by commas."
+                        info={t('tradesPerDayInfo')}
                         kind={BankrollFieldKind.List}
-                        label="Trades per day"
+                        label={t('tradesPerDay')}
                         onChange={setTradesPerDayText}
-                        placeholder="e.g. 1, 2"
+                        placeholder={t('tradesPerDayPlaceholder')}
                     />
                     <BankrollField
                         id="bankroll-levers-request-sizes"
-                        info="Payout request sizes to try, in dollars, separated by commas."
+                        info={t('requestSizesInfo')}
                         kind={BankrollFieldKind.List}
-                        label="Payout request"
+                        label={t('requestSizes')}
                         onChange={setRequestSizesText}
-                        placeholder="e.g. 500, 1000"
+                        placeholder={t('requestSizesPlaceholder')}
                     />
                 </>
             }
@@ -141,7 +144,7 @@ export function LeversCard() {
             results={
                 rows === null ? (
                     <BankrollRunStatus
-                        emptyText="Enter a bankroll and at least one list of candidates to try."
+                        emptyText={t('empty')}
                         isRequested={canRun}
                         skeleton={<LeversTable isLoading rows={[]} />}
                         state={worker.state}
@@ -150,28 +153,29 @@ export function LeversCard() {
                     <LeversTable isLoading={false} rows={rows} />
                 )
             }
-            title="Levers"
+            title={t('title')}
         />
     );
 }
 
 function formatLeverValue(
+    format: LocaleFormat,
     kind: BankrollLeverKind,
     value: null | number,
 ): null | string {
     if (value === null) return null;
     switch (kind) {
         case BankrollLeverKind.Base: {
-            return String(value);
+            return format.exact(value);
         }
         case BankrollLeverKind.RequestSize: {
-            return formatWholeOrCentsCurrency(value);
+            return format.wholeOrCentsCurrency(value);
         }
         case BankrollLeverKind.Risk: {
-            return formatWholeOrCentsCurrency(value);
+            return format.wholeOrCentsCurrency(value);
         }
         case BankrollLeverKind.TradesPerDay: {
-            return String(value);
+            return format.exact(value);
         }
     }
 }
@@ -183,13 +187,13 @@ function LeversTable({
     readonly isLoading: boolean;
     readonly rows: readonly BankrollLeverRowSummary[];
 }) {
+    const { format, t } = useText('propToolPages.bankroll.levers');
     return (
         <DataTable
             columns={[
                 {
-                    cell: ({ row: { original: row } }) =>
-                        LEVER_KIND_LABEL[row.kind],
-                    header: 'Lever',
+                    cell: ({ row: { original: row } }) => t(`kind.${row.kind}`),
+                    header: t('lever'),
                     id: LeverColumn.Lever,
                     meta: { isRowHeader: true },
                 },
@@ -197,36 +201,40 @@ function LeversTable({
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             <ValueOrMissing
-                                value={formatLeverValue(row.kind, row.value)}
+                                value={formatLeverValue(
+                                    format,
+                                    row.kind,
+                                    row.value,
+                                )}
                             />
                         </span>
                     ),
-                    header: 'Value',
+                    header: t('value'),
                     id: LeverColumn.Value,
                 },
                 {
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
-                            {formatWholeOrCentsCurrency(row.deltaEvPerAttempt)}
+                            {format.wholeOrCentsCurrency(row.deltaEvPerAttempt)}
                         </span>
                     ),
-                    header: 'Δ EV/attempt',
+                    header: t('deltaEvPerAttempt'),
                     id: LeverColumn.DeltaEvPerAttempt,
                 },
                 {
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
-                            {formatWholeOrCentsCurrency(row.deltaMonthlyNet)}
+                            {format.wholeOrCentsCurrency(row.deltaMonthlyNet)}
                         </span>
                     ),
-                    header: 'Δ Monthly net',
+                    header: t('deltaMonthlyNet'),
                     id: LeverColumn.DeltaMonthlyNet,
                 },
                 {
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {
-                                formatDelta(
+                                format.delta(
                                     row.deltaPassProbability,
                                     0,
                                     'percent',
@@ -234,7 +242,7 @@ function LeversTable({
                             }
                         </span>
                     ),
-                    header: 'Δ P(pass)',
+                    header: t('deltaPass'),
                     id: LeverColumn.DeltaPassProbability,
                 },
                 {
@@ -243,7 +251,7 @@ function LeversTable({
                             {row.deltaAttemptPaysProbability === undefined ? (
                                 <MissingValue />
                             ) : (
-                                formatDelta(
+                                format.delta(
                                     row.deltaAttemptPaysProbability,
                                     0,
                                     'percent',
@@ -251,7 +259,7 @@ function LeversTable({
                             )}
                         </span>
                     ),
-                    header: 'Δ P(pays)',
+                    header: t('deltaPays'),
                     id: LeverColumn.DeltaPaysProbability,
                 },
                 {
@@ -260,11 +268,11 @@ function LeversTable({
                             {row.lossRisk === null ? (
                                 <MissingValue />
                             ) : (
-                                formatPercent(row.lossRisk)
+                                format.percent(row.lossRisk)
                             )}
                         </span>
                     ),
-                    header: 'Loss risk',
+                    header: t('lossRisk'),
                     id: LeverColumn.LossRisk,
                 },
                 {
@@ -273,7 +281,7 @@ function LeversTable({
                             {row.deltaLossProbability === null ? (
                                 <MissingValue />
                             ) : (
-                                formatDelta(
+                                format.delta(
                                     row.deltaLossProbability,
                                     0,
                                     'percent',
@@ -281,13 +289,15 @@ function LeversTable({
                             )}
                         </span>
                     ),
-                    header: 'Δ Loss risk',
+                    header: t('deltaLossRisk'),
                     id: LeverColumn.DeltaLossRisk,
                 },
                 {
                     cell: ({ row: { original: row } }) =>
-                        row.label === null ? null : <Badge>{row.label}</Badge>,
-                    header: 'Note',
+                        row.label === null ? null : (
+                            <Badge>{t(LEVER_LABEL_KEYS[row.label])}</Badge>
+                        ),
+                    header: t('note'),
                     id: LeverColumn.Note,
                 },
             ]}

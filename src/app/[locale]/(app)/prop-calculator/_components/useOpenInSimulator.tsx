@@ -24,11 +24,13 @@ import {
     openInSimulatorActions,
     ToolLinkKind,
 } from './toolNavigation';
+import { type ToolsText } from './ToolsText';
 import { type EncodeStateOptions } from './urlState';
 
 export type OpenInSimulator = (firm: TradingFirm, plan: Plan) => void;
 
 export function openInSimulatorColumn<Row extends { readonly plan: Plan }>(
+    { t }: ToolsText,
     open: (row: Row) => void,
 ): DataTableColumn<Row> {
     return rowActionsColumn<Row>({
@@ -36,7 +38,7 @@ export function openInSimulatorColumn<Row extends { readonly plan: Plan }>(
             {
                 icon: ArrowUpRight,
                 kind: RowActionKind.Select,
-                label: 'Open in the simulator',
+                label: t('openInSimulator'),
                 onSelect: () => open(row),
             },
         ],

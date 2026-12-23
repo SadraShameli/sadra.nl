@@ -6,7 +6,9 @@ import { PageTransition } from '~/components/PageTransition';
 
 import { PlannerView } from './PlannerView';
 
-export const metadata: Metadata = buildToolMetadata(ToolId.Planner);
+export function generateMetadata(): Promise<Metadata> {
+    return buildToolMetadata(ToolId.Planner);
+}
 
 export default function PlannerPage() {
     return (

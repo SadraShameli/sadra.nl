@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    kpiDescriptions,
-    panelDescriptions,
+    kpiDescription,
+    panelDescription,
 } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
 import { FirmId, RetryKind } from '~/lib/prop-calculator/core';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
+
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 
 const rebuyOnlyPlans = ALL_FIRMS.flatMap((firm) =>
     firm.plans
@@ -34,7 +36,7 @@ describe('N-12 (WP35): the re-buy-only plans the retry copy names are the plans 
 });
 
 describe('N-12 (WP35): the Cash Flow popover discloses how the timeline bills bundles and retries', () => {
-    const text = panelDescriptions.cashFlow;
+    const text = panelDescription(TOOL_PAGES_TEXT, 'cashFlow');
 
     it('says optimize dp re-bundles every lockstep renewal while the timeline discounts only each slot first card (U16)', () => {
         expect(text).toContain(
@@ -66,7 +68,7 @@ describe('N-12 (WP35): the Cash Flow popover discloses how the timeline bills bu
 });
 
 describe('N-12 (WP35): the fees KPI is right for plans where every retry is a re-buy', () => {
-    const text = kpiDescriptions.totalCost;
+    const text = kpiDescription(TOOL_PAGES_TEXT, 'totalCost');
 
     it('no longer says every retry is the cheaper of a reset and a re-buy', () => {
         expect(text).not.toContain(

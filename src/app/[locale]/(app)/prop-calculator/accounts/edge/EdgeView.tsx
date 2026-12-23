@@ -24,8 +24,9 @@ import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { FieldError } from '~/components/ui/field';
 import { FilterIsoDateRange } from '~/components/ui/filter-iso-date-range';
 import { Skeleton } from '~/components/ui/skeleton';
-import { formatPercent, formatR } from '~/lib/format';
 import { Link } from '~/lib/i18n/navigation';
+import { type TextContext } from '~/lib/i18n/Translator';
+import { useText } from '~/lib/i18n/useText';
 import {
     MAX_ACCOUNT_DATE_YEAR,
     MIN_ACCOUNT_DATE_YEAR,
@@ -35,7 +36,6 @@ import {
 import {
     checkEdgeRange,
     DRIFT_STANDARD_ERRORS,
-    EdgeDrift,
     type EdgeMetric,
     type EdgeRange,
     MAX_EDGE_TRADES,
@@ -53,21 +53,11 @@ import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 type EdgeReport = RouterOutputs['propAccounts']['edge']['summary'];
 
-const NO_OBSERVED_REASON =
-    'No journal trade in this range has a recorded result for this figure.';
-
 const EARLIEST_DATE = `${String(MIN_ACCOUNT_DATE_YEAR)}-01-01`;
 const LATEST_DATE = `${String(MAX_ACCOUNT_DATE_YEAR)}-12-31`;
 
-const DRIFT_LABEL: Readonly<Record<EdgeDrift, string>> = {
-    [EdgeDrift.Above]: 'Above the assumption',
-    [EdgeDrift.Below]: 'Below the assumption',
-    [EdgeDrift.NoTrades]: 'No trades yet',
-    [EdgeDrift.TooFewTrades]: 'Too few trades to tell',
-    [EdgeDrift.WithinNoise]: 'Within noise',
-};
-
 export function EdgeView() {
+    const { t } = useText('propAccountPages.edge');
     const api = useTRPC();
     const [from, setFrom] = useState('');
     const [to, setTo] = useState('');
@@ -93,19 +83,19 @@ export function EdgeView() {
                 className="sr-only"
                 id="prop-accounts-edge-heading"
             >
-                Journal edge
+                {t('title')}
             </ToolSectionHeading>
             <div className="flex flex-col gap-2">
-                <FilterToolbar label="Journal filters">
+                <FilterToolbar label={t('filters.label')}>
                     <FilterIsoDateRange
-                        label="Journal days"
+                        label={t('filters.days')}
                         max={LATEST_DATE}
                         min={EARLIEST_DATE}
                         onChange={(next) => {
                             setFrom(next.from ?? '');
                             setTo(next.to ?? '');
                         }}
-                        placeholder="All journal days"
+                        placeholder={t('filters.daysPlaceholder')}
                         value={{
                             from: from === '' ? null : from,
                             to: to === '' ? null : to,
@@ -123,25 +113,24 @@ export function EdgeView() {
                     info={
                         <>
                             <p>
-                                Drift is flagged only when the journal sits more
-                                than {DRIFT_STANDARD_ERRORS} standard errors
-                                from the assumption, with the standard error
-                                taken at the assumed win rate and reward to
-                                risk.
+                                {t('driftInfo.flagged', {
+                                    standardErrors: String(
+                                        DRIFT_STANDARD_ERRORS,
+                                    ),
+                                })}
                             </p>
                             <p>
-                                It waits until the journal holds enough trades
-                                to expect at least{' '}
-                                {MIN_EXPECTED_WINS_AND_LOSSES} wins and{' '}
-                                {MIN_EXPECTED_WINS_AND_LOSSES} losses at that
-                                win rate.
+                                {t('driftInfo.minimum', {
+                                    minimum: String(
+                                        MIN_EXPECTED_WINS_AND_LOSSES,
+                                    ),
+                                })}
                             </p>
                         </>
                     }
-                    infoTitle="How drift is flagged"
+                    infoTitle={t('driftInfo.title')}
                 >
-                    Read only: journal numbers never change your rulebook or the
-                    sizing advice.
+                    {t('readOnly')}
                 </InfoNote>
                 {[...rangeCheck.issues].map(([field, issue]) => (
                     <FieldError
@@ -155,7 +144,7 @@ export function EdgeView() {
             {rangeCheck.isValid && summaryQuery.isPending && (
                 <div
                     aria-busy="true"
-                    aria-label="Loading your journal edge"
+                    aria-label={t('loading')}
                     className="flex flex-col gap-6"
                     role="status"
                 >
@@ -167,7 +156,7 @@ export function EdgeView() {
             {summaryQuery.isError && (
                 <QueryErrorNotice
                     message={summaryQuery.error.message}
-                    title="The journal edge could not be loaded"
+                    title={t('loadFailed')}
                 />
             )}
             {summaryQuery.isSuccess && (
@@ -195,15 +184,22 @@ function EdgeMetricPanel({
     readonly metric: EdgeMetric;
     readonly title: string;
 }) {
+    const { t } = useText('propAccountPages.edge');
     const captionLines = [
-        metric.standardError === null
-            ? null
-            : `standard error ${formatError(metric.standardError)}`,
-        intervalText,
-    ].filter((line): line is string => line !== null);
+        {
+            id: 'standard-error',
+            text:
+                metric.standardError === null
+                    ? null
+                    : t('metric.standardError', {
+                          error: formatError(metric.standardError),
+                      }),
+        },
+        { id: 'interval', text: intervalText },
+    ].filter(({ text }) => text !== null);
     return (
         <ToolPanel
-            actions={<Badge>{DRIFT_LABEL[metric.drift]}</Badge>}
+            actions={<Badge>{t(`drift.${metric.drift}`)}</Badge>}
             description={description}
             title={title}
             titleAs="h3"
@@ -214,23 +210,23 @@ function EdgeMetricPanel({
                         caption:
                             captionLines.length === 0
                                 ? undefined
-                                : captionLines.map((line) => (
-                                      <span className="block" key={line}>
-                                          {line}
+                                : captionLines.map(({ id, text }) => (
+                                      <span className="block" key={id}>
+                                          {text}
                                       </span>
                                   )),
                         id: 'observed',
-                        label: 'Your journal',
+                        label: t('metric.observed'),
                         value:
                             metric.observed === null ? (
-                                <MissingValue reason={NO_OBSERVED_REASON} />
+                                <MissingValue reason={t('metric.noObserved')} />
                             ) : (
                                 format(metric.observed)
                             ),
                     },
                     {
                         id: 'assumed',
-                        label: 'Rulebook assumes',
+                        label: t('metric.assumed'),
                         value: format(metric.assumed),
                     },
                 ]}
@@ -253,6 +249,8 @@ function EdgeResult({
     readonly report: EdgeReport;
     readonly sampleThresholds: SampleThresholds;
 }) {
+    const text = useText('propAccountPages.edge');
+    const { format, t } = text;
     const { summary, truncated } = report;
     const measuredRewardToRisk = measuredRewardToRiskWithinCalculatorBounds(
         summary.measuredRewardToRisk,
@@ -266,8 +264,8 @@ function EdgeResult({
     );
     const truncationNotice = truncated && (
         <StatusRow
-            detail={`More than ${String(MAX_EDGE_TRADES)} journal trades match, so only the latest ${String(MAX_EDGE_TRADES)} are counted. Narrow the range to include older ones.`}
-            title="Only the latest trades are counted"
+            detail={t('truncatedDetail', { limit: String(MAX_EDGE_TRADES) })}
+            title={t('truncatedTitle')}
             tone={StatusTone.Warn}
         />
     );
@@ -279,13 +277,13 @@ function EdgeResult({
                     action={
                         <Button asChild variant="outline">
                             <Link href={routes.tradeChecklist.journal}>
-                                Open the trade journal
+                                {t('openJournal')}
                             </Link>
                         </Button>
                     }
-                    description="No journal trade in this range has a recorded win, loss or breakeven with an R result."
+                    description={t('emptyDescription')}
                     icon={NotebookPen}
-                    title="No trades to compare"
+                    title={t('emptyTitle')}
                 />
             </div>
         );
@@ -295,34 +293,39 @@ function EdgeResult({
             {truncationNotice}
             <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                 <p>
-                    Based on{' '}
-                    <span className="font-semibold text-foreground tabular-nums">
-                        n = {summary.sampleSize}
-                    </span>{' '}
-                    journal {summary.sampleSize === 1 ? 'trade' : 'trades'} with
-                    a recorded result; breakevens count as trades that did not
-                    win.
+                    {t.rich('basis', {
+                        count: summary.sampleSize,
+                        sampleSize: String(summary.sampleSize),
+                        strong: (chunks) => (
+                            <span className="font-semibold text-foreground tabular-nums">
+                                {chunks}
+                            </span>
+                        ),
+                    })}
                 </p>
                 <SampleBadge level={sampleLevel} />
             </div>
             <div className="grid gap-4 md:grid-cols-2">
                 <EdgeMetricPanel
-                    description="Share of counted trades that were wins."
-                    format={(value) => formatPercent(value)}
-                    formatError={(value) => formatPercent(value)}
+                    description={t('winRate.description')}
+                    format={(value) => format.percent(value)}
+                    formatError={(value) => format.percent(value)}
                     intervalText={winRateIntervalText(
+                        text,
                         summary.winRateInterval,
                         summary.sampleSize,
                     )}
                     metric={summary.winRate}
-                    title="Win rate"
+                    title={t('winRate.title')}
                 />
                 <EdgeMetricPanel
-                    description={expectancyDescription(summary.rewardToRisk)}
-                    format={(value) => formatR(value)}
-                    formatError={(value) => `${value.toFixed(2)}R`}
+                    description={t('expectancy.description', {
+                        rr: format.exact(summary.rewardToRisk),
+                    })}
+                    format={(value) => format.r(value)}
+                    formatError={(value) => `${format.fixed(value, 2)}R`}
                     metric={summary.expectancyR}
-                    title="Expectancy"
+                    title={t('expectancy.title')}
                 />
             </div>
             {summary.winRate.observed === null ? null : (
@@ -334,11 +337,12 @@ function EdgeResult({
                                 edgeRewardToRisk,
                             )}
                         >
-                            Try my measured win rate in the calculator
+                            {t('tryMeasured')}
                         </Link>
                     </Button>
                     <p className="text-xs text-muted-foreground">
                         {measuredEdgeCaption(
+                            text,
                             summary.rewardToRisk,
                             measuredRewardToRisk,
                         )}
@@ -347,10 +351,6 @@ function EdgeResult({
             )}
         </div>
     );
-}
-
-function expectancyDescription(rewardToRisk: number): string {
-    return `Average R per counted trade; the rulebook's 1:${rewardToRisk} at its win rate sets the assumption.`;
 }
 
 function measuredEdgeCalculatorHref(
@@ -366,12 +366,16 @@ function measuredEdgeCalculatorHref(
 }
 
 function measuredEdgeCaption(
+    { format, t }: TextContext<'propAccountPages.edge'>,
     rewardToRisk: number,
     measuredRewardToRisk: MeasuredRewardToRisk | null,
 ): string {
     return measuredRewardToRisk === null
-        ? `Carries over your measured win rate. The 1:${rewardToRisk} reward:risk is still the rulebook's assumption, not measured from your trades.`
-        : `Carries over your measured win rate and your measured 1:${measuredRewardToRisk.value.toFixed(2)} reward:risk from n = ${measuredRewardToRisk.sampleSize} wins and losses.`;
+        ? t('carriesWinRate', { rr: format.exact(rewardToRisk) })
+        : t('carriesMeasured', {
+              rr: format.fixed(measuredRewardToRisk.value, 2),
+              sampleSize: String(measuredRewardToRisk.sampleSize),
+          });
 }
 
 function measuredRewardToRiskWithinCalculatorBounds(
@@ -386,10 +390,15 @@ function measuredRewardToRiskWithinCalculatorBounds(
 }
 
 function winRateIntervalText(
+    { format, t }: TextContext<'propAccountPages.edge'>,
     interval: null | WilsonInterval,
     sampleSize: number,
 ): null | string {
     return interval === null
         ? null
-        : `95% CI ${formatPercent(interval.lower)} to ${formatPercent(interval.upper)}, n = ${String(sampleSize)}`;
+        : t('metric.interval', {
+              lower: format.percent(interval.lower),
+              sampleSize: String(sampleSize),
+              upper: format.percent(interval.upper),
+          });
 }

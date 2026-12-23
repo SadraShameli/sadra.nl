@@ -12,6 +12,8 @@ import {
     usdCentsToDollars,
 } from '~/lib/prop-accounts';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+
 function event(
     id: string,
     kind: AccountEventKind,
@@ -36,11 +38,15 @@ function snapshot(
 
 describe('snapshotSeries', () => {
     it('returns an empty series for no snapshots and no events', () => {
-        expect(snapshotSeries([], [])).toEqual({ markers: [], points: [] });
+        expect(snapshotSeries(ACCOUNTS_TEXT, [], [])).toEqual({
+            markers: [],
+            points: [],
+        });
     });
 
     it('orders points by as-of date, then creation time, then id, like the latest-snapshot order', () => {
         const series = snapshotSeries(
+            ACCOUNTS_TEXT,
             [
                 snapshot('c', '2026-09-03', 5_010_000),
                 snapshot('b', '2026-09-01', 5_000_000, '2026-09-02T08:00:00Z'),
@@ -60,6 +66,7 @@ describe('snapshotSeries', () => {
     it('converts cents to dollars exactly through usdCentsToDollars', () => {
         const cents = [5_000_001, 4_999_999, 1, -250_050];
         const series = snapshotSeries(
+            ACCOUNTS_TEXT,
             cents.map((value, index) =>
                 snapshot(
                     `s${String(index)}`,
@@ -78,6 +85,7 @@ describe('snapshotSeries', () => {
 
     it('keeps every snapshot, including two on the same day', () => {
         const series = snapshotSeries(
+            ACCOUNTS_TEXT,
             [
                 snapshot('first', '2026-09-01', 5_000_000),
                 snapshot('second', '2026-09-01', 5_010_000),
@@ -93,6 +101,7 @@ describe('snapshotSeries', () => {
 
     it('marks every event on its own date with its kind and readable label, even with no snapshot that day', () => {
         const series = snapshotSeries(
+            ACCOUNTS_TEXT,
             [snapshot('s1', '2026-09-02', 5_000_000)],
             [
                 event('e2', AccountEventKind.EvalPassed, '2026-09-05'),
@@ -104,19 +113,28 @@ describe('snapshotSeries', () => {
             {
                 id: 'e1',
                 kind: AccountEventKind.Purchased,
-                label: accountEventKindLabel(AccountEventKind.Purchased),
+                label: accountEventKindLabel(
+                    ACCOUNTS_TEXT,
+                    AccountEventKind.Purchased,
+                ),
                 on: '2026-09-01',
             },
             {
                 id: 'e2',
                 kind: AccountEventKind.EvalPassed,
-                label: accountEventKindLabel(AccountEventKind.EvalPassed),
+                label: accountEventKindLabel(
+                    ACCOUNTS_TEXT,
+                    AccountEventKind.EvalPassed,
+                ),
                 on: '2026-09-05',
             },
             {
                 id: 'e3',
                 kind: AccountEventKind.Busted,
-                label: accountEventKindLabel(AccountEventKind.Busted),
+                label: accountEventKindLabel(
+                    ACCOUNTS_TEXT,
+                    AccountEventKind.Busted,
+                ),
                 on: '2026-09-05',
             },
         ]);
@@ -129,7 +147,7 @@ describe('snapshotSeries', () => {
             snapshot('a', '2026-09-01', 4_990_000),
         ];
         const copy = structuredClone(snapshots);
-        snapshotSeries(snapshots, []);
+        snapshotSeries(ACCOUNTS_TEXT, snapshots, []);
         expect(snapshots).toEqual(copy);
     });
 });

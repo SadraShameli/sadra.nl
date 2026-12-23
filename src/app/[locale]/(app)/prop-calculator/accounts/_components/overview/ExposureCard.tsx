@@ -5,7 +5,7 @@ import { EnterBalancesButton } from '~/app/[locale]/(app)/prop-calculator/accoun
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { sentenceOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/sentenceText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
-import { NOT_APPLICABLE } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import {
     type ExposureCardModel,
@@ -46,6 +46,7 @@ export const ExposureCard = memo(function ExposureCard({
 }: {
     readonly model: ExposureCardModel;
 }) {
+    const { format, t } = useText('propOverview');
     if (
         model.accounts.length === 0 &&
         model.groups.length === 0 &&
@@ -54,10 +55,10 @@ export const ExposureCard = memo(function ExposureCard({
         return (
             <OverviewEmptyPanel
                 action={<EnterBalancesButton />}
-                description="Exposure compares each account's risk with its cushion."
+                description={t('exposure.emptyDescription')}
                 icon={ShieldAlert}
                 section={OverviewSectionId.Exposure}
-                title="Enter balances to see your exposure"
+                title={t('exposure.emptyTitle')}
             />
         );
     }
@@ -65,13 +66,13 @@ export const ExposureCard = memo(function ExposureCard({
         ...model.accounts.map((row) => ({ ...row, reason: null })),
         ...model.unavailable.map((row) => ({
             account: row.account,
-            basis: NOT_APPLICABLE,
-            cushion: NOT_APPLICABLE,
-            firstTradeRisk: NOT_APPLICABLE,
+            basis: format.notApplicable,
+            cushion: format.notApplicable,
+            firstTradeRisk: format.notApplicable,
             key: row.key,
-            maxDailyLoss: NOT_APPLICABLE,
+            maxDailyLoss: format.notApplicable,
             reason: sentenceOf(row.reason),
-            shareOfCushionAtRisk: NOT_APPLICABLE,
+            shareOfCushionAtRisk: format.notApplicable,
         })),
     ];
     return (
@@ -84,7 +85,7 @@ export const ExposureCard = memo(function ExposureCard({
                     columns={[
                         {
                             cell: ({ row }) => <>{row.original.account}</>,
-                            header: 'Account',
+                            header: t('columns.account'),
                             id: AccountExposureColumn.Account,
                             meta: { isRowHeader: true },
                         },
@@ -95,7 +96,7 @@ export const ExposureCard = memo(function ExposureCard({
                                     text={row.original.firstTradeRisk}
                                 />
                             ),
-                            header: 'First-trade risk',
+                            header: t('exposure.firstTradeRisk'),
                             id: AccountExposureColumn.FirstTradeRisk,
                             meta: { align: DataTableAlign.End },
                         },
@@ -103,7 +104,7 @@ export const ExposureCard = memo(function ExposureCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.maxDailyLoss} />
                             ),
-                            header: 'Maximum daily loss',
+                            header: t('columns.maxDailyLoss'),
                             id: AccountExposureColumn.MaximumDailyLoss,
                             meta: { align: DataTableAlign.End },
                         },
@@ -111,7 +112,7 @@ export const ExposureCard = memo(function ExposureCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.cushion} />
                             ),
-                            header: 'Cushion',
+                            header: t('columns.cushion'),
                             id: AccountExposureColumn.Cushion,
                             meta: { align: DataTableAlign.End },
                         },
@@ -121,7 +122,7 @@ export const ExposureCard = memo(function ExposureCard({
                                     text={row.original.shareOfCushionAtRisk}
                                 />
                             ),
-                            header: 'Share of cushion at risk',
+                            header: t('columns.shareOfCushionAtRisk'),
                             id: AccountExposureColumn.ShareOfCushionAtRisk,
                             meta: { align: DataTableAlign.End },
                         },
@@ -129,7 +130,7 @@ export const ExposureCard = memo(function ExposureCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.basis} />
                             ),
-                            header: 'Basis',
+                            header: t('exposure.basisHeader'),
                             id: AccountExposureColumn.Basis,
                         },
                     ]}
@@ -141,7 +142,7 @@ export const ExposureCard = memo(function ExposureCard({
             )}
             {model.groups.length > 0 && (
                 <DataTable
-                    aria-label="Exposure per copy group"
+                    aria-label={t('exposure.groupsLabel')}
                     columns={[
                         {
                             cell: ({ row }) => (
@@ -152,24 +153,24 @@ export const ExposureCard = memo(function ExposureCard({
                                     </span>
                                 </>
                             ),
-                            header: 'Copy group',
+                            header: t('exposure.copyGroup'),
                             id: CopyGroupExposureColumn.CopyGroup,
                             meta: { isRowHeader: true },
                         },
                         {
                             cell: ({ row }) => <>{row.original.accounts}</>,
-                            header: 'Accounts',
+                            header: t('columns.accounts'),
                             id: CopyGroupExposureColumn.Accounts,
                         },
                         {
                             cell: ({ row }) => <>{row.original.maxDailyLoss}</>,
-                            header: 'Maximum daily loss',
+                            header: t('columns.maxDailyLoss'),
                             id: CopyGroupExposureColumn.MaximumDailyLoss,
                             meta: { align: DataTableAlign.End },
                         },
                         {
                             cell: ({ row }) => <>{row.original.totalCushion}</>,
-                            header: 'Combined cushion',
+                            header: t('exposure.combinedCushion'),
                             id: CopyGroupExposureColumn.CombinedCushion,
                             meta: { align: DataTableAlign.End },
                         },
@@ -177,7 +178,7 @@ export const ExposureCard = memo(function ExposureCard({
                             cell: ({ row }) => (
                                 <>{row.original.shareOfCushionAtRisk}</>
                             ),
-                            header: 'Share of cushion at risk',
+                            header: t('columns.shareOfCushionAtRisk'),
                             id: CopyGroupExposureColumn.ShareOfCushionAtRisk,
                             meta: { align: DataTableAlign.End },
                         },

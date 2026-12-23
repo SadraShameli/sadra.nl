@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 
 import { useCalculatorInputs } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
@@ -17,6 +18,7 @@ const CashFlowPanel = dynamic(
 );
 
 export function CashFlowView() {
+    const t = useTranslations('propToolPages.section.cashFlow');
     const { simInputs, state } = useCalculatorInputs();
     return (
         <>
@@ -26,7 +28,7 @@ export function CashFlowView() {
                 <ToolSection
                     id={ToolSectionId.CashFlow}
                     srOnlyHeading
-                    title="Projection"
+                    title={t('projection')}
                 >
                     <CashFlowPanel
                         baseInputs={simInputs}

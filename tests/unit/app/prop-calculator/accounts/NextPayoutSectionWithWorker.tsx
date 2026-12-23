@@ -1,7 +1,6 @@
 import { useMemo } from 'react';
 
 import {
-    FROM_STATE_NOT_MODELED_TEXT,
     type FromStateDetail,
     FromStateDetailKind,
     fromStateDetailRequestsOf,
@@ -17,6 +16,9 @@ import {
     type ReconstructedAccount,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
+
+const FROM_STATE_NOT_MODELED_TEXT =
+    'The plan of this account is not modeled by the engine, so no figures from this state can be computed.';
 
 export function NextPayoutSectionWithWorker({
     account,

@@ -1,5 +1,4 @@
 import {
-    AccountAction,
     type Advice,
     payoutBlockReasonFromGate,
     type PayoutReadiness,
@@ -12,18 +11,6 @@ import {
     type AccountActionResult,
 } from '~/lib/prop-calculator/advisor/actions';
 import { PayoutGate } from '~/lib/prop-calculator/core';
-
-export const ACCOUNT_ACTION_TEXT: Readonly<Record<AccountAction, string>> = {
-    [AccountAction.EnterSnapshot]: "Enter today's balance",
-    [AccountAction.NotModeled]: 'Not modeled for this account',
-    [AccountAction.RequestPayout]: 'Request payout',
-    [AccountAction.Retire]: 'Retire this account',
-    [AccountAction.StopForToday]: 'Stop for today',
-    [AccountAction.Trade]: 'Trade at the documented rung',
-};
-
-export const PAYOUT_READY_LESSON_TEXT =
-    'Reminder: do not risk the account across several trades for a bigger payout when you can withdraw now.';
 
 const NON_REQUEST_FALLBACK_GATE = PayoutGate.NothingWithdrawable;
 

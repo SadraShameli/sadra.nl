@@ -5,13 +5,11 @@ import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import FirmPlanPicker from '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker';
-import { NO_EVAL_PHASE_REASON } from '~/app/[locale]/(app)/prop-calculator/_components/missingReasons';
 import {
     formatPoints,
     fundedTierOptions,
     normalizePositionSizeInput,
     POSITION_SIZE_INSTRUMENTS,
-    POSITION_SIZE_PHASE_LABELS,
     positionSizeFirm,
     positionSizeFor,
     type PositionSizeInput,
@@ -36,6 +34,8 @@ import {
 import { formatRiskDisplay } from '~/app/[locale]/(app)/prop-calculator/_components/riskDisplay';
 import { ToolId } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { useToolRulebook } from '~/app/[locale]/(app)/prop-calculator/_components/useToolRulebook';
 import { ValueOrMissing } from '~/app/[locale]/(app)/prop-calculator/_components/ValueOrMissing';
 import { InputsBesideResults } from '~/components/InputsBesideResults';
@@ -57,8 +57,7 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { WarningNote } from '~/components/WarningNote';
-import { formatCount, formatWholeOrCentsCurrency } from '~/lib/format';
-import { useErrorText, useText } from '~/lib/i18n/useText';
+import { useText } from '~/lib/i18n/useText';
 import {
     ALL_FIRMS,
     dollars,
@@ -71,13 +70,8 @@ import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
 const START_TIER = 'start';
-const FUNDED_START_TIER_LABEL = 'Funded start';
-const OPTIONAL_PLACEHOLDER = 'Optional, leave blank to skip';
 const INPUTS_HEADING_ID = 'position-size-inputs-heading';
 const RESULT_HEADING_ID = 'position-size-result-heading';
-const FIX_FIELD_TEXT = 'Fix the highlighted field to see the position.';
-const EV_AT_STAKE_NEEDS_ACCOUNT_TEXT =
-    'EV at stake needs an account; see the account pages.';
 
 type FieldValidityChange = (
     field: PositionSizeUrlParameter,
@@ -101,6 +95,9 @@ type PositionSizeChange = (patch: Partial<PositionSizeInput>) => void;
 
 export function PositionSizeView() {
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
+    const { t } = toolText;
     const searchParameters = useSearchParams();
     const { userRulebook } = useToolRulebook();
     const savedUnit = userRulebook?.display.riskUnit ?? null;
@@ -124,8 +121,8 @@ export function PositionSizeView() {
         ReadonlySet<PositionSizeUrlParameter>
     >(() => new Set());
     const result = useMemo(
-        () => positionSizeFor(engineText, state),
-        [engineText, state],
+        () => positionSizeFor(toolText, toolsText, engineText, state),
+        [engineText, state, toolText, toolsText],
     );
     const activeInvalidFields = [...invalidFields].filter((field) =>
         isActiveField(field, state.phase),
@@ -173,7 +170,10 @@ export function PositionSizeView() {
                 className="app-prop-calculator__position-size mb-10"
                 inputs={
                     <section aria-labelledby={INPUTS_HEADING_ID}>
-                        <ToolPanel title="Trade" titleId={INPUTS_HEADING_ID}>
+                        <ToolPanel
+                            title={t('positionSize.input.title')}
+                            titleId={INPUTS_HEADING_ID}
+                        >
                             <PositionSizeInputs
                                 onChange={change}
                                 onValidityChange={changeValidity}
@@ -184,11 +184,18 @@ export function PositionSizeView() {
                 }
                 results={
                     <section aria-labelledby={RESULT_HEADING_ID}>
-                        <ToolPanel title="Position" titleId={RESULT_HEADING_ID}>
+                        <ToolPanel
+                            title={t('positionSize.summary.title')}
+                            titleId={RESULT_HEADING_ID}
+                        >
                             <p className="sr-only" role="status">
                                 {isInputValid
-                                    ? positionSizeStatusText(state, result)
-                                    : FIX_FIELD_TEXT}
+                                    ? positionSizeStatusText(
+                                          toolText,
+                                          state,
+                                          result,
+                                      )
+                                    : t('positionSize.unavailable.lead')}
                             </p>
                             {isInputValid ? (
                                 <PositionSizeSummary
@@ -206,12 +213,24 @@ export function PositionSizeView() {
     );
 }
 
-function fundedTierLabel(tierProfit: number): string {
-    return `From ${formatWholeOrCentsCurrency(tierProfit)} profit`;
+function fundedTierLabel(
+    { format, t }: ToolPagesText,
+    tierProfit: number,
+): string {
+    return t('positionSize.input.fundedTier', {
+        profit: format.wholeOrCentsCurrency(tierProfit),
+    });
 }
 
-function instrumentOptionLabel(spec: InstrumentSpec): string {
-    return `${spec.symbol}: ${spec.label} (${formatWholeOrCentsCurrency(spec.pointValue)} per point)`;
+function instrumentOptionLabel(
+    { format, t }: ToolPagesText,
+    spec: InstrumentSpec,
+): string {
+    return t('positionSize.input.instrumentOption', {
+        name: spec.label,
+        symbol: spec.symbol,
+        value: format.wholeOrCentsCurrency(spec.pointValue),
+    });
 }
 
 function isActiveField(
@@ -236,6 +255,7 @@ function NumberField<T extends number>({
     step,
     value,
 }: NumberFieldProperties<T>) {
+    const { t } = useText('propToolPages.positionSize.input');
     const [text, setText] = useState(() => String(value));
     const isBlank = onClear !== undefined && text.trim() === '';
     const isInvalid = !isBlank && parse(text) === null;
@@ -262,9 +282,7 @@ function NumberField<T extends number>({
                     onValidityChange(field, parsed !== null);
                     if (parsed !== null) onValid(parsed);
                 }}
-                placeholder={
-                    onClear === undefined ? undefined : OPTIONAL_PLACEHOLDER
-                }
+                placeholder={onClear === undefined ? undefined : t('optional')}
                 step={step}
                 type="number"
                 value={text}
@@ -286,6 +304,9 @@ function PositionSizeInputs({
     state: PositionSizeInput;
 }) {
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
+    const { format, t } = useText('propToolPages.positionSize.input');
     const firm = positionSizeFirm(state.plan);
     const phases = positionSizePhases(state.plan);
     const tiers =
@@ -295,9 +316,9 @@ function PositionSizeInputs({
     const tierValue =
         state.tierProfit === null ? START_TIER : String(state.tierProfit);
     const tierOptions = [
-        { label: FUNDED_START_TIER_LABEL, value: START_TIER },
+        { label: t('fundedStartTier'), value: START_TIER },
         ...tiers.map((tierProfit) => ({
-            label: fundedTierLabel(tierProfit),
+            label: fundedTierLabel(toolText, tierProfit),
             value: String(tierProfit),
         })),
     ];
@@ -310,8 +331,8 @@ function PositionSizeInputs({
                 <NumberField
                     field={PositionSizeUrlParameter.Risk}
                     id="position-size-risk"
-                    invalidText="Enter a dollar risk above $0."
-                    label="Risk per trade ($)"
+                    invalidText={t('riskInvalid')}
+                    label={t('risk')}
                     onValid={(risk) => {
                         onChange({ risk });
                     }}
@@ -323,8 +344,11 @@ function PositionSizeInputs({
                 <NumberField
                     field={PositionSizeUrlParameter.Stop}
                     id="position-size-stop"
-                    invalidText={`Enter a stop from ${CALCULATOR_SCALAR_BOUNDS.sp.min} to ${formatCount(CALCULATOR_SCALAR_BOUNDS.sp.max)} points.`}
-                    label="Today's stop (points)"
+                    invalidText={t('stopInvalid', {
+                        max: format.count(CALCULATOR_SCALAR_BOUNDS.sp.max),
+                        min: format.exact(CALCULATOR_SCALAR_BOUNDS.sp.min),
+                    })}
+                    label={t('stop')}
                     onValid={(stopPoints) => {
                         onChange({ stopPoints });
                     }}
@@ -336,7 +360,7 @@ function PositionSizeInputs({
             </div>
             <Field>
                 <FieldLabel htmlFor="position-size-instrument">
-                    Instrument
+                    {t('instrument')}
                 </FieldLabel>
                 <Select
                     onValueChange={(value) => {
@@ -349,13 +373,16 @@ function PositionSizeInputs({
                         <SelectValue>
                             {instrumentSpec === undefined
                                 ? undefined
-                                : instrumentOptionLabel(instrumentSpec)}
+                                : instrumentOptionLabel(
+                                      toolText,
+                                      instrumentSpec,
+                                  )}
                         </SelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         {POSITION_SIZE_INSTRUMENTS.map((spec) => (
                             <SelectItem key={spec.symbol} value={spec.symbol}>
-                                {instrumentOptionLabel(spec)}
+                                {instrumentOptionLabel(toolText, spec)}
                             </SelectItem>
                         ))}
                     </SelectContent>
@@ -377,7 +404,9 @@ function PositionSizeInputs({
             )}
             <div className="grid gap-4 md:grid-cols-2">
                 <Field>
-                    <FieldLabel htmlFor="position-size-phase">Phase</FieldLabel>
+                    <FieldLabel htmlFor="position-size-phase">
+                        {t('phase')}
+                    </FieldLabel>
                     <Select
                         onValueChange={(value) => {
                             const phase = parsePositionSizePhase(value);
@@ -388,28 +417,30 @@ function PositionSizeInputs({
                         <SelectTrigger id="position-size-phase">
                             <SelectValue>
                                 {phases.includes(state.phase)
-                                    ? POSITION_SIZE_PHASE_LABELS[state.phase]
+                                    ? toolText.t(
+                                          `positionSize.phase.${state.phase}`,
+                                      )
                                     : undefined}
                             </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             {phases.map((phase) => (
                                 <SelectItem key={phase} value={phase}>
-                                    {POSITION_SIZE_PHASE_LABELS[phase]}
+                                    {toolText.t(`positionSize.phase.${phase}`)}
                                 </SelectItem>
                             ))}
                         </SelectContent>
                     </Select>
                     {phases.includes(TradingPhase.Eval) ? null : (
                         <FieldDescription>
-                            {NO_EVAL_PHASE_REASON}
+                            {toolsText.t('missingReason.noEvalPhase')}
                         </FieldDescription>
                     )}
                 </Field>
                 {tiers.length === 0 ? null : (
                     <Field>
                         <FieldLabel htmlFor="position-size-tier">
-                            Funded contract tier
+                            {t('tier')}
                         </FieldLabel>
                         <Select
                             onValueChange={(value) => {
@@ -449,8 +480,8 @@ function PositionSizeInputs({
             <NumberField
                 field={PositionSizeUrlParameter.Room}
                 id="position-size-room"
-                invalidText="Enter a room of $0 or more, or leave it blank."
-                label="Room left today (cushion or daily loss limit)"
+                invalidText={t('roomInvalid')}
+                label={t('room')}
                 onClear={() => {
                     onChange({ roomDollars: null });
                 }}
@@ -467,9 +498,9 @@ function PositionSizeInputs({
                     <NumberField
                         field={PositionSizeUrlParameter.RetryFee}
                         id="position-size-retry-fee"
-                        invalidText="Enter a retry fee of $0 or more."
+                        invalidText={t('retryFeeInvalid')}
                         key={serializePlanId(state.plan.id)}
-                        label="Retry fee ($)"
+                        label={t('retryFee')}
                         onValid={(retryFee) => {
                             onChange({ retryFee });
                         }}
@@ -481,7 +512,7 @@ function PositionSizeInputs({
                 ) : null}
                 <Field>
                     <FieldLabel htmlFor="position-size-unit">
-                        Risk shown as
+                        {t('unit')}
                     </FieldLabel>
                     <Select
                         onValueChange={(value) => {
@@ -492,13 +523,21 @@ function PositionSizeInputs({
                     >
                         <SelectTrigger id="position-size-unit">
                             <SelectValue>
-                                {riskDisplayUnitLabel(engineText, state.unit)}
+                                {riskDisplayUnitLabel(
+                                    toolsText,
+                                    engineText,
+                                    state.unit,
+                                )}
                             </SelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             {Object.values(RiskDisplayUnit).map((unit) => (
                                 <SelectItem key={unit} value={unit}>
-                                    {riskDisplayUnitLabel(engineText, unit)}
+                                    {riskDisplayUnitLabel(
+                                        toolsText,
+                                        engineText,
+                                        unit,
+                                    )}
                                 </SelectItem>
                             ))}
                         </SelectContent>
@@ -516,7 +555,10 @@ function PositionSizeSummary({
     result: PositionSizeResult;
     state: PositionSizeInput;
 }) {
-    const writeError = useErrorText();
+    const text = useText('propToolPages');
+    const { format, t, writeError } = useText(
+        'propToolPages.positionSize.summary',
+    );
     const { symbol } = result.positionSizing.instrument;
     const stop = result.exactRiskStop;
     return (
@@ -524,24 +566,31 @@ function PositionSizeSummary({
             <StatStrip
                 items={[
                     {
-                        caption: `at a ${formatPoints(state.stopPoints)} point stop; one contract risks ${result.oneContractRiskText}`,
+                        caption: t('contractsCaption', {
+                            contractRisk: result.oneContractRiskText,
+                            stop: formatPoints(format, state.stopPoints),
+                        }),
                         id: 'contracts',
-                        label: 'Contracts',
+                        label: t('contracts'),
                         value: `${result.contracts} ${symbol}`,
                     },
                     {
                         caption:
                             result.placedRisk === null
-                                ? 'the contract limit binds: see the stop'
-                                : `${formatWholeOrCentsCurrency(result.placedRisk)} placed at your stop`,
+                                ? t('limitBinds')
+                                : t('leftoverCaption', {
+                                      amount: format.wholeOrCentsCurrency(
+                                          result.placedRisk,
+                                      ),
+                                  }),
                         id: 'leftover',
-                        label: 'Leftover',
+                        label: t('leftover'),
                         value: (
                             <ValueOrMissing
                                 value={
                                     result.leftover === null
                                         ? null
-                                        : formatWholeOrCentsCurrency(
+                                        : format.wholeOrCentsCurrency(
                                               result.leftover,
                                           )
                                 }
@@ -551,16 +600,27 @@ function PositionSizeSummary({
                     {
                         caption:
                             stop === null
-                                ? 'no whole contract fits'
-                                : `risks ${formatWholeOrCentsCurrency(stop.riskAtTickStop)} on ${result.contracts} ${symbol}`,
+                                ? t('noWholeContract')
+                                : t('exactStopCaption', {
+                                      contracts: String(result.contracts),
+                                      risk: format.wholeOrCentsCurrency(
+                                          stop.riskAtTickStop,
+                                      ),
+                                      symbol,
+                                  }),
                         id: 'exact-risk-stop',
-                        label: 'Stop for the exact risk',
+                        label: t('exactStop'),
                         value: (
                             <ValueOrMissing
                                 value={
                                     stop === null
                                         ? null
-                                        : `${formatPoints(stop.tickPoints)} pts`
+                                        : t('points', {
+                                              points: formatPoints(
+                                                  format,
+                                                  stop.tickPoints,
+                                              ),
+                                          })
                                 }
                             />
                         ),
@@ -568,10 +628,15 @@ function PositionSizeSummary({
                     {
                         caption:
                             result.minStopAtCap === null
-                                ? 'none modeled for this plan and phase'
-                                : `the limit stops binding at a stop of at least ${formatPoints(result.minStopAtCap)} pts`,
+                                ? t('noLimit')
+                                : t('limitCaption', {
+                                      stop: formatPoints(
+                                          format,
+                                          result.minStopAtCap,
+                                      ),
+                                  }),
                         id: 'contract-limit',
-                        label: `${POSITION_SIZE_PHASE_LABELS[state.phase]} contract limit`,
+                        label: t('limit', { phase: state.phase }),
                         value: (
                             <ValueOrMissing
                                 value={
@@ -585,7 +650,7 @@ function PositionSizeSummary({
                     {
                         caption: result.riskDisplay.label,
                         id: 'risk-display',
-                        label: 'Risk, shown as',
+                        label: t('risk'),
                         value: (
                             <ValueOrMissing value={result.riskDisplay.text} />
                         ),
@@ -594,12 +659,14 @@ function PositionSizeSummary({
             />
             {result.riskDisplay.disclosure === null ? null : (
                 <p className="text-sm text-muted-foreground">
-                    Fee equivalent: {result.riskDisplay.disclosure}.
+                    {t('feeEquivalent', {
+                        disclosure: result.riskDisplay.disclosure,
+                    })}
                 </p>
             )}
             {result.riskDisplay.isFallback ? (
                 <p className="text-sm text-muted-foreground">
-                    {EV_AT_STAKE_NEEDS_ACCOUNT_TEXT}
+                    {t('evNeedsAccount')}
                 </p>
             ) : null}
             {result.refusal === null ? null : (
@@ -612,14 +679,17 @@ function PositionSizeSummary({
                     {result.atRiskIfBustedText}
                 </p>
             )}
-            {siblingInstrumentText(result) === null ? null : (
+            {siblingInstrumentText(text, result) === null ? null : (
                 <p className="text-sm text-muted-foreground">
-                    {siblingInstrumentText(result)}{' '}
-                    {siblingInstrumentSeverityText(result)}
+                    {siblingInstrumentText(text, result)}{' '}
+                    {siblingInstrumentSeverityText(text, result)}
                 </p>
             )}
-            {result.notes.map((note) => (
-                <p className="text-sm text-muted-foreground" key={note}>
+            {result.notes.map((note, index) => (
+                <p
+                    className="text-sm text-muted-foreground"
+                    key={String(index)}
+                >
                     {note}
                 </p>
             ))}
@@ -628,21 +698,23 @@ function PositionSizeSummary({
 }
 
 function PositionSizeUnavailable() {
+    const { t } = useText('propToolPages.positionSize.unavailable');
     return (
         <EmptyState
-            description={FIX_FIELD_TEXT}
+            description={t('lead')}
             icon={Crosshair}
             size={EmptyStateSize.Compact}
-            title="No position yet"
+            title={t('title')}
         />
     );
 }
 
 function riskDisplayUnitLabel(
+    toolsText: ToolsText,
     engineText: EngineText,
     unit: RiskDisplayUnit,
 ): string {
-    return formatRiskDisplay(engineText, unit, {
+    return formatRiskDisplay(toolsText, engineText, unit, {
         accountDollars: 0,
         evAtStake: 0,
         feeEquivalent: 0,

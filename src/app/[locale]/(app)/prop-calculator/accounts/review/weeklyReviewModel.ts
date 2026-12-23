@@ -9,6 +9,7 @@ import {
     snapshotPlausibilityIssues,
     type SnapshotPlausibilityMessages,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotPlausibilityIssues';
+import { type TextContext } from '~/lib/i18n/Translator';
 import {
     type AccountReadIssue,
     type AccountStage,
@@ -175,6 +176,8 @@ export interface WeeklyReviewSubmitPayload {
     readonly snapshots: readonly WeeklyReviewSnapshotSubmitEntry[];
 }
 
+export type WeeklyReviewText = TextContext<'propAccountPages.review'>;
+
 export type WeeklyReviewViolationOffer =
     | {
           readonly decision: Pick<WeeklyReviewDecisionRow, 'decidedOn' | 'id'>;
@@ -257,10 +260,6 @@ interface WeeklyReviewSnapshotSubmitEntry extends Omit<
     readonly balanceCents: number;
 }
 
-export const RECORD_UNCHANGED_LABEL = 'Record as unchanged';
-
-const NOTHING_TO_RECORD_LEAD = 'Nothing to record this week';
-
 const WEEK_DAYS = 7;
 
 interface ReviewEntry {
@@ -290,6 +289,7 @@ const EMPTY_DRAFT: WeeklyReviewSnapshotValues = {
 };
 
 export function buildWeeklyReview(
+    text: WeeklyReviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     input: WeeklyReviewModelInput,
@@ -319,6 +319,7 @@ export function buildWeeklyReview(
         }
         rows.push(
             reviewRowFor(
+                text,
                 accountsText,
                 engineText,
                 account,
@@ -335,9 +336,9 @@ export function buildWeeklyReview(
         corruptRows,
         ledgerOnlyExcludedCount:
             input.accounts.filter(isActiveLedgerOnly).length,
-        nothingToRecordNotice: nothingToRecordNoticeOf(rows),
+        nothingToRecordNotice: nothingToRecordNoticeOf(text, rows),
         notUpdatedCount: rows.filter(isNotUpdated).length,
-        notUpdatedNotice: notUpdatedNoticeOf(rows),
+        notUpdatedNotice: notUpdatedNoticeOf(text, rows),
         rows,
         weekStart,
         windowEnd: input.today,
@@ -540,10 +541,13 @@ function entryOf(
 }
 
 function headlineLabelOf(
+    { t }: WeeklyReviewText,
     engineText: EngineText,
     rulebook: RulebookParameters,
 ): string {
-    return `Risk per trade under ${documentedRuleLabel(engineText, rulebookDeviation(rulebook))}`;
+    return t('sizing.headline', {
+        rule: documentedRuleLabel(engineText, rulebookDeviation(rulebook)),
+    });
 }
 
 function isActiveLedgerOnly(account: WeeklyReviewAccountInput): boolean {
@@ -672,6 +676,7 @@ function materialize(draft: WeeklyReviewDraft): WeeklyReviewSnapshotValues {
 }
 
 function missingFieldLabelsFor(
+    { t }: WeeklyReviewText,
     accountsText: AccountsText,
     rules: readonly SnapshotFieldRule[],
     snapshot: WeeklyReviewSnapshotValues,
@@ -684,28 +689,42 @@ function missingFieldLabelsFor(
             missing.map((field) =>
                 field.alternative === null
                     ? snapshotFieldLabel(accountsText, field.field)
-                    : `${snapshotFieldLabel(accountsText, field.field)} or ${snapshotFieldLabel(accountsText, field.alternative)}`,
+                    : t('eitherField', {
+                          first: snapshotFieldLabel(accountsText, field.field),
+                          second: snapshotFieldLabel(
+                              accountsText,
+                              field.alternative,
+                          ),
+                      }),
             ),
         ),
     ];
 }
 
-function nothingToRecordNoticeOf(rows: readonly WeeklyReviewRow[]): string {
+function nothingToRecordNoticeOf(
+    { t }: WeeklyReviewText,
+    rows: readonly WeeklyReviewRow[],
+): string {
     return rows.some(canRecordUnchanged)
-        ? `${NOTHING_TO_RECORD_LEAD}: enter a snapshot for an account or tick ${RECORD_UNCHANGED_LABEL}`
-        : `${NOTHING_TO_RECORD_LEAD}: enter a snapshot for an account`;
+        ? t('nothingToRecordUnchanged', { option: t('recordUnchanged') })
+        : t('nothingToRecord');
 }
 
-function notUpdatedNoticeOf(rows: readonly WeeklyReviewRow[]): null | string {
+function notUpdatedNoticeOf(
+    { t }: WeeklyReviewText,
+    rows: readonly WeeklyReviewRow[],
+): null | string {
     const notUpdated = rows.filter(isNotUpdated);
     const count = notUpdated.length;
     if (count === 0) return null;
-    const subject = count === 1 ? '1 account' : `${String(count)} accounts`;
-    const pronoun = count === 1 ? 'it is' : 'they are';
-    const remedy = notUpdated.some(canRecordUnchanged)
-        ? `enter a snapshot or tick ${RECORD_UNCHANGED_LABEL}`
-        : 'enter a snapshot';
-    return `${subject} not updated: ${pronoun} left out of the snapshots and decisions of this review unless you ${remedy}.`;
+    const accounts = String(count);
+    return notUpdated.some(canRecordUnchanged)
+        ? t('notUpdatedUnchanged', {
+              accounts,
+              count,
+              option: t('recordUnchanged'),
+          })
+        : t('notUpdated', { accounts, count });
 }
 
 function planKeyOf(account: WeeklyReviewAccountInput): PlanKeyInput {
@@ -729,6 +748,7 @@ function planKeyTextOf(
 }
 
 function previousAcceptedRiskCents(
+    text: WeeklyReviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     account: WeeklyReviewAccountInput,
@@ -741,9 +761,10 @@ function previousAcceptedRiskCents(
     const previous = input.latestSnapshots.get(account.id);
     if (previous === undefined) return null;
     const rules = snapshotFieldRules(plan, stage);
-    if (missingFieldLabelsFor(accountsText, rules, previous).length > 0)
+    if (missingFieldLabelsFor(text, accountsText, rules, previous).length > 0)
         return null;
     const sizing = sizingFor(
+        text,
         engineText,
         account,
         plan,
@@ -768,6 +789,7 @@ function resolvedPlanOf(account: WeeklyReviewAccountInput): Plan {
 }
 
 function reviewRowFor(
+    text: WeeklyReviewText,
     accountsText: AccountsText,
     engineText: EngineText,
     account: WeeklyReviewAccountInput,
@@ -788,7 +810,7 @@ function reviewRowFor(
     const rules = snapshotFieldRules(plan, stageOnAsOf);
     const missingFieldLabelsList = isInvalid
         ? []
-        : missingFieldLabelsFor(accountsText, rules, draft);
+        : missingFieldLabelsFor(text, accountsText, rules, draft);
     const accountEntry: SnapshotEntryAccount = {
         accountSize: account.accountSize,
         dashboardConvention: account.dashboardConvention,
@@ -824,6 +846,7 @@ function reviewRowFor(
     const sizing = isBlocked
         ? { kind: WeeklyReviewSizingKind.NotModeled as const }
         : sizingFor(
+              text,
               engineText,
               account,
               plan,
@@ -833,6 +856,7 @@ function reviewRowFor(
               input,
           );
     const previousAccepted = previousAcceptedRiskCents(
+        text,
         accountsText,
         engineText,
         account,
@@ -888,6 +912,7 @@ function reviewRowFor(
 }
 
 function sizingFor(
+    text: WeeklyReviewText,
     engineText: EngineText,
     account: WeeklyReviewAccountInput,
     plan: Plan,
@@ -959,7 +984,11 @@ function sizingFor(
         return headlineRiskCents === undefined
             ? { kind: WeeklyReviewSizingKind.ReconstructionFailed }
             : {
-                  headlineLabel: headlineLabelOf(engineText, input.rulebook),
+                  headlineLabel: headlineLabelOf(
+                      text,
+                      engineText,
+                      input.rulebook,
+                  ),
                   headlineRiskCents,
                   kind: WeeklyReviewSizingKind.Ready,
                   rungsCents,

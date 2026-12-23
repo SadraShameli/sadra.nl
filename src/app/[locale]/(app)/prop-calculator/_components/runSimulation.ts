@@ -6,6 +6,8 @@ import type {
 } from '~/app/[locale]/(app)/prop-calculator/_workers/simulationJobs';
 import type { SimOutputs } from '~/lib/prop-calculator';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+
 import { isWorkerImportFailure } from './workerImportFailure';
 
 export function outputAt(
@@ -14,7 +16,7 @@ export function outputAt(
 ): SimOutputs {
     const output = outputs[index];
     if (!output)
-        throw new Error('The simulation batch returned incomplete results.');
+        throw new Error(errorText('propTools.simulation.incompleteBatch'));
     return output;
 }
 
@@ -108,12 +110,20 @@ class SimulationQueue {
                                 ? retryImport
                                 : new Error(
                                       event.message ||
-                                          'Simulation worker failed.',
+                                          errorText(
+                                              'propTools.simulation.workerFailed',
+                                          ),
                                   ),
                         );
                     };
                     const invalid = () =>
-                        reject(new Error('Invalid simulation response.'));
+                        reject(
+                            new Error(
+                                errorText(
+                                    'propTools.simulation.invalidResponse',
+                                ),
+                            ),
+                        );
                     signal.addEventListener('abort', cancel, options);
                     worker.addEventListener('message', receive, options);
                     worker.addEventListener('error', fail, options);

@@ -1,5 +1,4 @@
 import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
-import { NO_EVAL_PHASE_REASON } from '~/app/[locale]/(app)/prop-calculator/_components/missingReasons';
 import { ToolId } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading';
 import { ToolSection } from '~/app/[locale]/(app)/prop-calculator/_components/ToolSection';
@@ -27,8 +26,16 @@ const DEFAULT_RULES_FIRM_ID = defaultCalculatorState().firm.id;
 
 export async function RulesView() {
     const engineText = await serverText('propEngine');
+    const toolsText = await serverText('propTools');
+    const noEvalPhase = toolsText.t('missingReason.noEvalPhase');
     const tabs: PageTab<FirmId>[] = ALL_FIRMS.map((firm) => ({
-        content: <FirmRules engineText={engineText} firm={firm} />,
+        content: (
+            <FirmRules
+                engineText={engineText}
+                firm={firm}
+                noEvalPhase={noEvalPhase}
+            />
+        ),
         label: firm.displayName,
         value: firm.id,
     }));
@@ -48,9 +55,11 @@ export async function RulesView() {
 function FirmRules({
     engineText,
     firm,
+    noEvalPhase,
 }: {
     engineText: EngineText;
     firm: TradingFirm;
+    noEvalPhase: string;
 }) {
     return (
         <ToolSection
@@ -63,6 +72,7 @@ function FirmRules({
                     <PlanRules
                         engineText={engineText}
                         key={serializePlanId(plan.id)}
+                        noEvalPhase={noEvalPhase}
                         plan={plan}
                     />
                 ))}
@@ -77,9 +87,11 @@ function firmRulesSectionId(firm: TradingFirm): `rules-${FirmId}` {
 
 function PlanRules({
     engineText,
+    noEvalPhase,
     plan,
 }: {
     engineText: EngineText;
+    noEvalPhase: string;
     plan: Plan;
 }) {
     return (
@@ -113,7 +125,7 @@ function PlanRules({
                             ),
                             value: (
                                 <ValueOrMissing
-                                    reason={NO_EVAL_PHASE_REASON}
+                                    reason={noEvalPhase}
                                     value={segment.value}
                                 />
                             ),

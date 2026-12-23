@@ -9,7 +9,6 @@ import {
     rankComparison,
     riskRowFigures,
     riskTableObjective,
-    RUIN_FIRST_RISK_TABLE_NOTE,
     starredRows,
 } from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
 import { CompareSortKey, rankRows } from '~/cli/commands/prop/compare/command';
@@ -71,6 +70,7 @@ import {
 } from '~/lib/prop-calculator/economics';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     RUIN_FIXTURE_BANKROLL_CENTS,
     RUIN_FIXTURE_RUIN_FIRST_ORDER,
@@ -254,7 +254,7 @@ describe('riskTableObjective', () => {
             SizingObjective.CycleCash,
             SizingObjective.MonthlyNet,
         ]) {
-            const view = riskTableObjective(ENGINE_TEXT, objective);
+            const view = riskTableObjective(TOOLS_TEXT, ENGINE_TEXT, objective);
             expect(view.effective).toBe(objective);
             expect(view.requested).toBe(objective);
             expect(view.note).toBeNull();
@@ -262,13 +262,17 @@ describe('riskTableObjective', () => {
     });
 
     it('keeps the MonthlyNet star under RuinFirst and says why', () => {
-        const view = riskTableObjective(ENGINE_TEXT, SizingObjective.RuinFirst);
+        const view = riskTableObjective(
+            TOOLS_TEXT,
+            ENGINE_TEXT,
+            SizingObjective.RuinFirst,
+        );
         expect(view.requested).toBe(SizingObjective.RuinFirst);
         expect(view.effective).toBe(SizingObjective.MonthlyNet);
         expect(view.note).toBe(
             "Ruin first ranks which plan to buy; risk sizing stays on monthly net, because evals risk the most the plan's limits allow",
         );
-        expect(RUIN_FIRST_RISK_TABLE_NOTE).toBe(view.note);
+        expect(TOOLS_TEXT.t('objective.ruinFirstNote')).toBe(view.note);
     });
 
     it('names the requested objective on the chip, with no em dash', () => {
@@ -286,7 +290,11 @@ describe('riskTableObjective', () => {
             expect(option.label.length).toBeGreaterThan(0);
         }
         expect(
-            riskTableObjective(ENGINE_TEXT, SizingObjective.CycleCash).label,
+            riskTableObjective(
+                TOOLS_TEXT,
+                ENGINE_TEXT,
+                SizingObjective.CycleCash,
+            ).label,
         ).toBe('cycle cash');
     });
 });
@@ -310,34 +318,19 @@ describe('starredRows', () => {
 
     it('stars the highest monthly net under MonthlyNet', () => {
         expect([
-            ...starredRows(
-                ENGINE_TEXT,
-                rows,
-                SizingObjective.MonthlyNet,
-                figures,
-            ),
+            ...starredRows(rows, SizingObjective.MonthlyNet, figures),
         ]).toStrictEqual([rows[1]]);
     });
 
     it('stars the highest cycle net under CycleCash', () => {
         expect([
-            ...starredRows(
-                ENGINE_TEXT,
-                rows,
-                SizingObjective.CycleCash,
-                figures,
-            ),
+            ...starredRows(rows, SizingObjective.CycleCash, figures),
         ]).toStrictEqual([rows[0]]);
     });
 
     it('keeps the MonthlyNet star under RuinFirst', () => {
         expect([
-            ...starredRows(
-                ENGINE_TEXT,
-                rows,
-                SizingObjective.RuinFirst,
-                figures,
-            ),
+            ...starredRows(rows, SizingObjective.RuinFirst, figures),
         ]).toStrictEqual([rows[1]]);
     });
 
@@ -347,13 +340,11 @@ describe('starredRows', () => {
             { id: 'y', ...out(100, 2) },
         ];
         expect(
-            starredRows(ENGINE_TEXT, tied, SizingObjective.MonthlyNet, figures)
-                .size,
+            starredRows(tied, SizingObjective.MonthlyNet, figures).size,
         ).toBe(2);
-        expect(
-            starredRows(ENGINE_TEXT, [], SizingObjective.MonthlyNet, figures)
-                .size,
-        ).toBe(0);
+        expect(starredRows([], SizingObjective.MonthlyNet, figures).size).toBe(
+            0,
+        );
     });
 });
 
@@ -368,24 +359,16 @@ describe('ladderObjectiveStar', () => {
     } as unknown as LadderSearchResult;
 
     it('stars the fastest ladder under MonthlyNet and the cheapest per funded under CycleCash', () => {
-        expect(
-            ladderObjectiveStar(
-                ENGINE_TEXT,
-                result,
-                SizingObjective.MonthlyNet,
-            ),
-        ).toBe(fast);
-        expect(
-            ladderObjectiveStar(ENGINE_TEXT, result, SizingObjective.CycleCash),
-        ).toBe(cheap);
+        expect(ladderObjectiveStar(result, SizingObjective.MonthlyNet)).toBe(
+            fast,
+        );
+        expect(ladderObjectiveStar(result, SizingObjective.CycleCash)).toBe(
+            cheap,
+        );
     });
 
     it('keeps the MonthlyNet star under RuinFirst and never stars the pass rate winner', () => {
-        const star = ladderObjectiveStar(
-            ENGINE_TEXT,
-            result,
-            SizingObjective.RuinFirst,
-        );
+        const star = ladderObjectiveStar(result, SizingObjective.RuinFirst);
         expect(star).toBe(fast);
         expect(star).not.toBe(result.byPassRate[0]);
     });
@@ -397,7 +380,7 @@ describe('ladderObjectiveStar', () => {
             bySpeed: [],
         } as unknown as LadderSearchResult;
         expect(
-            ladderObjectiveStar(ENGINE_TEXT, empty, SizingObjective.MonthlyNet),
+            ladderObjectiveStar(empty, SizingObjective.MonthlyNet),
         ).toBeNull();
     });
 });
@@ -459,24 +442,9 @@ describe('RuinFirst never changes sizing: every consumer that takes an objective
             cycleNet: row.cycle,
             monthlyNet: row.monthly,
         });
-        const ruin = starredRows(
-            ENGINE_TEXT,
-            rows,
-            SizingObjective.RuinFirst,
-            figures,
-        );
-        const monthly = starredRows(
-            ENGINE_TEXT,
-            rows,
-            SizingObjective.MonthlyNet,
-            figures,
-        );
-        const cycle = starredRows(
-            ENGINE_TEXT,
-            rows,
-            SizingObjective.CycleCash,
-            figures,
-        );
+        const ruin = starredRows(rows, SizingObjective.RuinFirst, figures);
+        const monthly = starredRows(rows, SizingObjective.MonthlyNet, figures);
+        const cycle = starredRows(rows, SizingObjective.CycleCash, figures);
         expect([...ruin]).toStrictEqual([...monthly]);
         expect([...cycle]).not.toStrictEqual([...monthly]);
     });
@@ -489,23 +457,11 @@ describe('RuinFirst never changes sizing: every consumer that takes an objective
             byPassRate: [cheap, fast],
             bySpeed: [fast, cheap],
         } as unknown as LadderSearchResult;
-        expect(
-            ladderObjectiveStar(ENGINE_TEXT, result, SizingObjective.RuinFirst),
-        ).toBe(
-            ladderObjectiveStar(
-                ENGINE_TEXT,
-                result,
-                SizingObjective.MonthlyNet,
-            ),
+        expect(ladderObjectiveStar(result, SizingObjective.RuinFirst)).toBe(
+            ladderObjectiveStar(result, SizingObjective.MonthlyNet),
         );
-        expect(
-            ladderObjectiveStar(ENGINE_TEXT, result, SizingObjective.CycleCash),
-        ).not.toBe(
-            ladderObjectiveStar(
-                ENGINE_TEXT,
-                result,
-                SizingObjective.MonthlyNet,
-            ),
+        expect(ladderObjectiveStar(result, SizingObjective.CycleCash)).not.toBe(
+            ladderObjectiveStar(result, SizingObjective.MonthlyNet),
         );
     });
 

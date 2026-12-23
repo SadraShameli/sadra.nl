@@ -4,6 +4,7 @@ import {
     type OverviewRequest,
     withPersonalPolicy,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type AccountPersonalPolicy,
     type AccountStage,
@@ -145,7 +146,9 @@ export function buildSizingAdvisor(
         if (error instanceof InstantFundedEvalAdvisorError) {
             return {
                 kind: SizingAdvisorBuildKind.NotModeled,
-                reason: error.message,
+                reason: errorText('propEngine.advisor.instantFundedEval', {
+                    plan: account.plan.label,
+                }),
             };
         }
         throw error;

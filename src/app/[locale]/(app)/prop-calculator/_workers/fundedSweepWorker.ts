@@ -9,6 +9,7 @@ import {
     type WorkerTaskMessage,
     type WorkerTaskRequest,
 } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 import {
     type FundedSweepProgress,
@@ -30,7 +31,11 @@ export function runFundedSweepTask(
         if (plan === null) {
             post({
                 kind: WorkerTaskEventKind.Failed,
-                reason: `fundedSweepWorker: no plan for firm "${request.firmId}" serial "${request.planSerial}"`,
+                reason: errorText('propTools.worker.planNotFound', {
+                    firm: request.firmId,
+                    serial: request.planSerial,
+                    worker: 'fundedSweepWorker',
+                }),
                 runId,
             });
             return;

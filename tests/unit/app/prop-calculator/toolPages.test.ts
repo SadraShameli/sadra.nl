@@ -1,5 +1,7 @@
 import { existsSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { hubCardHref } from '~/app/[locale]/(app)/prop-calculator/_components/HubToolCards';
@@ -11,6 +13,8 @@ import {
     toolCatalogEntry,
     ToolId,
 } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+import { sectionMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
+import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
 import { indexableRoutes, routes } from '~/lib/site/routes';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 
@@ -56,14 +60,7 @@ const NOTICE_PATH = path.join(COMPONENTS_ROOT, `${NOTICE_COMPONENT}.tsx`);
 const NOTICE_LEAD = 'Eval ladder applied from the ladder lab';
 const NOT_USED_HERE_SCOPE = 'EvalLadderScope.NotUsedHere';
 const DROPS_EVAL_DAY_POLICY = 'evalDayPolicy: undefined';
-const DAY_STOP_LABEL_MODULE = path.join(
-    COMPONENTS_ROOT,
-    'describeDayStopRule.ts',
-);
-const RUNG_SIZING_LABEL_MODULE = path.join(
-    COMPONENTS_ROOT,
-    'rungSizingLabels.ts',
-);
+
 const LADDER_LAB_PANEL_PATH = path.join(COMPONENTS_ROOT, 'LadderLabPanel.tsx');
 const LADDER_LAB_POPOVER_OPENER = 'function LadderLabInfo() {';
 const DAY_STOP_LABELS = [
@@ -272,8 +269,8 @@ const PINNED_PANEL_PROPS: Readonly<Record<string, readonly string[]>> = {
         'bankroll={roundBudgetCents===null?null:dollars(roundBudgetCents/CENTS_PER_DOLLAR)}baseInputs={simInputs}currentRiskPercent={state.sizingMode===SizingMode.Percent?state.riskPercent:riskDollarsToPercent(state.riskDollars,state.plan.accountSize)}plan={state.plan}',
     ],
     PercentileBar: [
-        'description={kpiDescriptions.finalBalance}formatValue={formatCompactCurrency}label="Finalbalancedistribution"p5={result.finalBalanceP5}p25={result.finalBalanceP25}p50={result.finalBalanceP50}p75={result.finalBalanceP75}p95={result.finalBalanceP95}referenceLine={{label:\'Startingbalance\',value:state.plan.accountSize}}',
-        'description={kpiDescriptions.daysToPass}emptyState={result.daysToPassValues.length===0?(<EmptyStatedescription={NO_PASS_DAYS_REASON}icon={CalendarClock}size={EmptyStateSize.Compact}title="Nopassestochart"/>):undefined}formatValue={formatDays}label="Daystopassdistribution"p5={result.daysToPassP5}p25={result.daysToPassP25}p50={result.daysToPassP50}p75={result.daysToPassP75}p95={result.daysToPassP95}',
+        "description={kpiDescription(toolText,'finalBalance')}formatValue={format.compactCurrency}label={t('finalBalance')}p5={result.finalBalanceP5}p25={result.finalBalanceP25}p50={result.finalBalanceP50}p75={result.finalBalanceP75}p95={result.finalBalanceP95}referenceLine={{label:t('startingBalance'),value:state.plan.accountSize}}",
+        "description={kpiDescription(toolText,'daysToPass')}emptyState={result.daysToPassValues.length===0?(<EmptyStatedescription={toolsText.t('missingReason.noPassDays')}icon={CalendarClock}size={EmptyStateSize.Compact}title={t('noPasses')}/>):undefined}formatValue={format.days}label={t('daysToPass')}p5={result.daysToPassP5}p25={result.daysToPassP25}p50={result.daysToPassP50}p75={result.daysToPassP75}p95={result.daysToPassP95}",
     ],
     PlanComparisonTable: [
         'activePlan={state.plan}bankrollCents={bankrollCents}baseInputs={simInputs}firm={state.firm}isBankrollPending={isBankrollPending}objective={state.objective}planOptIns={planOptIns}screenHourFilters={screenHourFilters}',
@@ -420,6 +417,10 @@ function jsxAttributes(source: string, tag: string): string[] {
         .toArray();
 }
 
+function metadataFunction(call: string): string {
+    return `export function generateMetadata(): Promise<Metadata> {\n    return ${call};\n}`;
+}
+
 function normalizedProps(attributes: string): string {
     return attributes
         .replaceAll(/\s+/g, '')
@@ -450,6 +451,11 @@ function pageSpec(toolId: ToolId): ToolPageSpec {
     const spec = PAGES.find((candidate) => candidate.toolId === toolId);
     if (spec === undefined) throw new Error(`no page spec for ${toolId}`);
     return spec;
+}
+
+function panelSkeletonClasses(size?: PanelSkeletonSize): string[] {
+    const markup = renderToStaticMarkup(createElement(PanelSkeleton, { size }));
+    return (/class="([^"]*)"/u.exec(markup)?.[1] ?? '').split(' ');
 }
 
 function popoverBody(): string {
@@ -497,6 +503,16 @@ function resolveImportUncached(from: string, specifier: string): null | string {
     );
 }
 
+function textsOf(source: object): string[] {
+    return Object.values(source).flatMap((value: unknown) =>
+        typeof value === 'string'
+            ? [value]
+            : typeof value === 'object' && value !== null
+              ? textsOf(value)
+              : [],
+    );
+}
+
 const SECTION_ROUTES: Readonly<Record<ToolSectionId, string>> = {
     [ToolSectionId.CashFlow]: routes.propCalculator.cashFlow,
     [ToolSectionId.Charts]: routes.propCalculator.simulator,
@@ -540,6 +556,21 @@ function sectionsOnRoute(route: string): string[] {
     return Object.values(ToolSectionId).filter(
         (section) => SECTION_ROUTES[section] === route,
     );
+}
+
+function sectionTitle(view: string, attributes: string): string {
+    const group =
+        /const t = useTranslations\('propToolPages\.section\.(\w+)'\);/.exec(
+            view,
+        )?.[1] ?? '';
+    const key = /title=\{t\('(\w+)'\)\}/.exec(attributes)?.[1] ?? '';
+    const titles = new Map(
+        Object.entries(sectionMessages).map(([name, messages]) => [
+            name,
+            new Map(Object.entries(messages)),
+        ]),
+    );
+    return titles.get(group)?.get(key) ?? '';
 }
 
 function simInputsPanels(view: string): string[] {
@@ -616,7 +647,7 @@ describe.each(PAGES)('the $folder tool page', (spec) => {
     it('exports metadata from buildToolMetadata for its ToolId and renders its view', () => {
         const page = pageSource(spec);
         expect(page).toContain(
-            `export const metadata: Metadata = buildToolMetadata(ToolId.${spec.toolIdMember});`,
+            metadataFunction(`buildToolMetadata(ToolId.${spec.toolIdMember})`),
         );
         expect(page).toContain(`<${spec.view} />`);
         expect(spec.toolId).toBe(
@@ -651,7 +682,7 @@ describe.each(PAGES)('the $folder tool page', (spec) => {
         );
         expect(new Set(ids).size).toBe(ids.length);
         for (const attributes of sectionAttributes(view)) {
-            expect(attributes).toMatch(/title="[^"]+"/);
+            expect(sectionTitle(view, attributes)).toMatch(/\S/);
         }
     });
 
@@ -830,7 +861,7 @@ describe('the position-size tool page (PT-25a)', () => {
     it('exports metadata from buildToolMetadata for ToolId.PositionSize and renders its view', () => {
         const page = readSource('(tools)', folder, 'page.tsx');
         expect(page).toContain(
-            'export const metadata: Metadata = buildToolMetadata(ToolId.PositionSize);',
+            metadataFunction('buildToolMetadata(ToolId.PositionSize)'),
         );
         expect(page).toContain('<PositionSizeView />');
     });
@@ -893,7 +924,7 @@ describe('the funded-optimizer tool page (PT-25b)', () => {
     it('exports metadata from buildToolMetadata for ToolId.FundedOptimizer and renders its view', () => {
         const page = readSource('(tools)', folder, 'page.tsx');
         expect(page).toContain(
-            'export const metadata: Metadata = buildToolMetadata(ToolId.FundedOptimizer);',
+            metadataFunction('buildToolMetadata(ToolId.FundedOptimizer)'),
         );
         expect(page).toContain('<FundedOptimizerView />');
     });
@@ -1127,29 +1158,38 @@ describe('the applied eval ladder notice (F-14)', () => {
     });
 
     it('has one source for its wording', () => {
-        const writers = calculatorFiles()
-            .filter((file) => sourceText(file).includes(NOTICE_LEAD))
-            .map((file) => path.relative(CALCULATOR_ROOT, file));
-        expect(writers).toEqual([path.relative(CALCULATOR_ROOT, NOTICE_PATH)]);
+        expect(filesWriting(NOTICE_LEAD)).toEqual([]);
+        expect(filesWriting('`appliedLadder.lead.${scope}`')).toEqual([
+            path.relative(CALCULATOR_ROOT, NOTICE_PATH),
+        ]);
+        expect(propToolsMessages.appliedLadder.lead.applied).toContain(
+            NOTICE_LEAD,
+        );
     });
 });
 
 describe('the stop-rule and rung-sizing labels', () => {
     it.each(DAY_STOP_LABELS)(
-        'writes the stop-rule label "%s" in describeDayStopRule only',
+        'writes the stop-rule label "%s" once in the catalog and in no component',
         (label) => {
-            expect(filesWriting(label)).toEqual([
-                path.relative(CALCULATOR_ROOT, DAY_STOP_LABEL_MODULE),
-            ]);
+            expect(filesWriting(label)).toEqual([]);
+            expect(
+                textsOf(propToolsMessages.dayStop).filter(
+                    (text) => text === label,
+                ),
+            ).toHaveLength(1);
         },
     );
 
     it.each(RUNG_SIZING_LABELS)(
-        'writes the rung-sizing label "%s" in rungSizingLabels only',
+        'writes the rung-sizing label "%s" once in the catalog and in no component',
         (label) => {
-            expect(filesWriting(label)).toEqual([
-                path.relative(CALCULATOR_ROOT, RUNG_SIZING_LABEL_MODULE),
-            ]);
+            expect(filesWriting(label)).toEqual([]);
+            expect(
+                textsOf(propToolsMessages.rungSizing).filter(
+                    (text) => text === label,
+                ),
+            ).toHaveLength(1);
         },
     );
 
@@ -1166,7 +1206,7 @@ describe('the stop-rule and rung-sizing labels', () => {
         (file) => {
             const source = readSource('_components', file);
             expect(source).toMatch(/RUNG_SIZING_OPTIONS\.map\(/);
-            expect(source).toContain('RUNG_SIZING_LABELS[');
+            expect(source).toContain('`rungSizing.label.${');
         },
     );
 });
@@ -1183,21 +1223,22 @@ describe('the ladder lab InfoPopover', () => {
     it('says what each unaffordable rung choice does, from the shared outcomes', () => {
         const body = popoverBody();
         expect(body).toMatch(/RUNG_SIZING_OPTIONS\.map\(/);
-        expect(body).toContain('RUNG_SIZING_LABELS[');
-        expect(body).toContain('RUNG_SIZING_OUTCOMES[');
+        expect(body).toContain('`rungSizing.label.${option}`');
+        expect(body).toContain('`rungSizing.outcome.${option}`');
     });
 
     it('no longer claims every rung is capped to the cushion', () => {
         expect(popoverBody()).not.toContain('Each rung is capped');
+        expect(propToolsMessages.ladderLab.info).not.toContain(
+            'Each rung is capped',
+        );
     });
 });
 
 describe('the hub page (F-8)', () => {
     it('exports the hub metadata and renders its own <main> with one <h1>', () => {
         const page = sourceText(HUB_PAGE_PATH);
-        expect(page).toContain(
-            'export const metadata: Metadata = buildHubMetadata();',
-        );
+        expect(page).toContain(metadataFunction('buildHubMetadata()'));
         expect(page.match(/<main[\s>]/g)).toHaveLength(1);
         expect(tagCount(page, PAGE_HEADING_TAG)).toBe(1);
         expect(page).toContain('<HubToolCards />');
@@ -1288,19 +1329,15 @@ describe('PanelSkeleton', () => {
     ])(
         'renders the %s placeholder at %s, full width and rounded',
         (size, height) => {
-            const element = PanelSkeleton({ size });
-            const className = (element.props as { className: string })
-                .className;
-            expect(className.split(' ')).toEqual(
+            expect(panelSkeletonClasses(size)).toEqual(
                 expect.arrayContaining([height, 'w-full', 'rounded-xl']),
             );
         },
     );
 
     it('defaults to the panel size', () => {
-        const element = PanelSkeleton({});
-        const className = (element.props as { className: string }).className;
-        expect(className.split(' ')).toContain('h-96');
-        expect(className.split(' ')).not.toContain('min-h-96');
+        const classes = panelSkeletonClasses();
+        expect(classes).toContain('h-96');
+        expect(classes).not.toContain('min-h-96');
     });
 });

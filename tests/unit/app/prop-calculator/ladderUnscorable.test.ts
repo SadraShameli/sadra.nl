@@ -4,12 +4,14 @@ import { describeUnscorableLadderRun } from '~/app/[locale]/(app)/prop-calculato
 import { formatPercent } from '~/lib/format';
 import { LADDER_EVAL_PASS_FLOOR } from '~/lib/prop-calculator';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
+
 describe('describeUnscorableLadderRun (Ladder Lab explains empty or thinned rankings)', () => {
     const floor = formatPercent(LADDER_EVAL_PASS_FLOOR, 0);
 
     it('says nothing when every ladder was scorable', () => {
         expect(
-            describeUnscorableLadderRun({
+            describeUnscorableLadderRun(TOOLS_TEXT, {
                 laddersScored: 12,
                 unscorableCount: 0,
             }),
@@ -17,7 +19,7 @@ describe('describeUnscorableLadderRun (Ladder Lab explains empty or thinned rank
     });
 
     it('explains an empty ranking when no ladder reached the eval pass floor, naming web controls only', () => {
-        const note = describeUnscorableLadderRun({
+        const note = describeUnscorableLadderRun(TOOLS_TEXT, {
             laddersScored: 12,
             unscorableCount: 12,
         });
@@ -29,7 +31,7 @@ describe('describeUnscorableLadderRun (Ladder Lab explains empty or thinned rank
 
     it('counts the ladders left out when only some fell below the floor', () => {
         expect(
-            describeUnscorableLadderRun({
+            describeUnscorableLadderRun(TOOLS_TEXT, {
                 laddersScored: 12,
                 unscorableCount: 5,
             }),

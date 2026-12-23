@@ -15,6 +15,7 @@ import {
     SelectValue,
 } from '~/components/ui/select';
 import { errorMessage } from '~/lib/errorMessage';
+import { useText } from '~/lib/i18n/useText';
 import {
     type ExternalFirmName,
     type FirmKey,
@@ -31,11 +32,6 @@ import {
 
 const FIRM_ERROR_ID = 'account-ledger-firm-error';
 const NEW_FIRM_ERROR_ID = 'account-new-firm-error';
-
-const GROUP_LABEL: Readonly<Record<LedgerOnlyFirmGroup, string>> = {
-    [LedgerOnlyFirmGroup.Listed]: 'Listed firms',
-    [LedgerOnlyFirmGroup.Own]: 'Your firms',
-};
 
 export type CreateExternalFirm = (name: string) => Promise<ExternalFirmName>;
 
@@ -56,6 +52,7 @@ export function ExternalFirmPicker({
     onCreate,
     value,
 }: ExternalFirmPickerProperties) {
+    const { format, t } = useText('propAccountDetail');
     const [created, setCreated] = useState<readonly ExternalFirmName[]>([]);
     const known = [
         ...externalFirms,
@@ -63,7 +60,7 @@ export function ExternalFirmPicker({
             externalFirms.every((listed) => listed.id !== firm.id),
         ),
     ];
-    const options = ledgerOnlyFirmOptions(known);
+    const options = ledgerOnlyFirmOptions(format, known);
     const errorProperties =
         error === null
             ? {}
@@ -71,7 +68,9 @@ export function ExternalFirmPicker({
     return (
         <div className="flex flex-col gap-4">
             <Field data-invalid={error !== null}>
-                <FieldLabel htmlFor="account-ledger-firm">Firm</FieldLabel>
+                <FieldLabel htmlFor="account-ledger-firm">
+                    {t('form.plan.firm')}
+                </FieldLabel>
                 <Select
                     disabled={disabled}
                     onValueChange={(next) => {
@@ -84,7 +83,7 @@ export function ExternalFirmPicker({
                         id="account-ledger-firm"
                         {...errorProperties}
                     >
-                        <SelectValue placeholder="Pick the firm">
+                        <SelectValue placeholder={t('form.picker.pick')}>
                             {value === null
                                 ? undefined
                                 : options.find(
@@ -101,7 +100,7 @@ export function ExternalFirmPicker({
                             return inGroup.length === 0 ? null : (
                                 <SelectGroup key={group}>
                                     <SelectLabel>
-                                        {GROUP_LABEL[group]}
+                                        {t(`form.picker.group.${group}`)}
                                     </SelectLabel>
                                     {inGroup.map((option) => (
                                         <SelectItem
@@ -146,6 +145,7 @@ function NewFirmField({
     readonly onCreate: CreateExternalFirm;
     readonly onCreated: (firm: ExternalFirmName) => void;
 }) {
+    const { t } = useText('propAccountDetail');
     const [name, setName] = useState('');
     const [problem, setProblem] = useState<null | string>(null);
     const [isCreating, setIsCreating] = useState(false);
@@ -169,7 +169,7 @@ function NewFirmField({
     return (
         <Field data-invalid={problem !== null}>
             <FieldLabel htmlFor="account-new-firm">
-                Firm not in the list
+                {t('form.picker.newFirm')}
             </FieldLabel>
             <div className="flex gap-2">
                 <Input
@@ -187,7 +187,7 @@ function NewFirmField({
                         event.preventDefault();
                         void add();
                     }}
-                    placeholder="Name of the firm"
+                    placeholder={t('form.picker.newFirmPlaceholder')}
                     value={name}
                 />
                 <Button
@@ -199,7 +199,7 @@ function NewFirmField({
                     type="button"
                     variant="outline"
                 >
-                    Add firm
+                    {t('form.picker.add')}
                 </Button>
             </div>
             {problem !== null && (

@@ -2,13 +2,12 @@ import { type LinkProps } from 'next/link';
 import { useEffect } from 'react';
 
 import { type AppRoute } from '~/lib/i18n/AppRoute';
+import { useText } from '~/lib/i18n/useText';
 
 type NavigateHandler = NonNullable<LinkProps<AppRoute>['onNavigate']>;
 
-export const UNSAVED_CHANGES_PROMPT =
-    'You have unsaved changes. Leave this page and lose them?';
-
 export function useUnsavedChangesGuard(isDirty: boolean): NavigateHandler {
+    const { t } = useText('propAccountDetail');
     useEffect(() => {
         if (!isDirty) return;
         const holdUnload = (event: BeforeUnloadEvent) => {
@@ -21,7 +20,7 @@ export function useUnsavedChangesGuard(isDirty: boolean): NavigateHandler {
     }, [isDirty]);
 
     return (event) => {
-        if (isDirty && !window.confirm(UNSAVED_CHANGES_PROMPT)) {
+        if (isDirty && !window.confirm(t('shared.unsavedChanges'))) {
             event.preventDefault();
         }
     };

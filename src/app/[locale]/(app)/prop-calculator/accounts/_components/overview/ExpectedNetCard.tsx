@@ -8,11 +8,13 @@ import {
 import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { WarningNote } from '~/components/WarningNote';
+import { useText } from '~/lib/i18n/useText';
 
 import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
 import { type ExpectedNetCardModel, ExpectedNetStatus } from './overviewModel';
 import { InfoLines, InfoStack, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 
 enum ExpectedNetCardColumn {
     ActiveFundedSlots = 'active-funded-slots',
@@ -31,86 +33,91 @@ enum ExpectedNetCardColumn {
 
 type ExpectedNetRow = ExpectedNetCardModel['rows'][number];
 
-const EXPECTED_NET_FIGURE_COLUMNS: readonly FigureColumn<ExpectedNetRow>[] = [
-    {
-        align: DataTableAlign.End,
-        header: 'Active funded slots',
-        id: ExpectedNetCardColumn.ActiveFundedSlots,
-        textOf: (row) => row.activeSlots,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Documented policy, monthly net (credit-free)',
-        id: ExpectedNetCardColumn.DocumentedPolicyMonthlyNetCreditFree,
-        textOf: (row) => row.documented.creditFree,
-    },
-    {
-        align: DataTableAlign.End,
-        className: 'text-muted-foreground',
-        header: 'Documented policy, credit-inclusive',
-        id: ExpectedNetCardColumn.DocumentedPolicyCreditInclusive,
-        textOf: (row) => row.documented.creditInclusive,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Documented request',
-        id: ExpectedNetCardColumn.DocumentedRequest,
-        textOf: (row) => row.documented.requestSize,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Documented times slots',
-        id: ExpectedNetCardColumn.DocumentedTimesSlots,
-        textOf: (row) => row.documented.totalCreditFree,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Payout-size optimum, monthly net (credit-free)',
-        id: ExpectedNetCardColumn.PayoutSizeOptimumMonthlyNetCreditFree,
-        textOf: (row) => row.optimum.creditFree,
-    },
-    {
-        align: DataTableAlign.End,
-        className: 'text-muted-foreground',
-        header: 'Payout-size optimum, credit-inclusive',
-        id: ExpectedNetCardColumn.PayoutSizeOptimumCreditInclusive,
-        textOf: (row) => row.optimum.creditInclusive,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Optimum request',
-        id: ExpectedNetCardColumn.OptimumRequest,
-        textOf: (row) => row.optimum.requestSize,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Optimum times slots',
-        id: ExpectedNetCardColumn.OptimumTimesSlots,
-        textOf: (row) => row.optimum.totalCreditFree,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Rank, documented',
-        id: ExpectedNetCardColumn.RankDocumented,
-        textOf: (row) => row.rankDocumented,
-    },
-    {
-        align: DataTableAlign.End,
-        header: 'Rank, optimum',
-        id: ExpectedNetCardColumn.RankOptimum,
-        textOf: (row) => row.rankOptimum,
-    },
-];
+function expectedNetFigureColumns(
+    t: OverviewText['t'],
+): readonly FigureColumn<ExpectedNetRow>[] {
+    return [
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.activeSlots'),
+            id: ExpectedNetCardColumn.ActiveFundedSlots,
+            textOf: (row) => row.activeSlots,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.documentedNet'),
+            id: ExpectedNetCardColumn.DocumentedPolicyMonthlyNetCreditFree,
+            textOf: (row) => row.documented.creditFree,
+        },
+        {
+            align: DataTableAlign.End,
+            className: 'text-muted-foreground',
+            header: t('expectedNet.documentedInclusive'),
+            id: ExpectedNetCardColumn.DocumentedPolicyCreditInclusive,
+            textOf: (row) => row.documented.creditInclusive,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.documentedRequest'),
+            id: ExpectedNetCardColumn.DocumentedRequest,
+            textOf: (row) => row.documented.requestSize,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.documentedTimesSlots'),
+            id: ExpectedNetCardColumn.DocumentedTimesSlots,
+            textOf: (row) => row.documented.totalCreditFree,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.optimumNet'),
+            id: ExpectedNetCardColumn.PayoutSizeOptimumMonthlyNetCreditFree,
+            textOf: (row) => row.optimum.creditFree,
+        },
+        {
+            align: DataTableAlign.End,
+            className: 'text-muted-foreground',
+            header: t('expectedNet.optimumInclusive'),
+            id: ExpectedNetCardColumn.PayoutSizeOptimumCreditInclusive,
+            textOf: (row) => row.optimum.creditInclusive,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.optimumRequest'),
+            id: ExpectedNetCardColumn.OptimumRequest,
+            textOf: (row) => row.optimum.requestSize,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.optimumTimesSlots'),
+            id: ExpectedNetCardColumn.OptimumTimesSlots,
+            textOf: (row) => row.optimum.totalCreditFree,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.rankDocumented'),
+            id: ExpectedNetCardColumn.RankDocumented,
+            textOf: (row) => row.rankDocumented,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('expectedNet.rankOptimum'),
+            id: ExpectedNetCardColumn.RankOptimum,
+            textOf: (row) => row.rankOptimum,
+        },
+    ];
+}
 
 export const ExpectedNetCard = memo(function ExpectedNetCard({
     model,
 }: {
     readonly model: ExpectedNetCardModel;
 }) {
+    const { t } = useText('propOverview');
     if (model.rows.length === 0) {
         return (
             <ModelStatusPanel
-                emptyTitle="No modeled plan to value yet"
+                emptyTitle={t('expectedNet.emptyTitle')}
                 icon={Sigma}
                 section={OverviewSectionId.ExpectedNet}
                 status={model.status}
@@ -141,11 +148,11 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
                                 )}
                             </>
                         ),
-                        header: 'Plan',
+                        header: t('columns.plan'),
                         id: ExpectedNetCardColumn.Plan,
                         meta: { isRowHeader: true },
                     },
-                    ...figureColumns(EXPECTED_NET_FIGURE_COLUMNS, model.rows),
+                    ...figureColumns(expectedNetFigureColumns(t), model.rows),
                 ]}
                 data={[...model.rows]}
                 isSortable={false}
@@ -158,7 +165,7 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
                         key: refusal.key,
                         text: `${refusal.plan}, ${refusal.run}: ${refusal.reason}`,
                     }))}
-                    title="Runs the engine refused"
+                    title={t('expectedNet.refusedTitle')}
                 />
             )}
         </OverviewPanel>
@@ -166,6 +173,7 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
 });
 
 function ExpectedNetInfo({ model }: { readonly model: ExpectedNetCardModel }) {
+    const { t } = useText('propOverview');
     return (
         <InfoStack>
             {model.rows.map((row) => (
@@ -177,7 +185,7 @@ function ExpectedNetInfo({ model }: { readonly model: ExpectedNetCardModel }) {
             ))}
             {model.rows.some((row) => row.liveTransferNotes.length > 0) && (
                 <ul
-                    aria-label="Live-transfer and payout-trigger assumptions behind the figures"
+                    aria-label={t('expectedNet.assumptionsLabel')}
                     className="flex flex-col gap-1"
                 >
                     {model.rows.flatMap((row) =>

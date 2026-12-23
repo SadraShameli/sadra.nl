@@ -11,7 +11,6 @@ import {
     fundedOptimizerRequest,
     fundedOptimizerRows,
     fundedOptimizerTrialsNote,
-    FundedPolicyBasis,
 } from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
 import { useFundedSweep } from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/useFundedSweep';
 import { InputsSummary } from '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary';
@@ -35,8 +34,8 @@ import { FilterToolbar } from '~/components/FilterToolbar';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { DataTable } from '~/components/ui/data-table';
+import { type FullTextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
-import { LifetimePayoutCapBasis } from '~/lib/prop-calculator/advisor';
 import {
     FundedCandidateBuildKind,
     FundedCandidateRefusal,
@@ -56,25 +55,19 @@ const RESULT_HEADING_ID = 'funded-optimizer-result-heading';
 
 const POLICY_COLUMN_INDEX = 0;
 
-const POLICY_BASIS_LABELS: Record<FundedPolicyBasis, string> = {
-    [FundedPolicyBasis.CalculatorOverride]: 'your override',
-    [FundedPolicyBasis.RulebookDefault]: 'rulebook default',
-};
-
-const LIFETIME_PAYOUT_CAP_BASIS_LABELS: Record<LifetimePayoutCapBasis, string> =
-    {
-        [LifetimePayoutCapBasis.LiveTriggersNotChecked]: 'not yet checked',
-        [LifetimePayoutCapBasis.VerifiedCountTrigger]:
-            'a verified count trigger',
-        [LifetimePayoutCapBasis.VerifiedNoCountTrigger]:
-            'a verified no-count trigger',
-    };
-
 export function FundedOptimizerView() {
     const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
+    const { t } = toolText;
     const { state } = useCalculatorInputs();
     const { rulebook } = useToolRulebook();
-    const ranking = fundedOptimizerRanking(engineText, state.objective);
+    const ranking = fundedOptimizerRanking(
+        toolText,
+        toolsText,
+        engineText,
+        state.objective,
+    );
     const objectiveChip = useCalculatorObjectiveChip();
 
     const request = useMemo(
@@ -96,7 +89,7 @@ export function FundedOptimizerView() {
         sweep.result?.kind === FundedCandidateBuildKind.Built
             ? sweep.result
             : null;
-    const trialsNote = fundedOptimizerTrialsNote(state.trials);
+    const trialsNote = fundedOptimizerTrialsNote(toolText, state.trials);
     const notes =
         builtResult === null
             ? []
@@ -109,6 +102,7 @@ export function FundedOptimizerView() {
                       builtResult.rows,
                   ),
                   ...fundedOptimizerPlacementNotes(
+                      toolText,
                       engineText,
                       state.plan,
                       request,
@@ -123,15 +117,25 @@ export function FundedOptimizerView() {
                 <InputsSummary />
                 <section aria-labelledby={RESULT_HEADING_ID}>
                     <ToolPanel
-                        description={`Cushion: ${POLICY_BASIS_LABELS[policyBasis.cushion]} · Payout request: ${POLICY_BASIS_LABELS[policyBasis.payoutRequest]} · Lifetime payout cap: ${LIFETIME_PAYOUT_CAP_BASIS_LABELS[request.policy.lifetimePayoutCapBasis]}`}
+                        description={t('fundedOptimizer.basis', {
+                            cushion: t(
+                                `fundedOptimizer.policyBasis.${policyBasis.cushion}`,
+                            ),
+                            lifetimeCap: t(
+                                `fundedOptimizer.lifetimeCapBasis.${request.policy.lifetimePayoutCapBasis}`,
+                            ),
+                            payoutRequest: t(
+                                `fundedOptimizer.policyBasis.${policyBasis.payoutRequest}`,
+                            ),
+                        })}
                         info={
                             <>
                                 {notes.length > 0 && (
                                     <ul className="flex flex-col gap-1">
-                                        {notes.map((note) => (
+                                        {notes.map((note, index) => (
                                             <li
                                                 className="first-letter:uppercase"
-                                                key={note}
+                                                key={String(index)}
                                             >
                                                 {note}
                                             </li>
@@ -161,7 +165,7 @@ export function FundedOptimizerView() {
                         title={ranking.heading}
                         titleId={RESULT_HEADING_ID}
                     >
-                        <FilterToolbar label="Funded optimizer ranking">
+                        <FilterToolbar label={t('fundedOptimizer.toolbar')}>
                             <ObjectiveSelect
                                 objective={objectiveChip.objective}
                                 onChange={objectiveChip.onChange}
@@ -187,20 +191,19 @@ export function FundedOptimizerView() {
 }
 
 function describeFundedSweepRefusal(
+    { t, writeError }: FullTextContext<'propToolPages.fundedOptimizer'>,
     refusal: FundedCandidateRefusalDetail,
 ): string {
     switch (refusal.kind) {
         case FundedCandidateRefusal.InvalidLists: {
-            return `Invalid funded candidates: ${refusal.issues}`;
+            return t('refusal.invalid-lists', {
+                issues: writeError(refusal.issues),
+            });
         }
-        case FundedCandidateRefusal.LadderRungBelowOneContract: {
-            return 'Every funded ladder rung is below one contract at this stop.';
-        }
-        case FundedCandidateRefusal.NoCandidates: {
-            return 'No funded policies to test at this risk and stop.';
-        }
+        case FundedCandidateRefusal.LadderRungBelowOneContract:
+        case FundedCandidateRefusal.NoCandidates:
         case FundedCandidateRefusal.PercentNeedsStop: {
-            return 'Percent-of-cushion candidates need an instrument and a stop.';
+            return t(`refusal.${refusal.kind}`);
         }
     }
 }
@@ -221,13 +224,17 @@ function FundedOptimizerResult({
     state: WorkerTaskPhase;
 }) {
     const engineText = useText('propEngine');
+    const text = useText('propToolPages.fundedOptimizer');
     if (reason !== null) return <SimulationFailureNotice message={reason} />;
     if (result === null || state === WorkerTaskPhase.Running) {
         return (
             <div className="flex flex-col gap-2">
                 {progress !== null && (
                     <p className="text-xs text-muted-foreground" role="status">
-                        {`${progress.completed} of ${progress.total} policies`}
+                        {text.t('progress', {
+                            completed: String(progress.completed),
+                            total: String(progress.total),
+                        })}
                     </p>
                 )}
                 <PanelSkeleton />
@@ -237,7 +244,7 @@ function FundedOptimizerResult({
     if (result.kind === FundedCandidateBuildKind.Refused) {
         return (
             <StatusRow
-                title={describeFundedSweepRefusal(result.refusal)}
+                title={describeFundedSweepRefusal(text, result.refusal)}
                 tone={StatusTone.Warn}
             />
         );
@@ -259,8 +266,12 @@ function FundedOptimizerResult({
                     const standardError = row.standardErrors[index] ?? null;
                     return (
                         <span className="whitespace-nowrap tabular-nums">
-                            {row.cells[index]}
-                            {standardError !== null && ` (SE ${standardError})`}
+                            {standardError === null
+                                ? row.cells[index]
+                                : text.t('standardError', {
+                                      standardError,
+                                      value: row.cells[index] ?? '',
+                                  })}
                         </span>
                     );
                 },
@@ -271,7 +282,7 @@ function FundedOptimizerResult({
             data={[...rows]}
             isSortable={false}
             pageSize={null}
-            rowId={(row) => String(row.cells[POLICY_COLUMN_INDEX])}
+            rowId={(row) => row.id}
         />
     );
 }

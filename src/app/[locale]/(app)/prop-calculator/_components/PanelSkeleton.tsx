@@ -1,3 +1,5 @@
+import { useTranslations } from 'next-intl';
+
 import { Skeleton } from '~/components/ui/skeleton';
 import { cn } from '~/lib/utilities';
 
@@ -20,10 +22,11 @@ interface PanelSkeletonProperties {
 export function PanelSkeleton({
     size = PanelSkeletonSize.Panel,
 }: PanelSkeletonProperties) {
+    const t = useTranslations('common.status');
     return (
         <Skeleton
             aria-busy="true"
-            aria-label="Loading panel"
+            aria-label={t('loadingPanel')}
             className={cn(HEIGHT_CLASS[size], 'w-full rounded-xl')}
             role="status"
         />

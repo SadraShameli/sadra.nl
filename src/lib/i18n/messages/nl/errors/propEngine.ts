@@ -4,6 +4,10 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropEngineErrorMessages: Translated<
     typeof propEngineErrorMessages
 > = {
+    advisor: {
+        instantFundedEval:
+            '{plan}: een direct funded plan heeft geen evalfase om de grootte voor te bepalen',
+    },
     copyGroup: {
         belowOneContract:
             'Een copy group krijgt bij deze stop geen sizing: één contract riskeert daar meer dan de grootte die de limieten van de leden per kopie overlaten.',

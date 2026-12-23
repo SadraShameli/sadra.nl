@@ -7,8 +7,6 @@ import {
     copyGroupRows,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
-    COPY_GROUP_PAYOUT_COUNT_CONCURRENT_TEXT,
-    COPY_GROUP_PAYOUT_COUNT_NOT_CHECKED_TEXT,
     type CopyGroupSizingSection,
     withPositionSizing,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
@@ -38,6 +36,8 @@ import {
     DEFAULT_RULEBOOK,
 } from '~/lib/prop-calculator/advisor';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { COPY_GROUPS_TEXT } from '../../../../stubs/accountPagesText';
 import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { fundedReconstructed } from '../../../lib/prop-accounts/reconstructionFixtures';
@@ -131,6 +131,7 @@ function sectionOf(
     members: readonly CopyGroupSizingMember[],
 ): CopyGroupSizingSection {
     return withPositionSizing(
+        COPY_GROUPS_TEXT,
         ENGINE_TEXT,
         {
             asOf: '2026-09-26',
@@ -154,6 +155,7 @@ describe('the copy-group card shows its firm payout limit check (PT-36n, F-145)'
 
     function render(section: CopyGroupSizingSection) {
         const [row] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
             ACCOUNTS_TEXT,
             [GROUP],
             [accountRow('a'), accountRow('b')],
@@ -193,31 +195,47 @@ describe('the copy-group card shows its firm payout limit check (PT-36n, F-145)'
         expect(text).toContain('3 of 4 payouts taken');
         expect(text).toContain('https://example.test/policy');
         expect(text).toContain('a synthetic test quote');
-        expect(text).toContain(COPY_GROUP_PAYOUT_COUNT_CONCURRENT_TEXT);
-        expect(text).not.toContain(COPY_GROUP_PAYOUT_COUNT_NOT_CHECKED_TEXT);
+        expect(text).toContain(
+            COPY_GROUPS_TEXT.t('sizing.payoutCountConcurrent'),
+        );
+        expect(text).not.toContain(
+            COPY_GROUPS_TEXT.t('sizing.payoutCountNotChecked'),
+        );
     });
 
     it('says the firm payout limit was not checked when a member paid count is unknown', () => {
         render(sectionOf([memberOf('a', null, 4), memberOf('b', null, 4)]));
 
         const text = withInfoTexts(container);
-        expect(text).toContain(COPY_GROUP_PAYOUT_COUNT_NOT_CHECKED_TEXT);
-        expect(text).not.toContain(COPY_GROUP_PAYOUT_COUNT_CONCURRENT_TEXT);
+        expect(text).toContain(
+            COPY_GROUPS_TEXT.t('sizing.payoutCountNotChecked'),
+        );
+        expect(text).not.toContain(
+            COPY_GROUPS_TEXT.t('sizing.payoutCountConcurrent'),
+        );
     });
 
     it('says nothing about the firm payout limit when the group stays under it', () => {
         render(sectionOf([memberOf('a', 2, 6), memberOf('b', 2, 6)]));
 
         const text = withInfoTexts(container);
-        expect(text).not.toContain(COPY_GROUP_PAYOUT_COUNT_CONCURRENT_TEXT);
-        expect(text).not.toContain(COPY_GROUP_PAYOUT_COUNT_NOT_CHECKED_TEXT);
+        expect(text).not.toContain(
+            COPY_GROUPS_TEXT.t('sizing.payoutCountConcurrent'),
+        );
+        expect(text).not.toContain(
+            COPY_GROUPS_TEXT.t('sizing.payoutCountNotChecked'),
+        );
     });
 
     it('says nothing about the firm payout limit for a firm with no verified firm cap', () => {
         render(sectionOf([memberOf('a', 2, null), memberOf('b', 2, null)]));
 
         const text = withInfoTexts(container);
-        expect(text).not.toContain(COPY_GROUP_PAYOUT_COUNT_CONCURRENT_TEXT);
-        expect(text).not.toContain(COPY_GROUP_PAYOUT_COUNT_NOT_CHECKED_TEXT);
+        expect(text).not.toContain(
+            COPY_GROUPS_TEXT.t('sizing.payoutCountConcurrent'),
+        );
+        expect(text).not.toContain(
+            COPY_GROUPS_TEXT.t('sizing.payoutCountNotChecked'),
+        );
     });
 });

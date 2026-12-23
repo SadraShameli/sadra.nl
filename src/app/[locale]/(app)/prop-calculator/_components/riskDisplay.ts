@@ -1,7 +1,9 @@
-import { formatCurrency, NOT_APPLICABLE } from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { RiskDisplayUnit } from '~/lib/prop-calculator/advisor';
 import { EconomicsDisclosure } from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
+
+import { type ToolsText } from './ToolsText';
 
 export interface RiskDisplayFormatted {
     disclosure: null | string;
@@ -17,6 +19,7 @@ export interface RiskDisplayValues {
 }
 
 export function formatRiskDisplay(
+    { format, t }: ToolsText,
     engineText: EngineText,
     unit: RiskDisplayUnit,
     values: RiskDisplayValues,
@@ -26,8 +29,8 @@ export function formatRiskDisplay(
             return {
                 disclosure: null,
                 isFallback: false,
-                label: 'Account dollars',
-                text: formatCurrency(values.accountDollars),
+                label: t('riskDisplay.accountDollars'),
+                text: format.currency(values.accountDollars),
             };
         }
         case RiskDisplayUnit.EvAtStake: {
@@ -38,14 +41,14 @@ export function formatRiskDisplay(
                           values.feeEquivalent,
                       ),
                       isFallback: true,
-                      label: 'Fee equivalent (EV at stake unavailable)',
-                      text: amountText(values.feeEquivalent),
+                      label: t('riskDisplay.evUnavailable'),
+                      text: amountText(format, values.feeEquivalent),
                   }
                 : {
                       disclosure: null,
                       isFallback: false,
-                      label: 'EV at stake',
-                      text: formatCurrency(values.evAtStake),
+                      label: t('riskDisplay.evAtStake'),
+                      text: format.currency(values.evAtStake),
                   };
         }
         case RiskDisplayUnit.FeeEquivalent: {
@@ -55,15 +58,15 @@ export function formatRiskDisplay(
                     values.feeEquivalent,
                 ),
                 isFallback: false,
-                label: 'Fee equivalent',
-                text: amountText(values.feeEquivalent),
+                label: t('riskDisplay.feeEquivalent'),
+                text: amountText(format, values.feeEquivalent),
             };
         }
     }
 }
 
-function amountText(amount: null | number): string {
-    return amount === null ? NOT_APPLICABLE : formatCurrency(amount);
+function amountText(format: LocaleFormat, amount: null | number): string {
+    return amount === null ? format.notApplicable : format.currency(amount);
 }
 
 function feeEquivalentDisclosureOf(

@@ -16,6 +16,7 @@ import {
 import { findFirm } from '~/lib/prop-calculator/firms';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function alphaPlan(variant: AlphaFuturesVariant): Plan {
     return planFor({ accountSize: 50_000, firm: FirmId.AlphaFutures, variant });
@@ -39,6 +40,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('shows Alpha Standard Evaluation 50% next to its stricter Qualified 40% rule', () => {
         expect(
             describeConsistencyBadge(
+                TOOLS_TEXT,
                 ENGINE_TEXT,
                 alphaPlan(AlphaFuturesVariant.Standard),
             ),
@@ -50,6 +52,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('shows Alpha Zero Qualified 40% rule as a funded rule', () => {
         expect(
             describeConsistencyBadge(
+                TOOLS_TEXT,
                 ENGINE_TEXT,
                 alphaPlan(AlphaFuturesVariant.Zero),
             ),
@@ -59,6 +62,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('shows Alpha Advanced as an eval-only rule', () => {
         expect(
             describeConsistencyBadge(
+                TOOLS_TEXT,
                 ENGINE_TEXT,
                 alphaPlan(AlphaFuturesVariant.Advanced),
             ),
@@ -68,6 +72,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('shows the first step of the Tradeify Lightning funded consistency ladder', () => {
         expect(
             describeConsistencyBadge(
+                TOOLS_TEXT,
                 ENGINE_TEXT,
                 planFor({
                     accountSize: 50_000,
@@ -81,6 +86,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('shows a rule that binds both phases once, without a phase prefix', () => {
         expect(
             describeConsistencyBadge(
+                TOOLS_TEXT,
                 ENGINE_TEXT,
                 apexEod.withOverrides({
                     consistency: bothPhases30,
@@ -92,6 +98,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('drops the eval side of an instant-funded plan', () => {
         expect(
             describeConsistencyBadge(
+                TOOLS_TEXT,
                 ENGINE_TEXT,
                 apexEod.withOverrides({
                     consistency: bothPhases30,
@@ -104,6 +111,7 @@ describe("describeConsistencyBadge shows the eval and funded consistency rules f
     it('returns null when neither phase has a consistency rule', () => {
         expect(
             describeConsistencyBadge(
+                TOOLS_TEXT,
                 ENGINE_TEXT,
                 apexEod.withOverrides({ consistency: null }),
             ),
@@ -116,7 +124,7 @@ describe('describeConsistencyBadge for every registry plan (PT-31a pin)', () => 
         const badges = Object.fromEntries(
             ALL_FIRMS.flatMap((firm) => firm.plans).map((plan) => [
                 `${plan.id.firm} ${plan.label}`,
-                describeConsistencyBadge(ENGINE_TEXT, plan),
+                describeConsistencyBadge(TOOLS_TEXT, ENGINE_TEXT, plan),
             ]),
         );
         expect(badges).toMatchInlineSnapshot(`

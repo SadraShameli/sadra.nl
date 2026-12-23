@@ -1,16 +1,21 @@
 import { type propAccountsMessages } from '~/lib/i18n/messages/en/propAccounts';
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
+import { dutchAccountStateMessages } from './accountState';
 import { dutchAlertKindMessages, dutchAlertMessages } from './alerts';
 import {
+    dutchAccountEventKindMessages,
     dutchBankrollTransferKindMessages,
     dutchBustCauseMessages,
+    dutchFeeKindMessages,
     dutchFirmEngagementReasonMessages,
     dutchFirmEngagementStatusMessages,
     dutchFirmMessages,
     dutchListMessages,
+    dutchPayoutStatusMessages,
     dutchReportedPayoutBasisMessages,
     dutchRoundStatusMessages,
+    dutchSampleLevelMessages,
     dutchSnapshotHintMessages,
     dutchStageCountMessages,
     dutchStoredAccountMessages,
@@ -40,6 +45,8 @@ import {
 export const dutchPropAccountsMessages: Translated<
     typeof propAccountsMessages
 > = {
+    accountEventKind: dutchAccountEventKindMessages,
+    accountState: dutchAccountStateMessages,
     alertKind: dutchAlertKindMessages,
     alerts: dutchAlertMessages,
     bankrollTransferKind: dutchBankrollTransferKindMessages,
@@ -47,6 +54,7 @@ export const dutchPropAccountsMessages: Translated<
     bustEvidence: dutchBustEvidenceMessages,
     csvFailure: dutchCsvFailureMessages,
     dayLoss: dutchDayLossMessages,
+    feeKind: dutchFeeKindMessages,
     firm: dutchFirmMessages,
     firmEngagementReason: dutchFirmEngagementReasonMessages,
     firmEngagementStatus: dutchFirmEngagementStatusMessages,
@@ -57,10 +65,12 @@ export const dutchPropAccountsMessages: Translated<
     liveTransfer: dutchLiveTransferMessages,
     metricNote: dutchMetricNoteMessages,
     nextSlot: dutchNextSlotMessages,
+    payoutStatus: dutchPayoutStatusMessages,
     planOptIn: dutchPlanOptInMessages,
     reportedPayoutBasis: dutchReportedPayoutBasisMessages,
     roundStatus: dutchRoundStatusMessages,
     ruleViolationKind: dutchRuleViolationKindMessages,
+    sampleLevel: dutchSampleLevelMessages,
     scaleGate: dutchScaleGateMessages,
     snapshotField: dutchSnapshotFieldMessages,
     snapshotHint: dutchSnapshotHintMessages,

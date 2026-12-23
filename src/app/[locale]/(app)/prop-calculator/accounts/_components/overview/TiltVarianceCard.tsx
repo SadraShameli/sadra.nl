@@ -5,7 +5,7 @@ import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_compo
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { WarningNote } from '~/components/WarningNote';
-import { formatDisplayMonth } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 
 import { type TiltVarianceCardModel } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
@@ -24,6 +24,7 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
 }: {
     readonly model: TiltVarianceCardModel;
 }) {
+    const { format, t } = useText('propOverview');
     return (
         <OverviewPanel
             info={model.disclosure}
@@ -33,7 +34,7 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                 <EmptyState
                     icon={Scale}
                     size={EmptyStateSize.Compact}
-                    title="No months with net cash yet"
+                    title={t('tilt.emptyTitle')}
                 />
             ) : (
                 <DataTable
@@ -42,22 +43,22 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.firm} />
                             ),
-                            header: 'Firm',
+                            header: t('columns.firm'),
                             id: TiltVarianceCardColumn.Firm,
                             meta: { isRowHeader: true },
                         },
                         {
                             cell: ({ row }) => (
-                                <>{formatDisplayMonth(row.original.month)}</>
+                                <>{format.month(row.original.month)}</>
                             ),
-                            header: 'Month',
+                            header: t('columns.month'),
                             id: TiltVarianceCardColumn.Month,
                         },
                         {
                             cell: ({ row }) => (
                                 <FigureText text={row.original.netCash} />
                             ),
-                            header: 'Net cash',
+                            header: t('tilt.netCash'),
                             id: TiltVarianceCardColumn.NetCash,
                             meta: { align: DataTableAlign.End },
                         },
@@ -65,7 +66,7 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                             cell: ({ row }) => (
                                 <FigureText text={row.original.violationCost} />
                             ),
-                            header: 'Violation cost',
+                            header: t('tilt.violationCost'),
                             id: TiltVarianceCardColumn.ViolationCost,
                             meta: { align: DataTableAlign.End },
                         },
@@ -75,7 +76,7 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                                     text={row.original.netWithoutViolations}
                                 />
                             ),
-                            header: 'Net without violations',
+                            header: t('tilt.netWithout'),
                             id: TiltVarianceCardColumn.NetWithoutViolations,
                             meta: { align: DataTableAlign.End },
                         },

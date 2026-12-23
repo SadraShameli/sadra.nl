@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, FlaskConical, X } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -30,7 +31,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { formatCurrency, formatPercent } from '~/lib/format';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
     ALL_INSTRUMENTS,
@@ -41,6 +41,7 @@ import {
     INSTRUMENTS,
     InstrumentSymbol,
     type LadderGridConfig,
+    type LadderGridLabels,
     type LadderScore,
     ladderSum,
     MAX_LADDER_SLOTS,
@@ -91,12 +92,8 @@ import {
     ladderRungPlacements,
     riskTableObjective,
 } from './objectiveRanking';
-import {
-    RUNG_SIZING_LABELS,
-    RUNG_SIZING_OPTIONS,
-    RUNG_SIZING_OUTCOMES,
-    UNAFFORDABLE_RUNG_LABEL,
-} from './rungSizingLabels';
+import { RUNG_SIZING_OPTIONS } from './rungSizingLabels';
+import { type ToolsText } from './ToolsText';
 import { useLadderSearch } from './useLadderSearch';
 import { ValueOrMissing } from './ValueOrMissing';
 
@@ -118,16 +115,6 @@ interface LatestLadderRun {
 }
 
 const INSTRUMENT_NOT_SET = 'not-set';
-const LADDER_INSTRUMENT_OPTIONS: readonly {
-    label: string;
-    value: InstrumentSymbol | typeof INSTRUMENT_NOT_SET;
-}[] = [
-    { label: 'Not set', value: INSTRUMENT_NOT_SET },
-    ...ALL_INSTRUMENTS.map((spec) => ({
-        label: instrumentPointValueLabel(spec),
-        value: spec.symbol,
-    })),
-];
 const instrumentSymbolSchema = z.enum(InstrumentSymbol);
 const rungSizingSchema = z.enum(RungSizing);
 
@@ -136,6 +123,27 @@ export default function LadderLabPanel({
     baseInputs,
     onApply,
 }: LadderLabPanelProperties) {
+    const toolsText = useText('propTools');
+    const { format, t } = toolsText;
+    const instrumentOptions: readonly {
+        label: string;
+        value: InstrumentSymbol | typeof INSTRUMENT_NOT_SET;
+    }[] = [
+        { label: t('ladderLab.noInstrument'), value: INSTRUMENT_NOT_SET },
+        ...ALL_INSTRUMENTS.map((spec) => ({
+            label: instrumentPointValueLabel(toolsText, spec),
+            value: spec.symbol,
+        })),
+    ];
+    const gridLabels = useMemo<LadderGridLabels>(
+        () => ({
+            lo: t('ladderLab.field.lo'),
+            max: t('ladderLab.field.max'),
+            slots: t('ladderLab.field.slots'),
+            step: t('ladderLab.field.step'),
+        }),
+        [t],
+    );
     const writeError = useErrorText();
     const engineText = useText('propEngine');
     const {
@@ -146,16 +154,21 @@ export default function LadderLabPanel({
         rebuyLagDays,
         stopPoints,
     } = baseInputs;
-    const ignoredInputsNote = describeLadderIgnoredInputs(engineText, {
-        idleDayProbability,
-        maxAttempts,
-        rebuyLagDays,
-    });
+    const ignoredInputsNote = describeLadderIgnoredInputs(
+        toolsText,
+        engineText,
+        {
+            idleDayProbability,
+            maxAttempts,
+            rebuyLagDays,
+        },
+    );
     const cushion = plan.drawdown.amount;
     const positionSizing = resolvePositionSizing(sizingInstrument, stopPoints);
     const { ladderSlot } = useLabSlots();
     const { state: calculatorState } = useCalculatorInputs();
     const objectiveView = riskTableObjective(
+        toolsText,
         engineText,
         calculatorState.objective,
         RankingSurface.Ladder,
@@ -172,7 +185,7 @@ export default function LadderLabPanel({
         sims,
         stopRule,
     } = form;
-    const { cancel, run, runInputs, state } = useLadderSearch();
+    const { cancel, run, runInputs, state } = useLadderSearch(gridLabels);
 
     const latestRun = useRef<LatestLadderRun>({
         displayInstrument: instrument,
@@ -231,8 +244,8 @@ export default function LadderLabPanel({
         [instrument, ladderSlot, runInputs, state],
     );
     const view = useMemo(
-        () => labViewForSlot(displayedSlot, currentInputs),
-        [currentInputs, displayedSlot],
+        () => labViewForSlot(toolsText, displayedSlot, currentInputs),
+        [currentInputs, displayedSlot, toolsText],
     );
 
     function setGrid(patch: Partial<LadderGridConfig>) {
@@ -266,17 +279,18 @@ export default function LadderLabPanel({
             ? view
             : null;
     const unscorableNote =
-        scored === null ? null : describeUnscorableLadderRun(scored.result);
+        scored === null
+            ? null
+            : describeUnscorableLadderRun(toolsText, scored.result);
     const starKey = useMemo(
         () =>
             scored === null
                 ? null
                 : (ladderObjectiveStar(
-                      engineText,
                       scored.result,
                       objectiveView.effective,
                   )?.ladder.join(',') ?? null),
-        [engineText, objectiveView.effective, scored],
+        [objectiveView.effective, scored],
     );
     const rows = useMemo(() => {
         const result = scored?.result;
@@ -308,67 +322,72 @@ export default function LadderLabPanel({
                         )}
                     </span>
                 ),
-                header: 'Ladder',
+                header: t('ladderLab.column.ladder'),
                 id: 'ladder',
                 meta: { isRowHeader: true },
             },
             {
                 accessorFn: (r) => ladderSum(r.ladder),
                 cell: ({ row }) =>
-                    formatCurrency(ladderSum(row.original.ladder)),
-                header: 'Sum',
+                    format.currency(ladderSum(row.original.ladder)),
+                header: t('ladderLab.column.sum'),
                 id: 'sum',
             },
             {
                 accessorFn: (r) => r.passRate,
                 cell: ({ row }) => (
                     <WithStandardError
-                        standardError={formatPercent(
+                        standardError={format.percent(
                             row.original.passRateStandardError,
                             2,
                         )}
-                        value={formatPercent(row.original.passRate)}
+                        value={format.percent(row.original.passRate)}
                     />
                 ),
-                header: 'Eval pass',
+                header: t('column.evalPass'),
                 id: 'pass',
             },
             {
                 accessorFn: (r) => r.expectedDaysToFunded,
                 cell: ({ row }) => (
                     <WithStandardError
-                        standardError={row.original.expectedDaysToFundedStandardError.toFixed(
+                        standardError={format.fixed(
+                            row.original.expectedDaysToFundedStandardError,
                             2,
                         )}
-                        value={row.original.expectedDaysToFunded.toFixed(1)}
+                        value={format.fixed(
+                            row.original.expectedDaysToFunded,
+                            1,
+                        )}
                     />
                 ),
-                header: 'Days to funded',
+                header: t('ladderLab.column.days'),
                 id: 'days',
             },
             {
                 accessorFn: (r) => r.costPerFunded,
                 cell: ({ row }) => (
                     <WithStandardError
-                        standardError={formatCurrency(
+                        standardError={format.currency(
                             row.original.costPerFundedStandardError,
                             2,
                         )}
-                        value={formatCurrency(row.original.costPerFunded)}
+                        value={format.currency(row.original.costPerFunded)}
                     />
                 ),
-                header: '$ / funded',
+                header: t('ladderLab.column.cost'),
                 id: 'cost',
             },
             ...(contractCap === null || pointValue === null
                 ? []
-                : [minStopColumn(contractCap, pointValue)]),
+                : [minStopColumn(toolsText, contractCap, pointValue)]),
             ...(labPositionSizing === null
                 ? []
-                : [contractsColumn(labPositionSizing, contractCap)]),
+                : [contractsColumn(toolsText, labPositionSizing, contractCap)]),
             rowActionsColumn<LadderScore>({
                 actionsOf: (row) =>
                     ladderRowActions(
+                        toolsText,
                         ladderRowAction(
                             view,
                             row,
@@ -388,11 +407,14 @@ export default function LadderLabPanel({
             activePolicy,
             activeRungSizing,
             contractCap,
+            format,
             labPositionSizing,
             onApply,
             pointValue,
             setRungSizing,
             starKey,
+            t,
+            toolsText,
             view,
         ],
     );
@@ -404,13 +426,7 @@ export default function LadderLabPanel({
                     state.phase === LadderRunPhase.Running ? (
                         <>
                             <span className="text-xs text-muted-foreground">
-                                {state.progress.completed}/
-                                {state.progress.total} ·{' '}
-                                {(state.progress.elapsedMs / 1000).toFixed(0)}s
-                                elapsed
-                                {state.progress.etaMs === null
-                                    ? ''
-                                    : ` · ~${(state.progress.etaMs / 1000).toFixed(0)}s left`}
+                                {ladderElapsedText(toolsText, state.progress)}
                             </span>
                             <Button
                                 className="h-7 px-2.5 text-xs"
@@ -419,7 +435,7 @@ export default function LadderLabPanel({
                                 type="button"
                                 variant="outline"
                             >
-                                Cancel
+                                {t('ladderLab.cancel')}
                             </Button>
                         </>
                     ) : (
@@ -429,18 +445,18 @@ export default function LadderLabPanel({
                             size="sm"
                             type="button"
                         >
-                            Run search
+                            {t('ladderLab.run')}
                         </Button>
                     )
                 }
                 className="app-prop-calculator__ladder-lab"
                 info={<LadderLabInfo />}
-                title="Ladder grid"
+                title={t('ladderLab.title')}
                 titleAs="h3"
             >
                 {state.phase === LadderRunPhase.Running && (
                     <Progress
-                        aria-label="Ladder search progress"
+                        aria-label={t('ladderLab.progress')}
                         className="h-1.5"
                         value={ladderProgressPercent(state.progress)}
                     />
@@ -450,28 +466,28 @@ export default function LadderLabPanel({
 
                 <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
                     <NumberField
-                        label="Min rung"
+                        label={gridLabels.lo}
                         onChange={(value) => setGrid({ lo: value })}
                         value={lo}
                     />
                     <NumberField
-                        label="Max rung"
+                        label={gridLabels.max}
                         onChange={(value) => setGrid({ max: value })}
                         value={max}
                     />
                     <NumberField
-                        label="Step"
+                        label={gridLabels.step}
                         onChange={(value) => setGrid({ step: value })}
                         value={step}
                     />
                     <NumberField
-                        label="Rungs"
+                        label={gridLabels.slots}
                         max={MAX_LADDER_SLOTS}
                         onChange={(value) => setGrid({ slots: value })}
                         value={slots}
                     />
                     <NumberField
-                        label="Sims per ladder"
+                        label={t('ladderLab.field.sims')}
                         onChange={(value) =>
                             setForm((current) => ({ ...current, sims: value }))
                         }
@@ -479,7 +495,7 @@ export default function LadderLabPanel({
                     />
                     <Field>
                         <FieldLabel htmlFor="ladder-lab-instrument">
-                            Instrument
+                            {t('column.instrument')}
                         </FieldLabel>
                         <Select
                             onValueChange={(value) => {
@@ -501,7 +517,7 @@ export default function LadderLabPanel({
                             <SelectTrigger id="ladder-lab-instrument">
                                 <SelectValue>
                                     {
-                                        LADDER_INSTRUMENT_OPTIONS.find(
+                                        instrumentOptions.find(
                                             (option) =>
                                                 option.value ===
                                                 instrumentValue,
@@ -510,7 +526,7 @@ export default function LadderLabPanel({
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
-                                {LADDER_INSTRUMENT_OPTIONS.map((option) => (
+                                {instrumentOptions.map((option) => (
                                     <SelectItem
                                         key={option.value}
                                         value={option.value}
@@ -526,7 +542,7 @@ export default function LadderLabPanel({
                 <div className="grid gap-4 md:grid-cols-2">
                     <Field>
                         <FieldLabel htmlFor="ladder-day-stop-rule">
-                            Day stop rule
+                            {t('dayStop.label')}
                         </FieldLabel>
                         <DayStopRulePicker
                             id="ladder-day-stop-rule"
@@ -541,7 +557,7 @@ export default function LadderLabPanel({
                     </Field>
                     <Field>
                         <FieldLabel htmlFor="ladder-rung-sizing">
-                            {UNAFFORDABLE_RUNG_LABEL}
+                            {t('rungSizing.title')}
                         </FieldLabel>
                         <Select
                             onValueChange={(value) => {
@@ -558,13 +574,13 @@ export default function LadderLabPanel({
                         >
                             <SelectTrigger id="ladder-rung-sizing">
                                 <SelectValue>
-                                    {RUNG_SIZING_LABELS[rungSizing]}
+                                    {t(`rungSizing.label.${rungSizing}`)}
                                 </SelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {RUNG_SIZING_OPTIONS.map((option) => (
                                     <SelectItem key={option} value={option}>
-                                        {RUNG_SIZING_LABELS[option]}
+                                        {t(`rungSizing.label.${option}`)}
                                     </SelectItem>
                                 ))}
                             </SelectContent>
@@ -573,12 +589,15 @@ export default function LadderLabPanel({
                 </div>
 
                 <InfoNote
-                    info="Apply also sets the unaffordable rung choice for every trade in the simulation, eval and funded, not only for this ladder."
-                    infoTitle="What Apply sets"
+                    info={t('ladderLab.applyInfo')}
+                    infoTitle={t('ladderLab.applyInfoTitle')}
                 >
                     {positionSizing === null
-                        ? 'Contract limits are not applied: set an instrument and a stop in the trading inputs to cap each rung at the eval contract limit.'
-                        : `Each rung is capped at the eval contract limit for ${positionSizing.instrument.symbol} with a ${positionSizing.stopPoints} pt stop, as in the simulation.`}
+                        ? t('ladderLab.limitNotApplied')
+                        : t('ladderLab.limitApplied', {
+                              stop: format.exact(positionSizing.stopPoints),
+                              symbol: positionSizing.instrument.symbol,
+                          })}
                 </InfoNote>
 
                 {ignoredInputsNote !== null && (
@@ -590,8 +609,11 @@ export default function LadderLabPanel({
 
                 {isAliasingRisk && (
                     <StatusRow
-                        detail="They are de-duplicated, so the grid stays honest, but the extra range mostly adds compute rather than distinct strategies."
-                        title={`A max rung above ${formatCurrency(aliasingFrom)} is past the point where ladders start aliasing to the same effective strategy on this ${formatCurrency(cushion)} cushion.`}
+                        detail={t('ladderLab.aliasingDetail')}
+                        title={t('ladderLab.aliasingTitle', {
+                            cushion: format.currency(cushion),
+                            limit: format.currency(aliasingFrom),
+                        })}
                         tone={StatusTone.Warn}
                     />
                 )}
@@ -612,9 +634,9 @@ export default function LadderLabPanel({
                     state.phase === LadderRunPhase.Idle &&
                     view.kind !== LadderLabViewKind.Cancelled && (
                         <EmptyState
-                            description="Set the grid above and run a search to score every ladder on days to funded, cost per funded account and pass rate."
+                            description={t('ladderLab.emptyDescription')}
                             icon={FlaskConical}
-                            title="No search run yet"
+                            title={t('ladderLab.emptyTitle')}
                         />
                     )}
 
@@ -628,17 +650,21 @@ export default function LadderLabPanel({
                         )}
 
                         <InfoNote
-                            info="The ± figures are one standard error of Monte Carlo noise; rows within about 2 SE of each other are statistically tied, so raise the sims per ladder to separate them."
-                            infoTitle="Standard errors"
+                            info={t('ladderLab.standardErrorsInfo')}
+                            infoTitle={t('ladderLab.standardErrors')}
                         >
-                            Scored {scored.result.laddersScored} distinct
-                            ladders from a {scored.result.gridSize}-ladder grid
-                            ({scored.result.droppedAliasCount} aliases removed)
-                            in{' '}
-                            {(
-                                scored.slot.result.progress.elapsedMs / 1000
-                            ).toFixed(1)}
-                            s.
+                            {t('ladderLab.scored', {
+                                aliases: String(
+                                    scored.result.droppedAliasCount,
+                                ),
+                                grid: String(scored.result.gridSize),
+                                scored: String(scored.result.laddersScored),
+                                seconds: format.fixed(
+                                    scored.slot.result.progress.elapsedMs /
+                                        1000,
+                                    1,
+                                ),
+                            })}
                         </InfoNote>
 
                         {unscorableNote !== null && (
@@ -650,7 +676,7 @@ export default function LadderLabPanel({
 
                         <div className="flex flex-col gap-2">
                             <PanelSubheading as="h4">
-                                Efficient frontier
+                                {t('ladderLab.frontier')}
                             </PanelSubheading>
                             <LadderFrontierChartView
                                 frontier={scored.result.frontier}
@@ -659,13 +685,18 @@ export default function LadderLabPanel({
 
                         <div className="flex flex-col gap-2">
                             <PanelSubheading as="h4">
-                                Ranked ladders ({rows.length})
+                                {t('ladderLab.ranked', {
+                                    count: String(rows.length),
+                                })}
                             </PanelSubheading>
                             <p className="text-xs text-muted-foreground">
-                                {ladderStarText(objectiveView.effective)}
+                                {ladderStarText(
+                                    toolsText,
+                                    objectiveView.effective,
+                                )}
                                 {labPositionSizing === null
                                     ? ''
-                                    : ' Contracts are display only: whole contracts at your stop, rounded down.'}
+                                    : ` ${t('ladderLab.contractsNote')}`}
                             </p>
                             <DataTable<LadderScore>
                                 className="app-prop-calculator__ladder-table text-xs tabular-nums"
@@ -691,6 +722,7 @@ export default function LadderLabPanel({
 }
 
 function contractsColumn(
+    { format, t }: ToolsText,
     positionSizing: NonNullable<ReturnType<typeof resolvePositionSizing>>,
     contractCap: null | number,
 ): DataTableColumn<LadderScore> {
@@ -708,22 +740,39 @@ function contractsColumn(
                 ) ?? [];
             return (
                 <span className="text-muted-foreground">
-                    {placements
-                        .map((placement) => placement.contracts)
-                        .join(' / ')}{' '}
-                    contracts,{' '}
-                    {placements
-                        .map((placement) =>
-                            formatCurrency(placement.placedRisk),
-                        )
-                        .join(' / ')}{' '}
-                    placed
+                    {t('ladderLab.contractsPlaced', {
+                        contracts: placements
+                            .map((placement) => placement.contracts)
+                            .join(' / '),
+                        risks: placements
+                            .map((placement) =>
+                                format.currency(placement.placedRisk),
+                            )
+                            .join(' / '),
+                    })}
                 </span>
             );
         },
-        header: 'Contracts at stop',
+        header: t('ladderLab.column.contracts'),
         id: 'contracts',
     };
+}
+
+function ladderElapsedText(
+    { format, t }: ToolsText,
+    { completed, elapsedMs, etaMs, total }: LadderProgress,
+): string {
+    const elapsed = {
+        completed: String(completed),
+        seconds: format.fixed(elapsedMs / 1000, 0),
+        total: String(total),
+    };
+    return etaMs === null
+        ? t('ladderLab.elapsed', elapsed)
+        : t('ladderLab.elapsedWithRemaining', {
+              ...elapsed,
+              remaining: format.fixed(etaMs / 1000, 0),
+          });
 }
 
 function ladderLabel(ladder: readonly number[]): string {
@@ -731,17 +780,16 @@ function ladderLabel(ladder: readonly number[]): string {
 }
 
 function LadderLabInfo() {
+    const t = useTranslations('propTools');
     return (
         <>
-            Searches every within-day risk ladder on a grid and scores each one
-            on three separate axes: expected days to funded, cost per funded
-            account, and eval pass rate. They have different winners, so all
-            three are shown rather than blended into one score. Ladders that
-            clamp to the same effective strategy are de-duplicated. Each rung
-            follows the unaffordable rung choice:
+            {t('ladderLab.info')}
             {RUNG_SIZING_OPTIONS.map((option) => (
                 <span className="mt-1 block" key={option}>
-                    {RUNG_SIZING_LABELS[option]}: {RUNG_SIZING_OUTCOMES[option]}
+                    {t('ladderLab.rungOutcome', {
+                        label: t(`rungSizing.label.${option}`),
+                        outcome: t(`rungSizing.outcome.${option}`),
+                    })}
                 </span>
             ))}
         </>
@@ -755,6 +803,7 @@ function ladderProgressPercent(progress: LadderProgress): number {
 }
 
 function ladderRowActions(
+    { t }: ToolsText,
     action: LadderRowAction,
     onApply: (policy: DayPolicy, rungSizing: RungSizing) => void,
     onClear: () => void,
@@ -764,7 +813,7 @@ function ladderRowActions(
             {
                 icon: X,
                 kind: RowActionKind.Select,
-                label: 'Clear',
+                label: t('ladderLab.clear'),
                 onSelect: onClear,
             },
         ];
@@ -774,7 +823,7 @@ function ladderRowActions(
             icon: Check,
             isDisabled: action.kind === LadderRowActionKind.Unavailable,
             kind: RowActionKind.Select,
-            label: 'Apply',
+            label: t('ladderLab.apply'),
             onSelect: () => {
                 if (action.kind === LadderRowActionKind.Apply) {
                     onApply(action.policy, action.rungSizing);
@@ -784,19 +833,20 @@ function ladderRowActions(
     ];
 }
 
-function ladderStarText(objective: SizingObjective): string {
+function ladderStarText({ t }: ToolsText, objective: SizingObjective): string {
     switch (objective) {
         case SizingObjective.CycleCash: {
-            return 'The star marks the cheapest ladder per funded account, an eval-stage proxy for cycle cash.';
+            return t('ladderLab.star.cost');
         }
         case SizingObjective.MonthlyNet:
         case SizingObjective.RuinFirst: {
-            return 'The star marks the fastest ladder to funded, an eval-stage proxy for monthly net.';
+            return t('ladderLab.star.speed');
         }
     }
 }
 
 function minStopColumn(
+    { format, t }: ToolsText,
     contractCap: number,
     pointValue: number,
 ): DataTableColumn<LadderScore> {
@@ -809,12 +859,18 @@ function minStopColumn(
             return (
                 <span className="text-muted-foreground">
                     <ValueOrMissing
-                        value={stop === null ? null : `${stop.toFixed(1)} pt`}
+                        value={
+                            stop === null
+                                ? null
+                                : t('ladderLab.points', {
+                                      points: format.fixed(stop, 1),
+                                  })
+                        }
                     />
                 </span>
             );
         },
-        header: 'Min stop',
+        header: t('ladderLab.column.minStop'),
         id: 'minStop',
         sortUndefined: 'last',
     };

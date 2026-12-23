@@ -13,8 +13,10 @@ export function ProvenanceLine({
     readonly firmId: FirmId;
     readonly provenance: ProvenanceView;
 }) {
+    const detailText = useText('propAccountDetail');
     const engineText = useText('propEngine');
     const text = provenanceTextOf(
+        detailText,
         engineText,
         provenance,
         firmDataProvenance(firmId).openItems,

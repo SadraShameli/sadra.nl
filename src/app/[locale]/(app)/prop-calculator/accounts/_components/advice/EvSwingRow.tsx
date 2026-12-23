@@ -1,9 +1,7 @@
 import { signedCurrencyText } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
-import {
-    formatCurrency,
-    formatPercent,
-    formatWholeOrCentsCurrency,
-} from '~/lib/format';
+import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { useText } from '~/lib/i18n/useText';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 
 import {
@@ -13,19 +11,24 @@ import {
 } from './adviceValueModel';
 
 export function EvSwingRow({ view }: { readonly view: EvSwingView }) {
+    const { t } = useText('propAccountDetail');
     switch (view.kind) {
         case ValueSectionKind.Failed: {
             return (
                 <li className="text-sm text-muted-foreground">
-                    Trade {view.index}: Left out: {view.reason}
+                    {t('advicePanel.swing.leftOut', {
+                        reason: view.reason,
+                        trade: String(view.index),
+                    })}
                 </li>
             );
         }
         case ValueSectionKind.NotModeled: {
             return (
                 <li className="text-sm text-muted-foreground">
-                    Trade {view.index}: the value of this trade is not modeled
-                    for this account.
+                    {t('advicePanel.swing.notModeled', {
+                        trade: String(view.index),
+                    })}
                 </li>
             );
         }
@@ -35,37 +38,47 @@ export function EvSwingRow({ view }: { readonly view: EvSwingView }) {
     }
 }
 
-function bustText(days: number): string {
-    return days === 0
-        ? 'with no rebuy lag assumed'
-        : `after a ${String(days)}-day rebuy lag`;
-}
-
-function deltaText(label: string, delta: UncertainValue): string {
-    const spread =
-        delta.standardError === null
-            ? ''
-            : ` (± ${formatWholeOrCentsCurrency(delta.standardError)})`;
-    return `${label}: ${signedCurrencyText(delta.value)} EV${spread}`;
+function deltaText(
+    { format, t }: AccountDetailText,
+    delta: UncertainValue,
+): string {
+    const amount = signedCurrencyText(format, delta.value);
+    return delta.standardError === null
+        ? t('advicePanel.swing.delta', { amount })
+        : t('advicePanel.swing.deltaWithSpread', {
+              amount,
+              spread: format.wholeOrCentsCurrency(delta.standardError),
+          });
 }
 
 function ReadySwingRow({ row }: { readonly row: EvSwingRowView }) {
+    const text = useText('propAccountDetail');
+    const { format, t } = text;
     return (
         <li className="flex flex-col gap-0.5 text-sm">
             <span>
-                Trade {row.index}, risk {row.risk.text} ({row.risk.label}), 1:
-                {row.rr}: {deltaText('win', row.winDelta)},{' '}
-                {deltaText('loss', row.lossDelta)}; chance of a win{' '}
-                {formatPercent(row.winProbability, 0)}.
+                {t('advicePanel.swing.row', {
+                    chance: format.percent(row.winProbability, 0),
+                    loss: deltaText(text, row.lossDelta),
+                    risk: row.risk.text,
+                    rr: format.exact(row.rr),
+                    trade: String(row.index),
+                    unit: row.risk.label,
+                    win: deltaText(text, row.winDelta),
+                })}
             </span>
             {row.bust !== null && (
                 <span className="text-muted-foreground">
-                    A loss here busts the account: the value after it is a fresh
-                    eval bought {bustText(row.bust.rebuyLagDays)}, net of its
-                    replacement fee of{' '}
-                    {formatCurrency(row.bust.replacementFee, 2)}.
+                    {t('advicePanel.swing.bust', {
+                        fee: format.currency(row.bust.replacementFee, 2),
+                        lag: rebuyLagText(format, row.bust.rebuyLagDays),
+                    })}
                 </span>
             )}
         </li>
     );
+}
+
+function rebuyLagText(format: LocaleFormat, days: number): string {
+    return days === 0 ? 'none' : format.exact(days);
 }

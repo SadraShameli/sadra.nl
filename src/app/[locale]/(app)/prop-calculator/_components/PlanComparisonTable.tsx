@@ -8,7 +8,7 @@ import { InfoNote } from '~/components/InfoNote';
 import { Badge } from '~/components/ui/badge';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { useText } from '~/lib/i18n/useText';
 import {
     type Plan,
     type PlanOptIns,
@@ -30,7 +30,8 @@ import {
     screenHourColumn,
     useComparisonView,
 } from './FirmComparisonTable';
-import { panelDescriptions } from './kpiDescriptions';
+import { planComparisonDescription } from './kpiDescriptions';
+import { ptddBenchScale } from './ptddBench';
 import { formatPtdd, planPtdd, ptddBench } from './ptddBench';
 import { outputAt, runSimulation } from './runSimulation';
 import {
@@ -43,6 +44,7 @@ import { simInputsCacheKey, SimInputsKeyField } from './simInputsCacheKey';
 import { passDaysColumn, roiColumn } from './simOutputColumns';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { useSectionComputing } from './ToolSection';
+import { type ToolsText } from './ToolsText';
 import { useDebouncedComputation } from './useDebouncedSimulation';
 import {
     openInSimulatorColumn,
@@ -81,6 +83,9 @@ export default function PlanComparisonTable({
     planOptIns,
     screenHourFilters,
 }: PlanComparisonTableProperties) {
+    const toolsText = useText('propTools');
+    const { format, t } = toolsText;
+    const pagesText = useText('propToolPages');
     const key = buildCacheKey(baseInputs, firm.id, planOptIns);
     const {
         error,
@@ -156,7 +161,7 @@ export default function PlanComparisonTable({
             {
                 accessorFn: (r) => r.plan.label,
                 cell: ({ row }) => row.original.plan.label,
-                header: 'Plan',
+                header: t('column.plan'),
                 id: 'plan',
                 meta: { isRowHeader: true },
             },
@@ -165,73 +170,80 @@ export default function PlanComparisonTable({
                 cell: ({ row }) => (
                     <span className="flex flex-col">
                         <span className="font-mono">
-                            {formatPtdd(row.original.ptdd)}
+                            {formatPtdd(format, row.original.ptdd)}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                            {ptddBench(row.original.ptdd)}
+                            {t(`ptddBench.${ptddBench(row.original.ptdd)}`)}
                         </span>
                     </span>
                 ),
-                header: 'PT:DD',
+                header: t('planStats.ptdd'),
                 id: 'ptdd',
             },
             {
                 accessorFn: (r) => r.out.evalPassProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.evalPassProbability),
-                header: 'Eval pass',
+                    format.percent(row.original.out.evalPassProbability),
+                header: t('column.evalPass'),
                 id: 'evalPass',
             },
             {
                 accessorFn: (r) => r.out.fundedSurvivalProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.fundedSurvivalProbability),
-                header: 'Funded survive',
+                    format.percent(row.original.out.fundedSurvivalProbability),
+                header: t('column.fundedSurvive'),
                 id: 'fundedSurvive',
             },
-            passDaysColumn<Row>(),
+            passDaysColumn<Row>(toolsText),
             {
                 accessorFn: (r) => r.out.expectedGrossSpend,
                 cell: ({ row }) =>
-                    formatCurrency(row.original.out.expectedGrossSpend),
-                header: 'Exp. spend',
+                    format.currency(row.original.out.expectedGrossSpend),
+                header: t('comparison.expectedSpend'),
                 id: 'spend',
             },
             {
                 accessorFn: (r) => r.out.expectedMonthlyNet,
                 cell: ({ row }) =>
-                    formatCurrency(row.original.out.expectedMonthlyNet),
-                header: 'Monthly net',
+                    format.currency(row.original.out.expectedMonthlyNet),
+                header: t('column.monthlyNet'),
                 id: 'monthlyNet',
             },
             {
                 accessorFn: (r) => r.out.expectedNet,
-                cell: ({ row }) => formatCurrency(row.original.out.expectedNet),
-                header: 'Cycle net',
+                cell: ({ row }) =>
+                    format.currency(row.original.out.expectedNet),
+                header: t('column.cycleNet'),
                 id: 'cycleNet',
             },
-            roiColumn<Row>(),
+            roiColumn<Row>(toolsText),
             {
                 accessorFn: (r) => r.score,
                 cell: ({ row }) => {
                     const isActive = row.original.plan === activePlan;
                     return (
                         <span className="flex items-center gap-1.5">
-                            {monthlyNetScoreText(row.original.score)}
+                            {monthlyNetScoreText(toolsText, row.original.score)}
                             {row.original.isBest && !isActive && (
-                                <Badge>Best</Badge>
+                                <Badge>{t('comparison.best')}</Badge>
                             )}
                         </span>
                     );
                 },
-                header: 'Monthly net score',
+                header: t('column.monthlyNetScore'),
                 id: 'score',
             },
-            noPayoutColumn<Row>(),
+            noPayoutColumn<Row>(toolsText),
             ...(hasScreenHourInputs && hoursPerDay && accountsPerSession
-                ? [screenHourColumn<Row>(hoursPerDay, accountsPerSession)]
+                ? [
+                      screenHourColumn<Row>(
+                          toolsText,
+                          hoursPerDay,
+                          accountsPerSession,
+                      ),
+                  ]
                 : []),
-            openInSimulatorColumn<Row>((row) =>
+            openInSimulatorColumn<Row>(toolsText, (row) =>
                 openInSimulator(firm, row.plan),
             ),
         ],
@@ -239,17 +251,23 @@ export default function PlanComparisonTable({
             accountsPerSession,
             activePlan,
             firm,
+            format,
             hasScreenHourInputs,
             hoursPerDay,
             openInSimulator,
+            t,
+            toolsText,
         ],
     );
 
     return (
         <div className="app-prop-calculator__plan-comparison flex flex-col gap-4">
             <InfoNote
-                info={panelDescriptions.planComparison}
-                infoTitle="Plan comparison"
+                info={planComparisonDescription(
+                    pagesText,
+                    ptddBenchScale(toolsText),
+                )}
+                infoTitle={t('comparison.planTitle')}
             >
                 <ComparisonRankingLabel ranked={ranked} />
             </InfoNote>
@@ -257,13 +275,13 @@ export default function PlanComparisonTable({
                 <ComparisonScreenHourToolbar
                     filters={inputs}
                     idPrefix="plan-comparison"
-                    label="Plan comparison filters"
+                    label={t('comparison.planFilters')}
                 />
             ) : null}
             <ComparisonRankingNote ranked={ranked} />
             {rows.length === 0 ? null : (
                 <p className="m-0 text-xs text-muted-foreground">
-                    {planCountText(shownRows.length, rows.length)}
+                    {planCountText(toolsText, shownRows.length, rows.length)}
                 </p>
             )}
             {error === null ? (
@@ -275,7 +293,7 @@ export default function PlanComparisonTable({
                         <EmptyState
                             icon={Layers}
                             size={EmptyStateSize.Compact}
-                            title="No plans"
+                            title={t('comparison.planEmpty')}
                         />
                     }
                     isCurrentRow={(r) => r.plan === activePlan}
@@ -301,9 +319,8 @@ function buildCacheKey(
     });
 }
 
-function planCountText(shown: number, total: number): string {
-    const noun = total === 1 ? 'plan' : 'plans';
+function planCountText({ t }: ToolsText, shown: number, total: number): string {
     return shown < total
-        ? `showing ${shown} of ${total} ${noun}`
-        : `${total} ${noun}`;
+        ? t('comparison.planCountShown', { shown: String(shown), total })
+        : t('comparison.planCount', { total });
 }

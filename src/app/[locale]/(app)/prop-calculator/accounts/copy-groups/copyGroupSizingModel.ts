@@ -1,4 +1,5 @@
 import { payoutBlockReasonText } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
 import { exposureUnavailableText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountStateReasonText';
 import { readinessOverridesOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { type CopyGroupRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
@@ -11,7 +12,6 @@ import {
     OverviewSectionStatus,
     type OverviewSnapshotRow,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { formatConjunctionList, formatCurrency } from '~/lib/format';
 import {
     type AccountExposureUnavailableReason,
     AccountStateKind,
@@ -54,19 +54,8 @@ import {
     type CopyGroupSimulationMemberInput,
     type CopyGroupSimulationPlan,
     copyGroupSimulationPlanOf,
+    type CopyGroupsText,
 } from './copyGroupSimulationModel';
-
-export const COPY_GROUP_LIVE_TRIGGERS_ENFORCED_TEXT =
-    "The group size applies each member firm's verified live-account triggers.";
-
-export const COPY_GROUP_PAYOUT_COUNT_CONCURRENT_TEXT =
-    'This counts the members ready to request a payout, with no request pending, as filing together.';
-
-export const COPY_GROUP_PAYOUT_COUNT_NOT_CHECKED_TEXT =
-    "Firm payout limit not checked: the firm's paid payout count is unknown for this group, so whether the members filing together would reach the verified firm limit was not checked.";
-
-export const COPY_GROUP_LIVE_TRIGGERS_NOT_CHECKED_TEXT =
-    "Live triggers not checked: this group's firm rules for moving an account live are not all verified here, or its firm-wide payout count is unknown, so the group size may be one the firm moves live.";
 
 export type CopyGroupPositionSizing = NonNullable<
     CopyGroupSizingInput['positionSizing']
@@ -114,33 +103,46 @@ export function bindingMemberIdsOf(
 }
 
 export function copyGroupPayoutCountBlockText(
+    { format, t }: CopyGroupsText,
+    toolText: ToolPagesText,
     engineText: EngineText,
     block: CopyGroupPayoutCountBlock,
     labelOf: (memberId: string) => string,
 ): string {
-    return `Requesting from ${formatConjunctionList(block.memberIds.map(labelOf))} together: ${payoutBlockReasonText(engineText, block.reason)}.`;
+    return t('sizing.countBlock', {
+        accounts: format.conjunctionList(block.memberIds.map(labelOf)),
+        reason: payoutBlockReasonText(toolText, engineText, block.reason),
+    });
 }
 
 export function copyGroupRuleTermsOf(
+    text: CopyGroupsText,
     engineText: EngineText,
     sizing: DocumentedSizing,
 ): readonly string[] {
+    const { format, t } = text;
     const { dailyProfitCap, maxTrades, profitCeiling, stopRule } = sizing;
     return [
         ...(dailyProfitCap === null
             ? []
-            : [dailyProfitCapTermOf(dailyProfitCap)]),
+            : [dailyProfitCapTermOf(text, dailyProfitCap)]),
         ...(profitCeiling === null
             ? []
             : [
-                  `Profit ceiling today: ${formatCurrency(profitCeiling.amount, 2)}. ${engineText.t(`advisor.sizing.constraint.${profitCeiling.constraint}`)}`,
+                  t('terms.profitCeiling', {
+                      amount: format.currency(profitCeiling.amount, 2),
+                      constraint: engineText.t(
+                          `advisor.sizing.constraint.${profitCeiling.constraint}`,
+                      ),
+                  }),
               ]),
-        `At most ${String(maxTrades)} ${maxTrades === 1 ? 'trade' : 'trades'} a day.`,
-        stopRuleTermOf(stopRule),
+        t('terms.maxTrades', { count: maxTrades, trades: String(maxTrades) }),
+        stopRuleTermOf(text, stopRule),
     ];
 }
 
 export function copyGroupSizingSectionsOf(
+    text: CopyGroupsText,
     accountsText: AccountsText,
     engineText: EngineText,
     rulebook: RulebookParameters,
@@ -231,6 +233,7 @@ export function copyGroupSizingSectionsOf(
                     label: member.label,
                     memberId: member.id,
                     reason: unsizedReasonOf(
+                        text,
                         accountsText,
                         accountById.get(member.id),
                         unavailable,
@@ -295,6 +298,7 @@ export function copyGroupSizingSectionsOf(
         sections.set(
             group.group.id,
             withPositionSizing(
+                text,
                 engineText,
                 {
                     asOf: oldestDateOf(memberDates) ?? today,
@@ -314,6 +318,7 @@ export function copyGroupSizingSectionsOf(
 }
 
 export function withPositionSizing(
+    text: CopyGroupsText,
     engineText: EngineText,
     section: Omit<CopyGroupSizingSection, 'result' | 'simulation'>,
     positionSizing: CopyGroupPositionSizing | null,
@@ -327,7 +332,7 @@ export function withPositionSizing(
     return {
         ...section,
         result,
-        simulation: copyGroupSimulationPlanOf(engineText, {
+        simulation: copyGroupSimulationPlanOf(text, engineText, {
             leftOutLabels: inputs.leftOutLabels,
             members: inputs.simulationMembers,
             result,
@@ -336,13 +341,20 @@ export function withPositionSizing(
     };
 }
 
-function dailyProfitCapTermOf(cap: DailyProfitCap): string {
+function dailyProfitCapTermOf(
+    { format, t }: CopyGroupsText,
+    cap: DailyProfitCap,
+): string {
     switch (cap.kind) {
         case DailyProfitCapKind.HardCeiling: {
-            return `Daily profit ceiling: ${formatCurrency(cap.ceiling, 2)}.`;
+            return t('terms.dailyCeiling', {
+                amount: format.currency(cap.ceiling, 2),
+            });
         }
         case DailyProfitCapKind.StopTrigger: {
-            return `Daily stop trigger: ${formatCurrency(cap.stopAfter, 2)}.`;
+            return t('terms.dailyTrigger', {
+                amount: format.currency(cap.stopAfter, 2),
+            });
         }
     }
 }
@@ -362,32 +374,41 @@ function sizingStageOf(
         : SizingStage.Eval;
 }
 
-function stopRuleTermOf(rule: DocumentedSizing['stopRule']): string {
+function stopRuleTermOf(
+    { format, t }: CopyGroupsText,
+    rule: DocumentedSizing['stopRule'],
+): string {
     switch (rule.kind) {
         case DayStopRuleKind.AfterKLosses: {
-            return `Stop rule: stop after ${String(rule.k)} ${rule.k === 1 ? 'loss' : 'losses'}.`;
+            return t('terms.stopRule.afterLosses', {
+                count: rule.k,
+                losses: String(rule.k),
+            });
         }
         case DayStopRuleKind.AfterTarget: {
-            return `Stop rule: stop after ${formatCurrency(rule.dollars, 2)} of profit.`;
+            return t('terms.stopRule.afterTarget', {
+                amount: format.currency(rule.dollars, 2),
+            });
         }
         case DayStopRuleKind.DayGreen: {
-            return 'Stop rule: stop once the day is green.';
+            return t('terms.stopRule.dayGreen');
         }
         case DayStopRuleKind.FirstWin: {
-            return 'Stop rule: stop after the first win.';
+            return t('terms.stopRule.firstWin');
         }
         case DayStopRuleKind.None: {
-            return 'Stop rule: none.';
+            return t('terms.stopRule.none');
         }
     }
 }
 
 function unsizedReasonOf(
+    { t }: CopyGroupsText,
     accountsText: AccountsText,
     account: OverviewAccountRow | undefined,
     reason: AccountExposureUnavailableReason | undefined,
 ): string {
     return reason === undefined
-        ? 'its account state could not be checked'
+        ? t('sizing.stateUnknown')
         : exposureUnavailableText(accountsText, account, reason);
 }
