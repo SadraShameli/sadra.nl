@@ -3,6 +3,7 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { liveArguments } from '~/cli/commands/prop/live/command';
 import optimizeFunded from '~/cli/commands/prop/optimize/funded/command';
+import { replayArguments } from '~/cli/commands/prop/replayFlags';
 import {
     bankrollArguments,
     type BankrollInputs,
@@ -679,6 +680,7 @@ describe('sim --path-granularity help (R1-26)', () => {
                     ...bankrollArguments,
                     ...compoundStartArgument,
                     ...liveTransferHazardArgument,
+                    ...replayArguments,
                 }),
             ),
         );

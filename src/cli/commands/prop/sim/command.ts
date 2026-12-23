@@ -1,6 +1,13 @@
 import { defineCommand } from 'citty';
 
 import {
+    readReplayRun,
+    replayArguments,
+    replayHeaderLines,
+    replayTallyLine,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
     bankrollArguments,
     type BankrollInputs,
     compoundStartArgument,
@@ -84,6 +91,7 @@ export const simArguments = {
     ...bankrollArguments,
     ...compoundStartArgument,
     ...liveTransferHazardArgument,
+    ...replayArguments,
 };
 
 const command = defineCommand({
@@ -97,7 +105,8 @@ const command = defineCommand({
         let spinner: ReturnType<typeof ui.spinner> | undefined;
         try {
             const plan = planResolver.resolveOne(context.args);
-            const inputs = TradingInputs.parse(context.args);
+            const run = readReplayRun(context.args, context.rawArgs);
+            const inputs = withReplay(TradingInputs.parse(context.args), run);
             const bankroll = readBankrollInputs(context.args);
             const compoundStartDollars = readCompoundStart(
                 context.args['compound-start'],
@@ -130,16 +139,20 @@ const command = defineCommand({
             ]) {
                 ui.muted(line);
             }
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    compoundStartDollars,
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
-            );
+            if (run === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        compoundStartDollars,
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            } else {
+                ui.muted(replayTallyLine(run.replay));
+            }
 
             const table = new TablePrinter([
                 { align: 'left', label: '', width: 22 },
@@ -217,6 +230,18 @@ export function simHeaderLines(
     plan?: Plan,
 ): readonly [risk: string, run: string] {
     const fundedRisk = inputs.fundedRiskPerTrade ?? inputs.riskPerTrade;
+    if (inputs.replayRun !== undefined) {
+        const evalRisk = inputs.ladder
+            ? `ladder [${inputs.ladder.join(', ')}]`
+            : `flat $${inputs.riskPerTrade}`;
+        return [
+            `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)} | funded flat $${fundedRisk}, whole contracts from the stop of each trade | commission $${inputs.commissionPerRoundTrip} a contract`,
+            [
+                ...replayHeaderLines(inputs.replayRun),
+                `  max attempts ${inputs.maxAttempts} | seed ${inputs.seed} | ${inputs.fundedHorizonDays} funded days`,
+            ].join('\n'),
+        ];
+    }
     const fundedRr = inputs.fundedRrRatio ?? inputs.rrRatio;
     const fundedTpd = inputs.fundedTradesPerDay ?? inputs.tradesPerDay;
     const evalRisk = inputs.ladder
@@ -467,6 +492,7 @@ function evalPaceRows(
     inputs: TradingInputs,
     plan: Plan,
 ): readonly SummaryRow[] {
+    if (inputs.replayRun !== undefined) return [];
     if (plan.isInstantFunded) {
         return [
             ['net R to pass', NO_EVAL_INSTANT_FUNDED],

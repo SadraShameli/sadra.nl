@@ -78,6 +78,7 @@ import { PeakRatchet } from './PeakRatchet';
 import { PlanAvailability } from './PlanAvailability';
 import { type PlanId } from './PlanId';
 import { fundedContractLimit } from './PositionSizing';
+import { NEW_YORK_FUTURES_RESET, type SessionReset } from './SessionReset';
 import {
     TierBasis,
     tierBreakpoints,
@@ -129,8 +130,10 @@ export interface PlanInit {
     fundedDailyLossLimitBreach?: DailyLossLimitBreachEffect;
     fundedDrawdown?: DrawdownStrategy;
     fundedReset?: FundedResetPolicy;
+    holdsOvernight?: boolean;
     id: PlanId;
     isInstantFunded?: boolean;
+    isSizedInContracts?: boolean;
     label: string;
     lifetimeDollarCapScope?: LifetimeCapScope;
     maxConsecutiveIdleDays?: number;
@@ -160,6 +163,7 @@ export interface PlanInit {
     payoutTiers: readonly PayoutTier[];
     payoutTiersFromPayout?: readonly PayoutCountSplitTier[];
     profitTarget: Dollars;
+    sessionReset?: SessionReset;
     takesFundedReset?: boolean;
     takesOneTimeEarlyWithdrawal?: boolean;
 }
@@ -208,9 +212,13 @@ export abstract class Plan {
 
     readonly fullWithdrawalHardBreach: boolean;
 
+    readonly holdsOvernight: boolean;
+
     readonly id: PlanId;
 
     readonly isInstantFunded: boolean;
+
+    readonly isSizedInContracts: boolean;
 
     readonly label: string;
 
@@ -267,6 +275,8 @@ export abstract class Plan {
     readonly payoutTiers: readonly PayoutTier[];
 
     readonly profitTarget: Dollars;
+
+    readonly sessionReset: SessionReset;
 
     readonly takesFundedReset: boolean;
 
@@ -398,7 +408,10 @@ export abstract class Plan {
 
         this.fullWithdrawalHardBreach = init.fullWithdrawalHardBreach ?? false;
         this.id = init.id;
+        this.holdsOvernight = init.holdsOvernight ?? false;
         this.isInstantFunded = init.isInstantFunded ?? false;
+        this.isSizedInContracts = init.isSizedInContracts ?? true;
+        this.sessionReset = init.sessionReset ?? NEW_YORK_FUTURES_RESET;
         this.label = init.label;
         this.maxConsecutiveIdleDays = init.maxConsecutiveIdleDays ?? null;
 
@@ -714,11 +727,12 @@ export abstract class Plan {
         state: AccountState,
         phase: TradingPhase,
         commission: number,
+        openRisk = 0,
     ): AffordableRoom {
         return resolveAffordableRoom(
-            state.balance - state.threshold,
+            state.balance - state.threshold - openRisk,
             this.resolvedDailyLossLimit(state, phase),
-            state.todayPnL,
+            state.todayPnL - openRisk,
             commission,
             this.dailyLossLimitBreachFor(phase),
         );

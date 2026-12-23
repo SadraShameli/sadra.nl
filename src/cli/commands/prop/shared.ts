@@ -2,6 +2,7 @@ import type { ArgsDef } from 'citty';
 
 import { z } from 'zod';
 
+import { type ReplayRun } from '~/cli/commands/prop/replayFlags';
 import { ui } from '~/cli/ui';
 import { formatCurrency, formatPercent, NOT_APPLICABLE } from '~/lib/format';
 import {
@@ -39,6 +40,7 @@ import {
     type PlanOptIns,
     PolicySizing,
     rankablePlans,
+    type ReplaySimInputs,
     RungSizing,
     type SimInputs,
     type SimOutputs,
@@ -195,6 +197,7 @@ export interface TradingInputsInit {
     monthlySubscriptionDiscountPercent: Percent0to100;
     payoutRequestSize: number | undefined;
     rebuyLagDays: number;
+    replayRun?: ReplayRun;
     riskPerTrade: number;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -414,6 +417,7 @@ export class TradingInputs {
     readonly monthlySubscriptionDiscountPercent: Percent0to100;
     readonly payoutRequestSize: number | undefined;
     readonly rebuyLagDays: number;
+    readonly replayRun: ReplayRun | undefined;
     readonly riskPerTrade: number;
     readonly rrRatio: number;
     readonly rungSizing: RungSizing;
@@ -425,7 +429,7 @@ export class TradingInputs {
     readonly trials: number;
     readonly winrate: Fraction0to1;
 
-    constructor(init: TradingInputsInit) {
+    constructor(private readonly init: TradingInputsInit) {
         this.activationDiscountPercent = init.activationDiscountPercent;
         this.commissionPerRoundTrip = init.commissionPerRoundTrip;
         this.copyAccounts = init.copyAccounts;
@@ -448,6 +452,7 @@ export class TradingInputs {
             init.monthlySubscriptionDiscountPercent;
         this.payoutRequestSize = init.payoutRequestSize;
         this.rebuyLagDays = init.rebuyLagDays;
+        this.replayRun = init.replayRun;
         this.riskPerTrade = init.riskPerTrade;
         this.rrRatio = init.rrRatio;
         this.rungSizing = init.rungSizing;
@@ -483,6 +488,16 @@ export class TradingInputs {
         return withPlanOptIns(cappedPlan, this.toPlanOptIns());
     }
 
+    replaying(run: ReplayRun): TradingInputs {
+        return new TradingInputs({
+            ...this.init,
+            dayStop: run.isStopExplicit
+                ? this.dayStop
+                : { kind: DayStopRuleKind.None },
+            replayRun: run,
+        });
+    }
+
     toPlanOptIns(): PlanOptIns {
         return {
             takesFundedReset: this.takesFundedReset,
@@ -490,9 +505,11 @@ export class TradingInputs {
         };
     }
 
-    toSimInputs(plan: Plan): SimInputs {
+    toSimInputs(plan: Plan): ReplaySimInputs {
+        const { replayRun } = this;
         return {
-            commissionPerRoundTrip: this.commissionPerRoundTrip,
+            commissionPerRoundTrip:
+                replayRun === undefined ? this.commissionPerRoundTrip : 0,
             copyAccounts: this.copyAccounts,
             dayStop: this.dayStop,
             discounts: this.toCouponDiscounts(),
@@ -511,16 +528,24 @@ export class TradingInputs {
             payoutRequestSize: this.payoutRequestSize,
             plan: this.effectivePlan(plan),
             rebuyLagDays: this.rebuyLagDays,
+            ...(replayRun !== undefined && { replay: replayRun.replay }),
             riskPerTrade: this.riskPerTrade,
             rrRatio: this.rrRatio,
             rungSizing: this.rungSizing,
             seed: this.seed,
             stopPoints: this.stopPoints,
-            tradesPerDay: this.tradesPerDay,
+            tradesPerDay: this.tradesPerDayFor(plan),
             trials: this.trials,
             verifiedCumulativePayoutTrigger: verifiedPayoutTriggerOf(plan),
             winrate: this.winrate,
         };
+    }
+
+    tradesPerDayFor(plan: Plan): number {
+        const { replayRun } = this;
+        return replayRun === undefined || replayRun.isLadderCapExplicit
+            ? this.tradesPerDay
+            : replayRun.replay.mostEntriesInOneDay(plan);
     }
 }
 

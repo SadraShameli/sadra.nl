@@ -24,6 +24,10 @@ import { type PositionSizingConfig } from '~/lib/prop-calculator/core/PositionSi
 import { type ReplacementInputs } from '~/lib/prop-calculator/core/Replacement';
 import { type Roi } from '~/lib/prop-calculator/core/Roi';
 import { type TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
+import {
+    type ReplayCursor,
+    type TradeReplay,
+} from '~/lib/prop-calculator/replay';
 import { type Rng } from '~/lib/prop-calculator/rng';
 import {
     type Estimate,
@@ -89,6 +93,7 @@ export interface EvalAttemptOptions {
     maxEvalDays: number;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -202,6 +207,7 @@ export interface FundedDayStepOptions {
     intradayPathStepsPerR?: number;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -237,6 +243,7 @@ export interface FundedHorizonOptions {
     payoutRequestSize: Dollars | undefined;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -356,6 +363,11 @@ export interface PortfolioSimInputs extends SimInputs {
     accounts: number;
     correlation: CorrelationMode;
     groups: number;
+}
+
+export interface ReplaySimInputs extends SimInputs {
+    replay?: TradeReplay;
+    replayStream?: number;
 }
 
 export interface SimEstimates {
@@ -505,6 +517,7 @@ export interface TrialOptions {
     payoutRequestSize: Dollars | undefined;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -566,6 +579,7 @@ interface DayRunCommonOptions {
     intradayPathStepsPerR?: number;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;

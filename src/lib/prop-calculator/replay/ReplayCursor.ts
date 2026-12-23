@@ -1,0 +1,77 @@
+import { type ReplayCalendar } from './ReplayCalendar';
+import { type SessionTrade } from './SessionTrades';
+
+export interface OpenPosition {
+    readonly atRisk: number;
+    readonly bestPnL: number;
+    readonly exitDay: number;
+    readonly exitTime: number;
+    readonly pnl: number;
+    readonly risk: number;
+    readonly worstPnL: number;
+}
+
+export interface ReplayCursorInit {
+    readonly calendar: Pick<ReplayCalendar, 'sourceDayAt'>;
+    readonly commissionPerContract: number;
+    readonly sessions: readonly (readonly SessionTrade[])[];
+    readonly startDay: number;
+    readonly tally: ReplayTally;
+}
+
+export class ReplayCursor {
+    private isWindingDown = false;
+
+    private nextDay: number;
+
+    readonly commissionPerContract: number;
+
+    readonly lostOn: number[] = [];
+
+    open: OpenPosition[] = [];
+
+    readonly tally: ReplayTally;
+
+    constructor(private readonly init: ReplayCursorInit) {
+        this.nextDay = init.startDay;
+        this.commissionPerContract = init.commissionPerContract;
+        this.tally = init.tally;
+    }
+
+    get day(): number {
+        return this.nextDay - 1;
+    }
+
+    get takesEntries(): boolean {
+        return !this.isWindingDown;
+    }
+
+    isClearToSettle(shouldSettle: boolean): boolean {
+        this.isWindingDown = shouldSettle && this.open.length > 0;
+        return !this.isWindingDown;
+    }
+
+    loseAccount(): void {
+        this.lostOn.push(this.day);
+        this.startAccount();
+    }
+
+    nextSession(): readonly SessionTrade[] {
+        const sourceDay = this.init.calendar.sourceDayAt(this.nextDay);
+        this.nextDay += 1;
+        return this.init.sessions[sourceDay] ?? [];
+    }
+
+    startAccount(): void {
+        this.open = [];
+        this.isWindingDown = false;
+    }
+}
+
+export class ReplayTally {
+    belowOneContract = 0;
+
+    noRoom = 0;
+
+    placed = 0;
+}

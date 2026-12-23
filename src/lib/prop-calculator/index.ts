@@ -40,6 +40,7 @@ export {
     oneOffLiveCredit,
     payoutRequestPolicyIssue,
     type PortfolioSimInputs,
+    type ReplaySimInputs,
     resolveCopyAccounts,
     SIM_DEFAULTS,
     SIM_INPUTS_REFUSAL_PREFIX,

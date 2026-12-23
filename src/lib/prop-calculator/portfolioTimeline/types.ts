@@ -13,6 +13,10 @@ import {
 import { type PayoutRequestPolicy } from '~/lib/prop-calculator/core/PayoutRequestPolicy';
 import { type Plan } from '~/lib/prop-calculator/core/Plan';
 import { type PositionSizingConfig } from '~/lib/prop-calculator/core/PositionSizing';
+import {
+    type ReplayCursor,
+    type TradeReplay,
+} from '~/lib/prop-calculator/replay';
 import { type Rng } from '~/lib/prop-calculator/rng';
 
 export { TRADING_DAYS_PER_YEAR as DEFAULT_DAY_BUDGET } from '~/lib/prop-calculator/core/constants';
@@ -61,9 +65,11 @@ export interface BankrollTimelineInputs extends Omit<
     'accounts'
 > {
     bankroll: BankrollPolicy;
+    copyAccounts?: number;
     fundedRiskPerTrade?: number;
     fundedRrRatio?: number;
     fundedTradesPerDay?: number;
+    replay?: TradeReplay;
 }
 
 export interface BankrollTimelineResult {
@@ -112,6 +118,7 @@ export interface EvalToFundedCycleOptions {
     payoutRequestSize: Dollars | undefined;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     retryAffordabilityCheck?: (fee: number, dayOffset: number) => boolean;
     rng: Rng;
     rrRatio: number;

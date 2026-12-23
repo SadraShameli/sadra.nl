@@ -97,6 +97,7 @@ export {
     type LiveTransferOptions,
     type MultiAccountResult,
     type PortfolioSimInputs,
+    type ReplaySimInputs,
     type SimEstimates,
     type SimInputs,
     type SimOutputs,

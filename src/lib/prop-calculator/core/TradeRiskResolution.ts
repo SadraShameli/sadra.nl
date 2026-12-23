@@ -36,6 +36,7 @@ export interface LiveTradeRiskOptions {
 export interface TradeRiskOptions {
     readonly commission: number;
     readonly intendedRisk: number;
+    readonly openRisk?: number;
     readonly phase: TradingPhase;
     readonly plan: Plan;
     readonly positionSizing: null | PositionSizingConfig;
@@ -119,6 +120,7 @@ export function resolveRiskAt(options: TradeRiskOptions): TradeRiskResult {
     const {
         commission,
         intendedRisk,
+        openRisk = 0,
         phase,
         plan,
         positionSizing,
@@ -126,7 +128,7 @@ export function resolveRiskAt(options: TradeRiskOptions): TradeRiskResult {
         sizing,
         state,
     } = options;
-    const affordable = plan.affordableRoom(state, phase, commission);
+    const affordable = plan.affordableRoom(state, phase, commission, openRisk);
     const maxContracts =
         positionSizing === null
             ? null

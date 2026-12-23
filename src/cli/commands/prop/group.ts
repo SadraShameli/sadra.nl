@@ -43,6 +43,10 @@ const group = defineCommand({
             const commandModule = await import('./sim/command');
             return commandModule.default;
         },
+        trades: async () => {
+            const commandModule = await import('./trades/group');
+            return commandModule.default;
+        },
     },
 });
 

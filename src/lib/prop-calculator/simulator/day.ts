@@ -16,14 +16,15 @@ import {
     applyClosedTrade,
     resolveRiskAt,
 } from '~/lib/prop-calculator/core/TradeRiskResolution';
-import { closeTradingDay } from '~/lib/prop-calculator/core/TradingDayLedger';
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
 
+import { type DayRunResult, endDay } from './dayEnd';
 import {
     assertDeclaredSizingMatchesPhase,
     assertNoFundedDayPolicyConflict,
     assertSimInputsSized,
 } from './dayPolicyValidation';
+import { runReplayDay } from './replayDay';
 import { SIM_DEFAULTS } from './SimDefaults';
 import { type DayRunOptions, type SimInputs } from './types';
 
@@ -65,11 +66,10 @@ export function resolveDayPolicy(
     return flatDayPolicy(riskPerTrade, tradesPerDay, stopRule, sizing);
 }
 
-export function runDay(options: DayRunOptions): {
-    busted: boolean;
-    closedForInactivity: boolean;
-    traded: boolean;
-} {
+export function runDay(options: DayRunOptions): DayRunResult {
+    if (options.replay !== undefined) {
+        return runReplayDay(options, options.replay);
+    }
     const {
         commission,
         dayPolicy,
@@ -105,7 +105,6 @@ export function runDay(options: DayRunOptions): {
               }
             : undefined;
 
-    const maxConsecutiveIdleDays = plan.maxConsecutiveIdleDaysFor(phase);
     const isIdleToday = idleDayProbability > 0 && rng() < idleDayProbability;
 
     if (!isIdleToday) {
@@ -176,15 +175,5 @@ export function runDay(options: DayRunOptions): {
         }
     }
 
-    const dayCloseResult = closeTradingDay(plan, phase, state, isTraded);
-    if (plan.isBust(state, phase)) {
-        return { busted: true, closedForInactivity: false, traded: isTraded };
-    }
-    if (dayCloseResult.closedForCalendarWeekInactivity) {
-        return { busted: true, closedForInactivity: true, traded: isTraded };
-    }
-    return maxConsecutiveIdleDays !== null &&
-        state.consecutiveIdleDays >= maxConsecutiveIdleDays
-        ? { busted: true, closedForInactivity: true, traded: isTraded }
-        : { busted: false, closedForInactivity: false, traded: isTraded };
+    return endDay(plan, phase, state, isTraded);
 }

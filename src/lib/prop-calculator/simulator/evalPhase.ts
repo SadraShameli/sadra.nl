@@ -22,6 +22,7 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
         maxEvalDays,
         plan,
         positionSizing,
+        replay,
         rng,
         rrRatio,
         rungSizing,
@@ -30,6 +31,7 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
         totals,
         winrate,
     } = options;
+    replay?.startAccount();
     const state = start ? { ...start.state } : plan.initialState();
     const streak = new LossStreak(totals);
     const stats = newPhaseStats(state.startingBalance, totals, streak);
@@ -62,6 +64,7 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
         phase: TradingPhase.Eval,
         plan,
         positionSizing,
+        replay,
         rng,
         rrRatio,
         rungSizing,
@@ -80,7 +83,9 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
             outcome = 'busted';
             break;
         }
-        if (plan.isPassed(state)) {
+        const isPassed = plan.isPassed(state);
+        const isClear = replay?.isClearToSettle(isPassed) ?? true;
+        if (isPassed && isClear) {
             outcome = 'passed';
             break;
         }
@@ -113,6 +118,7 @@ export function runEvalWithRetries(
         maxTotalEvalDays,
         plan,
         positionSizing,
+        replay,
         retryAffordabilityCheck,
         rng,
         rrRatio,
@@ -143,6 +149,7 @@ export function runEvalWithRetries(
             maxEvalDays,
             plan,
             positionSizing,
+            replay,
             rng,
             rrRatio,
             rungSizing,

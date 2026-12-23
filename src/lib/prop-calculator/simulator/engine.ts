@@ -43,6 +43,7 @@ import {
     type LiveTransferSetup,
     resolveLiveTransferSetup,
 } from './LiveTransfer';
+import { assertReplaySupported } from './replayValidation';
 import { resolveCopyAccounts, SIM_DEFAULTS } from './SimDefaults';
 import { assertPayoutRequestPolicy, simStartIssue } from './simStartValidation';
 import { hasPassedEval, simulateTrial } from './trial';
@@ -56,6 +57,7 @@ import {
     type LiveTransferContinuationKind,
     type MultiAccountResult,
     type PortfolioSimInputs,
+    type ReplaySimInputs,
     type SimEstimates,
     type SimInputs,
     type SimOutputs,
@@ -150,7 +152,7 @@ export function liveTransferValueAfterPayout(
     };
 }
 
-export function simulate(inputs: SimInputs): SimOutputs {
+export function simulate(inputs: ReplaySimInputs): SimOutputs {
     const {
         commissionPerRoundTrip = SIM_DEFAULTS.commissionPerRoundTrip,
         copyAccounts,
@@ -174,6 +176,7 @@ export function simulate(inputs: SimInputs): SimOutputs {
     assertPositiveSafeInteger(trials, 'trials');
     assertPositiveSafeInteger(maxEvalDays, 'maxEvalDays');
     assertPositiveSafeInteger(maxAttempts, 'maxAttempts');
+    assertReplaySupported(inputs);
     assertPayoutRequestPolicy(plan, payoutRequestPolicy, payoutRequestSize);
     const commission = dollars(commissionPerRoundTrip);
     const cushion = plan.resolveRetainedCushion(minRetainedCushion);
@@ -220,6 +223,12 @@ export function simulate(inputs: SimInputs): SimOutputs {
                 payoutRequestSize: requestSize,
                 plan,
                 positionSizing,
+                replay: inputs.replay?.cursor({
+                    plan,
+                    seed,
+                    stream: inputs.replayStream,
+                    trial: index,
+                }),
                 rng,
                 rrRatio,
                 rungSizing,

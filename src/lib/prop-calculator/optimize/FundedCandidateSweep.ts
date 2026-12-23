@@ -1,6 +1,6 @@
 import { SizingObjective } from '~/lib/prop-calculator/advisor/SizingObjective';
 import {
-    type SimInputs,
+    type ReplaySimInputs,
     type SimOutputs,
     simulate,
 } from '~/lib/prop-calculator/simulator';
@@ -52,7 +52,7 @@ export function objectiveOfFundedSort(
 }
 
 export function runFundedCandidateSweep(
-    base: SimInputs,
+    base: ReplaySimInputs,
     candidates: readonly FundedCandidate[],
     sort: FundedSortKey,
 ): FundedSweepRow[] {
