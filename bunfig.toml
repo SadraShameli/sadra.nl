@@ -1081,10 +1081,6 @@ rules = {
 [[lint.overrides]]
 files = ["tests/**/*.tsx"]
 rules = {
-    "better-tailwindcss/enforce-canonical-classes" = [
-        "error",
-        { entryPoint = "src/styles/styles.css" },
-    ],
     "bun:test/no-disabled-tests" = "off",
     "bun:test/no-export" = "off",
     "bun:test/no-focused-tests" = "off",
@@ -1098,10 +1094,6 @@ rules = {
 [[lint.overrides]]
 files = ["src/**/*.{ts,tsx}"]
 rules = {
-    "better-tailwindcss/enforce-canonical-classes" = [
-        "error",
-        { entryPoint = "src/styles/styles.css" },
-    ],
     "better-tailwindcss/no-restricted-classes" = [
         "error",
         { entryPoint = "src/styles/styles.css", restrict = [

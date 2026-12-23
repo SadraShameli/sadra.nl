@@ -1,0 +1,21 @@
+[lint]
+ignorePatterns = [
+    ".claude/worktrees",
+    ".next",
+    "private",
+    "drizzle",
+    "public",
+    ".vercel",
+    "node_modules",
+    "next-env.d.ts",
+]
+plugins = ["eslint-plugin-better-tailwindcss"]
+
+[lint.categories]
+correctness = "off"
+
+[lint.rules]
+"better-tailwindcss/enforce-canonical-classes" = [
+    "error",
+    { entryPoint = "src/styles/styles.css" },
+]
