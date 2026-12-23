@@ -1,6 +1,7 @@
 'use client';
 
 import { ChartNoAxesColumn } from 'lucide-react';
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 
 import { EXECUTION_DEVIATION_LABEL } from '~/app/(app)/trade-checklist/_components/AssessmentBadges';
@@ -10,6 +11,7 @@ import {
     SegmentedSwitch,
 } from '~/components/dashboard';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { Skeleton } from '~/components/ui/skeleton';
 import {
     type AdherenceBar,
     AdherenceRange,
@@ -23,10 +25,18 @@ import {
     formatPercent,
 } from '~/lib/format';
 import { routes } from '~/lib/site/routes';
-import { cn } from '~/lib/utilities';
 
+import { type AdherencePoint } from './AdherenceChart';
 import { OverviewEmpty } from './OverviewEmpty';
 import { dayTabLabel } from './overviewText';
+
+const AdherenceChart = dynamic(
+    async () => {
+        const chart = await import('./AdherenceChart');
+        return chart.AdherenceChart;
+    },
+    { loading: () => <Skeleton className="h-44 w-full" />, ssr: false },
+);
 
 const RANGES = [
     { label: '7 days', value: AdherenceRange.Days7 },
@@ -34,7 +44,6 @@ const RANGES = [
     { label: '90 days', value: AdherenceRange.Days90 },
 ];
 
-const TALLEST_BAR_PX = 88;
 const DENSE_BARS = 8;
 
 export function PlanFollowedSection({
@@ -79,48 +88,13 @@ function AdherenceBars({
     readonly bars: readonly AdherenceBar[];
     readonly range: AdherenceRange;
 }) {
-    const highest = Math.max(...bars.map((bar) => bar.total));
     const isDense = bars.length > DENSE_BARS;
     return (
         <>
-            <div
-                aria-hidden
-                className="mt-3.5 flex h-36 items-end gap-0.5 text-xs text-ink-muted tabular-nums"
-            >
-                {bars.map((bar, index) => (
-                    <div
-                        className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5 whitespace-nowrap"
-                        key={bar.date.getTime()}
-                    >
-                        {bar.total > 0 && (
-                            <>
-                                <span>
-                                    {isDense
-                                        ? bar.total
-                                        : `${bar.followed}/${bar.total}`}
-                                </span>
-                                <span
-                                    className="flex w-[62%] max-w-8.5 items-end overflow-hidden rounded bg-line-camel"
-                                    style={{
-                                        height: `${(bar.total / highest) * TALLEST_BAR_PX}px`,
-                                    }}
-                                >
-                                    <span
-                                        className="w-full bg-camel"
-                                        style={{
-                                            height: `${(bar.followed / bar.total) * 100}%`,
-                                        }}
-                                    />
-                                </span>
-                            </>
-                        )}
-                        <span>
-                            {isDense && index % 2 === 1
-                                ? '\u{A0}'
-                                : barLabel(bar.date, range)}
-                        </span>
-                    </div>
-                ))}
+            <div aria-hidden className="mt-3.5">
+                <AdherenceChart
+                    points={bars.map((bar) => chartPoint(bar, range, isDense))}
+                />
             </div>
             <ul className="sr-only">
                 {bars.map((bar) => (
@@ -152,13 +126,6 @@ function AdherenceReport({
                     plan
                 </p>
                 <AdherenceBars bars={bars} range={range} />
-                <div
-                    aria-hidden
-                    className="mt-3 flex gap-4 text-xs text-ink-muted"
-                >
-                    <LegendItem className="bg-camel" label="Followed" />
-                    <LegendItem className="bg-line-camel" label="Deviated" />
-                </div>
             </div>
             <div className="min-w-0 min-[900px]:@xl:ml-5 min-[900px]:@xl:border-l min-[900px]:@xl:border-line min-[900px]:@xl:pl-5">
                 <PanelSubheading className="mb-2 font-semibold">
@@ -184,6 +151,11 @@ function AdherenceReport({
     );
 }
 
+function barCaption(bar: AdherenceBar, isDense: boolean): string {
+    if (bar.total === 0) return '';
+    return isDense ? String(bar.total) : `${bar.followed}/${bar.total}`;
+}
+
 function barDescription(bar: AdherenceBar, range: AdherenceRange): string {
     const period =
         range === AdherenceRange.Days7
@@ -200,17 +172,18 @@ function barLabel(date: Date, range: AdherenceRange): string {
         : formatDisplayDayMonth(date);
 }
 
-function LegendItem({
-    className,
-    label,
-}: {
-    readonly className: string;
-    readonly label: string;
-}) {
-    return (
-        <span className="flex items-center gap-1.5">
-            <span className={cn('size-2.25 rounded', className)} />
-            {label}
-        </span>
-    );
+function chartPoint(
+    bar: AdherenceBar,
+    range: AdherenceRange,
+    isDense: boolean,
+): AdherencePoint {
+    const deviated = bar.total - bar.followed;
+    const caption = barCaption(bar, isDense);
+    return {
+        deviated,
+        deviatedCaption: deviated === 0 ? '' : caption,
+        followed: bar.followed,
+        followedCaption: deviated === 0 ? caption : '',
+        label: barLabel(bar.date, range),
+    };
 }

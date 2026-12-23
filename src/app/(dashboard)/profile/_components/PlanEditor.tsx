@@ -1,22 +1,5 @@
 'use client';
 
-import {
-    closestCenter,
-    DndContext,
-    type DragEndEvent,
-    KeyboardSensor,
-    PointerSensor,
-    useSensor,
-    useSensors,
-} from '@dnd-kit/core';
-import {
-    arrayMove,
-    SortableContext,
-    sortableKeyboardCoordinates,
-    useSortable,
-    verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useTransition } from 'react';
@@ -42,6 +25,12 @@ import { Button } from '~/components/ui/button';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import { Slider } from '~/components/ui/slider';
+import {
+    Sortable,
+    SortableContent,
+    SortableItem,
+    SortableItemHandle,
+} from '~/components/ui/sortable';
 import { TimeInput } from '~/components/ui/time-input';
 import {
     type UpdateTradingPlanInput,
@@ -84,21 +73,13 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
             { shouldDirty: true, shouldValidate: true },
         );
 
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-        useSensor(KeyboardSensor, {
-            coordinateGetter: sortableKeyboardCoordinates,
-        }),
-    );
-
-    const onWindowDragEnd = (event: DragEndEvent) => {
-        const { active, over } = event;
-        if (!over || active.id === over.id) return;
-        const oldIndex = config.windows.findIndex((w) => w.id === active.id);
-        const newIndex = config.windows.findIndex((w) => w.id === over.id);
-        if (oldIndex === -1 || newIndex === -1) return;
-        updateConfig('windows', arrayMove(config.windows, oldIndex, newIndex));
-    };
+    const reorderWindows = (orderedIds: string[]) =>
+        updateConfig(
+            'windows',
+            config.windows.toSorted(
+                (a, b) => orderedIds.indexOf(a.id) - orderedIds.indexOf(b.id),
+            ),
+        );
 
     const isGroupComplete = (items: readonly ConfluenceKey[]) =>
         items.every((item) => config.setup.allowedConfluences.includes(item));
@@ -161,50 +142,45 @@ export function PlanEditor({ plan }: { plan: TradingPlanRow }) {
                         'flex flex-col gap-3',
                     )}
                 >
-                    <DndContext
-                        collisionDetection={closestCenter}
-                        id="windows-dnd"
-                        onDragEnd={onWindowDragEnd}
-                        sensors={sensors}
+                    <Sortable
+                        getItemLabel={(id) =>
+                            config.windows.find((w) => w.id === id)?.label ??
+                            'Window'
+                        }
+                        onValueChange={reorderWindows}
+                        value={config.windows.map((w) => w.id)}
                     >
-                        <SortableContext
-                            items={config.windows.map((w) => w.id)}
-                            strategy={verticalListSortingStrategy}
-                        >
-                            <div className="border-b border-line-faint">
-                                {config.windows.map((w, index) => (
-                                    <SortableWindowRow
-                                        canDelete={config.windows.length > 1}
-                                        key={w.id}
-                                        onChange={(patch) =>
-                                            updateConfig(
-                                                'windows',
-                                                config.windows.map(
-                                                    (win, index_) =>
-                                                        index_ === index
-                                                            ? {
-                                                                  ...win,
-                                                                  ...patch,
-                                                              }
-                                                            : win,
-                                                ),
-                                            )
-                                        }
-                                        onDelete={() =>
-                                            updateConfig(
-                                                'windows',
-                                                config.windows.filter(
-                                                    (_, index_) =>
-                                                        index_ !== index,
-                                                ),
-                                            )
-                                        }
-                                        window={w}
-                                    />
-                                ))}
-                            </div>
-                        </SortableContext>
-                    </DndContext>
+                        <SortableContent className="border-b border-line-faint">
+                            {config.windows.map((w, index) => (
+                                <SortableWindowRow
+                                    canDelete={config.windows.length > 1}
+                                    key={w.id}
+                                    onChange={(patch) =>
+                                        updateConfig(
+                                            'windows',
+                                            config.windows.map((win, index_) =>
+                                                index_ === index
+                                                    ? {
+                                                          ...win,
+                                                          ...patch,
+                                                      }
+                                                    : win,
+                                            ),
+                                        )
+                                    }
+                                    onDelete={() =>
+                                        updateConfig(
+                                            'windows',
+                                            config.windows.filter(
+                                                (_, index_) => index_ !== index,
+                                            ),
+                                        )
+                                    }
+                                    window={w}
+                                />
+                            ))}
+                        </SortableContent>
+                    </Sortable>
                     <div className="md:flex md:justify-end">
                         <Button
                             className="w-full md:w-auto"
@@ -535,40 +511,23 @@ function SortableWindowRow({
     onDelete: () => void;
     window: TimeWindow;
 }) {
-    const {
-        attributes,
-        isDragging,
-        listeners,
-        setNodeRef,
-        transform,
-        transition,
-    } = useSortable({ id: window.id });
-
-    const style: React.CSSProperties = {
-        opacity: isDragging ? 0.6 : 1,
-        transform: CSS.Transform.toString(transform),
-        transition,
-        zIndex: isDragging ? 10 : undefined,
-    };
-
     return (
-        <div
-            className="flex flex-col gap-2 border-t border-line-faint bg-ground py-2.5 md:flex-row md:items-center"
-            ref={setNodeRef}
-            style={style}
+        <SortableItem
+            className="relative flex flex-col gap-2 border-t border-line-faint bg-ground py-2.5 data-dragging:z-10 md:flex-row md:items-center"
+            value={window.id}
         >
             <div className="flex items-center gap-2 md:contents">
-                <Button
-                    aria-label="Drag to reorder"
-                    className="size-7 shrink-0 cursor-grab touch-none p-1 text-muted-foreground active:cursor-grabbing"
-                    size="sm"
-                    type="button"
-                    variant="ghost"
-                    {...attributes}
-                    {...listeners}
-                >
-                    <GripVertical className="size-4" />
-                </Button>
+                <SortableItemHandle asChild>
+                    <Button
+                        aria-label={`Reorder ${window.label}`}
+                        className="shrink-0 touch-none text-ink-muted"
+                        size="icon-sm"
+                        type="button"
+                        variant="ghost"
+                    >
+                        <GripVertical />
+                    </Button>
+                </SortableItemHandle>
                 <Input
                     aria-label="Window name"
                     className="flex-1"
@@ -604,6 +563,6 @@ function SortableWindowRow({
                     value={window.end}
                 />
             </div>
-        </div>
+        </SortableItem>
     );
 }

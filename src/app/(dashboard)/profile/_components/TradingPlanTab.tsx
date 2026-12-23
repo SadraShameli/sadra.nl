@@ -1,22 +1,5 @@
 'use client';
 
-import {
-    closestCenter,
-    DndContext,
-    type DragEndEvent,
-    KeyboardSensor,
-    PointerSensor,
-    useSensor,
-    useSensors,
-} from '@dnd-kit/core';
-import {
-    arrayMove,
-    SortableContext,
-    sortableKeyboardCoordinates,
-    useSortable,
-    verticalListSortingStrategy,
-} from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
     ArrowLeft,
@@ -56,6 +39,12 @@ import {
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
+import {
+    Sortable,
+    SortableContent,
+    SortableItem,
+    SortableItemHandle,
+} from '~/components/ui/sortable';
 import { useIsClient } from '~/components/useIsClient';
 import { formatDisplayDateTime } from '~/lib/format';
 import {
@@ -145,22 +134,7 @@ function PlanList({ plans }: { plans: TradingPlanRow[] }) {
     const [pendingActionId, setPendingActionId] = useState<null | string>(null);
     const [pending, startPlanAction] = useTransition();
 
-    const sensors = useSensors(
-        useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-        useSensor(KeyboardSensor, {
-            coordinateGetter: sortableKeyboardCoordinates,
-        }),
-    );
-
-    const onDragEnd = (event: DragEndEvent) => {
-        const { active, over } = event;
-        if (!over || active.id === over.id) return;
-        const oldIndex = displayedPlans.findIndex((p) => p.id === active.id);
-        const newIndex = displayedPlans.findIndex((p) => p.id === over.id);
-        if (oldIndex === -1 || newIndex === -1) return;
-        const orderedIds = arrayMove(displayedPlans, oldIndex, newIndex).map(
-            (p) => p.id,
-        );
+    const reorder = (orderedIds: string[]) => {
         startPlanAction(async () => {
             applyOptimisticChange((current) =>
                 reorderPlans(current, orderedIds),
@@ -221,16 +195,15 @@ function PlanList({ plans }: { plans: TradingPlanRow[] }) {
                         <span>Status</span>
                         <span>Updated</span>
                     </div>
-                    <DndContext
-                        collisionDetection={closestCenter}
-                        id="plans-dnd"
-                        onDragEnd={onDragEnd}
-                        sensors={sensors}
+                    <Sortable
+                        getItemLabel={(id) =>
+                            displayedPlans.find((plan) => plan.id === id)
+                                ?.name ?? 'Plan'
+                        }
+                        onValueChange={reorder}
+                        value={displayedPlans.map((plan) => plan.id)}
                     >
-                        <SortableContext
-                            items={displayedPlans.map((p) => p.id)}
-                            strategy={verticalListSortingStrategy}
-                        >
+                        <SortableContent asChild>
                             <ul className="m-0 list-none p-0">
                                 {displayedPlans.map((p) => (
                                     <SortablePlanRow
@@ -245,8 +218,8 @@ function PlanList({ plans }: { plans: TradingPlanRow[] }) {
                                     />
                                 ))}
                             </ul>
-                        </SortableContext>
-                    </DndContext>
+                        </SortableContent>
+                    </Sortable>
                 </>
             )}
 
@@ -302,94 +275,83 @@ function SortablePlanRow({
     pendingActionId: null | string;
     plan: TradingPlanRow;
 }) {
-    const {
-        attributes,
-        isDragging,
-        listeners,
-        setNodeRef,
-        transform,
-        transition,
-    } = useSortable({ id: plan.id });
     const href = withQuery(routes.profile.tradingPlans, { plan: plan.id });
     const isActionPending = pending && pendingActionId === plan.id;
     const isClient = useIsClient();
 
-    const style: React.CSSProperties = {
-        opacity: isDragging ? 0.6 : 1,
-        transform: CSS.Transform.toString(transform),
-        transition,
-        zIndex: isDragging ? 10 : undefined,
-    };
-
     return (
-        <li
-            className={cn(
-                'app-profile__plan-row',
-                'relative grid min-h-13 grid-cols-[minmax(0,1fr)_auto_2rem] items-center gap-x-3 border-b border-line-faint bg-ground py-2 transition-colors hover:bg-surface motion-reduce:transition-none',
-                PLAN_COLUMNS_CLASS,
-            )}
-            data-state={plan.isActive ? 'active' : undefined}
-            ref={setNodeRef}
-            style={style}
-        >
-            <div className="flex min-w-0 items-center gap-1">
-                <Button
-                    aria-label={`Reorder ${plan.name}`}
-                    className="relative z-1 -ml-2 cursor-grab touch-none text-ink-muted active:cursor-grabbing"
-                    size="icon-sm"
-                    type="button"
-                    variant="ghost"
-                    {...attributes}
-                    {...listeners}
-                >
-                    <GripVertical />
-                </Button>
-                <Link
-                    className="truncate font-medium text-ink focus-camel after:absolute after:inset-0"
-                    href={href}
-                >
-                    {plan.name}
-                </Link>
-            </div>
-            <div>{plan.isActive && <Badge>Active</Badge>}</div>
-            <p className="m-0 type-dashboard-detail text-ink-muted tabular-nums max-md:order-last max-md:col-span-full max-md:pl-7">
-                <span className="md:sr-only">Updated </span>
-                {isClient ? formatDisplayDateTime(plan.updatedAt) : null}
-            </p>
-            <div className="relative z-1 justify-self-end">
-                <RowActionsMenu
-                    actions={[
-                        linkRowAction({ href, icon: Pencil, label: 'Edit' }),
-                        ...(plan.isActive
-                            ? []
-                            : [
-                                  {
-                                      icon: Check,
-                                      isDisabled: isActionPending,
-                                      kind: RowActionKind.Select,
-                                      label: 'Activate',
-                                      onSelect: () => onActivate(plan.id),
-                                  } satisfies RowAction,
-                              ]),
-                        {
-                            icon: Copy,
-                            isDisabled: isActionPending,
-                            kind: RowActionKind.Select,
-                            label: 'Duplicate',
-                            onSelect: () => onClone(plan.id),
-                        },
-                        deleteRowAction({
-                            description:
-                                'Saved assessments referencing this plan keep their snapshotted config. Only the plan template is removed.',
-                            isDisabled: !canDelete,
-                            onDelete: () => onDelete(plan.id),
-                            title: `Delete “${plan.name}”?`,
-                        }),
-                    ]}
-                    label={plan.name}
-                />
-            </div>
-        </li>
+        <SortableItem asChild value={plan.id}>
+            <li
+                className={cn(
+                    'app-profile__plan-row',
+                    'relative grid min-h-13 grid-cols-[minmax(0,1fr)_auto_2rem] items-center gap-x-3 border-b border-line-faint bg-ground py-2 data-dragging:z-10 transition-colors hover:bg-surface motion-reduce:transition-none',
+                    PLAN_COLUMNS_CLASS,
+                )}
+                data-state={plan.isActive ? 'active' : undefined}
+            >
+                <div className="flex min-w-0 items-center gap-1">
+                    <SortableItemHandle asChild>
+                        <Button
+                            aria-label={`Reorder ${plan.name}`}
+                            className="relative z-1 -ml-2 touch-none text-ink-muted"
+                            size="icon-sm"
+                            type="button"
+                            variant="ghost"
+                        >
+                            <GripVertical />
+                        </Button>
+                    </SortableItemHandle>
+                    <Link
+                        className="truncate font-medium text-ink focus-camel after:absolute after:inset-0"
+                        href={href}
+                    >
+                        {plan.name}
+                    </Link>
+                </div>
+                <div>{plan.isActive && <Badge>Active</Badge>}</div>
+                <p className="m-0 type-dashboard-detail text-ink-muted tabular-nums max-md:order-last max-md:col-span-full max-md:pl-7">
+                    <span className="md:sr-only">Updated </span>
+                    {isClient ? formatDisplayDateTime(plan.updatedAt) : null}
+                </p>
+                <div className="relative z-1 justify-self-end">
+                    <RowActionsMenu
+                        actions={[
+                            linkRowAction({
+                                href,
+                                icon: Pencil,
+                                label: 'Edit',
+                            }),
+                            ...(plan.isActive
+                                ? []
+                                : [
+                                      {
+                                          icon: Check,
+                                          isDisabled: isActionPending,
+                                          kind: RowActionKind.Select,
+                                          label: 'Activate',
+                                          onSelect: () => onActivate(plan.id),
+                                      } satisfies RowAction,
+                                  ]),
+                            {
+                                icon: Copy,
+                                isDisabled: isActionPending,
+                                kind: RowActionKind.Select,
+                                label: 'Duplicate',
+                                onSelect: () => onClone(plan.id),
+                            },
+                            deleteRowAction({
+                                description:
+                                    'Saved assessments referencing this plan keep their snapshotted config. Only the plan template is removed.',
+                                isDisabled: !canDelete,
+                                onDelete: () => onDelete(plan.id),
+                                title: `Delete “${plan.name}”?`,
+                            }),
+                        ]}
+                        label={plan.name}
+                    />
+                </div>
+            </li>
+        </SortableItem>
     );
 }
 
