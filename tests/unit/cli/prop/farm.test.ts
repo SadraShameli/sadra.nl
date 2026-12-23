@@ -5,6 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import farmCommand from '~/cli/commands/prop/bankroll/farm/command';
+import exportCommand from '~/cli/commands/prop/bankroll/farm/exportPolicy';
 import { ui } from '~/cli/ui';
 import {
     fixedWinRateTrades,
@@ -188,6 +189,72 @@ describe('prop bankroll farm', () => {
                 ],
             },
         });
+    });
+
+    it('exports a chosen farm with its risk by room, its engine commit and its inputs', async () => {
+        const results = path.join(folder, 'out.jsonl');
+        const policy = path.join(folder, 'policy.json');
+        await farm(cell(), '--out', results);
+        await runCommand(exportCommand, {
+            rawArgs: [
+                '--cells',
+                path.join(folder, 'cells.jsonl'),
+                '--results',
+                results,
+                '--id',
+                'a',
+                '--out',
+                policy,
+                '--room-step',
+                '100',
+            ],
+        });
+        expect(failures).toEqual([]);
+        const written: unknown = JSON.parse(readFileSync(policy, 'utf8'));
+        expect(written).toMatchObject({
+            calculatedBy: {
+                engine: {
+                    commit: expect.stringMatching(/^[0-9a-f]{40}$/) as string,
+                },
+                files: [{ alias: 'futures' }],
+                settings: { seed: 42, trials: 20 },
+            },
+            farm: { id: 'a', monthlyBudget: 1500 },
+            plans: [
+                {
+                    evaluation: {
+                        drawdown: 2000,
+                        steps: expect.arrayContaining([
+                            { risk: 200, room: 200 },
+                            { risk: 300, room: 2000 },
+                        ]) as object,
+                    },
+                    funded: {
+                        dailyLossLimit: 1000,
+                        steps: expect.arrayContaining([
+                            { risk: 200, room: 1000 },
+                        ]) as object,
+                    },
+                    plan: 'ftmo-futures-50000-growth',
+                    sizing: 'whole-contracts',
+                },
+            ],
+            result: { id: 'a' },
+            version: 1,
+        });
+        await runCommand(exportCommand, {
+            rawArgs: [
+                '--cells',
+                path.join(folder, 'cells.jsonl'),
+                '--results',
+                results,
+                '--id',
+                'b',
+                '--out',
+                policy,
+            ],
+        });
+        expect(failures.join('\n')).toContain('has no farm b');
     });
 
     it('refuses to add to the results of other settings', async () => {

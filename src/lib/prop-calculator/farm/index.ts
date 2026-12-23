@@ -30,3 +30,8 @@ export {
     runFarmTrial,
     type TrialMoney,
 } from './FarmSimulation';
+export {
+    type RiskStep,
+    stageRiskTable,
+    type StageRiskTable,
+} from './PolicyExport';

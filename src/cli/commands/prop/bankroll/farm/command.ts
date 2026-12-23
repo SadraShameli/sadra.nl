@@ -157,8 +157,9 @@ const command = defineCommand({
                 for (const id of own) {
                     const cell = byId.get(id);
                     if (cell === undefined) throw new Error(`no farm ${id}`);
-                    process.stdout.write(`${JSON.stringify(batch.run(cell))}
-`);
+                    process.stdout.write(
+                        `${JSON.stringify(batch.run(cell))}\n`,
+                    );
                 }
                 return;
             }

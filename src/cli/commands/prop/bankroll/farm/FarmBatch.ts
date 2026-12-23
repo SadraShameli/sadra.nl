@@ -121,15 +121,7 @@ export class FarmBatch {
         const key = planKeyOf(own);
         const known = this.plans.get(key);
         if (known !== undefined) return known;
-        const listed = tradeFilePlanResolver.resolveOne({
-            firm: own.firm,
-            variant: own.variant,
-        });
-        const dated =
-            own.winningDays === WinningDays.Drop
-                ? withoutWinningDays(listed)
-                : listed;
-        const plan = keepingRoom(dated, own.fundedKeepRoom);
+        const plan = farmCellPlan(own);
         this.plans.set(key, plan);
         return plan;
     }
@@ -179,16 +171,8 @@ export class FarmBatch {
                 budgetShare: own.budgetShare,
                 evalsPerFreePlace:
                     own.evalsPerFreePlace ?? cell.evalsPerFreePlace,
-                evaluation: {
-                    giveUpBelowRoom: own.evalGiveUpBelow,
-                    risk: own.evalRisk,
-                },
-                funded: {
-                    giveUpBelowRoom: own.fundedGiveUpBelow,
-                    risk: own.fundedRisk,
-                },
-                payoutLagDays:
-                    own.payoutLagDays ?? payoutTimingOf(plan).businessDays,
+                ...farmStagesOf(own),
+                payoutLagDays: payoutLagDaysOf(own, plan),
                 plan,
                 replay,
                 replayKey,
@@ -222,6 +206,33 @@ export class FarmBatch {
     }
 }
 
+export function farmCellPlan(own: FarmCellPlan): Plan {
+    const listed = tradeFilePlanResolver.resolveOne({
+        firm: own.firm,
+        variant: own.variant,
+    });
+    const dated =
+        own.winningDays === WinningDays.Drop
+            ? withoutWinningDays(listed)
+            : listed;
+    return keepingRoom(dated, own.fundedKeepRoom);
+}
+
+export function farmStagesOf(
+    own: FarmCellPlan,
+): Pick<FarmPlan, 'evaluation' | 'funded'> {
+    return {
+        evaluation: {
+            giveUpBelowRoom: own.evalGiveUpBelow,
+            risk: own.evalRisk,
+        },
+        funded: {
+            giveUpBelowRoom: own.fundedGiveUpBelow,
+            risk: own.fundedRisk,
+        },
+    };
+}
+
 export function loadTradeFiles(
     inputs: readonly TradeFileInput[],
 ): LoadedTradeFile[] {
@@ -234,6 +245,10 @@ export function loadTradeFiles(
             trades: parseTradeFile(text, path),
         };
     });
+}
+
+export function payoutLagDaysOf(own: FarmCellPlan, plan: Plan): number {
+    return own.payoutLagDays ?? payoutTimingOf(plan).businessDays;
 }
 
 export function readFarmCells(text: string, source: string): FarmCell[] {
