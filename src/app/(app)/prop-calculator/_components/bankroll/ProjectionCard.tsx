@@ -40,6 +40,7 @@ import {
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
 } from './bankrollUrlState';
+import { BudgetFaultNote } from './BudgetFaultNote';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
 
@@ -250,6 +251,7 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                 ) : (
                     <>
+                        <BudgetFaultNote />
                         <StatStrip
                             items={projectionItems(
                                 bankrollProjectionSummary(projection.result),

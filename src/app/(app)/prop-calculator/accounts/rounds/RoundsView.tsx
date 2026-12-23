@@ -8,6 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { BudgetFaultNote } from '~/app/(app)/prop-calculator/_components/bankroll/BudgetFaultNote';
 import { useToolsRequest } from '~/app/(app)/prop-calculator/_components/bankroll/useToolsRequest';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
@@ -608,6 +609,7 @@ function NextRoundCard({
                     title="The next round could not be computed"
                 />
             )}
+            <BudgetFaultNote />
             {result === null ? (
                 <Skeleton className="h-24 w-full" />
             ) : (

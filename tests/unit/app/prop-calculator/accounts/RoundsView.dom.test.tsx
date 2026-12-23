@@ -633,6 +633,9 @@ describe('RoundsView', () => {
         harness.queries.set('payout.list', answer([paidPayout]));
         render();
 
+        expect(container.textContent).toContain(
+            'Do not set a budget on these figures',
+        );
         expect(container.textContent).toContain('Next round');
         expect(container.textContent).toContain('Q1 push');
         const instance = toolsWorkerBox.instances[0];
