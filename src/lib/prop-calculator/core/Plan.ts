@@ -473,8 +473,8 @@ export abstract class Plan {
             PayoutDayGateBasis.QualifyingDaysSincePassOrPayout;
 
         if (
-            this.payoutDayGateBasis ===
-            PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout
+            this.payoutDayGateBasis !==
+            PayoutDayGateBasis.QualifyingDaysSincePassOrPayout
         ) {
             for (const [key, days] of [
                 ['minDaysAfterPassForPayout', this.minDaysAfterPassForPayout],

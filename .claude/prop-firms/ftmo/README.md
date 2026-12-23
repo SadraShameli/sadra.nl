@@ -21,7 +21,7 @@ FTMO sells evaluations on simulated CFD accounts. Two products are modeled at 50
 | Daily limit           | 5% of the start below the balance at midnight, open loss counts | 3%, the same way                                            |
 | Consistency           | none                                                            | best day at most 50% of the total profit, also for a payout |
 | Split                 | 80% (90% in the scaling plan, not modeled)                      | 90%                                                         |
-| Payout                | 14 days after the first trade, then every 14                    | the same                                                    |
+| Payout                | 14 days after the first trade, and again after each payout      | the same                                                    |
 | After a payout        | fresh limits; the static limit is where it was                  | the trailing limit starts anew                              |
 | Capital of one trader | $400,000 over all accounts, evaluations included as worded      | the same limit, shared                                      |
 | Day change            | 00:00 in Prague                                                 | 00:00 in Prague                                             |
@@ -29,7 +29,7 @@ FTMO sells evaluations on simulated CFD accounts. Two products are modeled at 50
 ## Not in the model
 
 - A funded standard account must be flat before a market break of more than 2 hours, and may have no order executed from 2 minutes before to 2 minutes after listed releases, stops and targets included. The trade file has to keep to both.
-- The euro is fixed at 1.1136 dollars, the last close of the trade data the plan was chosen on. The ECB rate of 2026-12-23 was 1.0678.
+- The euro is fixed at 1.0678 dollars, the ECB reference rate of 2026-12-23.
 - The offers of 439 (2-Step) and 399 (1-Step) for a first 100k account.
 - From 2026-12-17 Swing accounts carry other limits for some countries, shown only at checkout.
 

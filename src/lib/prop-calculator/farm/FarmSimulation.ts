@@ -23,6 +23,7 @@ import {
     type EvalSegment,
     type FarmSegments,
     FundedEnd,
+    fundedReplayKey,
     type SignalCounts,
 } from './FarmSegments';
 
@@ -37,6 +38,7 @@ export interface FarmPlan {
     readonly evalsPerFreePlace: number;
     readonly evaluation: FarmStage;
     readonly funded: FarmStage;
+    readonly payoutKey: string;
     readonly payoutLagDays: number;
     readonly plan: Plan;
     readonly replay: TradeReplay;
@@ -202,12 +204,12 @@ class FarmTrial {
         );
         this.fundedStarted += 1;
         if (startDay >= horizonDays) return;
-        const { funded, payoutLagDays, plan, replay, replayKey } =
+        const { funded, payoutKey, payoutLagDays, plan, replay, replayKey } =
             this.planAt(item);
         const life = this.segments.fundedLife({
             plan,
             replay,
-            replayKey,
+            replayKey: fundedReplayKey(replayKey, payoutKey),
             stage: funded,
             startDay,
             stream,

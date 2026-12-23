@@ -74,6 +74,14 @@ export interface SegmentRun {
     readonly seed: number;
 }
 
+export interface SegmentSource {
+    readonly evaluation: FarmStage;
+    readonly funded: FarmStage;
+    readonly payoutKey: string;
+    readonly plan: Plan;
+    readonly replayKey: string;
+}
+
 export interface SignalCounts {
     readonly belowOneContract: number;
     readonly dayOver: number;
@@ -84,18 +92,19 @@ export interface SignalCounts {
 class SegmentCache<Segment> {
     private readonly groups = new Map<string, Map<number, Segment>>();
 
+    get held(): readonly string[] {
+        return this.groups.keys().toArray();
+    }
+
+    forget(groupKey: string): void {
+        this.groups.delete(groupKey);
+    }
+
     of(groupKey: string, itemKey: number, compute: () => Segment): Segment {
         let group = this.groups.get(groupKey);
         if (group === undefined) {
             group = new Map();
             this.groups.set(groupKey, group);
-            const [oldest] = this.groups.keys();
-            if (
-                oldest !== undefined &&
-                this.groups.size > MAX_CACHED_POLICIES
-            ) {
-                this.groups.delete(oldest);
-            }
         }
         const known = group.get(itemKey);
         if (known !== undefined) return known;
@@ -105,7 +114,6 @@ class SegmentCache<Segment> {
     }
 }
 
-const MAX_CACHED_POLICIES = 48;
 const MAX_STREAMS = 64;
 
 const REPLAY_RUN_OPTIONS = {
@@ -130,6 +138,18 @@ class PayoutDays implements PayoutSink {
 }
 
 export class FarmSegments {
+    static keysOf(source: SegmentSource): readonly string[] {
+        const { evaluation, funded, payoutKey, plan, replayKey } = source;
+        return [
+            groupKeyOf({ plan, replayKey, stage: evaluation }),
+            groupKeyOf({
+                plan,
+                replayKey: fundedReplayKey(replayKey, payoutKey),
+                stage: funded,
+            }),
+        ];
+    }
+
     private readonly evals = new SegmentCache<EvalSegment>();
 
     private readonly funded = new SegmentCache<FundedSegment>();
@@ -235,6 +255,17 @@ export class FarmSegments {
         };
     }
 
+    get held(): readonly string[] {
+        return [...new Set([...this.evals.held, ...this.funded.held])];
+    }
+
+    forget(groupKeys: Iterable<string>): void {
+        for (const key of groupKeys) {
+            this.evals.forget(key);
+            this.funded.forget(key);
+        }
+    }
+
     evaluation(request: SegmentRequest): EvalSegment {
         return this.evals.of(groupKeyOf(request), this.itemKeyOf(request), () =>
             this.runEvaluation(request),
@@ -259,6 +290,10 @@ export class FarmSegments {
     }
 }
 
+export function fundedReplayKey(replayKey: string, payoutKey: string): string {
+    return `${replayKey}|${payoutKey}`;
+}
+
 function fundedEndOf(stage: FundedStage, isGivenUp: boolean): FundedEnd {
     switch (stage) {
         case FundedStage.Busted: {
@@ -274,7 +309,11 @@ function fundedEndOf(stage: FundedStage, isGivenUp: boolean): FundedEnd {
     }
 }
 
-function groupKeyOf({ plan, replayKey, stage }: SegmentRequest): string {
+function groupKeyOf({
+    plan,
+    replayKey,
+    stage,
+}: Pick<SegmentRequest, 'plan' | 'replayKey' | 'stage'>): string {
     return [serializePlanId(plan.id), replayKey, farmStageKey(stage)].join('|');
 }
 

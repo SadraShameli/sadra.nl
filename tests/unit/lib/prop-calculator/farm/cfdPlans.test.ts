@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    dayNumberOf,
     E8MarketsVariant,
     FirmId,
     FtmoVariant,
@@ -166,23 +167,53 @@ describe('payouts of FTMO', () => {
             everyDay(() => 1),
             100,
         );
-        const fee = 345 * 1.1136;
+        const fee = 368.39;
         const [first, second] = diary.payouts;
         expect(first?.debited).toBe(1100);
         expect(first?.received).toBeCloseTo(1100 * 0.8 + fee, 6);
         expect(second?.received).toBeCloseTo((second?.debited ?? 0) * 0.8, 6);
     });
 
-    it('pays 14 calendar days after the first trade and every 14 days after that', () => {
-        const { diary } = follow(
+    it('takes the fees in dollars at the ECB rate of 2026-12-23', () => {
+        const [ftmo] = CFD_FIRMS;
+        expect(ftmo?.plans.map(({ fees }) => fees.oneTimeEval)).toEqual([
+            340.63, 532.83, 368.39, 576.61,
+        ]);
+    });
+
+    it('pays 14 calendar days after the first trade, and counts again from the first trade after a payout', () => {
+        const everyDayPaid = follow(
             TWO_STEP,
             TradingPhase.Funded,
             everyDay(() => 1),
             100,
         );
-        expect(diary.payouts.map(({ day }) => day)).toEqual([
-            11, 21, 31, 41, 51,
+        expect(everyDayPaid.diary.payouts.map(({ day }) => day)).toEqual([
+            11, 22, 33, 44, 55,
         ]);
+    });
+
+    it('does not count the idle days between a payout and the next trade', () => {
+        const replay = replayOf(
+            Array.from({ length: DAYS }, (_, session) => session)
+                .filter((session) => session % 15 === 0)
+                .map((session) => tradeOn(dateOf(session), 14, 1)),
+            {
+                blockDays: DAYS,
+                range: {
+                    firstDay: dayNumberOf(dateOf(0)),
+                    lastDay: dayNumberOf(dateOf(DAYS - 1)),
+                },
+            },
+        );
+        const { diary } = follow(TWO_STEP, TradingPhase.Funded, replay, 100);
+        const tradedOn = diary.days
+            .map(({ signals }, index) => (signals.length > 0 ? index + 1 : 0))
+            .filter((day) => day > 0);
+        expect(diary.payouts.map(({ day }) => day)).toEqual(
+            tradedOn.map((day) => day + 10).filter((day) => day <= DAYS),
+        );
+        expect(diary.payouts.length).toBeGreaterThan(2);
     });
 
     it('starts the trailing limit of the 1-Step anew after a payout', () => {
@@ -273,6 +304,7 @@ describe('the capital one trader may hold at FTMO', () => {
             evalsPerFreePlace: 5,
             evaluation: stage,
             funded: stage,
+            payoutKey: 'plan',
             payoutLagDays: 0,
             plan,
             replay: everyDay(() => 0),

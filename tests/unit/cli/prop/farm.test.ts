@@ -339,6 +339,53 @@ describe('prop bankroll farm', () => {
         expect(written).toBe(atOnce + 2);
     });
 
+    it('asks for a payout from the profit the cell or the plan names', async () => {
+        const out = path.join(folder, 'out.jsonl');
+        const plan = {
+            evalRisk: { dollars: 200 },
+            firm: 'e8markets',
+            fundedRisk: { dollars: 200 },
+            variant: 'classic-25k',
+        };
+        await farm(cell({ plans: [plan] }), '--out', out);
+        await farm(
+            cell({ id: 'b', payoutFromShare: 0.04, plans: [plan] }),
+            '--out',
+            out,
+        );
+        await farm(
+            cell({ id: 'c', plans: [{ ...plan, payoutFromShare: 0.04 }] }),
+            '--out',
+            out,
+        );
+        await farm(
+            cell({ id: 'd', payoutFromShare: 0.001, plans: [plan] }),
+            '--out',
+            out,
+        );
+        const [usual, asCell, asPlan, belowMinimum] = readFileSync(out, 'utf8')
+            .trim()
+            .split('\n')
+            .slice(1)
+            .map(
+                (line) =>
+                    (
+                        JSON.parse(line) as {
+                            result: {
+                                perPlan: { paid: number; payouts: number }[];
+                            };
+                        }
+                    ).result.perPlan[0],
+            );
+        expect(failures).toEqual([]);
+        expect(asCell).toEqual(asPlan);
+        expect(belowMinimum).toEqual(usual);
+        expect(
+            (asCell?.paid ?? 0) / (asCell?.payouts ?? 1),
+        ).toBeGreaterThanOrEqual(1000 * 0.8);
+        expect((usual?.paid ?? 0) / (usual?.payouts ?? 1)).toBeLessThan(800);
+    });
+
     it('takes the winning days off the FTMO Futures payout when asked', async () => {
         const out = path.join(folder, 'out.jsonl');
         const plan = {

@@ -31,6 +31,7 @@ import {
 } from './PostPayoutThreshold';
 
 export enum PayoutDayGateBasis {
+    CalendarDaysSinceFirstTradeOfCycle = 'calendar-days-since-first-trade-of-cycle',
     CalendarDaysSinceFirstTradeOrPayout = 'calendar-days-since-first-trade-or-payout',
     QualifyingDaysSincePassOrPayout = 'qualifying-days-since-pass-or-payout',
 }
@@ -216,6 +217,7 @@ export class FundedCycleTracker {
     private hasMetDayGate(plan: Plan, state: AccountState): boolean {
         const requiredDays = requiredDayGateDays(plan, this);
         switch (plan.payoutDayGateBasis) {
+            case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle:
             case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
                 return (
                     this.sessionDaysSinceAnchor !== null &&
@@ -296,6 +298,11 @@ export class FundedCycleTracker {
 
     dayGateProgress(plan: Plan, state: AccountState): number {
         switch (plan.payoutDayGateBasis) {
+            case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle: {
+                return this.sessionDaysSinceAnchor === null
+                    ? 0
+                    : this.sessionDaysSinceAnchor + 1;
+            }
             case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
                 if (this.sessionDaysSinceAnchor === null) return 0;
                 return this.payoutsIssued === 0
@@ -430,7 +437,11 @@ export class FundedCycleTracker {
         );
         this.lastPayoutBalance = state.balance;
         this.qualifyingDaysAtLastPayout = state.qualifyingDays;
-        this.sessionDaysSinceAnchor = 0;
+        this.sessionDaysSinceAnchor =
+            plan.payoutDayGateBasis ===
+            PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle
+                ? null
+                : 0;
         if (!fundedConsistency?.isPerpetual()) {
             this.cycleBestDayProfit = 0;
         }
@@ -458,6 +469,11 @@ export function describePayoutDayGate(plan: Plan): string {
     const perCycleDays = plan.minDaysAfterPassForPayoutPerCycle ?? days;
     const hasDistinctPerCycle = perCycleDays !== days;
     switch (plan.payoutDayGateBasis) {
+        case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle: {
+            return hasDistinctPerCycle
+                ? `${days} calendar days from first trade, then ${perCycleDays} from the first trade after each payout`
+                : `${days} calendar days from first trade, and again from the first trade after each payout`;
+        }
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
             return hasDistinctPerCycle
                 ? `${days} calendar days from first trade, then ${perCycleDays} from each payout`

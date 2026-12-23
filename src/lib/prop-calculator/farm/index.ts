@@ -21,6 +21,7 @@ export {
     FundedEnd,
     type FundedSegment,
     type SegmentRequest,
+    type SegmentSource,
 } from './FarmSegments';
 export {
     type FarmPlan,

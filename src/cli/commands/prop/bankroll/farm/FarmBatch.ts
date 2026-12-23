@@ -2,7 +2,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 
-import { keepingRoom, tradeFilePlanResolver } from '~/cli/commands/prop/shared';
+import {
+    askingPayoutsFrom,
+    keepingRoom,
+    tradeFilePlanResolver,
+} from '~/cli/commands/prop/shared';
 import {
     FirmId,
     type InstrumentSymbol,
@@ -18,6 +22,7 @@ import {
     type FarmResult,
     FarmSegments,
     runFarm,
+    type SegmentSource,
     WinningDays,
 } from '~/lib/prop-calculator/farm';
 import { payoutTimingOf } from '~/lib/prop-calculator/firms/PayoutTiming';
@@ -54,6 +59,12 @@ export interface TradeFileInput {
     readonly path: string;
 }
 
+export interface WorkerMemory {
+    collect(): void;
+    free(): number;
+    used(): number;
+}
+
 interface LoadedTradeFile extends TradeFileInput {
     readonly sha256: string;
     readonly trades: readonly ReplayTrade[];
@@ -68,10 +79,28 @@ const cellLineSchema = z.string().transform((line, context): unknown => {
     }
 });
 
+class UsesByCell {
+    private readonly cellsByKey = new Map<string, number[]>();
+
+    constructor(keysByCell: readonly (readonly string[])[]) {
+        for (const [index, keys] of keysByCell.entries()) {
+            for (const key of keys) {
+                const cells = this.cellsByKey.get(key);
+                if (cells === undefined) this.cellsByKey.set(key, [index]);
+                else cells.push(index);
+            }
+        }
+    }
+
+    nextFrom(index: number, key: string): null | number {
+        return this.cellsByKey.get(key)?.find((cell) => cell >= index) ?? null;
+    }
+}
+
 export class FarmBatch {
     private readonly calendars = new ReplayCalendars();
 
-    private readonly edges = new Map<TradeReplay, readonly EdgeReport[]>();
+    private readonly edges = new WeakMap<TradeReplay, readonly EdgeReport[]>();
 
     private readonly plans = new Map<string, Plan>();
 
@@ -117,21 +146,43 @@ export class FarmBatch {
         return file;
     }
 
-    private planOf(own: FarmCellPlan): Plan {
-        const key = planKeyOf(own);
+    private makeRoom(
+        index: number,
+        uses: UsesByCell,
+        needed: number,
+        memory: WorkerMemory,
+    ): void {
+        if (memory.free() >= needed) return;
+        memory.collect();
+        while (memory.free() < needed) {
+            const spare = this.segments.held
+                .map((key) => ({
+                    key,
+                    next: uses.nextFrom(index, key) ?? index,
+                }))
+                .filter(({ next }) => next > index)
+                .toSorted((a, b) => b.next - a.next)
+                .map(({ key }) => key);
+            if (spare.length === 0) return;
+            this.segments.forget(spare.slice(0, Math.ceil(spare.length / 2)));
+            memory.collect();
+        }
+    }
+
+    private planOf(cell: FarmCell, own: FarmCellPlan): Plan {
+        const key = [own.firm, own.variant, payoutKeyOf(cell, own)].join('|');
         const known = this.plans.get(key);
         if (known !== undefined) return known;
-        const plan = farmCellPlan(own);
+        const plan = farmCellPlan(cell, own);
         this.plans.set(key, plan);
         return plan;
     }
 
-    private replayOf(cell: FarmCell, own: FarmCellPlan): [string, TradeReplay] {
-        const file = this.fileOf(own);
+    private replayKeyOf(cell: FarmCell, own: FarmCellPlan): string {
         const { edgeShape, edgeShare, extraCostR, tradeCost } = cell;
         const { commission, spread, strategies, streams } = own;
-        const key = JSON.stringify([
-            file.alias,
+        return JSON.stringify([
+            this.fileOf(own).alias,
             commission,
             spread,
             strategies,
@@ -141,43 +192,91 @@ export class FarmBatch {
             extraCostR,
             tradeCost,
         ]);
-        let replay = this.replays.get(key);
-        if (replay === undefined) {
-            replay = new TradeReplay({
-                blockDays: this.settings.blockDays,
-                calendars: this.calendars,
-                commissionPerContract: commission,
-                costBasis: tradeCost,
-                edgeShape,
-                edgeShare,
-                extraCostR,
-                fallbackInstrument: this.settings.instrument,
-                range: this.settings.range,
-                spread,
-                strategies,
-                streams,
-                trades: file.trades,
-            });
-            this.replays.set(key, replay);
-        }
-        return [`${key}|${planKeyOf(own)}`, replay];
+    }
+
+    private replayOf(cell: FarmCell, own: FarmCellPlan): TradeReplay {
+        const key = this.replayKeyOf(cell, own);
+        const known = this.replays.get(key);
+        if (known !== undefined) return known;
+        const { edgeShape, edgeShare, extraCostR, tradeCost } = cell;
+        const { commission, spread, strategies, streams } = own;
+        const replay = new TradeReplay({
+            blockDays: this.settings.blockDays,
+            calendars: this.calendars,
+            commissionPerContract: commission,
+            costBasis: tradeCost,
+            edgeShape,
+            edgeShare,
+            extraCostR,
+            fallbackInstrument: this.settings.instrument,
+            range: this.settings.range,
+            spread,
+            strategies,
+            streams,
+            trades: this.fileOf(own).trades,
+        });
+        this.replays.set(key, replay);
+        return replay;
+    }
+
+    private sourceOf(cell: FarmCell, own: FarmCellPlan): SegmentSource {
+        return {
+            ...farmStagesOf(own),
+            payoutKey: payoutKeyOf(cell, own),
+            plan: this.planOf(cell, own),
+            replayKey: this.replayKeyOf(cell, own),
+        };
     }
 
     farmPlansOf(cell: FarmCell): FarmPlan[] {
         return cell.plans.map((own) => {
-            const plan = this.planOf(own);
-            const [replayKey, replay] = this.replayOf(cell, own);
+            const source = this.sourceOf(cell, own);
             return {
+                ...source,
                 budgetShare: own.budgetShare,
                 evalsPerFreePlace:
                     own.evalsPerFreePlace ?? cell.evalsPerFreePlace,
-                ...farmStagesOf(own),
-                payoutLagDays: payoutLagDaysOf(own, plan),
-                plan,
-                replay,
-                replayKey,
+                payoutLagDays: payoutLagDaysOf(own, source.plan),
+                replay: this.replayOf(cell, own),
             };
         });
+    }
+
+    *runAll(
+        cells: readonly FarmCell[],
+        workers: number,
+        memory: WorkerMemory,
+    ): Generator<FarmCellOutput> {
+        const segmentUses = new UsesByCell(
+            cells.map((cell) =>
+                cell.plans.flatMap((own) =>
+                    FarmSegments.keysOf(this.sourceOf(cell, own)),
+                ),
+            ),
+        );
+        const replayUses = new UsesByCell(
+            cells.map((cell) =>
+                cell.plans.map((own) => this.replayKeyOf(cell, own)),
+            ),
+        );
+        let largestGrowth = 0;
+        for (const [index, cell] of cells.entries()) {
+            for (const key of this.replays.keys()) {
+                if (replayUses.nextFrom(index, key) === null) {
+                    this.replays.delete(key);
+                }
+            }
+            this.segments.forget(
+                this.segments.held.filter(
+                    (key) => segmentUses.nextFrom(index, key) === null,
+                ),
+            );
+            this.makeRoom(index, segmentUses, workers * largestGrowth, memory);
+            const before = memory.used();
+            const output = this.run(cell);
+            largestGrowth = Math.max(largestGrowth, memory.used() - before);
+            yield output;
+        }
     }
 
     run(cell: FarmCell): FarmCellOutput {
@@ -206,7 +305,7 @@ export class FarmBatch {
     }
 }
 
-export function farmCellPlan(own: FarmCellPlan): Plan {
+export function farmCellPlan(cell: FarmCell, own: FarmCellPlan): Plan {
     const listed = tradeFilePlanResolver.resolveOne({
         firm: own.firm,
         variant: own.variant,
@@ -215,7 +314,10 @@ export function farmCellPlan(own: FarmCellPlan): Plan {
         own.winningDays === WinningDays.Drop
             ? withoutWinningDays(listed)
             : listed;
-    return keepingRoom(dated, own.fundedKeepRoom);
+    return askingPayoutsFrom(
+        keepingRoom(dated, own.fundedKeepRoom),
+        payoutShareOf(cell, own),
+    );
 }
 
 export function farmStagesOf(
@@ -283,9 +385,19 @@ export function readTradeFileInputs(raw: string): TradeFileInput[] {
     });
 }
 
-function planKeyOf(own: FarmCellPlan): string {
-    const { firm, fundedKeepRoom, variant, winningDays } = own;
-    return [firm, variant, winningDays, fundedKeepRoom ?? 'plan'].join('|');
+function payoutKeyOf(cell: FarmCell, own: FarmCellPlan): string {
+    return [
+        own.winningDays,
+        own.fundedKeepRoom ?? 'plan',
+        payoutShareOf(cell, own) ?? 'plan',
+    ].join('|');
+}
+
+function payoutShareOf(
+    cell: FarmCell,
+    own: FarmCellPlan,
+): FarmCellPlan['payoutFromShare'] {
+    return own.payoutFromShare ?? cell.payoutFromShare;
 }
 
 function withoutWinningDays(plan: Plan): Plan {

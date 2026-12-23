@@ -113,7 +113,7 @@ const command = defineCommand({
 export default command;
 
 function planPolicy(cell: FarmCell, own: FarmCellPlan, roomStep: number) {
-    const plan = farmCellPlan(own);
+    const plan = farmCellPlan(cell, own);
     const { evaluation, funded } = farmStagesOf(own);
     return {
         accountSize: plan.accountSize,
@@ -127,6 +127,7 @@ function planPolicy(cell: FarmCell, own: FarmCellPlan, roomStep: number) {
         funded: stageRiskTable(plan, TradingPhase.Funded, funded, roomStep),
         keepsRoomAfterPayout: plan.defaultRetainedCushion(),
         label: plan.label,
+        payoutFromProfit: plan.minPayoutProfit,
         payoutLagDays: payoutLagDaysOf(own, plan),
         plan: serializePlanId(plan.id),
         sizing: plan.isSizedInContracts ? 'whole-contracts' : 'money',

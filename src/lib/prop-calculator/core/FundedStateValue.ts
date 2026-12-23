@@ -1610,6 +1610,7 @@ function dayGateKeyRadix(plan: Plan): number {
             plan.minDaysAfterPassForPayout,
     );
     switch (plan.payoutDayGateBasis) {
+        case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle:
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
             return sessionDaysForCalendarDays(requiredDaysCap) + 2;
         }

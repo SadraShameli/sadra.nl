@@ -908,6 +908,17 @@ export const screenTimeArguments = {
     },
 } satisfies ArgsDef;
 
+export function askingPayoutsFrom(plan: Plan, share: number | undefined): Plan {
+    if (share === undefined) return plan;
+    const profit = share * plan.accountSize;
+    return plan.withOverrides({
+        minPayoutProfit: dollars(Math.max(plan.minPayoutProfit, profit)),
+        minPayoutProfitPerCycle: dollars(
+            Math.max(plan.minPayoutProfitPerCycle ?? 0, profit),
+        ),
+    });
+}
+
 export function edgePlausibilityNote(
     inputs: EdgeInputs,
     thresholds: PlausibilityThresholds = DEFAULT_RULEBOOK.plausibility,

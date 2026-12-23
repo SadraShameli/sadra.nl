@@ -585,6 +585,7 @@ function payoutCapSegment(schedule: PayoutCapSchedule): null | PlanRuleSegment {
 
 function qualifyingDaySegments(plan: Plan): PlanRuleSegment[] {
     switch (plan.payoutDayGateBasis) {
+        case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle:
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
             return [];
         }

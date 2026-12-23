@@ -138,6 +138,7 @@ export function dayGateProgressOf(
 } {
     const required = requiredDayGateDays(plan, tracker);
     switch (plan.payoutDayGateBasis) {
+        case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle:
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
             const requiredSessionDays = sessionDaysForCalendarDays(required);
             const sessionDaysSinceAnchor = tracker.sessionDaysSinceAnchor ?? 0;

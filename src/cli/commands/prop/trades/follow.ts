@@ -6,6 +6,7 @@ import {
     replayHeaderLines,
 } from '~/cli/commands/prop/replayFlags';
 import {
+    askingPayoutsFrom,
     commissionArgument,
     keepingRoom,
     monteCarloArguments,
@@ -76,6 +77,11 @@ const command = defineCommand({
                 'With --phase funded: follow the first account from --trial on that was paid and later lost',
             type: 'boolean',
         },
+        'payout-from-share': {
+            description:
+                'Ask for a payout from a profit of this share [0,1] of the account, or from the minimum of the plan when that is more',
+            type: 'string',
+        },
         phase: {
             default: TradingPhase.Eval,
             description:
@@ -113,11 +119,19 @@ const command = defineCommand({
         try {
             const { args } = context;
             const { phase } = args;
-            const plan = keepingRoom(
-                tradeFilePlanResolver.resolveOne(args),
-                args['keep-room'] === undefined
+            const plan = askingPayoutsFrom(
+                keepingRoom(
+                    tradeFilePlanResolver.resolveOne(args),
+                    args['keep-room'] === undefined
+                        ? undefined
+                        : readNonNegativeNumber(args['keep-room'], 'keep-room'),
+                ),
+                args['payout-from-share'] === undefined
                     ? undefined
-                    : readNonNegativeNumber(args['keep-room'], 'keep-room'),
+                    : readFraction(
+                          args['payout-from-share'],
+                          'payout-from-share',
+                      ),
             );
             const run = readReplayRun(args, context.rawArgs);
             if (run === null) {

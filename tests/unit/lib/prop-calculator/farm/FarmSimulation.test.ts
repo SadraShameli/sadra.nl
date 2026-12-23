@@ -60,6 +60,7 @@ function farmPlan(
         evalsPerFreePlace: 1,
         evaluation: stage,
         funded: stage,
+        payoutKey: 'plan',
         payoutLagDays: 0,
         plan: feePlan(planOverrides),
         replay,

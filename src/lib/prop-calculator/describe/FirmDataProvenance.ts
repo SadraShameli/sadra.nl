@@ -43,7 +43,7 @@ const FIRM_DATA_PROVENANCE: Readonly<Record<FirmId, FirmDataProvenanceEntry>> =
         [FirmId.Ftmo]: {
             openItems: [
                 'Whether the 400,000 limit counts evaluations is taken from the wording of one page; it halves what can be held (.claude/prop-firms/ftmo/README.md)',
-                'Fees are in euro; the model fixes the rate at 1.1136 (.claude/prop-firms/ftmo/README.md)',
+                'Fees are in euro; the model fixes the rate at 1.0678, the ECB rate of 2026-12-23 (.claude/prop-firms/ftmo/README.md)',
             ],
             source: '.claude/prop-firms/ftmo/README.md',
             verifiedOn: '2026-12-23',

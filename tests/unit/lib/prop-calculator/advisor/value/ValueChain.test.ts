@@ -805,8 +805,10 @@ describe('valueChain (F-V17, PT-65b step 5)', () => {
                     failures.push(`${label}: qualifying day anchor not moved`);
                 }
             }
+            const cfdOnly =
+                PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle;
             for (const basis of Object.values(PayoutDayGateBasis)) {
-                expect(bases.has(basis)).toBe(true);
+                expect(bases.has(basis), basis).toBe(basis !== cfdOnly);
             }
             expect(failures).toEqual([]);
         });

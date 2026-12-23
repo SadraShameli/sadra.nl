@@ -8,7 +8,7 @@ import {
     readFileSync,
     writeFileSync,
 } from 'node:fs';
-import { availableParallelism, loadavg } from 'node:os';
+import { availableParallelism, freemem, loadavg } from 'node:os';
 import { createInterface } from 'node:readline';
 import { z } from 'zod';
 
@@ -52,7 +52,7 @@ const farmArguments = {
     },
     cells: {
         description:
-            'File with one farm per line, as JSON: {"id":"a","monthlyBudget":1500,"edgeShare":0.5,"refusedShare":0.1,"plans":[{"firm":"lucid","variant":"flex","evalRisk":{"dollars":200},"fundedRisk":{"roomShare":0.35},"commission":1.74}]}. Optional per farm: edgeShape, tradeCost, extraCostR, refusalCloses, evalsPerFreePlace. Optional per plan: budgetShare, strategies, spread, streams, trades (file alias), evalGiveUpBelow, fundedGiveUpBelow, fundedKeepRoom (dollars above the floor that a payout leaves in the account; by default the plan of this engine keeps its whole drawdown, which no firm asks), payoutLagDays (trading days from the request of a payout to its money; by default what the firm writes, else 0), winningDays',
+            'File with one farm per line, as JSON: {"id":"a","monthlyBudget":1500,"edgeShare":0.5,"refusedShare":0.1,"plans":[{"firm":"lucid","variant":"flex","evalRisk":{"dollars":200},"fundedRisk":{"roomShare":0.35},"commission":1.74}]}. Optional per farm: edgeShape, tradeCost, extraCostR, refusalCloses, evalsPerFreePlace, payoutFromShare (a payout is asked from a profit of this share of the account, or from the minimum of the plan when that is more). Optional per plan: budgetShare, strategies, spread, streams, trades (file alias), evalGiveUpBelow, fundedGiveUpBelow, fundedKeepRoom (dollars above the floor that a payout leaves in the account; by default the plan of this engine keeps its whole drawdown, which no firm asks), payoutFromShare (instead of the one of the farm), payoutLagDays (trading days from the request of a payout to its money; by default what the firm writes, else 0), winningDays',
         required: true,
         type: 'string',
     },
@@ -149,17 +149,29 @@ const command = defineCommand({
                 args.cells,
             );
             if (args.worker) {
-                const own = idsSchema.parse(
+                const { ids, workers } = workSchema.parse(
                     JSON.parse(readFileSync(0, 'utf8')),
                 );
-                const batch = new FarmBatch(files, settings);
                 const byId = new Map(cells.map((cell) => [cell.id, cell]));
-                for (const id of own) {
+                const own = ids.map((id) => {
                     const cell = byId.get(id);
                     if (cell === undefined) throw new Error(`no farm ${id}`);
-                    process.stdout.write(
-                        `${JSON.stringify(batch.run(cell))}\n`,
-                    );
+                    return cell;
+                });
+                const batch = new FarmBatch(files, settings);
+                const { gc } = globalThis;
+                if (gc === undefined) {
+                    throw new Error('a worker needs --expose-gc');
+                }
+                const outputs = batch.runAll(own, workers, {
+                    collect: () => {
+                        gc();
+                    },
+                    free: freemem,
+                    used: () => process.memoryUsage.rss(),
+                });
+                for (const output of outputs) {
+                    process.stdout.write(`${JSON.stringify(output)}\n`);
                 }
                 return;
             }
@@ -206,7 +218,10 @@ interface RunHeader {
 }
 
 const resultLineSchema = z.looseObject({ id: z.string() });
-const idsSchema = z.array(z.string());
+const workSchema = z.object({
+    ids: z.array(z.string()),
+    workers: z.number().int().positive(),
+});
 
 function freeCores(): number {
     const [busy = 0] = loadavg();
@@ -350,6 +365,7 @@ async function runWorkers(
                 node,
                 [
                     ...process.execArgv,
+                    '--expose-gc',
                     entry,
                     'prop',
                     'bankroll',
@@ -359,7 +375,11 @@ async function runWorkers(
                 ],
                 { stdio: ['pipe', 'pipe', 'inherit'] },
             );
-            child.stdin.end(JSON.stringify(cells.map(({ id }) => id)));
+            const work: z.input<typeof workSchema> = {
+                ids: cells.map(({ id }) => id),
+                workers: shards.length,
+            };
+            child.stdin.end(JSON.stringify(work));
             const exit = new Promise<number>((resolve, reject) => {
                 child.once('error', reject);
                 child.once('close', (code) => {
