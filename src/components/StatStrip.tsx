@@ -84,7 +84,9 @@ export function StatStrip({
                             key={item.id}
                         >
                             <dt className="flex items-center gap-1.5 type-micro text-ink-muted">
-                                {item.label}
+                                <span className="min-w-0 wrap-break-word hyphens-auto">
+                                    {item.label}
+                                </span>
                                 {item.info !== undefined && (
                                     <InfoPopover title={item.label}>
                                         {item.info}
