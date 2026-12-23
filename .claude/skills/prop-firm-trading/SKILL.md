@@ -36,6 +36,23 @@ description: Sadra's futures prop-firm trading context: his tested edge, his har
 
 **The eval-only DP (`EvalStateValue.ts`) is a different module: N-65/N-66 do not apply to it, but its own numbers (Part L1 and the "Full-DP eval sweep" below) are stale too, for unrelated reasons.** The audit fixed a real defect inside `EvalStateValue.ts` itself (N-9, no risk cap at the remaining DLL headroom, fixed wave 8) and moved the eval DP onto an intraday-reach tier basis (WP22a, wave 15), and the static-ladder baseline those verdicts compare against also changed underneath them (WP15, wave 6: trade-granular drawdown via `TradingDayLedger`, contract limits, D1 cost). Treat every eval-DP table below as directional only until it is re-measured on the current engine, same as the funded-DP tables.
 
+## REAL TRADES, BUDGETS AND CFD FIRMS (built 2026-12-23)
+
+A plan can be priced on a file of real trades instead of a win rate. The file is CSV with `strategy, entry_time, exit_time, result_r, worst_open_r, best_open_r, stop_points, cost_r` (optional `side, instrument, half, cost_alt_r`), 1R is the stop, results are after `cost_r`, and commission comes on top with `--commission`.
+
+- **Which command:**
+    - `prop trades check` describes a file per strategy, `prop trades make` writes one from a win rate, `prop trades follow` shows one account day by day (signals, floor, room, fees, payouts). Use `follow` to check any surprising figure by hand.
+    - `prop sim`, `prop compare` and `prop optimize funded` take `--trades`. `--room-share 0.35` prices a second way of sizing beside the fixed risk and says which one the firm allows for a bot.
+    - `prop bankroll farm` is the only command for a monthly budget: fees in full on their day, several plans and firms on the same dates, limits per person, refused payouts, the chance of a losing month to year and the reserve. Cells come as JSON lines, one per line, over all free cores; a rerun with the same `--out` goes on where it stopped.
+    - `prop bankroll export` writes a chosen cell as a file for a trading bot.
+- **Never set a budget with `prop bankroll project`, `prop bankroll compare`, or the projection, two-strategies and next-round cards.** They end part-paid accounts and count evaluations as funded places (finding N-95). They say so themselves.
+- **A signal that does not fit is left out, never rounded up**: one contract over the risk asked, or over the room. Every net figure stands beside the share of signals taken. An account just above its floor can be stuck like that and keep paying its month: that is this rule, not the firm's, so set `evalGiveUpBelow`.
+- **Payouts wait until the plan's whole drawdown stays above the floor** (FTMO Futures $2,000 at the user's own choice, TopStep $0). No firm asks that. In the farm `fundedKeepRoom` sets it per plan, 0 allowed.
+- **Weaker edge:** `--edge-share 0.5` halves each strategy's edge by turning wins into stops (default), or by smaller wins. `every-trade` makes stops lose more than their stop and is for comparison only.
+- **CFD firms:** `ftmo` (2-step, 1-step, 50k and 100k) and `e8markets` (classic, classic-dll, 25k and 50k) run in `bankroll farm` and `trades follow` only. They are sized in money and are not on the web pages.
+- **Known differences that err against a plan:** idle days count as trading days (Lucid, FundedNext and MFFU write calendar days), a held trade counts with its worst result on every day it is open, nothing is counted after the last payout before a move to live, and an account with a payout due takes no new trade until its open ones are closed. Not modelled: a payout request voided because the balance fell before the money was paid.
+- **Standard errors are the error of drawing dates from the history, not of the history itself.** 15 years hold about 200 blocks of 20 days.
+
 ## THE PROP TOOLS (built 2026-09-25 to 2026-10-02; tracker `.claude/plans/prop-tools-2026-09-25/PLAN.md` and `packages.md`)
 
 **Evidence basis.** Everything below comes from the tracker's recorded status rows, the recorded research files in that folder, and reading the code on 2026-10-02. The web pages were not driven in a browser (the project forbids it), so a web statement means "the code does this", not "seen on screen". The `bun run cli prop advise` examples in this section were executed once on 2026-10-02 and ran without error at small trial counts; their figures are not cited.
