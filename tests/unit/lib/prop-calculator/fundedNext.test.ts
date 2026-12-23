@@ -24,6 +24,8 @@ import {
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
 import { FundedNext } from '~/lib/prop-calculator/firms/fundednext/FundedNext';
 
+import { withSeptemberRules } from './fixtures/septemberRules';
+
 const firm = new FundedNext();
 
 function firstRewardAfterDays(plan: Plan, qualifyingDays: number) {
@@ -84,8 +86,8 @@ describe('FundedNext Flex 50K (live-verified 2026-09-14 from fundednext.com)', (
         expect(plan.drawdown.amount).toBe(1500);
         expect(plan.evalConsistencyRule()?.maxBestDayShare).toBe(0.4);
         expect(plan.fundedConsistencyRule()).toBeNull();
-        expect(plan.fees.oneTimeEval).toBe(133.99);
-        expect(plan.fees.reset).toBe(77.99);
+        expect(plan.fees.oneTimeEval).toBe(141.99);
+        expect(plan.fees.reset).toBe(82.99);
         expect(plan.minTradingDays).toBe(0);
         expect(plan.minDaysAfterPassForPayout).toBe(5);
         expect(plan.payoutRequestCap).toBe(1500);
@@ -589,10 +591,10 @@ describe('FundedNext Rapid Daily payout gates (article 17229779, current revisio
         }
     });
 
-    it('caps a payout at $1,200 and leaves the balance at or above the buffer', () => {
+    it('caps a first payout at $1,000 and leaves the balance at or above the buffer', () => {
         const { result, state } = firstPayoutAt(60_000);
 
-        expect(result?.debited).toBe(1200);
+        expect(result?.debited).toBe(1000);
         expect(state.balance).toBeGreaterThanOrEqual(bufferLevel);
     });
 
@@ -608,28 +610,25 @@ describe('FundedNext 50K fees are the no-code checkout price (api.fundednext.com
     const dllAddOn = planFor(FundedNextVariant.RapidProDllAddOn);
     const flex = planFor(FundedNextVariant.Flex);
 
-    it('prices the Rapid Pro 50K eval at the $299.98 no-code checkout price and keeps its reset at $174.99', () => {
-        expect(rapidPro.fees.oneTimeEval).toBe(299.98);
-        expect(rapidPro.fees.reset).toBe(174.99);
+    it('prices the Rapid Pro 50K eval at the $299.99 list price with a $172.99 reset (read 2026-12-23)', () => {
+        expect(rapidPro.fees.oneTimeEval).toBe(299.99);
+        expect(rapidPro.fees.reset).toBe(172.99);
     });
 
-    it('prices the Rapid Daily 50K eval at the $299.98 no-code checkout price and keeps its reset at $189.99', () => {
-        expect(rapidDaily.fees.oneTimeEval).toBe(299.98);
-        expect(rapidDaily.fees.reset).toBe(189.99);
+    it('prices the Rapid Daily 50K eval at the $299.99 list price with a $177.99 reset (read 2026-12-23)', () => {
+        expect(rapidDaily.fees.oneTimeEval).toBe(299.99);
+        expect(rapidDaily.fees.reset).toBe(177.99);
     });
 
-    it('prices the Rapid Pro Daily Loss Limit Add-On 50K at $259.98 ($299.98 base minus the $40 add-on) with a $134.99 reset', () => {
+    it('keeps the Rapid Pro Daily Loss Limit Add-On 50K at the $259.98 of September, which no page showed on 2026-12-23, with the $132.99 reset read then', () => {
         expect(dllAddOn.fees.oneTimeEval).toBe(259.98);
-        expect(dllAddOn.fees.reset).toBe(134.99);
-        expect(dllAddOn.fees.oneTimeEval).toBeCloseTo(
-            rapidPro.fees.oneTimeEval - 40,
-            5,
-        );
+        expect(dllAddOn.fees.reset).toBe(132.99);
+        expect(dllAddOn.fees.oneTimeEval).toBeCloseTo(259.98, 5);
     });
 
-    it('prices the Flex 50K eval at the $133.99 no-code checkout price and keeps its reset at $77.99', () => {
-        expect(flex.fees.oneTimeEval).toBe(133.99);
-        expect(flex.fees.reset).toBe(77.99);
+    it('prices the Flex 50K eval at the $141.99 list price with an $82.99 reset (read 2026-12-23)', () => {
+        expect(flex.fees.oneTimeEval).toBe(141.99);
+        expect(flex.fees.reset).toBe(82.99);
     });
 
     it('prices every coupon-affected 50K eval above every RAPID or FNFLEX code price recorded for that plan', () => {
@@ -760,7 +759,7 @@ describe('FundedNext fee and coupon notes stay consistent with the no-code check
     ])(
         'prices a $variant retry at --eval-discount $percentOff like the note says: $firstPurchase, under the $repeatPurchase repeat price (N-47)',
         ({ firstPurchase, percentOff, repeatPurchase, variant }) => {
-            const plan = planFor(variant);
+            const plan = withSeptemberRules(planFor(variant));
             const discounts = {
                 activationPercent: percent(0),
                 evalPercent: percent(percentOff),
@@ -817,7 +816,7 @@ describe('FundedNext fee and coupon notes stay consistent with the no-code check
     ])(
         'prices the $variant first purchase at --eval-discount $percentOff like the note says: $modeledPrice, above the $codePrice code price, whose exact percentage is $exactPercentOff (N-47)',
         ({ codePrice, exactPercentOff, modeledPrice, percentOff, variant }) => {
-            const plan = planFor(variant);
+            const plan = withSeptemberRules(planFor(variant));
             const discounts = {
                 activationPercent: percent(0),
                 evalPercent: percent(percentOff),
@@ -836,8 +835,8 @@ describe('FundedNext fee and coupon notes stay consistent with the no-code check
         },
     );
 
-    it('prices every Flex retry at --eval-discount 47 as the $71.01 re-buy, about $1 high on the 2nd purchase and about $7 low from the 3rd like the note says (N-47)', () => {
-        const flex = planFor(FundedNextVariant.Flex);
+    it('prices every Flex retry at --eval-discount 47 as the $71.01 re-buy at the September prices, about $1 high on the 2nd purchase and about $7 low from the 3rd like the note says (N-47)', () => {
+        const flex = withSeptemberRules(planFor(FundedNextVariant.Flex));
         const discounts = {
             activationPercent: percent(0),
             evalPercent: percent(47),
@@ -930,7 +929,7 @@ describe('FundedNext automatic basket discount: 15% off the 5th and 30% off the 
                 rapidPro.fees,
                 rapidPro.purchaseDiscounts(undefined, 5),
             );
-        expect(fiveAccounts).toBeCloseTo(4 * 299.98 + 299.98 * 0.85, 9);
+        expect(fiveAccounts).toBeCloseTo(4 * 299.99 + 299.99 * 0.85, 9);
     });
 
     it('keeps a typed coupon alongside the basket discount', () => {

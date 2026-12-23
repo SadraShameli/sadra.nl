@@ -75,6 +75,8 @@ import {
 import { ReplayTally } from '~/lib/prop-calculator/replay';
 import { liveTransferDisclosureLines } from '~/lib/prop-calculator/simulator';
 
+const UNMARKED_ACCOUNT_SIZE = 50_000;
+
 export enum ObjectiveFlag {
     CycleCash = 'cycle',
     MonthlyNet = 'monthly',
@@ -1200,7 +1202,11 @@ export function placedFundedRiskNote(
 }
 
 export function planVariant(plan: Plan): string {
-    return 'variant' in plan.id ? plan.id.variant : '';
+    if (!('variant' in plan.id)) return '';
+    const { accountSize, variant } = plan.id;
+    return accountSize === UNMARKED_ACCOUNT_SIZE
+        ? variant
+        : `${variant}-${accountSize / 1000}k`;
 }
 
 export function pricedTriggerLines(

@@ -37,10 +37,12 @@ import {
 } from '~/lib/prop-calculator/core';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { withSeptemberRules } from '../fixtures/septemberRules';
+
 function planFor(id: PlanId): Plan {
     const plan = findFirm(id.firm)?.findPlan(id);
     if (!plan) throw new Error(`plan ${JSON.stringify(id)} not found`);
-    return plan;
+    return withSeptemberRules(plan);
 }
 
 const rapidEod = planFor({

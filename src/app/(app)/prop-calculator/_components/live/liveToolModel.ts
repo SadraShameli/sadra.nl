@@ -88,6 +88,8 @@ const LIVE_NOT_MODELED_REASON_TEXT: Readonly<
         'This plan has no stated path to a live account.',
     [LiveNotModeledReason.SeparateLiveProgram]:
         "This plan's live account runs on a separate program that this tool does not model.",
+    [LiveNotModeledReason.SizeNotModeled]:
+        'Live terms are modeled for the $50K size only.',
     [LiveNotModeledReason.TerminalStage]:
         'This plan is a terminal stage, so there is no further live account.',
 };

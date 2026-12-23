@@ -22,6 +22,8 @@ import {
     simulatePortfolio,
 } from '~/lib/prop-calculator/simulator';
 
+import { withSeptemberRules } from './fixtures/septemberRules';
+
 const mffu = new MyFundedFutures();
 const lucid = new LucidTrading();
 
@@ -93,7 +95,7 @@ function rapidEodPlan(): Plan {
         variant: MffuVariant.RapidEod,
     });
     if (!found) throw new Error('MFF Rapid EOD 50K plan not found');
-    return found;
+    return withSeptemberRules(found);
 }
 
 function reachablePayoutToyPlan(): Plan {

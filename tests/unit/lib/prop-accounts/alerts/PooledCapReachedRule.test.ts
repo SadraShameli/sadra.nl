@@ -18,7 +18,9 @@ import {
 
 import { accountFor, alertsOf, planWhere } from './alertFixtures';
 
-const FUNDED_ENTRY = planWhere((plan) => plan.isInstantFunded);
+const FUNDED_ENTRY = planWhere(
+    (plan) => plan.isInstantFunded && plan.maxFundedAccounts > 1,
+);
 const FUNDED_PLAN_SERIAL = serializePlanId(FUNDED_ENTRY.plan.id);
 const rule = new PooledCapReachedRule();
 

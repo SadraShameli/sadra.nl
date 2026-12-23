@@ -15,11 +15,21 @@ import {
     PayoutFloorEffect,
     type PlanInit,
     RetryKind,
+    StaticDrawdown,
     TradingFirm,
 } from '~/lib/prop-calculator/core';
-import { lockThresholdAt, planLabel } from '~/lib/prop-calculator/firms/shared';
+import {
+    flatContractLimits,
+    lockThresholdAt,
+    planLabel,
+} from '~/lib/prop-calculator/firms/shared';
 
 const BUILDER_EVAL_FEE = dollars(153);
+const RAPID_EOD_EVAL_FEE = dollars(275);
+const RAPID_MAX_FUNDED_WITHOUT_DAILY_LIMIT = 3;
+const SIGNATURE_MAX_PAYOUTS = 5;
+const SIGNATURE_TRADER_SHARE = fraction(0.8);
+const SIGNATURE_REQUESTED_BEFORE_LIVE = 5000;
 const LOCK_OFFSET = 100;
 const PRO_PAYOUT_CALENDAR_DAYS = 14;
 const PRO_ONE_TIME_EARLY_WITHDRAWAL = {
@@ -49,6 +59,23 @@ const RAPID_SIZES = [
     },
 ] as const;
 
+const SIGNATURE_SIZES = [
+    {
+        accountSize: 10_000,
+        evalCost: dollars(233),
+        maxDrawdown: dollars(500),
+        maxMinis: 1,
+        profitTarget: dollars(1000),
+    },
+    {
+        accountSize: 20_000,
+        evalCost: dollars(467),
+        maxDrawdown: dollars(1000),
+        maxMinis: 2,
+        profitTarget: dollars(2000),
+    },
+] as const;
+
 const PRO_SIZES = [
     {
         accountSize: dollars(50_000),
@@ -73,18 +100,20 @@ const PRO_SIZES = [
 
 type MffuProSize = (typeof PRO_SIZES)[number];
 type MffuRapidSize = (typeof RAPID_SIZES)[number];
+type MffuSignatureSize = (typeof SIGNATURE_SIZES)[number];
 
 export class MyFundedFutures extends TradingFirm {
     readonly displayName = 'My Funded Futures';
     readonly id = FirmId.Mffu;
     readonly notes = [
+        "Read again 2026-12-23 (help.myfundedfutures.com and the front page). Rapid without a daily loss limit allows 3 funded accounts from 2026-12-08, 5 only on the version with one (not modeled). The front page shows Rapid EOD 50K at $165 after its 40% code, so the list price is set to $275 (165 / 0.6); the September figure of $209 no longer fits. Rapid ($125 after 40%) and Pro ($159) still fit their list prices of $209 and $265, and Builder is $153. Signature is modeled at 10K and 20K: static drawdown, no consistency rule, payouts at any time from $250, 80% to the trader, one account per person. It goes live after 5 payouts or $5,000 requested, so it stops there. Its ceiling on profit per day ($5,000 and $10,000, lifted until 2026-12-31) is not modeled, nor is its $5K size. OPEN: the Payout Policy says the Builder floor moves to start + $100 on the first payout, the plan page says it locks once it reaches that level; the plan page's reading is kept.",
         'Supports NinjaTrader, Tradovate, TradingView, Quantower, Volumetrica, DeepChart/DeepDom, and ATAS across all plans.',
         "Rapid EOD and Builder evaluation and funded accounts close after 7 consecutive calendar days without a single trade: Rapid EOD's own dedicated help-center article ('Rapid EOD 50k - A Comprehensive Look') and Builder's own live plan page (myfundedfutures.com/plans/builder, 'Inactivity Rule: 7 Calendar Days') both state this explicitly. Live-reconfirmed 2026-09-14 directly on myfundedfutures.com's own rendered pages (not summarized) that Pro's own live plan page also explicitly states it ('the account requires at least one trade every 7 calendar days to stay active'), so Pro now carries the same rule. Rapid's own equivalent dedicated help-center article ('Rapid Plan 50k - A Comprehensive Look') was checked the same way and states no such rule at all, unlike Rapid EOD's identically-structured article which does, so Rapid remains deliberately exempt. This simulator models the closure when you set an idle-day probability above 0. The Flex plan was discontinued and is no longer modeled.",
         "Builder's minPayoutRequest is set explicitly to match its own payoutLadder.minRequestAmount ($500). The payout engine reads the ladder's minRequestAmount before plan.minPayoutRequest, so the explicit value keeps the `prop plans` min request line accurate; left unset, it would default to $0 (the Plan default), not to minPayoutProfit's $2,600.",
         "Pro and Rapid: help.myfundedfutures.com's own plan pages confirm payouts unlock with no recurring per-cycle profit requirement beyond the first-payout buffer gate ($2,100, modeled as minPayoutProfit) and the per-request minimum, so minPayoutProfitPerCycle is left unset for both rather than guessed; it defaults to $0.",
         "Pro's contract limit conflict (flagged in an earlier pass as genuinely unresolved) was reading MFF's own raw page data directly instead of its rendered summary widgets: myfundedfutures.com/plans/pro's embedded Next.js JSON gives maxPositionSize:3 (eval) vs maxPositionSizeFunded:5 (funded) for the $50K Pro tier, and the same 3-vs-5 split repeats at every tier (100K: 6 vs 10, 150K: 9 vs 15). The rendered 'EVALUATION RULES' table has no Max Contracts row at all; the only visible '5 / 5' row lives exclusively in the separate 'SIM-FUNDED' table, and the marketing line ('5 minis from day one... no build-up required') explicitly self-scopes to funded ('the moment you're funded'), not eval. This was read as a 1:1 mini/micro convention specific to Pro (evalMicros=3, not 30), unlike Rapid/RapidEod/Builder's 10:1 ratio. This repo's own re-audited pro.md doc tree has since directly confirmed the eval Max Contracts figure at the $50K tier is '3 mini / 30 micro': the standard 10:1 ratio, not a Pro-specific 1:1 exception; the JSON field's plain '3' was a mini-only figure, not a combined mini/micro count. Corrected: evalMicros set to 30 (evalMinis unchanged at 3); fundedMicros/fundedMinis unchanged at flat 5.",
         "Rapid EOD's funded contract limit is flat 3 mini/30 micro, same as eval, confirmed by a scripted extraction of propfirmmatch.com's own per-row detail panel ('flat, confirmed via panel (does not scale like Rapid 100K/150K)'), which explicitly checked for and ruled out scaling. A same-day reading of myfundedfutures.com's own rules table had suggested 4 mini/40 micro funded, based on a second 'Max Contracts' row on that page; given that page's confusingly repetitive table structure (multiple rows share identical labels for what turn out to be different sub-tables) and this session's two other same-day misreads of MFF's own page, the panel-based extraction is trusted here instead.",
-        "Rapid EOD's eval/reset fee is $209, not $145. myfundedfutures.com/plans/rapid-eod defaults its account-size selector to $25,000 (unlike its Rapid/Pro/Builder sibling pages, which default to $50,000), so $145 is genuinely the $25,000 tier's own regular price, misread as the $50,000 price because the selected radio button wasn't checked first. Re-verified by explicitly clicking the $50,000 radio (price updated live to 'One-time fee $105, Based on current promotions $209') and independently confirmed by a scripted, panel-based extraction of propfirmmatch.com's own detail panel for the 3-mini/30-micro, 30%-consistency row (Rapid EOD's own unambiguous signature).",
+        "Rapid EOD's eval/reset fee is $209, not $145. myfundedfutures.com/plans/rapid-eod defaults its account-size selector to $25,000 (unlike its Rapid/Pro/Builder sibling pages, which default to $50,000), so $145 is genuinely the $25,000 tier's own regular price, misread as the $50,000 price because the selected radio button wasn't checked first. Re-verified by explicitly clicking the $50,000 radio (price updated live to 'One-time fee $105, Based on current promotions $209') and independently confirmed by a scripted, panel-based extraction of propfirmmatch.com's own detail panel for the 3-mini/30-micro, 30%-consistency row (Rapid EOD's own unambiguous signature). (Read before 2026-12-23: prices or limits in it may be superseded by the first note.)",
         "Builder's eval/reset fee is $153, not $125. A scripted, panel-based extraction of propfirmmatch.com's own struck-through list-price element (the definitive 'list' vs 'promo' signal, not a guess) confirms $153 list / $76.50 promo for the $50K tier, matching this file's original, never-actually-wrong value. The $125 seen directly on myfundedfutures.com's own page was very likely read with an optional cost-reducing add-on already toggled on (the same page's own reset-fee field shows an identical '$153.00 | $125.00 with add on' pattern), the same class of silent-toggle-state mistake as the $145 Rapid EOD misread above.",
         "Builder's own daily-loss-limit mechanism may be a percentage of peak balance/equity ('2%' of 'Balance/Equity - Highest at EOD' per a scripted propfirmmatch.com panel extraction), not the flat $1,000 modeled here: numerically identical at the $50,000 starting balance (2% x $50,000 = $1,000) but structurally different: a percentage-of-peak model would scale the daily loss limit up as the account's peak balance grows, while the flat model modeled here never changes. Not corrected pending a clearer primary-source description of the exact mechanism, since this codebase's existing peak-share DLL kind (PeakProfitShare) is keyed on peak PROFIT, not peak BALANCE/equity, and approximating one as the other risks introducing a different, unverified error.",
         "Pro's payout day gate is 14 calendar days from the first trade on the sim funded account, and it recurs after each payout (N-7). myfundedfutures.com/plans/pro's own embedded JSON gives initialWithdrawalDays:14 for every tier (50K/100K/150K) and its rendered rules table says '14 days from first trade + buffer cleared'; the same page's FAQ (fetched 2026-09-23) says 'The 14-day window runs from your first trade on the sim funded account.' and 'the practical unlock is whichever comes later: 14 calendar days or buffer cleared'. Help article 11802674 says '14 calendar days from day of first trade.' and 13745661 says 'Request a payout every 14 calendar days from your first trade'. Modeled as PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout with minDaysAfterPassForPayout 14: the engine counts 10 sessions (5 trading sessions per 7 calendar days) from the first funded session with a trade, idle sessions included because the calendar keeps running, and restarts the count at each payout. The engine used to count 14 qualifying days after the pass, which was stricter. Reading 'every 14 calendar days' as 14 days after the previous payout, rather than a fixed 14-day cadence from the first trade, is an assumption; the two readings agree whenever each payout is taken on its first eligible day.",
@@ -96,7 +125,7 @@ export class MyFundedFutures extends TradingFirm {
         'Separately, and not fully reconciled with the CLUB code\'s 50% figure (a second, independently-sourced fact from the Builder plan\'s own help article, not guessed to be the same mechanism): Builder 50K\'s pricing table shows its own two named tiers next to the base price: "Discounted Price (30% OFF)" and "Discounted Price (40% OFF - 2 uses only)." Both facts are noted as separately confirmed rather than collapsed into one number.',
         "Rapid has no reset, so every failed Rapid evaluation is a re-buy (fees.retry RetryKind.Rebuy, the same as Builder). The Rapid plan page FAQ (myfundedfutures.com/plans/rapid, fetched 2026-09-26 17:16 UTC) says 'If you breach the max drawdown on a Rapid account, the account ends and you'll need to start a new evaluation. There is no reset'. The reset field stays at the $209 eval fee, so list-price outputs do not change. With coupons, --eval-discount prices each re-buy, and --reset-discount does not apply to Rapid, because it would discount a reset the firm does not sell.",
         "Rapid 50K Sim Funded scaling is disclosed but not modeled (U26). MFF's cross-instrument policy (help.myfundedfutures.com article 10244682, dateModified 2026-08-24, fetched 2026-09-26) says 'if you are trading a Rapid 50k sim funded plan, you start off with 2 contracts (2 minis OR 20 micros) due to the scaling plan'. The Rapid plan page's SIM-FUNDED table (fetched the same day) gives a flat 5 mini / 50 micro cap at 50K, which the engine uses. No MFF source gives the scaling schedule (which profit unlocks 3, 4 and 5 contracts), so no tiered cap is built. Until a support or dashboard answer gives the schedule, the engine can overstate the contracts a new Rapid funded account may trade.",
-        "The Pro 50K reset ($265) and the Rapid EOD 50K reset ($209) are each a modeling default equal to the plan's eval fee, not a published price (U24). Neither plan page (myfundedfutures.com/plans/pro and /plans/rapid-eod, fetched 2026-09-26) states a reset price, and help article 16596406 (dateModified 2026-09-24) says only that 'Resets will continue to work the same way for all accounts', with no price. The real price is on the login-gated MFF dashboard. At list price the default costs the same as a re-buy; a --reset-discount is applied to the default, so a reset coupon on these plans is only as accurate as the default.",
+        "The Pro 50K reset ($265) and the Rapid EOD 50K reset ($209) are each a modeling default equal to the plan's eval fee, not a published price (U24). Neither plan page (myfundedfutures.com/plans/pro and /plans/rapid-eod, fetched 2026-09-26) states a reset price, and help article 16596406 (dateModified 2026-09-24) says only that 'Resets will continue to work the same way for all accounts', with no price. The real price is on the login-gated MFF dashboard. At list price the default costs the same as a re-buy; a --reset-discount is applied to the default, so a reset coupon on these plans is only as accurate as the default. (Read before 2026-12-23: prices or limits in it may be superseded by the first note.)",
         "No public MFF page gives a Rapid Live daily loss limit, so MffuRapidLive.ts keeps liveDailyLossLimit null (no daily loss limit) pending a support or dashboard answer (U24). The Rapid Live article (help.myfundedfutures.com article 13134718, dateModified 2026-09-08) and the Rapid plan page's LIVE ACCOUNT table list no daily loss limit. Two firm-wide articles disagree: 10101257 (dateModified 2026-08-24) says 'Customizable Daily Loss Limit: You can set a daily loss limit tailored to your risk tolerance and trading style.', and 12109396 (dateModified 2025-11-10) says 'all Live accounts have different limits to both their position size and Daily Loss Limits (DLL)' but links only to the Core, Scale and Pro plans. All fetched 2026-09-26.",
     ];
     readonly plans = [
@@ -104,6 +133,7 @@ export class MyFundedFutures extends TradingFirm {
         this.buildPlan(buildRapidEodPlan()),
         ...PRO_SIZES.map((s) => this.buildPlan(buildProPlan(s))),
         this.buildPlan(buildBuilderPlan()),
+        ...SIGNATURE_SIZES.map((s) => this.buildPlan(buildSignaturePlan(s))),
     ];
     readonly website = 'https://myfundedfutures.com';
 }
@@ -249,8 +279,8 @@ function buildRapidEodPlan(): PlanInit {
         fees: {
             activation: dollars(0),
             monthlySubscription: dollars(0),
-            oneTimeEval: dollars(209),
-            reset: dollars(209),
+            oneTimeEval: RAPID_EOD_EVAL_FEE,
+            reset: RAPID_EOD_EVAL_FEE,
         },
         id: {
             accountSize: 50_000,
@@ -305,13 +335,53 @@ function buildRapidPlan(size: MffuRapidSize): PlanInit {
             variant: MffuVariant.Rapid,
         },
         label: planLabel(size.accountSize, 'Rapid'),
-        maxFundedAccounts: 5,
+        maxFundedAccounts: RAPID_MAX_FUNDED_WITHOUT_DAILY_LIMIT,
         minDaysAfterPassForPayout: 1,
         minPayoutProfit: size.minPayoutProfit,
         minPayoutRequest: dollars(500),
         minTradingDays: 2,
         payoutTiers: [
             { thresholdProfit: dollars(0), traderShare: fraction(0.9) },
+        ],
+        profitTarget: size.profitTarget,
+    };
+}
+
+function buildSignaturePlan(size: MffuSignatureSize): PlanInit {
+    return {
+        accountSize: dollars(size.accountSize),
+        consistency: null,
+        contractLimits: flatContractLimits(size.maxMinis),
+        drawdown: new StaticDrawdown({ amount: size.maxDrawdown }),
+        evalDailyLossLimit: { kind: DailyLossLimitKind.None },
+        fees: {
+            activation: dollars(0),
+            monthlySubscription: dollars(0),
+            oneTimeEval: size.evalCost,
+            reset: size.evalCost,
+            retry: RetryKind.Rebuy,
+        },
+        id: {
+            accountSize: size.accountSize,
+            firm: FirmId.Mffu,
+            variant: MffuVariant.Signature,
+        },
+        label: planLabel(size.accountSize, 'Signature'),
+        lifetimeDollarCapScope: LifetimeCapScope.PerAccount,
+        maxConsecutiveIdleDays: 7,
+        maxFundedAccounts: 1,
+        maxLifetimePayoutDollars: dollars(
+            SIGNATURE_REQUESTED_BEFORE_LIVE * SIGNATURE_TRADER_SHARE,
+        ),
+        maxLifetimePayouts: SIGNATURE_MAX_PAYOUTS,
+        minDaysAfterPassForPayout: 0,
+        minPayoutRequest: dollars(250),
+        minTradingDays: 0,
+        payoutTiers: [
+            {
+                thresholdProfit: dollars(0),
+                traderShare: SIGNATURE_TRADER_SHARE,
+            },
         ],
         profitTarget: size.profitTarget,
     };

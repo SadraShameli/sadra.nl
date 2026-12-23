@@ -19,6 +19,7 @@ import {
     type BankrollPolicy,
     type BankrollTimelineInputs,
 } from '~/lib/prop-calculator/portfolioTimeline';
+import { ReplayTally } from '~/lib/prop-calculator/replay';
 
 export interface BankrollBatchArguments {
     attempts: string;
@@ -384,11 +385,11 @@ export function toBankrollTimelineInputs(
             'prop bankroll does not support --ladder: it prices flat eval risk only. Omit --ladder or price the ladder with prop sim instead.',
         );
     }
-    const { commissionPerRoundTrip, replay, replayTally } =
-        inputs.toSimInputs(plan);
+    const { replayRun } = inputs;
     return {
         bankroll,
-        commissionPerRoundTrip,
+        commissionPerRoundTrip:
+            replayRun === undefined ? inputs.commissionPerRoundTrip : 0,
         copyAccounts: inputs.copyAccounts,
         dayBudget: horizonDays,
         dayStop: inputs.dayStop,
@@ -402,7 +403,10 @@ export function toBankrollTimelineInputs(
         minRetainedCushion: inputs.minRetainedCushion,
         payoutRequestSize: inputs.payoutRequestSize,
         plan: inputs.effectivePlan(plan),
-        ...(replay !== undefined && { replay, replayTally }),
+        ...(replayRun !== undefined && {
+            replay: replayRun.replay,
+            replayTally: new ReplayTally(),
+        }),
         riskPerTrade: inputs.riskPerTrade,
         rrRatio: inputs.rrRatio,
         rungSizing: inputs.rungSizing,

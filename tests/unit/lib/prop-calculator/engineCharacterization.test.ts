@@ -20,6 +20,8 @@ import {
     simulatePortfolio,
 } from '~/lib/prop-calculator/simulator';
 
+import { withSeptemberRules } from './fixtures/septemberRules';
+
 interface Characterization {
     expected: Record<PinnedKey, number>;
     id: PlanId;
@@ -157,7 +159,7 @@ function planFor(id: PlanId): Plan {
     if (!firm) throw new Error(`firm ${id.firm} not registered`);
     const plan = firm.findPlan(id);
     if (!plan) throw new Error(`plan not found for ${id.firm}`);
-    return plan;
+    return withSeptemberRules(plan);
 }
 
 function run(id: PlanId): SimOutputs {

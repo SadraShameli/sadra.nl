@@ -1536,7 +1536,7 @@ describe('AccountDetailView', () => {
             'Subscription',
         );
         expect((inputLabelled(fees, 'Amount') as HTMLInputElement).value).toBe(
-            usdCentsToText(usdCents(12_900)),
+            usdCentsToText(usdCents(14_900)),
         );
         expect(withInfoTexts(fees)).toContain(
             'Record each subscription month, the first one too, as its own subscription fee.',

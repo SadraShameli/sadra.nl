@@ -37,6 +37,8 @@ const NOT_MODELED_TEXT: Readonly<
         'The firm states no live path for this plan, so the transition is not modeled.',
     [LiveNotModeledReason.SeparateLiveProgram]:
         'The firm runs a separate live program for this plan, which is not modeled.',
+    [LiveNotModeledReason.SizeNotModeled]:
+        'Live terms are modeled for the $50K size only, so there is no transition to preview.',
     [LiveNotModeledReason.TerminalStage]:
         'This plan is the last stage and has no live transition to preview.',
     [LiveTransitionPreviewGap.NoFundedState]:

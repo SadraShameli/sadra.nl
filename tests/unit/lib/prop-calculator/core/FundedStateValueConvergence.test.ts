@@ -21,6 +21,8 @@ import {
 } from '~/lib/prop-calculator/core/FundedStateValue';
 import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFutures';
 
+import { withSeptemberRules } from '../fixtures/septemberRules';
+
 const FTMO_GROWTH_COARSE_FIXED_POINT = 9708.771989763492;
 const HORIZON_DAYS = 252;
 const PRE_WP17E_FTMO_SWEEPS = 2152;
@@ -120,7 +122,7 @@ describe('computeFundedStateValue converges to its fixed point within the stated
             maxTailCushionMultiple: 6,
             meanHorizonDays: HORIZON_DAYS,
             payoutRegimeCap: 2,
-            plan: plan.withOverrides({}),
+            plan: withSeptemberRules(plan),
             rrRatio: 2,
             tradesPerDay: 2,
             winrate: 0.5,

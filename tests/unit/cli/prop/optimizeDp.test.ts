@@ -102,6 +102,7 @@ import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFuture
 import { TopStep } from '~/lib/prop-calculator/firms/topstep/TopStep';
 import { TakeProfitTrader } from '~/lib/prop-calculator/firms/tpt/TakeProfitTrader';
 
+import { withSeptemberRules } from '../../lib/prop-calculator/fixtures/septemberRules';
 import { SPACED_DOUBLE_HYPHEN } from '../../proseDashes';
 import { cheapDpSolverConfig } from './cheapDpSolverConfig';
 import { capturedExitCode, resetExitCode, restoreExitCode } from './exitCode';
@@ -290,9 +291,10 @@ describe('fundedConsistencyGridNote (N-65)', () => {
             variant: FtmoFuturesVariant.Growth,
         });
         if (!plan) throw new Error('FTMO Futures Growth 50K plan not found');
-        expect(plan.fundedConsistencyRule()).toBeNull();
+        const evalOnly = withSeptemberRules(plan);
+        expect(evalOnly.fundedConsistencyRule()).toBeNull();
         const grid = cushionGridOf({ fineTop: 6, tailTop: 30 });
-        expect(fundedConsistencyGridNote(plan, grid)).toBeNull();
+        expect(fundedConsistencyGridNote(evalOnly, grid)).toBeNull();
         expect(
             fundedConsistencyGridNote(topStepNoFeeStandardPlan(), grid),
         ).toBeNull();

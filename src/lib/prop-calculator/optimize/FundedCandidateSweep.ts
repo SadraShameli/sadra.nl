@@ -59,11 +59,15 @@ export function runFundedCandidateSweep(
     sort: FundedSortKey,
 ): FundedSweepRow[] {
     return sortFundedResults(
-        candidates.map((candidate) => {
-            const replayTally = base.replay && new ReplayTally();
+        candidates.map((candidate): FundedSweepRow => {
+            const inputs = { ...base, ...candidate.overrides };
+            if (base.replay === undefined) {
+                return { candidate, out: simulate(inputs) };
+            }
+            const replayTally = new ReplayTally();
             return {
                 candidate,
-                out: simulate({ ...base, ...candidate.overrides, replayTally }),
+                out: simulate({ ...inputs, replayTally }),
                 replayTally,
             };
         }),

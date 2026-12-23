@@ -88,17 +88,9 @@ describe('MFFU Rapid EOD 50K (live-verified 2026-09-10 against help.myfundedfutu
         expect(rapidEod().maxConsecutiveIdleDays).toBe(7);
     });
 
-    it(
-        'charges $209 for the one-time eval/reset fee, matching the regular ' +
-            '(non-promotional) $50,000-tier price on myfundedfutures.com/plans/rapid-eod ' +
-            '(re-verified 2026-09-14 by explicitly selecting the $50,000 radio button; ' +
-            'the page defaults to $25,000, whose own regular price is $145; a ' +
-            'previous check of this same page mistook the default-selected $25,000 ' +
-            'price for the $50,000 price)',
-        () => {
-            const plan = rapidEod();
-            expect(plan.fees.oneTimeEval).toBe(209);
-            expect(plan.fees.reset).toBe(209);
-        },
-    );
+    it('charges $275 for the one-time eval and reset fee: the front page offered the 50K account at $165 after its 40% code on 2026-12-23', () => {
+        const plan = rapidEod();
+        expect(plan.fees.oneTimeEval).toBe(275);
+        expect(plan.fees.reset).toBe(275);
+    });
 });

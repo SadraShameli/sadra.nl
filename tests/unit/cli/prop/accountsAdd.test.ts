@@ -115,13 +115,13 @@ describe('prop accounts add', () => {
         expect(port.fees).toEqual([
             {
                 accountId: 'account-1',
-                amountCents: usdCents(16_500),
+                amountCents: usdCents(17_400),
                 kind: FeeKind.EvalPurchase,
                 paidOn: '2026-10-15',
             },
             {
                 accountId: 'account-2',
-                amountCents: usdCents(16_500),
+                amountCents: usdCents(17_400),
                 kind: FeeKind.EvalPurchase,
                 paidOn: '2026-10-15',
             },

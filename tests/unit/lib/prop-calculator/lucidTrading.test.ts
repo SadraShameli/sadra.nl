@@ -364,7 +364,7 @@ describe('LucidDaily (live-verified 2026-09-14 from lucidtrading.com plan-card m
         ]) {
             expect(plan.profitTarget).toBe(3000);
             expect(plan.drawdown.amount).toBe(2000);
-            expect(plan.evalConsistencyRule()?.maxBestDayShare).toBe(0.5);
+            expect(plan.evalConsistencyRule()?.maxBestDayShare).toBe(0.4);
             expect(plan.fundedConsistencyRule()).toBeNull();
             expect(plan.minDaysAfterPassForPayout).toBe(0);
         }

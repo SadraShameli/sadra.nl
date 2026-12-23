@@ -25,6 +25,7 @@ export enum FtmoFuturesVariant {
 }
 
 export enum FundedNextVariant {
+    Direct = 'direct',
     Flex = 'flex',
     Fnl003 = 'fnl-003',
     Legacy = 'legacy',
@@ -51,6 +52,7 @@ export enum MffuVariant {
     Pro = 'pro',
     Rapid = 'rapid',
     RapidEod = 'rapid-eod',
+    Signature = 'signature',
 }
 
 export enum TopStepVariant {
@@ -67,6 +69,7 @@ export enum TopStepVariant {
 
 export enum TradeifyVariant {
     Growth = 'growth',
+    GrowthGauntlet = 'growth-gauntlet',
     Lightning = 'lightning',
     SelectDaily = 'select-daily',
     SelectFlex = 'select-flex',
@@ -138,10 +141,10 @@ export type PlanId =
 type AlphaFuturesAccountSize = 50_000;
 type ApexAccountSize = 50_000;
 type E8FuturesAccountSize = 50_000;
-type FtmoFuturesAccountSize = 50_000;
-type FundedNextAccountSize = 50_000;
+type FtmoFuturesAccountSize = 50_000 | 100_000 | 150_000;
+type FundedNextAccountSize = 50_000 | 100_000 | 150_000;
 type LucidAccountSize = 50_000;
-type MffuAccountSize = 50_000;
+type MffuAccountSize = 10_000 | 20_000 | 50_000;
 type TopStepAccountSize = 50_000;
 type TptAccountSize = 50_000;
 type TradeifyAccountSize = 50_000;

@@ -88,12 +88,21 @@ const growth = findFtmoPlan(FtmoFuturesVariant.Growth);
 const pro = findFtmoPlan(FtmoFuturesVariant.Pro);
 
 describe('FTMO Futures (Growth and Pro, 50K)', () => {
-    it('is registered in ALL_FIRMS with exactly the two 50K products and no live-account builder (the Live Funded Account is invitation-only and no source states its size, drawdown amount or buffer amount)', () => {
+    it('is registered in ALL_FIRMS with Growth and Pro at 50K, 100K and 150K and no live-account builder (the Live Funded Account is invitation-only and no source states its size, drawdown amount or buffer amount)', () => {
         expect(findFirm(FirmId.FtmoFutures)).toBeInstanceOf(FtmoFutures);
         expect(ALL_FIRMS.some((firm) => firm.id === FirmId.FtmoFutures)).toBe(
             true,
         );
-        expect(new FtmoFutures().plans).toHaveLength(2);
+        expect(new FtmoFutures().plans.map((plan) => plan.label)).toStrictEqual(
+            [
+                '$50K · Growth',
+                '$50K · Pro',
+                '$100K · Growth',
+                '$100K · Pro',
+                '$150K · Growth',
+                '$150K · Pro',
+            ],
+        );
         expect(findLivePlanBuilder(FirmId.FtmoFutures)).toBeUndefined();
     });
 
@@ -234,16 +243,16 @@ describe('FTMO Futures (Growth and Pro, 50K)', () => {
         );
     });
 
-    it('applies the Consistency Rule to the Evaluation only, at 40% for Growth and 50% for Pro, with no rule on the Sim-Funded Account', () => {
+    it('applies the Consistency Rule to the Evaluation and, per payout cycle, to the Sim-Funded Account: 40% for Growth and 50% for Pro (rules page read 2026-12-23)', () => {
         for (const [plan, share] of [
             [growth, 0.4],
             [pro, 0.5],
         ] as const) {
             const rule = plan.evalConsistencyRule();
-            expect(rule?.scope).toBe(ConsistencyScope.Eval);
+            expect(rule?.scope).toBe(ConsistencyScope.Both);
             expect(rule?.maxBestDayShare).toBe(share);
-            expect(plan.fundedConsistencyRule()).toBeNull();
-            expect(plan.fundedConsistencyRule(3)).toBeNull();
+            expect(plan.fundedConsistencyRule()?.maxBestDayShare).toBe(share);
+            expect(plan.fundedConsistencyRule(3)?.isPerpetual()).toBe(false);
         }
     });
 

@@ -29,6 +29,7 @@ import {
     simulatePortfolio,
 } from '~/lib/prop-calculator/simulator';
 
+import { withSeptemberRules } from '../fixtures/septemberRules';
 import { payoutCapToyPlan } from './toyPlans';
 
 function planFor(id: PlanId): Plan {
@@ -36,7 +37,7 @@ function planFor(id: PlanId): Plan {
     if (!plan) {
         throw new Error(`plan ${JSON.stringify(id)} not found`);
     }
-    return plan;
+    return withSeptemberRules(plan);
 }
 
 const RAPID_EOD = planFor({

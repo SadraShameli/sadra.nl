@@ -16,6 +16,7 @@ import compare, {
     describeColumnBasis,
     describeEconomicsColumns,
     describeExcludedPlans,
+    describeUnconfirmedSales,
     nonPositiveEvPlanLines,
     type OrderedSortKey,
     rankRows,
@@ -1567,8 +1568,20 @@ function columnLabels(copies: number): string[] {
 function printedPlanRows(output: string): string[] {
     return output
         .split('\n')
-        .filter((line) => line.includes('$50K') && line.includes('mffu '));
+        .filter((line) => /\$\d+K · /.test(line) && line.includes('mffu '));
 }
+
+describe('compare names ranked plans whose sale is not confirmed', () => {
+    it('lists LucidPro and stays silent for plans on sale', () => {
+        const lucid = findFirm(FirmId.Lucid)?.plans ?? [];
+        const text = describeUnconfirmedSales(lucid);
+        expect(text).toContain('$50K · LucidPro');
+        expect(text).not.toContain('$50K · LucidFlex');
+        expect(
+            describeUnconfirmedSales(findFirm(FirmId.TopStep)?.plans ?? []),
+        ).toBeNull();
+    });
+});
 
 describe('compare prints cycle net and ROI for every row (PT-83, F-V15)', () => {
     it('adds cycle net and ROI right after monthly, with the copy group total on cycle net', () => {

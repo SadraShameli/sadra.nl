@@ -2,7 +2,7 @@
 
 **Firm website:** `https://tradeify.co`
 **Last Verified:** `2026-09-26`
-**Last Updated:** `2026-10-03`
+**Last Updated:** `2026-12-23`
 **Source:** see each plan's own file for plan-specific claims; the Firm-Wide Rules below are drawn from `tradeify.co/funded-trader-agreement` ("Last modified: May 2026", fetched directly 2026-10-02) plus several help-center articles that explicitly state a firm-wide scope: "Rules: Trailing Max Drawdowns" ("Applies to: All Tradeify accounts"), "Rules: Daily Loss Limit" ("Applies to: Growth, Lightning, and Select Daily"), "Are There Activation Fees" (names Growth, Select, and Lightning individually), "Rules: Hedging & Correlated Products", "Rules: Restricted Countries", "Rules: Permitted Times to Trade", "Rules: Supported Trading Products / Assets", "Trading Commission Fees", "KYC and AML Policy", "How Many Simulated Funded Accounts Can I Have at Once?", "Rise Payouts: Main Payout Method", "Plane Payouts: An Alternative Payout Option", and "Trade as a Company / LLC". The first three articles were user-provided pastes, 2026-09-18; the rest were recovered on 2026-09-18 too, but via a full sitemap sweep of `help.tradeify.co` (the firm's own help-center domain had blocked every direct/automated fetch that session, so the user fetched the sitemap-derived article list from their own logged-in browser and handed the raw content back). `help.tradeify.co` answered HTTP 403 again on 2026-10-02 and no workaround was used. The 25K/100K/150K Growth, Select and Lightning prices in the plan files cite the live homepage fetched 2026-10-02. See Documentation Scope for the completeness methodology and `SOURCES.md` for the ledger.
 
 ## Overview
@@ -193,6 +193,19 @@ Every EUREX round trip cost above is denominated in EUR, not USD; EUREX contract
 | Live Transition      | Discretionary (Agreement §5) → shared [Tradeify Elite Live](elite-live.md)                                                                                     | Discretionary → shared [Tradeify Elite Live](elite-live.md) | Discretionary → shared [Tradeify Elite Live](elite-live.md) | Discretionary → shared [Tradeify Elite Live](elite-live.md)                                                          |
 
 Every row above traces back to the matching row in each plan's own table; where a plan's own file marks a cell "Unconfirmed," this table repeats "Unconfirmed" rather than a guessed value.
+
+## Read Again 2026-12-23
+
+Only the values below were read again; every other figure keeps the date of its own file, so **Last Verified** above does not move. Where this table and an older table differ, this one holds.
+
+| Value                                             | Before           | Now                                                              | Source                              | Status                           |
+| ------------------------------------------------- | ---------------- | ---------------------------------------------------------------- | ----------------------------------- | -------------------------------- |
+| Growth                                            | sold             | no longer sold                                                   | tradeify.co                         | verified                         |
+| Growth Gauntlet 50K                               | not modeled      | $136, 5 payouts of at most $1,500, 40% per payout, no live stage | tradeify.co and help 19080820       | verified; lock level search text |
+| Select 50K at 40% consistency                     | $165, reset $109 | $174, reset $119                                                 | tradeify.co                         | verified                         |
+| Funded accounts for a resident of the Netherlands | 5                | 1 at a time                                                      | help 10468251                       | search text                      |
+| Same bot at another firm                          | not noted        | forbidden (Agreement 6.6)                                        | tradeify.co/funded-trader-agreement | verified                         |
+| Funded daily loss limit of Growth Gauntlet        | not modeled      | $1,250, assumed from the evaluation                              | not stated                          | unverified                       |
 
 ## Documentation Scope
 

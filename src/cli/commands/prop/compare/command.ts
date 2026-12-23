@@ -50,6 +50,7 @@ import {
     findFirm,
     FirmId,
     type Plan,
+    PlanAvailability,
     points,
     type SimInputs,
     type SimOutputs,
@@ -320,6 +321,11 @@ const command = defineCommand({
             const excludedLine = describeExcludedPlans(excluded);
             if (excludedLine !== null) ui.muted(excludedLine);
 
+            const unconfirmedLine = describeUnconfirmedSales(
+                rows.map(({ plan }) => plan),
+            );
+            if (unconfirmedLine !== null) ui.warn(unconfirmedLine);
+
             const best = rows[0];
             if (best) {
                 if (ranked.note === null) {
@@ -484,6 +490,19 @@ export function describeExcludedPlans(
         );
     }
     return `excluded ${parts.join('; ')} (pass --include-callup to rank them)`;
+}
+
+export function describeUnconfirmedSales(
+    plans: readonly Plan[],
+): null | string {
+    const labels = plans
+        .filter(
+            (plan) => plan.availability === PlanAvailability.SaleUnconfirmed,
+        )
+        .map((plan) => plan.label);
+    return labels.length === 0
+        ? null
+        : `ranked, but whether the firm still sells them is not confirmed: ${labels.join(', ')}. Check the checkout first`;
 }
 
 export function nonPositiveEvPlanLines(

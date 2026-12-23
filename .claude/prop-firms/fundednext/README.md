@@ -2,7 +2,7 @@
 
 **Firm website:** `https://fundednext.com/futures`
 **Last Verified:** `2026-10-02`
-**Last Updated:** `2026-10-03`
+**Last Updated:** `2026-12-23`
 **Source:** see each plan's own file; firm-wide claims below are cross-checked against every plan file's own table, not asserted independently (see Firm-Wide Rules).
 
 ## Overview
@@ -72,6 +72,21 @@ Rules that looked firm-wide but are NOT included above, because at least one pla
 | Live Transition      | `legacy-live.md` (Reserve/Auto-Liquidation program; the article names Legacy only in its title, so the link is title-only and not confirmed)   | `live.md` (fixed-deposit program; Flex is named in the article title; five conflicting statements of Flex's own entry trigger)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Unconfirmed: `live.md`'s article is titled for the "Rapid Challenge", no Rapid Pro article mentions a live stage                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Unconfirmed: `live.md`'s article is titled for the "Rapid Challenge", no Rapid Daily article mentions a live stage                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Unconfirmed, no live path stated in either source used for this tree                                                                                                                           |
 
 Every cell above traces back to the matching row in that plan's own file. Where a plan's own file marks a value "Unconfirmed" or flags a source conflict, this table repeats that status rather than guessing.
+
+## Read Again 2026-12-23
+
+Only the values below were read again; every other figure keeps the date of its own file, so **Last Verified** above does not move. Where this table and an older table differ, this one holds.
+
+| Value                                              | Before                              | Now                                         | Source                         | Status                     |
+| -------------------------------------------------- | ----------------------------------- | ------------------------------------------- | ------------------------------ | -------------------------- |
+| Flex 50K                                           | $133.99, reset $77.99               | $141.99, reset $82.99                       | helpfutures 18732222           | verified                   |
+| Rapid Pro and Rapid Daily payout cap at 50K        | $1,200                              | $1,000 on payouts 1 to 3, $1,250 on 4 and 5 | helpfutures 18568699, 18568768 | verified                   |
+| Rapid Pro 50K                                      | $299.98, reset $174.99              | $299.99, reset $172.99                      | helpfutures 18568699           | verified                   |
+| Rapid Daily 50K                                    | $299.98, reset $189.99              | $299.99, reset $177.99                      | helpfutures 18568768           | verified                   |
+| Rapid Pro daily limit add-on                       | $259.98, reset $134.99              | price not on the page, kept; reset $132.99  | helpfutures 18568699           | unverified; reset verified |
+| Direct 50K, 100K, 150K                             | a limited instant account (FNL:003) | a standing plan, modeled                    | helpfutures 17430065           | verified                   |
+| Flex 100K and 150K, Rapid Pro and Rapid Daily 100K | not modeled                         | modeled                                     | same articles                  | verified                   |
+| Legacy on sale                                     | yes                                 | not confirmed: named without a price        | helpfutures 17228899           | unverified                 |
 
 ## Documentation Scope
 

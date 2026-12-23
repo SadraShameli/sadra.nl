@@ -15,6 +15,23 @@ const DP_GATE_ENGINE_REF = '7037fcfa';
 
 export const DP_G2_RECORDED_ON: null | string = '2026-10-15';
 
+const RULES_REREAD_ON = '2026-12-23';
+
+export const DP_PLAN_RULES_CHANGED_ON: ReadonlyMap<string, string> = new Map(
+    [
+        'e8futures-50000-zero-max-80',
+        'e8futures-50000-zero-max-100',
+        'e8futures-50000-zero-starter-80',
+        'e8futures-50000-zero-starter-100',
+        'ftmo-futures-50000-growth',
+        'ftmo-futures-50000-pro',
+        'fundednext-50000-flex',
+        'fundednext-50000-rapid-daily',
+        'tradeify-50000-select-daily',
+        'tradeify-50000-select-flex',
+    ].map((planSerial) => [planSerial, RULES_REREAD_ON]),
+);
+
 export const DP_GATE_RUNS: readonly DpGateRun[] = [
     {
         citation: {
@@ -445,6 +462,7 @@ export const DP_GATE_RUNS: readonly DpGateRun[] = [
 
 export interface DpValidationLookup {
     readonly g2RecordedOn?: null | string;
+    readonly rulesChangedOn?: ReadonlyMap<string, string>;
     readonly runs?: readonly DpGateRun[];
 }
 
@@ -452,7 +470,16 @@ export function dpValidationFor(
     planSerial: string,
     lookup: DpValidationLookup = {},
 ): DpValidationVerdict {
-    const { g2RecordedOn = DP_G2_RECORDED_ON, runs = DP_GATE_RUNS } = lookup;
+    const {
+        g2RecordedOn = DP_G2_RECORDED_ON,
+        rulesChangedOn = DP_PLAN_RULES_CHANGED_ON,
+        runs = DP_GATE_RUNS,
+    } = lookup;
+    const changedOn = rulesChangedOn.get(planSerial);
+    const hasNewerRules =
+        g2RecordedOn !== null &&
+        changedOn !== undefined &&
+        changedOn > g2RecordedOn;
     const latest = runs
         .filter((run) => run.planSerial === planSerial)
         .toSorted((a, b) => b.ranOn.localeCompare(a.ranOn))
@@ -464,5 +491,5 @@ export function dpValidationFor(
               result: null,
               validated: false,
           }
-        : evaluateDpGateRun(latest, g2RecordedOn);
+        : evaluateDpGateRun(latest, hasNewerRules ? changedOn : g2RecordedOn);
 }

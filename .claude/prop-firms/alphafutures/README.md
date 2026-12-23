@@ -2,7 +2,7 @@
 
 **Firm website:** `https://alpha-futures.com`
 **Last Verified:** `2026-09-26`
-**Last Updated:** `2026-10-03`
+**Last Updated:** `2026-12-23`
 **Source:** see each plan's own file for plan-specific claims; the Firm-Wide Rules below are drawn from the help-center articles that state a firm-wide scope in their own text ("Maximum Loss Limit (MLL)": "on all of our accounts here at Alpha Futures"; "Price Limit Trading": "enforced on ALL Alpha Futures Accounts"; "Prohibited Trading Practices": "in Evaluation and Qualified stages"; "Inactivity Rule", "What and When you can Trade", "Copy Trading", "Maximum Allocation", "Monthly Subscription", "Reset", "Activating your Qualified Account", "Completing KYC", "Countries with Limitations", "Third Party Payments", "Trading Platforms", "Crypto Payments", "Payout Methods") plus the main-site post "Payout Update: 5 Business Days or Less". Every article was fetched live from `help.alpha-futures.com` via curl on 2026-09-19 and read in full; see `SOURCES.md`.
 
 ## Overview
@@ -76,6 +76,17 @@ Only rules whose own source states a firm-wide scope, or that are confirmed in e
 | Live Transition        | Firm review, shared [live.md](live.md)                                                                                                                             | Firm review, shared [live.md](live.md)                                                                                                                                                                                                 | Firm review, shared [live.md](live.md)                                                                                                                                                | Firm review (not Direct-named), shared [live.md](live.md)                                                                                                                                                    |
 
 Every cell above traces back to the matching row in that plan's own file. Where a plan's own file marks a value "Unconfirmed" or flags a source conflict, this table repeats that status rather than picking a value.
+
+## Read Again 2026-12-23
+
+Only the values below were read again; every other figure keeps the date of its own file, so **Last Verified** above does not move. Where this table and an older table differ, this one holds.
+
+| Value                 | Before                                           | Now                                           | Source        | Status   |
+| --------------------- | ------------------------------------------------ | --------------------------------------------- | ------------- | -------- |
+| Zero 50K              | $139 a month, reset $119                         | $169, reset $149                              | help 11771813 | verified |
+| Standard 50K          | $129 a month, reset $109                         | $149, reset $129                              | help 11632512 | verified |
+| Split                 | 70%, 80%, 90% by payout count (signed Agreement) | unchanged; the Payout Policy still says 90%   | help 9492051  | conflict |
+| Daily, Direct, Static | not modeled                                      | not modeled: bots are banned on every account | help 9508585  | verified |
 
 ## Documentation Scope
 

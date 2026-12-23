@@ -113,6 +113,20 @@ describe('dpValidationFor', () => {
         });
     });
 
+    it('drops a validation when the rules of the plan changed after its run', () => {
+        const tradeify = 'tradeify-50000-select-flex';
+        expect(dpValidationFor(tradeify)).toMatchObject({
+            failure: DpGateFailureCode.StaleTree,
+            validated: false,
+        });
+        expect(
+            dpValidationFor(tradeify, { rulesChangedOn: new Map() }).validated,
+        ).toBe(true);
+        expect(dpValidationFor('alphafutures-50000-advanced').validated).toBe(
+            true,
+        );
+    });
+
     it('ships the 2026-10-15 gate re-run: one post-G2 run per registry plan, each plan judged by its own row (PT-30a2)', () => {
         const registrySerials = new Set(
             ALL_FIRMS.flatMap((firm) => firm.plans).map((plan) =>

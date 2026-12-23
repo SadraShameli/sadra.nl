@@ -708,7 +708,10 @@ export abstract class Plan {
     }
 
     get isPurchasable(): boolean {
-        return this.availability === PlanAvailability.Purchasable;
+        return (
+            this.availability === PlanAvailability.Purchasable ||
+            this.availability === PlanAvailability.SaleUnconfirmed
+        );
     }
 
     accountProfit(state: AccountState): number {

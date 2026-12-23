@@ -33,6 +33,8 @@ import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFuture
 import { TopStep } from '~/lib/prop-calculator/firms/topstep/TopStep';
 import { simulate } from '~/lib/prop-calculator/simulator';
 
+import { withSeptemberRules } from '../fixtures/septemberRules';
+
 const TOY_REQUEST_SIZE = dollars(150);
 const RESET_FEE = 20;
 
@@ -117,7 +119,7 @@ async function ftmoGrowthPlan(): Promise<Plan> {
         variant: FtmoFuturesVariant.Growth,
     });
     if (!plan) throw new Error('FTMO Futures Growth 50K plan not found');
-    return plan;
+    return withSeptemberRules(plan);
 }
 
 function fundedCycleAfter(lastPayoutBalance: number): FundedCycleSnapshot {

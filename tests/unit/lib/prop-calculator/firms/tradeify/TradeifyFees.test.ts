@@ -15,13 +15,13 @@ function feesOf(variant: TradeifyVariant) {
     return plan.fees;
 }
 
-describe('Tradeify Select 50K reset is $109 (homepage SelectData picker and Pricing Reference 14369021 "Select 50K | $165 | $109"), not the older /select-plan $99', () => {
+describe('Tradeify Select 50K at 40% consistency (tradeify.co, read 2026-12-23)', () => {
     it.each([TradeifyVariant.SelectFlex, TradeifyVariant.SelectDaily])(
-        '%s charges a 165 dollar eval and a 109 dollar reset',
+        '%s charges a 174 dollar eval and a 119 dollar reset',
         (variant) => {
             const fees = feesOf(variant);
-            expect(fees.oneTimeEval).toBe(165);
-            expect(fees.reset).toBe(109);
+            expect(fees.oneTimeEval).toBe(174);
+            expect(fees.reset).toBe(119);
         },
     );
 
