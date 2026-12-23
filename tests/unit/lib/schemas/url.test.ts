@@ -13,27 +13,11 @@ import {
     loginSearchSchema,
     portfolioEntrySchema,
     profileSearchSchema,
-    profileTabSchema,
     resetPasswordSearchSchema,
     signupSearchSchema,
     tradingPlanSearchSchema,
     verifyRequestSearchSchema,
 } from '~/lib/schemas/url';
-
-describe('profileTabSchema', () => {
-    it('accepts known tabs', () => {
-        expect(profileTabSchema.safeParse('account').success).toBe(true);
-        expect(profileTabSchema.safeParse('lifting').success).toBe(true);
-        expect(profileTabSchema.safeParse('sensor-hub').success).toBe(true);
-        expect(profileTabSchema.safeParse('trading').success).toBe(true);
-        expect(profileTabSchema.safeParse('users').success).toBe(true);
-    });
-
-    it('falls back to "account" on unknown values', () => {
-        expect(profileTabSchema.parse('garbage')).toBe('account');
-        expect(profileTabSchema.parse(null)).toBe('account');
-    });
-});
 
 describe('loginSearchSchema', () => {
     it('accepts empty params', () => {
@@ -91,19 +75,12 @@ describe('resetPasswordSearchSchema', () => {
 });
 
 describe('profileSearchSchema', () => {
-    it('parses tab, success and error together', () => {
-        const r = profileSearchSchema.safeParse({
+    it('parses success and error together', () => {
+        const r = profileSearchSchema.parse({
             error: 'pw_fail',
             success: 'password',
-            tab: 'trading',
         });
-        expect(r.success).toBe(true);
-        expect(r.data?.tab).toBe('trading');
-    });
-
-    it('falls back the tab to "account" when unknown (via .catch)', () => {
-        const r = profileSearchSchema.parse({ tab: 'nope' });
-        expect(r.tab).toBe('account');
+        expect(r).toEqual({ error: 'pw_fail', success: 'password' });
     });
 });
 

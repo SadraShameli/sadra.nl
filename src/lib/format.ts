@@ -36,6 +36,10 @@ export function formatCount(n: number): string {
     return COUNT_FORMAT.format(n);
 }
 
+export function formatCountOf(count: number, noun: string): string {
+    return `${formatCount(count)} ${noun}${count === 1 ? '' : 's'}`;
+}
+
 export function formatCurrency(n: number, fractionDigits = 0): string {
     const sign = n < 0 ? '-' : '';
     return `${sign}$${fixedNumberFormat(fractionDigits).format(Math.abs(n))}`;

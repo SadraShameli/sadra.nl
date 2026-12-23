@@ -714,6 +714,20 @@ describe('HubAccountsTeaser', () => {
             );
         });
 
+        it('keeps the loaded totals and says they are not refreshed after a failed refresh', async () => {
+            const loaded = harness.queries.get('fee.list');
+            harness.queries.set('fee.list', {
+                data: loaded?.data,
+                error: { message: 'boom' },
+                isError: true,
+            });
+            await render();
+            expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
+            expect(container.textContent).toContain(
+                'The account totals could not be refreshed',
+            );
+        });
+
         it('shows the load error instead of totals when a query fails', async () => {
             harness.queries.set('fee.list', {
                 data: undefined,

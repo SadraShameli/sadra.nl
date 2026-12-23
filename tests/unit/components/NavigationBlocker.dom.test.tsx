@@ -55,6 +55,10 @@ vi.mock('next/link', () => ({
     ),
 }));
 
+const router = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }));
+
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
+
 const mounted: Mounted[] = [];
 
 function answerDialog(label: string): void {
@@ -112,6 +116,7 @@ describe('NavigationBlocker', () => {
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         navigation.events.length = 0;
+        router.push.mockClear();
     });
 
     afterEach(() => {
@@ -121,6 +126,19 @@ describe('NavigationBlocker', () => {
         }
         vi.unstubAllGlobals();
         vi.restoreAllMocks();
+    });
+
+    it('hands its element to a parent that needs it, like a tooltip', () => {
+        const received = vi.fn<(element: HTMLAnchorElement | null) => void>();
+        renderInProvider(
+            mount(),
+            <BlockableLink href={routes.home} ref={received}>
+                Leave
+            </BlockableLink>,
+        );
+        expect(received).toHaveBeenCalledWith(
+            document.querySelector('[data-testid="leave-link"]'),
+        );
     });
 
     it('lets a link navigate while the form is clean, without asking', () => {
@@ -135,15 +153,29 @@ describe('NavigationBlocker', () => {
         expect(clickLeave()?.defaultPrevented).toBe(true);
         expect(leaveDialog()).not.toBeNull();
         answerDialog('Cancel');
-        expect(navigation.events).toHaveLength(1);
+        expect(leaveDialog()).toBeNull();
+        expect(router.push).not.toHaveBeenCalled();
     });
 
     it('navigates when the user confirms leaving unsaved changes', () => {
         renderInProvider(mount(), <Editor isUnsaved />);
         expect(clickLeave()?.defaultPrevented).toBe(true);
         answerDialog('Leave');
-        expect(navigation.events).toHaveLength(2);
-        expect(navigation.events.at(-1)?.defaultPrevented).toBe(false);
+        expect(router.push).toHaveBeenCalledExactlyOnceWith(
+            routes.tradeChecklist.index,
+        );
+    });
+
+    it('still asks after the link itself is gone, as in a closing menu', () => {
+        const root = mount();
+        renderInProvider(root, <Editor isUnsaved />);
+        clickLeave();
+        renderInProvider(root, null);
+        expect(leaveDialog()).not.toBeNull();
+        answerDialog('Leave');
+        expect(router.push).toHaveBeenCalledExactlyOnceWith(
+            routes.tradeChecklist.index,
+        );
     });
 
     it('warns before unloading the page only while unsaved', () => {

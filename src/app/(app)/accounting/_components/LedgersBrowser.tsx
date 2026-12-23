@@ -5,6 +5,7 @@ import { BookOpen } from 'lucide-react';
 import { useMemo } from 'react';
 import { z } from 'zod';
 
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import {
@@ -108,7 +109,8 @@ export function LedgersBrowser() {
             }
             title="Ledger accounts"
         >
-            {ledgersQ.error ? (
+            <StaleDataNotice queries={[ledgersQ]} subject="ledger accounts" />
+            {ledgersQ.error && ledgersQ.data === undefined ? (
                 <EmptyState
                     description={ledgersQ.error.message}
                     title="Could not fetch ledgers"

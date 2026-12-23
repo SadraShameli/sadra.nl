@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { type KeyValueStorage } from '~/app/(app)/prop-calculator/_components/browserStorage';
 import {
     readLastToolQuery,
     writeLastToolQuery,
 } from '~/app/(app)/prop-calculator/_components/lastToolQuery';
+import { type KeyValueStorage } from '~/lib/browserStorage';
 
 class MemoryStorage implements KeyValueStorage {
     readonly values = new Map<string, string>();

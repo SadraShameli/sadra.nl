@@ -7,6 +7,7 @@ import { type DateRange } from 'react-day-picker';
 import { z } from 'zod';
 
 import { MissingValue } from '~/components/MissingValue';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import {
@@ -240,7 +241,8 @@ export function MutationsBrowser() {
             }
             title="Mutations"
         >
-            {mutationsQ.error ? (
+            <StaleDataNotice queries={[mutationsQ]} subject="mutations" />
+            {mutationsQ.error && mutationsQ.data === undefined ? (
                 <EmptyState
                     description={mutationsQ.error.message}
                     title="Could not fetch mutations"

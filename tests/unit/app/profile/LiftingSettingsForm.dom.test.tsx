@@ -38,7 +38,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { LiftingSettingsForm } =
-    await import('~/app/(app)/profile/_components/LiftingSettingsForm');
+    await import('~/app/(dashboard)/profile/_components/LiftingSettingsForm');
 
 const INITIAL = {
     availablePlatesKg: [25, 20, 15, 10, 5, 2.5, 1.25],
@@ -144,6 +144,6 @@ describe('LiftingSettingsForm', () => {
         const shown = [...holder.querySelectorAll('[role="combobox"]')].map(
             (trigger) => trigger.textContent.trim(),
         );
-        expect(shown).toEqual(['kg', 'm', 'cm', 'Monday']);
+        expect(shown).toEqual(['kg', 'cm', 'm', 'Monday']);
     });
 });

@@ -38,7 +38,7 @@ export function useActiveCredentials(): ActiveCredentials {
     const sources = listByRole(CredentialRole.Transactions);
     return {
         accounting: resolveActive(listByRole(CredentialRole.Accounting)),
-        isError: credentialsQ.isError,
+        isError: credentialsQ.isError && credentialsQ.data === undefined,
         isLoading: credentialsQ.isPending,
         retry: () => {
             void credentialsQ.refetch();

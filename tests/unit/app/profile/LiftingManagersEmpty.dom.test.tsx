@@ -39,10 +39,11 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
+const { DashboardPage } = await import('~/components/dashboard');
 const { ProgramsManager } =
-    await import('~/app/(app)/profile/_components/lifting/ProgramsManager');
+    await import('~/app/(dashboard)/profile/_components/lifting/ProgramsManager');
 const { WorkoutsManager } =
-    await import('~/app/(app)/profile/_components/lifting/WorkoutsManager');
+    await import('~/app/(dashboard)/profile/_components/lifting/WorkoutsManager');
 
 describe('empty lifting collections on the profile', () => {
     let container: HTMLDivElement;
@@ -71,7 +72,11 @@ describe('empty lifting collections on the profile', () => {
 
     it('offers Start workout once and hides the workouts toolbar and table', () => {
         act(() => {
-            root.render(<WorkoutsManager />);
+            root.render(
+                <DashboardPage description="" title="Workouts">
+                    <WorkoutsManager />
+                </DashboardPage>,
+            );
         });
         expect(linkTexts()).toEqual(['Start workout']);
         expect(container.textContent).toContain('No workouts yet');
@@ -81,9 +86,13 @@ describe('empty lifting collections on the profile', () => {
 
     it('links the programs page once across custom programs and enrollments', () => {
         act(() => {
-            root.render(<ProgramsManager />);
+            root.render(
+                <DashboardPage description="" title="Programs">
+                    <ProgramsManager />
+                </DashboardPage>,
+            );
         });
-        expect(linkTexts()).toEqual(['Programs page']);
+        expect(linkTexts()).toEqual(['Browse programs']);
         expect(container.textContent).toContain('No custom programs yet');
         expect(container.textContent).toContain('No enrollments yet');
         expect(container.querySelector('input')).toBeNull();

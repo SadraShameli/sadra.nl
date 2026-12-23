@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    localStorageOrNull,
-    sessionStorageOrNull,
-} from '~/app/(app)/prop-calculator/_components/browserStorage';
+import { localStorageOrNull, sessionStorageOrNull } from '~/lib/browserStorage';
 
 describe('browser storage accessors on the server', () => {
     it('returns null for both storages without a window', () => {

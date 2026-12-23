@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { type KeyValueStorage } from '~/app/(app)/prop-calculator/_components/browserStorage';
 import {
     readRecentTools,
     RECENT_TOOLS_LIMIT,
@@ -14,6 +13,7 @@ import {
     toolCatalogEntry,
     ToolId,
 } from '~/app/(app)/prop-calculator/_components/toolCatalog';
+import { type KeyValueStorage } from '~/lib/browserStorage';
 import { routes } from '~/lib/site/routes';
 
 class MemoryStorage implements KeyValueStorage {

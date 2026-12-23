@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     formatConjunctionList,
     formatCount,
+    formatCountOf,
     formatCurrency,
     formatDays,
     formatFiniteCurrency,
@@ -12,6 +13,14 @@ import {
     formatWholeOrCentsCurrency,
     NOT_APPLICABLE,
 } from '~/lib/format';
+
+describe('formatCountOf', () => {
+    it('counts in singular and plural', () => {
+        expect(formatCountOf(1, 'check')).toBe('1 check');
+        expect(formatCountOf(0, 'check')).toBe('0 checks');
+        expect(formatCountOf(1200, 'set')).toBe('1,200 sets');
+    });
+});
 
 describe('NOT_APPLICABLE', () => {
     it("is the 'n/a' placeholder every optional formatter prints", () => {
