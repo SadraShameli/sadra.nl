@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as BrowserStorageModule from '~/app/(app)/prop-calculator/_components/browserStorage';
+import type * as BrowserStorageModule from '~/lib/browserStorage';
 
 import { HubToolCards } from '~/app/(app)/prop-calculator/_components/HubToolCards';
 import { writeLastToolQuery } from '~/app/(app)/prop-calculator/_components/lastToolQuery';
@@ -20,31 +20,28 @@ interface StorageHarness {
 
 const harness = vi.hoisted((): StorageHarness => ({ mode: 'real' }));
 
-vi.mock(
-    '~/app/(app)/prop-calculator/_components/browserStorage',
-    async (importOriginal) => {
-        const actual = await importOriginal<typeof BrowserStorageModule>();
-        return {
-            ...actual,
-            sessionStorageOrNull: () => {
-                switch (harness.mode) {
-                    case 'missing': {
-                        return null;
-                    }
-                    case 'real': {
-                        return actual.sessionStorageOrNull();
-                    }
-                    case 'throwing': {
-                        return {
-                            getItem: blockedStorageAccess,
-                            setItem: blockedStorageAccess,
-                        };
-                    }
+vi.mock('~/lib/browserStorage', async (importOriginal) => {
+    const actual = await importOriginal<typeof BrowserStorageModule>();
+    return {
+        ...actual,
+        sessionStorageOrNull: () => {
+            switch (harness.mode) {
+                case 'missing': {
+                    return null;
                 }
-            },
-        };
-    },
-);
+                case 'real': {
+                    return actual.sessionStorageOrNull();
+                }
+                case 'throwing': {
+                    return {
+                        getItem: blockedStorageAccess,
+                        setItem: blockedStorageAccess,
+                    };
+                }
+            }
+        },
+    };
+});
 
 const QUERY = 'firm=apex&wr=0.400';
 

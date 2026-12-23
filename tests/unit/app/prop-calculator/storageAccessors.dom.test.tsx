@@ -23,7 +23,7 @@ const stores = vi.hoisted(() => ({
     session: null as MemoryStorage | null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/browserStorage', () => ({
+vi.mock('~/lib/browserStorage', () => ({
     localStorageOrNull: () => stores.local,
     sessionStorageOrNull: () => stores.session,
 }));

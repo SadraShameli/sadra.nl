@@ -63,7 +63,7 @@ describe('isPrivatePath', () => {
         expect(PRIVATE_PREFIXES).toContain(
             routes.propCalculator.accounts.index,
         );
-        expect(PRIVATE_PREFIXES).toContain(routes.profile);
+        expect(PRIVATE_PREFIXES).toContain(routes.profile.index);
         expect(PRIVATE_PREFIXES).toContain(routes.tradeChecklist.index);
     });
 });

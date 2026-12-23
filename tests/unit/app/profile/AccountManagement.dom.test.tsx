@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DashboardPage } from '~/components/dashboard';
 import { ROLE, type Role } from '~/lib/auth/roles';
 
 import {
@@ -30,6 +31,7 @@ const NEW_USER = {
 
 const harness = vi.hoisted(() => ({
     created: [] as unknown[],
+    isListFailing: false,
     pendingCreates: [] as ((result: unknown) => void)[],
     removed: [] as unknown[],
     roles: [] as unknown[],
@@ -47,33 +49,37 @@ vi.mock('~/lib/auth/client', () => ({
                 });
             },
             listUsers: () =>
-                Promise.resolve({
-                    data: {
-                        users: [
-                            {
-                                createdAt: JOINED,
-                                email: 'root@example.test',
-                                id: 'user-root',
-                                name: 'Rooted Owner',
-                                role: 'root',
-                            },
-                            {
-                                createdAt: JOINED,
-                                email: 'admin@example.test',
-                                id: 'user-admin',
-                                name: 'Ada Admin',
-                                role: 'admin',
-                            },
-                            {
-                                createdAt: JOINED,
-                                email: 'user@example.test',
-                                id: 'user-plain',
-                                name: 'Ulla User',
-                                role: 'user',
-                            },
-                        ],
-                    },
-                }),
+                Promise.resolve(
+                    harness.isListFailing
+                        ? { data: null, error: { message: 'down' } }
+                        : {
+                              data: {
+                                  users: [
+                                      {
+                                          createdAt: JOINED,
+                                          email: 'root@example.test',
+                                          id: 'user-root',
+                                          name: 'Rooted Owner',
+                                          role: 'root',
+                                      },
+                                      {
+                                          createdAt: JOINED,
+                                          email: 'admin@example.test',
+                                          id: 'user-admin',
+                                          name: 'Ada Admin',
+                                          role: 'admin',
+                                      },
+                                      {
+                                          createdAt: JOINED,
+                                          email: 'user@example.test',
+                                          id: 'user-plain',
+                                          name: 'Ulla User',
+                                          role: 'user',
+                                      },
+                                  ],
+                              },
+                          },
+                ),
             removeUser: (input: unknown) => {
                 harness.removed.push(input);
                 return Promise.resolve({});
@@ -87,7 +93,7 @@ vi.mock('~/lib/auth/client', () => ({
 }));
 
 const { AccountManagement } =
-    await import('~/app/(app)/profile/_components/AccountManagement');
+    await import('~/app/(dashboard)/profile/_components/AccountManagement');
 
 function settle(): Promise<void> {
     return new Promise((resolve) => {
@@ -101,7 +107,11 @@ describe('AccountManagement row menu', () => {
 
     async function renderAs(callerRole: Role) {
         await act(async () => {
-            root.render(<AccountManagement callerRole={callerRole} />);
+            root.render(
+                <DashboardPage description="Everyone" title="Users">
+                    <AccountManagement callerRole={callerRole} />
+                </DashboardPage>,
+            );
             await settle();
         });
     }
@@ -109,6 +119,7 @@ describe('AccountManagement row menu', () => {
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.created.length = 0;
+        harness.isListFailing = false;
         harness.pendingCreates.length = 0;
         harness.removed.length = 0;
         harness.roles.length = 0;
@@ -167,6 +178,35 @@ describe('AccountManagement row menu', () => {
         );
         expect(harness.created).toEqual([NEW_USER]);
         expect(dialogButton('Creating…').disabled).toBe(true);
+    });
+
+    it('puts New user in the page header for root only', async () => {
+        await renderAs(ROLE.ROOT);
+        expect(container.querySelector('header')?.textContent).toContain(
+            'New user',
+        );
+        await renderAs(ROLE.ADMIN);
+        expect(container.textContent).not.toContain('New user');
+        expect(container.querySelectorAll('h1, h2')).toHaveLength(1);
+    });
+
+    it('says when users could not be loaded and loads them on retry', async () => {
+        harness.isListFailing = true;
+        await renderAs(ROLE.ROOT);
+        expect(
+            container.querySelector('[role="alert"]')?.textContent,
+        ).toContain('Could not load users.');
+        expect(container.textContent).not.toContain('No users yet');
+        harness.isListFailing = false;
+        const retry = [...container.querySelectorAll('button')].find(
+            (button) => button.textContent.trim() === 'Try again',
+        );
+        await act(async () => {
+            retry?.click();
+            await settle();
+        });
+        expect(container.querySelector('[role="alert"]')).toBeNull();
+        expect(container.textContent).toContain('Ada Admin');
     });
 
     it('lets an admin delete plain users only, after confirming', async () => {

@@ -1,0 +1,179 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { routes } from '~/lib/site/routes';
+
+import { typeInto } from '../../components/formDialog';
+
+const CURRENT = { email: 'member@example.test', name: 'Mia Member' };
+const PASSWORDS = {
+    current: 'Quartz-Lantern-Harbor-42',
+    next: 'Copper-Meadow-Signal-57',
+};
+
+const auth = vi.hoisted(() => ({
+    changeEmail: vi.fn(),
+    changePassword: vi.fn(),
+    requestPasswordReset: vi.fn(),
+    updateUser: vi.fn(),
+}));
+const toast = vi.hoisted(() => ({
+    error: vi.fn(),
+    info: vi.fn(),
+    success: vi.fn(),
+}));
+
+vi.mock('sonner', () => ({ toast }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
+vi.mock('~/lib/auth/client', () => ({ authClient: auth }));
+vi.mock('~/trpc/react', () => ({
+    useTRPC: () => ({
+        user: {
+            sessions: { list: { pathFilter: () => ({ queryKey: ['list'] }) } },
+        },
+    }),
+}));
+
+const { AccountDetailsForm } =
+    await import('~/app/(dashboard)/profile/_components/AccountDetailsForm');
+
+async function eventually(assertion: () => void) {
+    await act(() => vi.waitFor(assertion));
+    await act(settle);
+}
+
+function settle(): Promise<void> {
+    return new Promise((resolve) => {
+        setTimeout(resolve, 0);
+    });
+}
+
+describe('AccountDetailsForm', () => {
+    let container: HTMLDivElement;
+    let root: Root;
+
+    function button(label: string): HTMLButtonElement | undefined {
+        return [...container.querySelectorAll('button')].find(
+            (node) => node.textContent.trim() === label,
+        );
+    }
+
+    async function click(label: string) {
+        const target = button(label);
+        if (target === undefined) throw new TypeError(`no ${label} button`);
+        await act(async () => {
+            target.click();
+            await settle();
+        });
+    }
+
+    function input(name: string): HTMLInputElement {
+        const found = container.querySelector<HTMLInputElement>(
+            `input[name="${CSS.escape(name)}"]`,
+        );
+        if (found === null) throw new TypeError(`no ${name} input`);
+        return found;
+    }
+
+    async function render(hasPassword: boolean) {
+        await act(async () => {
+            root.render(
+                <QueryClientProvider client={new QueryClient()}>
+                    <AccountDetailsForm
+                        currentName={CURRENT.name}
+                        email={CURRENT.email}
+                        hasPassword={hasPassword}
+                    />
+                </QueryClientProvider>,
+            );
+            await settle();
+        });
+    }
+
+    beforeEach(() => {
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        vi.clearAllMocks();
+        for (const call of Object.values(auth)) {
+            call.mockResolvedValue({ data: {}, error: null });
+        }
+        container = document.createElement('div');
+        document.body.append(container);
+        root = createRoot(container);
+    });
+
+    afterEach(() => {
+        act(() => {
+            root.unmount();
+        });
+        document.body.replaceChildren();
+        vi.unstubAllGlobals();
+    });
+
+    it('restores the saved name on cancel and hides the unsaved state', async () => {
+        await render(true);
+        expect(button('Cancel')).toBeUndefined();
+        typeInto(input('name'), 'Someone Else');
+        expect(container.textContent).toContain('Unsaved changes');
+        await click('Cancel');
+        expect(input('name').value).toBe(CURRENT.name);
+        expect(container.textContent).not.toContain('Unsaved changes');
+        expect(auth.updateUser).not.toHaveBeenCalled();
+    });
+
+    it('asks for approval of a new email address', async () => {
+        await render(true);
+        typeInto(input('email'), 'new@example.test');
+        await click('Save');
+        await eventually(() => {
+            expect(auth.changeEmail).toHaveBeenCalledWith({
+                callbackURL: routes.profile.account,
+                newEmail: 'new@example.test',
+            });
+        });
+        expect(toast.info).toHaveBeenCalledWith(
+            expect.stringContaining('Approval link sent'),
+        );
+    });
+
+    it('signs out other sessions with a password change', async () => {
+        await render(true);
+        typeInto(input('current'), PASSWORDS.current);
+        typeInto(input('password'), PASSWORDS.next);
+        typeInto(input('confirm'), PASSWORDS.next);
+        await click('Save');
+        await eventually(() => {
+            expect(auth.changePassword).toHaveBeenCalledWith({
+                currentPassword: PASSWORDS.current,
+                newPassword: PASSWORDS.next,
+                revokeOtherSessions: true,
+            });
+        });
+        expect(input('current').value).toBe('');
+    });
+
+    it('refuses passwords that do not match', async () => {
+        await render(true);
+        typeInto(input('current'), PASSWORDS.current);
+        typeInto(input('password'), PASSWORDS.next);
+        typeInto(input('confirm'), PASSWORDS.current);
+        await click('Save');
+        await eventually(() => {
+            expect(container.textContent).toContain('Passwords do not match');
+        });
+        expect(auth.changePassword).not.toHaveBeenCalled();
+    });
+
+    it('mails a set-password link to a user without a password', async () => {
+        await render(false);
+        expect(container.querySelector('input[type="password"]')).toBeNull();
+        await click('Email me a set-password link');
+        await eventually(() => {
+            expect(auth.requestPasswordReset).toHaveBeenCalledWith({
+                email: CURRENT.email,
+                redirectTo: routes.auth.resetPassword,
+            });
+        });
+    });
+});

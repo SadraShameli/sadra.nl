@@ -56,7 +56,7 @@ test('password login, aged sessions, revocation and logout share one account', a
                 value: 'unrelated-app',
             },
         ]);
-        const destination = '/profile?tab=account';
+        const destination = '/profile/account';
         await page.goto(destination);
         await expect(page).toHaveURL(/\/login\?callbackUrl=/u);
         await page.getByLabel('Email', { exact: true }).fill(email);
@@ -121,7 +121,9 @@ test('password login, aged sessions, revocation and logout share one account', a
             page.getByText('Could not load active sessions.'),
         ).toBeVisible();
         await expect(page.getByText('No active sessions')).toHaveCount(0);
-        await page.getByRole('button', { exact: true, name: 'Retry' }).click();
+        await page
+            .getByRole('button', { exact: true, name: 'Try again' })
+            .click();
         await expect(current).toBeVisible();
         const revokeOthers = page.getByRole('button', {
             name: 'Sign out everywhere else',
@@ -147,15 +149,14 @@ test('password login, aged sessions, revocation and logout share one account', a
         );
         await Promise.all([
             refreshed,
-            page
-                .getByRole('button', { exact: true, name: 'Save changes' })
-                .click(),
+            page.getByRole('button', { exact: true, name: 'Save' }).click(),
         ]);
         await expect(current).toBeVisible();
         const revoked = await other.request.get('/api/auth/get-session');
         expect((await revoked.json()) === null).toBe(true);
+        await page.getByRole('button', { name: /Account menu for/u }).click();
         await page
-            .getByRole('button', { exact: true, name: 'Sign out' })
+            .getByRole('menuitem', { exact: true, name: 'Sign out' })
             .click();
         await expect(page).toHaveURL('/');
         const remaining = await db

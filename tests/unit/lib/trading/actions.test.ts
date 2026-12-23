@@ -5,6 +5,7 @@ import {
     deleteAllAssessments,
     deleteAssessment,
     deletePrep,
+    deleteTradingPlan,
     recordAssessmentOutcome,
     reorderTradingPlans,
     savePrep,
@@ -26,6 +27,7 @@ import {
 
 const USER_ID = 'user-trading-actions';
 const PLAN_ID = '00000000-0000-4000-8000-000000000001';
+const OTHER_PLAN_ID = '00000000-0000-4000-8000-000000000003';
 const ASSESSMENT_ID = '00000000-0000-4000-8000-000000000002';
 const TRADING_PLAN_TABLE = /trading_plan$/;
 const DEFAULT_PLAN_LOCK = `trading-default-plan:${USER_ID}`;
@@ -61,6 +63,31 @@ vi.mock('~/server/db', async () => {
 function inserts(): IssuedQuery[] {
     return fake.queries.filter((query) => query.text.startsWith('insert into'));
 }
+
+describe('deleteTradingPlan', () => {
+    beforeEach(() => {
+        fake.queries.length = 0;
+    });
+
+    it('hands the active mark to another plan of the same user only', async () => {
+        fake.respond = (query) =>
+            readTable(query) === null
+                ? []
+                : [
+                      { id: PLAN_ID, is_active: true },
+                      { id: OTHER_PLAN_ID, is_active: false },
+                  ];
+        await expect(deleteTradingPlan({ planId: PLAN_ID })).rejects.toThrow(
+            'NEXT_REDIRECT',
+        );
+        const writes = fake.queries.filter(
+            (query) => writeTable(query) !== null,
+        );
+        expect(writes).toHaveLength(2);
+        for (const write of writes) assertUserScopedWhere(write, USER_ID);
+        expect(writes.at(1)?.params).toContain(OTHER_PLAN_ID);
+    });
+});
 
 describe('createDefaultTradingPlan', () => {
     beforeEach(() => {

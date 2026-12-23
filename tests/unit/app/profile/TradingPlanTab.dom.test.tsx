@@ -21,16 +21,26 @@ const harness = vi.hoisted(() => ({
     activated: [] as unknown[],
     cloned: [] as unknown[],
     deleted: [] as unknown[],
+    query: '',
+    replaced: [] as string[],
 }));
 
-vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+const toasts = vi.hoisted(() => ({ error: vi.fn(), success: vi.fn() }));
+
+vi.mock('sonner', () => ({ toast: toasts }));
 vi.mock('next/navigation', () => ({
-    usePathname: () => '/profile',
-    useRouter: () => ({ replace: vi.fn() }),
-    useSearchParams: () => new URLSearchParams(),
+    usePathname: () => '/profile/trading-plans',
+    useRouter: () => ({
+        replace: (href: string) => {
+            harness.replaced.push(href);
+        },
+    }),
+    useSearchParams: () => new URLSearchParams(harness.query),
 }));
-vi.mock('~/app/(app)/profile/_components/PlanEditor', () => ({
-    PlanEditor: () => null,
+vi.mock('~/app/(dashboard)/profile/_components/PlanEditor', () => ({
+    PlanEditor: ({ plan }: { plan: { name: string } }) => (
+        <p>Editor of {plan.name}</p>
+    ),
 }));
 vi.mock(
     '~/app/(app)/trade-checklist/_components/DefaultTradingPlanSetup',
@@ -53,8 +63,9 @@ vi.mock('~/lib/trading/actions', () => ({
     },
 }));
 
+const { DashboardPage } = await import('~/components/dashboard');
 const { TradingPlanTab } =
-    await import('~/app/(app)/profile/_components/TradingPlanTab');
+    await import('~/app/(dashboard)/profile/_components/TradingPlanTab');
 const { NavigationBlockerProvider } =
     await import('~/components/NavigationBlocker');
 
@@ -85,7 +96,9 @@ describe('TradingPlanTab row menu', () => {
         act(() => {
             root.render(
                 <NavigationBlockerProvider>
-                    <TradingPlanTab plans={plans} />
+                    <DashboardPage description="" title="Trading plans">
+                        <TradingPlanTab plans={plans} />
+                    </DashboardPage>
                 </NavigationBlockerProvider>,
             );
         });
@@ -96,6 +109,9 @@ describe('TradingPlanTab row menu', () => {
         harness.activated.length = 0;
         harness.cloned.length = 0;
         harness.deleted.length = 0;
+        harness.replaced.length = 0;
+        harness.query = '';
+        vi.clearAllMocks();
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -109,13 +125,13 @@ describe('TradingPlanTab row menu', () => {
         vi.unstubAllGlobals();
     });
 
-    it('offers activate only on inactive plans and marks the plan being edited', async () => {
+    it('offers activate only on inactive plans', async () => {
         renderPlans([
             plan('plan-a', 'Funded', true),
             plan('plan-b', 'Eval', false),
         ]);
-        const fundedRow = container.querySelector('[data-state="active"]');
-        expect(fundedRow?.textContent).toContain('Editing');
+        const activeRow = container.querySelector('[data-state="active"]');
+        expect(activeRow?.textContent).toContain('Funded');
 
         openRowActions('Funded');
         expect(rowActionLabels()).toEqual(['Edit', 'Duplicate', 'Delete']);
@@ -135,20 +151,58 @@ describe('TradingPlanTab row menu', () => {
         expect(harness.activated).toEqual([{ planId: 'plan-b' }]);
     });
 
-    it('moves the editing mark to the plan picked from the menu', () => {
+    it('links every row to its own editor', () => {
         renderPlans([
             plan('plan-a', 'Funded', true),
             plan('plan-b', 'Eval', false),
         ]);
-        chooseRowAction('Eval', 'Edit');
-        const rows = [
-            ...container.querySelectorAll<HTMLElement>(
-                '.app-profile__plan-row',
-            ),
+        const links = [
+            ...container.querySelectorAll(':scope .app-profile__plan-row a'),
         ];
-        expect(rows.map((row) => row.textContent.includes('Editing'))).toEqual([
-            false,
-            true,
+        expect(links.map((link) => link.getAttribute('href'))).toEqual([
+            '/profile/trading-plans?plan=plan-a',
+            '/profile/trading-plans?plan=plan-b',
+        ]);
+    });
+
+    it('follows the plan in the address and offers a way back', () => {
+        const plans = [
+            plan('plan-a', 'Funded', true),
+            plan('plan-b', 'Eval', false),
+        ];
+        renderPlans(plans);
+        expect(container.textContent).toContain('New plan');
+
+        harness.query = 'plan=plan-b';
+        renderPlans([...plans]);
+        expect(container.textContent).toContain('Editor of Eval');
+        expect(container.textContent).toContain('All plans');
+        expect(container.textContent).not.toContain('New plan');
+        expect(container.querySelector('.app-profile__plan-row')).toBeNull();
+    });
+
+    it('shows the list when the address names an unknown plan', () => {
+        harness.query = 'plan=gone';
+        renderPlans([plan('plan-a', 'Funded', true)]);
+        expect(
+            container.querySelectorAll('.app-profile__plan-row'),
+        ).toHaveLength(1);
+    });
+
+    it('toasts the same result again after the address was cleaned', () => {
+        const plans = [plan('plan-a', 'Funded', true)];
+        for (const query of [
+            'plan=plan-a&success=plan_saved',
+            'plan=plan-a',
+            'plan=plan-a&success=plan_saved',
+        ]) {
+            harness.query = query;
+            renderPlans([...plans]);
+        }
+        expect(toasts.success).toHaveBeenCalledTimes(2);
+        expect(harness.replaced).toEqual([
+            '/profile/trading-plans?plan=plan-a',
+            '/profile/trading-plans?plan=plan-a',
         ]);
     });
 
