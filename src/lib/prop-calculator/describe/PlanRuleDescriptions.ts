@@ -527,7 +527,7 @@ function describePayoutFloorEffect(effect: PayoutFloorEffect): string {
             return ', floor reset to breakeven on each payout';
         }
         case PayoutFloorEffect.RestartTrail: {
-            return ', trailing anew from the balance after each payout';
+            return ', trailing anew from the start after each payout';
         }
     }
 }

@@ -144,7 +144,8 @@ describe('postPayoutThreshold: one post-payout floor for the funded tracker and 
                     expected,
                 );
                 expect(state.thresholdLocked, effect).toBe(
-                    effect !== PayoutFloorEffect.None,
+                    effect !== PayoutFloorEffect.None &&
+                        effect !== PayoutFloorEffect.RestartTrail,
                 );
             }
         }

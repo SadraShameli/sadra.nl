@@ -99,7 +99,7 @@ export abstract class DrawdownStrategy {
     }
 
     restart(state: DrawdownState): void {
-        state.threshold = this.initialThreshold(state.balance);
+        state.threshold = this.initialThreshold(state.startingBalance);
         state.thresholdLocked = false;
     }
 

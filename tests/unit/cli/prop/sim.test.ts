@@ -31,6 +31,7 @@ import simCommand, {
     simSpinnerLabel,
     simSummaryRows,
 } from '~/cli/commands/prop/sim/command';
+import { roomShareArguments } from '~/cli/commands/prop/sizingPolicies';
 import {
     formatCurrency,
     formatFiniteCurrency,
@@ -685,6 +686,7 @@ describe('sim --path-granularity help (R1-26)', () => {
                     ...compoundStartArgument,
                     ...liveTransferHazardArgument,
                     ...replayAccountsArgument,
+                    ...roomShareArguments,
                     ...replayArguments,
                     ...replayStreamArguments,
                 }),

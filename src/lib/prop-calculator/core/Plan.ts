@@ -174,9 +174,9 @@ export interface PlanLifetimeConclusion extends AccountConclusionSource {
     readonly dollarCapScope: LifetimeCapScope | null;
 }
 
-export abstract class Plan {
-    private knownEvalPhases: null | readonly Plan[] = null;
+const EVAL_PHASES = new WeakMap<Plan, readonly Plan[]>();
 
+export abstract class Plan {
     private readonly payoutCap: PayoutCapStrategy;
 
     readonly accountSize: Dollars;
@@ -1098,8 +1098,11 @@ export abstract class Plan {
     }
 
     get evalPhases(): readonly Plan[] {
-        const targets = this.init.laterEvalTargets ?? [];
-        this.knownEvalPhases ??= [
+        const targets = this.init.laterEvalTargets;
+        if (targets === undefined) return [this];
+        const known = EVAL_PHASES.get(this);
+        if (known !== undefined) return known;
+        const phases = [
             this,
             ...targets.map((profitTarget) =>
                 this.withOverrides({
@@ -1108,7 +1111,8 @@ export abstract class Plan {
                 }),
             ),
         ];
-        return this.knownEvalPhases;
+        EVAL_PHASES.set(this, phases);
+        return phases;
     }
 
     evalDayCap(requestedDays: number): number {

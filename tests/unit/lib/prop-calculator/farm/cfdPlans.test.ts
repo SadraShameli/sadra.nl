@@ -105,6 +105,12 @@ function planOf(id: PlanId): Plan {
 }
 
 describe('an evaluation of two phases', () => {
+    it('can be written as JSON after its phases were read, the same as before', () => {
+        const before = JSON.stringify(TWO_STEP);
+        expect(TWO_STEP.evalPhases).toHaveLength(2);
+        expect(JSON.stringify(TWO_STEP)).toBe(before);
+    });
+
     it('starts the second phase on a fresh balance with its own target and days', () => {
         const { diary, end } = follow(
             TWO_STEP,
