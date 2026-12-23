@@ -65,6 +65,46 @@ describe('trade replay flags', () => {
         expect(text).not.toContain('random-walk');
     });
 
+    it('prices a fixed risk and a share of the room side by side and says what the firm allows', async () => {
+        await runSim('--trades', file, '--room-share', '0.2');
+        expect(failures).toEqual([]);
+        const rows = lines.filter((line) =>
+            /^\$50K · Growth +(fixed|room) /.test(line),
+        );
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toMatch(/fixed +allowed .*\d% \(SE .*of signals$/);
+        expect(rows[1]).toMatch(/room +forbidden .*\d% \(SE .*of signals$/);
+        const [passFixed, passRoom] = rows.map(
+            (row) => /(\d+\.\d)% \(SE/.exec(row)?.[1],
+        );
+        expect(passRoom).not.toBe(passFixed);
+        lines.length = 0;
+        await runCommand(compareCommand, {
+            rawArgs: [
+                '--firm',
+                'lucid',
+                '--trades',
+                file,
+                '--trials',
+                '20',
+                '--room-share',
+                '0.2',
+                '--funded-room-share',
+                '0.1',
+            ],
+        });
+        expect(failures).toEqual([]);
+        expect(lines.join('\n')).toContain('10.0% when funded');
+        expect(
+            lines.filter((line) => / room +unclear /.test(line)).length,
+        ).toBeGreaterThan(1);
+    });
+
+    it('refuses a share of the room without a trade file', async () => {
+        await runSim('--room-share', '0.2');
+        expect(failures.join('\n')).toContain('--room-share needs --trades');
+    });
+
     it('refuses a CFD firm, whose evaluation of two phases only the farm knows', async () => {
         await runCommand(simCommand, {
             rawArgs: [

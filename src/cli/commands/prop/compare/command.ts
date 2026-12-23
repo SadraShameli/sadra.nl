@@ -35,6 +35,11 @@ import {
     tradingEdgeNotes,
     TradingInputs,
 } from '~/cli/commands/prop/shared';
+import {
+    printSizingPolicies,
+    readRoomShares,
+    roomShareArguments,
+} from '~/cli/commands/prop/sizingPolicies';
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
@@ -156,6 +161,7 @@ const command = defineCommand({
         ...screenTimeArguments,
         ...objectiveArgument,
         ...replayArguments,
+        ...roomShareArguments,
         bankroll: {
             description:
                 'Bankroll in account currency: adds P(no payout, bankroll) and P(batch < 0) columns priced at the attempts it affords, and is needed by --objective ruin-first',
@@ -196,6 +202,7 @@ const command = defineCommand({
                 context.args['include-callup'],
             );
             const run = readReplayRun(context.args, context.rawArgs);
+            const roomShares = readRoomShares(context.args, run !== null);
             const inputs = withReplay(TradingInputs.parse(context.args), run);
             const ranking = resolveCompareRanking(context.args);
             const { sort } = ranking;
@@ -298,6 +305,8 @@ const command = defineCommand({
                 ui.muted(plan.label);
                 for (const line of replayTallyLines(tally)) ui.muted(line);
             }
+
+            if (roomShares !== null) printSizingPolicies(rows, roomShares);
 
             const basisLine = describeColumnBasis(inputs.copyAccounts);
             if (basisLine !== null) ui.muted(basisLine);

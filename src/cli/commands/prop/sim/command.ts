@@ -38,6 +38,11 @@ import {
     TradingInputs,
     unrestatedLines,
 } from '~/cli/commands/prop/shared';
+import {
+    printSizingPolicies,
+    readRoomShares,
+    roomShareArguments,
+} from '~/cli/commands/prop/sizingPolicies';
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
@@ -105,6 +110,7 @@ export const simArguments = {
     ...replayArguments,
     ...replayStreamArguments,
     ...replayAccountsArgument,
+    ...roomShareArguments,
 };
 
 const command = defineCommand({
@@ -130,6 +136,7 @@ const command = defineCommand({
             if (run === null && accounts > 1) {
                 throw new TypeError('--accounts needs --trades');
             }
+            const roomShares = readRoomShares(context.args, run !== null);
             const inputs = withReplay(TradingInputs.parse(context.args), run);
             const bankroll = readBankrollInputs(context.args);
             const compoundStartDollars = readCompoundStart(
@@ -194,6 +201,10 @@ const command = defineCommand({
             for (const row of rows) table.printRow(row);
             for (const row of simBankrollRows(out, inputs, bankroll)) {
                 table.printRow(row);
+            }
+
+            if (roomShares !== null) {
+                printSizingPolicies([{ out, plan, simInputs }], roomShares);
             }
 
             if (accounts > 1) printReplayGroup(simInputs, accounts);
