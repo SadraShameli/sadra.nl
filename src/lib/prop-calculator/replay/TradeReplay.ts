@@ -8,7 +8,8 @@ import {
 import { deriveSubSeed } from '~/lib/prop-calculator/rng';
 
 import { ReplayCalendar } from './ReplayCalendar';
-import { ReplayCursor, ReplayTally } from './ReplayCursor';
+import { ReplayCursor } from './ReplayCursor';
+import { ReplayTally } from './ReplayTally';
 import { SessionClock } from './SessionClock';
 import {
     DEFAULT_BLOCK_DAYS,
@@ -30,6 +31,7 @@ export interface CursorOptions {
     readonly seed: number;
     readonly startDay?: number;
     readonly stream?: number;
+    readonly tally?: ReplayTally;
     readonly trial: number;
 }
 
@@ -41,6 +43,7 @@ export interface TradeReplayInit {
     readonly extraCostR?: number;
     readonly fallbackInstrument: InstrumentSymbol;
     readonly range?: HistoryRange;
+    readonly roundsUpToOneContract?: boolean;
     readonly spread?: TradeSpread;
     readonly strategies?: readonly string[];
     readonly streams?: number;
@@ -69,8 +72,6 @@ export class TradeReplay {
     readonly spread: TradeSpread;
 
     readonly streams: number;
-
-    readonly tally = new ReplayTally();
 
     readonly trades: readonly ReplayTrade[];
 
@@ -146,13 +147,21 @@ export class TradeReplay {
     }
 
     cursor(options: CursorOptions): ReplayCursor {
-        const { plan, seed, startDay = 0, stream = 0, trial } = options;
+        const {
+            plan,
+            seed,
+            startDay = 0,
+            stream = 0,
+            tally = new ReplayTally(),
+            trial,
+        } = options;
         return new ReplayCursor({
             calendar: this.calendarFor(seed, trial),
             commissionPerContract: this.commissionPerContract,
+            roundsUpToOneContract: this.init.roundsUpToOneContract ?? false,
             sessions: this.sessionsFor(plan, stream % this.streams),
             startDay,
-            tally: this.tally,
+            tally,
         });
     }
 

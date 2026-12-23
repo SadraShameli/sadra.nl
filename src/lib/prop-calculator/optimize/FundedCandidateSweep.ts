@@ -1,4 +1,5 @@
 import { SizingObjective } from '~/lib/prop-calculator/advisor/SizingObjective';
+import { ReplayTally } from '~/lib/prop-calculator/replay';
 import {
     type ReplaySimInputs,
     type SimOutputs,
@@ -18,6 +19,7 @@ export type FundedSortObjective =
 export interface FundedSweepRow {
     candidate: FundedCandidate;
     out: SimOutputs;
+    replayTally?: ReplayTally;
 }
 
 export const FUNDED_SORT_KEYS: readonly FundedSortKey[] = [
@@ -57,10 +59,14 @@ export function runFundedCandidateSweep(
     sort: FundedSortKey,
 ): FundedSweepRow[] {
     return sortFundedResults(
-        candidates.map((candidate) => ({
-            candidate,
-            out: simulate({ ...base, ...candidate.overrides }),
-        })),
+        candidates.map((candidate) => {
+            const replayTally = base.replay && new ReplayTally();
+            return {
+                candidate,
+                out: simulate({ ...base, ...candidate.overrides, replayTally }),
+                replayTally,
+            };
+        }),
         sort,
     );
 }

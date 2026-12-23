@@ -1,6 +1,15 @@
 import { defineCommand } from 'citty';
 
 import {
+    readReplayRun,
+    readTradeStreams,
+    replayArguments,
+    replayHeaderLines,
+    replayStreamArguments,
+    replayTallyLines,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
     planArguments,
     planResolver,
     printEdgePlausibilityNotes,
@@ -30,6 +39,8 @@ import {
 export const projectArguments = {
     ...planArguments,
     ...tradingArguments,
+    ...replayArguments,
+    ...replayStreamArguments,
     ...bankrollProjectArguments,
 };
 
@@ -43,7 +54,12 @@ const command = defineCommand({
     run(context) {
         try {
             const plan = planResolver.resolveOne(context.args);
-            const inputs = TradingInputs.parse(context.args);
+            const run = readReplayRun(
+                context.args,
+                context.rawArgs,
+                readTradeStreams(context.args, context.rawArgs),
+            );
+            const inputs = withReplay(TradingInputs.parse(context.args), run);
             const project = readBankrollProjectInputs(context.args);
 
             const timelineInputs = toBankrollTimelineInputs(
@@ -67,15 +83,19 @@ const command = defineCommand({
             ui.muted(
                 `  start ${formatCurrency(project.start)} | reinvest ${formatPercent(project.reinvest)} | horizon ${project.horizonDays} days | payout lag ${project.payoutLagDays} days | round budget ${project.roundBudget === null ? 'none' : formatCurrency(project.roundBudget)} | ${project.trials} trials\n`,
             );
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
-            );
+            if (run === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            } else {
+                for (const line of replayHeaderLines(run)) ui.muted(line);
+            }
 
             const table = new TablePrinter([
                 { align: 'left', label: '', width: 22 },
@@ -83,6 +103,14 @@ const command = defineCommand({
             ]);
             for (const row of projectSummaryRows(out)) {
                 table.printRow(row);
+            }
+
+            if (timelineInputs.replayTally !== undefined) {
+                for (const line of replayTallyLines(
+                    timelineInputs.replayTally,
+                )) {
+                    ui.muted(line);
+                }
             }
 
             ui.muted('\n  month ends (spend and payouts are P50 per month):');

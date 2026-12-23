@@ -26,11 +26,16 @@ import {
     resolvePositionSizing,
 } from '~/lib/prop-calculator/core/PositionSizing';
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
+import {
+    type ReplayTally,
+    type TradeReplay,
+} from '~/lib/prop-calculator/replay';
 import { deriveSubSeed, mulberry32 } from '~/lib/prop-calculator/rng';
 import {
     assertDeclaredSizingMatchesPhase,
     assertPositiveSafeInteger,
     payoutRequestPolicyIssue,
+    resolveCopyAccounts,
     SIM_DEFAULTS,
     SIM_INPUTS_REFUSAL_PREFIX,
     simInputsSizingIssue,
@@ -56,6 +61,7 @@ interface CardPurchaseContext {
     attemptCost: number;
     bankroll: BankrollPolicy;
     commission: Dollars;
+    copyAccounts: number;
     cushion: Dollars;
     discounts: CouponDiscounts | undefined;
     effectiveCapacity: number;
@@ -67,6 +73,8 @@ interface CardPurchaseContext {
     payoutRequestPolicy: PayoutRequestPolicy | undefined;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay: TradeReplay | undefined;
+    replayTally: ReplayTally | undefined;
     requestSize: Dollars | undefined;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -81,6 +89,7 @@ interface OpenCard {
     paidSoFar: number;
     payoutCursor: number;
     purchaseDay: number;
+    stream: number;
 }
 
 interface PendingCredit {
@@ -110,8 +119,9 @@ export function simulateBankrollTimeline(
     const {
         bankroll,
         commissionPerRoundTrip = SIM_DEFAULTS.commissionPerRoundTrip,
+        copyAccounts: requestedCopies,
         dayBudget = DEFAULT_DAY_BUDGET,
-        discounts,
+        discounts: couponDiscounts,
         fundedRrRatio: fundedRrRatioInput,
         idleDayProbability,
         instrument,
@@ -120,6 +130,7 @@ export function simulateBankrollTimeline(
         payoutRequestPolicy,
         payoutRequestSize,
         plan,
+        replay,
         riskPerTrade,
         rrRatio,
         rungSizing = DEFAULT_RUNG_SIZING,
@@ -151,6 +162,11 @@ export function simulateBankrollTimeline(
         throw new Error(`simulateBankrollTimeline: ${sizingIssue}`);
     }
 
+    const copyAccounts = resolveCopyAccounts(requestedCopies);
+    const discounts =
+        copyAccounts === 1
+            ? couponDiscounts
+            : plan.purchaseDiscounts(couponDiscounts, copyAccounts);
     const commission = dollars(commissionPerRoundTrip);
     const cushion = plan.resolveRetainedCushion(minRetainedCushion);
     const positionSizing = resolvePositionSizing(instrument, stopPoints);
@@ -174,12 +190,19 @@ export function simulateBankrollTimeline(
         stopRule,
     );
     const attemptCost =
-        initialEvalFee(plan.fees, discounts) +
-        activationFee(plan.fees, discounts);
-    const effectiveCapacity =
+        (initialEvalFee(plan.fees, discounts) +
+            activationFee(plan.fees, discounts)) *
+        copyAccounts;
+    const accountCapacity =
         bankroll.maxConcurrentAccounts === null
             ? plan.maxFundedAccounts
             : Math.min(bankroll.maxConcurrentAccounts, plan.maxFundedAccounts);
+    const effectiveCapacity = Math.floor(accountCapacity / copyAccounts);
+    if (effectiveCapacity === 0) {
+        throw new Error(
+            `simulateBankrollTimeline: ${copyAccounts} copied accounts do not fit the ${accountCapacity} accounts one person may hold on ${plan.label}`,
+        );
+    }
 
     const perTrialCash: Float64Array[] = [];
     const perTrialSpend: Float64Array[] = [];
@@ -221,7 +244,13 @@ export function simulateBankrollTimeline(
             }
 
             for (const openCard of state.open) {
-                applyOpenCardCharges(state, openCard, day, bankroll);
+                applyOpenCardCharges(
+                    state,
+                    openCard,
+                    day,
+                    bankroll,
+                    copyAccounts,
+                );
             }
             state.open = state.open.filter((openCard) => !openCard.ended);
 
@@ -257,6 +286,7 @@ export function simulateBankrollTimeline(
                 attemptCost,
                 bankroll,
                 commission,
+                copyAccounts,
                 cushion,
                 discounts,
                 effectiveCapacity,
@@ -268,6 +298,8 @@ export function simulateBankrollTimeline(
                 payoutRequestPolicy,
                 plan,
                 positionSizing,
+                replay,
+                replayTally: inputs.replayTally,
                 requestSize,
                 rrRatio,
                 rungSizing,
@@ -357,12 +389,14 @@ function applyOpenCardCharges(
     openCard: OpenCard,
     day: number,
     bankroll: BankrollPolicy,
+    copyAccounts: number,
 ): void {
     if (openCard.ended) return;
     const localDay = day - openCard.purchaseDay;
     if (localDay < 1) return;
     const { card } = openCard;
-    const dueThrough = openCard.chargeCursor.paidThrough(localDay);
+    const dueThrough =
+        openCard.chargeCursor.paidThrough(localDay) * copyAccounts;
     const incremental = dueThrough - openCard.paidSoFar;
     if (incremental > 0) {
         const isOverMonthlyBudget =
@@ -391,7 +425,10 @@ function applyOpenCardCharges(
         const event = card.payouts[openCard.payoutCursor];
         openCard.payoutCursor += 1;
         if (event === undefined) continue;
-        const amount = drawFromPayoutBudget(state.payoutBudget, event.amount);
+        const amount = drawFromPayoutBudget(
+            state.payoutBudget,
+            event.amount * copyAccounts,
+        );
         if (amount <= 0) continue;
         state.pending.push({ amount, day: day + bankroll.payoutLagDays });
     }
@@ -436,6 +473,16 @@ function declaredPhaseDayPolicy(
     }
 }
 
+function leastHeldStream(
+    state: TrialState,
+    replay: TradeReplay | undefined,
+): number {
+    if (replay === undefined) return 0;
+    const held = Array.from({ length: replay.streams }, () => 0);
+    for (const { stream } of state.open) held[stream] = (held[stream] ?? 0) + 1;
+    return held.indexOf(Math.min(...held));
+}
+
 function purchaseCards(
     state: TrialState,
     day: number,
@@ -461,6 +508,7 @@ function purchaseCards(
         const rng = mulberry32(
             deriveSubSeed(context.seed, trialIndex, state.cardsBought),
         );
+        const stream = leastHeldStream(state, context.replay);
         const card = runEvalToFundedCycle({
             cardDayBudget: remaining,
             commission: context.commission,
@@ -476,6 +524,14 @@ function purchaseCards(
             payoutRequestSize: context.requestSize,
             plan: context.plan,
             positionSizing: context.positionSizing,
+            replay: context.replay?.cursor({
+                plan: context.plan,
+                seed: context.seed,
+                startDay: day,
+                stream,
+                tally: context.replayTally,
+                trial: trialIndex,
+            }),
             retryAffordabilityCheck: retryAffordabilityCheckFor(
                 state,
                 context,
@@ -504,6 +560,7 @@ function purchaseCards(
             paidSoFar: 0,
             payoutCursor: 0,
             purchaseDay: day,
+            stream,
         });
         state.firstPurchaseDay ??= day;
         state.cardsBought += 1;
@@ -546,8 +603,9 @@ function retryAffordabilityCheckFor(
     reservedSpendAtPurchase: number,
 ): (fee: number) => boolean {
     let committed = 0;
-    return (fee: number): boolean => {
-        const { bankroll } = context;
+    return (accountFee: number): boolean => {
+        const { bankroll, copyAccounts } = context;
+        const fee = accountFee * copyAccounts;
         const hasCash = state.cash >= reservedAtPurchase + committed + fee;
         const hasMonthlyRoom =
             bankroll.monthlyBudget === null ||

@@ -384,9 +384,12 @@ export function toBankrollTimelineInputs(
             'prop bankroll does not support --ladder: it prices flat eval risk only. Omit --ladder or price the ladder with prop sim instead.',
         );
     }
+    const { commissionPerRoundTrip, replay, replayTally } =
+        inputs.toSimInputs(plan);
     return {
         bankroll,
-        commissionPerRoundTrip: inputs.commissionPerRoundTrip,
+        commissionPerRoundTrip,
+        copyAccounts: inputs.copyAccounts,
         dayBudget: horizonDays,
         dayStop: inputs.dayStop,
         discounts: inputs.toCouponDiscounts(),
@@ -399,12 +402,13 @@ export function toBankrollTimelineInputs(
         minRetainedCushion: inputs.minRetainedCushion,
         payoutRequestSize: inputs.payoutRequestSize,
         plan: inputs.effectivePlan(plan),
+        ...(replay !== undefined && { replay, replayTally }),
         riskPerTrade: inputs.riskPerTrade,
         rrRatio: inputs.rrRatio,
         rungSizing: inputs.rungSizing,
         seed: inputs.seed,
         stopPoints: inputs.stopPoints,
-        tradesPerDay: inputs.tradesPerDay,
+        tradesPerDay: inputs.tradesPerDayFor(plan),
         trials,
         winrate: inputs.winrate,
     };

@@ -26,6 +26,7 @@ import { type Roi } from '~/lib/prop-calculator/core/Roi';
 import { type TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
 import {
     type ReplayCursor,
+    type ReplayTally,
     type TradeReplay,
 } from '~/lib/prop-calculator/replay';
 import { type Rng } from '~/lib/prop-calculator/rng';
@@ -366,8 +367,10 @@ export interface PortfolioSimInputs extends SimInputs {
 }
 
 export interface ReplaySimInputs extends SimInputs {
+    recordLostDays?: (trial: number, days: readonly number[]) => void;
     replay?: TradeReplay;
     replayStream?: number;
+    replayTally?: ReplayTally;
 }
 
 export interface SimEstimates {

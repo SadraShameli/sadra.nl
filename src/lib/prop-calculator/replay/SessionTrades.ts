@@ -26,6 +26,7 @@ export interface SessionTrade {
     readonly positionSizing: null | PositionSizingConfig;
     readonly resultR: number;
     readonly sessionsHeld: number;
+    readonly strategy: string;
     readonly worstOpenR: number;
 }
 
@@ -81,6 +82,7 @@ export function sessionTradesOf(
                 : null,
             resultR: trade.resultR,
             sessionsHeld,
+            strategy: trade.strategy,
             worstOpenR: trade.worstOpenR,
         });
     }

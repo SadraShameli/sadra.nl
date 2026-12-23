@@ -2,6 +2,12 @@ import { defineCommand } from 'citty';
 import { z } from 'zod';
 
 import {
+    readReplayRun,
+    replayArguments,
+    replayHeaderLines,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
     type EdgeModelArguments,
     edgeModelArguments,
     liveTransferHazardArgument,
@@ -38,6 +44,7 @@ import {
     PayoutRequestPolicy,
     type Plan,
     type PositionSizingConfig,
+    type ReplaySimInputs,
     resolvePositionSizing,
     type SimInputs,
     simulate,
@@ -115,6 +122,7 @@ const command = defineCommand({
         ...payoutRequestPolicyArgument,
         ...objectiveArgument,
         ...liveTransferHazardArgument,
+        ...replayArguments,
         flat: {
             default: DEFAULT_FUNDED_FLAT_CANDIDATES.join(','),
             description:
@@ -151,17 +159,23 @@ const command = defineCommand({
         let spinner: ReturnType<typeof ui.spinner> | undefined;
         try {
             const plan = planResolver.resolveOne(context.args);
-            const inputs = TradingInputs.parse(context.args);
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
+            const replayRun = readReplayRun(context.args, context.rawArgs);
+            const inputs = withReplay(
+                TradingInputs.parse(context.args),
+                replayRun,
             );
-            const base: SimInputs = {
+            if (replayRun === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            }
+            const base: ReplaySimInputs = {
                 ...inputs.toSimInputs(plan),
                 payoutRequestPolicy: z
                     .enum(PayoutRequestPolicy)
@@ -211,6 +225,9 @@ const command = defineCommand({
                 base,
                 rows[0]?.out.liveTransferContinuation,
             );
+            if (replayRun !== null) {
+                for (const line of replayHeaderLines(replayRun)) ui.muted(line);
+            }
             for (const note of fundedSizingNotes(
                 context.args,
                 build,
@@ -227,7 +244,10 @@ const command = defineCommand({
                 ...rows.map((row) => row.candidate.label.length),
             );
             const table = new TablePrinter(
-                FUNDED_ROW_HEADERS.map((label, index) => ({
+                (replayRun === null
+                    ? FUNDED_ROW_HEADERS
+                    : [...FUNDED_ROW_HEADERS, 'signals taken']
+                ).map((label, index) => ({
                     ...(index === 0 && { align: 'left' as const }),
                     label,
                     width:
@@ -239,9 +259,17 @@ const command = defineCommand({
             );
             table.printHeader();
             for (const row of rows) {
-                table.printRow(
-                    fundedRowCells(row.candidate.label, row.out, inputs.trials),
-                );
+                const { replayTally } = row;
+                table.printRow([
+                    ...fundedRowCells(
+                        row.candidate.label,
+                        row.out,
+                        inputs.trials,
+                    ),
+                    ...(replayTally === undefined
+                        ? []
+                        : [formatPercent(replayTally.shares().taken)]),
+                ]);
             }
         } catch (error) {
             spinner?.fail();

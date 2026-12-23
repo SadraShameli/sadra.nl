@@ -1,10 +1,14 @@
 import { defineCommand } from 'citty';
 
 import {
+    onSignalsTaken,
     readReplayRun,
+    readTradeStreams,
+    replayAccountsArgument,
     replayArguments,
     replayHeaderLines,
-    replayTallyLine,
+    replayStreamArguments,
+    replayTallyLines,
     withReplay,
 } from '~/cli/commands/prop/replayFlags';
 import {
@@ -14,6 +18,7 @@ import {
     describeStopRule,
     formatCurrencyWithSe,
     formatDaysToPass,
+    formatNumberWithSe,
     formatPercentWithSe,
     liveTransferHazardArgument,
     liveTransferRunLines,
@@ -25,6 +30,7 @@ import {
     printEdgePlausibilityNotes,
     readBankrollInputs,
     readCompoundStart,
+    readPositiveInteger,
     type TableColumn,
     TablePrinter,
     tradingArguments,
@@ -44,6 +50,7 @@ import {
     type Dollars,
     type Fraction0to1,
     type Plan,
+    type ReplaySimInputs,
     type SimOutputs,
     simulate,
 } from '~/lib/prop-calculator';
@@ -66,7 +73,11 @@ import {
     requiredR,
     type RunAttemptEconomics,
 } from '~/lib/prop-calculator/economics';
-import { liveTransferContinuationNotes } from '~/lib/prop-calculator/simulator';
+import {
+    liveTransferContinuationNotes,
+    type ReplayGroupOutputs,
+    simulateReplayGroup,
+} from '~/lib/prop-calculator/simulator';
 
 export interface GranularityRow {
     out: SimOutputs;
@@ -92,6 +103,8 @@ export const simArguments = {
     ...compoundStartArgument,
     ...liveTransferHazardArgument,
     ...replayArguments,
+    ...replayStreamArguments,
+    ...replayAccountsArgument,
 };
 
 const command = defineCommand({
@@ -105,7 +118,18 @@ const command = defineCommand({
         let spinner: ReturnType<typeof ui.spinner> | undefined;
         try {
             const plan = planResolver.resolveOne(context.args);
-            const run = readReplayRun(context.args, context.rawArgs);
+            const run = readReplayRun(
+                context.args,
+                context.rawArgs,
+                readTradeStreams(context.args, context.rawArgs),
+            );
+            const accounts = readPositiveInteger(
+                context.args.accounts,
+                'accounts',
+            );
+            if (run === null && accounts > 1) {
+                throw new TypeError('--accounts needs --trades');
+            }
             const inputs = withReplay(TradingInputs.parse(context.args), run);
             const bankroll = readBankrollInputs(context.args);
             const compoundStartDollars = readCompoundStart(
@@ -150,23 +174,29 @@ const command = defineCommand({
                         winrate: inputs.winrate,
                     }),
                 );
-            } else {
-                ui.muted(replayTallyLine(run.replay));
+            } else if (simInputs.replayTally !== undefined) {
+                for (const line of replayTallyLines(simInputs.replayTally)) {
+                    ui.muted(line);
+                }
             }
 
             const table = new TablePrinter([
                 { align: 'left', label: '', width: 22 },
                 { label: '', width: 0 },
             ]);
-            for (const row of simSummaryRows(out)) {
-                table.printRow(row);
-            }
-            for (const row of simEconomicsRows(out, inputs, plan)) {
-                table.printRow(row);
-            }
+            const rows = onSignalsTaken(
+                [
+                    ...simSummaryRows(out),
+                    ...simEconomicsRows(out, inputs, plan),
+                ],
+                simInputs.replayTally,
+            );
+            for (const row of rows) table.printRow(row);
             for (const row of simBankrollRows(out, inputs, bankroll)) {
                 table.printRow(row);
             }
+
+            if (accounts > 1) printReplayGroup(simInputs, accounts);
 
             const granularityRows = granularityComparison(inputs, plan, out);
             if (granularityRows.length > 0) {
@@ -579,6 +609,40 @@ function fundedValueLabel(fundedHorizonDays: number): string {
     return `funded value (engine, ${fundedHorizonDays} funded days, credit-free)`;
 }
 
+function groupRows(group: ReplayGroupOutputs): readonly SummaryRow[] {
+    const { expectedMostLostInOneDay: mostLost, expectedNet } = group;
+    return [
+        [
+            'net together',
+            formatCurrencyWithSe(expectedNet.value, expectedNet.standardError),
+        ],
+        [
+            'net together P10 / P50 / P90',
+            [group.netP10, group.netP50, group.netP90]
+                .map((net) => formatCurrency(net))
+                .join(' / '),
+        ],
+        [
+            'P(net together < 0)',
+            formatPercentWithSe(
+                group.pNetNegative.value,
+                group.pNetNegative.standardError,
+            ),
+        ],
+        [
+            'most accounts lost on one day (mean)',
+            formatNumberWithSe(mostLost.value, mostLost.standardError),
+        ],
+        [
+            'P(all accounts lost on one day)',
+            formatPercentWithSe(
+                group.pAllLostOnOneDay.value,
+                group.pAllLostOnOneDay.standardError,
+            ),
+        ],
+    ];
+}
+
 function minimumBudgetRows(
     out: SimOutputs,
     inputs: TradingInputs,
@@ -617,6 +681,31 @@ function payoutDistributionLine(distribution: readonly number[]): string {
                       `${index === distribution.length - 1 ? '10+' : String(index)}: ${formatPercent(probability)}`,
               )
               .join(' | ');
+}
+
+function printReplayGroup(inputs: ReplaySimInputs, accounts: number): void {
+    const group = simulateReplayGroup(inputs, accounts);
+    ui.heading(`${accounts} accounts on the same dates`);
+    const table = new TablePrinter([
+        { align: 'left', label: 'account', width: 8 },
+        { label: 'eval pass', width: 10 },
+        { label: 'bust when funded', width: 17 },
+        { label: 'net', width: 12 },
+        { label: 'monthly net', width: 12 },
+        { label: 'signals taken', width: 14 },
+    ]);
+    table.printHeader();
+    for (const { out, stream, tally } of group.members) {
+        table.printRow([
+            String(stream + 1),
+            formatPercent(out.evalPassProbability),
+            formatPercent(out.fundedBustProbability),
+            formatCurrency(out.expectedNet),
+            formatCurrency(out.expectedMonthlyNet),
+            formatPercent(tally.shares().taken),
+        ]);
+    }
+    for (const row of groupRows(group)) ui.note(row.join('  '));
 }
 
 function unitWord(unit: LossSampleUnit, count: number): string {

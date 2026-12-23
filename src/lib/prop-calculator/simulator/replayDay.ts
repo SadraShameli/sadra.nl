@@ -7,6 +7,7 @@ import {
     PolicySizing,
     shouldStopDay,
 } from '~/lib/prop-calculator/core/DayPolicy';
+import { isAtOrBelowWithinCentTolerance } from '~/lib/prop-calculator/core/lib/units';
 import { type Plan } from '~/lib/prop-calculator/core/Plan';
 import {
     isBelowOneContract,
@@ -21,6 +22,7 @@ import {
     type OpenPosition,
     type ReplayCursor,
     type SessionTrade,
+    SignalOutcome,
 } from '~/lib/prop-calculator/replay';
 
 import { type DayRunResult, endDay } from './dayEnd';
@@ -106,7 +108,10 @@ class ReplayDay {
     private enter(trade: SessionTrade): void {
         const { cursor, dayPolicy, options, phase, plan, state } = this;
         const index = this.entriesToday;
-        if (index >= dayPolicy.ladder.length) return;
+        if (index >= dayPolicy.ladder.length) {
+            cursor.tally.count(trade.strategy, SignalOutcome.DayOver);
+            return;
+        }
         const { positionSizing } = trade;
         const fundedCycle =
             options.phase === TradingPhase.Funded
@@ -125,17 +130,11 @@ class ReplayDay {
             ) ??
             dayPolicy.ladder[index] ??
             0;
-        if (
-            positionSizing !== null &&
-            dayPolicy.computeRisk === undefined &&
-            isBelowOneContract(intendedRisk, positionSizing)
-        ) {
-            cursor.tally.belowOneContract += 1;
-            return;
-        }
-        const { rewardRisk, risk } = resolveRiskAt({
+        const placeable = this.placeableRisk(trade, intendedRisk, openRisk);
+        if (placeable === null) return;
+        const { affordable, rewardRisk, risk } = resolveRiskAt({
             commission: 0,
-            intendedRisk,
+            intendedRisk: placeable,
             openRisk,
             phase,
             plan,
@@ -150,8 +149,17 @@ class ReplayDay {
             );
         }
         if (risk <= 0) {
-            cursor.tally.noRoom += 1;
+            cursor.tally.count(trade.strategy, SignalOutcome.NoRoom);
             return;
+        }
+        const askedRisk = Math.min(intendedRisk, affordable);
+        const isRoundedUp =
+            cursor.roundsUpToOneContract &&
+            !isAtOrBelowWithinCentTolerance(rewardRisk, askedRisk);
+        if (isRoundedUp) {
+            cursor.tally.recordRoundedUp(trade.strategy, askedRisk, rewardRisk);
+        } else {
+            cursor.tally.count(trade.strategy, SignalOutcome.Placed);
         }
         const commission =
             positionSizing === null
@@ -167,7 +175,6 @@ class ReplayDay {
             risk: rewardRisk,
             worstPnL: trade.worstOpenR * rewardRisk - commission,
         });
-        cursor.tally.placed += 1;
         this.entriesToday += 1;
         this.checkOpenLoss();
     }
@@ -228,6 +235,29 @@ class ReplayDay {
         }
     }
 
+    private placeableRisk(
+        trade: SessionTrade,
+        intendedRisk: number,
+        openRisk: number,
+    ): null | number {
+        const { cursor, phase, plan, state } = this;
+        const { positionSizing, strategy } = trade;
+        if (positionSizing === null || intendedRisk <= 0) return intendedRisk;
+        if (cursor.roundsUpToOneContract) {
+            return Math.max(intendedRisk, oneContractRisk(positionSizing));
+        }
+        if (isBelowOneContract(intendedRisk, positionSizing)) {
+            cursor.tally.count(strategy, SignalOutcome.BelowOneContract);
+            return null;
+        }
+        const { room } = plan.affordableRoom(state, phase, 0, openRisk);
+        if (room <= 0 || isBelowOneContract(room, positionSizing)) {
+            cursor.tally.count(strategy, SignalOutcome.NoRoom);
+            return null;
+        }
+        return intendedRisk;
+    }
+
     private settleDue(until: number): void {
         const { cursor } = this;
         const due = cursor.open
@@ -256,8 +286,11 @@ class ReplayDay {
         for (const trade of entries) {
             if (this.isBusted) break;
             this.settleDue(trade.entryTime);
-            if (this.status !== DayState.Open || !cursor.takesEntries) continue;
-            this.enter(trade);
+            if (this.status === DayState.Open && cursor.takesEntries) {
+                this.enter(trade);
+            } else {
+                cursor.tally.count(trade.strategy, SignalOutcome.DayOver);
+            }
         }
         if (!this.isBusted) this.settleDue(Infinity);
         return this.entriesToday > 0;

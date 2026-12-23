@@ -1,6 +1,15 @@
 import { defineCommand } from 'citty';
 
 import {
+    readReplayRun,
+    readTradeStreams,
+    replayArguments,
+    replayHeaderLines,
+    replayStreamArguments,
+    takenText,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
     planArguments,
     planResolver,
     printEdgePlausibilityNotes,
@@ -28,6 +37,8 @@ import {
 export const compareArguments = {
     ...planArguments,
     ...tradingArguments,
+    ...replayArguments,
+    ...replayStreamArguments,
     ...bankrollCompareArguments,
 };
 
@@ -43,7 +54,12 @@ const command = defineCommand({
     run(context) {
         try {
             const plan = planResolver.resolveOne(context.args);
-            const inputs = TradingInputs.parse(context.args);
+            const run = readReplayRun(
+                context.args,
+                context.rawArgs,
+                readTradeStreams(context.args, context.rawArgs),
+            );
+            const inputs = withReplay(TradingInputs.parse(context.args), run);
             const compare = readBankrollCompareInputs(context.args);
 
             ui.heading(`${plan.label}: bankroll compare`);
@@ -77,15 +93,19 @@ const command = defineCommand({
                 return;
             }
 
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
-            );
+            if (run === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            } else {
+                for (const line of replayHeaderLines(run)) ui.muted(line);
+            }
 
             const isWhatIf = compare.risks !== null;
             const risks = compare.risks ?? [inputs.riskPerTrade];
@@ -138,7 +158,16 @@ const command = defineCommand({
                         : `${cycleMultiple.toFixed(2)}x`,
                     formatCurrency(finalP50),
                     `${formatCurrency(out.cashP10[lastIndex] ?? 0)} to ${formatCurrency(out.cashP90[lastIndex] ?? 0)}`,
-                    isWhatIf ? BankrollLeverLabel.ConflictsWithHardRule3 : '',
+                    [
+                        isWhatIf
+                            ? BankrollLeverLabel.ConflictsWithHardRule3
+                            : '',
+                        timelineInputs.replayTally === undefined
+                            ? ''
+                            : takenText(timelineInputs.replayTally),
+                    ]
+                        .filter((note) => note !== '')
+                        .join('; '),
                 ]);
             }
         } catch (error) {

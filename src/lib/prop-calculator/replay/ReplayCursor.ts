@@ -1,4 +1,5 @@
 import { type ReplayCalendar } from './ReplayCalendar';
+import { type ReplayTally } from './ReplayTally';
 import { type SessionTrade } from './SessionTrades';
 
 export interface OpenPosition {
@@ -14,6 +15,7 @@ export interface OpenPosition {
 export interface ReplayCursorInit {
     readonly calendar: Pick<ReplayCalendar, 'sourceDayAt'>;
     readonly commissionPerContract: number;
+    readonly roundsUpToOneContract: boolean;
     readonly sessions: readonly (readonly SessionTrade[])[];
     readonly startDay: number;
     readonly tally: ReplayTally;
@@ -30,11 +32,14 @@ export class ReplayCursor {
 
     open: OpenPosition[] = [];
 
+    readonly roundsUpToOneContract: boolean;
+
     readonly tally: ReplayTally;
 
     constructor(private readonly init: ReplayCursorInit) {
         this.nextDay = init.startDay;
         this.commissionPerContract = init.commissionPerContract;
+        this.roundsUpToOneContract = init.roundsUpToOneContract;
         this.tally = init.tally;
     }
 
@@ -66,12 +71,4 @@ export class ReplayCursor {
         this.open = [];
         this.isWindingDown = false;
     }
-}
-
-export class ReplayTally {
-    belowOneContract = 0;
-
-    noRoom = 0;
-
-    placed = 0;
 }

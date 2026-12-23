@@ -26,6 +26,7 @@ import {
     type ReplayTrade,
     SessionClock,
     sessionTradesOf,
+    SignalOutcome,
 } from '~/lib/prop-calculator/replay';
 import {
     LossStreak,
@@ -39,6 +40,7 @@ import { MONDAY, moneyPlan, replayOf, trade, tradeOn } from './replayFixtures';
 interface PlayOptions {
     readonly commission?: number;
     readonly risk?: number;
+    readonly roundsUp?: boolean;
     readonly state?: AccountState;
     readonly stopRule?: DayStopRule;
 }
@@ -64,6 +66,7 @@ function play(
     const cursor = new ReplayCursor({
         calendar: { sourceDayAt: (day) => day },
         commissionPerContract: options.commission ?? 0,
+        roundsUpToOneContract: options.roundsUp ?? false,
         sessions: sessionTradesOf({
             clock: new SessionClock(plan.sessionReset),
             fallbackInstrument: InstrumentSymbol.NQ,
@@ -185,7 +188,7 @@ describe('runDay with a replay', () => {
         );
         expect(outcome.busted).toBe(false);
         expect(profitOf(outcome)).toBe(-500);
-        expect(outcome.tally.placed).toBe(1);
+        expect(outcome.tally.countOf(SignalOutcome.Placed)).toBe(1);
     });
 
     it('loses the account at a hard daily limit', () => {
@@ -242,7 +245,34 @@ describe('runDay with a replay', () => {
         const outcome = play(plan, [tradeOn(MONDAY, 14, 2)], 1, { risk: 150 });
         expect(profitOf(outcome)).toBe(0);
         expect(outcome.state.tradingDays).toBe(0);
-        expect(outcome.tally).toMatchObject({ belowOneContract: 1, placed: 0 });
+        expect(outcome.tally.shares('alpha')).toMatchObject({
+            belowOneContract: 1,
+            taken: 0,
+        });
+    });
+
+    it('keeps a trade out when less than one contract fits the room', () => {
+        const plan = moneyPlan({ isSizedInContracts: true });
+        const outcome = play(plan, [tradeOn(MONDAY, 14, 2)], 1, {
+            risk: 250,
+            state: { ...plan.initialState(), threshold: 49_850 },
+        });
+        expect(profitOf(outcome)).toBe(0);
+        expect(outcome.tally.shares().noRoom).toBe(1);
+    });
+
+    it('rounds up to one contract only when asked, and reports the risk it took', () => {
+        const plan = moneyPlan({ isSizedInContracts: true });
+        const outcome = play(plan, [tradeOn(MONDAY, 14, 2)], 1, {
+            risk: 150,
+            roundsUp: true,
+        });
+        expect(profitOf(outcome)).toBe(400);
+        expect(outcome.tally.shares().roundedUp).toBe(1);
+        expect(outcome.tally.meanRoundedUpRisk).toEqual({
+            asked: 150,
+            taken: 200,
+        });
     });
 
     it('books a trade held over days on the day it closes and counts its open loss until then', () => {

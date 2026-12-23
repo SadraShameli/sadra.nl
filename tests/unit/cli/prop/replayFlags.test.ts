@@ -4,6 +4,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import bankrollCompareCommand from '~/cli/commands/prop/bankroll/compare';
+import projectCommand from '~/cli/commands/prop/bankroll/project';
+import compareCommand from '~/cli/commands/prop/compare/command';
+import optimizeFundedCommand from '~/cli/commands/prop/optimize/funded/command';
 import simCommand from '~/cli/commands/prop/sim/command';
 import checkCommand from '~/cli/commands/prop/trades/check';
 import makeCommand from '~/cli/commands/prop/trades/make';
@@ -56,9 +60,38 @@ describe('trade replay flags', () => {
         const text = lines.join('\n');
         expect(text).toContain('replay of 1200 trades by 1 strategy');
         expect(text).toContain('40.0% winners');
-        expect(text).toContain('signals taken 100.0%');
+        expect(text).toMatch(/monthly net +.*on 9\d\.\d% of signals/);
         expect(text).not.toContain('% WR');
         expect(text).not.toContain('random-walk');
+    });
+
+    it('prints what accounts on the same dates lose together', async () => {
+        await runSim('--trades', file, '--accounts', '3');
+        expect(failures).toEqual([]);
+        expect(lines).toContain('3 accounts on the same dates');
+        expect(lines.join('\n')).toContain('P(all accounts lost on one day)');
+    });
+
+    it('plays the file in compare, optimize funded and both bankroll timelines', async () => {
+        const shared = [...PLAN_FLAGS, '--trades', file];
+        await runCommand(compareCommand, {
+            rawArgs: [...shared, '--trials', '20'],
+        });
+        await runCommand(optimizeFundedCommand, {
+            rawArgs: [...shared, '--trials', '20', '--flat', '200,400'],
+        });
+        await runCommand(projectCommand, {
+            rawArgs: [...shared, '--trials', '5', '--horizon-days', '60'],
+        });
+        await runCommand(bankrollCompareCommand, {
+            rawArgs: [...shared, '--horizon-days', '20'],
+        });
+        expect(failures).toEqual([]);
+        const replays = lines.filter((line) =>
+            line.includes('replay of 1200 trades'),
+        );
+        expect(replays).toHaveLength(4);
+        expect(lines.join('\n')).toContain('signals taken');
     });
 
     it.each(['--winrate', '--rr', '--stop-points', '--bankroll'])(

@@ -66,6 +66,11 @@ export {
     PhaseStats,
     TradeTotals,
 } from './PhaseStats';
+export {
+    type ReplayGroupMember,
+    type ReplayGroupOutputs,
+    simulateReplayGroup,
+} from './ReplayGroup';
 export { resolveCopyAccounts, SIM_DEFAULTS } from './SimDefaults';
 export {
     assertPayoutRequestPolicy,

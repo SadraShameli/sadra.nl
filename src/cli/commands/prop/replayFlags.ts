@@ -10,7 +10,7 @@ import {
     readPositiveInteger,
     type TradingInputs,
 } from '~/cli/commands/prop/shared';
-import { formatPercent } from '~/lib/format';
+import { formatCurrency, formatPercent } from '~/lib/format';
 import {
     dayNumberOf,
     InstrumentSymbol,
@@ -19,7 +19,9 @@ import {
 import {
     DEFAULT_BLOCK_DAYS,
     parseTradeFile,
+    type ReplayTally,
     type ReplayTrade,
+    type SignalShares,
     strategiesOf,
     TRADE_FILE_OPTIONAL_COLUMNS,
     TRADE_FILE_REQUIRED_COLUMNS,
@@ -34,6 +36,7 @@ export interface ReplayArguments {
     'edge-share': string;
     'extra-cost-r': string;
     instrument: InstrumentSymbol;
+    'round-up-to-one-contract': boolean;
     strategies?: string;
     'trade-cost': string;
     trades?: string;
@@ -59,6 +62,14 @@ interface TradeFileSource {
 }
 
 class ReplayFlagConflict extends Error {}
+
+const NET_LABELS = [
+    'EV per attempt (',
+    'gross payout',
+    'monthly net',
+    'net',
+    'payout / funded acct',
+];
 
 const ONE_STREAM: TradeStreams = { spread: TradeSpread.Copy, streams: 1 };
 
@@ -100,6 +111,12 @@ export const replayArguments = {
             'With --trades: extra cost in R taken off every trade on top of the cost in the file (slippage stress)',
         type: 'string',
     },
+    'round-up-to-one-contract': {
+        default: false,
+        description:
+            'With --trades: place one contract where less than one fits the risk or the room, and print the risk that was really taken. Off: such a trade is not placed',
+        type: 'boolean',
+    },
     strategies: {
         description:
             'With --trades: only these strategies of the file, comma separated (default: all)',
@@ -126,6 +143,19 @@ export const replayArguments = {
         type: 'string',
     },
 } satisfies ArgsDef;
+
+export function onSignalsTaken<Row extends readonly [string, string]>(
+    rows: readonly Row[],
+    tally: ReplayTally | undefined,
+): readonly (readonly [string, string] | Row)[] {
+    if (tally === undefined) return rows;
+    return rows.map((row) => {
+        const [label, value] = row;
+        return NET_LABELS.some((net) => label.startsWith(net))
+            ? [label, `${value} on ${takenText(tally)}`]
+            : row;
+    });
+}
 
 export function readReplayRun(
     arguments_: ReplayArguments,
@@ -170,6 +200,7 @@ export function readReplayRun(
             ),
             fallbackInstrument: arguments_.instrument,
             range: readRange(arguments_, trades),
+            roundsUpToOneContract: arguments_['round-up-to-one-contract'],
             strategies: arguments_.strategies
                 ?.split(',')
                 .map((name) => name.trim()),
@@ -197,12 +228,26 @@ export function replayHeaderLines(run: ReplayRun): readonly string[] {
     ];
 }
 
-export function replayTallyLine(replay: TradeReplay): string {
-    const { belowOneContract, noRoom, placed } = replay.tally;
-    const seen = belowOneContract + noRoom + placed;
-    const share = (count: number): string =>
-        formatPercent(seen === 0 ? 0 : count / seen);
-    return `  signals taken ${share(placed)}, skipped because one contract is more than the risk ${share(belowOneContract)}, skipped for want of room ${share(noRoom)}`;
+export function replayTallyLines(tally: ReplayTally): readonly string[] {
+    const rounded = tally.meanRoundedUpRisk;
+    return [
+        `  signals not placed stay out of every figure: ${sharesText(tally.shares())}`,
+        ...(tally.strategies.length > 1
+            ? tally.strategies.map(
+                  (strategy) =>
+                      `    ${strategy}: ${sharesText(tally.shares(strategy))}`,
+              )
+            : []),
+        ...(rounded === null
+            ? []
+            : [
+                  `  --round-up-to-one-contract took ${formatCurrency(rounded.taken)} of risk on average where ${formatCurrency(rounded.asked)} was asked`,
+              ]),
+    ];
+}
+
+export function takenText(tally: ReplayTally): string {
+    return `${formatPercent(tally.shares().taken)} of signals`;
 }
 
 export function withReplay(
@@ -210,6 +255,52 @@ export function withReplay(
     run: null | ReplayRun,
 ): TradingInputs {
     return run === null ? inputs : inputs.replaying(run);
+}
+
+export const replayAccountsArgument = {
+    accounts: {
+        default: '1',
+        description:
+            'With --trades: number of accounts that trade side by side on the same dates; prints what they make and lose together',
+        type: 'string',
+    },
+} satisfies ArgsDef;
+
+export const replayStreamArguments = {
+    spread: {
+        default: TradeSpread.Copy,
+        description: `With --trades: what the accounts trade on the same dates. ${TradeSpread.Copy} gives every account the whole stream, ${TradeSpread.Strategies} deals the strategies over --streams, ${TradeSpread.Turns} deals the trades over --streams in turn`,
+        options: Object.values(TradeSpread),
+        type: 'enum',
+    },
+    streams: {
+        default: '1',
+        description:
+            'With --trades: number of different streams the accounts hold (needs --spread strategies or turns above 1)',
+        type: 'string',
+    },
+} satisfies ArgsDef;
+
+export function readTradeStreams(
+    arguments_: { spread: string; streams: string },
+    rawArguments: readonly string[],
+): TradeStreams {
+    const spread = z.enum(TradeSpread).parse(arguments_.spread);
+    const streams = readPositiveInteger(arguments_.streams, 'streams');
+    if (spread === TradeSpread.Copy && streams > 1) {
+        throw new ReplayFlagConflict(
+            '--streams above 1 needs --spread strategies or turns: a copied stream is one stream',
+        );
+    }
+    if (!isFlagExplicit(rawArguments, 'trades')) {
+        const orphan = Object.keys(replayStreamArguments).find((name) =>
+            isFlagExplicit(rawArguments, name),
+        );
+        if (orphan !== undefined) {
+            throw new ReplayFlagConflict(`--${orphan} needs --trades`);
+        }
+    }
+    return { spread, streams };
 }
 
 function isFlagExplicit(
@@ -248,4 +339,16 @@ function readRange(
         );
     }
     return { firstDay, lastDay };
+}
+
+function sharesText(shares: SignalShares): string {
+    const parts = [
+        `taken ${formatPercent(shares.taken)}`,
+        `one contract risks more than asked ${formatPercent(shares.belowOneContract)}`,
+        `no room ${formatPercent(shares.noRoom)}`,
+        `day over ${formatPercent(shares.dayOver)}`,
+    ];
+    return shares.roundedUp > 0
+        ? [...parts, `rounded up ${formatPercent(shares.roundedUp)}`].join(', ')
+        : parts.join(', ');
 }

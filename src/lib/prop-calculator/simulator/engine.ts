@@ -205,6 +205,13 @@ export function simulate(inputs: ReplaySimInputs): SimOutputs {
     for (let index = 0; index < trials; index++) {
         const stride = Math.max(1, Math.floor(trials / SAMPLE_CURVE_COUNT));
         const isCaptureEquity = index % stride === 0;
+        const replay = inputs.replay?.cursor({
+            plan,
+            seed,
+            stream: inputs.replayStream,
+            tally: inputs.replayTally,
+            trial: index,
+        });
         trialResults.push(
             simulateTrial({
                 commission,
@@ -223,12 +230,7 @@ export function simulate(inputs: ReplaySimInputs): SimOutputs {
                 payoutRequestSize: requestSize,
                 plan,
                 positionSizing,
-                replay: inputs.replay?.cursor({
-                    plan,
-                    seed,
-                    stream: inputs.replayStream,
-                    trial: index,
-                }),
+                replay,
                 rng,
                 rrRatio,
                 rungSizing,
@@ -236,6 +238,7 @@ export function simulate(inputs: ReplaySimInputs): SimOutputs {
                 winrate,
             }),
         );
+        if (replay) inputs.recordLostDays?.(index, replay.lostOn);
     }
 
     return buildSimOutputs(

@@ -2,6 +2,13 @@ import { defineCommand } from 'citty';
 import { z } from 'zod';
 
 import {
+    readReplayRun,
+    replayArguments,
+    replayHeaderLines,
+    replayTallyLines,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
     formatDaysToPass,
     groupByAvailabilityLabel,
     hasEvalPass,
@@ -77,6 +84,7 @@ import {
     rankRuinFirst,
     type RuinFirstFallback,
 } from '~/lib/prop-calculator/economics';
+import { type ReplayTally } from '~/lib/prop-calculator/replay';
 
 export enum CompareSortKey {
     Cost = 'cost',
@@ -146,6 +154,7 @@ const command = defineCommand({
         ...includeCallUpArgument,
         ...screenTimeArguments,
         ...objectiveArgument,
+        ...replayArguments,
         bankroll: {
             description:
                 'Bankroll in account currency: adds P(no payout, bankroll) and P(batch < 0) columns priced at the attempts it affords, and is needed by --objective ruin-first',
@@ -185,7 +194,8 @@ const command = defineCommand({
                 context.args,
                 context.args['include-callup'],
             );
-            const inputs = TradingInputs.parse(context.args);
+            const run = readReplayRun(context.args, context.rawArgs);
+            const inputs = withReplay(TradingInputs.parse(context.args), run);
             const ranking = resolveCompareRanking(context.args);
             const { sort } = ranking;
             const screenTime = readScreenTime(context.args);
@@ -239,33 +249,53 @@ const command = defineCommand({
             const rows = top === null ? ranked.rows : ranked.rows.slice(0, top);
 
             ui.heading(
-                `${plans.length} plan(s) · ${(inputs.winrate * 100).toFixed(0)}% WR · 1:${inputs.rrRatio} · ${inputs.fundedHorizonDays} funded days · sorted by ${sort}`,
+                `${plans.length} plan(s) · ${run === null ? `${(inputs.winrate * 100).toFixed(0)}% WR · 1:${inputs.rrRatio}` : 'trade replay'} · ${inputs.fundedHorizonDays} funded days · sorted by ${sort}`,
             );
+            if (run !== null) {
+                for (const line of replayHeaderLines(run)) ui.muted(line);
+            }
             ui.muted(`  ${compareRankingHeadingLine(ranking)}`);
             for (const { plan, simInputs } of rows) {
                 for (const line of pricedTriggerLines(simInputs, plan.label)) {
                     ui.muted(line);
                 }
             }
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
-            );
+            if (run === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            }
             const table = new TablePrinter(
                 compareColumns(
                     inputs.copyAccounts,
                     screenTime,
                     bankroll !== null,
+                    run !== null,
                 ),
             );
             table.printHeader();
-            for (const { figures, out, plan } of rows) {
-                table.printRow(compareRow(plan, out, screenTime, figures));
+            for (const { figures, out, plan, simInputs } of rows) {
+                table.printRow(
+                    compareRow(
+                        plan,
+                        out,
+                        screenTime,
+                        figures,
+                        simInputs.replayTally,
+                    ),
+                );
+            }
+            for (const { plan, simInputs } of rows) {
+                const tally = simInputs.replayTally;
+                if (tally === undefined) continue;
+                ui.muted(plan.label);
+                for (const line of replayTallyLines(tally)) ui.muted(line);
             }
 
             const basisLine = describeColumnBasis(inputs.copyAccounts);
@@ -328,6 +358,7 @@ export function compareColumns(
     copyAccounts: number,
     screenTime: null | ScreenTime = null,
     hasBankroll = false,
+    hasReplay = false,
 ): TableColumn[] {
     const totalled = (label: string, width: number): TableColumn => {
         const text = copyAccounts > 1 ? `${label} x${copyAccounts}` : label;
@@ -344,6 +375,7 @@ export function compareColumns(
         totalled('payout', 9),
         totalled('monthly', 9),
         totalled('cycle net', 9),
+        ...(hasReplay ? [{ label: 'signals taken', width: 13 }] : []),
         { label: 'ROI', width: 7 },
         { label: 'bustF', width: 7 },
         { label: 'P(no payout)', width: 12 },
@@ -380,11 +412,12 @@ export function compareRow(
     out: SimOutputs,
     screenTime: null | ScreenTime = null,
     bankroll: BankrollRiskFigures | null = null,
+    tally?: ReplayTally,
 ): string[] {
     return [
         plan.id.firm,
         plan.label,
-        ...compareRowCells(out, screenTime, bankroll),
+        ...compareRowCells(out, screenTime, bankroll, tally),
     ];
 }
 
@@ -392,6 +425,7 @@ export function compareRowCells(
     out: SimOutputs,
     screenTime: null | ScreenTime = null,
     bankroll: BankrollRiskFigures | null = null,
+    tally?: ReplayTally,
 ): string[] {
     const cells = [
         formatPercent(out.evalPassProbability),
@@ -402,6 +436,7 @@ export function compareRowCells(
         formatCurrency(out.expectedGrossPayout),
         formatCurrency(out.expectedMonthlyNet),
         formatCurrency(out.expectedNet),
+        ...(tally === undefined ? [] : [formatPercent(tally.shares().taken)]),
         formatOptionalPercent(out.roiOnCost.value),
         formatPercent(out.fundedBustProbability),
         formatNoPayoutProbability(out),

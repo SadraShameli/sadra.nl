@@ -194,6 +194,37 @@ describe('TradeReplay', () => {
             expect(resultsOf(TradeSpread.Strategies, 2)).toEqual([[1, 3], [2]]);
         });
 
+        it('deals the strategies in alphabetical order, whatever order the file has', () => {
+            const names = [
+                'sigma_break_nas100_m5',
+                'orb2_nas100_m5',
+                'gap_break_nas100_m5',
+                'first_bar_nas100_m5',
+                'noise_nas100_m15',
+            ];
+            const replay = replayOf(
+                names.map((strategy, index) =>
+                    tradeOn(MONDAY, 10 + index, 1, { strategy }),
+                ),
+                { spread: TradeSpread.Strategies, streams: 2 },
+            );
+            const dealt = [0, 1].map((stream) =>
+                replay
+                    .cursor({ plan, seed: 1, stream, trial: 0 })
+                    .nextSession()
+                    .map(({ strategy }) => strategy)
+                    .toSorted((a, b) => a.localeCompare(b)),
+            );
+            expect(dealt).toEqual([
+                [
+                    'first_bar_nas100_m5',
+                    'noise_nas100_m15',
+                    'sigma_break_nas100_m5',
+                ],
+                ['gap_break_nas100_m5', 'orb2_nas100_m5'],
+            ]);
+        });
+
         it('deals the trades to the accounts in turn', () => {
             expect(resultsOf(TradeSpread.Turns, 3)).toEqual([[1], [2], [3]]);
         });

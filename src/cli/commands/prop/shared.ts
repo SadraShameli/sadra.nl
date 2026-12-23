@@ -72,6 +72,7 @@ import {
     edgePlausibilityNoteText,
     type PlausibilityThresholds,
 } from '~/lib/prop-calculator/economics';
+import { ReplayTally } from '~/lib/prop-calculator/replay';
 import { liveTransferDisclosureLines } from '~/lib/prop-calculator/simulator';
 
 export enum ObjectiveFlag {
@@ -528,7 +529,10 @@ export class TradingInputs {
             payoutRequestSize: this.payoutRequestSize,
             plan: this.effectivePlan(plan),
             rebuyLagDays: this.rebuyLagDays,
-            ...(replayRun !== undefined && { replay: replayRun.replay }),
+            ...(replayRun !== undefined && {
+                replay: replayRun.replay,
+                replayTally: new ReplayTally(),
+            }),
             riskPerTrade: this.riskPerTrade,
             rrRatio: this.rrRatio,
             rungSizing: this.rungSizing,

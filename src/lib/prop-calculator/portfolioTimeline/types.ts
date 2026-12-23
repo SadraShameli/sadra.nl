@@ -15,6 +15,7 @@ import { type Plan } from '~/lib/prop-calculator/core/Plan';
 import { type PositionSizingConfig } from '~/lib/prop-calculator/core/PositionSizing';
 import {
     type ReplayCursor,
+    type ReplayTally,
     type TradeReplay,
 } from '~/lib/prop-calculator/replay';
 import { type Rng } from '~/lib/prop-calculator/rng';
@@ -70,6 +71,7 @@ export interface BankrollTimelineInputs extends Omit<
     fundedRrRatio?: number;
     fundedTradesPerDay?: number;
     replay?: TradeReplay;
+    replayTally?: ReplayTally;
 }
 
 export interface BankrollTimelineResult {

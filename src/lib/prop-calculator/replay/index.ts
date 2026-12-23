@@ -8,8 +8,8 @@ export {
     type OpenPosition,
     ReplayCursor,
     type ReplayCursorInit,
-    ReplayTally,
 } from './ReplayCursor';
+export { ReplayTally, SignalOutcome, type SignalShares } from './ReplayTally';
 export { SessionClock } from './SessionClock';
 export {
     DEFAULT_BLOCK_DAYS,
