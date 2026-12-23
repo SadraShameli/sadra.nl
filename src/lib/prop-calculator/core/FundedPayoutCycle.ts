@@ -546,7 +546,8 @@ export function payoutReferenceThreshold(
     switch (effect) {
         case PayoutFloorEffect.LockAtPlanFloor:
         case PayoutFloorEffect.MoveToLockedFloor:
-        case PayoutFloorEffect.None: {
+        case PayoutFloorEffect.None:
+        case PayoutFloorEffect.RestartTrail: {
             return postPayoutThreshold(
                 plan.fundedDrawdown,
                 state,

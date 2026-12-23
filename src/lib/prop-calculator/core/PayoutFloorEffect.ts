@@ -3,6 +3,7 @@ export enum PayoutFloorEffect {
     MoveToLockedFloor = 'move-to-locked-floor',
     None = 'none',
     ReleaseFloor = 'release-floor',
+    RestartTrail = 'restart-trail',
 }
 
 export type PayoutLockEffect =
@@ -17,7 +18,8 @@ export function isPayoutLockEffect(
             return true;
         }
         case PayoutFloorEffect.None:
-        case PayoutFloorEffect.ReleaseFloor: {
+        case PayoutFloorEffect.ReleaseFloor:
+        case PayoutFloorEffect.RestartTrail: {
             return false;
         }
     }
@@ -36,6 +38,9 @@ export function payoutFloorEffectName(effect: PayoutFloorEffect): string {
         }
         case PayoutFloorEffect.ReleaseFloor: {
             return 'ReleaseFloor';
+        }
+        case PayoutFloorEffect.RestartTrail: {
+            return 'RestartTrail';
         }
     }
 }

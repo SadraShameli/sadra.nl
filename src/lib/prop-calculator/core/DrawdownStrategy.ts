@@ -98,6 +98,11 @@ export abstract class DrawdownStrategy {
         state.thresholdLocked = true;
     }
 
+    restart(state: DrawdownState): void {
+        state.threshold = this.initialThreshold(state.balance);
+        state.thresholdLocked = false;
+    }
+
     survivesLossFromStart(startingBalance: number, loss: number): boolean {
         return !this.isBreached({
             balance: startingBalance - loss,

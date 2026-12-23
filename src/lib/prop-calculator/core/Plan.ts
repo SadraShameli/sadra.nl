@@ -122,6 +122,7 @@ export interface PlanInit {
     evalDailyLossLimit: DailyLossLimitConfig;
     evalDailyLossLimitBreach?: DailyLossLimitBreachEffect;
     evalMaxConsecutiveIdleDays?: null | number;
+    feeRefundWithFirstPayout?: Dollars;
     fees: FeeSchedule;
     fullWithdrawalHardBreach?: boolean;
     fundedConsistency?: ConsistencyOverride;
@@ -135,6 +136,7 @@ export interface PlanInit {
     isInstantFunded?: boolean;
     isSizedInContracts?: boolean;
     label: string;
+    laterEvalTargets?: readonly Dollars[];
     lifetimeDollarCapScope?: LifetimeCapScope;
     maxConsecutiveIdleDays?: number;
     maxEvalTradingDays?: number;
@@ -173,6 +175,8 @@ export interface PlanLifetimeConclusion extends AccountConclusionSource {
 }
 
 export abstract class Plan {
+    private knownEvalPhases: null | readonly Plan[] = null;
+
     private readonly payoutCap: PayoutCapStrategy;
 
     readonly accountSize: Dollars;
@@ -199,6 +203,8 @@ export abstract class Plan {
     readonly evalDailyLossLimit: DailyLossLimitConfig;
 
     readonly evalDailyLossLimitBreach: DailyLossLimitBreachEffect;
+
+    readonly feeRefundWithFirstPayout: Dollars;
 
     readonly fees: FeeSchedule;
 
@@ -354,6 +360,8 @@ export abstract class Plan {
         this.evalDailyLossLimit = init.evalDailyLossLimit;
         this.evalDailyLossLimitBreach =
             init.evalDailyLossLimitBreach ?? DailyLossLimitBreachEffect.Lockout;
+        this.feeRefundWithFirstPayout =
+            init.feeRefundWithFirstPayout ?? dollars(0);
         this.fees = init.fees;
         this.fundedDailyLossLimit =
             init.fundedDailyLossLimit ?? init.evalDailyLossLimit;
@@ -1072,7 +1080,11 @@ export abstract class Plan {
             this.payoutSplit.tiersFor(payoutIndex),
             fundedProfit,
         );
-        return Math.max(0, gross - this.payoutMethodFee);
+        const refund =
+            payoutIndex === 0 && fundedProfit > 0
+                ? this.feeRefundWithFirstPayout
+                : 0;
+        return Math.max(0, gross - this.payoutMethodFee) + refund;
     }
 
     resolvedPayoutCap(
@@ -1083,6 +1095,20 @@ export abstract class Plan {
             cumulativeQualifyingDays: state.qualifyingDays,
             payoutsIssued,
         });
+    }
+
+    get evalPhases(): readonly Plan[] {
+        const targets = this.init.laterEvalTargets ?? [];
+        this.knownEvalPhases ??= [
+            this,
+            ...targets.map((profitTarget) =>
+                this.withOverrides({
+                    laterEvalTargets: undefined,
+                    profitTarget,
+                }),
+            ),
+        ];
+        return this.knownEvalPhases;
     }
 
     evalDayCap(requestedDays: number): number {
