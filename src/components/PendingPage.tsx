@@ -17,7 +17,9 @@ export function PendingPage({ children }: { readonly children: ReactNode }) {
     const t = useTranslations('common.status');
     const shared = useQueryClient();
     const [held] = useState(() => {
-        const client = new QueryClient();
+        const client = new QueryClient({
+            defaultOptions: shared.getDefaultOptions(),
+        });
         hydrate(client, dehydrate(shared));
         return client;
     });

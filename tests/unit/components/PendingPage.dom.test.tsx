@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PendingPage } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import { createQueryClient } from '~/trpc/query-client';
 
 interface Row {
     readonly name: string;
@@ -65,6 +66,29 @@ describe('a page whose data is held back', () => {
         expect(
             shared.getQueryCache().find({ queryKey: ['list'] }),
         ).toBeUndefined();
+    });
+
+    it('unpacks what the site already knows, dates included', () => {
+        const shared = createQueryClient();
+        const paidAt = new Date(2026, 11, 24);
+        shared.setQueryData(['payouts'], [{ paidAt }]);
+        function Screen() {
+            const { data } = useQuery<readonly { paidAt: Date }[]>({
+                queryFn: () => Promise.reject(new Error('not asked')),
+                queryKey: ['payouts'],
+            });
+            return <p>{data?.map((row) => row.paidAt.getFullYear())}</p>;
+        }
+        act(() => {
+            root.render(
+                <QueryClientProvider client={shared}>
+                    <PendingPage>
+                        <Screen />
+                    </PendingPage>
+                </QueryClientProvider>,
+            );
+        });
+        expect(container.textContent).toContain('2026');
     });
 
     it('keeps the headings and labels and holds back only the values', () => {
