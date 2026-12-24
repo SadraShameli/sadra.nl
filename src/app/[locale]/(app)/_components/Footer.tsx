@@ -75,30 +75,34 @@ export default async function Footer() {
                             </nav>
                         </div>
                     </div>
-                    <div className="mt-10 flex flex-wrap items-center justify-center gap-x-7 text-sm lg:mt-12">
-                        <nav
-                            aria-label={t('footer.index')}
-                            className="contents"
-                        >
-                            {HOME_SECTIONS.map((section) => (
-                                <HomeSectionLink
-                                    className={cn(ROW_LINK_CLASS, 'text-ink')}
-                                    key={section.id}
-                                    section={section.id}
-                                >
-                                    {navigation.t(section.labelKey)}
-                                </HomeSectionLink>
-                            ))}
-                        </nav>
+                    <nav
+                        aria-label={t('footer.index')}
+                        className="mt-10 flex flex-wrap items-center justify-center gap-x-7 text-sm lg:mt-12"
+                    >
+                        {HOME_SECTIONS.map((section) => (
+                            <HomeSectionLink
+                                className={cn(ROW_LINK_CLASS, 'text-ink')}
+                                key={section.id}
+                                section={section.id}
+                            >
+                                {navigation.t(section.labelKey)}
+                            </HomeSectionLink>
+                        ))}
+                    </nav>
+                    <div className="flex items-center justify-center gap-x-3 pt-6 pb-10 text-xs text-ink-muted">
+                        <Copyright year={year} />
+                        <span aria-hidden className="scale-70">
+                            ✦
+                        </span>
                         <nav
                             aria-label={t('footer.finePrint')}
-                            className="contents"
+                            className="flex gap-x-5"
                         >
                             {FINE_PRINT.map((link) => (
                                 <BlockableLink
                                     className={cn(
                                         ROW_LINK_CLASS,
-                                        'text-ink-muted hover:text-ink',
+                                        'transition-colors hover:text-ink',
                                     )}
                                     href={link.href}
                                     key={link.href}
@@ -108,13 +112,6 @@ export default async function Footer() {
                             ))}
                         </nav>
                     </div>
-                    <p className="m-0 flex flex-col items-center justify-center gap-x-3 gap-y-1 pt-8 pb-12 text-center text-xs text-ink-muted md:flex-row">
-                        <Copyright year={year} />
-                        <span aria-hidden className="scale-70 max-md:hidden">
-                            ✦
-                        </span>
-                        <span>{t('footer.madeBy')}</span>
-                    </p>
                 </div>
             </div>
 

@@ -25,7 +25,6 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             before: 'Bericht',
             emphasis: 'verstuurd.',
         },
-        social: 'Of vind me op',
         writeAnother: 'Nog een bericht schrijven',
     },
     footer: {
@@ -33,7 +32,6 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         elsewhere: 'Elders',
         finePrint: 'Kleine lettertjes',
         index: 'Index',
-        madeBy: 'Door mij ontworpen en gebouwd in Nederland',
         marqueeEngineer: 'Engineer',
         marqueeTrader: 'Trader',
         privacy: 'Privacy',

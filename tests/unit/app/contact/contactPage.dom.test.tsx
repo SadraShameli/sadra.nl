@@ -3,7 +3,6 @@ import { act, Activity, type ReactNode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { type ContactInput } from '~/lib/schemas/contact';
-import { siteContent } from '~/lib/site/content';
 
 import {
     clickButton,
@@ -76,7 +75,11 @@ function notice(): null | string | undefined {
 }
 
 async function openPage(): Promise<void> {
-    await render(<Site>{await ContactPage()}</Site>);
+    await render(
+        <Site>
+            <ContactPage />
+        </Site>,
+    );
 }
 
 function refusedWith(code: string, message: string) {
@@ -131,16 +134,9 @@ afterEach(async () => {
 });
 
 describe('contact page', () => {
-    it('links to the public profiles only, never to a phone number', async () => {
+    it('leaves the public profiles to the footer and never shows a phone number', async () => {
         await openPage();
-        const links = [...document.querySelectorAll('a')].map(
-            (link) => link.href,
-        );
-        expect(links).toEqual(siteContent.socialLinks.map(({ url }) => url));
-        expect(siteContent.socialLinks.map(({ title }) => title)).toEqual([
-            'Instagram',
-            'YouTube',
-        ]);
+        expect(document.querySelectorAll('a')).toHaveLength(0);
         expect(document.body.getHTML()).not.toContain('wa.me');
     });
 

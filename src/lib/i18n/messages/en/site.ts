@@ -22,7 +22,6 @@ export const siteMessages = {
             before: 'Message',
             emphasis: 'sent.',
         },
-        social: 'Or find me on',
         writeAnother: 'Write another message',
     },
     footer: {
@@ -30,7 +29,6 @@ export const siteMessages = {
         elsewhere: 'Elsewhere',
         finePrint: 'Fine print',
         index: 'Index',
-        madeBy: 'Designed and built by me in the Netherlands',
         marqueeEngineer: 'Engineer',
         marqueeTrader: 'Trader',
         privacy: 'Privacy',

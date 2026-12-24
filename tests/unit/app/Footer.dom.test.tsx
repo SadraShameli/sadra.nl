@@ -84,7 +84,6 @@ describe('Footer', () => {
             expect(linksIn(label).length).toBeGreaterThan(0);
         }
         expect(element.textContent).toContain(COPYRIGHT);
-        expect(element.textContent).toContain(t('madeBy'));
         for (const word of [t('marqueeTrader'), t('marqueeEngineer')]) {
             expect(element.textContent).toContain(word);
         }

@@ -23,20 +23,6 @@
     --rise-index: 3;
 }
 
-.contact-social {
-    align-items: center;
-    color: var(--ink-muted);
-    display: flex;
-    font-size: 14px;
-    gap: 4px;
-    justify-content: center;
-    margin-top: 22px;
-}
-
-.contact-social > span {
-    margin-right: 8px;
-}
-
 .legal-footer {
     display: flex;
     font-size: 15px;
@@ -157,19 +143,6 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-    .contact-social {
-        animation: object-card-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) 340ms
-            backwards;
-    }
-
-    .contact-social svg {
-        transition: transform 300ms cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .contact-social a:hover svg {
-        transform: translateY(-2px);
-    }
-
     .legal-coin {
         animation: legal-coin-land 800ms cubic-bezier(0.34, 1.5, 0.5, 1)
             backwards;
