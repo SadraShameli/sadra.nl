@@ -3,10 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DesktopMenuPanel } from '~/app/[locale]/(app)/_components/navigation/NavMenuPanels';
-import {
-    NAV_ITEMS,
-    NavItemKind,
-} from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
+import { NAV_MENUS } from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
 
 import { navigationLabel } from '../navigationLabel';
 
@@ -30,7 +27,7 @@ describe('the desktop navbar menu panels', () => {
     });
 
     it.each(
-        NAV_ITEMS.map(
+        NAV_MENUS.map(
             (menu) => [navigationLabel(menu.labelKey), menu] as const,
         ),
     )(
@@ -46,17 +43,4 @@ describe('the desktop navbar menu panels', () => {
             );
         },
     );
-
-    it('lays the Tools products out in three columns from laptop width', () => {
-        const products = NAV_ITEMS.find(
-            (menu) => menu.kind === NavItemKind.Products,
-        );
-        if (products === undefined) throw new Error('No products menu');
-        act(() => {
-            root.render(<DesktopMenuPanel extra={null} menu={products} />);
-        });
-        expect(
-            container.firstElementChild?.classList.contains('lg:grid-cols-3'),
-        ).toBe(true);
-    });
 });

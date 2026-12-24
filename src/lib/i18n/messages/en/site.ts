@@ -103,22 +103,18 @@ export const siteMessages = {
         projects: {
             'mino-markt': {
                 alt: 'Minimal Mino Markt & Grill wordmark artwork in warm copper and cream',
-                line: 'The online shop I built for my brother’s business in Alkmaar.',
                 role: 'E-commerce platform',
             },
             'project-ai': {
                 alt: 'Project A.I. self-driving robot on its custom chassis',
-                line: 'Follows a course and avoids obstacles, entirely on its own.',
                 role: 'Self-driving robot',
             },
             'sensor-hub': {
                 alt: 'Sensor Hub environmental telemetry devices in their custom enclosures',
-                line: 'Three devices across the Netherlands, streaming day and night.',
                 role: 'IoT environmental monitoring system',
             },
             'trading-bot': {
                 alt: 'TradingBot illustration connecting market data, a strategy engine and risk-controlled execution',
-                line: 'Researches strategies and trades them live, with real capital.',
                 role: 'Automated trading platform',
             },
         },

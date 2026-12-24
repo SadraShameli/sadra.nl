@@ -98,7 +98,6 @@ function RouteSubnavBar({
                 'max-w-capsule min-w-0 rounded-full border glass p-1.5',
                 className,
             )}
-            viewport={false}
         >
             <NavigationMenuList
                 className={cn(

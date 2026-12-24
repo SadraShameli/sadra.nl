@@ -1,76 +1,60 @@
-import { type ReactNode } from 'react';
+'use client';
 
+import { useTranslations } from 'next-intl';
+import { type ReactNode, useState } from 'react';
+
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { AccordionContent } from '~/components/ui/accordion';
 import { cn } from '~/lib/utilities';
 
-import { NavGroupColumn } from './NavGroupColumn';
-import { NavProductCard } from './NavProductCard';
-import { type NavItem, NavItemKind } from './siteNavigation';
+import { NavMenuEntry } from './NavMenuEntry';
+import { NavSelectionContext } from './navSelection';
+import { type NavMenu } from './siteNavigation';
 
 export const NAV_MENU_SCROLL_CLASS =
     'max-h-[calc(100svh-7rem)] overflow-y-auto';
 
 interface NavMenuPanelProperties {
     readonly extra: ReactNode;
-    readonly menu: NavItem;
+    readonly menu: NavMenu;
 }
 
 export function DesktopMenuPanel({ extra, menu }: NavMenuPanelProperties) {
-    switch (menu.kind) {
-        case NavItemKind.Groups: {
-            return (
-                <div
-                    className={cn(
-                        'flex w-max max-w-[calc(100vw-2rem)] flex-wrap gap-x-10 gap-y-8 p-6',
-                        NAV_MENU_SCROLL_CLASS,
-                    )}
-                >
-                    {menu.groups.map((group) => (
-                        <NavGroupColumn group={group} key={group.labelKey} />
+    const [activeId, setActiveId] = useState(menu.entries[0].id);
+    return (
+        <NavSelectionContext
+            value={{ activeId, overview: menu.overview, select: setActiveId }}
+        >
+            <div className={cn('border-t border-line', NAV_MENU_SCROLL_CLASS)}>
+                <ul className="relative m-0 grid list-none grid-cols-[16.5rem_minmax(0,1fr)] grid-rows-[repeat(5,auto)_1fr] p-0 py-2.5 before:absolute before:inset-y-0 before:left-66 before:border-l before:border-line">
+                    {menu.entries.map((entry) => (
+                        <NavMenuEntry entry={entry} key={entry.id} />
                     ))}
                     {extra}
-                </div>
-            );
-        }
-        case NavItemKind.Products: {
-            return (
-                <div
-                    className={cn(
-                        'grid w-max max-w-[calc(100vw-2rem)] grid-cols-2 gap-3 p-4 lg:grid-cols-3 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none',
-                        NAV_MENU_SCROLL_CLASS,
-                    )}
-                >
-                    {menu.products.map((product) => (
-                        <NavProductCard key={product.id} product={product} />
-                    ))}
-                    {extra}
-                </div>
-            );
-        }
-    }
+                </ul>
+            </div>
+        </NavSelectionContext>
+    );
 }
 
 export function PhoneMenuPanel({ extra, menu }: NavMenuPanelProperties) {
-    switch (menu.kind) {
-        case NavItemKind.Groups: {
-            return (
-                <AccordionContent className="flex flex-col gap-5 px-4">
-                    {menu.groups.map((group) => (
-                        <NavGroupColumn group={group} key={group.labelKey} />
-                    ))}
-                    {extra}
-                </AccordionContent>
-            );
-        }
-        case NavItemKind.Products: {
-            return (
-                <AccordionContent className="grid grid-cols-2 gap-2 px-2">
-                    {menu.products.map((product) => (
-                        <NavProductCard key={product.id} product={product} />
-                    ))}
-                    {extra}
-                </AccordionContent>
-            );
-        }
-    }
+    const t = useTranslations('navigation');
+    return (
+        <AccordionContent className="flex flex-col gap-2 px-2">
+            <div className="grid grid-cols-2 gap-2">
+                {menu.entries.map((entry) => (
+                    <NavMenuEntry entry={entry} key={entry.id} />
+                ))}
+                {extra}
+            </div>
+            {menu.overview === undefined ? null : (
+                <BlockableLink
+                    className="w-fit rounded-lg px-2 py-2.5 text-sm text-ink-nav focus-camel transition-colors hover:text-ink"
+                    href={menu.overview.href}
+                >
+                    {t(menu.overview.labelKey)}
+                </BlockableLink>
+            )}
+        </AccordionContent>
+    );
 }

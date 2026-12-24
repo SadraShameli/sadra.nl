@@ -101,23 +101,45 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
     },
     menu: {
         aboutMe: 'Over mij',
+        aboutMeDescription: 'Wie ik ben, en een paar van mijn foto’s.',
+        aboutProject: 'Over het project',
         close: 'Menu sluiten',
         contact: 'Contact',
-        deviceOverview: 'Overzicht van het apparaat',
+        contactDescription: 'Voor een vraag, of als je iets kwijt wilt.',
+        deviceOverview: 'Apparaatoverzicht',
+        deviceOverviewDescription:
+            'De apparaten die ik bouwde, vanbinnen en vanbuiten.',
         home: 'Home',
         main: 'Hoofdmenu',
         open: 'Menu openen',
+        openPage: 'Pagina openen',
         privacyPolicy: 'Privacybeleid',
+        privacyPolicyDescription: 'Wat deze site bewaart, en waarom.',
+        readingsDescription: 'Temperatuur, vochtigheid en geluidssterkte.',
+        recordingsDescription: 'Geluid dat de apparaten opvangen.',
         resume: 'Cv',
+        resumeDescription: 'Mijn cv’s en de brieven die erbij horen.',
         resumeDocuments: 'Cv’s en motivatiebrieven',
         selectedProjects: 'Uitgelichte projecten',
         termsOfUse: 'Gebruiksvoorwaarden',
+        termsOfUseDescription: 'De regels voor het gebruik van de tools.',
+        viewOnHomepage: 'Op de homepage',
     },
     page: {
         section: 'Onderdeel',
         sections: 'Onderdelen van de pagina',
         skipToContent: 'Naar de inhoud',
         toTop: 'Naar boven',
+    },
+    projectLines: {
+        minoMarkt:
+            'De webshop die ik bouwde voor de zaak van mijn broer in Alkmaar.',
+        projectAi:
+            'Volgt een parcours en ontwijkt obstakels, helemaal zelfstandig.',
+        sensorHub:
+            'Drie apparaten verspreid over Nederland die dag en nacht streamen.',
+        tradingBot:
+            'Onderzoekt strategieën en tradet er live mee, met echt kapitaal.',
     },
     projects: {
         minoMarkt: 'Mino Markt',

@@ -106,22 +106,18 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         projects: {
             'mino-markt': {
                 alt: 'Minimalistisch woordmerk van Mino Markt & Grill in warm koper en crème',
-                line: 'De webshop die ik bouwde voor de zaak van mijn broer in Alkmaar.',
                 role: 'E-commerceplatform',
             },
             'project-ai': {
                 alt: 'Zelfrijdende robot van Project A.I. op zijn eigen chassis',
-                line: 'Volgt een parcours en ontwijkt obstakels, helemaal zelfstandig.',
                 role: 'Zelfrijdende robot',
             },
             'sensor-hub': {
                 alt: 'Sensor Hub-apparaten voor omgevingsmetingen in hun eigen behuizing',
-                line: 'Drie apparaten verspreid over Nederland die dag en nacht streamen.',
                 role: 'IoT-systeem voor omgevingsmonitoring',
             },
             'trading-bot': {
                 alt: 'Illustratie van TradingBot die marktdata, een strategie-engine en uitvoering met risicobeheer verbindt',
-                line: 'Onderzoekt strategieën en tradet er live mee, met echt kapitaal.',
                 role: 'Geautomatiseerd tradingplatform',
             },
         },

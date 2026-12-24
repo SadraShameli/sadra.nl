@@ -98,23 +98,44 @@ export const navigationMessages = {
     },
     menu: {
         aboutMe: 'About me',
+        aboutMeDescription: 'Who I am, and some of my photos.',
+        aboutProject: 'About the project',
         close: 'Close menu',
         contact: 'Contact',
+        contactDescription: 'A question, or just something to say.',
         deviceOverview: 'Device overview',
+        deviceOverviewDescription: 'The devices I built, inside and out.',
         home: 'Home',
         main: 'Main',
         open: 'Open menu',
+        openPage: 'Open page',
         privacyPolicy: 'Privacy policy',
+        privacyPolicyDescription: 'What this site keeps, and why.',
+        readingsDescription: 'Temperature, humidity and loudness.',
+        recordingsDescription: 'Noise picked up by the devices.',
         resume: 'Resume',
+        resumeDescription: 'My CVs and the letters that go with them.',
         resumeDocuments: 'CVs and cover letters',
         selectedProjects: 'Selected projects',
         termsOfUse: 'Terms of use',
+        termsOfUseDescription: 'The rules for using the tools.',
+        viewOnHomepage: 'View on homepage',
     },
     page: {
         section: 'Section',
         sections: 'Page sections',
         skipToContent: 'Skip to content',
         toTop: 'Scroll to top',
+    },
+    projectLines: {
+        minoMarkt:
+            'The online shop I built for my brother’s business in Alkmaar.',
+        projectAi:
+            'Follows a course and avoids obstacles, entirely on its own.',
+        sensorHub:
+            'Three devices across the Netherlands, streaming day and night.',
+        tradingBot:
+            'Researches strategies and trades them live, with real capital.',
     },
     projects: {
         minoMarkt: 'Mino Markt',

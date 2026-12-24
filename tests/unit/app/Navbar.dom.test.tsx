@@ -3,14 +3,14 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Navbar from '~/app/[locale]/(app)/_components/Navbar';
-import { NavProductCard } from '~/app/[locale]/(app)/_components/navigation/NavProductCard';
+import { NavMenuEntry } from '~/app/[locale]/(app)/_components/navigation/NavMenuEntry';
 import {
-    ACCOUNTING_NAV_PRODUCT,
-    NAV_ITEMS,
-    NavItemKind,
+    ACCOUNTING_NAV_ENTRY,
+    NAV_MENUS,
+    type NavEntry,
+    navEntryPages,
+    type NavMenu,
     NavMenuId,
-    type NavProduct,
-    NavProductId,
 } from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
 import { HOME_SECTIONS, HomeSectionId } from '~/lib/site/homeSections';
 import { routes } from '~/lib/site/routes';
@@ -42,22 +42,14 @@ class SilentResizeObserver {
     }
 }
 
-function cardLinks(card: HTMLElement): string[] {
-    return [...card.querySelectorAll(':scope li a')].map(
-        (link) => link.textContent,
+function activeEntry(): HTMLElement {
+    const [active, ...others] = entriesIn(document.body).filter(
+        (entry) => entry.dataset.active === 'true',
     );
-}
-
-function cardsIn(scope: HTMLElement): HTMLElement[] {
-    return [...scope.querySelectorAll<HTMLElement>(':scope [data-product]')];
-}
-
-function cardTitle(card: HTMLElement): HTMLAnchorElement {
-    const title = card.querySelector<HTMLAnchorElement>(
-        ':scope [data-slot="item-title"] a',
-    );
-    if (title === null) throw new Error('card has no title link');
-    return title;
+    if (active === undefined || others.length > 0) {
+        throw new Error('expected exactly one active entry');
+    }
+    return active;
 }
 
 function desktopList(): HTMLElement {
@@ -76,6 +68,23 @@ function desktopTrigger(label: string): HTMLButtonElement {
     return trigger;
 }
 
+function entriesIn(scope: HTMLElement): HTMLElement[] {
+    return [...scope.querySelectorAll<HTMLElement>(':scope [data-entry]')];
+}
+
+function entryPane(entry: HTMLElement): HTMLElement {
+    const paneId = entryRow(entry).getAttribute('aria-controls') ?? '';
+    const pane = entry.querySelector<HTMLElement>(`#${CSS.escape(paneId)}`);
+    if (pane === null) throw new Error('the row controls no pane');
+    return pane;
+}
+
+function entryRow(entry: HTMLElement): HTMLButtonElement {
+    const row = entry.querySelector('button');
+    if (row === null) throw new Error('entry has no row');
+    return row;
+}
+
 function homeLink(): HTMLAnchorElement {
     const link = document.querySelector<HTMLAnchorElement>(
         'a[aria-label="Home"]',
@@ -84,12 +93,24 @@ function homeLink(): HTMLAnchorElement {
     return link;
 }
 
+function hrefText(href: NavEntry['href']): string {
+    return typeof href === 'string'
+        ? href
+        : `${href.pathname ?? ''}#${href.hash ?? ''}`;
+}
+
 function indicator(): HTMLElement {
     const span = document.querySelector<HTMLElement>(
         'nav[aria-label="Main"] div > span[aria-hidden]',
     );
     if (span === null) throw new Error('no sliding indicator');
     return span;
+}
+
+function navMenu(id: NavMenuId): NavMenu {
+    const menu = NAV_MENUS.find((candidate) => candidate.id === id);
+    if (menu === undefined) throw new Error(`no ${id} menu`);
+    return menu;
 }
 
 async function nextFrame(): Promise<void> {
@@ -139,12 +160,10 @@ function placeSections(activeSection: HomeSectionId | null): void {
     );
 }
 
-function productsMenu(): readonly NavProduct[] {
-    const tools = NAV_ITEMS.find((item) => item.id === NavMenuId.Tools);
-    if (tools?.kind !== NavItemKind.Products) {
-        throw new Error('Tools is not a product menu');
-    }
-    return tools.products;
+function tileLink(tile: HTMLElement): HTMLAnchorElement {
+    const link = tile.querySelector('a');
+    if (link === null) throw new Error('tile has no link');
+    return link;
 }
 
 describe('Navbar', () => {
@@ -159,7 +178,7 @@ describe('Navbar', () => {
                     accountMenu={null}
                     menuExtras={{
                         [NavMenuId.Tools]: (
-                            <NavProductCard product={ACCOUNTING_NAV_PRODUCT} />
+                            <NavMenuEntry entry={ACCOUNTING_NAV_ENTRY} />
                         ),
                     }}
                 />,
@@ -208,43 +227,125 @@ describe('Navbar', () => {
         ).not.toBeNull();
     });
 
-    it('opens Tools as product cards with a description and the section links of each product', async () => {
+    async function openMenu(label: string): Promise<HTMLElement[]> {
         await render(routes.home);
         await act(async () => {
-            desktopTrigger('Tools').click();
+            desktopTrigger(label).click();
             await nextFrame();
         });
-        const cards = cardsIn(document.body);
-        expect(cards.map((card) => card.dataset.product)).toEqual([
-            ...productsMenu().map((product) => product.id),
-            NavProductId.Accounting,
-        ]);
-        for (const [index, product] of [
-            ...productsMenu(),
-            ACCOUNTING_NAV_PRODUCT,
-        ].entries()) {
-            const card = cards[index];
-            if (card === undefined) throw new Error(`no card ${product.id}`);
-            expect(cardTitle(card).textContent).toBe(
-                navigationLabel(product.labelKey),
+        return entriesIn(document.body);
+    }
+
+    it('opens Tools on its first row, with the streamed extra as the last one', async () => {
+        const entries = await openMenu('Tools');
+        const expected = [
+            ...navMenu(NavMenuId.Tools).entries,
+            ACCOUNTING_NAV_ENTRY,
+        ];
+        expect(entries.map((entry) => entry.dataset.entry)).toEqual(
+            expected.map((entry) => entry.id),
+        );
+        expect(activeEntry()).toBe(entries[0]);
+    });
+
+    it('keeps extras out of the menus that were given none', async () => {
+        const entries = await openMenu('Portfolio');
+        expect(entries.map((entry) => entry.dataset.entry)).toEqual(
+            navMenu(NavMenuId.Portfolio).entries.map((entry) => entry.id),
+        );
+    });
+
+    it.each(
+        NAV_MENUS.map(
+            (menu) => [navigationLabel(menu.labelKey), menu] as const,
+        ),
+    )('names, describes and links every entry of %s', async (label, menu) => {
+        const elements = await openMenu(label);
+        for (const [index, entry] of menu.entries.entries()) {
+            const element = elements[index];
+            if (element === undefined) throw new Error(`no ${entry.id}`);
+            const pane = entryPane(element);
+            const [title, ...pages] = pane.querySelectorAll('a');
+            const expected = navEntryPages(entry, menu.overview);
+            expect(entryRow(element).textContent).toBe(
+                navigationLabel(entry.labelKey),
             );
-            expect(cardTitle(card).getAttribute('href')).toBe(product.href);
-            expect(card.textContent).toContain(
-                navigationLabel(product.descriptionKey),
+            expect(title?.textContent).toBe(navigationLabel(entry.labelKey));
+            expect(title?.getAttribute('href')).toBe(hrefText(entry.href));
+            expect(pane.textContent).toContain(
+                navigationLabel(entry.descriptionKey),
             );
-            expect(cardLinks(card)).toEqual(
-                product.links.map((link) => navigationLabel(link.labelKey)),
+            expect(
+                pages.map((page) => [
+                    page.textContent,
+                    page.getAttribute('href'),
+                ]),
+            ).toEqual(
+                expected.map((page) => [
+                    navigationLabel(page.labelKey),
+                    hrefText(page.href),
+                ]),
             );
         }
-        const calculator = cards[0];
-        if (calculator === undefined) throw new Error('no calculator card');
-        expect(cardLinks(calculator)).toEqual([
-            'Simulator',
-            'Compare',
-            'Bankroll',
-            'Strategy lab',
-            'All tools',
-        ]);
+    });
+
+    it.each([
+        [
+            'focusing',
+            (row: HTMLButtonElement) => {
+                row.focus();
+            },
+        ],
+        [
+            'hovering',
+            (row: HTMLButtonElement) => {
+                row.dispatchEvent(
+                    new PointerEvent('pointerover', { bubbles: true }),
+                );
+            },
+        ],
+        [
+            'tapping',
+            (row: HTMLButtonElement) => {
+                row.click();
+            },
+        ],
+    ])('shows the pages of another row when %s it', async (_, choose) => {
+        const [first, second] = await openMenu('Tools');
+        if (first === undefined || second === undefined) {
+            throw new Error('Tools has too few rows');
+        }
+        expect(entryPane(second).classList.contains('invisible')).toBe(true);
+        act(() => {
+            choose(entryRow(second));
+        });
+        expect(activeEntry()).toBe(second);
+        expect(entryRow(second).getAttribute('aria-expanded')).toBe('true');
+        expect(entryPane(second).classList.contains('invisible')).toBe(false);
+        expect(entryPane(first).classList.contains('invisible')).toBe(true);
+    });
+
+    it('puts the pages of a row right after it in the tab order', async () => {
+        const [first, second] = await openMenu('Tools');
+        if (first === undefined || second === undefined) {
+            throw new Error('Tools has too few rows');
+        }
+        const order = [...document.querySelectorAll('button, a')];
+        const lastPage = [...entryPane(first).querySelectorAll('a')].at(-1);
+        if (lastPage === undefined) throw new Error('no pages');
+        expect(order.indexOf(entryRow(second))).toBe(
+            order.indexOf(lastPage) + 1,
+        );
+    });
+
+    it('closes the menu when the focus moves on to the home button', async () => {
+        await openMenu('Tools');
+        act(() => {
+            homeLink().focus();
+        });
+        expect(desktopTrigger('Tools').getAttribute('aria-expanded')).toBe(
+            'false',
+        );
     });
 
     it('moves the arrow-key focus across all dropdown triggers', async () => {
@@ -322,7 +423,7 @@ describe('Navbar', () => {
         );
     });
 
-    it('shows the phone Tools menu as a two-up grid of product tiles', async () => {
+    it('shows the phone Tools menu as a two-up grid of tiles', async () => {
         await render(routes.home);
         const toggle = document.querySelector<HTMLButtonElement>(
             'button[aria-label="Open menu"]',
@@ -343,17 +444,17 @@ describe('Navbar', () => {
             phoneTrigger('Tools').click();
             await nextFrame();
         });
-        const tiles = cardsIn(phoneMenu());
+        const tiles = entriesIn(phoneMenu());
         const grid = tiles[0]?.parentElement;
         expect(grid?.className).toContain('grid-cols-2');
-        expect(tiles.map((tile) => cardTitle(tile).textContent)).toEqual([
-            ...productsMenu().map((product) =>
-                navigationLabel(product.labelKey),
+        expect(tiles.map((tile) => tileLink(tile).textContent)).toEqual([
+            ...navMenu(NavMenuId.Tools).entries.map((entry) =>
+                navigationLabel(entry.labelKey),
             ),
-            navigationLabel(ACCOUNTING_NAV_PRODUCT.labelKey),
+            navigationLabel(ACCOUNTING_NAV_ENTRY.labelKey),
         ]);
         for (const tile of tiles) {
-            expect(cardTitle(tile).className).toContain('max-md:after:inset-0');
+            expect(tileLink(tile).className).toContain('after:inset-0');
         }
     });
 });

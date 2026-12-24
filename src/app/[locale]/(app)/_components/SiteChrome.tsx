@@ -5,9 +5,9 @@ import Footer from './Footer';
 import { MAIN_CONTENT_ID } from './mainContent';
 import Navbar from './Navbar';
 import {
-    RootAccountingProduct,
-    RootResumeGroup,
-} from './navigation/RootNavigationGroups';
+    RootAccountingEntry,
+    RootResumeEntry,
+} from './navigation/RootNavigationEntries';
 import { NavMenuId } from './navigation/siteNavigation';
 import { SessionAccountMenu } from './SessionAccountMenu';
 
@@ -23,12 +23,12 @@ export function SiteChrome({ children }: { readonly children: ReactNode }) {
                 menuExtras={{
                     [NavMenuId.Portfolio]: (
                         <Suspense fallback={null}>
-                            <RootResumeGroup />
+                            <RootResumeEntry />
                         </Suspense>
                     ),
                     [NavMenuId.Tools]: (
                         <Suspense fallback={null}>
-                            <RootAccountingProduct />
+                            <RootAccountingEntry />
                         </Suspense>
                     ),
                 }}

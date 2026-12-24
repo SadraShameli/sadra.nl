@@ -17,7 +17,7 @@ import { type DriveTimeline } from '~/lib/site/drive/driveTimeline';
 import { featuredProjectAnchor } from '~/lib/site/featuredProject';
 
 export function ProjectStop({
-    featured: { id, image, titleKey },
+    featured: { id, image, lineKey, titleKey },
     progress,
     stop,
     timeline,
@@ -70,7 +70,7 @@ export function ProjectStop({
                             </p>
                         </div>
                         <p className="m-0 max-w-80 type-body text-ink-soft wide-stage:max-w-72">
-                            {t(`${id}.line`)}
+                            {navigation(lineKey)}
                         </p>
                     </div>
                 </motion.div>

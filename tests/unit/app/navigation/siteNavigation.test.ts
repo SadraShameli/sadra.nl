@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    ACCOUNTING_NAV_PRODUCT,
+    ACCOUNTING_NAV_ENTRY,
     HOME_SECTION_MENU,
-    NAV_ITEMS,
-    type NavItem,
-    NavItemKind,
+    NAV_MENUS,
+    type NavEntry,
+    NavEntryId,
+    navEntryPages,
     type NavLink,
+    type NavMenu,
     navMenuForPath,
     NavMenuId,
-    type NavProduct,
-    NavProductId,
+    RESUME_NAV_ENTRY,
 } from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
 import { type NavigationKey } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
 import {
@@ -25,7 +26,7 @@ import {
 import { ACCOUNTS_NAV_ITEMS } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountsNavItems';
 import { TRADE_CHECKLIST_NAV } from '~/app/[locale]/(app)/trade-checklist/_components/tradeChecklistNav';
 import { siteTools, ToolTicker } from '~/lib/site/content';
-import { homeSection, HomeSectionId } from '~/lib/site/homeSections';
+import { HomeSectionId } from '~/lib/site/homeSections';
 import { routes, sameOriginRoute } from '~/lib/site/routes';
 
 import { navigationLabel } from '../navigationLabel';
@@ -35,17 +36,27 @@ interface PathItem {
     readonly labelKey: NavigationKey;
 }
 
-const PUBLIC_PRODUCTS: readonly NavProductId[] = [
-    NavProductId.PropCalculator,
-    NavProductId.PropAccounts,
-    NavProductId.TradeChecklist,
-    NavProductId.Lifting,
+const PUBLIC_TOOLS: readonly NavEntryId[] = [
+    NavEntryId.PropCalculator,
+    NavEntryId.PropAccounts,
+    NavEntryId.TradeChecklist,
+    NavEntryId.Lifting,
 ];
 
-function navItem(id: NavMenuId): NavItem {
-    const item = NAV_ITEMS.find((entry) => entry.id === id);
-    if (item === undefined) throw new Error(`no navbar item ${id}`);
-    return item;
+function menuHrefs({ entries, overview }: NavMenu): string[] {
+    return entries
+        .flatMap((entry) => [entry, ...navEntryPages(entry, overview)])
+        .map(({ href }) =>
+            typeof href === 'string'
+                ? href
+                : `${href.pathname ?? ''}#${href.hash ?? ''}`,
+        );
+}
+
+function navMenu(id: NavMenuId): NavMenu {
+    const menu = NAV_MENUS.find((entry) => entry.id === id);
+    if (menu === undefined) throw new Error(`no navbar menu ${id}`);
+    return menu;
 }
 
 function pathLinksOf(items: readonly PathItem[]): NavLink[] {
@@ -59,23 +70,19 @@ function siteToolDescription(ticker: ToolTicker): string | undefined {
     return siteTools.find((tool) => tool.ticker === ticker)?.descriptionKey;
 }
 
-function toolsProduct(id: NavProductId): NavProduct {
-    const product = toolsProducts().find((entry) => entry.id === id);
-    if (product === undefined) throw new Error(`no product ${id}`);
-    return product;
+function toolsEntries(): readonly NavEntry[] {
+    return navMenu(NavMenuId.Tools).entries;
 }
 
-function toolsProducts(): readonly NavProduct[] {
-    const tools = navItem(NavMenuId.Tools);
-    if (tools.kind !== NavItemKind.Products) {
-        throw new Error('Tools is not a product menu');
-    }
-    return tools.products;
+function toolsEntry(id: NavEntryId): NavEntry {
+    const entry = toolsEntries().find((candidate) => candidate.id === id);
+    if (entry === undefined) throw new Error(`no tool ${id}`);
+    return entry;
 }
 
 describe('the navbar items', () => {
     it('reads Tools, Portfolio, Sensor Hub, About from left to right', () => {
-        expect(NAV_ITEMS.map((item) => item.id)).toEqual([
+        expect(NAV_MENUS.map((item) => item.id)).toEqual([
             NavMenuId.Tools,
             NavMenuId.Portfolio,
             NavMenuId.SensorHub,
@@ -83,68 +90,55 @@ describe('the navbar items', () => {
         ]);
     });
 
-    it('makes Sensor Hub a group menu linked to its portfolio tab and device sections', () => {
-        expect(navItem(NavMenuId.SensorHub)).toMatchObject({
-            groups: [
-                {
-                    href: '/#project-sensor-hub',
-                    links: [
-                        {
-                            href: {
-                                hash: HomeSectionId.SensorHub,
-                                pathname: routes.home,
-                            },
-                            labelKey: 'menu.deviceOverview',
-                        },
-                        {
-                            href: {
-                                hash: HomeSectionId.Readings,
-                                pathname: routes.home,
-                            },
-                            labelKey: 'homeSections.readings',
-                        },
-                        {
-                            href: {
-                                hash: HomeSectionId.Recordings,
-                                pathname: routes.home,
-                            },
-                            labelKey: 'homeSections.recordings',
-                        },
-                    ],
-                },
-            ],
-            id: NavMenuId.SensorHub,
-            kind: NavItemKind.Groups,
-            labelKey: homeSection(HomeSectionId.SensorHub).labelKey,
-        });
-    });
-
-    it('keeps Portfolio, Sensor Hub and About as small group menus', () => {
-        for (const id of [
+    it.each([
+        [
             NavMenuId.Portfolio,
+            [
+                '/#portfolio',
+                '/#project-trading-bot',
+                '/#project-sensor-hub',
+                '/#project-project-ai',
+                '/#project-mino-markt',
+            ],
+        ],
+        [
             NavMenuId.SensorHub,
+            [
+                '/#project-sensor-hub',
+                '/#sensor-hub',
+                '/#readings',
+                '/#recordings',
+            ],
+        ],
+        [
             NavMenuId.About,
+            [
+                '/#about',
+                routes.contact,
+                routes.legal.privacy,
+                routes.legal.terms,
+            ],
+        ],
+    ])('still reaches every page the %s menu had before', (id, hrefs) => {
+        const reached = menuHrefs(navMenu(id));
+        expect(new Set(reached)).toEqual(new Set(hrefs));
+    });
+
+    it('describes every entry of every menu in one line', () => {
+        for (const entry of [
+            ...NAV_MENUS.flatMap((menu) => menu.entries),
+            ACCOUNTING_NAV_ENTRY,
+            RESUME_NAV_ENTRY,
         ]) {
-            const item = navItem(id);
-            expect(item.kind).toBe(NavItemKind.Groups);
-            if (item.kind !== NavItemKind.Groups) continue;
-            expect(item.groups).toHaveLength(1);
-            expect(item.groups[0]?.links.length).toBeGreaterThan(0);
+            expect(navigationLabel(entry.labelKey).trim()).not.toBe('');
+            expect(navigationLabel(entry.descriptionKey).trim()).not.toBe('');
+            expect(navigationLabel(entry.descriptionKey)).not.toContain('\n');
         }
     });
 
-    it('links Portfolio to the homepage showcase and each project in it', () => {
-        const item = navItem(NavMenuId.Portfolio);
-        expect(item.kind).toBe(NavItemKind.Groups);
-        if (item.kind !== NavItemKind.Groups) {
-            throw new Error('Portfolio is not a group menu');
-        }
-        expect(item.groups[0]?.href).toEqual({
-            hash: HomeSectionId.Portfolio,
-            pathname: routes.home,
-        });
+    it('lists the featured projects in Portfolio and highlights it for that section', () => {
         expect(
-            item.groups[0]?.links.map(({ labelKey }) =>
+            navMenu(NavMenuId.Portfolio).entries.map(({ labelKey }) =>
                 navigationLabel(labelKey),
             ),
         ).toEqual(['TradingBot', 'Sensor Hub', 'Project A.I.', 'Mino Markt']);
@@ -152,17 +146,28 @@ describe('the navbar items', () => {
             NavMenuId.Portfolio,
         );
     });
+
+    it('gives an entry without pages one link to itself and names where it goes', () => {
+        const [aboutMe, contact] = navMenu(NavMenuId.About).entries;
+        if (contact === undefined) throw new Error('no contact entry');
+        expect(navEntryPages(aboutMe, undefined)).toEqual([
+            { href: aboutMe.href, labelKey: 'menu.viewOnHomepage' },
+        ]);
+        expect(navEntryPages(contact, undefined)).toEqual([
+            { href: contact.href, labelKey: 'menu.openPage' },
+        ]);
+    });
 });
 
-describe('the Tools product cards', () => {
+describe('the Tools entries', () => {
     it('shows the four public products in order', () => {
-        expect(toolsProducts().map((product) => product.id)).toEqual(
-            PUBLIC_PRODUCTS,
+        expect(toolsEntries().map((product) => product.id)).toEqual(
+            PUBLIC_TOOLS,
         );
     });
 
     it('gives every product a name, a one-line description and a landing page', () => {
-        for (const product of [...toolsProducts(), ACCOUNTING_NAV_PRODUCT]) {
+        for (const product of [...toolsEntries(), ACCOUNTING_NAV_ENTRY]) {
             expect(
                 navigationLabel(product.labelKey).trim().length,
             ).toBeGreaterThan(0);
@@ -173,23 +178,23 @@ describe('the Tools product cards', () => {
             expect(product.links.length).toBeGreaterThan(0);
         }
         expect(
-            toolsProducts().map((product) => [product.id, product.href]),
+            toolsEntries().map((product) => [product.id, product.href]),
         ).toEqual([
-            [NavProductId.PropCalculator, routes.propCalculator.index],
-            [NavProductId.PropAccounts, routes.propCalculator.accounts.index],
-            [NavProductId.TradeChecklist, routes.tradeChecklist.index],
-            [NavProductId.Lifting, routes.lifting.index],
+            [NavEntryId.PropCalculator, routes.propCalculator.index],
+            [NavEntryId.PropAccounts, routes.propCalculator.accounts.index],
+            [NavEntryId.TradeChecklist, routes.tradeChecklist.index],
+            [NavEntryId.Lifting, routes.lifting.index],
         ]);
     });
 
     it('reuses the site tool descriptions for the calculator, the checklist and the lifting tracker', () => {
-        expect(toolsProduct(NavProductId.PropCalculator).descriptionKey).toBe(
+        expect(toolsEntry(NavEntryId.PropCalculator).descriptionKey).toBe(
             siteToolDescription(ToolTicker.PropCalculator),
         );
-        expect(toolsProduct(NavProductId.TradeChecklist).descriptionKey).toBe(
+        expect(toolsEntry(NavEntryId.TradeChecklist).descriptionKey).toBe(
             siteToolDescription(ToolTicker.Checklist),
         );
-        expect(toolsProduct(NavProductId.Lifting).descriptionKey).toBe(
+        expect(toolsEntry(NavEntryId.Lifting).descriptionKey).toBe(
             siteToolDescription(ToolTicker.Lifting),
         );
     });
@@ -202,7 +207,7 @@ describe('the Tools product cards', () => {
             ToolId.Bankroll,
             ToolId.StrategyLab,
         ]);
-        expect(toolsProduct(NavProductId.PropCalculator).links).toEqual([
+        expect(toolsEntry(NavEntryId.PropCalculator).links).toEqual([
             ...pathLinksOf(
                 featured.map((entry) => ({
                     href: entry.route,
@@ -217,29 +222,27 @@ describe('the Tools product cards', () => {
     });
 
     it('reads each product list from the section nav of that product', () => {
-        expect(toolsProduct(NavProductId.PropAccounts).links).toEqual(
+        expect(toolsEntry(NavEntryId.PropAccounts).links).toEqual(
             pathLinksOf(ACCOUNTS_NAV_ITEMS),
         );
-        expect(toolsProduct(NavProductId.TradeChecklist).links).toEqual(
+        expect(toolsEntry(NavEntryId.TradeChecklist).links).toEqual(
             pathLinksOf(TRADE_CHECKLIST_NAV),
         );
-        expect(toolsProduct(NavProductId.Lifting).links).toEqual(
+        expect(toolsEntry(NavEntryId.Lifting).links).toEqual(
             pathLinksOf(LIFTING_NAV),
         );
-        expect(ACCOUNTING_NAV_PRODUCT.links).toEqual(
-            pathLinksOf(ACCOUNTING_NAV),
-        );
+        expect(ACCOUNTING_NAV_ENTRY.links).toEqual(pathLinksOf(ACCOUNTING_NAV));
     });
 
-    it('keeps the accounting importer out of the public cards', () => {
-        expect(ACCOUNTING_NAV_PRODUCT).toMatchObject({
+    it('keeps the accounting importer out of the public entries', () => {
+        expect(ACCOUNTING_NAV_ENTRY).toMatchObject({
             href: routes.accounting.index,
-            id: NavProductId.Accounting,
+            id: NavEntryId.Accounting,
             labelKey: ACCOUNTING_TITLE_KEY,
         });
         expect(
-            toolsProducts().some(
-                (product) => product.id === NavProductId.Accounting,
+            toolsEntries().some(
+                (product) => product.id === NavEntryId.Accounting,
             ),
         ).toBe(false);
     });

@@ -57,6 +57,7 @@ export type ExternalUrl = `https://${string}`;
 export interface FeaturedPortfolioProject {
     readonly id: FeaturedProjectId;
     readonly image: StaticImageData;
+    readonly lineKey: MessageKey<'navigation'>;
     readonly titleKey: MessageKey<'navigation'>;
 }
 
@@ -246,21 +247,25 @@ export const featuredPortfolioProjects: readonly [
     {
         id: FeaturedProjectId.TradingBot,
         image: TradingBotPreviewImage,
+        lineKey: 'projectLines.tradingBot',
         titleKey: 'projects.tradingBot',
     },
     {
         id: FeaturedProjectId.SensorHub,
         image: SensorHubImage,
+        lineKey: 'projectLines.sensorHub',
         titleKey: 'projects.sensorHub',
     },
     {
         id: FeaturedProjectId.ProjectAI,
         image: ProjectAIImage,
+        lineKey: 'projectLines.projectAi',
         titleKey: 'projects.projectAi',
     },
     {
         id: FeaturedProjectId.MinoMarkt,
         image: MinoMarktPreviewImage,
+        lineKey: 'projectLines.minoMarkt',
         titleKey: 'projects.minoMarkt',
     },
 ];
