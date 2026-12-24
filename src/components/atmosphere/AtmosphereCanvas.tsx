@@ -4,6 +4,7 @@ import { useTheme } from 'next-themes';
 import { useEffect, useRef } from 'react';
 
 import { useIsReducedMotion } from '~/components/useIsReducedMotion';
+import { atmosphereFloor } from '~/lib/site/atmosphere/AtmosphereFloor';
 import {
     AtmosphereRenderer,
     AtmosphereUnavailableError,
@@ -50,6 +51,7 @@ export function AtmosphereCanvas() {
             pointer.y += (aim.y - pointer.y) * POINTER_EASE;
             renderer.draw({
                 ...LOOK[colorMode],
+                floor: atmosphereFloor(),
                 pointer: [pointer.x, pointer.y],
                 scroll: window.scrollY / window.innerHeight,
                 seconds: isStill ? STILL_SECONDS : milliseconds / 1000,

@@ -29,6 +29,15 @@ describe('Footer', () => {
         });
     }
 
+    function wordStyles(word: string): string[] {
+        return [...footer().querySelectorAll(':scope [aria-hidden] span')]
+            .filter(
+                (span) =>
+                    span.childElementCount === 0 && span.textContent === word,
+            )
+            .map((span) => span.className);
+    }
+
     function footer(): HTMLElement {
         const footers = container.querySelectorAll('footer');
         expect(footers).toHaveLength(1);
@@ -77,6 +86,20 @@ describe('Footer', () => {
         expect(element.textContent).toContain(t('madeBy'));
         for (const word of [t('marqueeTrader'), t('marqueeEngineer')]) {
             expect(element.textContent).toContain(word);
+        }
+    });
+
+    it('always fills Trader, leaves Engineer outlined and reacts to neither', async () => {
+        await render();
+
+        const trader = wordStyles(t('marqueeTrader'));
+        const engineer = wordStyles(t('marqueeEngineer'));
+        expect(trader).toHaveLength(4);
+        expect(engineer).toHaveLength(4);
+        expect(new Set(trader)).toEqual(new Set(['text-ink']));
+        for (const style of engineer) {
+            expect(style).toContain('text-transparent');
+            expect(style).not.toContain('hover:');
         }
     });
 

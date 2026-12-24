@@ -185,7 +185,10 @@ export default async function Footer() {
             </div>
 
             <Marquee
-                words={[t('footer.marqueeTrader'), t('footer.marqueeEngineer')]}
+                words={[
+                    { isHighlighted: true, text: t('footer.marqueeTrader') },
+                    { isHighlighted: false, text: t('footer.marqueeEngineer') },
+                ]}
             />
         </footer>
     );

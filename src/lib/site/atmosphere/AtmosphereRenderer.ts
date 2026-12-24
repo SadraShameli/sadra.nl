@@ -24,6 +24,7 @@ const UNIFORMS = [
 ] as const;
 
 export interface AtmosphereFrame {
+    readonly floor: number;
     readonly ink: number;
     readonly pointer: readonly [number, number];
     readonly scroll: number;
@@ -150,7 +151,13 @@ export class AtmosphereRenderer {
         this.fit();
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
+        const { height, width } = this.canvas;
+        const floorPixels = Math.max(0, frame.floor * pixelRatio());
+        const floor = Math.round(Math.min(height, floorPixels));
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(0, height - floor, width, floor);
         this.drawCloud(this.dust, frame);
+        gl.disable(gl.SCISSOR_TEST);
         if (frame.terrain > 0) this.drawCloud(this.terrain, frame);
     }
 }
