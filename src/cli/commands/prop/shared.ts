@@ -1146,14 +1146,16 @@ export function tradingEdgeNotes(inputs: TradingEdgeNoteInputs): string[] {
         winrate: inputs.winrate,
     });
     if (evalNote !== null) notes.push(evalNote);
+    const fundedRrRatio = inputs.fundedRrRatio ?? inputs.rrRatio;
+    const fundedTradesPerDay = inputs.fundedTradesPerDay ?? inputs.tradesPerDay;
     if (
-        inputs.fundedRrRatio !== undefined &&
-        inputs.fundedRrRatio !== inputs.rrRatio
+        fundedRrRatio !== inputs.rrRatio ||
+        fundedTradesPerDay !== inputs.tradesPerDay
     ) {
         const fundedNote = edgePlausibilityNote({
             compoundStartDollars,
-            rrRatio: inputs.fundedRrRatio,
-            tradesPerDay: inputs.fundedTradesPerDay ?? inputs.tradesPerDay,
+            rrRatio: fundedRrRatio,
+            tradesPerDay: fundedTradesPerDay,
             winrate: inputs.winrate,
         });
         if (fundedNote !== null) notes.push(fundedNote);

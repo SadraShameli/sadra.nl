@@ -17,6 +17,7 @@ import {
     FirmId,
     InstrumentSymbol,
     type LivePlan,
+    NoLockRetainedCushionError,
     type Plan,
     TRADING_DAYS_PER_YEAR,
 } from '~/lib/prop-calculator';
@@ -253,7 +254,7 @@ describe('buildLiveToolModel', () => {
         );
         const throwingPlan = {
             defaultRetainedCushion: () => {
-                throw new Error(
+                throw new NoLockRetainedCushionError(
                     'the one-drawdown default retained cushion can never be withdrawn from a trailing drawdown with no lock',
                 );
             },
@@ -271,6 +272,29 @@ describe('buildLiveToolModel', () => {
             message: LIVE_TOOL_CUSHION_REFUSAL,
             status: LiveToolStatus.Refused,
         });
+    });
+});
+
+describe('modeledLiveTool', () => {
+    it('passes on an error that is not the missing lock (PT-31)', () => {
+        const plan = planFor(
+            (candidate) => candidate.id.firm === FirmId.Apex,
+            'an Apex plan',
+        );
+        const brokenPlan = {
+            defaultRetainedCushion: () => {
+                throw new TypeError('broken plan data');
+            },
+        } as unknown as LivePlan;
+
+        expect(() =>
+            modeledLiveTool(
+                brokenPlan,
+                inputsFor(plan),
+                DEFAULT_RULEBOOK,
+                null,
+            ),
+        ).toThrow('broken plan data');
     });
 });
 

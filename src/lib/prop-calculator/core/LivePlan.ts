@@ -324,7 +324,7 @@ export class LivePlan {
             this.liveDrawdown.kind !== DrawdownKind.Static &&
             this.liveDrawdown.lock === undefined
         ) {
-            throw new Error(
+            throw new NoLockRetainedCushionError(
                 `${this.label}: the one-drawdown default retained cushion can never be withdrawn from a trailing drawdown with no lock; pass an explicit retainedCushion`,
             );
         }
@@ -496,6 +496,10 @@ export class LivePlan {
             this.startingBalance,
         );
     }
+}
+
+export class NoLockRetainedCushionError extends Error {
+    override name = 'NoLockRetainedCushionError';
 }
 
 export class ReserveLivePlan extends LivePlan {

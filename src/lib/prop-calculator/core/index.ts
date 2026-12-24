@@ -295,6 +295,7 @@ export {
     type LiveReserveProgress,
     type LiveSeedReserve,
     type LiveWinningDayPayoutGate,
+    NoLockRetainedCushionError,
     type ReserveLiveAccountState,
     ReserveLivePlan,
     type ReserveLivePlanInit,

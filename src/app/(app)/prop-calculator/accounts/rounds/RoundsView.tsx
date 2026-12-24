@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { useToolsRequest } from '~/app/(app)/prop-calculator/_components/bankroll/useToolsRequest';
+import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { ACCOUNT_LIST_INPUT } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
@@ -63,7 +64,6 @@ import {
     EntryTextKind,
     parseMoneyText,
     PortfolioLedger,
-    todayIsoDate,
 } from '~/lib/prop-accounts';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
@@ -189,6 +189,7 @@ export function RoundsView() {
         session.data?.user.id,
     ]);
 
+    const today = useTodayIsoDate();
     const model = useMemo(
         () =>
             ledger === null
@@ -198,9 +199,9 @@ export function RoundsView() {
                       rulebook.samples,
                       rulebook.bankroll.roundGapDays,
                       externalFirms,
-                      todayIsoDate(new Date()),
+                      today,
                   ),
-        [externalFirms, ledger, rulebook],
+        [externalFirms, ledger, rulebook, today],
     );
 
     const nextRound = useMemo(
@@ -212,10 +213,10 @@ export function RoundsView() {
                       ledger,
                       rulebook,
                       runId: 0,
-                      today: todayIsoDate(new Date()),
+                      today,
                       trades,
                   }),
-        [availableCents, ledger, rulebook, trades],
+        [availableCents, ledger, rulebook, today, trades],
     );
     const nextRoundRequestKey =
         nextRound === null ? null : stableJson(nextRound.request);
@@ -557,12 +558,12 @@ export function RoundsView() {
     );
 }
 
-function emptyRoundFormValues(): RoundFormValues {
+function emptyRoundFormValues(today: string): RoundFormValues {
     return {
         budgetCents: '',
         firmValue: '',
         label: '',
-        openedOn: todayIsoDate(new Date()),
+        openedOn: today,
     };
 }
 
@@ -695,12 +696,13 @@ function RoundForm({
     const assign = useMutation(api.propAccounts.round.assign.mutationOptions());
     const options = firmSelectOptions(externalFirms);
     const schema = roundFormSchema();
+    const today = useTodayIsoDate();
     const form = useForm<RoundFormValues>({
         defaultValues:
             prefill === null
-                ? emptyRoundFormValues()
+                ? emptyRoundFormValues(today)
                 : {
-                      ...emptyRoundFormValues(),
+                      ...emptyRoundFormValues(today),
                       firmValue: prefill.firmValue,
                       label: prefill.label,
                       openedOn: prefill.openedOn,
@@ -733,7 +735,7 @@ function RoundForm({
             const created = await create.mutateAsync(parsed.data);
             await assignSuggestedAccounts(created.id);
             toast.success(`${parsed.data.label} created`);
-            form.reset(emptyRoundFormValues());
+            form.reset(emptyRoundFormValues(today));
         } catch (error) {
             toast.error(
                 error instanceof Error ? error.message : 'Could not save',

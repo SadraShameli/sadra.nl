@@ -3,13 +3,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { useSession } from '~/lib/auth/client';
-import { firmKeyId, PortfolioLedger, todayIsoDate } from '~/lib/prop-accounts';
+import { firmKeyId, PortfolioLedger } from '~/lib/prop-accounts';
 import {
     type LiveTransferRate,
     liveTransferRate,
@@ -87,6 +88,7 @@ export function useMeasuredHazards(): MeasuredHazardsState {
         feesQuery.isError ||
         payoutsQuery.isError;
 
+    const today = useTodayIsoDate();
     return useMemo(() => {
         if (isQueryFailed) return FAILED;
         if (
@@ -102,7 +104,7 @@ export function useMeasuredHazards(): MeasuredHazardsState {
         }
         const ledger = ledgerOf(userId, { accounts, events, fees, payouts });
         if (ledger === null) return FAILED;
-        const rate = liveTransferRate(ledger, todayIsoDate(new Date()));
+        const rate = liveTransferRate(ledger, today);
         return {
             failed: false,
             measured: measuredHazardsOf(rate, ledger),
@@ -116,6 +118,7 @@ export function useMeasuredHazards(): MeasuredHazardsState {
         isQueryFailed,
         isSessionPending,
         payouts,
+        today,
         userId,
     ]);
 }

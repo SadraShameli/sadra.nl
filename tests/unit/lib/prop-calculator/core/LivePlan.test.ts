@@ -16,6 +16,7 @@ import {
     type LivePlanInit,
     type LiveSeedReserve,
     LockKeyedContractCapLivePlan,
+    NoLockRetainedCushionError,
     PayoutFloorEffect,
     ReserveLivePlan,
     TierBasis,
@@ -774,6 +775,9 @@ describe('LivePlan default retained cushion fails loud on an unbounded trailing 
         );
         expect(() => plan.resolveRetainedCushion(undefined)).toThrow(
             /Test Live: the one-drawdown default/,
+        );
+        expect(() => plan.defaultRetainedCushion()).toThrow(
+            NoLockRetainedCushionError,
         );
         expect(plan.resolveRetainedCushion(0)).toBe(0);
     });

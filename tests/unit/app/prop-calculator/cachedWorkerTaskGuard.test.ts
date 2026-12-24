@@ -30,6 +30,8 @@ const TODAY_HOOK_USERS = [
     path.join(DETAIL_ROOT, 'LedgerOnlySnapshotForm.tsx'),
     path.join(DETAIL_ROOT, 'PayoutsSection.tsx'),
     path.join(DETAIL_ROOT, 'ViolationsSection.tsx'),
+    path.join('accounts', 'rounds', 'RoundsView.tsx'),
+    path.join('accounts', 'rulebook', 'useMeasuredHazards.ts'),
 ];
 const PLANNER_VIEW = path.join(
     '(tools)',
