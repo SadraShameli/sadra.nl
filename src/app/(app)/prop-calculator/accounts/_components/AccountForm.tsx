@@ -1698,6 +1698,11 @@ function storedDetailDefaults(
     | 'planSerial'
     | 'tracking'
 > {
+    if (account.personalRules === null) {
+        throw new Error(
+            `account ${account.id} has unreadable personal rules and cannot be edited`,
+        );
+    }
     return {
         copyGroupId: account.copyGroupId ?? NONE,
         dashboardConvention: account.dashboardConvention,

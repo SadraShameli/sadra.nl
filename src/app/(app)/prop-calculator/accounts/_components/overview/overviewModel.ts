@@ -167,6 +167,7 @@ import {
     liveTransitionProximity,
     MARGIN_ABOVE_BREAKEVEN_HELP_TEXT,
     measuredRebuyLagFromStats,
+    minRateSamples,
     type ModeledFundedCost,
     type MonthlyCash,
     monthlyCash,
@@ -185,6 +186,7 @@ import {
     type PayoutsByAccountSize,
     type PayoutsByFirm,
     type PayoutsByStage,
+    payoutsDebitedBetween,
     type PayoutSizeSnapshotBalance,
     type PayoutSizeStats,
     payoutSizeStats,
@@ -236,6 +238,7 @@ import {
     summarizeCash,
     type TimelineEntry,
     TimelineEntryKind,
+    tooFewForRateText,
     trackedAccountOf,
     UNKNOWN_PERSONAL_CUSHION_NOTE,
     type UsdCents,
@@ -316,6 +319,7 @@ import {
     filledEvFormulaText,
     fundedProgressValue,
 } from '~/lib/prop-calculator/economics';
+import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
 import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 import {
     type Estimate,
@@ -1700,6 +1704,8 @@ const REPEATABILITY_BASIS_NOTE =
     'Mean, standard deviation, worst, best and share positive are net per month. The share at or above target compares payouts per month with your monthly payout target.';
 const NO_ATTEMPT_COST_TEXT =
     'No attempt cost is recorded yet, so the realized loss risk cannot be computed.';
+
+const NO_ENDED_ATTEMPTS_TEXT = 'Realized loss risk: no ended attempts yet.';
 const ENGINE_COMPUTING_NOTE =
     'The engine is computing these figures off the main thread.';
 const NO_ACTIVE_FUNDED_SLOT = 'No active funded slot';
@@ -2863,7 +2869,14 @@ function attemptEconomicsRow(
     sampleThresholds: SampleThresholds,
     modeled: EngineSlot<DocumentedRunFigures> | undefined,
 ): AttemptEconomicsRow {
-    const decomposition = row.decomposition?.value ?? null;
+    const isPassRateMeasured = isRateMeasured(
+        row.passRate,
+        SampleKind.EvalAttempts,
+        sampleThresholds,
+    );
+    const decomposition = isPassRateMeasured
+        ? (row.decomposition?.value ?? null)
+        : null;
     return {
         attemptCost:
             row.attemptCost === null
@@ -2891,7 +2904,7 @@ function attemptEconomicsRow(
             NOT_APPLICABLE,
         key: row.planSerial,
         marginAboveBreakeven: marginAboveBreakevenLabel(
-            row.marginAboveBreakeven,
+            isPassRateMeasured ? row.marginAboveBreakeven : null,
         ),
         modeledEvPerAttempt: engineText(modeled, (figures) =>
             estimateCurrency(figures.expectedNetPerAttempt),
@@ -3004,7 +3017,10 @@ function bankrollCard(
             bankroll.depositsCents === 0
                 ? null
                 : `Grown from ${formatUsdCents(usdCents(bankroll.depositsCents))} injected.`,
-        lossRisk: bankrollLossRiskModelOf(realizedRisk),
+        lossRisk: bankrollLossRiskModelOf(
+            realizedRisk,
+            pooledAttemptCostCentsOf(ledger) !== null,
+        ),
         moneyWeightedReturn:
             bankroll.moneyWeightedReturn === null
                 ? NOT_APPLICABLE
@@ -3023,7 +3039,14 @@ function bankrollCard(
 
 function bankrollLossRiskModelOf(
     risk: null | RealizedLossRisk,
+    hasAttempts: boolean,
 ): BankrollLossRiskModel {
+    if (!hasAttempts || risk?.sampleCount === 0) {
+        return {
+            kind: BankrollLossRiskKind.Unavailable,
+            reason: NO_ENDED_ATTEMPTS_TEXT,
+        };
+    }
     if (risk === null) {
         return {
             kind: BankrollLossRiskKind.Unavailable,
@@ -3169,7 +3192,12 @@ function boardsFor(
     return {
         cushion: cushionBoardCard(cushionBoardOf(rulebook, activeStates), byId),
         kind: OverviewSectionStatus.Ready,
-        readiness: readinessBoardCard(readiness, byId),
+        readiness: readinessBoardCard(
+            readiness,
+            byId,
+            ledgerRows.payouts,
+            today,
+        ),
     };
 }
 
@@ -4607,11 +4635,13 @@ function formatSampledRate(
     kind: SampleKind,
     thresholds: SampleThresholds,
 ): string {
-    const level = sampleAdequacy(kind, estimate?.n ?? 0, thresholds);
+    if (estimate === null) return NOT_APPLICABLE;
+    const level = sampleAdequacy(kind, estimate.n, thresholds);
     const levelText = level === null ? '' : `, ${SAMPLE_LEVEL_LABEL[level]}`;
-    return estimate === null
-        ? NOT_APPLICABLE
-        : `${formatSampledRateWithoutLevel(estimate)}${levelText}`;
+    return (
+        tooFewForRateText(estimate.n, minRateSamples(kind, thresholds)) ??
+        `${formatSampledRateWithoutLevel(estimate)}${levelText}`
+    );
 }
 
 function formatSampledRateWithoutLevel(estimate: SampledEstimate): string {
@@ -4638,6 +4668,12 @@ function formatSessions(estimate: null | SampledEstimate): string {
     return `${estimate.value.toFixed(1)} sessions (${sample})`;
 }
 
+function formatShareOfMonths(estimate: SampledEstimate): string {
+    return (
+        tooFewForRateText(estimate.n) ?? formatSampledRateWithoutLevel(estimate)
+    );
+}
+
 function fromStateEntriesFor(
     load: PortfolioLoad,
     userId: string,
@@ -4654,6 +4690,7 @@ function fundedPayoutsCard(
     names: PlanNames,
     today: string,
     engine: EngineView,
+    sampleThresholds: SampleThresholds,
 ): FundedPayoutsCardModel {
     const distribution = fundedPayoutDistribution(
         ledger,
@@ -4703,7 +4740,13 @@ function fundedPayoutsCard(
                 realizedFundedValue: formatSampledCents(
                     row.realizedFundedValue,
                 ),
-                realizedProbabilities: row.probabilities,
+                realizedProbabilities: isRateMeasured(
+                    row.realizedFundedValue,
+                    SampleKind.FundedAccounts,
+                    sampleThresholds,
+                )
+                    ? row.probabilities
+                    : [],
             };
         }),
     };
@@ -4746,7 +4789,13 @@ function funnelCard(
         today,
         realizedHorizonDaysOf(engine),
     );
-    const weaknessAnalysis = funnelWeaknessesOf(ledger, names, engine, today);
+    const weaknessAnalysis = funnelWeaknessesOf(
+        ledger,
+        names,
+        engine,
+        today,
+        sampleThresholds,
+    );
     const bustSplit =
         violations.status === OverviewSectionStatus.Ready &&
         decisions.status === OverviewSectionStatus.Ready
@@ -4887,6 +4936,7 @@ function funnelWeaknessesOf(
     names: PlanNames,
     engine: EngineView,
     today: string,
+    sampleThresholds: SampleThresholds,
 ): FunnelWeaknessAnalysis {
     const economics = realizedAttemptEconomics(
         ledger,
@@ -4895,7 +4945,21 @@ function funnelWeaknessesOf(
     );
     const found = economics.perPlan.flatMap((row): PlanFunnelFinding[] => {
         const slot = documentedSlotOf(engine, row.planSerial);
-        if (slot?.kind !== EngineSlotKind.Ready) return [];
+        if (
+            slot?.kind !== EngineSlotKind.Ready ||
+            !isRateMeasured(
+                row.passRate,
+                SampleKind.EvalAttempts,
+                sampleThresholds,
+            ) ||
+            !isRateMeasured(
+                row.payoutRate,
+                SampleKind.FundedAccounts,
+                sampleThresholds,
+            )
+        ) {
+            return [];
+        }
         const stageFigures = funnelStageFiguresOf(row, slot.figures);
         if (stageFigures === null) return [];
         const plan = names.of(row.planSerial);
@@ -5141,6 +5205,14 @@ function isNoSnapshot(reason: AccountStateUnavailableReason): boolean {
     return reason.kind === AccountStateUnavailableKind.NoSnapshot;
 }
 
+function isRateMeasured(
+    estimate: null | SampledEstimate,
+    kind: SampleKind,
+    thresholds: SampleThresholds,
+): boolean {
+    return estimate !== null && estimate.n >= minRateSamples(kind, thresholds);
+}
+
 function isStale(query: PortfolioQuery<unknown> | undefined): boolean {
     return query?.data !== undefined && hasError(query.error);
 }
@@ -5333,7 +5405,13 @@ function ledgerCards(
         diversification: diversificationCard(ledger, firms),
         expectedNet: expectedNetCard(policyNames, engine, slots),
         firmReturns: firmReturnsCard(ledger, firms, sampleThresholds),
-        fundedPayouts: fundedPayoutsCard(ledger, names, today, engine),
+        fundedPayouts: fundedPayoutsCard(
+            ledger,
+            names,
+            today,
+            engine,
+            sampleThresholds,
+        ),
         funnel: funnelCard(
             ledger,
             firms,
@@ -5830,6 +5908,24 @@ function netCashCentsFor(
         if (error instanceof IsoDateError) return null;
         throw error;
     }
+}
+
+function newerPayoutsNoteOf(
+    payouts: readonly LedgerPayoutRow[],
+    amountCents: UsdCents,
+): string {
+    const amount = formatUsdCents(amountCents);
+    const subject =
+        payouts.length > 1
+            ? `${String(payouts.length)} payouts of ${amount} together were`
+            : `A payout of ${amount} was`;
+    const statuses = new Set(payouts.map((payout) => payout.status));
+    const outcome = statuses.has(PayoutStatus.Requested)
+        ? statuses.has(PayoutStatus.Paid)
+            ? 'paid or requested'
+            : 'requested'
+        : 'paid';
+    return `${subject} ${outcome} after the last balance.`;
 }
 
 function nextPayoutFor(
@@ -6567,9 +6663,13 @@ function readableError(error: unknown): string {
 function readinessBoardCard(
     board: PayoutReadinessBoard,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
+    payouts: readonly LedgerPayoutRow[],
+    today: string,
 ): ReadinessBoardCardModel {
     const labelOf = (accountId: string): string =>
         accounts.get(accountId)?.label ?? accountId;
+    const debitDayOf = (accountId: string) =>
+        payoutDebitDayOf(accounts.get(accountId)?.firmId ?? null);
     const eligible = board.rows.filter(
         (row) => row.kind === PayoutReadinessRowKind.Eligible,
     );
@@ -6585,7 +6685,18 @@ function readinessBoardCard(
                 PayoutReadinessNotApplicableKind.NotFunded,
         ).length,
         rows: [...eligible, ...blocked].map((row) =>
-            readinessRow(row, labelOf(row.accountId)),
+            readinessRow(
+                row,
+                labelOf(row.accountId),
+                payoutsDebitedBetween(
+                    payouts.filter(
+                        (payout) => payout.accountId === row.accountId,
+                    ),
+                    row.asOf,
+                    today,
+                    debitDayOf(row.accountId),
+                ),
+            ),
         ),
         unavailable: board.notApplicable.flatMap((row) =>
             row.notApplicable.kind ===
@@ -6609,6 +6720,7 @@ function readinessBoardCard(
 function readinessRow(
     row: PayoutReadinessBoard['rows'][number],
     account: string,
+    newerPayouts: readonly LedgerPayoutRow[],
 ): ReadinessRow {
     switch (row.kind) {
         case PayoutReadinessRowKind.Blocked: {
@@ -6620,7 +6732,10 @@ function readinessRow(
                 note:
                     row.pendingAmountCents === null
                         ? null
-                        : `A payout of ${formatUsdCents(row.pendingAmountCents)} is pending.`,
+                        : newerPayoutsNoteOf(
+                              newerPayouts,
+                              row.pendingAmountCents,
+                          ),
                 requested: NOT_APPLICABLE,
                 status: 'Blocked',
                 unlock:
@@ -7423,8 +7538,8 @@ function repeatabilityStatsRow(
               shareAtOrAboveTarget:
                   shareAtOrAboveTarget === null
                       ? null
-                      : formatSampledRateWithoutLevel(shareAtOrAboveTarget),
-              sharePositive: formatSampledRateWithoutLevel(stats.sharePositive),
+                      : formatShareOfMonths(shareAtOrAboveTarget),
+              sharePositive: formatShareOfMonths(stats.sharePositive),
               standardDeviation:
                   stats.count < MIN_MONTHS_FOR_DEVIATION
                       ? NOT_APPLICABLE

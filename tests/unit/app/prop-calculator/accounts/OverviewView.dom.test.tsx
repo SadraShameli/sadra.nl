@@ -919,7 +919,9 @@ describe('OverviewView', () => {
         expect(repeatability?.textContent).toContain(
             'Per funded slot per month (measured accounts only)',
         );
-        expect(repeatability?.textContent).toMatch(/95% CI .* to .*, n = \d/);
+        expect(repeatability?.textContent).toMatch(
+            /95% CI .* to .*, n = \d|n = \d, too few for a rate/,
+        );
         expect(repeatability?.textContent).not.toContain('NaN');
     });
 

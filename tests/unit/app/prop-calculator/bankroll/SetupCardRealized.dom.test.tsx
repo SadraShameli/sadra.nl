@@ -263,6 +263,15 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         expect(valueOf('Realized minimum budget')).toBe('Threshold not set');
     });
 
+    it('shows no figure for a batch of 0 attempts while the budget is empty', () => {
+        render(stateOf({}));
+        expect(container.textContent).toContain('Realized P(attempt pays)');
+        expect(container.textContent).not.toContain('from 0 attempts');
+        expect(container.textContent).not.toContain('Realized P(no payout');
+        expect(container.textContent).not.toContain('Realized P(batch net');
+        expect(container.textContent).not.toContain('100.000%');
+    });
+
     it('says there are no ended attempts instead of a figure for an empty ledger', () => {
         harness.queries = {
             account: ready([]),

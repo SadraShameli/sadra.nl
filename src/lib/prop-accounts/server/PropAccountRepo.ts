@@ -1045,12 +1045,6 @@ export class PropAccountRepo {
         return row;
     }
 
-    async loadPlanTolerantAccountOrThrow(id: string): Promise<OwnedAccount> {
-        return readPlanTolerantAccount(
-            await this.loadOwnedAccountRowOrThrow(id, false),
-        );
-    }
-
     async loadRulebookParameters(): Promise<null | RulebookParameters> {
         const [row] = await this.database
             .select()
@@ -1396,16 +1390,6 @@ function readListedAccount(row: PropAccountRow): ListedAccount {
             readIssues: [...planReadIssues(row), ...rulesIssues],
         });
     }
-}
-
-function readPlanTolerantAccount(row: PropAccountRow): OwnedAccount {
-    const personalRules = readStored(
-        PropRecord.Account,
-        () => readPersonalRules(row.personalRules),
-        row.id,
-        row.label,
-    );
-    return trackedAccountOf({ ...readListedAccount(row), personalRules });
 }
 
 function readStored<Value>(

@@ -76,7 +76,7 @@ export type SnapshotAccountRow = Pick<
     | 'stage'
     | 'tracking'
 > & {
-    readonly personalRules?: PropAccountRow['personalRules'];
+    readonly personalRules?: null | PropAccountRow['personalRules'];
 };
 
 export interface SnapshotAdapterResult {

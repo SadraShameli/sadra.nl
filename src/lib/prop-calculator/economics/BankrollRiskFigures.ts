@@ -93,7 +93,9 @@ export function bankrollNoPayoutAt(
     payoutRate: Fraction0to1,
     attempts: number,
 ): null | number {
-    return noPayoutProbability(payoutRate, attempts).value;
+    return attempts < 1
+        ? null
+        : noPayoutProbability(payoutRate, attempts).value;
 }
 
 export function bankrollRisk(

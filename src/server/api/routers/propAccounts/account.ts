@@ -193,12 +193,12 @@ export const propAccountRouter = createTRPCRouter({
 
     get: propProcedure
         .input(accountIdSchema)
-        .output(propAccountOutputSchema)
+        .output(propAccountListedOutputSchema)
         .query(async ({ ctx, input }) => {
             const account = await new PropAccountRepo(
                 ctx.db,
                 ctx.userId,
-            ).loadPlanTolerantAccountOrThrow(input.id);
+            ).loadListedAccountOrThrow(input.id);
             const [withChanged] = await withPlanRulesChanged([account]);
             return returnedRowOrThrow(withChanged, PropRecord.Account);
         }),

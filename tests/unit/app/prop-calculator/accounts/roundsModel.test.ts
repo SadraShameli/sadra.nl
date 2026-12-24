@@ -267,7 +267,7 @@ describe('roundsPageModel', () => {
             max: '2.00x',
             min: '0.50x',
             rounds: '3',
-            sharePositive: '66.7% (95% CI 20.8% to 93.9%, n = 3)',
+            sharePositive: 'n = 3, too few for a rate',
         });
     });
 
@@ -329,7 +329,7 @@ describe('roundsPageModel', () => {
             mean: '2.00x',
             min: '2.00x',
             rounds: '3',
-            sharePositive: '100.0% (95% CI 20.7% to 100.0%, n = 1)',
+            sharePositive: 'n = 1, too few for a rate',
         });
     });
 
@@ -432,6 +432,9 @@ describe('roundsPageModel', () => {
             '1 ended attempt (copied accounts count once) is too few to tell whether there is an edge',
         );
         expect(row.likeThisEndsNetNegativeClosedForm).toBe(NOT_APPLICABLE);
+        expect(model.perFirm[0]?.sharePositive).toBe(
+            'n = 1, too few for a rate',
+        );
     });
 
     it('suggests a round for accounts purchased close together at the same firm and not yet in a round', () => {

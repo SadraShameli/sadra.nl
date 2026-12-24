@@ -28,16 +28,19 @@ export class BankrollLossRiskAboveThresholdRule extends AlertRule {
                 ? messageOf(result, threshold)
                 : sampleNoteMessageOf(sampleNote, threshold);
         if (message === null) return [];
+        const isChecked =
+            sampleNote === null ||
+            sampleNote.kind === RealizedSampleKind.AllLost;
         return [
             {
                 disclosures: [],
-                kind: this.kind,
+                kind: isChecked
+                    ? this.kind
+                    : AlertKind.BankrollLossRiskNotChecked,
                 message,
-                severity:
-                    sampleNote === null ||
-                    sampleNote.kind === RealizedSampleKind.AllLost
-                        ? AlertSeverity.Warning
-                        : AlertSeverity.Info,
+                severity: isChecked
+                    ? AlertSeverity.Warning
+                    : AlertSeverity.Info,
                 subject: { accountIds: [], kind: AlertSubjectKind.Portfolio },
             },
         ];

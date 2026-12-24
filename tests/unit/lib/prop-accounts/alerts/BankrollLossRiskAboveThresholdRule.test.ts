@@ -181,6 +181,7 @@ describe('BankrollLossRiskAboveThresholdRule', () => {
                 },
             });
             expect(alert?.severity).toBe(AlertSeverity.Info);
+            expect(alert?.kind).toBe(AlertKind.BankrollLossRiskNotChecked);
             expect(alert?.message).toBe(
                 'NOTE; your 5.0% loss-risk threshold cannot be checked yet',
             );
