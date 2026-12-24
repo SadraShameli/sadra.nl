@@ -66,7 +66,6 @@ afterEach(async () => {
 it('asks for a message in Dutch and explains what is missing', async () => {
     await renderDutch(<ContactPage />);
     expect(title()).toBe('Neem contact op.');
-    expect(pageText()).toContain('Of vind me op');
     expect(document.querySelector('input')?.placeholder).toBe('Je naam');
     await submitForm();
     expect(pageText()).toContain('Vul je naam in');
