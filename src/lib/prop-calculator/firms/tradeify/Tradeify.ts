@@ -9,6 +9,7 @@ import {
     EodTrailingDrawdown,
     FirmId,
     fraction,
+    KEPT_PASS,
     PayoutBuffer,
     PayoutFloorEffect,
     PayoutProfitPool,
@@ -125,6 +126,7 @@ export class Tradeify extends TradingFirm {
     readonly displayName = 'Tradeify';
     readonly id = FirmId.Tradeify;
     readonly notes = [
+        "A passed evaluation can be kept (activationWindow): help.tradeify.co/en/articles/10468251-how-many-simulated-funded-accounts-can-i-have-at-once, article date July 22, 2026, text saved 2026-09-18: 'You can pass as many evaluations as you want and bank those completions for later. For example, if you pass 10 evaluations, you can activate 5 funded accounts right away and hold the remaining 5 passed evaluations until a funded account slot opens up.' It names no time limit, and no page read says whether the weekly trade rule also covers a banked pass. The site refused a direct read on 2026-12-24 (HTTP 403).",
         "Read again 2026-12-23 (tradeify.co). Growth is no longer sold; Growth Gauntlet replaces it: $136 list at 50K without resets, no consistency rule in the evaluation, 40% per payout when funded, a payout once the balance is $3,000 above the start, at most $1,500 a payout, and the account ends after 5 payouts without a live stage. The funded daily loss limit is not stated, so the evaluation's $1,250 is assumed to carry over. Select at 40% consistency costs $174 with a $119 reset (the 30% version $145 and $99, the 50% version $216 and $149; neither is modeled). maxFundedAccounts is 1 on every plan because the help center limits residents of the Netherlands to one simulated funded account at a time (article 10468251, read as search text because the page answers 403; whether Gauntlet accounts count is not stated); everyone else may hold 5. The Funded Trader Agreement section 6.6 also forbids running the same bot at another firm. Not modeled: Miami (its payout cap is not stated) and the 300K size.",
         'Select Daily funded payouts can be requested up to 2x the fresh profit earned since the prior payout, not a flat percentage of profit like Select Flex. That multiplier is payoutProfitShare; the hard per-account dollar ceiling is payoutRequestCap; the required balance buffer above starting balance is payoutBuffer.',
         "Select Daily's payoutRequestCap at 50K is $1,250 for an account purchased on or after Sep 1, 2026 and $1,000 for one purchased before it, both stated by Tradeify's own Select Flex and Select Daily Payout Policies article (12853966, dateModified 2026-09-10) as the Daily Continuity Rule: up to 2x the profit earned since the last payout, capped at $1,000 for a 50K account before Sep 1st, 2026 and $1,250 after it. Not fetched live: help.tradeify.co answered a Cloudflare 403 on 2026-10-02 and is not worked around, so these figures rest on the user's paste of the article on 2026-09-23, kept in select-daily.md. The engine models a new purchase, so it carries $1,250.",
@@ -161,6 +163,7 @@ function buildGrowthGauntletPlan(): PlanInit {
         GROWTH_GAUNTLET;
     return {
         accountSize,
+        activationWindow: KEPT_PASS,
         consistency: new ConsistencyRule(
             ConsistencyScope.Funded,
             fraction(0.4),
@@ -213,6 +216,7 @@ function buildGrowthPlan(size: TradeifyGrowthSize): PlanInit {
     const profitTarget = dollars(size.accountSize * PROFIT_TARGET_RATIO);
     return {
         accountSize: size.accountSize,
+        activationWindow: KEPT_PASS,
         availability: PlanAvailability.Discontinued,
         bulkDiscount: { minAccounts: 5, percent: fraction(0.05) },
         consistency: new ConsistencyRule(
@@ -321,6 +325,7 @@ function buildSelectDailyPlan(size: TradeifySelectSize): PlanInit {
     const profitTarget = dollars(size.accountSize * PROFIT_TARGET_RATIO);
     return {
         accountSize: size.accountSize,
+        activationWindow: KEPT_PASS,
         bulkDiscount: { minAccounts: 5, percent: fraction(0.05) },
         consistency: new ConsistencyRule(ConsistencyScope.Eval, fraction(0.4)),
         contractLimits: SELECT_CONTRACT_LIMITS,
@@ -371,6 +376,7 @@ function buildSelectFlexPlan(size: TradeifySelectSize): PlanInit {
     const profitTarget = dollars(size.accountSize * PROFIT_TARGET_RATIO);
     return {
         accountSize: size.accountSize,
+        activationWindow: KEPT_PASS,
         bulkDiscount: { minAccounts: 5, percent: fraction(0.05) },
         consistency: new ConsistencyRule(ConsistencyScope.Eval, fraction(0.4)),
         contractLimits: SELECT_CONTRACT_LIMITS,

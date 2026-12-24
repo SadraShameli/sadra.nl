@@ -10,6 +10,7 @@ import {
     FirmId,
     fraction,
     FundedNextVariant,
+    KEPT_PASS,
     PayoutBuffer,
     PayoutCountTieredPayoutCap,
     PayoutFloorEffect,
@@ -211,6 +212,7 @@ export class FundedNext extends TradingFirm {
     readonly displayName = 'FundedNext';
     readonly id = FirmId.FundedNext;
     readonly notes = [
+        "A passed Challenge can be kept (activationWindow): helpfutures.fundednext.com/en/articles/17225772-i-just-passed-my-challenge-account-what-happens-next, read 2026-12-24: 'Your passed account isn't lost while pending' and it 'simply waits in the queue until a slot opens.'",
         'Read again 2026-12-23 on helpfutures.fundednext.com. Flex (18732222) is $141.99 with an $82.99 reset at 50K, and the 100K and 150K sizes are modeled as well. Rapid Pro (18568699) and Rapid Daily (18568768) pay at most $1,000 on payouts 1 to 3 and $1,250 on payouts 4 and 5 at 50K ($2,000 and $2,500 at 100K), which replaces the flat $1,200; the 100K size of both is modeled. The list price of the Rapid Pro daily limit add-on is not on the page and stays at the September figure. Direct (17430065) is a standing product now and is modeled at 50K, 100K and 150K: one payment, no evaluation, a soft daily limit, a 20% consistency rule over the whole life of the account, and an end after 5 payouts. Legacy is marked as sale not confirmed because the price page names it without a price. Prices are list prices; coupons stand apart and can end any day. One person may be issued 10 funded accounts a month, which is not modeled.',
         "Checked against helpfutures.fundednext.com: no minimum-trading-days requirement for Legacy's Challenge phase was found in the Trading Objectives table, the 'How do I pass the Legacy Challenge?' article, or the Futures Challenge Terms page (matching Rapid Pro/Daily). minTradingDays was previously 3 for Legacy with no live source found for that number; corrected to 0. The 0 follows the absence of any stated requirement: the Trading Objectives page, the Futures Challenge Terms page (last updated 25 September 2026), the Legacy page and the Legacy and Flex Challenge articles state no minimum trading days, and the help articles that mention the phrase (Rapid Daily: 'Not required') state none either, so Flex and Rapid Daily use 0 too. The Legacy and Flex 40% best-day cap alone already needs at least 3 trading days. The separate 5-benchmark-day figure that does appear in Legacy's docs is the funded-account payout cadence (minDaysAfterPassForPayout), not a challenge-phase requirement.",
         "Legacy's live stage, the Reserve and Auto Liquidation program (help article 14283903, last updated 2026-08-29: 80% of total simulated profit is eligible, a 25% deposit of the eligible profit funds the live account, any excess above $50,000 goes to the Reserve, the Auto Liquidation Threshold is 20% of the live deposit and withdrawals pay an 80% reward), is not modeled (R1-47): FundedNextLive.ts builds only the newer small-deposit live program, so the live tools label Legacy as a separate live program.",
@@ -312,6 +314,7 @@ function buildDirectPlan(size: FunctionDirectSize): PlanInit {
 function buildFlexPlan(size: FunctionFlexSize): PlanInit {
     return {
         accountSize: dollars(size.accountSize),
+        activationWindow: KEPT_PASS,
         basketDiscount: BASKET_DISCOUNT,
         consistency: new ConsistencyRule(ConsistencyScope.Eval, fraction(0.4)),
         contractLimits: size.contractLimits,
@@ -415,6 +418,7 @@ function buildFnl003Plan(size: FunctionFnl003Size): PlanInit {
 function buildLegacyPlan(size: FunctionLegacySize): PlanInit {
     return {
         accountSize: size.accountSize,
+        activationWindow: KEPT_PASS,
         availability: PlanAvailability.SaleUnconfirmed,
         basketDiscount: BASKET_DISCOUNT,
         consistency: new ConsistencyRule(ConsistencyScope.Eval, fraction(0.4)),
@@ -467,6 +471,7 @@ function buildLegacyPlan(size: FunctionLegacySize): PlanInit {
 function buildRapidDailyPlan(size: FunctionRapidDailySize): PlanInit {
     return {
         accountSize: dollars(size.accountSize),
+        activationWindow: KEPT_PASS,
         basketDiscount: BASKET_DISCOUNT,
         consistency: null,
         contractLimits: size.contractLimits,
@@ -519,6 +524,7 @@ function buildRapidProDllAddOnPlan(
 ): PlanInit {
     return {
         accountSize: dollars(size.accountSize),
+        activationWindow: KEPT_PASS,
         basketDiscount: BASKET_DISCOUNT,
         consistency: new ConsistencyRule(
             ConsistencyScope.Funded,
@@ -572,6 +578,7 @@ function buildRapidProDllAddOnPlan(
 function buildRapidProPlan(size: FunctionRapidProSize): PlanInit {
     return {
         accountSize: dollars(size.accountSize),
+        activationWindow: KEPT_PASS,
         basketDiscount: BASKET_DISCOUNT,
         consistency: new ConsistencyRule(
             ConsistencyScope.Funded,

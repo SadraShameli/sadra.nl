@@ -1,33 +1,43 @@
 import { describe, expect, it } from 'vitest';
 
-import { FirmId } from '~/lib/prop-calculator/core';
+import {
+    type ActivationWindow,
+    ActivationWindowKind,
+    FirmId,
+    KEPT_PASS,
+} from '~/lib/prop-calculator/core';
 import { serializePlanRules } from '~/lib/prop-calculator/describe/PlanRulesSerialization';
 import { ALL_FIRMS, findFirm } from '~/lib/prop-calculator/firms';
 
-const WINDOWS: ReadonlyMap<FirmId, number> = new Map([
-    [FirmId.AlphaFutures, 30],
-    [FirmId.Apex, 7],
+const WINDOWS: ReadonlyMap<FirmId, ActivationWindow> = new Map([
+    [FirmId.AlphaFutures, { days: 30, kind: ActivationWindowKind.Closes }],
+    [FirmId.Apex, { days: 7, kind: ActivationWindowKind.Closes }],
+    [FirmId.E8Futures, KEPT_PASS],
+    [FirmId.FundedNext, KEPT_PASS],
+    [FirmId.TopStep, KEPT_PASS],
+    [FirmId.Tpt, KEPT_PASS],
+    [FirmId.Tradeify, KEPT_PASS],
 ]);
 
 describe('the activation window of each plan', () => {
     it.each(ALL_FIRMS.map((firm) => firm.id))(
-        'is the one its firm writes, else none: %s',
+        'is the one its firm writes, else none, and none without an evaluation: %s',
         (firmId) => {
             const plans = findFirm(firmId)?.plans ?? [];
             for (const plan of plans) {
-                expect(plan.activationWindowDays).toBe(
-                    WINDOWS.get(firmId) ?? null,
+                expect(plan.activationWindow).toEqual(
+                    plan.isInstantFunded ? null : (WINDOWS.get(firmId) ?? null),
                 );
             }
         },
     );
 
-    it('leaves the rules fingerprint of a plan without a window alone, so its stored advice stays current', () => {
+    it('leaves the rules fingerprint of a plan whose window never closes alone, so its stored advice stays current', () => {
         const plans = ALL_FIRMS.flatMap((firm) => firm.plans);
         for (const plan of plans) {
-            expect(
-                serializePlanRules(plan).includes('activationWindowDays'),
-            ).toBe(plan.activationWindowDays !== null);
+            expect(serializePlanRules(plan).includes('activationWindow')).toBe(
+                plan.activationWindow?.kind === ActivationWindowKind.Closes,
+            );
         }
     });
 
@@ -35,13 +45,23 @@ describe('the activation window of each plan', () => {
         const plan = findFirm(FirmId.Apex)?.plans[0];
 
         expect(() =>
-            plan?.withOverrides({ activationWindowDays: days }),
-        ).toThrow(/activationWindowDays must be a positive integer/);
+            plan?.withOverrides({
+                activationWindow: { days, kind: ActivationWindowKind.Closes },
+            }),
+        ).toThrow(/activationWindow must be a positive integer/);
     });
 
     it.each([
         [FirmId.Apex, 'pa-activation-process-deadline-explained'],
         [FirmId.AlphaFutures, '9820801-activating-your-qualified-account'],
+        [FirmId.E8Futures, '5515039-how-many-accounts-can-i-apply-for-at-once'],
+        [FirmId.FundedNext, '17225772-i-just-passed-my-challenge-account'],
+        [FirmId.TopStep, '8284121-trading-combine-subscriptions'],
+        [FirmId.Tpt, '15172695563933-Rules-for-Multiple-Accounts'],
+        [
+            FirmId.Tradeify,
+            '10468251-how-many-simulated-funded-accounts-can-i-have-at-once',
+        ],
     ])('%s cites its page', (firmId, page) => {
         expect(findFirm(firmId)?.notes.join(' ')).toContain(page);
     });

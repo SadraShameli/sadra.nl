@@ -1042,6 +1042,7 @@ function fakeTimelineResult(cashEnd: number) {
             accountLimit: 3,
             isDefaultLimit: true,
             liveTransferHazard: null,
+            monthlyShortfall: null,
             waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
         },
         cardsBoughtP50: 1,

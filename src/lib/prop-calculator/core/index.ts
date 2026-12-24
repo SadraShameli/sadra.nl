@@ -6,6 +6,11 @@ export {
     resetForNewDay,
 } from './AccountState';
 export {
+    type ActivationWindow,
+    ActivationWindowKind,
+    KEPT_PASS,
+} from './ActivationWindow';
+export {
     ConsistencyBasis,
     ConsistencyBoundary,
     ConsistencyNonPositiveProfit,

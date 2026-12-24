@@ -12,6 +12,7 @@ import {
     FirmId,
     fraction,
     IntradayTrailingDrawdown,
+    KEPT_PASS,
     type PlanInit,
     TradingFirm,
 } from '~/lib/prop-calculator/core';
@@ -32,6 +33,7 @@ export class TakeProfitTrader extends TradingFirm {
     readonly displayName = 'Take Profit Trader';
     readonly id = FirmId.Tpt;
     readonly notes = [
+        "A passed Test can be kept (activationWindow): takeprofittraderhelp.zendesk.com/hc/en-us/articles/15172695563933-Rules-for-Multiple-Accounts, updated 2026-11-28, read 2026-12-24, lets two of seven passed tests wait from 1/17 to 2/5: 'the remaining two successfully passed tests would then become eligible for activation on 2/5/23'. It names no time limit; the weekly trade rule is one of PRO accounts.",
         "The help center's 'Withdrawal Fees' article states no minimum withdrawal: requests of $250 or less carry a flat $50 fee, waived above $250, which is a fee and not a minimum. takeprofittrader.com's own dashboard error text, 'Withdrawal amount is below the minimum allowed.', implies the app enforces some minimum and publishes no figure, so minPayoutRequest of $0.01 is the tool's reading, a placeholder until a figure is seen, not a published rule.",
         "PRO accounts carry a 50-executions-per-day request (the takeprofittrader.com comparison table marks 'PRO: Yes' and the dashboard rule list reads 'Don't break 50 executions rule'; an execution is any filled trade, regardless of size) with no penalty stated anywhere. It is not modeled: a round trip is at least 2 fills, so the request binds only above about 25 round trips a day.",
         'A one-time buffer-zone gate applies before the first payout only: balance must reach starting balance + max drawdown (e.g. $52,000 for a $50K account) before any withdrawal is possible (help center: "PRO Account Profit Split & Withdrawal Rules"). This is minPayoutProfit in this codebase, not a recurring per-request minimum.',
@@ -56,6 +58,7 @@ const MAX_FUNDED_ACCOUNTS = 5;
 function buildPlan(size: TptSize): PlanInit {
     return {
         accountSize: size.accountSize,
+        activationWindow: KEPT_PASS,
         calendarWeekInactivity: { sessionsPerWeek: 5 },
         consistency: new ConsistencyRule(
             ConsistencyScope.Eval,

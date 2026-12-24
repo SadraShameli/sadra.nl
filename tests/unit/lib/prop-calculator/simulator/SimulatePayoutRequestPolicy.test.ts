@@ -227,6 +227,7 @@ describe('default payout policy paths equal the PT-14 pins (PD-31, captured befo
             "pHitDDLimit": 0.48333333333333334,
             "perAccountFundedSurvival": 0.8055555555555556,
             "perAccountPass": 0.9611111111111111,
+            "trials": 60,
           }
         `);
         expect(portfolioPin(ALPHA_ZERO_WITH_RESET)).toMatchInlineSnapshot(`
@@ -257,6 +258,7 @@ describe('default payout policy paths equal the PT-14 pins (PD-31, captured befo
             "pHitDDLimit": 0.16666666666666666,
             "perAccountFundedSurvival": 0.9333333333333333,
             "perAccountPass": 0.9611111111111111,
+            "trials": 60,
           }
         `);
         expect(portfolioPin(TOPSTEP)).toMatchInlineSnapshot(`
@@ -287,6 +289,7 @@ describe('default payout policy paths equal the PT-14 pins (PD-31, captured befo
             "pHitDDLimit": 0.7166666666666667,
             "perAccountFundedSurvival": 0.6611111111111111,
             "perAccountPass": 0.9611111111111111,
+            "trials": 60,
           }
         `);
     });

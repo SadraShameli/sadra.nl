@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
     CorrelationMode,
+    dollars,
     dollarsSchema,
     FirmId,
     fraction,
@@ -55,6 +56,7 @@ import {
 import {
     type BankrollPolicy,
     type BankrollTimelineResult,
+    type MonthlyShortfall,
     type PhaseAssumptions,
     type ProjectionAssumptions,
     type WaitingLimit,
@@ -811,10 +813,19 @@ const toolsRequestSchema = z.discriminatedUnion('kind', [
     }),
 ]) satisfies z.ZodType<ToolsWorkerRequest>;
 
-const waitingLimitSchema = z.object({
-    kind: z.enum(WaitingLimitKind),
-    sessions: positiveIntSchema,
-}) satisfies z.ZodType<WaitingLimit>;
+const waitingLimitSchema = z.discriminatedUnion('kind', [
+    z.object({
+        kind: z.enum([WaitingLimitKind.Activation, WaitingLimitKind.Idle]),
+        sessions: positiveIntSchema,
+    }),
+    z.object({ kind: z.literal(WaitingLimitKind.Kept) }),
+]) satisfies z.ZodType<WaitingLimit>;
+
+const monthlyShortfallSchema = z.object({
+    budget: positiveNumberSchema.transform(dollars),
+    needed: positiveNumberSchema.transform(dollars),
+    windowDays: positiveIntSchema,
+}) satisfies z.ZodType<MonthlyShortfall>;
 
 const phaseAssumptionsSchema = z.object({
     rewardRisk: positiveNumberSchema,
@@ -835,6 +846,7 @@ const bankrollTimelineResultSchema = z.object({
         accountLimit: positiveIntSchema,
         isDefaultLimit: z.boolean(),
         liveTransferHazard: fractionSchema.transform(fraction).nullable(),
+        monthlyShortfall: monthlyShortfallSchema.nullable(),
         waitingLimit: waitingLimitSchema.nullable(),
     }),
     cardsBoughtP50: finiteNumberSchema,

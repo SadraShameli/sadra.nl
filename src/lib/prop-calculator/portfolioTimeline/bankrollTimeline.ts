@@ -1,3 +1,5 @@
+import { ActivationWindowKind } from '~/lib/prop-calculator/core/ActivationWindow';
+import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator/core/constants';
 import {
     type DayPolicy,
     type DayStopRule,
@@ -7,7 +9,11 @@ import {
     policySizingOf,
 } from '~/lib/prop-calculator/core/DayPolicy';
 import { sessionDaysForCalendarDays } from '~/lib/prop-calculator/core/FundedPayoutCycle';
-import { dollars, fraction } from '~/lib/prop-calculator/core/lib/units';
+import {
+    type Dollars,
+    dollars,
+    fraction,
+} from '~/lib/prop-calculator/core/lib/units';
 import { type Plan } from '~/lib/prop-calculator/core/Plan';
 import { resolvePositionSizing } from '~/lib/prop-calculator/core/PositionSizing';
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
@@ -22,12 +28,18 @@ import {
 } from '~/lib/prop-calculator/simulator';
 import { percentile } from '~/lib/prop-calculator/stats';
 
-import { type BankrollTrialContext, runBankrollTrial } from './BankrollTrial';
+import {
+    type BankrollPrices,
+    bankrollPricesOf,
+    type BankrollTrialContext,
+    runBankrollTrial,
+} from './BankrollTrial';
 import { projectionAssumptionsOf } from './projectionAssumptions';
 import {
     type BankrollTimelineInputs,
     type BankrollTimelineResult,
     DEFAULT_DAY_BUDGET,
+    type MonthlyShortfall,
     type WaitingLimit,
     WaitingLimitKind,
 } from './types';
@@ -148,7 +160,10 @@ export function simulateBankrollTimeline(
         replay,
         replayTally: inputs.replayTally,
         seed,
-        waitingSessionLimit: waitingLimit?.sessions ?? null,
+        waitingSessionLimit:
+            waitingLimit === null || waitingLimit.kind === WaitingLimitKind.Kept
+                ? null
+                : waitingLimit.sessions,
     };
 
     const perTrial = Array.from({ length: trials }, (_, trial) =>
@@ -220,6 +235,11 @@ export function simulateBankrollTimeline(
                 liveTransferHazard === undefined || liveTransferHazard === 0
                     ? null
                     : liveTransferHazard,
+            monthlyShortfall: monthlyShortfallOf(
+                plan,
+                bankroll.monthlyBudget,
+                bankrollPricesOf(plan, discounts, copyAccounts),
+            ),
             waitingLimit,
         },
         cardsBoughtP50: percentile(
@@ -274,6 +294,30 @@ function idleSessionLimitOf(plan: Plan): null | number {
         : sessionDaysForCalendarDays(idleDays);
 }
 
+function monthlyShortfallOf(
+    plan: Plan,
+    monthlyBudget: Dollars | null,
+    { activation, purchase }: BankrollPrices,
+): MonthlyShortfall | null {
+    const { activationWindow } = plan;
+    if (
+        monthlyBudget === null ||
+        plan.isInstantFunded ||
+        activation <= 0 ||
+        activationWindow?.kind !== ActivationWindowKind.Closes ||
+        sessionDaysForCalendarDays(activationWindow.days) >=
+            TRADING_DAYS_PER_MONTH ||
+        purchase + activation <= monthlyBudget
+    ) {
+        return null;
+    }
+    return {
+        budget: monthlyBudget,
+        needed: dollars(purchase + activation),
+        windowDays: activationWindow.days,
+    };
+}
+
 function resolvePhaseDayPolicy(
     inputs: BankrollTimelineInputs,
     phase: TradingPhase,
@@ -300,12 +344,15 @@ function resolvePhaseDayPolicy(
 }
 
 function waitingLimitOf(plan: Plan): null | WaitingLimit {
-    const { activationWindowDays } = plan;
+    const { activationWindow } = plan;
+    if (activationWindow?.kind === ActivationWindowKind.Kept) {
+        return { kind: WaitingLimitKind.Kept };
+    }
     const idle = idleSessionLimitOf(plan);
     const activation =
-        activationWindowDays === null
+        activationWindow === null
             ? null
-            : sessionDaysForCalendarDays(activationWindowDays);
+            : sessionDaysForCalendarDays(activationWindow.days);
     if (activation !== null && activation <= (idle ?? Infinity)) {
         return { kind: WaitingLimitKind.Activation, sessions: activation };
     }

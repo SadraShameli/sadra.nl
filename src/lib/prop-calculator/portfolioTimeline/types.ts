@@ -30,6 +30,7 @@ export { TRADING_DAYS_PER_YEAR as DEFAULT_DAY_BUDGET } from '~/lib/prop-calculat
 export enum WaitingLimitKind {
     Activation = 'activation',
     Idle = 'idle',
+    Kept = 'kept',
 }
 
 export interface AccountTimelineInputs {
@@ -67,6 +68,7 @@ export interface BankrollBuyingPolicy {
     accountLimit: number;
     isDefaultLimit: boolean;
     liveTransferHazard: Fraction0to1 | null;
+    monthlyShortfall: MonthlyShortfall | null;
     waitingLimit: null | WaitingLimit;
 }
 
@@ -165,6 +167,12 @@ export interface FundedCardResult {
     resetCharges: readonly DatedCharge[];
 }
 
+export interface MonthlyShortfall {
+    budget: Dollars;
+    needed: Dollars;
+    windowDays: number;
+}
+
 export type PassedEvaluation = Pick<EvalAttemptResult, 'state' | 'streak'> & {
     totals: TradeTotals;
 };
@@ -232,7 +240,9 @@ export interface ProjectionAssumptions {
     readonly winrate: null | number;
 }
 
-export interface WaitingLimit {
-    kind: WaitingLimitKind;
-    sessions: number;
-}
+export type WaitingLimit =
+    | {
+          kind: WaitingLimitKind.Activation | WaitingLimitKind.Idle;
+          sessions: number;
+      }
+    | { kind: WaitingLimitKind.Kept };

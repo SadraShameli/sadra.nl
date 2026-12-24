@@ -4,6 +4,10 @@ import {
     resetForNewDay,
 } from './AccountState';
 import {
+    type ActivationWindow,
+    ActivationWindowKind,
+} from './ActivationWindow';
+import {
     ConsistencyBoundary,
     ConsistencyRule,
     ConsistencyScope,
@@ -111,7 +115,7 @@ export type ConsistencyOverride =
 
 export interface PlanInit {
     accountSize: Dollars;
-    activationWindowDays?: null | number;
+    activationWindow?: ActivationWindow | null;
     availability?: PlanAvailability;
     basketDiscount?: BasketDiscount;
     bulkDiscount?: { minAccounts: number; percent: Fraction0to1 };
@@ -199,7 +203,7 @@ export abstract class Plan {
 
     readonly drawdown: DrawdownStrategy;
 
-    readonly activationWindowDays: null | number;
+    readonly activationWindow: ActivationWindow | null;
 
     readonly evalAccessWindowDays: null | number;
 
@@ -348,11 +352,13 @@ export abstract class Plan {
         }
 
         this.drawdown = init.drawdown;
-        this.activationWindowDays = init.activationWindowDays ?? null;
+        this.activationWindow = init.activationWindow ?? null;
         this.evalAccessWindowDays = init.evalAccessWindowDays ?? null;
         assertWindowDays(
-            this.activationWindowDays,
-            'activationWindowDays',
+            this.activationWindow?.kind === ActivationWindowKind.Closes
+                ? this.activationWindow.days
+                : null,
+            'activationWindow',
             init.label,
         );
         assertWindowDays(

@@ -1,4 +1,4 @@
-import { formatPercent } from '~/lib/format';
+import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
 
 import {
     type BankrollBuyingPolicy,
@@ -19,6 +19,14 @@ export function bankrollPolicyText(policy: BankrollBuyingPolicy): string {
     ].join(' ');
 }
 
+export function monthlyShortfallText({
+    monthlyShortfall,
+}: BankrollBuyingPolicy): null | string {
+    if (monthlyShortfall === null) return null;
+    const { budget, needed, windowDays } = monthlyShortfall;
+    return `${formatWholeOrCentsCurrency(budget)} a month does not cover the ${formatWholeOrCentsCurrency(needed)} for the evaluation and activation within ${windowDays} days, so a pass is lost unless its window reaches into the next month.`;
+}
+
 function accountLimitText(policy: BankrollBuyingPolicy): string {
     const { accountLimit, isDefaultLimit } = policy;
     const limit = `open evaluations and funded accounts together stay within ${accountLimit}`;
@@ -37,6 +45,9 @@ function waitingLimitText(limit: null | WaitingLimit): string {
         }
         case WaitingLimitKind.Idle: {
             return `A passed account that waits ${limit.sessions} sessions, the idle limit of the firm, for a place or its activation money is lost with its fee.`;
+        }
+        case WaitingLimitKind.Kept: {
+            return 'The firm lets you keep a passed account, so it waits without a limit for a place or its activation money.';
         }
     }
 }

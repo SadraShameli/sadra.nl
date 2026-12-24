@@ -2,6 +2,7 @@ import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator/core/constants';
 import { type DayPolicy } from '~/lib/prop-calculator/core/DayPolicy';
 import {
     activationFee,
+    type CouponDiscounts,
     evalCheckoutPrice,
     monthlySubscriptionFee,
     retryFee,
@@ -9,6 +10,7 @@ import {
     retryPath,
 } from '~/lib/prop-calculator/core/FeeSchedule';
 import { type Fraction0to1 } from '~/lib/prop-calculator/core/lib/units';
+import { type Plan } from '~/lib/prop-calculator/core/Plan';
 import { hasEvaluationPlace } from '~/lib/prop-calculator/firms/PersonLimits';
 import {
     type ReplayCursor,
@@ -44,6 +46,13 @@ enum CardStage {
     Waiting = 'waiting',
 }
 
+export interface BankrollPrices {
+    readonly activation: number;
+    readonly monthly: number;
+    readonly purchase: number;
+    readonly retry: number;
+}
+
 export interface BankrollTrialContext {
     readonly bankroll: BankrollPolicy;
     readonly cardCapacity: number;
@@ -76,13 +85,6 @@ export interface BankrollTrialResult {
     readonly payout: Float64Array;
     readonly spend: Float64Array;
     readonly withdrawn: Float64Array;
-}
-
-interface BankrollPrices {
-    readonly activation: number;
-    readonly monthly: number;
-    readonly purchase: number;
-    readonly retry: number;
 }
 
 interface CardIdentity {
@@ -164,15 +166,7 @@ class BankrollTrial {
             0,
         );
         this.payoutBudget = pooledLifetimePayoutBudget(plan);
-        const activation = activationFee(plan.fees, discounts) * copyAccounts;
-        const checkout = evalCheckoutPrice(plan.fees, discounts) * copyAccounts;
-        this.prices = {
-            activation,
-            monthly:
-                monthlySubscriptionFee(plan.fees, discounts) * copyAccounts,
-            purchase: plan.isInstantFunded ? checkout + activation : checkout,
-            retry: retryFee(plan.fees, discounts) * copyAccounts,
-        };
+        this.prices = bankrollPricesOf(plan, discounts, copyAccounts);
     }
 
     private activateWaiting(day: number): void {
@@ -541,6 +535,21 @@ class BankrollTrial {
             withdrawn,
         };
     }
+}
+
+export function bankrollPricesOf(
+    plan: Plan,
+    discounts: CouponDiscounts | undefined,
+    copyAccounts: number,
+): BankrollPrices {
+    const activation = activationFee(plan.fees, discounts) * copyAccounts;
+    const checkout = evalCheckoutPrice(plan.fees, discounts) * copyAccounts;
+    return {
+        activation,
+        monthly: monthlySubscriptionFee(plan.fees, discounts) * copyAccounts,
+        purchase: plan.isInstantFunded ? checkout + activation : checkout,
+        retry: retryFee(plan.fees, discounts) * copyAccounts,
+    };
 }
 
 export function runBankrollTrial(

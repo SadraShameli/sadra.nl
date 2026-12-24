@@ -1,5 +1,6 @@
 import {
     type DrawdownLockConfig,
+    KEPT_PASS,
     NEW_YORK_FUTURES_RESET,
     type Plan,
 } from '~/lib/prop-calculator/core';
@@ -13,7 +14,7 @@ const DESCRIPTIVE_KEYS: ReadonlySet<string> = new Set([
 
 const UNSTATED_RULES: ReadonlyMap<string, unknown> = new Map<string, unknown>(
     Object.entries({
-        activationWindowDays: null,
+        activationWindow: null,
         feeRefundWithFirstPayout: 0,
         holdsOvernight: false,
         isSizedInContracts: true,
@@ -68,7 +69,10 @@ function structuralValue(
     }
     return Object.fromEntries(
         Object.entries(value)
-            .filter(([key]) => !DESCRIPTIVE_KEYS.has(key))
+            .filter(
+                ([key, nested]) =>
+                    !DESCRIPTIVE_KEYS.has(key) && nested !== KEPT_PASS,
+            )
             .map(([key, nested]) => [
                 key,
                 structuralValue(nested, accountSize, `${path}.${key}`),

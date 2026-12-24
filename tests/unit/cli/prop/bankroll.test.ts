@@ -1074,6 +1074,28 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
         ).toHaveLength(3);
     });
 
+    it('names the month that cannot carry an Apex evaluation and its activation', async () => {
+        const argv = [
+            '--firm',
+            'apex',
+            '--variant',
+            'eod',
+            ...THREE_MONTHS.slice(SMALL_PLAN.length),
+            '--start',
+            '5000',
+            '--monthly-budget',
+            '650',
+        ];
+        const stdout = await plainRun(
+            projectCommand,
+            parseArgs<typeof projectArguments>(argv, projectArguments),
+            argv,
+        );
+        expect(stdout).toContain(
+            '$650 a month does not cover the $680 for the evaluation and activation within 7 days',
+        );
+    });
+
     it('never spends more than the round budget and spends less than the same run without it', async () => {
         const open = await plainRun(
             projectCommand,

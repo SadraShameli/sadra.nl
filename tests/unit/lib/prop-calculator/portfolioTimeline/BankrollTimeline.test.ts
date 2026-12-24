@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     activationFee,
+    ActivationWindowKind,
     DailyLossLimitKind,
     dollars,
     FirmId,
@@ -9,6 +10,7 @@ import {
     FundedResetEligibility,
     initialEvalFee,
     InstrumentSymbol,
+    KEPT_PASS,
     MffuVariant,
     type Plan,
     StaticDrawdown,
@@ -19,6 +21,7 @@ import {
     type BankrollPolicy,
     bankrollPolicyText,
     type BankrollTimelineInputs,
+    monthlyShortfallText,
     simulateBankrollTimeline,
     WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
@@ -607,7 +610,10 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
     it('loses a passed account when the activation window ends before the idle limit, and names the window', () => {
         const out = monthTooSmallForActivation(
             toyEvalPlan({ activation: 50 }).withOverrides({
-                activationWindowDays: 7,
+                activationWindow: {
+                    days: 7,
+                    kind: ActivationWindowKind.Closes,
+                },
                 maxConsecutiveIdleDays: 30,
             }),
         );
@@ -623,10 +629,62 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         expect(out.payoutP50.at(-1)).toBe(0);
     });
 
+    it('keeps a passed account past the idle limit where the firm lets a pass be kept', () => {
+        const out = monthTooSmallForActivation(
+            toyEvalPlan({ activation: 50 }).withOverrides({
+                activationWindow: KEPT_PASS,
+            }),
+        );
+
+        expect(out.buyingPolicy.waitingLimit).toEqual({
+            kind: WaitingLimitKind.Kept,
+        });
+        expect(out.payoutP50[21]).toBe(0);
+        expect(out.cumulativeSpendP50[22]).toBe(150);
+        expect(out.payoutP50[22]).toBe(PAYOUT);
+        expect(bankrollPolicyText(out.buyingPolicy)).toContain(
+            'The firm lets you keep a passed account, so it waits without a limit for a place or its activation money.',
+        );
+        expect(monthlyShortfallText(out.buyingPolicy)).toBeNull();
+    });
+
+    it('says when a month cannot carry the evaluation and the activation inside a window shorter than a month', () => {
+        const out = monthTooSmallForActivation(
+            toyEvalPlan({ activation: 50 }).withOverrides({
+                activationWindow: {
+                    days: 7,
+                    kind: ActivationWindowKind.Closes,
+                },
+                maxConsecutiveIdleDays: 30,
+            }),
+        );
+
+        expect(monthlyShortfallText(out.buyingPolicy)).toBe(
+            '$120 a month does not cover the $150 for the evaluation and activation within 7 days, so a pass is lost unless its window reaches into the next month.',
+        );
+    });
+
+    it.each([
+        ['the window is a month or longer', 50, 31],
+        ['the activation is free', 0, 7],
+    ])('has no monthly shortfall when %s', (_, activation, days) => {
+        const out = monthTooSmallForActivation(
+            toyEvalPlan({ activation }).withOverrides({
+                activationWindow: { days, kind: ActivationWindowKind.Closes },
+                maxConsecutiveIdleDays: undefined,
+            }),
+        );
+
+        expect(out.buyingPolicy.monthlyShortfall).toBeNull();
+    });
+
     it('keeps the idle limit when that ends first', () => {
         const out = monthTooSmallForActivation(
             toyEvalPlan({ activation: 50 }).withOverrides({
-                activationWindowDays: 30,
+                activationWindow: {
+                    days: 30,
+                    kind: ActivationWindowKind.Closes,
+                },
             }),
         );
 

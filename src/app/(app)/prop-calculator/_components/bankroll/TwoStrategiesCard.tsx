@@ -1,5 +1,4 @@
 'use client';
-
 import { useCallback, useState } from 'react';
 
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
@@ -45,6 +44,7 @@ import {
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
 } from './bankrollUrlState';
+import { MonthlyShortfallNote } from './MonthlyShortfallNote';
 import { StrategyBRiskField } from './StrategyBRiskField';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
@@ -255,11 +255,17 @@ export function TwoStrategiesCard({
                     ) : (
                         <>
                             {results === null ? null : (
-                                <p className="text-xs text-muted-foreground">
-                                    {bankrollPolicyText(
-                                        results[0].buyingPolicy,
-                                    )}
-                                </p>
+                                <>
+                                    {' '}
+                                    <p className="text-xs text-muted-foreground">
+                                        {bankrollPolicyText(
+                                            results[0].buyingPolicy,
+                                        )}
+                                    </p>
+                                    <MonthlyShortfallNote
+                                        policy={results[0].buyingPolicy}
+                                    />
+                                </>
                             )}
                             <StrategySummary
                                 assumptions={results?.[0].assumptions}

@@ -1,5 +1,4 @@
 'use client';
-
 import dynamic from 'next/dynamic';
 import { useCallback, useMemo } from 'react';
 
@@ -44,6 +43,7 @@ import {
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
 } from './bankrollUrlState';
+import { MonthlyShortfallNote } from './MonthlyShortfallNote';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
 
@@ -264,6 +264,9 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                                 projection.result.assumptions,
                             )}
                         </p>
+                        <MonthlyShortfallNote
+                            policy={projection.result.buyingPolicy}
+                        />{' '}
                         <p className="text-xs text-muted-foreground">
                             {bankrollPolicyText(projection.result.buyingPolicy)}
                         </p>

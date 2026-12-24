@@ -229,6 +229,11 @@ function timelineResult(finalCashP50 = 7000) {
             accountLimit: 3,
             isDefaultLimit: true,
             liveTransferHazard: null,
+            monthlyShortfall: {
+                budget: 650,
+                needed: 680,
+                windowDays: 7,
+            },
             waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
         },
         cardsBoughtP50: 2,
@@ -434,6 +439,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         succeedProjection();
 
         expect(container.textContent).toContain('1.40x');
+        expect(container.textContent).toContain(
+            '$650 a month does not cover the $680 for the evaluation and activation within 7 days',
+        );
         expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
         expect(container.textContent).not.toContain(
             'deterministic illustration, not a forecast',
@@ -881,6 +889,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                                     accountLimit: 3,
                                     isDefaultLimit: true,
                                     liveTransferHazard: null,
+                                    monthlyShortfall: null,
                                     waitingLimit: {
                                         kind: WaitingLimitKind.Idle,
                                         sessions: 5,
@@ -910,6 +919,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                                     accountLimit: 3,
                                     isDefaultLimit: true,
                                     liveTransferHazard: null,
+                                    monthlyShortfall: null,
                                     waitingLimit: {
                                         kind: WaitingLimitKind.Idle,
                                         sessions: 5,
