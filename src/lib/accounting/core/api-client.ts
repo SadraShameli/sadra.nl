@@ -1,5 +1,15 @@
 import 'server-only';
 
+import {
+    RateLimitError,
+    TOO_MANY_REQUESTS,
+} from '~/lib/accounting/core/provider-error';
+
+const LONGEST_WAIT_MS = 5000;
+const DEFAULT_RETRY_AFTER_MS = 1000;
+const MAX_WAITS = 3;
+const READ_METHOD = 'GET';
+
 export interface ApiClientOptions {
     timeoutMs?: number;
     userAgent?: string;
@@ -13,6 +23,7 @@ export interface ApiRequestOptions {
 }
 
 export abstract class AccountingApiClientBase {
+    private blockedUntil = 0;
     protected abstract readonly baseUrl: string;
     protected readonly timeoutMs: number;
     protected readonly userAgent: string;
@@ -22,11 +33,11 @@ export abstract class AccountingApiClientBase {
         this.userAgent = options.userAgent ?? 'sadranl-accounting-importer/0.1';
     }
 
-    async request(
+    private async send(
         method: string,
         path: string,
-        { json, params, requiresAuth = true, signal }: ApiRequestOptions = {},
-    ): Promise<unknown> {
+        { json, params, requiresAuth = true, signal }: ApiRequestOptions,
+    ): Promise<{ body: unknown; retryAfterMs: number; status: number }> {
         const normalisedPath = path.startsWith('/') ? path : `/${path}`;
         const url = new URL(this.baseUrl + normalisedPath);
         if (params) {
@@ -65,10 +76,47 @@ export abstract class AccountingApiClientBase {
                     body = text;
                 }
             }
-            if (response.status >= 400) this.raiseError(response.status, body);
-            return body;
+            return {
+                body,
+                retryAfterMs:
+                    response.status === TOO_MANY_REQUESTS
+                        ? retryAfterOf(response)
+                        : 0,
+                status: response.status,
+            };
         } finally {
             clearTimeout(timeout);
+        }
+    }
+
+    async request(
+        method: string,
+        path: string,
+        options: ApiRequestOptions = {},
+    ): Promise<unknown> {
+        const longestWaitMs = method === READ_METHOD ? LONGEST_WAIT_MS : 0;
+        for (let waits = 0; ; waits += 1) {
+            const waitMs = this.blockedUntil - Date.now();
+            if (waitMs > longestWaitMs || waits > MAX_WAITS) {
+                throw new RateLimitError(waitMs);
+            }
+            if (waitMs > 0) {
+                await new Promise((resolve) => setTimeout(resolve, waitMs));
+            }
+            const { body, retryAfterMs, status } = await this.send(
+                method,
+                path,
+                options,
+            );
+            if (status !== TOO_MANY_REQUESTS) {
+                if (status >= 400) this.raiseError(status, body);
+                return body;
+            }
+            this.blockedUntil = Math.max(
+                this.blockedUntil,
+                Date.now() + retryAfterMs,
+            );
+            if (method !== READ_METHOD) throw new RateLimitError(retryAfterMs);
         }
     }
 
@@ -76,4 +124,14 @@ export abstract class AccountingApiClientBase {
         Promise<Record<string, string>> | Record<string, string>;
 
     protected abstract raiseError(status: number, body: unknown): never;
+}
+
+function retryAfterOf(response: Response): number {
+    const value = response.headers.get('Retry-After');
+    if (value === null) return DEFAULT_RETRY_AFTER_MS;
+    const seconds = Number(value);
+    const ms = Number.isNaN(seconds)
+        ? Date.parse(value) - Date.now()
+        : seconds * 1000;
+    return Number.isFinite(ms) ? Math.max(0, ms) : DEFAULT_RETRY_AFTER_MS;
 }

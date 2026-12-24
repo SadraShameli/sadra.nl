@@ -11,6 +11,7 @@ import type { CredentialDescriptor } from '~/lib/accounting/credentials/index';
 import type { CredentialKind } from '~/lib/accounting/credentials/registry';
 
 import { FormDialog } from '~/components/FormDialog';
+import { LoadNotice } from '~/components/LoadedContent';
 import { TitledCardSkeleton } from '~/components/PageSkeleton';
 import {
     deleteRowAction,
@@ -236,6 +237,7 @@ export function ConnectionsManager() {
                     />
                 ))}
 
+            <LoadNotice noun="your connections" query={credentialsQ} />
             {credentialsQ.data?.length === 0 && (
                 <EmptyStatePanel
                     description="Add a bank, card or accounting connection to start importing."

@@ -6,6 +6,7 @@ import { ChevronRight, History } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import { linkRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
@@ -42,6 +43,8 @@ const ALL = '__all__';
 const DEFAULT_SORTING: SortingState = [
     { desc: true, id: INITIAL_RUN_LIST.sortBy },
 ];
+
+const UNREADABLE_SUMMARY = 'The stored totals of this run could not be read.';
 
 export function RunsBrowser() {
     const formatDateTime = useDisplayDateTime();
@@ -130,7 +133,10 @@ export function RunsBrowser() {
             {
                 accessorKey: 'status',
                 cell: ({ row }) => (
-                    <RunStatusBadge status={row.original.status} />
+                    <RunStatusBadge
+                        isInterrupted={row.original.isInterrupted}
+                        status={row.original.status}
+                    />
                 ),
                 header: 'Status',
             },
@@ -155,10 +161,12 @@ export function RunsBrowser() {
                 id: 'accountingCredentialId',
             },
             {
-                accessorFn: (r) => r.summary.bookingsCount,
+                accessorFn: (r) => r.summary?.bookingsCount,
                 cell: ({ row }) => (
                     <span className="font-mono text-xs">
-                        {row.original.summary.bookingsCount}
+                        {row.original.summary?.bookingsCount ?? (
+                            <MissingValue reason={UNREADABLE_SUMMARY} />
+                        )}
                     </span>
                 ),
                 header: 'Bookings',
@@ -166,10 +174,14 @@ export function RunsBrowser() {
                 meta: { align: DataTableAlign.End },
             },
             {
-                accessorFn: (r) => r.summary.totalEur,
+                accessorFn: (r) => r.summary?.totalEur,
                 cell: ({ row }) => (
                     <span className="font-mono text-xs">
-                        {Eur.format(row.original.summary.totalEur)}
+                        {row.original.summary === null ? (
+                            <MissingValue reason={UNREADABLE_SUMMARY} />
+                        ) : (
+                            Eur.format(row.original.summary.totalEur)
+                        )}
                     </span>
                 ),
                 header: 'Total',
@@ -177,10 +189,12 @@ export function RunsBrowser() {
                 meta: { align: DataTableAlign.End },
             },
             {
-                accessorFn: (r) => r.summary.unknownsCount,
+                accessorFn: (r) => r.summary?.unknownsCount,
                 cell: ({ row }) => (
                     <span className="font-mono text-xs">
-                        {row.original.summary.unknownsCount}
+                        {row.original.summary?.unknownsCount ?? (
+                            <MissingValue reason={UNREADABLE_SUMMARY} />
+                        )}
                     </span>
                 ),
                 header: 'Unknowns',
@@ -204,6 +218,7 @@ export function RunsBrowser() {
 
     return (
         <ToolPanel title="Runs">
+            <LoadNotice noun="your connections" query={credentialsQ} />
             <StaleDataNotice queries={[runsQ]} subject="runs" />
             {runsQ.error && runsQ.data === undefined ? (
                 <EmptyState

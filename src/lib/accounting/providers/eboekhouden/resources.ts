@@ -138,6 +138,7 @@ export class MutationsResource {
     async list(
         options: {
             date?: DateFilter | null;
+            describing?: string;
             limit?: number;
             offset?: number;
         } = {},
@@ -145,6 +146,9 @@ export class MutationsResource {
         const body = await this.client.request('GET', '/mutation', {
             params: {
                 ...options.date?.toParams(),
+                ...(options.describing !== undefined && {
+                    'description[like]': `%${options.describing}%`,
+                }),
                 limit: String(options.limit ?? 2000),
                 offset: String(options.offset ?? 0),
             },

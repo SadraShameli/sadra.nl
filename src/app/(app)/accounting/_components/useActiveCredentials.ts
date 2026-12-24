@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 
+import { type LoadedQuery } from '~/components/LoadedContent';
 import {
     CredentialRegistry,
     CredentialRole,
@@ -10,9 +11,9 @@ import { useTRPC } from '~/trpc/react';
 
 export interface ActiveCredentials {
     accounting: ActiveCredential | undefined;
+    connections: LoadedQuery;
     isError: boolean;
     isLoading: boolean;
-    retry: () => void;
     source: ActiveCredential | undefined;
     sources: ActiveCredential[];
 }
@@ -38,11 +39,9 @@ export function useActiveCredentials(): ActiveCredentials {
     const sources = listByRole(CredentialRole.Transactions);
     return {
         accounting: resolveActive(listByRole(CredentialRole.Accounting)),
+        connections: credentialsQ,
         isError: credentialsQ.isError && credentialsQ.data === undefined,
         isLoading: credentialsQ.isPending,
-        retry: () => {
-            void credentialsQ.refetch();
-        },
         source: resolveActive(sources),
         sources,
     };

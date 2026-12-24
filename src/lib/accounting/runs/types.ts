@@ -23,7 +23,9 @@ export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
 export interface RunOutcome {
     error?: string;
     externalId?: ExternalId;
+    mayBePosted?: true;
     status: 'failed' | 'posted';
+    uncertainAt?: string;
 }
 
 export type RunSortKey = (typeof RUN_SORT_KEYS)[number];

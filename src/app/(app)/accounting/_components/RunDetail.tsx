@@ -1,13 +1,16 @@
 'use client';
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { toast } from 'sonner';
 
-import type { Booking, LedgerReference } from '~/lib/accounting/core/types';
+import type { LedgerReference } from '~/lib/accounting/core/types';
 
+import { LoadNotice } from '~/components/LoadedContent';
+import { MissingValue } from '~/components/MissingValue';
 import { StatStrip } from '~/components/StatStrip';
+import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -21,10 +24,9 @@ import { type RouterOutputs, useTRPC } from '~/trpc/react';
 import { PushPanel } from './PushPanel';
 import { BookingsTable } from './ResultTables';
 import { RunStatusBadge } from './RunStatusBadge';
+import { useBookingEdits } from './useBookingEdits';
 
 type RunDetailData = RouterOutputs['accounting']['runs']['get'];
-
-const toastError = (error: { message: string }) => toast.error(error.message);
 
 const PUSHABLE_STATUSES: ReadonlySet<RunStatus> = new Set([
     'failed',
@@ -44,10 +46,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
     );
     const run = runQ.data;
 
-    const [bookings, setBookings] = useState<Booking[]>(run.bookings);
-    useEffect(() => {
-        setBookings(run.bookings);
-    }, [run.bookings]);
+    const { bookings, editBooking } = useBookingEdits(run.bookings, run.id);
 
     const credentialsQ = useQuery(
         api.accounting.credentials.list.queryOptions(),
@@ -61,9 +60,12 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
           accountingCredential.label)
         : 'accounting backend';
     const isPostable =
-        accountingCredentialId.length > 0 && PUSHABLE_STATUSES.has(run.status);
+        accountingCredentialId.length > 0 &&
+        (run.isInterrupted || PUSHABLE_STATUSES.has(run.status));
     const skippedCount =
-        run.summary.skippedCurrency + run.summary.skippedNoBank;
+        run.summary === null
+            ? null
+            : run.summary.skippedCurrency + run.summary.skippedNoBank;
 
     const ledgersQ = useQuery(
         api.accounting.ledgers.list.queryOptions(
@@ -86,33 +88,6 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
         [ledgersQ.data],
     );
 
-    const { mutate: updateBooking } = useMutation(
-        api.accounting.runs.updateBooking.mutationOptions({
-            onError: toastError,
-        }),
-    );
-    const editBooking = useCallback(
-        (txnId: string, patch: Partial<Booking>) => {
-            setBookings((previous) =>
-                previous.map((b) =>
-                    b.txnId === txnId ? { ...b, ...patch } : b,
-                ),
-            );
-            updateBooking({
-                patch: {
-                    counterpartLedger: patch.counterpartLedger,
-                    counterpartName: patch.counterpartName,
-                    direction: patch.direction,
-                    isRefund: patch.isRefund,
-                    taxCode: patch.taxCode,
-                },
-                runId: run.id,
-                txnId,
-            });
-        },
-        [run.id, updateBooking],
-    );
-
     const handlePushCompleted = async (s: {
         failed: number;
         posted: number;
@@ -131,8 +106,14 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
 
     return (
         <div className="flex flex-col gap-6">
+            <LoadNotice noun="this run" query={runQ} />
+            <LoadNotice noun="your connections" query={credentialsQ} />
+            <LoadNotice noun="the booking rules" query={rulesQ} />
             <div className="flex flex-wrap items-center gap-3">
-                <RunStatusBadge status={run.status} />
+                <RunStatusBadge
+                    isInterrupted={run.isInterrupted}
+                    status={run.status}
+                />
                 <span className="text-sm text-ink-muted">
                     Created {formatDateTime(run.createdAt)} · transactions since{' '}
                     {formatDisplayDate(run.startDate)} · target{' '}
@@ -144,7 +125,15 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
                 </span>
             </div>
 
-            {run.errorMessage && (
+            {run.isInterrupted && (
+                <StatusRow
+                    detail="Continue it below to post what is missing."
+                    title="This run stopped while it was posting"
+                    tone={StatusTone.Warn}
+                />
+            )}
+
+            {!run.isInterrupted && run.errorMessage && (
                 <Alert variant="destructive">
                     <AlertCircle className="size-4" />
                     <AlertDescription>{run.errorMessage}</AlertDescription>
@@ -156,22 +145,31 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
                     {
                         id: 'bookings',
                         label: 'Bookings',
-                        value: run.summary.bookingsCount.toString(),
+                        value: run.summary?.bookingsCount.toString() ?? (
+                            <MissingValue />
+                        ),
                     },
                     {
                         id: 'total',
                         label: 'Total',
-                        value: Eur.format(run.summary.totalEur),
+                        value:
+                            run.summary === null ? (
+                                <MissingValue />
+                            ) : (
+                                Eur.format(run.summary.totalEur)
+                            ),
                     },
                     {
                         id: 'unknown',
                         label: 'Unknown txns',
-                        value: run.summary.unknownsCount.toString(),
+                        value: run.summary?.unknownsCount.toString() ?? (
+                            <MissingValue />
+                        ),
                     },
                     {
                         id: 'skipped',
                         label: 'Skipped',
-                        value: skippedCount.toString(),
+                        value: skippedCount?.toString() ?? <MissingValue />,
                     },
                 ]}
             />
@@ -181,19 +179,23 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
                 title="Bookings"
             >
                 <BookingsTable
+                    bookingLocks={run.bookingLocks}
                     bookings={bookings}
                     credentialId={accountingCredentialId}
                     ledgerOptions={ledgerOptions}
-                    onEdit={editBooking}
+                    onEdit={(txnId, patch) => void editBooking(txnId, patch)}
                     rules={rulesQ.data ?? []}
                 />
             </ToolPanel>
 
             {isPostable && (
-                <ToolPanel title={`Post to ${targetLabel}`}>
+                <ToolPanel
+                    title={`${run.isInterrupted ? 'Continue posting' : 'Post'} to ${targetLabel}`}
+                >
                     <PushPanel
                         accountingCredentialId={accountingCredentialId || null}
                         bookings={bookings}
+                        isContinuing={run.isInterrupted}
                         onCompleted={(s) => void handlePushCompleted(s)}
                         runId={run.id}
                         targetLabel={targetLabel}

@@ -8,7 +8,10 @@ export class RetryPolicy {
         private readonly baseDelayMs: number,
     ) {}
 
-    async execute<T>(function_: () => Promise<T>): Promise<T> {
+    async execute<T>(
+        function_: () => Promise<T>,
+        isRetryable: (error: unknown) => boolean = () => true,
+    ): Promise<T> {
         let lastError: unknown;
         for (
             let attemptIndex = 0;
@@ -20,7 +23,7 @@ export class RetryPolicy {
             } catch (error) {
                 lastError = error;
                 const isLastAttempt = attemptIndex === this.maxAttempts - 1;
-                if (isLastAttempt) break;
+                if (isLastAttempt || !isRetryable(error)) break;
                 await sleep(this.baseDelayMs * 2 ** attemptIndex);
             }
         }

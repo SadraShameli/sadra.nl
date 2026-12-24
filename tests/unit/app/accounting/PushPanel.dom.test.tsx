@@ -9,7 +9,10 @@ import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId, RunId } from '~/lib/accounting/core/ids';
 
-const stream = vi.hoisted(() => ({ running: false }));
+const stream = vi.hoisted(() => ({
+    events: [] as object[],
+    running: false,
+}));
 
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../../stubs/trpcDouble');
@@ -26,7 +29,7 @@ vi.mock('~/app/(app)/accounting/_components/useImportStream', () => ({
     useImportStream: () => ({
         abort: vi.fn(),
         error: null,
-        events: [],
+        events: stream.events,
         reset: vi.fn(),
         running: stream.running,
         start: vi.fn(),
@@ -83,6 +86,7 @@ describe('the push panel booking rows', () => {
             act(() => root.unmount());
             container.remove();
         }
+        stream.events = [];
         stream.running = false;
         vi.unstubAllGlobals();
     });
@@ -94,5 +98,11 @@ describe('the push panel booking rows', () => {
     it('spins the waiting bookings while a push is running', () => {
         stream.running = true;
         expect(spinnersIn(render())).toBeGreaterThanOrEqual(2);
+    });
+
+    it('shows why a push was refused or paused', () => {
+        const message = 'Another run is being posted right now.';
+        stream.events = [{ kind: 'log', level: 'error', message }];
+        expect(render().textContent).toContain(message);
     });
 });

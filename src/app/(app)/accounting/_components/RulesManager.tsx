@@ -1,8 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { parseISO } from 'date-fns';
 import { ArrowDown, ArrowUp, Filter, Landmark, Plus } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -13,8 +14,17 @@ import type {
     LedgerReference,
 } from '~/lib/accounting/core/types';
 
+import {
+    LedgerLoadNotice,
+    TaxCodeLoadNotice,
+} from '~/app/(app)/accounting/_components/AccountingLoadNotices';
 import { FormDialog } from '~/components/FormDialog';
 import { InfoNote } from '~/components/InfoNote';
+import {
+    LoadedContent,
+    type LoadedQuery,
+    LoadNotice,
+} from '~/components/LoadedContent';
 import { TitledCardSkeleton } from '~/components/PageSkeleton';
 import {
     deleteRowAction,
@@ -35,6 +45,7 @@ import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
 import { DateRangePicker } from '~/components/ui/date-picker';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
+import { FieldError } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import {
@@ -49,6 +60,7 @@ import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { CurrencyAmount } from '~/lib/accounting/core/money';
 import { MATCH_TYPES } from '~/lib/accounting/core/rules/matcher';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
+import { localIsoDate } from '~/lib/localDate';
 import { useTRPC } from '~/trpc/react';
 
 import { dialogModeOf, dialogSubmitLabels } from './dialogSubmitLabels';
@@ -110,6 +122,7 @@ interface RuleView {
     matchType: MatchType;
     maxAmount: null | number;
     minAmount: null | number;
+    patternProblem: null | string;
     sortOrder: number;
     taxCode: string;
 }
@@ -122,13 +135,6 @@ const MATCH_TYPE_LABEL: Record<MatchType, string> = {
 
 const parseCurrency = (currency: string) =>
     currencyCodeSchema.safeParse(currency.trim().toUpperCase());
-
-const toIso = (d: Date): string => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-};
 
 export function RuleFormDialog({
     credentialId,
@@ -145,6 +151,7 @@ export function RuleFormDialog({
 }) {
     const api = useTRPC();
     const isEdit = mode !== 'new' && 'id' in mode;
+    const patternProblemId = useId();
     const isPrefill = mode !== 'new' && !('id' in mode);
     const { options: taxCodeOptions } = useTaxCodes(credentialId);
     const queryClient = useQueryClient();
@@ -174,9 +181,9 @@ export function RuleFormDialog({
                 isEdit && (mode.dateFrom ?? mode.dateTo)
                     ? {
                           from: mode.dateFrom
-                              ? new Date(mode.dateFrom)
+                              ? parseISO(mode.dateFrom)
                               : undefined,
-                          to: mode.dateTo ? new Date(mode.dateTo) : undefined,
+                          to: mode.dateTo ? parseISO(mode.dateTo) : undefined,
                       }
                     : undefined,
             direction: isEdit || isPrefill ? mode.direction : 'OUT',
@@ -218,6 +225,10 @@ export function RuleFormDialog({
         ],
     });
 
+    const patternProblem =
+        isEdit && match === mode.match && matchType === mode.matchType
+            ? mode.patternProblem
+            : null;
     const canSave =
         match.trim().length > 0 &&
         display.trim().length > 0 &&
@@ -259,8 +270,8 @@ export function RuleFormDialog({
         api.accounting.rules.backtest.queryOptions(
             {
                 credentialId: sourceCredentialId ?? '',
-                from: toIso(ninetyDaysAgo),
-                to: toIso(today),
+                from: localIsoDate(ninetyDaysAgo),
+                to: localIsoDate(today),
                 ...debounced,
                 currency: debounced.currency ?? undefined,
                 dateFrom: debounced.dateFrom ?? undefined,
@@ -294,18 +305,31 @@ export function RuleFormDialog({
             title={isEdit ? 'Edit rule' : 'New rule'}
             {...dialogSubmitLabels(dialogModeOf(isEdit))}
         >
+            <LedgerLoadNotice credentialId={credentialId} />
+            <TaxCodeLoadNotice credentialId={credentialId} />
             <Controller
                 control={form.control}
                 name="match"
                 render={({ field }) => (
                     <Field label="Match (merchant contains)">
                         <Input
+                            aria-describedby={
+                                patternProblem === null
+                                    ? undefined
+                                    : patternProblemId
+                            }
+                            aria-invalid={patternProblem !== null}
                             className="h-8 text-xs"
                             onChange={field.onChange}
                             placeholder="e.g. amazon"
                             ref={field.ref}
                             value={field.value}
                         />
+                        {patternProblem !== null && (
+                            <FieldError id={patternProblemId}>
+                                {patternProblem}
+                            </FieldError>
+                        )}
                     </Field>
                 )}
             />
@@ -448,7 +472,8 @@ export function RuleFormDialog({
 
 export function RulesManager() {
     const api = useTRPC();
-    const { accounting, isLoading, source } = useActiveCredentials();
+    const { accounting, connections, isError, isLoading, source } =
+        useActiveCredentials();
     const credentialId = accounting?.id ?? '';
 
     const ledgersQ = useQuery(
@@ -475,6 +500,7 @@ export function RulesManager() {
                 </>
             ) : credentialId ? (
                 <>
+                    <LoadNotice noun="the ledger accounts" query={ledgersQ} />
                     <BankAccountsCard
                         credentialId={credentialId}
                         ledgerOptions={ledgerOptions}
@@ -485,6 +511,8 @@ export function RulesManager() {
                         sourceCredentialId={source?.id}
                     />
                 </>
+            ) : isError ? (
+                <LoadNotice noun="your connections" query={connections} />
             ) : (
                 <NoConnectionPanel role={CredentialRole.Accounting} />
             )}
@@ -495,7 +523,7 @@ export function RulesManager() {
 function BacktestPreview({
     query,
 }: {
-    query: {
+    query: LoadedQuery & {
         data?: {
             matchCount: number;
             totalByCurrency: Record<string, number>;
@@ -514,7 +542,9 @@ function BacktestPreview({
             />
         );
     }
-    if (!query.data) return null;
+    if (!query.data) {
+        return <LoadNotice noun="the rule preview" query={query} />;
+    }
     const totals = Object.entries(query.data.totalByCurrency)
         .map(([code, amount]) => {
             const currency = currencyCodeSchema.safeParse(code);
@@ -599,6 +629,7 @@ function BankAccountFormDialog({
             title={isEdit ? 'Edit bank account' : 'New bank account'}
             {...dialogSubmitLabels(dialogModeOf(isEdit))}
         >
+            <LedgerLoadNotice credentialId={credentialId} />
             <Controller
                 control={form.control}
                 name="currency"
@@ -719,42 +750,44 @@ function BankAccountsCard({
             description="Map each bank account or currency to the ledger it books to."
             title={BANK_ACCOUNTS_TITLE}
         >
-            {!banksQ.isPending && allAccounts.length === 0 ? (
-                <EmptyState
-                    description="Map a bank currency to a ledger to start importing."
-                    icon={Landmark}
-                    title="No bank accounts"
-                />
-            ) : (
-                <DataTable
-                    columns={columns}
-                    data={allAccounts}
-                    emptyState={
-                        <EmptyState
-                            description="No bank accounts match these filters."
-                            icon={Landmark}
-                            title="No matches"
-                        />
-                    }
-                    filterPlaceholder="Search accounts…"
-                    headerActions={(table) => (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <DataTableFacetSelect
-                                column={table.getColumn('currency')}
-                                placeholder="All currencies"
+            <LoadedContent noun="the bank accounts" query={banksQ}>
+                {!banksQ.isPending && allAccounts.length === 0 ? (
+                    <EmptyState
+                        description="Map a bank currency to a ledger to start importing."
+                        icon={Landmark}
+                        title="No bank accounts"
+                    />
+                ) : (
+                    <DataTable
+                        columns={columns}
+                        data={allAccounts}
+                        emptyState={
+                            <EmptyState
+                                description="No bank accounts match these filters."
+                                icon={Landmark}
+                                title="No matches"
                             />
-                            <DataTableFacetSelect
-                                column={table.getColumn('ledger')}
-                                placeholder="All ledgers"
-                            />
-                        </div>
-                    )}
-                    initialSorting={[{ desc: false, id: 'currency' }]}
-                    isLoading={banksQ.isPending}
-                    rowId={(r) => r.id}
-                    showFilter
-                />
-            )}
+                        }
+                        filterPlaceholder="Search accounts…"
+                        headerActions={(table) => (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <DataTableFacetSelect
+                                    column={table.getColumn('currency')}
+                                    placeholder="All currencies"
+                                />
+                                <DataTableFacetSelect
+                                    column={table.getColumn('ledger')}
+                                    placeholder="All ledgers"
+                                />
+                            </div>
+                        )}
+                        initialSorting={[{ desc: false, id: 'currency' }]}
+                        isLoading={banksQ.isPending}
+                        rowId={(r) => r.id}
+                        showFilter
+                    />
+                )}
+            </LoadedContent>
             <Dialog
                 onOpenChange={(isOpen) => {
                     if (!isOpen) setForm(null);
@@ -867,8 +900,10 @@ function ruleCriteria(
     const currency = values.currency.trim();
     return {
         currency: currency ? currency.toUpperCase() : null,
-        dateFrom: values.dateRange?.from ? toIso(values.dateRange.from) : null,
-        dateTo: values.dateRange?.to ? toIso(values.dateRange.to) : null,
+        dateFrom: values.dateRange?.from
+            ? localIsoDate(values.dateRange.from)
+            : null,
+        dateTo: values.dateRange?.to ? localIsoDate(values.dateRange.to) : null,
         direction: values.direction,
         match: values.match.trim(),
         matchType: values.matchType,
@@ -941,9 +976,19 @@ function RulesCard({
             {
                 accessorKey: 'match',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
-                        {row.original.match}
-                    </span>
+                    <div className="flex flex-col items-start gap-1">
+                        <span className="font-mono text-xs">
+                            {row.original.match}
+                        </span>
+                        {row.original.patternProblem !== null && (
+                            <>
+                                <Badge>Needs a fix</Badge>
+                                <span className="text-xs font-normal text-muted-foreground">
+                                    {row.original.patternProblem}
+                                </span>
+                            </>
+                        )}
+                    </div>
                 ),
                 enableSorting: true,
                 header: 'Match',
@@ -1034,47 +1079,50 @@ function RulesCard({
             description="Match a counterpart to a ledger, a direction and a VAT code."
             title={RULES_TITLE}
         >
-            {!rulesQ.isPending && allRules.length === 0 ? (
-                <EmptyState
-                    description="Rules decide how each transaction is booked."
-                    icon={Filter}
-                    title="No rules yet"
-                />
-            ) : (
-                <DataTable
-                    columns={columns}
-                    data={allRules}
-                    emptyState={
-                        <EmptyState
-                            description="No rules match these filters."
-                            icon={Filter}
-                            title="No matches"
-                        />
-                    }
-                    filterPlaceholder="Search rules…"
-                    headerActions={(table) => (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <DataTableFacetSelect
-                                column={table.getColumn('direction')}
-                                format={directionLabel}
-                                placeholder="All directions"
+            <TaxCodeLoadNotice credentialId={credentialId} />
+            <LoadedContent noun="the booking rules" query={rulesQ}>
+                {!rulesQ.isPending && allRules.length === 0 ? (
+                    <EmptyState
+                        description="Rules decide how each transaction is booked."
+                        icon={Filter}
+                        title="No rules yet"
+                    />
+                ) : (
+                    <DataTable
+                        columns={columns}
+                        data={allRules}
+                        emptyState={
+                            <EmptyState
+                                description="No rules match these filters."
+                                icon={Filter}
+                                title="No matches"
                             />
-                            <DataTableFacetSelect
-                                column={table.getColumn('ledger')}
-                                placeholder="All ledgers"
-                            />
-                            <DataTableFacetSelect
-                                column={table.getColumn('taxCode')}
-                                format={labelOf}
-                                placeholder="All VAT codes"
-                            />
-                        </div>
-                    )}
-                    isLoading={rulesQ.isPending}
-                    rowId={(r) => r.id}
-                    showFilter
-                />
-            )}
+                        }
+                        filterPlaceholder="Search rules…"
+                        headerActions={(table) => (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <DataTableFacetSelect
+                                    column={table.getColumn('direction')}
+                                    format={directionLabel}
+                                    placeholder="All directions"
+                                />
+                                <DataTableFacetSelect
+                                    column={table.getColumn('ledger')}
+                                    placeholder="All ledgers"
+                                />
+                                <DataTableFacetSelect
+                                    column={table.getColumn('taxCode')}
+                                    format={labelOf}
+                                    placeholder="All VAT codes"
+                                />
+                            </div>
+                        )}
+                        isLoading={rulesQ.isPending}
+                        rowId={(r) => r.id}
+                        showFilter
+                    />
+                )}
+            </LoadedContent>
             <Dialog
                 onOpenChange={(isOpen) => {
                     if (!isOpen) setForm(null);

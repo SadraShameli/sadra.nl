@@ -1,6 +1,6 @@
 'use client';
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import {
     AlertCircle,
     CalendarDays,
@@ -10,25 +10,18 @@ import {
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import {
-    useCallback,
-    useEffect,
-    useId,
-    useMemo,
-    useRef,
-    useState,
-} from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { RunId } from '~/lib/accounting/core/ids';
 import type {
-    Booking,
     ConversionResult,
     LedgerReference,
 } from '~/lib/accounting/core/types';
 import type { CredentialDescriptor } from '~/lib/accounting/credentials/index';
 import type { ImportEvent, Stage } from '~/lib/accounting/runner-types';
 
+import { LoadNotice } from '~/components/LoadedContent';
 import { PanelErrorBoundary } from '~/components/PanelErrorBoundary';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -79,6 +72,7 @@ import {
 } from './ResultTables';
 import { type StageState, StageStepper } from './StageStepper';
 import { useActiveCredentials } from './useActiveCredentials';
+import { useBookingEdits } from './useBookingEdits';
 import { useImportStream } from './useImportStream';
 
 const ResultsCharts = dynamic(
@@ -90,8 +84,6 @@ const ResultsCharts = dynamic(
         loading: () => <Skeleton aria-busy="true" className="h-64 w-full" />,
     },
 );
-
-const toastError = (error: { message: string }) => toast.error(error.message);
 
 const isFileSourceKind = (kind: string): boolean =>
     CredentialRegistry.instance.get(kind)?.transactionSourceKind === 'file';
@@ -159,12 +151,20 @@ const dayAfter = (iso: string): string | undefined => {
 };
 
 export function AccountingDashboard() {
-    const { accounting, source, sources } = useActiveCredentials();
+    const {
+        accounting,
+        connections,
+        isError: isConnectionsFailed,
+        source,
+        sources,
+    } = useActiveCredentials();
     const accountingCredentialId = accounting?.id ?? '';
     const startDateLabelId = useId();
 
     const {
         isResolving: isStartDateResolving,
+        isUnknown: isStartDateUnknown,
+        latestDateQuery,
         setStartDate,
         startDate,
     } = useRunStartDate(accountingCredentialId);
@@ -294,6 +294,7 @@ export function AccountingDashboard() {
     const isRunDisabled =
         stream.running ||
         isStartDateResolving ||
+        isStartDateUnknown ||
         apiCredentialIds.length === 0 ||
         isMissingFileContent;
 
@@ -354,11 +355,19 @@ export function AccountingDashboard() {
                                 value={startDate}
                             />
                         )}
+                        <LoadNotice
+                            noun="the date of your latest booking"
+                            query={latestDateQuery}
+                        />
                     </div>
 
                     <FieldSet className="min-w-0 gap-2">
                         <FieldLegend variant="label">Sources</FieldLegend>
-                        {sources.length === 0 ? (
+                        <LoadNotice
+                            noun="your connections"
+                            query={connections}
+                        />
+                        {isConnectionsFailed ? null : sources.length === 0 ? (
                             <NoConnectionState
                                 role={CredentialRole.Transactions}
                                 size={EmptyStateSize.Compact}
@@ -524,38 +533,7 @@ function ResultsView({
         accountingDescriptor?.role === CredentialRole.Accounting;
     const targetLabel = accountingDescriptor?.label ?? 'accounting backend';
 
-    const [bookings, setBookings] = useState<Booking[]>(result.bookings);
-    useEffect(() => {
-        setBookings(result.bookings);
-    }, [result]);
-
-    const { mutate: updateBooking } = useMutation(
-        api.accounting.runs.updateBooking.mutationOptions({
-            onError: toastError,
-        }),
-    );
-    const editBooking = useCallback(
-        (txnId: string, patch: Partial<Booking>) => {
-            setBookings((previous) =>
-                previous.map((b) =>
-                    b.txnId === txnId ? { ...b, ...patch } : b,
-                ),
-            );
-            if (!runId) return;
-            updateBooking({
-                patch: {
-                    counterpartLedger: patch.counterpartLedger,
-                    counterpartName: patch.counterpartName,
-                    direction: patch.direction,
-                    isRefund: patch.isRefund,
-                    taxCode: patch.taxCode,
-                },
-                runId,
-                txnId,
-            });
-        },
-        [runId, updateBooking],
-    );
+    const { bookings, editBooking } = useBookingEdits(result.bookings, runId);
 
     const ledgersQ = useQuery(
         api.accounting.ledgers.list.queryOptions(
@@ -641,6 +619,7 @@ function ResultsView({
                             tone={StatusTone.Warn}
                         />
                     )}
+                    <LoadNotice noun="the booking rules" query={rulesQ} />
                     {bookings.length === 0 ? (
                         <EmptyState
                             description="Run completed but no bookings were produced."
@@ -667,7 +646,9 @@ function ResultsView({
                                     bookings={bookings}
                                     credentialId={accountingCredentialId}
                                     ledgerOptions={ledgerOptions}
-                                    onEdit={editBooking}
+                                    onEdit={(txnId, patch) =>
+                                        void editBooking(txnId, patch)
+                                    }
                                     rules={rulesQ.data ?? []}
                                 />
                             </TabsContent>
@@ -754,6 +735,11 @@ function useRunStartDate(accountingCredentialId: string) {
         (latest ? dayAfter(latest) : undefined) ?? defaultStart();
     return {
         isResolving: !!accountingCredentialId && latestDateQ.isPending,
+        isUnknown:
+            latestDateQ.isError &&
+            latestDateQ.data === undefined &&
+            chosenStartDate === null,
+        latestDateQuery: latestDateQ,
         setStartDate: setChosenStartDate,
         startDate: chosenStartDate ?? suggestedStartDate,
     };

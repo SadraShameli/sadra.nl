@@ -4,15 +4,15 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { AlertCircle, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm, useFormState, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { type z } from 'zod';
 
+import { EditDialogContent } from '~/components/EditDialogContent';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
 import {
     Dialog,
-    DialogContent,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -56,6 +56,7 @@ export function NewCredentialDialog() {
         resolver: zodResolver(credentialCreateSchema),
     });
 
+    const { isDirty } = useFormState({ control: form.control });
     const kind = useWatch({ control: form.control, name: 'kind' });
     const label = useWatch({ control: form.control, name: 'label' });
     const secret = useWatch({ control: form.control, name: 'secret' });
@@ -119,7 +120,14 @@ export function NewCredentialDialog() {
                     <Plus className="size-4" /> Add credential
                 </Button>
             </DialogTrigger>
-            <DialogContent>
+            <EditDialogContent
+                isDirty={isDirty}
+                isSaving={creationMutation.isPending}
+                onDiscard={() => {
+                    setOpen(false);
+                    reset();
+                }}
+            >
                 <DialogHeader>
                     <DialogTitle>New credential</DialogTitle>
                 </DialogHeader>
@@ -193,7 +201,7 @@ export function NewCredentialDialog() {
                         </Button>
                     </DialogFooter>
                 </form>
-            </DialogContent>
+            </EditDialogContent>
         </Dialog>
     );
 }

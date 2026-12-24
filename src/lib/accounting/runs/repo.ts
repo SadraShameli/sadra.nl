@@ -4,8 +4,9 @@ import {
     count,
     desc,
     eq,
-    ne,
+    gte,
     notInArray,
+    or,
     sql,
     type SQLWrapper,
 } from 'drizzle-orm';
@@ -22,10 +23,25 @@ import type {
 
 import { CredentialId, RunId, UserId } from '~/lib/accounting/core/ids';
 import {
+    bookingLock,
     LOCKED_RUN_STATUSES,
     POSTED_OUTCOME,
 } from '~/lib/accounting/runs/edit-policy';
+import {
+    finishedStatus,
+    interruptedOutcomes,
+    mergedOutcomes,
+    type RunOutcomes,
+    uncertainElsewhere,
+} from '~/lib/accounting/runs/outcomes';
+import {
+    isInterruptedRun,
+    oldestUnsettled,
+} from '~/lib/accounting/runs/PostingLease';
+import { readRunSummary } from '~/lib/accounting/runs/readRunSummary';
 import { accountingCredential, accountingRun, db } from '~/server/db';
+
+const POSTING_LOCK_PREFIX = 'accounting-posting:';
 
 const RUN_SORT_EXPRESSIONS: Record<RunSortKey, SQLWrapper> = {
     accountingCredentialId: sql`(select ${accountingCredential.label} from ${accountingCredential} where ${accountingCredential.id} = ${accountingRun.accountingCredentialId})`,
@@ -47,7 +63,7 @@ export interface AccountingRun {
     outcomes: Record<string, RunOutcome>;
     startDate: string;
     status: RunStatus;
-    summary: RunSummary;
+    summary: null | RunSummary;
     updatedAt: Date;
     userId: UserId;
 }
@@ -97,22 +113,88 @@ export class AccountingRunRepo {
         id: RunId,
         userId: UserId,
     ): Promise<AccountingRun | null> {
-        const [row] = await db
-            .update(accountingRun)
-            .set({
-                errorMessage: null,
-                status: 'posting',
-                updatedAt: new Date(),
-            })
-            .where(
-                and(
-                    eq(accountingRun.id, id),
-                    eq(accountingRun.userId, userId),
-                    ne(accountingRun.status, 'posting'),
-                ),
-            )
-            .returning();
-        return row ? toAccountingRun(row) : null;
+        return db.transaction(async (transaction) => {
+            await transaction.execute(
+                sql`select pg_advisory_xact_lock(hashtextextended(${`${POSTING_LOCK_PREFIX}${userId}`}, 0))`,
+            );
+            const isRecent = or(
+                eq(accountingRun.status, 'posting'),
+                gte(accountingRun.updatedAt, oldestUnsettled()),
+            );
+            const recent = await transaction
+                .select({
+                    id: accountingRun.id,
+                    outcomes: accountingRun.outcomes,
+                    status: accountingRun.status,
+                    updatedAt: accountingRun.updatedAt,
+                })
+                .from(accountingRun)
+                .where(and(eq(accountingRun.userId, userId), isRecent));
+            const isBusy = recent.some(
+                (run) => run.status === 'posting' && !isInterruptedRun(run),
+            );
+            if (isBusy) return null;
+            const ownRun = and(
+                eq(accountingRun.id, id),
+                eq(accountingRun.userId, userId),
+            );
+            const [stored] = await transaction
+                .select()
+                .from(accountingRun)
+                .where(ownRun)
+                .for('update');
+            if (stored === undefined) return null;
+            const own =
+                stored.status === 'posting'
+                    ? interruptedOutcomes(stored)
+                    : stored.outcomes;
+            const others = recent.filter((run) => run.id !== id);
+            const [claimed] = await transaction
+                .update(accountingRun)
+                .set({
+                    errorMessage: null,
+                    outcomes: uncertainElsewhere(own, stored.bookings, others),
+                    status: 'posting',
+                    updatedAt: new Date(),
+                })
+                .where(ownRun)
+                .returning();
+            return claimed ? toAccountingRun(claimed) : null;
+        });
+    }
+
+    async finishPosting(
+        id: RunId,
+        userId: UserId,
+        outcomes: RunOutcomes,
+        errorMessage: null | string = null,
+    ): Promise<void> {
+        await db.transaction(async (transaction) => {
+            const ownRun = and(
+                eq(accountingRun.id, id),
+                eq(accountingRun.userId, userId),
+            );
+            const [stored] = await transaction
+                .select()
+                .from(accountingRun)
+                .where(ownRun)
+                .for('update');
+            if (stored === undefined) return;
+            const merged = mergedOutcomes(stored.outcomes, outcomes);
+            await transaction
+                .update(accountingRun)
+                .set({
+                    errorMessage,
+                    outcomes: merged,
+                    status: finishedStatus(
+                        stored.bookings,
+                        merged,
+                        errorMessage,
+                    ),
+                    updatedAt: new Date(),
+                })
+                .where(ownRun);
+        });
     }
 
     async get(id: RunId, userId: UserId): Promise<AccountingRun | null> {
@@ -165,25 +247,11 @@ export class AccountingRunRepo {
                 updatedAt: new Date(),
             })
             .where(
-                and(eq(accountingRun.id, id), eq(accountingRun.userId, userId)),
-            );
-    }
-
-    async setStatus(
-        id: RunId,
-        userId: UserId,
-        status: RunStatus,
-        errorMessage: null | string = null,
-    ): Promise<void> {
-        await db
-            .update(accountingRun)
-            .set({
-                errorMessage,
-                status,
-                updatedAt: new Date(),
-            })
-            .where(
-                and(eq(accountingRun.id, id), eq(accountingRun.userId, userId)),
+                and(
+                    eq(accountingRun.id, id),
+                    eq(accountingRun.userId, userId),
+                    sql`coalesce(${accountingRun.outcomes} -> ${txnId} ->> 'status', '') <> ${POSTED_OUTCOME}`,
+                ),
             );
     }
 
@@ -228,6 +296,7 @@ export class AccountingRunRepo {
                     eq(accountingRun.userId, userId),
                     notInArray(accountingRun.status, [...LOCKED_RUN_STATUSES]),
                     sql`coalesce(${accountingRun.outcomes} -> ${txnId} ->> 'status', '') <> ${POSTED_OUTCOME}`,
+                    sql`coalesce(${accountingRun.outcomes} -> ${txnId} ->> 'mayBePosted', '') <> 'true'`,
                 ),
             )
             .returning({ id: accountingRun.id });
@@ -237,7 +306,8 @@ export class AccountingRunRepo {
             throw new Error('Run not found');
         }
         throw new Error(
-            `Cannot edit booking "${txnId}" on a run with status "${run.status}"`,
+            bookingLock(run, txnId) ??
+                'The run changed while you were editing. Try again.',
         );
     }
 }
@@ -274,7 +344,7 @@ function toAccountingRun(
         outcomes: row.outcomes,
         startDate: row.startDate,
         status: row.status,
-        summary: row.summary,
+        summary: readRunSummary(row.summary),
         updatedAt: row.updatedAt,
         userId: UserId(row.userId),
     };

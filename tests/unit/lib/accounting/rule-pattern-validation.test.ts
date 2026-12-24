@@ -31,13 +31,37 @@ const VALID_CREATE = {
     taxCode: 'NONE',
 } as const;
 
+function rulesCaller(match: string) {
+    const { database, queries } = createFakeDatabase((query) =>
+        query.text.startsWith('select')
+            ? [{ id: RULE_ID, match, match_type: 'regex' }]
+            : [],
+    );
+    const caller = createCallerFactory(
+        createTRPCRouter({ accounting: accountingRouter }),
+    )({ db: database, headers: new Headers(), session: ROOT as never });
+    return { queries, rules: caller.accounting.rules };
+}
+
 describe('rule pattern validation', () => {
     it('refuses to create a rule whose regular expression does not compile', () => {
         expect(ruleCreateSchema.safeParse(VALID_CREATE).success).toBe(false);
     });
 
-    it.each(['(a+)+$', String.raw`(\w*)*@`, String.raw`^(\d{1,3})+x`])(
-        'refuses %s, whose nested quantifiers can backtrack for minutes',
+    it.each([
+        '(a+)+$',
+        String.raw`(\w*)*@`,
+        String.raw`^(\d{1,3})+x`,
+        '((a+))+$',
+        '((a+)b?)+$',
+        '(?:(?<name>a+))*$',
+        '(a|a)*$',
+        '((a|a))+$',
+        '(a+){20}$',
+        '([)]a+)+$',
+        String.raw`(\)a+)+$`,
+    ])(
+        'refuses %s, whose repeated group can backtrack for minutes',
         (match) => {
             expect(
                 ruleCreateSchema.safeParse({ ...VALID_CREATE, match }).success,
@@ -45,12 +69,16 @@ describe('rule pattern validation', () => {
         },
     );
 
-    it('accepts an ordinary merchant regex with a quantified group', () => {
+    it.each([
+        String.raw`^albert\s+heijn (\d{4}|online)?$`,
+        String.raw`^(\d{2} ){3}shop+$`,
+        '(apex|topstep) (funding)+',
+        '[(a+)]+x',
+        String.raw`\(a+\)+`,
+        '(?:shop+)?',
+    ])('accepts the ordinary merchant regex %s', (match) => {
         expect(
-            ruleCreateSchema.safeParse({
-                ...VALID_CREATE,
-                match: String.raw`^albert\s+heijn (\d{4}|online)?$`,
-            }).success,
+            ruleCreateSchema.safeParse({ ...VALID_CREATE, match }).success,
         ).toBe(true);
     });
 
@@ -79,5 +107,62 @@ describe('rule pattern validation', () => {
         expect(queries.some((query) => writeTable(query) === RULE_TABLE)).toBe(
             false,
         );
+    });
+
+    it('saves the other fields of a stored rule whose pattern is refused now', async () => {
+        const { queries, rules } = rulesCaller('(a|b)+');
+
+        await rules.update({
+            display: 'Renamed',
+            id: RULE_ID,
+            match: '(a|b)+',
+            matchType: 'regex',
+        });
+
+        expect(queries.at(-1)?.text).toMatch(/^update/u);
+        expect(queries.at(-1)?.params).toContain('Renamed');
+    });
+
+    it('explains why a changed pattern is refused', async () => {
+        const { rules } = rulesCaller('(a|b)+');
+
+        await expect(
+            rules.update({ id: RULE_ID, match: '(a|c)+' }),
+        ).rejects.toThrow('repeats a group');
+        await expect(rules.update({ id: RULE_ID, match: '(' })).rejects.toThrow(
+            'not a valid regular expression',
+        );
+    });
+
+    it('lists the reason next to a stored rule whose pattern has to change', async () => {
+        const [refused] = await rulesCaller('(a|b)+').rules.list({
+            credentialId: VALID_CREATE.credentialId,
+        });
+        const [accepted] = await rulesCaller('^shop').rules.list({
+            credentialId: VALID_CREATE.credentialId,
+        });
+
+        expect(refused).toMatchObject({
+            patternProblem: expect.stringContaining(
+                'repeats a group',
+            ) as string,
+        });
+        expect(accepted).toMatchObject({ patternProblem: null });
+    });
+
+    it('does not run a refused pattern in the preview', async () => {
+        const { queries, rules } = rulesCaller('^shop');
+
+        await expect(
+            rules.backtest({
+                credentialId: VALID_CREATE.credentialId,
+                direction: 'OUT',
+                from: '2026-01-01',
+                match: '(a+)+$',
+                matchType: 'regex',
+                to: '2026-02-01',
+            }),
+        ).rejects.toThrow('repeats a group');
+        expect(queries).toEqual([]);
     });
 });

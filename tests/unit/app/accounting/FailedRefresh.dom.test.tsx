@@ -175,7 +175,7 @@ const VIEWS: readonly {
         View: TransactionsBrowser,
     },
     {
-        failure: 'Could not read mutation history',
+        failure: 'Could not load the mutation history.',
         loaded: 'Bookings',
         stale: 'The accounting data could not be refreshed',
         View: AccountingVisualizations,

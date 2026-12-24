@@ -49,6 +49,12 @@ export interface PostBookingResult {
     externalId: ExternalId;
 }
 
+export interface PostingAttempt {
+    assertMayCreate(): Promise<void>;
+    assertMaySend(): void;
+    readonly isResend: boolean;
+}
+
 export interface ProviderLedger {
     category: string;
     code: string;
@@ -91,7 +97,10 @@ export interface ProviderSession {
     ): Promise<LedgerMovement[]>;
     listLedgers(options?: { category?: string }): Promise<ProviderLedger[]>;
     listMutations(options: ListMutationsOptions): Promise<ProviderMutation[]>;
-    postBooking(booking: Booking): Promise<PostBookingResult>;
+    postBooking(
+        booking: Booking,
+        attempt: PostingAttempt,
+    ): Promise<PostBookingResult>;
     taxCodes(): Promise<TaxCodeCatalog>;
 }
 
@@ -133,7 +142,10 @@ export abstract class ProviderSessionBase implements ProviderSession {
     abstract listMutations(
         options: ListMutationsOptions,
     ): Promise<ProviderMutation[]>;
-    abstract postBooking(booking: Booking): Promise<PostBookingResult>;
+    abstract postBooking(
+        booking: Booking,
+        attempt: PostingAttempt,
+    ): Promise<PostBookingResult>;
     abstract taxCodes(): Promise<TaxCodeCatalog>;
 
     protected async collectNewestFirst<T>(

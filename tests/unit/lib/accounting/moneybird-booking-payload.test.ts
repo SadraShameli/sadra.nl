@@ -79,7 +79,7 @@ describe('invoicePayload', () => {
     it('description includes counterpart, txnId, bank label, and notes', () => {
         const payload = invoicePayload(baseBooking, 'contact-1');
         expect(payload.detailsAttributes[0]?.description).toBe(
-            'Anthropic Ireland | TX-1234567890 | Wise EUR | EUR+fee0.50',
+            'TX-1234567890 | Anthropic Ireland | Wise EUR | EUR+fee0.50',
         );
     });
 });

@@ -9,7 +9,7 @@ import type {
 } from '~/lib/accounting/providers/provider';
 import type { ImportEvent } from '~/lib/accounting/runner';
 import type { AccountingRun } from '~/lib/accounting/runs/repo';
-import type { RunOutcome, RunStatus } from '~/lib/accounting/runs/types';
+import type { RunOutcome } from '~/lib/accounting/runs/types';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
@@ -20,6 +20,7 @@ import {
     RunId,
     UserId,
 } from '~/lib/accounting/core/ids';
+import { MoneybirdApiError } from '~/lib/accounting/providers/moneybird/errors';
 import {
     MutationHistoryCoverage,
     ProviderRegistry,
@@ -28,6 +29,8 @@ import {
 const store = vi.hoisted(() => {
     const runs = new Map<string, AccountingRun>();
     return {
+        failingFinishes: { remaining: 0 },
+        failingSaves: { remaining: 0 },
         runs,
         stored: (id: string, userId: string): AccountingRun | null => {
             const run = runs.get(id);
@@ -51,6 +54,34 @@ vi.mock('~/lib/accounting/runs/repo', () => {
                 store.runs.set(id, claimed);
                 return claimed;
             },
+            async finishPosting(
+                id: string,
+                userId: string,
+                outcomes: Record<string, RunOutcome>,
+                errorMessage: null | string,
+            ) {
+                await Promise.resolve();
+                if (store.failingFinishes.remaining > 0) {
+                    store.failingFinishes.remaining -= 1;
+                    throw new Error('Connection terminated');
+                }
+                const run = stored(id, userId);
+                if (run === null) return;
+                const merged = { ...run.outcomes, ...outcomes };
+                const posted = run.bookings.filter(
+                    ({ txnId }) => merged[txnId]?.status === 'posted',
+                );
+                const unfinished = posted.length > 0 ? 'partial' : 'failed';
+                store.runs.set(id, {
+                    ...run,
+                    errorMessage,
+                    outcomes: merged,
+                    status:
+                        posted.length === run.bookings.length
+                            ? 'posted'
+                            : unfinished,
+                });
+            },
             async get(id: string, userId: string) {
                 await Promise.resolve();
                 return stored(id, userId);
@@ -62,6 +93,10 @@ vi.mock('~/lib/accounting/runs/repo', () => {
                 outcome: RunOutcome,
             ) {
                 await Promise.resolve();
+                if (store.failingSaves.remaining > 0) {
+                    store.failingSaves.remaining -= 1;
+                    throw new Error('Connection terminated');
+                }
                 const run = stored(id, userId);
                 if (run === null) return;
                 store.runs.set(id, {
@@ -69,20 +104,11 @@ vi.mock('~/lib/accounting/runs/repo', () => {
                     outcomes: { ...run.outcomes, [txnId]: outcome },
                 });
             },
-            async setStatus(
-                id: string,
-                userId: string,
-                status: RunStatus,
-                errorMessage: null | string = null,
-            ) {
-                await Promise.resolve();
-                const run = stored(id, userId);
-                if (run === null) return;
-                store.runs.set(id, { ...run, errorMessage, status });
-            },
         },
     };
 });
+
+vi.mock('~/lib/observability/logger', () => ({ captureError: vi.fn() }));
 
 const { runPush } = await import('~/lib/accounting/runner');
 
@@ -94,12 +120,14 @@ const OTHER = CredentialId('moneybird-other');
 class RecordingProvider implements AccountingProvider {
     readonly id = 'moneybird';
     readonly label = 'Moneybird';
+    beforeSend: () => void = () => undefined;
     openSessions = 0;
     readonly posted: string[] = [];
 
     constructor(
         private readonly isSessionRejected: boolean,
         private readonly lookup: Error | ProviderMutation[] = [],
+        private readonly lostAnswer: Error | null = null,
     ) {}
 
     async openSession(_options: OpenSessionOptions): Promise<ProviderSession> {
@@ -132,9 +160,16 @@ class RecordingProvider implements AccountingProvider {
                 if (this.lookup instanceof Error) throw this.lookup;
                 return this.lookup;
             },
-            postBooking: async (booking): Promise<PostBookingResult> => {
+            postBooking: async (
+                booking,
+                attempt,
+            ): Promise<PostBookingResult> => {
                 await new Promise((resolve) => setTimeout(resolve, 5));
+                this.beforeSend();
+                await attempt.assertMayCreate();
+                attempt.assertMaySend();
                 this.posted.push(booking.txnId);
+                if (this.lostAnswer !== null) throw this.lostAnswer;
                 return { externalId: ExternalId(`ext-${booking.txnId}`) };
             },
             taxCodes: () => Promise.reject(new Error('unused')),
@@ -202,6 +237,9 @@ function useProvider(provider: RecordingProvider): void {
 }
 
 beforeEach(() => {
+    vi.restoreAllMocks();
+    store.failingFinishes.remaining = 0;
+    store.failingSaves.remaining = 0;
     store.runs.clear();
     store.runs.set(RUN, plannedRun());
 });
@@ -279,7 +317,7 @@ describe('runPush', () => {
         expect(store.runs.get(RUN)?.status).toBe('failed');
     });
 
-    it('posts nothing and keeps the run plannable when the duplicate lookup fails', async () => {
+    it('posts nothing and leaves the bookings editable when the duplicate lookup fails', async () => {
         const provider = new RecordingProvider(
             false,
             new Error('lookup unavailable'),
@@ -289,9 +327,107 @@ describe('runPush', () => {
 
         await drain(push(TARGET));
 
-        const run = store.runs.get(RUN);
+        const outcome = store.runs.get(RUN)?.outcomes['txn-a'];
         expect(provider.posted).toEqual([]);
-        expect(run?.status).toBe('planned');
-        expect(run?.errorMessage).toContain('lookup unavailable');
+        expect(outcome?.error).toContain('lookup unavailable');
+        expect(outcome).not.toHaveProperty('mayBePosted');
+    });
+
+    it('saves a posted outcome again when the first save fails', async () => {
+        const provider = new RecordingProvider(false);
+        useProvider(provider);
+        store.failingSaves.remaining = 1;
+
+        await drain(push(TARGET));
+
+        const run = store.runs.get(RUN);
+        expect(run?.status).toBe('posted');
+        expect(run?.outcomes['txn-a']?.status).toBe('posted');
+        expect(run?.outcomes['txn-b']?.status).toBe('posted');
+        expect(provider.posted).toHaveLength(2);
+    });
+
+    it('still records a posted booking when the run is closed after its own save failed', async () => {
+        useProvider(new RecordingProvider(false));
+        store.failingSaves.remaining = 6;
+
+        const events = await drain(push(TARGET));
+
+        const run = store.runs.get(RUN);
+        expect(run?.status).toBe('posted');
+        expect(run?.outcomes['txn-a']).toMatchObject({ status: 'posted' });
+        expect(events.filter(({ kind }) => kind === 'failed')).toEqual([]);
+    });
+
+    it('keeps the run locked and says so when a posted booking cannot be recorded at all', async () => {
+        useProvider(new RecordingProvider(false));
+        store.failingSaves.remaining = 6;
+        store.failingFinishes.remaining = 3;
+
+        const events = await drain(push(TARGET));
+
+        expect(store.runs.get(RUN)?.status).toBe('posting');
+        expect(events).toContainEqual({
+            error: expect.stringContaining(
+                'as ext-txn-a, but not recorded',
+            ) as string,
+            kind: 'failed',
+            txnId: 'txn-a',
+        });
+    });
+
+    it('sends nothing any more once the run has taken so long that another may continue it', async () => {
+        const provider = new RecordingProvider(false);
+        const start = Date.now();
+        provider.beforeSend = () => {
+            vi.spyOn(Date, 'now').mockReturnValue(start + 11 * 60_000);
+        };
+        useProvider(provider);
+
+        const events = await drain(push(TARGET));
+
+        expect(provider.posted).toEqual([]);
+        expect(store.runs.get(RUN)?.status).toBe('posting');
+        expect(events).toContainEqual(
+            expect.objectContaining({
+                kind: 'log',
+                message: expect.stringContaining('not sent yet') as string,
+            }),
+        );
+    });
+
+    it('sends a booking once when the answer is lost, and keeps it as possibly posted', async () => {
+        const provider = new RecordingProvider(
+            false,
+            [],
+            new Error('Request timed out'),
+        );
+        useProvider(provider);
+
+        await drain(push(TARGET));
+
+        const run = store.runs.get(RUN);
+        expect(provider.posted).toHaveLength(2);
+        expect(run?.outcomes['txn-a']).toMatchObject({
+            error: expect.stringContaining('Request timed out') as string,
+            mayBePosted: true,
+            status: 'failed',
+        });
+    });
+
+    it('sends a refused booking once and leaves it editable', async () => {
+        const provider = new RecordingProvider(
+            false,
+            [],
+            new MoneybirdApiError(422, { error: 'Invalid ledger' }),
+        );
+        useProvider(provider);
+
+        await drain(push(TARGET));
+
+        const outcome = store.runs.get(RUN)?.outcomes['txn-a'];
+        expect(provider.posted).toHaveLength(2);
+        expect(outcome?.status).toBe('failed');
+        expect(outcome).not.toHaveProperty('mayBePosted');
     });
 });

@@ -32,6 +32,7 @@ const backend = vi.hoisted(() => {
         matchType: 'contains',
         maxAmount: null,
         minAmount: null,
+        patternProblem: null as null | string,
         sortOrder,
         taxCode: 'BI_EU_INK',
     });
@@ -153,6 +154,7 @@ describe('the rules manager rows', () => {
         });
         document.body.replaceChildren();
         backend.isBacktestFetching = false;
+        for (const rule of backend.rules) rule.patternProblem = null;
         backend.source = undefined;
         vi.clearAllMocks();
         vi.unstubAllGlobals();
@@ -163,6 +165,40 @@ describe('the rules manager rows', () => {
             ...container.querySelectorAll(':scope tbody th[scope="row"]'),
         ].map((cell) => cell.textContent);
         expect(titles).toEqual(['EUR', 'amazon', 'bol']);
+    });
+
+    describe('a rule whose stored pattern is refused', () => {
+        const REASON = 'The pattern can take too long to check.';
+
+        beforeEach(() => {
+            const [refused] = backend.rules;
+            if (refused === undefined) throw new Error('no rule');
+            refused.patternProblem = REASON;
+            act(() => {
+                root.render(<RulesManager key="refused" />);
+            });
+        });
+
+        it('is marked with the reason in the list, and only that rule', () => {
+            const cells = [
+                ...container.querySelectorAll(':scope tbody th[scope="row"]'),
+            ].map((cell) => cell.textContent);
+            expect(cells).toEqual(['EUR', `amazonNeeds a fix${REASON}`, 'bol']);
+        });
+
+        it('shows the reason under the match field until the pattern is changed', () => {
+            chooseRowAction('amazon', 'Edit');
+            const dialog = dialogTitled('Edit rule');
+            const match = dialog.querySelector<HTMLInputElement>(
+                ':scope input[placeholder="e.g. amazon"]',
+            );
+            if (match === null) throw new Error('no match field');
+            expect(dialog.textContent).toContain(REASON);
+            expect(match.getAttribute('aria-invalid')).toBe('true');
+            typeInto(match, 'amazon eu');
+            expect(dialog.textContent).not.toContain(REASON);
+            expect(match.getAttribute('aria-invalid')).toBe('false');
+        });
     });
 
     it('moves a rule down in priority from its row menu', () => {
