@@ -3,15 +3,15 @@
 import { UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
+import { useState } from 'react';
 
 import { Button } from '~/components/ui/button';
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
-} from '~/components/ui/dropdown-menu';
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '~/components/ui/popover';
+import { Separator } from '~/components/ui/separator';
 import { useSignOut } from '~/lib/auth/useSignOut';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
@@ -25,11 +25,9 @@ import { AccountMenuChoice } from './AccountMenuChoice';
 import { AccountMenuRow } from './AccountMenuRow';
 import { useIntentPrefetch } from './useIntentPrefetch';
 
-const ITEM_CLASS =
-    'min-h-11 rounded-2xl px-3.5 text-sm font-medium text-ink-nav';
+const LINK_CLASS = 'h-11 w-full justify-start px-3.5';
 
-const BUTTON_CLASS =
-    'h-9.5 rounded-full border border-line-strong bg-surface px-4 text-sm text-ink transition-colors focus:border-line-hover motion-reduce:transition-none';
+const SESSION_BUTTON_CLASS = 'h-9.5';
 
 export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
     const t = useTranslations('navigation.account');
@@ -37,9 +35,11 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
     const { resolvedTheme, setTheme } = useTheme();
     const { isPending, label: signOutLabel, signOut } = useSignOut();
     const prefetch = useIntentPrefetch();
+    const [isOpen, setIsOpen] = useState(false);
+    const close = () => setIsOpen(false);
     return (
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
+        <Popover modal onOpenChange={setIsOpen} open={isOpen}>
+            <PopoverTrigger asChild>
                 <Button
                     aria-label={t('menu')}
                     className="app-shell__account-menu data-[state=open]:bg-surface-high data-[state=open]:text-ink"
@@ -49,41 +49,58 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                 >
                     <UserRound aria-hidden strokeWidth={1.6} />
                 </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
+            </PopoverTrigger>
+            <PopoverContent
                 align="end"
                 alignOffset={-9}
-                className="w-[calc(100vw-2rem)] rounded-3xl glass p-2 md:w-76"
-                collisionPadding={16}
+                aria-label={t('menu')}
+                className="max-h-(--radix-popover-content-available-height) w-[calc(100vw-2rem)] overflow-y-auto rounded-3xl glass p-2 md:w-76"
                 sideOffset={18}
             >
                 <AccountMenuRow label={t('account')}>
                     {signedIn ? (
-                        <DropdownMenuItem
-                            className={BUTTON_CLASS}
+                        <Button
+                            className={SESSION_BUTTON_CLASS}
                             disabled={isPending}
-                            onSelect={signOut}
+                            onClick={signOut}
+                            type="button"
+                            variant="outline"
                         >
                             {signOutLabel}
-                        </DropdownMenuItem>
+                        </Button>
                     ) : (
-                        <DropdownMenuItem asChild className={BUTTON_CLASS}>
-                            <Link href={routes.auth.login} {...prefetch}>
+                        <Button
+                            asChild
+                            className={SESSION_BUTTON_CLASS}
+                            variant="outline"
+                        >
+                            <Link
+                                href={routes.auth.login}
+                                onClick={close}
+                                {...prefetch}
+                            >
                                 {t('logIn')}
                             </Link>
-                        </DropdownMenuItem>
+                        </Button>
                     )}
                 </AccountMenuRow>
                 {signedIn ? (
-                    <DropdownMenuItem asChild className={ITEM_CLASS}>
-                        <Link href={routes.profile.index} {...prefetch}>
+                    <Button asChild className={LINK_CLASS} variant="capsule">
+                        <Link
+                            href={routes.profile.index}
+                            onClick={close}
+                            {...prefetch}
+                        >
                             {t('profile')}
                         </Link>
-                    </DropdownMenuItem>
+                    </Button>
                 ) : null}
                 <AccountMenuChoice
                     label={t('language')}
-                    onChoose={(next) => switchLanguage(locale, next)}
+                    onChoose={(next) => {
+                        close();
+                        switchLanguage(locale, next);
+                    }}
                     options={LOCALES.map((option) => ({
                         label: localeName(option),
                         lang: option,
@@ -98,26 +115,29 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                         { label: t('night'), value: ColorMode.Dark },
                         { label: t('day'), value: ColorMode.Light },
                     ]}
-                    staysOpen
                     value={parseColorMode(resolvedTheme)}
                 />
-                <DropdownMenuSeparator className="mx-3.5 my-1.5 bg-line" />
+                <div className="px-3.5 py-1.5">
+                    <Separator className="bg-line" />
+                </div>
                 {siteContent.socialLinks.map((profile) => (
-                    <DropdownMenuItem
+                    <Button
                         asChild
-                        className={ITEM_CLASS}
+                        className={LINK_CLASS}
                         key={profile.url}
+                        variant="capsule"
                     >
                         <Link
                             href={profile.url}
+                            onClick={close}
                             rel="noreferrer"
                             target="_blank"
                         >
                             {profile.title}
                         </Link>
-                    </DropdownMenuItem>
+                    </Button>
                 ))}
-            </DropdownMenuContent>
-        </DropdownMenu>
+            </PopoverContent>
+        </Popover>
     );
 }

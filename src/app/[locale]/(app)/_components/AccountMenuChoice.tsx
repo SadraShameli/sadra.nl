@@ -1,9 +1,6 @@
 import { useId } from 'react';
 
-import {
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioSegment,
-} from '~/components/ui/dropdown-menu';
+import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 
 import { AccountMenuRow } from './AccountMenuRow';
 
@@ -11,7 +8,6 @@ interface AccountMenuChoiceProperties<Value extends string> {
     readonly label: string;
     readonly onChoose: (value: Value) => void;
     readonly options: readonly AccountMenuOption<Value>[];
-    readonly staysOpen?: boolean;
     readonly value: Value;
 }
 
@@ -25,31 +21,37 @@ export function AccountMenuChoice<Value extends string>({
     label,
     onChoose,
     options,
-    staysOpen = false,
     value,
 }: AccountMenuChoiceProperties<Value>) {
     const labelId = useId();
     return (
         <AccountMenuRow label={label} labelId={labelId}>
-            <DropdownMenuRadioGroup
+            <ToggleGroup
                 aria-labelledby={labelId}
-                className="flex rounded-full border border-line p-0.5"
+                className="rounded-full border border-line p-0.5"
+                onValueChange={(next) => {
+                    const chosen = options.find(
+                        (option) => option.value === next,
+                    );
+                    if (chosen !== undefined) onChoose(chosen.value);
+                }}
+                size="sm"
+                spacing={0}
+                type="single"
                 value={value}
+                variant="bare"
             >
                 {options.map((option) => (
-                    <DropdownMenuRadioSegment
+                    <ToggleGroupItem
+                        className="h-8 data-[spacing=0]:rounded-full data-[spacing=0]:first:rounded-l-full data-[spacing=0]:last:rounded-r-full data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
                         key={option.value}
                         lang={option.lang}
-                        onSelect={(event) => {
-                            if (staysOpen) event.preventDefault();
-                            onChoose(option.value);
-                        }}
                         value={option.value}
                     >
                         {option.label}
-                    </DropdownMenuRadioSegment>
+                    </ToggleGroupItem>
                 ))}
-            </DropdownMenuRadioGroup>
+            </ToggleGroup>
         </AccountMenuRow>
     );
 }

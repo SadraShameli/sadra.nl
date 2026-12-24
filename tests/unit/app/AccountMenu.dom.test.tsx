@@ -23,7 +23,7 @@ vi.mock('next/navigation', () => ({ usePathname: () => routes.contact }));
 
 function choice(name: string): HTMLElement {
     const option = [
-        ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+        ...document.querySelectorAll<HTMLElement>('[role="radio"]'),
     ].find((candidate) => candidate.textContent === name);
     if (option === undefined) throw new Error(`no choice ${name}`);
     return option;
@@ -37,8 +37,16 @@ async function choose(item: HTMLElement | undefined) {
     });
 }
 
+function isOpen(): boolean {
+    return document.querySelector('[role="dialog"]') !== null;
+}
+
 function menuItems(): HTMLElement[] {
-    return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')];
+    return [
+        ...document.querySelectorAll<HTMLElement>(
+            '[role="dialog"] :is(a, button:not([role="radio"]))',
+        ),
+    ];
 }
 
 describe('AccountMenu', () => {
@@ -59,12 +67,7 @@ describe('AccountMenu', () => {
             );
         });
         await act(async () => {
-            container.querySelector('button')?.dispatchEvent(
-                new KeyboardEvent('keydown', {
-                    bubbles: true,
-                    key: 'Enter',
-                }),
-            );
+            container.querySelector('button')?.click();
             await Promise.resolve();
         });
     }
@@ -135,6 +138,7 @@ describe('AccountMenu', () => {
         expect(choice('English').getAttribute('aria-checked')).toBe('true');
         await choose(choice('Nederlands'));
         expect(assign).toHaveBeenCalledExactlyOnceWith(`/nl${routes.contact}`);
+        expect(isOpen()).toBe(false);
     });
 
     it('switches the theme and stays open', async () => {
@@ -144,6 +148,18 @@ describe('AccountMenu', () => {
         await choose(choice('Day'));
         expect(document.documentElement.classList.contains('light')).toBe(true);
         expect(choice('Day').getAttribute('aria-checked')).toBe('true');
+        expect(isOpen()).toBe(true);
+    });
+
+    it('keeps the current choice when it is picked again', async () => {
+        const assign = stubLocationAssign();
+        await open(false);
+
+        await choose(choice('Night'));
+        await choose(choice('English'));
+        expect(choice('Night').getAttribute('aria-checked')).toBe('true');
+        expect(choice('English').getAttribute('aria-checked')).toBe('true');
+        expect(assign).not.toHaveBeenCalled();
     });
 
     it('speaks Dutch', async () => {

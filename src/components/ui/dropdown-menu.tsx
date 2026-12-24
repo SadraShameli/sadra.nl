@@ -161,22 +161,6 @@ function DropdownMenuRadioItem({
     );
 }
 
-function DropdownMenuRadioSegment({
-    className,
-    ...properties
-}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
-    return (
-        <DropdownMenuPrimitive.RadioItem
-            className={cn(
-                'flex h-8 cursor-default items-center rounded-full px-3 text-sm outline-hidden transition-colors select-none focus:text-accent-foreground focus-visible:ring-1 focus-visible:ring-line-hover data-disabled:pointer-events-none data-disabled:opacity-50 data-[state=checked]:bg-accent data-[state=checked]:text-accent-foreground motion-reduce:transition-none',
-                className,
-            )}
-            data-slot="dropdown-menu-radio-segment"
-            {...properties}
-        />
-    );
-}
-
 function DropdownMenuSeparator({
     className,
     ...properties
@@ -278,7 +262,6 @@ export {
     DropdownMenuPortal,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
-    DropdownMenuRadioSegment,
     DropdownMenuSeparator,
     DropdownMenuShortcut,
     DropdownMenuSub,
