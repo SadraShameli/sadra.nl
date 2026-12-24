@@ -1,4 +1,3 @@
-import { TRPCError } from '@trpc/server';
 import { NextRequest } from 'next/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -27,10 +26,7 @@ beforeEach(() => {
 });
 
 describe('POST /api/recording/[id] authentication', () => {
-    it('rejects an unauthenticated upload before decoding its audio', async () => {
-        mocks.createRecording.mockRejectedValue(
-            new TRPCError({ code: 'UNAUTHORIZED' }),
-        );
+    it('rejects an unauthenticated upload before reading its audio', async () => {
         const upload = Buffer.from('not a wav file');
         const body = new Blob([new Uint8Array(upload)]);
         const request = new NextRequest('http://localhost/api/recording/42', {
@@ -42,9 +38,7 @@ describe('POST /api/recording/[id] authentication', () => {
         });
 
         expect(response.status).toBe(UNAUTHORIZED);
-        expect(mocks.createRecording).toHaveBeenCalledExactlyOnceWith({
-            device: { device_id: 42 },
-            recording: upload,
-        });
+        expect(request.bodyUsed).toBe(false);
+        expect(mocks.createRecording).not.toHaveBeenCalled();
     });
 });

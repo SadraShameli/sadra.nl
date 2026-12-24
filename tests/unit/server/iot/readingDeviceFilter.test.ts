@@ -39,5 +39,8 @@ describe('reading.getReadingsInput device filter', () => {
         for (const query of readingQueries(queries)) {
             expect(query.text).toMatch(DEVICE_PREDICATE);
         }
+        for (const query of queries) {
+            expect(query.text).not.toContain('token_hash');
+        }
     });
 });

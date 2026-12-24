@@ -91,7 +91,12 @@ export async function POST(request: NextRequest) {
     await db
         .update(accountingCredential)
         .set({ lastUsedAt: new Date() })
-        .where(eq(accountingCredential.id, row.id));
+        .where(
+            and(
+                eq(accountingCredential.id, row.id),
+                eq(accountingCredential.userId, userId),
+            ),
+        );
 
     const stream = runPush({
         accountingCredential: {

@@ -3,10 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
     idPathParameterSchema,
     idSensorPathParameterSchema,
-    MAX_RECORDING_BYTES,
     parseRouteParameters,
     positiveIntIdSchema,
-    recordingBlobSchema,
 } from '~/lib/schemas/api';
 
 describe('positiveIntIdSchema', () => {
@@ -25,6 +23,11 @@ describe('positiveIntIdSchema', () => {
         expect(positiveIntIdSchema.safeParse('3.14').success).toBe(false);
         expect(positiveIntIdSchema.safeParse('abc').success).toBe(false);
         expect(positiveIntIdSchema.safeParse('').success).toBe(false);
+    });
+
+    it('rejects an id the integer column cannot hold', () => {
+        expect(positiveIntIdSchema.safeParse('2147483647').success).toBe(true);
+        expect(positiveIntIdSchema.safeParse('2147483648').success).toBe(false);
     });
 });
 
@@ -55,33 +58,6 @@ describe('idSensorPathParameterSchema', () => {
         expect(idSensorPathParameterSchema.safeParse({ id: '1' }).success).toBe(
             false,
         );
-    });
-});
-
-describe('recordingBlobSchema', () => {
-    it('accepts a small blob', () => {
-        const blob = new Blob([new Uint8Array(1024)]);
-        const r = recordingBlobSchema.safeParse(blob);
-        expect(r.success).toBe(true);
-    });
-
-    it('rejects empty blobs', () => {
-        const blob = new Blob([]);
-        const r = recordingBlobSchema.safeParse(blob);
-        expect(r.success).toBe(false);
-    });
-
-    it('rejects blobs over the max size', () => {
-        const blob = new Blob([new Uint8Array(MAX_RECORDING_BYTES + 1)]);
-        const r = recordingBlobSchema.safeParse(blob);
-        expect(r.success).toBe(false);
-    });
-
-    it('rejects non-blob values', () => {
-        expect(recordingBlobSchema.safeParse({ size: 100 }).success).toBe(
-            false,
-        );
-        expect(recordingBlobSchema.safeParse('not a blob').success).toBe(false);
     });
 });
 

@@ -47,4 +47,31 @@ describe('scrubQueryParameters', () => {
         expect(scrubbed).not.toContain(SESSION_TOKEN);
         expect(scrubbed).toContain('insert into');
     });
+
+    it('removes bound parameters from console arguments and extra data', () => {
+        const { message, stack } = failedSessionInsert();
+        const logged = {
+            message,
+            params: ['session-1', SESSION_TOKEN],
+            query: 'insert into "sadranl_session"',
+            stack,
+        };
+        const event: ErrorEvent = {
+            breadcrumbs: [
+                {
+                    data: { arguments: ['[db]', logged], logger: 'console' },
+                    message: `${stack}\n${stack}`,
+                },
+            ],
+            extra: { details: [message], err: { cause: logged }, retries: 2 },
+            type: undefined,
+        };
+
+        const scrubbed = scrubQueryParameters(event);
+
+        expect(JSON.stringify(scrubbed)).not.toContain(SESSION_TOKEN);
+        expect(JSON.stringify(scrubbed)).toContain('insert into');
+        expect(scrubbed.extra?.retries).toBe(2);
+        expect(scrubbed.breadcrumbs?.[0]?.data?.logger).toBe('console');
+    });
 });

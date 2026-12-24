@@ -237,12 +237,18 @@ describe('the cover letter router', () => {
         expect(queries).toHaveLength(0);
     });
 
-    it('fails loudly on a stored letter body that no longer matches the schema', async () => {
+    it('lists a letter it cannot read but refuses to copy its body', async () => {
         const { call } = caller('root', [
             { ...LETTER_ROW, body: 'Dear hiring team,' },
         ]);
 
-        await expect(call.resume.coverLetters.list()).rejects.toThrow();
+        const [document] = await call.resume.coverLetters.list();
+        expect(document?.versions).toMatchObject([
+            { body: null, id: LETTER_ID },
+        ]);
+        await expect(
+            call.resume.coverLetters.duplicate({ id: LETTER_ID }),
+        ).rejects.toThrow();
     });
 
     it('reports a letter outside the owner as not found', async () => {

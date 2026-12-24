@@ -14,11 +14,11 @@ import {
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 
-import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
 } from '~/app/(dashboard)/profile/_components/ProfileTable';
+import { LoadedContent } from '~/components/LoadedContent';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EVENT_LABELS, EVENT_TYPES, type EventType } from '~/lib/notify/types';

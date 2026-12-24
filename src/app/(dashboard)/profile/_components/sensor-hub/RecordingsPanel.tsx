@@ -8,7 +8,6 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { idSelectKey } from '~/app/(dashboard)/profile/_components/idSelectKey';
-import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -23,6 +22,11 @@ import {
     FormTextField,
 } from '~/components/FormFields';
 import { ListLimitNote } from '~/components/ListLimitNote';
+import {
+    LoadedContent,
+    type LoadedQuery,
+    LoadNotice,
+} from '~/components/LoadedContent';
 import {
     deleteRowAction,
     downloadRowAction,
@@ -212,6 +216,16 @@ export function RecordingsPanel() {
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction noun="recording" />
                 <LoadedContent noun="recordings" query={recordings}>
+                    <LoadNotice
+                        className="mb-3"
+                        noun="locations"
+                        query={locations}
+                    />
+                    <LoadNotice
+                        className="mb-3"
+                        noun="devices"
+                        query={devices}
+                    />
                     {!recordings.isLoading &&
                     !scope.isActive &&
                     rows.length === 0 ? (
@@ -275,6 +289,7 @@ export function RecordingsPanel() {
                             label: d.name,
                             value: d.id,
                         }))}
+                        devicesQuery={devices}
                         onClose={() => setNewOpen(false)}
                         onSubmit={(v) =>
                             recordingCreateMutation.mutate(v, {
@@ -309,11 +324,13 @@ export function RecordingsPanel() {
 
 function NewRecordingDialog({
     devices,
+    devicesQuery,
     onClose,
     onSubmit,
     pending,
 }: {
     devices: FormSelectOption<number>[];
+    devicesQuery: LoadedQuery;
     onClose: () => void;
     onSubmit: (v: RecordingCreateAdminInput) => void;
     pending: boolean;
@@ -340,7 +357,10 @@ function NewRecordingDialog({
             return;
         }
         setReading(true);
-        form.setValue('fileName', file.name, { shouldValidate: true });
+        form.setValue('fileName', file.name, {
+            shouldDirty: true,
+            shouldValidate: true,
+        });
         const fileReader = new FileReader();
         fileReader.addEventListener('load', () => {
             const dataUrl =
@@ -349,7 +369,7 @@ function NewRecordingDialog({
             form.setValue(
                 'fileBase64',
                 comma === -1 ? '' : dataUrl.slice(comma + 1),
-                { shouldValidate: true },
+                { shouldDirty: true, shouldValidate: true },
             );
             setReading(false);
         });
@@ -372,6 +392,7 @@ function NewRecordingDialog({
             submitLabel="Create"
             title="New recording"
         >
+            <LoadNotice noun="devices" query={devicesQuery} />
             <FormSelectField
                 control={form.control}
                 keyOf={idSelectKey}

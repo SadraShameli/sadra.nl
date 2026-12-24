@@ -1,15 +1,18 @@
 import * as Sentry from '@sentry/nextjs';
 import { initTRPC, TRPCError } from '@trpc/server';
-import { and, eq, isNull } from 'drizzle-orm';
 import superjson from 'superjson';
 import { z, ZodError } from 'zod';
 
 import { isAdminOrAbove, isRoot, resolveRole } from '~/lib/auth/roles';
 import { auth, type Session } from '~/lib/auth/server';
+import { withoutQueryParameters } from '~/lib/observability/QueryParameters';
 import { isPropRejectionSource } from '~/lib/schemas/propAccountOutputs';
+import {
+    INTERNAL_ERROR_MESSAGE,
+    isUnexpectedFailure,
+} from '~/server/api/callerError';
+import { authenticateDevice } from '~/server/api/deviceAuthentication';
 import { db } from '~/server/db';
-import { device } from '~/server/db/schemas/iot';
-import { hashDeviceToken } from '~/server/helpers/device-token';
 
 export const createTRPCContext = async ({
     headers,
@@ -26,12 +29,24 @@ export const createTRPCContext = async ({
 
 export type ContextType = Awaited<ReturnType<typeof createTRPCContext>>;
 
+function isRootSession(context: ContextType | undefined): boolean {
+    const user = context?.session?.user;
+    return user !== undefined && isRoot(resolveRole(user.email, user.role));
+}
+
 const t = initTRPC.context<typeof createTRPCContext>().create({
-    errorFormatter({ error, shape }) {
+    errorFormatter({ ctx, error, shape }) {
+        const isHidden = isUnexpectedFailure(error) && !isRootSession(ctx);
         return {
             ...shape,
+            message: withoutQueryParameters(shape.message),
+            ...(isHidden && { message: INTERNAL_ERROR_MESSAGE }),
             data: {
                 ...shape.data,
+                ...(shape.data.stack !== undefined && {
+                    stack: withoutQueryParameters(shape.data.stack),
+                }),
+                ...(isHidden && { stack: undefined }),
                 ...(isPropRejectionSource(error.cause) && {
                     propRejection: error.cause.propRejection,
                 }),
@@ -120,47 +135,10 @@ export const rootProcedure = protectedProcedure.use(({ ctx, next }) => {
 });
 
 export const deviceProcedure = tracedProcedure.use(async ({ ctx, next }) => {
-    const header =
-        ctx.headers.get('authorization') ??
-        ctx.headers.get('Authorization') ??
-        '';
-    const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-    if (!match?.[1]) {
-        throw new TRPCError({
-            code: 'UNAUTHORIZED',
-            message: 'Missing device bearer token',
-        });
-    }
-    const tokenHash = await hashDeviceToken(match[1].trim());
-
-    const [row] = await ctx.db
-        .select({
-            device_id: device.device_id,
-            id: device.id,
-            location_id: device.location_id,
-            loudness_threshold: device.loudness_threshold,
-            name: device.name,
-        })
-        .from(device)
-        .where(
-            and(
-                eq(device.token_hash, tokenHash),
-                isNull(device.token_revoked_at),
-            ),
-        )
-        .limit(1);
-
-    if (!row) {
-        throw new TRPCError({
-            code: 'UNAUTHORIZED',
-            message: 'Invalid or revoked device token',
-        });
-    }
-
     return next({
         ctx: {
             ...ctx,
-            device: row,
+            device: await authenticateDevice(ctx),
         },
     });
 });

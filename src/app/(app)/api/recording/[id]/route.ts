@@ -1,15 +1,23 @@
-import { TRPCError } from '@trpc/server';
-import { getHTTPStatusCodeFromError } from '@trpc/server/http';
 import { type NextRequest, NextResponse } from 'next/server';
-import { ZodError } from 'zod';
 
 import {
+    contentDisposition,
+    ContentDispositionType,
+} from '~/lib/contentDisposition';
+import {
     idPathParameterSchema,
+    MAX_RECORDING_BYTES,
     parseRouteParameters,
-    recordingBlobSchema,
-    zodErrorResponse,
 } from '~/lib/schemas/api';
+import { recordingCreateProperties } from '~/lib/schemas/sensor';
+import {
+    authenticateDevice,
+    DEVICE_MISMATCH_MESSAGE,
+} from '~/server/api/deviceAuthentication';
+import { readBodyWithin, restErrorResponse } from '~/server/api/restRequest';
+import { db } from '~/server/db';
 import { markIotRecordingsStale } from '~/server/iot/IotPublicReads';
+import { findRecordingFile } from '~/server/iot/RecordingFile';
 import { caller } from '~/trpc/server';
 
 export async function GET(
@@ -19,19 +27,25 @@ export async function GET(
     const parsed = parseRouteParameters(idPathParameterSchema, await params);
     if (parsed.response) return parsed.response;
 
-    const result = await caller.recording.getRecording({ id: parsed.data.id });
+    const recording = await findRecordingFile(parsed.data.id);
 
-    if (!result.data) {
-        return NextResponse.json(result, { status: result.status });
+    if (!recording) {
+        return NextResponse.json(
+            { error: `Recording id ${parsed.data.id} not found`, status: 404 },
+            { status: 404 },
+        );
     }
 
-    const file = result.data.file;
+    const file = recording.file;
     const size = file.length;
     const range = parseRangeHeader(request.headers.get('range'), size);
 
     const baseHeaders = {
         'Accept-Ranges': 'bytes',
-        'Content-Disposition': `attachment; filename="${result.data.file_name}"`,
+        'Content-Disposition': contentDisposition(
+            ContentDispositionType.Attachment,
+            recording.file_name,
+        ),
         'Content-Type': 'audio/wav',
     };
 
@@ -66,11 +80,22 @@ export async function POST(
     if (parsed.response) return parsed.response;
 
     try {
-        const blob = recordingBlobSchema.parse(await request.blob());
-        const result = await caller.recording.createRecording({
-            device: { device_id: parsed.data.id },
-            recording: Buffer.from(await blob.arrayBuffer()),
+        const device = await authenticateDevice({
+            db,
+            headers: request.headers,
         });
+        if (device.device_id !== parsed.data.id) {
+            return NextResponse.json(
+                { error: DEVICE_MISMATCH_MESSAGE, status: 403 },
+                { status: 403 },
+            );
+        }
+        const result = await caller.recording.createRecording(
+            recordingCreateProperties.parse({
+                device: { device_id: parsed.data.id },
+                recording: await readBodyWithin(request, MAX_RECORDING_BYTES),
+            }),
+        );
 
         if (result.status !== 201) {
             return NextResponse.json(result, { status: result.status });
@@ -78,13 +103,7 @@ export async function POST(
         markIotRecordingsStale();
         return new NextResponse(null, { status: result.status });
     } catch (error) {
-        if (error instanceof ZodError) return zodErrorResponse(error);
-        return error instanceof TRPCError
-            ? NextResponse.json(
-                  { error: error.message },
-                  { status: getHTTPStatusCodeFromError(error) },
-              )
-            : NextResponse.json({ error: String(error) }, { status: 500 });
+        return restErrorResponse(error, 'iot.recording.create');
     }
 }
 
