@@ -791,7 +791,7 @@ function DirectionSelect({
             }
             value={value}
         >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger className="w-full text-xs" size="sm">
                 <SelectValue>
                     {DIRECTION_OPTIONS.find((o) => o.value === value)?.label}
                 </SelectValue>
@@ -838,7 +838,7 @@ function MatchTypeSelect({
             }
             value={value}
         >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger className="w-full text-xs" size="sm">
                 <SelectValue>{MATCH_TYPE_LABEL[value]}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -1106,7 +1106,7 @@ function VatSelect({
 }) {
     return (
         <Select onValueChange={onChange} value={value}>
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger className="w-full text-xs" size="sm">
                 <SelectValue placeholder="VAT code">
                     {options.find((o) => o.code === value)?.label}
                 </SelectValue>

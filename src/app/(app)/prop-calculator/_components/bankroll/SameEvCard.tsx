@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import {
     type SameEvOutcome,
@@ -136,7 +137,9 @@ function StrategyOutcome({
                         label: 'P(no payout)',
                         value: readyValue(outcome, (ready) =>
                             ready.noPayoutProbability === null ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={MISSING_REASON.lossOutcome}
+                                />
                             ) : (
                                 formatSimulatedShare(
                                     ready.noPayoutProbability,
@@ -150,7 +153,9 @@ function StrategyOutcome({
                         label: 'Loss risk at the budget',
                         value: readyValue(outcome, (ready) =>
                             ready.lossRisk === null ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={MISSING_REASON.lossOutcome}
+                                />
                             ) : (
                                 formatSimulatedShare(
                                     ready.lossRisk,

@@ -1,3 +1,4 @@
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { DetailList, type DetailListItem } from '~/components/DetailList';
 
@@ -108,6 +109,7 @@ function detailItemsOf(
                       label: 'Chance the account is lost before the next payout',
                       value: (
                           <FigureText
+                              reason={MISSING_REASON.accountLostChance}
                               text={nextPayout.accountLostBeforePayout}
                           />
                       ),

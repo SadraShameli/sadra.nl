@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import {
     type BatchToolsSummary,
@@ -103,7 +104,7 @@ function batchItems(
             label: 'EV (mean net)',
             value: readyValue(result, (ready) =>
                 ready.meanNet === null ? (
-                    <MissingValue />
+                    <MissingValue reason={MISSING_REASON.batchInputs} />
                 ) : (
                     formatWholeOrCentsCurrency(ready.meanNet)
                 ),
@@ -114,7 +115,7 @@ function batchItems(
             label: 'Funded value / attempt cost',
             value: readyValue(result, (ready) =>
                 ready.fundedValueToAttemptCostRatio === null ? (
-                    <MissingValue />
+                    <MissingValue reason={MISSING_REASON.batchInputs} />
                 ) : (
                     ready.fundedValueToAttemptCostRatio.toFixed(2)
                 ),
@@ -127,7 +128,7 @@ function batchItems(
             value: readyValue(result, (ready) =>
                 ready.lossProbability === null ? (
                     ready.lossProbabilityReason === null ? (
-                        <MissingValue />
+                        <MissingValue reason={MISSING_REASON.batchInputs} />
                     ) : (
                         ECONOMICS_REASON_TEXT[ready.lossProbabilityReason]
                     )
@@ -142,7 +143,7 @@ function batchItems(
             label: 'One-value binomial cross-check',
             value: readyValue(result, (ready) =>
                 ready.crossCheckLossProbability === null ? (
-                    <MissingValue />
+                    <MissingValue reason={MISSING_REASON.batchInputs} />
                 ) : (
                     formatPercent(ready.crossCheckLossProbability)
                 ),

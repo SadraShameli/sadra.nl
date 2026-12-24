@@ -5,7 +5,10 @@ import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import FirmPlanPicker from '~/app/(app)/prop-calculator/_components/FirmPlanPicker';
-import { NO_EVAL_PHASE_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
+import {
+    MISSING_REASON,
+    NO_EVAL_PHASE_REASON,
+} from '~/app/(app)/prop-calculator/_components/missingReasons';
 import {
     formatPoints,
     fundedTierOptions,
@@ -530,6 +533,7 @@ function PositionSizeSummary({
                         label: 'Leftover',
                         value: (
                             <ValueOrMissing
+                                reason={MISSING_REASON.sizedLeftover}
                                 value={
                                     result.leftover === null
                                         ? null
@@ -549,6 +553,7 @@ function PositionSizeSummary({
                         label: 'Stop for the exact risk',
                         value: (
                             <ValueOrMissing
+                                reason={MISSING_REASON.sizedStop}
                                 value={
                                     stop === null
                                         ? null
@@ -566,6 +571,7 @@ function PositionSizeSummary({
                         label: `${POSITION_SIZE_PHASE_LABELS[state.phase]} contract limit`,
                         value: (
                             <ValueOrMissing
+                                reason={MISSING_REASON.contractCap}
                                 value={
                                     result.cap === null
                                         ? null
@@ -579,7 +585,10 @@ function PositionSizeSummary({
                         id: 'risk-display',
                         label: 'Risk, shown as',
                         value: (
-                            <ValueOrMissing value={result.riskDisplay.text} />
+                            <ValueOrMissing
+                                reason={MISSING_REASON.feeEquivalent}
+                                value={result.riskDisplay.text}
+                            />
                         ),
                     },
                 ]}

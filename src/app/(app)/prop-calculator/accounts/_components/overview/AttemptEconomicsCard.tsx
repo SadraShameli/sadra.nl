@@ -1,6 +1,7 @@
 import { Calculator } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import {
     type FigureColumn,
     figureColumns,
@@ -59,54 +60,63 @@ const ATTEMPT_ECONOMICS_COLUMNS: readonly FigureColumn<AttemptEconomicsRow>[] =
             align: DataTableAlign.End,
             header: 'Attempt cost',
             id: AttemptEconomicsCardColumn.AttemptCost,
+            missingReason: MISSING_REASON.attemptCost,
             textOf: (row) => row.attemptCost,
         },
         {
             align: DataTableAlign.End,
             header: 'Pass rate',
             id: AttemptEconomicsCardColumn.PassRate,
+            missingReason: MISSING_REASON.attemptCost,
             textOf: (row) => row.passRate,
         },
         {
             align: DataTableAlign.End,
             header: 'Payout rate',
             id: AttemptEconomicsCardColumn.PayoutRate,
+            missingReason: MISSING_REASON.fundedDecided,
             textOf: (row) => row.payoutRate,
         },
         {
             align: DataTableAlign.End,
             header: 'Payouts per paid funded',
             id: AttemptEconomicsCardColumn.PayoutsPerPaidFunded,
+            missingReason: MISSING_REASON.averagePayout,
             textOf: (row) => row.payoutsPerPaidFunded,
         },
         {
             align: DataTableAlign.End,
             header: 'Average payout',
             id: AttemptEconomicsCardColumn.AveragePayout,
+            missingReason: MISSING_REASON.averagePayout,
             textOf: (row) => row.averagePayout,
         },
         {
             align: DataTableAlign.End,
             header: 'Funded value',
             id: AttemptEconomicsCardColumn.FundedValue,
+            missingReason: MISSING_REASON.fundedDecided,
             textOf: (row) => row.fundedValue,
         },
         {
             align: DataTableAlign.End,
             header: 'Funded value / attempt cost',
             id: AttemptEconomicsCardColumn.FundedValueAttemptCost,
+            missingReason: MISSING_REASON.attemptValue,
             textOf: (row) => row.fundedValueToAttemptCost,
         },
         {
             align: DataTableAlign.End,
             header: 'Breakeven pass rate',
             id: AttemptEconomicsCardColumn.BreakevenPassRate,
+            missingReason: MISSING_REASON.attemptValue,
             textOf: (row) => row.breakevenPassRate,
         },
         {
             align: DataTableAlign.End,
             header: 'Realized EV per attempt',
             id: AttemptEconomicsCardColumn.RealizedEVPerAttempt,
+            missingReason: MISSING_REASON.attemptCost,
             textOf: (row) => row.realizedEvPerAttempt,
         },
         {
@@ -114,6 +124,7 @@ const ATTEMPT_ECONOMICS_COLUMNS: readonly FigureColumn<AttemptEconomicsRow>[] =
             className: MODELED_CLASS,
             header: 'Modeled EV per attempt',
             id: AttemptEconomicsCardColumn.ModeledEVPerAttempt,
+            missingReason: MISSING_REASON.engine,
             textOf: (row) => row.modeledEvPerAttempt,
         },
         {
@@ -121,6 +132,7 @@ const ATTEMPT_ECONOMICS_COLUMNS: readonly FigureColumn<AttemptEconomicsRow>[] =
             className: MODELED_CLASS,
             header: 'Modeled pass rate',
             id: AttemptEconomicsCardColumn.ModeledPassRate,
+            missingReason: MISSING_REASON.engine,
             textOf: (row) => row.modeledPassRate,
         },
         {
@@ -128,6 +140,7 @@ const ATTEMPT_ECONOMICS_COLUMNS: readonly FigureColumn<AttemptEconomicsRow>[] =
             className: MODELED_CLASS,
             header: 'Modeled payout rate',
             id: AttemptEconomicsCardColumn.ModeledPayoutRate,
+            missingReason: MISSING_REASON.engine,
             textOf: (row) => row.modeledPayoutRate,
         },
         {
@@ -135,6 +148,7 @@ const ATTEMPT_ECONOMICS_COLUMNS: readonly FigureColumn<AttemptEconomicsRow>[] =
             className: MODELED_CLASS,
             header: 'Modeled payouts per paid funded',
             id: AttemptEconomicsCardColumn.ModeledPayoutsPerPaidFunded,
+            missingReason: MISSING_REASON.engine,
             textOf: (row) => row.modeledPayoutsPerPaidFunded,
         },
         {
@@ -142,12 +156,14 @@ const ATTEMPT_ECONOMICS_COLUMNS: readonly FigureColumn<AttemptEconomicsRow>[] =
             className: MODELED_CLASS,
             header: 'Modeled funded value',
             id: AttemptEconomicsCardColumn.ModeledFundedValue,
+            missingReason: MISSING_REASON.engine,
             textOf: (row) => row.modeledFundedValue,
         },
         {
             align: DataTableAlign.End,
             header: 'Margin above breakeven',
             id: AttemptEconomicsCardColumn.MarginAboveBreakeven,
+            missingReason: MISSING_REASON.attemptValue,
             textOf: (row) => row.marginAboveBreakeven,
         },
     ];

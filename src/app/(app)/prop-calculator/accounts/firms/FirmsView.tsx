@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import type { propFirmEngagementOutputSchema } from '~/lib/schemas/propRecordOutputs';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
 import { FirmsSkeleton } from '~/app/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
@@ -304,7 +305,9 @@ export function FirmsView() {
                             {
                                 cell: ({ row: { original: entry } }) =>
                                     entry.firstPurchaseOn === null ? (
-                                        <MissingValue />
+                                        <MissingValue
+                                            reason={MISSING_REASON.firmPurchase}
+                                        />
                                     ) : (
                                         formatDisplayDate(entry.firstPurchaseOn)
                                     ),
@@ -314,7 +317,9 @@ export function FirmsView() {
                             {
                                 cell: ({ row: { original: entry } }) =>
                                     entry.lastActivityOn === null ? (
-                                        <MissingValue />
+                                        <MissingValue
+                                            reason={MISSING_REASON.firmActivity}
+                                        />
                                     ) : (
                                         formatDisplayDate(entry.lastActivityOn)
                                     ),

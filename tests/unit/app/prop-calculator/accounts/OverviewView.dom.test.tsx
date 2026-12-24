@@ -830,6 +830,75 @@ describe('OverviewView', () => {
         expect(repeatabilitySection?.textContent).not.toBe('');
     });
 
+    it.each([
+        {
+            name: 'one open evaluation',
+            payoutDates: [],
+            stage: AccountStage.Eval,
+        },
+        {
+            name: 'a funded account without a payout',
+            payoutDates: [],
+            stage: AccountStage.Funded,
+        },
+        {
+            name: 'a funded account paid once',
+            payoutDates: ['2026-07-10'],
+            stage: AccountStage.Funded,
+        },
+    ])(
+        'gives every dash its reason on every tab for $name',
+        ({ payoutDates, stage }) => {
+            const alpha = overviewAccount('alpha', {
+                fundedOn: stage === AccountStage.Funded ? '2026-06-20' : null,
+                purchasedOn: '2026-06-01',
+                stage,
+            });
+            answerEverything([alpha]);
+            harness.queries.set(
+                'payout.list',
+                answer(
+                    payoutDates.map(
+                        (paidOn) =>
+                            ({
+                                accountId: alpha.id,
+                                approvedOn: null,
+                                grossCents: usdCents(20_000),
+                                id: `payout-${paidOn}`,
+                                netCents: usdCents(20_000),
+                                paidOn,
+                                requestedOn: paidOn,
+                                status: PayoutStatus.Paid,
+                                userId: USER_ID,
+                            }) satisfies LedgerPayoutRow,
+                    ),
+                ),
+            );
+            render();
+            let dashes = 0;
+            for (const tab of Object.values(OverviewTab)) {
+                openOverviewTab(container, tab);
+                const missing = [
+                    ...container.querySelectorAll(
+                        ':scope [role="tabpanel"] .sr-only',
+                    ),
+                ].filter((node) => node.textContent === 'Not available');
+                dashes += missing.length;
+                expect(
+                    missing
+                        .filter(
+                            (node) =>
+                                node.parentElement?.querySelector(
+                                    ':scope button',
+                                ) === null,
+                        )
+                        .map((node) => node.closest('tr')?.textContent),
+                ).toEqual([]);
+            }
+            expect(dashes).toBeGreaterThan(0);
+        },
+    );
+
     it('shows injected capital once, the reinvested payouts and the grown-from sentence on the bankroll card (F-V3)', () => {
         const alpha = overviewAccount('alpha', {
             fundedOn: '2026-09-05',

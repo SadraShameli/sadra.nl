@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
 import {
@@ -234,6 +235,7 @@ export default function SignedInTeaser({
                         label: 'Alerts',
                         value: (
                             <ValueOrMissing
+                                reason={MISSING_REASON.workspaceAlerts}
                                 value={
                                     summary.alertCount === null
                                         ? null

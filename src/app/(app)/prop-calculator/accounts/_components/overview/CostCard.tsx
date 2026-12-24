@@ -1,6 +1,7 @@
 import { Receipt } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import {
     figureColumns,
     FigureText,
@@ -182,6 +183,7 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={MISSING_REASON.attemptCost}
                                         text={row.original.costPerAttempt}
                                     />
                                 ),
@@ -192,6 +194,7 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={MISSING_REASON.impliedAttempts}
                                         text={row.original.impliedAttempts}
                                     />
                                 ),
@@ -220,6 +223,7 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={MISSING_REASON.fundedCost}
                                         text={row.original.costPerFunded}
                                     />
                                 ),
@@ -251,6 +255,7 @@ export const CostCard = memo(function CostCard({
                                 cell: ({ row }) => (
                                     <FigureText
                                         className="text-muted-foreground"
+                                        reason={MISSING_REASON.engine}
                                         text={row.original.modeled}
                                     />
                                 ),
@@ -261,6 +266,7 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={MISSING_REASON.engine}
                                         text={row.original.realizedMinusModeled}
                                     />
                                 ),
@@ -314,6 +320,7 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={MISSING_REASON.attemptCost}
                                         text={row.original.costPerAttempt}
                                     />
                                 ),
@@ -373,6 +380,7 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={MISSING_REASON.attemptCost}
                                         text={row.original.costPerAttempt}
                                     />
                                 ),
@@ -383,6 +391,7 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={MISSING_REASON.impliedAttempts}
                                         text={row.original.impliedAttempts}
                                     />
                                 ),

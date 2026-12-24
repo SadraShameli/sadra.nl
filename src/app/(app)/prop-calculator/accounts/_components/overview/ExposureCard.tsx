@@ -1,6 +1,7 @@
 import { ShieldAlert } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { EnterBalancesButton } from '~/app/(app)/prop-calculator/accounts/_components/EnterBalancesButton';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { sentenceOf } from '~/app/(app)/prop-calculator/accounts/_components/sentenceText';
@@ -101,7 +102,10 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                         {
                             cell: ({ row }) => (
-                                <FigureText text={row.original.maxDailyLoss} />
+                                <FigureText
+                                    reason={row.original.reason ?? undefined}
+                                    text={row.original.maxDailyLoss}
+                                />
                             ),
                             header: 'Maximum daily loss',
                             id: AccountExposureColumn.MaximumDailyLoss,
@@ -109,7 +113,10 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                         {
                             cell: ({ row }) => (
-                                <FigureText text={row.original.cushion} />
+                                <FigureText
+                                    reason={row.original.reason ?? undefined}
+                                    text={row.original.cushion}
+                                />
                             ),
                             header: 'Cushion',
                             id: AccountExposureColumn.Cushion,
@@ -118,6 +125,10 @@ export const ExposureCard = memo(function ExposureCard({
                         {
                             cell: ({ row }) => (
                                 <FigureText
+                                    reason={
+                                        row.original.reason ??
+                                        MISSING_REASON.atRiskShare
+                                    }
                                     text={row.original.shareOfCushionAtRisk}
                                 />
                             ),
@@ -127,7 +138,10 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                         {
                             cell: ({ row }) => (
-                                <FigureText text={row.original.basis} />
+                                <FigureText
+                                    reason={row.original.reason ?? undefined}
+                                    text={row.original.basis}
+                                />
                             ),
                             header: 'Basis',
                             id: AccountExposureColumn.Basis,

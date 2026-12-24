@@ -6,6 +6,7 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 
 import { HEADER_SCROLL_MARGIN } from '~/app/(app)/_components/headerHeight';
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
@@ -813,6 +814,7 @@ function minStopColumn(
             return (
                 <span className="text-muted-foreground">
                     <ValueOrMissing
+                        reason={MISSING_REASON.minStop}
                         value={stop === null ? null : `${stop.toFixed(1)} pt`}
                     />
                 </span>

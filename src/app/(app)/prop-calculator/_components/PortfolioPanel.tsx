@@ -3,6 +3,10 @@
 import { LayoutGrid, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import {
+    NO_COST_ROI_REASON,
+    NO_PASS_DAYS_REASON,
+} from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
 import { MissingValue } from '~/components/MissingValue';
 import {
@@ -388,7 +392,10 @@ export function portfolioRoiItem(roi: null | Roi): StatStripItem {
         label: ROI_BASIS_LABEL[roi?.basis ?? RoiBasis.AnnualisedOnCost],
         value:
             roi === null ? null : (
-                <ValueOrMissing value={formatOptionalPercent(roi.value)} />
+                <ValueOrMissing
+                    reason={NO_COST_ROI_REASON}
+                    value={formatOptionalPercent(roi.value)}
+                />
             ),
     };
 }
@@ -567,6 +574,7 @@ function PortfolioTable({
                     <ComputedCell row={row.original}>
                         {(out) => (
                             <ValueOrMissing
+                                reason={NO_PASS_DAYS_REASON}
                                 value={formatDays(out.daysToPassP50)}
                             />
                         )}

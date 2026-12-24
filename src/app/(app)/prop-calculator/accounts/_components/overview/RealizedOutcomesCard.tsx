@@ -1,6 +1,7 @@
 import { ListChecks } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -50,7 +51,10 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                         {
                             cell: ({ row }) => (
                                 <>
-                                    <FigureText text={row.original.passRate} />
+                                    <FigureText
+                                        reason={MISSING_REASON.attemptCost}
+                                        text={row.original.passRate}
+                                    />
                                     <span className="block text-xs text-muted-foreground">
                                         {row.original.passRateCounts}
                                     </span>
@@ -64,6 +68,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             cell: ({ row }) => (
                                 <FigureText
                                     className="text-muted-foreground"
+                                    reason={MISSING_REASON.engine}
                                     text={row.original.modeledPassRate}
                                 />
                             ),
@@ -74,6 +79,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                         {
                             cell: ({ row }) => (
                                 <FigureText
+                                    reason={MISSING_REASON.sessionsToFunded}
                                     text={row.original.sessionsToFunded}
                                 />
                             ),
@@ -85,6 +91,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             cell: ({ row }) => (
                                 <FigureText
                                     className="text-muted-foreground"
+                                    reason={MISSING_REASON.engine}
                                     text={row.original.modeledSessionsToFunded}
                                 />
                             ),
@@ -96,6 +103,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             cell: ({ row }) => (
                                 <>
                                     <FigureText
+                                        reason={MISSING_REASON.fundedSurvival}
                                         text={row.original.fundedSurvival}
                                     />
                                     <span className="block text-xs text-muted-foreground">
@@ -111,6 +119,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             cell: ({ row }) => (
                                 <FigureText
                                     className="text-muted-foreground"
+                                    reason={MISSING_REASON.engine}
                                     text={row.original.modeledFundedSurvival}
                                 />
                             ),

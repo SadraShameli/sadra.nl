@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo, useState } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
 import {
@@ -200,6 +201,7 @@ function LeversTable({
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             <ValueOrMissing
+                                reason={MISSING_REASON.leverValue}
                                 value={formatLeverValue(row.kind, row.value)}
                             />
                         </span>
@@ -244,7 +246,9 @@ function LeversTable({
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {row.deltaAttemptPaysProbability === undefined ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={MISSING_REASON.lossOutcome}
+                                />
                             ) : (
                                 formatDelta(
                                     row.deltaAttemptPaysProbability,
@@ -261,7 +265,9 @@ function LeversTable({
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {row.lossRisk === null ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={MISSING_REASON.lossOutcome}
+                                />
                             ) : (
                                 formatSimulatedShare(
                                     row.lossRisk,
@@ -277,7 +283,9 @@ function LeversTable({
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {row.deltaLossProbability === null ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={MISSING_REASON.lossOutcome}
+                                />
                             ) : (
                                 formatDelta(
                                     row.deltaLossProbability,

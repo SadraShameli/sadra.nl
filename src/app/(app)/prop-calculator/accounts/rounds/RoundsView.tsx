@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { useToolsRequest } from '~/app/(app)/prop-calculator/_components/bankroll/useToolsRequest';
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
@@ -347,7 +348,10 @@ export function RoundsView() {
                                 },
                                 {
                                     cell: ({ row }) => (
-                                        <FigureText text={row.original.min} />
+                                        <FigureText
+                                            reason={MISSING_REASON.roundCloses}
+                                            text={row.original.min}
+                                        />
                                     ),
                                     header: 'Min multiple',
                                     id: RoundsByFirmColumn.MinMultiple,
@@ -355,7 +359,10 @@ export function RoundsView() {
                                 },
                                 {
                                     cell: ({ row }) => (
-                                        <FigureText text={row.original.mean} />
+                                        <FigureText
+                                            reason={MISSING_REASON.roundCloses}
+                                            text={row.original.mean}
+                                        />
                                     ),
                                     header: 'Mean multiple',
                                     id: RoundsByFirmColumn.MeanMultiple,
@@ -363,7 +370,10 @@ export function RoundsView() {
                                 },
                                 {
                                     cell: ({ row }) => (
-                                        <FigureText text={row.original.max} />
+                                        <FigureText
+                                            reason={MISSING_REASON.roundCloses}
+                                            text={row.original.max}
+                                        />
                                     ),
                                     header: 'Max multiple',
                                     id: RoundsByFirmColumn.MaxMultiple,
@@ -372,6 +382,7 @@ export function RoundsView() {
                                 {
                                     cell: ({ row }) => (
                                         <FigureText
+                                            reason={MISSING_REASON.roundCloses}
                                             text={row.original.sharePositive}
                                         />
                                     ),
@@ -484,6 +495,7 @@ export function RoundsView() {
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={MISSING_REASON.roundEnded}
                                         text={row.original.realizedMultiple}
                                     />
                                 ),
@@ -494,6 +506,7 @@ export function RoundsView() {
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={MISSING_REASON.roundSpend}
                                         text={row.original.toDateMultiple}
                                     />
                                 ),
@@ -513,7 +526,10 @@ export function RoundsView() {
                             },
                             {
                                 cell: ({ row }) => (
-                                    <FigureText text={row.original.cycleDays} />
+                                    <FigureText
+                                        reason={MISSING_REASON.roundCycle}
+                                        text={row.original.cycleDays}
+                                    />
                                 ),
                                 header: 'Cycle',
                                 id: RoundColumn.Cycle,

@@ -1,6 +1,7 @@
 import { Gauge } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { EnterBalancesButton } from '~/app/(app)/prop-calculator/accounts/_components/EnterBalancesButton';
 import {
     type FigureColumn,
@@ -49,18 +50,22 @@ const CUSHION_BOARD_COLUMNS: readonly FigureColumn<CushionBoardDisplayRow>[] = [
     {
         header: 'Stage',
         id: CushionBoardCardColumn.Stage,
+        reasonOf: (row) => row.reason ?? undefined,
         textOf: (row) => row.basis,
     },
     {
         align: DataTableAlign.End,
         header: 'Floor',
         id: CushionBoardCardColumn.Floor,
+        missingReason: MISSING_REASON.liveFloor,
+        reasonOf: (row) => row.reason ?? undefined,
         textOf: (row) => row.floor,
     },
     {
         align: DataTableAlign.End,
         header: 'Cushion',
         id: CushionBoardCardColumn.Cushion,
+        missingReason: MISSING_REASON.liveFloor,
         reasonOf: (row) => row.reason ?? undefined,
         textOf: (row) => row.cushion,
     },
@@ -68,6 +73,8 @@ const CUSHION_BOARD_COLUMNS: readonly FigureColumn<CushionBoardDisplayRow>[] = [
         align: DataTableAlign.End,
         header: 'Cushion in risk units',
         id: CushionBoardCardColumn.CushionInRiskUnits,
+        missingReason: MISSING_REASON.liveRiskUnits,
+        reasonOf: (row) => row.reason ?? undefined,
         textOf: (row) => row.ratio,
     },
     {

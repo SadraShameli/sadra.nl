@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useState } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { MissingValue } from '~/components/MissingValue';
@@ -290,7 +291,9 @@ export function TwoStrategiesCard({
                                     strategy {index === 0 ? 'A' : 'B'} (
                                     {bankrollCycleDescription(figure)}):{' '}
                                     {figure.quantity.value === null ? (
-                                        <MissingValue />
+                                        <MissingValue
+                                            reason={MISSING_REASON.lossOutcome}
+                                        />
                                     ) : (
                                         formatWholeOrCentsCurrency(
                                             figure.quantity.value,

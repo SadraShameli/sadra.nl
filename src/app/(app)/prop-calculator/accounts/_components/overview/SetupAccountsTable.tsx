@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { MissingValue } from '~/components/MissingValue';
 import {
     DataTable,
@@ -45,7 +46,10 @@ const SETUP_ACCOUNT_COLUMNS: DataTableColumn<SetupAccountRow>[] = [
     },
     {
         accessorFn: (row) => row.plan ?? NOT_APPLICABLE,
-        cell: ({ row }) => row.original.plan ?? <MissingValue />,
+        cell: ({ row }) =>
+            row.original.plan ?? (
+                <MissingValue reason={MISSING_REASON.planUnresolved} />
+            ),
         filterFn: DataTableFilterFunction.Equals,
         header: 'Plan',
         id: SetupAccountColumn.Plan,

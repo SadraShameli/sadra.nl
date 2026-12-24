@@ -1,6 +1,7 @@
 import { Filter } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { figureColumns } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
@@ -94,24 +95,28 @@ export const FunnelCard = memo(function FunnelCard({
                                 align: DataTableAlign.End,
                                 header: 'Structural busts',
                                 id: FunnelByFirmColumn.StructuralBusts,
+                                missingReason: MISSING_REASON.bustSplit,
                                 textOf: (row) => row.structuralBusts,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: 'Within-plan busts',
                                 id: FunnelByFirmColumn.WithinPlanBusts,
+                                missingReason: MISSING_REASON.bustSplit,
                                 textOf: (row) => row.withinPlanBusts,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: 'Unknown busts',
                                 id: FunnelByFirmColumn.UnknownBusts,
+                                missingReason: MISSING_REASON.bustSplit,
                                 textOf: (row) => row.unknownBusts,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: 'Payout rate',
                                 id: FunnelByFirmColumn.PayoutRate,
+                                missingReason: MISSING_REASON.fundedDecided,
                                 textOf: (row) => row.payoutRate,
                             },
                             {

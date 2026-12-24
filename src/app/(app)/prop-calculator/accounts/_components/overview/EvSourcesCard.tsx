@@ -1,6 +1,7 @@
 import { Sigma } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import {
     type FigureColumn,
     figureColumns,
@@ -43,30 +44,35 @@ const EV_PLAN_COLUMNS: readonly FigureColumn<EvSourcePlanRow>[] = [
         align: DataTableAlign.End,
         header: 'Attempt cost',
         id: ConversionEvColumn.AttemptCost,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.attemptCost,
     },
     {
         align: DataTableAlign.End,
         header: 'Pass rate',
         id: ConversionEvColumn.PassRate,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.passRate,
     },
     {
         align: DataTableAlign.End,
         header: 'Value of a fresh funded account',
         id: ConversionEvColumn.ValueOfAFreshFundedAccount,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.freshFundedValue,
     },
     {
         align: DataTableAlign.End,
         header: 'Conversion EV per attempt (modeled)',
         id: ConversionEvColumn.ConversionEVPerAttemptModeled,
+        missingReason: MISSING_REASON.engine,
         textOf: (row) => row.modeledConversionEv,
     },
     {
         align: DataTableAlign.End,
         header: 'Conversion EV per attempt (realized)',
         id: ConversionEvColumn.ConversionEVPerAttemptRealized,
+        missingReason: MISSING_REASON.attemptCost,
         textOf: (row) => row.realizedConversionEv,
     },
 ];
@@ -140,7 +146,10 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                         },
                         {
                             cell: ({ row: { original: row } }) => (
-                                <FigureText text={row.valueNow} />
+                                <FigureText
+                                    reason={MISSING_REASON.engine}
+                                    text={row.valueNow}
+                                />
                             ),
                             header: 'Value from its own state',
                             id: FundedProgressColumn.ValueFromItsOwnState,
@@ -148,7 +157,10 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                         },
                         {
                             cell: ({ row: { original: row } }) => (
-                                <FigureText text={row.freshFundedValue} />
+                                <FigureText
+                                    reason={MISSING_REASON.engine}
+                                    text={row.freshFundedValue}
+                                />
                             ),
                             header: 'Value of a fresh funded account',
                             id: FundedProgressColumn.ValueOfAFreshFundedAccount,
@@ -156,7 +168,10 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                         },
                         {
                             cell: ({ row: { original: row } }) => (
-                                <FigureText text={row.heldInFundedProgress} />
+                                <FigureText
+                                    reason={MISSING_REASON.engine}
+                                    text={row.heldInFundedProgress}
+                                />
                             ),
                             header: `Held in funded progress (${model.heldLabel})`,
                             id: FundedProgressColumn.HeldInFundedProgress,

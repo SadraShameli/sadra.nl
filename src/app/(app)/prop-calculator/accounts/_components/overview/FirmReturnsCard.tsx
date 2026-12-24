@@ -3,6 +3,7 @@
 import { Building2 } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import {
     DataTable,
@@ -68,7 +69,9 @@ function numericColumn(
 ): DataTableColumn<FirmReturnRow> {
     return {
         accessorFn: (row) => numericValue(row, key),
-        cell: ({ row: { original: row } }) => <FigureText text={row[key]} />,
+        cell: ({ row: { original: row } }) => (
+            <FigureText reason={MISSING_REASON.firmSpend} text={row[key]} />
+        ),
         header,
         id,
         meta: { align: DataTableAlign.End },
@@ -108,7 +111,11 @@ const FIRM_RETURNS_COLUMNS: DataTableColumn<FirmReturnRow>[] = [
     },
     {
         cell: ({ row: { original: row } }) => (
-            <FigureText className="tabular-nums" text={row.firstPayoutOn} />
+            <FigureText
+                className="tabular-nums"
+                reason={MISSING_REASON.firmPayoutDate}
+                text={row.firstPayoutOn}
+            />
         ),
         enableSorting: false,
         header: 'First payout',
@@ -116,7 +123,11 @@ const FIRM_RETURNS_COLUMNS: DataTableColumn<FirmReturnRow>[] = [
     },
     {
         cell: ({ row: { original: row } }) => (
-            <FigureText className="tabular-nums" text={row.lastPayoutOn} />
+            <FigureText
+                className="tabular-nums"
+                reason={MISSING_REASON.firmPayoutDate}
+                text={row.lastPayoutOn}
+            />
         ),
         enableSorting: false,
         header: 'Last payout',

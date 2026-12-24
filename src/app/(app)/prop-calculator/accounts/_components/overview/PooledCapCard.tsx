@@ -1,6 +1,7 @@
 import { Layers } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { figureColumns } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -74,6 +75,7 @@ export const PooledCapCard = memo(function PooledCapCard({
                                 align: DataTableAlign.End,
                                 header: 'Pool free slots',
                                 id: PooledCapCardColumn.PoolFreeSlots,
+                                missingReason: MISSING_REASON.planCap,
                                 textOf: (row) => row.poolFreeSlots,
                             },
                             {
