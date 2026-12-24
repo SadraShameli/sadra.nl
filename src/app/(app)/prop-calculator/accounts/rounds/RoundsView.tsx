@@ -636,6 +636,11 @@ function NextRoundCard({
                     />
                 </div>
             )}
+            {result !== null && (
+                <p className="text-xs text-muted-foreground">
+                    {result.assumptionsText}
+                </p>
+            )}
         </ToolPanel>
     );
 }

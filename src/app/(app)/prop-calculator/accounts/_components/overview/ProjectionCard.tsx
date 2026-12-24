@@ -160,6 +160,11 @@ function ProjectionDetail({ row }: { readonly row: ProjectionRow }) {
                         {row.plan}: net cash by month, P10 to P90 band and
                         median
                     </PanelSubheading>
+                    {row.assumptions !== null && (
+                        <p className="text-xs text-muted-foreground">
+                            {row.assumptions}
+                        </p>
+                    )}
                     <CashFlowBandChartView result={row.result} />
                 </>
             )}

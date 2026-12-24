@@ -31,6 +31,24 @@ import {
 
 const MAX_CARDS_PER_TIMELINE = 2000;
 
+export function phaseDayPolicy(
+    inputs: Omit<AccountTimelineInputs, 'rng'>,
+    phase: TradingPhase,
+    stopRule: DayStopRule,
+): DayPolicy {
+    const declared = declaredDayPolicy(inputs, phase);
+    if (declared === undefined) {
+        return flatDayPolicy(
+            inputs.riskPerTrade,
+            inputs.tradesPerDay,
+            stopRule,
+            policySizingOf(phase),
+        );
+    }
+    assertDeclaredSizingMatchesPhase(inputs, declared, phase);
+    return declared;
+}
+
 export function runAccountTimeline(
     inputs: AccountTimelineInputs,
     sharedPayoutBudget?: SharedPayoutBudget,
@@ -166,7 +184,7 @@ export function runAccountTimeline(
 }
 
 function declaredDayPolicy(
-    inputs: AccountTimelineInputs,
+    inputs: Omit<AccountTimelineInputs, 'rng'>,
     phase: TradingPhase,
 ): DayPolicy | undefined {
     switch (phase) {
@@ -177,24 +195,6 @@ function declaredDayPolicy(
             return inputs.fundedDayPolicy;
         }
     }
-}
-
-function phaseDayPolicy(
-    inputs: AccountTimelineInputs,
-    phase: TradingPhase,
-    stopRule: DayStopRule,
-): DayPolicy {
-    const declared = declaredDayPolicy(inputs, phase);
-    if (declared === undefined) {
-        return flatDayPolicy(
-            inputs.riskPerTrade,
-            inputs.tradesPerDay,
-            stopRule,
-            policySizingOf(phase),
-        );
-    }
-    assertDeclaredSizingMatchesPhase(inputs, declared, phase);
-    return declared;
 }
 
 function resolvePayoutBudget(

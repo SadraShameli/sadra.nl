@@ -93,6 +93,7 @@ export interface BankrollTimelineInputs extends Omit<
 }
 
 export interface BankrollTimelineResult {
+    assumptions: ProjectionAssumptions;
     buyingPolicy: BankrollBuyingPolicy;
     cardsBoughtP50: number;
     cashP10: number[];
@@ -173,6 +174,12 @@ export interface PayoutEvent {
     dayOffset: number;
 }
 
+export interface PhaseAssumptions {
+    readonly rewardRisk: number;
+    readonly risks: null | readonly number[];
+    readonly tradesPerDay: number;
+}
+
 export interface PortfolioTimelineInputs {
     accounts: number;
     commissionPerRoundTrip?: number;
@@ -201,6 +208,7 @@ export interface PortfolioTimelineInputs {
 
 export interface PortfolioTimelineResult {
     accountsSimulated: number;
+    assumptions: ProjectionAssumptions;
     breakEvenMonthValues: number[];
     days: number[];
     netP10: number[];
@@ -215,6 +223,13 @@ export interface PortfolioTimelineResult {
     spendP50: number[];
     spendP90: number[];
     trials: number;
+}
+
+export interface ProjectionAssumptions {
+    readonly evaluation: null | PhaseAssumptions;
+    readonly funded: PhaseAssumptions;
+    readonly horizonDays: number;
+    readonly winrate: null | number;
 }
 
 export interface WaitingLimit {

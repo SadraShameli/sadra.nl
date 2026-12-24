@@ -34,6 +34,8 @@ import {
 } from '~/lib/prop-calculator/economics';
 import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { TEST_ASSUMPTIONS } from '../../lib/prop-calculator/fixtures/projectionAssumptions';
+
 function bankrollPolicy(startingBankroll = 5000) {
     return {
         maxConcurrentAccounts: null,
@@ -315,6 +317,7 @@ function monthEndRows() {
 
 function timelineResult() {
     return {
+        assumptions: TEST_ASSUMPTIONS,
         buyingPolicy: {
             accountLimit: 3,
             isDefaultLimit: true,

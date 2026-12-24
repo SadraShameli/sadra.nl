@@ -11,6 +11,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { TEST_ASSUMPTIONS } from '../../lib/prop-calculator/fixtures/projectionAssumptions';
+
 export class FakeWorker {
     static instances: FakeWorker[] = [];
     listeners = new Map<string, ((event: MessageEvent<unknown>) => void)[]>();
@@ -98,6 +100,7 @@ export function projectionResult(runId: number): ToolsWorkerResult {
         kind: ToolsResponseKind.Projection,
         monthEnds: [],
         result: {
+            assumptions: TEST_ASSUMPTIONS,
             buyingPolicy: {
                 accountLimit: 3,
                 isDefaultLimit: true,

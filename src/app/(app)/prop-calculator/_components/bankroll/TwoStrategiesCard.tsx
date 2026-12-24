@@ -14,7 +14,11 @@ import {
     fraction,
     type Fraction0to1,
 } from '~/lib/prop-calculator';
-import { bankrollPolicyText } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    bankrollPolicyText,
+    type ProjectionAssumptions,
+    projectionAssumptionsText,
+} from '~/lib/prop-calculator/portfolioTimeline';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -257,8 +261,16 @@ export function TwoStrategiesCard({
                                     )}
                                 </p>
                             )}
-                            <StrategySummary label="A" summary={summaries[0]} />
-                            <StrategySummary label="B" summary={summaries[1]} />
+                            <StrategySummary
+                                assumptions={results?.[0].assumptions}
+                                label="A"
+                                summary={summaries[0]}
+                            />
+                            <StrategySummary
+                                assumptions={results?.[1].assumptions}
+                                label="B"
+                                summary={summaries[1]}
+                            />
                         </>
                     )}
                     {figures === null ? null : (
@@ -290,9 +302,11 @@ export function TwoStrategiesCard({
 }
 
 function StrategySummary({
+    assumptions,
     label,
     summary,
 }: {
+    readonly assumptions?: ProjectionAssumptions;
     readonly label: string;
     readonly summary: BankrollProjectionSummary | null;
 }) {
@@ -314,6 +328,11 @@ function StrategySummary({
                     ...growthStatItems(summary),
                 ]}
             />
+            {assumptions !== undefined && (
+                <p className="text-xs text-muted-foreground">
+                    {projectionAssumptionsText(assumptions)}
+                </p>
+            )}
         </div>
     );
 }

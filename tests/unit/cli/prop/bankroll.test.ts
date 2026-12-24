@@ -603,6 +603,9 @@ describe('prop bankroll compare', () => {
             SMALL_SIM,
         );
         expect(stdout).toContain(BankrollLeverLabel.ConflictsWithHardRule3);
+        expect(stdout).toContain('$250 risk a trade');
+        expect(stdout).toContain('$500 risk a trade');
+        expect(stdout).toContain('over 40 trading days.');
     });
 
     it('does not label the plain configured-risk row as a what-if when --risks is omitted', async () => {
@@ -1060,6 +1063,9 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
             THREE_MONTHS,
         );
         expect(stdout).toContain('month ends');
+        expect(stdout).toMatch(
+            /Assumes a \d+\.\d% win rate, [\d.]+:1 reward to risk, \$[\d,]+ risk a trade.* trades? a day, over 63 trading days\./,
+        );
         expect(stdout).toContain('bankroll P10');
         expect(
             stdout

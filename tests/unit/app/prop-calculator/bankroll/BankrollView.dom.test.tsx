@@ -19,6 +19,10 @@ import {
 import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
+import {
+    TEST_ASSUMPTIONS,
+    TEST_ASSUMPTIONS_TEXT,
+} from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 import { hasComputingIndicator } from '../computingIndicator';
 
 const currentState = vi.hoisted(() => ({
@@ -220,6 +224,7 @@ function succeedTwoStrategies(): void {
 
 function timelineResult(finalCashP50 = 7000) {
     return {
+        assumptions: TEST_ASSUMPTIONS,
         buyingPolicy: {
             accountLimit: 3,
             isDefaultLimit: true,
@@ -429,6 +434,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         succeedProjection();
 
         expect(container.textContent).toContain('1.40x');
+        expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
         expect(container.textContent).not.toContain(
             'deterministic illustration, not a forecast',
         );
@@ -870,6 +876,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                         kind: ToolsResponseKind.TwoStrategies,
                         results: [
                             {
+                                assumptions: TEST_ASSUMPTIONS,
                                 buyingPolicy: {
                                     accountLimit: 3,
                                     isDefaultLimit: true,
@@ -898,6 +905,7 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                                 withdrawnP90: [0, 0],
                             },
                             {
+                                assumptions: TEST_ASSUMPTIONS,
                                 buyingPolicy: {
                                     accountLimit: 3,
                                     isDefaultLimit: true,
@@ -933,6 +941,9 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
             expect(container.textContent).toContain(
                 'open evaluations and funded accounts together stay within 3',
             );
+            expect(
+                container.textContent.split(TEST_ASSUMPTIONS_TEXT),
+            ).toHaveLength(3);
 
             expect(container.textContent).toContain('1.20x');
             expect(container.textContent).toContain('1.80x');

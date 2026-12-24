@@ -32,6 +32,10 @@ import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
 
 import { typeInto } from '../../../components/formDialog';
+import {
+    TEST_ASSUMPTIONS,
+    TEST_ASSUMPTIONS_TEXT,
+} from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 import { infoText } from '../infoPopover';
 
 interface FakeQuery {
@@ -664,6 +668,7 @@ describe('RoundsView', () => {
         expect(container.textContent).toContain(
             'open evaluations and funded accounts together stay within 3',
         );
+        expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
     });
 
     it('prices the "Next round" request at the measured rebuy lag and states it on the card (PT-111, F-76)', () => {
@@ -1032,6 +1037,7 @@ describe('RoundsView', () => {
 
 function fakeTimelineResult(cashEnd: number) {
     return {
+        assumptions: TEST_ASSUMPTIONS,
         buyingPolicy: {
             accountLimit: 3,
             isDefaultLimit: true,

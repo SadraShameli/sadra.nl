@@ -14,7 +14,10 @@ import { Separator } from '~/components/ui/separator';
 import { formatSimulatedShare, formatWholeOrCentsCurrency } from '~/lib/format';
 import { fraction } from '~/lib/prop-calculator';
 import { type ProjectionMonthEnd } from '~/lib/prop-calculator/economics';
-import { bankrollPolicyText } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    bankrollPolicyText,
+    projectionAssumptionsText,
+} from '~/lib/prop-calculator/portfolioTimeline';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -256,6 +259,11 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                                 bankrollProjectionSummary(projection.result),
                             )}
                         />
+                        <p className="text-xs text-muted-foreground">
+                            {projectionAssumptionsText(
+                                projection.result.assumptions,
+                            )}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                             {bankrollPolicyText(projection.result.buyingPolicy)}
                         </p>

@@ -23,6 +23,7 @@ import {
 import { percentile } from '~/lib/prop-calculator/stats';
 
 import { type BankrollTrialContext, runBankrollTrial } from './BankrollTrial';
+import { projectionAssumptionsOf } from './projectionAssumptions';
 import {
     type BankrollTimelineInputs,
     type BankrollTimelineResult,
@@ -201,6 +202,16 @@ export function simulateBankrollTimeline(
     }
 
     return {
+        assumptions: projectionAssumptionsOf({
+            dayBudget,
+            evalDayPolicy,
+            fundedDayPolicy,
+            fundedRrRatio,
+            isReplay: replay !== undefined,
+            plan,
+            rrRatio,
+            winrate,
+        }),
         buyingPolicy: {
             accountLimit:
                 Math.floor(accountLimit / copyAccounts) * copyAccounts,

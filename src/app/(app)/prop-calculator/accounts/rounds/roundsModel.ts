@@ -78,6 +78,7 @@ import {
     type BankrollPolicy,
     bankrollPolicyText,
     type BankrollTimelineResult,
+    projectionAssumptionsText,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
 const ROUNDS_BOOTSTRAP_DRAWS = 500;
@@ -140,6 +141,7 @@ export interface NextRoundResultInputs {
 }
 
 export interface NextRoundResultSummary {
+    readonly assumptionsText: string;
     readonly buyingPolicyText: string;
     readonly optionA: NextRoundOptionSummary;
     readonly optionB: NextRoundOptionSummary;
@@ -352,6 +354,7 @@ export function nextRoundResultSummaryOf(
             ? NextRoundRecommendation.OptionB
             : NextRoundRecommendation.OptionA;
     return {
+        assumptionsText: projectionAssumptionsText(optionAResult.assumptions),
         buyingPolicyText: bankrollPolicyText(optionAResult.buyingPolicy),
         optionA,
         optionB,

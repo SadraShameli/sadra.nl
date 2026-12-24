@@ -32,6 +32,7 @@ import {
 import {
     bankrollPolicyText,
     type BankrollTimelineResult,
+    projectionAssumptionsText,
     simulateBankrollTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -112,6 +113,7 @@ const command = defineCommand({
                 table.printRow(row);
             }
 
+            ui.muted(`  ${projectionAssumptionsText(out.assumptions)}`);
             ui.muted(`  ${bankrollPolicyText(out.buyingPolicy)}`);
             if (timelineInputs.replayTally !== undefined) {
                 for (const line of replayTallyLines(

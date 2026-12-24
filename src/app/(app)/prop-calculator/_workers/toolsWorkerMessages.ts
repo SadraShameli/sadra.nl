@@ -55,6 +55,8 @@ import {
 import {
     type BankrollPolicy,
     type BankrollTimelineResult,
+    type PhaseAssumptions,
+    type ProjectionAssumptions,
     type WaitingLimit,
     WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
@@ -814,7 +816,21 @@ const waitingLimitSchema = z.object({
     sessions: positiveIntSchema,
 }) satisfies z.ZodType<WaitingLimit>;
 
+const phaseAssumptionsSchema = z.object({
+    rewardRisk: positiveNumberSchema,
+    risks: z.array(finiteNumberSchema).nullable(),
+    tradesPerDay: z.number().int().nonnegative(),
+}) satisfies z.ZodType<PhaseAssumptions>;
+
+const projectionAssumptionsSchema = z.object({
+    evaluation: phaseAssumptionsSchema.nullable(),
+    funded: phaseAssumptionsSchema,
+    horizonDays: positiveIntSchema,
+    winrate: fractionSchema.nullable(),
+}) satisfies z.ZodType<ProjectionAssumptions>;
+
 const bankrollTimelineResultSchema = z.object({
+    assumptions: projectionAssumptionsSchema,
     buyingPolicy: z.object({
         accountLimit: positiveIntSchema,
         isDefaultLimit: z.boolean(),

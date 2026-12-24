@@ -51,6 +51,8 @@ import {
     simulate,
 } from '~/lib/prop-calculator/simulator';
 
+import { TEST_ASSUMPTIONS } from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
+
 function requirePlan(value: null | Plan | undefined): Plan {
     if (value === null || value === undefined)
         throw new Error('plan not found');
@@ -329,6 +331,7 @@ describe('bankrollProjectionRequest', () => {
 describe('bankrollProjectionSummary', () => {
     it('reads the final-day bands, path ruin, cards bought and the multiple over the median path', () => {
         const summary = bankrollProjectionSummary({
+            assumptions: TEST_ASSUMPTIONS,
             buyingPolicy: {
                 accountLimit: 3,
                 isDefaultLimit: true,
@@ -370,6 +373,7 @@ describe('bankrollProjectionSummary', () => {
 
     it('gives a null multiple when the starting cash is not positive', () => {
         const summary = bankrollProjectionSummary({
+            assumptions: TEST_ASSUMPTIONS,
             buyingPolicy: {
                 accountLimit: 3,
                 isDefaultLimit: true,
@@ -639,6 +643,7 @@ describe('bankrollTwoStrategiesRequest and bankrollTwoStrategiesSummary (PT-62b)
 
     it('maps a pair of BankrollTimelineResults onto a pair of BankrollProjectionSummary', () => {
         const timelineResult = {
+            assumptions: TEST_ASSUMPTIONS,
             buyingPolicy: {
                 accountLimit: 3,
                 isDefaultLimit: true,

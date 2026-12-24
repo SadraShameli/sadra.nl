@@ -44,6 +44,7 @@ import {
     round,
     SAME_FIRM_SECOND_EVAL_PLAN,
 } from '../../../lib/prop-accounts/metrics/ledgerFixtures';
+import { TEST_ASSUMPTIONS } from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 
 const TODAY = '2026-09-26';
 
@@ -806,6 +807,7 @@ function bankrollTimelineResult(
     overrides: Partial<BankrollTimelineResult> = {},
 ): BankrollTimelineResult {
     return {
+        assumptions: TEST_ASSUMPTIONS,
         buyingPolicy: {
             accountLimit: 3,
             isDefaultLimit: true,

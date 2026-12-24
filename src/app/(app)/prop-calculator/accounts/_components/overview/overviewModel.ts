@@ -323,7 +323,10 @@ import {
     independentBatches,
 } from '~/lib/prop-calculator/economics';
 import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
-import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    type PortfolioTimelineResult,
+    projectionAssumptionsText,
+} from '~/lib/prop-calculator/portfolioTimeline';
 import {
     type Estimate,
     type HistogramBin,
@@ -879,6 +882,7 @@ export interface ProjectionCardModel {
 
 export interface ProjectionRow {
     readonly accounts: string;
+    readonly assumptions: null | string;
     readonly breakEvenMonth: string;
     readonly finalNet: ProjectionFinalNet;
     readonly finalPayoutMedian: string;
@@ -6648,6 +6652,10 @@ function projectionRow(
         });
     return {
         accounts: projectionFigureText(slot, projectionAccountsText),
+        assumptions:
+            slot.kind === EngineSlotKind.Ready
+                ? projectionAssumptionsText(slot.figures.timeline.assumptions)
+                : null,
         breakEvenMonth: projectionFigureText(slot, (figures) =>
             projectionBreakEvenText(figures.timeline),
         ),

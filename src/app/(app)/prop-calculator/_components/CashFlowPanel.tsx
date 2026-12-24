@@ -15,6 +15,7 @@ import { Input } from '~/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { formatCompactCurrency, formatSimulatedShare } from '~/lib/format';
 import { type SimInputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
+import { projectionAssumptionsText } from '~/lib/prop-calculator/portfolioTimeline';
 import { median } from '~/lib/prop-calculator/stats';
 
 import { cashFlowRoiOnSpend } from './cashFlowRoi';
@@ -308,6 +309,9 @@ export default function CashFlowPanel({
 
             {result ? (
                 <>
+                    <p className="text-xs text-muted-foreground">
+                        {projectionAssumptionsText(result.assumptions)}
+                    </p>
                     <NearViewport fallback={<ChartSkeleton />} margin={240}>
                         <CashFlowBandChartView result={result} />
                     </NearViewport>

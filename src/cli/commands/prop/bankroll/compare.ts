@@ -29,6 +29,7 @@ import {
 } from '~/lib/prop-calculator/economics';
 import {
     bankrollPolicyText,
+    projectionAssumptionsText,
     simulateBankrollTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -123,6 +124,7 @@ const command = defineCommand({
                 { align: 'left', label: 'note', width: 40 },
             ]);
             table.printHeader();
+            const assumptionTexts = new Set<string>();
             const policyTexts = new Set<string>();
             for (const risk of risks) {
                 const timelineInputs = toBankrollTimelineInputs(
@@ -143,6 +145,7 @@ const command = defineCommand({
                     ...timelineInputs,
                     riskPerTrade: risk,
                 });
+                assumptionTexts.add(projectionAssumptionsText(out.assumptions));
                 policyTexts.add(bankrollPolicyText(out.buyingPolicy));
                 const lastIndex = out.days.length - 1;
                 const finalP50 = out.cashP50[lastIndex] ?? 0;
@@ -177,6 +180,7 @@ const command = defineCommand({
                         .join('; '),
                 ]);
             }
+            for (const text of assumptionTexts) ui.muted(`  ${text}`);
             for (const text of policyTexts) ui.muted(`  ${text}`);
         } catch (error) {
             ui.fail(error instanceof Error ? error.message : String(error));

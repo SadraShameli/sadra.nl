@@ -3,6 +3,7 @@ export { bankrollPolicyText } from './bankrollPolicyText';
 export { simulateBankrollTimeline } from './bankrollTimeline';
 export { runEvalToFundedCycle } from './fundedCycle';
 export { simulatePortfolioTimeline } from './portfolio';
+export { projectionAssumptionsText } from './projectionAssumptions';
 export { type SharedPayoutBudget } from './SharedPayoutBudget';
 export {
     type AccountTimelineInputs,
@@ -15,8 +16,10 @@ export {
     DEFAULT_DAY_BUDGET,
     type EvalToFundedCycleOptions,
     type PayoutEvent,
+    type PhaseAssumptions,
     type PortfolioTimelineInputs,
     type PortfolioTimelineResult,
+    type ProjectionAssumptions,
     type WaitingLimit,
     WaitingLimitKind,
 } from './types';

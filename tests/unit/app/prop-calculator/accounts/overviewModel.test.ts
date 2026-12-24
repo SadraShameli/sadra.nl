@@ -211,6 +211,10 @@ import {
     SAME_FIRM_SECOND_EVAL_PLAN,
     transfer,
 } from '../../../lib/prop-accounts/metrics/ledgerFixtures';
+import {
+    TEST_ASSUMPTIONS,
+    TEST_ASSUMPTIONS_TEXT,
+} from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 
 const readinessOverride = vi.hoisted(() => ({
     rows: null as null | readonly unknown[],
@@ -5570,6 +5574,7 @@ function projectionModelOf(
 function projectionTimeline(): PortfolioTimelineResult {
     return {
         accountsSimulated: 2,
+        assumptions: TEST_ASSUMPTIONS,
         breakEvenMonthValues: [2, 4, 6],
         days: [0, 126, 252],
         netP10: [0, -800, -500],
@@ -5992,6 +5997,12 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
         expect(model.rows[0]?.accounts).toBe(
             '5 of 7 active accounts simulated (the plan allows at most 5 funded accounts)',
         );
+    });
+
+    it('states the assumptions of each projection and none before it ran', () => {
+        const [row] = projectionModelOf(projectionFigures()).rows;
+        expect(row?.assumptions).toBe(TEST_ASSUMPTIONS_TEXT);
+        expect(projectionModelOf(undefined).rows[0]?.assumptions).toBeNull();
     });
 
     it('is pending before the worker answers and a plan with no answer shows pending text, not zero', () => {
