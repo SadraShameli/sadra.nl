@@ -15,6 +15,7 @@ import {
     withPlanRulesChanged,
 } from '~/lib/prop-accounts/server';
 import { dpAdviceStaleness } from '~/lib/prop-calculator/advisor';
+import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
 import { accountIdSchema } from '~/lib/schemas/propAccounts';
 import { propDpAdviceOutputSchema } from '~/lib/schemas/propRecordOutputs';
 import { createTRPCRouter } from '~/server/api/trpc';
@@ -82,18 +83,21 @@ function hasPayoutSinceSolve(
     record: Pick<DpAdviceRecord, 'accountId' | 'solvedAt'>,
     snapshotAsOf: string | undefined,
     payouts: readonly StalenessPayoutRow[],
+    firmId: null | string,
 ): boolean {
     if (snapshotAsOf === undefined) return false;
+    const debitDay = payoutDebitDayOf(firmId);
     const solvedAt = new Date(record.solvedAt);
     const solvedOn = todayIsoDate(solvedAt);
     return payoutsDebitedBetween(
         payouts.filter((payout) => payout.accountId === record.accountId),
         snapshotAsOf,
         todayIsoDate(new Date()),
+        debitDay,
     ).some(
         (payout) =>
             payout.updatedAt > solvedAt ||
-            compareText(payoutDebitedOn(payout) ?? '', solvedOn) > 0,
+            compareText(payoutDebitedOn(payout, debitDay) ?? '', solvedOn) > 0,
     );
 }
 
@@ -106,7 +110,7 @@ function withStaleness(
     payouts: readonly StalenessPayoutRow[],
     accounts: readonly Pick<
         AccountWithFingerprint,
-        'currentPlanRulesFingerprint' | 'id'
+        'currentPlanRulesFingerprint' | 'firmId' | 'id'
     >[],
 ) {
     const snapshotIds = new Map(
@@ -114,6 +118,9 @@ function withStaleness(
     );
     const snapshotDates = new Map(
         latestSnapshots.map((snapshot) => [snapshot.accountId, snapshot.asOf]),
+    );
+    const firmIds = new Map(
+        accounts.map((account) => [account.id, account.firmId]),
     );
     const fingerprints = new Map(
         accounts.map((account) => [
@@ -131,6 +138,7 @@ function withStaleness(
                     record,
                     snapshotDates.get(record.accountId),
                     payouts,
+                    firmIds.get(record.accountId) ?? null,
                 ),
                 latestSnapshotId:
                     snapshotIds.get(record.accountId) ?? UNKNOWN_CURRENT_VALUE,

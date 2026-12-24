@@ -18,7 +18,9 @@ import {
 } from '~/lib/prop-accounts/metrics';
 import {
     FirmId,
+    FtmoFuturesVariant,
     MffuVariant,
+    type PlanId,
     serializePlanId,
     TradingPhase,
 } from '~/lib/prop-calculator';
@@ -30,18 +32,24 @@ const PREVIOUS = '2026-09-21';
 const LATEST = '2026-09-22';
 const TODAY = '2026-09-24';
 const PREVIOUS_BALANCE = 55_000;
-const PLAN_SERIAL = serializePlanId({
+const MFF_PRO: PlanId = {
     accountSize: 50_000,
     firm: FirmId.Mffu,
     variant: MffuVariant.Pro,
-});
+};
+const FTMO_PRO: PlanId = {
+    accountSize: 50_000,
+    firm: FirmId.FtmoFutures,
+    variant: FtmoFuturesVariant.Pro,
+};
 
 interface Case {
     readonly latest: number;
     readonly payout: Partial<AccountStatePayoutRow>;
+    readonly planId?: PlanId;
 }
 
-function figuresOf({ latest, payout }: Case) {
+function figuresOf({ latest, payout, planId = MFF_PRO }: Case) {
     const row: AccountStatePayoutRow = {
         accountId: ACCOUNT_ID,
         approvedOn: null,
@@ -60,14 +68,14 @@ function figuresOf({ latest, payout }: Case) {
                 archivedAt: null,
                 dashboardConvention: DashboardBalanceConvention.Nominal,
                 externalFirmId: null,
-                firmId: FirmId.Mffu,
+                firmId: planId.firm,
                 firstFundedTradeOn: null,
                 fundedOn: null,
                 id: ACCOUNT_ID,
                 liveStartBalanceCents: null,
                 optIns: {},
                 planLabel: null,
-                planSerial: PLAN_SERIAL,
+                planSerial: serializePlanId(planId),
                 purchasedOn: '2026-08-01',
                 readIssues: [],
                 stage: AccountStage.Funded,
@@ -197,6 +205,33 @@ describe('a payout leaves the balance on its approval, or on its request when no
             },
         });
         expect(profit).toBe(0);
+        expect(latestBalance).toBe(54_000);
+    });
+
+    it('leaves an FTMO Futures balance on the request, so an approval after the snapshot takes nothing off again', () => {
+        const { latestBalance, profit } = figuresOf({
+            latest: 55_000,
+            payout: {
+                approvedOn: LATEST,
+                paidOn: TODAY,
+                requestedOn: PREVIOUS,
+            },
+            planId: FTMO_PRO,
+        });
+        expect(profit).toBe(0);
+        expect(latestBalance).toBe(55_000);
+    });
+
+    it('takes nothing off an FTMO Futures balance for a request the latest snapshot already shows', () => {
+        const { latestBalance } = figuresOf({
+            latest: 54_000,
+            payout: {
+                approvedOn: TODAY,
+                paidOn: TODAY,
+                requestedOn: LATEST,
+            },
+            planId: FTMO_PRO,
+        });
         expect(latestBalance).toBe(54_000);
     });
 

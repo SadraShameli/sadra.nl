@@ -41,6 +41,7 @@ import {
     PendingPayoutCountsStatus,
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
+import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
 
 import { optionalDollars } from './AdvisorInputsAdapter';
 import {
@@ -200,6 +201,7 @@ export function snapshotInputFrom(
     firmCount: SnapshotFirmCount,
 ): SnapshotAdapterResult {
     const assumptions: Assumption[] = [];
+    const debitDay = payoutDebitDayOf(account.firmId);
     if (isFirmPayoutCount(firmCount)) {
         assertFirmCountMatches(firmCount, account.firmId, asOf);
     } else if (firmCount.status === PendingPayoutCountsStatus.NotChecked) {
@@ -242,7 +244,7 @@ export function snapshotInputFrom(
     }
 
     const paidPayouts = payouts.filter((payout) => {
-        const debitedOn = payoutDebitedOn(payout);
+        const debitedOn = payoutDebitedOn(payout, debitDay);
         return (
             payout.status === PayoutStatus.Paid &&
             debitedOn !== null &&
@@ -270,7 +272,7 @@ export function snapshotInputFrom(
     }
 
     const requestedPayoutsAssumedInBalance = payouts.filter((payout) => {
-        const debitedOn = payoutDebitedOn(payout);
+        const debitedOn = payoutDebitedOn(payout, debitDay);
         return (
             debitedOn === resolvedAsOf ||
             (payout.status === PayoutStatus.Requested &&
@@ -278,7 +280,12 @@ export function snapshotInputFrom(
                 compareText(debitedOn, resolvedAsOf) < 0)
         );
     }).length;
-    const newerPayouts = payoutsDebitedBetween(payouts, resolvedAsOf, asOf);
+    const newerPayouts = payoutsDebitedBetween(
+        payouts,
+        resolvedAsOf,
+        asOf,
+        debitDay,
+    );
 
     const balanceCents =
         snapshot?.balanceCents ?? usdCentsFromDollars(account.accountSize);

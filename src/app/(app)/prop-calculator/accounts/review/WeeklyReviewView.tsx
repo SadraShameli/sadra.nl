@@ -265,14 +265,14 @@ export function WeeklyReviewView() {
                 ? EMPTY_IDS
                 : new Set(
                       accounts
-                          .map((account) => account.id)
                           .filter(
-                              (id) =>
-                                  reviewEntryDateOf(id, reviewAsOf, {
+                              (account) =>
+                                  reviewEntryDateOf(account, reviewAsOf, {
                                       payouts,
                                       today,
                                   }) === today,
-                          ),
+                          )
+                          .map((account) => account.id),
                   ),
         [accounts, payouts, reviewAsOf, today],
     );

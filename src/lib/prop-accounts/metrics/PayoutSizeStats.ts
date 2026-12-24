@@ -13,6 +13,7 @@ import {
     type UsdCents,
     usdCents,
 } from '~/lib/prop-accounts/core';
+import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
 import {
     histogram,
     type HistogramBin,
@@ -158,7 +159,12 @@ function balanceBandAt(
     const balance = latestBalanceOnOrBefore(entry.row.id, paidOn);
     if (balance === null) return BalanceBand.NoSnapshot;
     return balance.balanceCents -
-        payoutsDebitedGrossBetween(entry.payouts, balance.asOf, paidOn) -
+        payoutsDebitedGrossBetween(
+            entry.payouts,
+            balance.asOf,
+            paidOn,
+            payoutDebitDayOf(entry.row.firmId),
+        ) -
         balance.dashboardFloorCents <
         retainedCushionCents
         ? BalanceBand.LowBalance

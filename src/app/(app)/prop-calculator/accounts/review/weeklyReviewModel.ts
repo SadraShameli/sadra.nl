@@ -56,6 +56,7 @@ import {
     rulebookDeviation,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
+import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
 import { MAX_ACCEPTED_RUNGS } from '~/lib/schemas/propAccounts';
 
 export enum DecisionAdherenceKind {
@@ -387,15 +388,16 @@ export function planOf(account: WeeklyReviewAccountInput): null | Plan {
 }
 
 export function reviewEntryDateOf(
-    accountId: string,
+    account: Pick<WeeklyReviewAccountInput, 'firmId' | 'id'>,
     reviewAsOf: string,
     { payouts, today }: Pick<WeeklyReviewModelInput, 'payouts' | 'today'>,
 ): string {
     const hasPayoutAfterReviewDate =
         payoutsDebitedBetween(
-            payouts.filter((payout) => payout.accountId === accountId),
+            payouts.filter((payout) => payout.accountId === account.id),
             reviewAsOf,
             today,
+            payoutDebitDayOf(account.firmId),
         ).length > 0;
     return hasPayoutAfterReviewDate ? today : reviewAsOf;
 }
@@ -836,7 +838,7 @@ function reviewRowFor(
     input: WeeklyReviewModelInput,
 ): WeeklyReviewRow {
     const plan = resolvedPlanOf(account);
-    const entryDate = reviewEntryDateOf(account.id, reviewAsOf, input);
+    const entryDate = reviewEntryDateOf(account, reviewAsOf, input);
     const stageOnAsOf = stageOnAsOfOf(account, entryDate, input);
     const {
         draft,
@@ -878,12 +880,14 @@ function reviewRowFor(
         missingFieldLabelsList.length > 0 ||
         blockedMessages.length > 0;
     const hasSameDayPayout = payoutsOf(account.id, input).some(
-        (payout) => payoutDebitedOn(payout) === sizedAsOf,
+        (payout) =>
+            payoutDebitedOn(payout, payoutDebitDayOf(account.firmId)) ===
+            sizedAsOf,
     );
     const unchangedBlockReason =
         entryKind === WeeklyReviewEntryKind.Unchanged
             ? unchangedBlockReasonOf(
-                  account.id,
+                  account,
                   sizedAsOf,
                   hasSameDayPayout,
                   input,
@@ -1118,15 +1122,16 @@ function toSnapshotEntryValues(
 }
 
 function unchangedBlockReasonOf(
-    accountId: string,
+    account: Pick<WeeklyReviewAccountInput, 'firmId' | 'id'>,
     snapshotAsOf: string,
     hasSameDayPayout: boolean,
     input: WeeklyReviewModelInput,
 ): null | string {
     const newer = payoutsDebitedBetween(
-        payoutsOf(accountId, input),
+        payoutsOf(account.id, input),
         snapshotAsOf,
         input.today,
+        payoutDebitDayOf(account.firmId),
     );
     if (newer.length > 0) return NEWER_PAYOUT_BLOCK_REASON;
     return hasSameDayPayout ? SAME_DAY_PAYOUT_BLOCK_REASON : null;

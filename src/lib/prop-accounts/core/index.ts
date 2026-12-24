@@ -164,6 +164,7 @@ export {
     type PayoutCashFields,
 } from './PaidPayout';
 export {
+    isPayoutDebited,
     payoutDebitedOn,
     type PayoutDebitFields,
     payoutsDebitedBetween,

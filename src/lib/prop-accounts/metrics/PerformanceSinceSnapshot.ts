@@ -10,6 +10,7 @@ import {
     type ReconstructedFundedOrEvalAccount,
     ReconstructedLiveKind,
 } from '~/lib/prop-calculator/advisor';
+import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
 
 export enum PerformanceComparabilityKind {
     Comparable = 'comparable',
@@ -83,7 +84,12 @@ export function performanceSinceSnapshot(
     }
 
     const payoutsDebitedGross = usdCentsToDollars(
-        payoutsDebitedGrossBetween(payouts, previousAsOf, latestAsOf),
+        payoutsDebitedGrossBetween(
+            payouts,
+            previousAsOf,
+            latestAsOf,
+            payoutDebitDayOf(latest.plan.id.firm),
+        ),
     );
     const normalizedBalanceChange = latestBalance - previousBalance;
     const profitSinceSnapshot = normalizedBalanceChange + payoutsDebitedGross;
