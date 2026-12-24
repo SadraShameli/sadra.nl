@@ -1,3 +1,4 @@
+import { minRateSamples, SampleKind } from '~/lib/prop-accounts/core';
 import {
     attemptsOf,
     copyKeyOf,
@@ -28,7 +29,6 @@ export const REALIZED_LOSS_RISK_SEED = 42;
 export const TO_FIRST_PAYOUT_FALLBACK_DAYS = 30;
 
 const COPIES_COUNT_ONCE = 'copied accounts count once';
-const DEFAULT_MIN_REALIZED_ATTEMPTS = 5;
 
 export enum RealizedSampleKind {
     AllLost = 'all-lost',
@@ -179,11 +179,12 @@ export function realizedLossRisk(
 
 export function realizedSampleNoteOf(
     netValues: readonly number[],
-    { minEvalAttempts }: SampleThresholds,
+    thresholds: SampleThresholds,
 ): null | RealizedSampleNote {
     const count = netValues.length;
     if (count === 0) return null;
-    if (count < (minEvalAttempts ?? DEFAULT_MIN_REALIZED_ATTEMPTS)) {
+    const { minEvalAttempts } = thresholds;
+    if (count < minRateSamples(SampleKind.EvalAttempts, thresholds)) {
         const subject = `${count === 1 ? '1 ended attempt' : `${String(count)} ended attempts`} (${COPIES_COUNT_ONCE}) ${count === 1 ? 'is' : 'are'}`;
         const below =
             minEvalAttempts === null

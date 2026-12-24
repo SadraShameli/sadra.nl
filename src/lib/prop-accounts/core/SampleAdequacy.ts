@@ -14,6 +14,15 @@ export enum SampleLevel {
     None = 'none',
 }
 
+const DEFAULT_MIN_RATE_SAMPLES = 5;
+
+export function minRateSamples(
+    kind: SampleKind,
+    thresholds: SampleThresholds,
+): number {
+    return thresholdFor(kind, thresholds) ?? DEFAULT_MIN_RATE_SAMPLES;
+}
+
 export function sampleAdequacy(
     kind: SampleKind,
     n: number,
@@ -23,6 +32,13 @@ export function sampleAdequacy(
     if (threshold === null) return null;
     if (n === 0) return SampleLevel.None;
     return n < threshold ? SampleLevel.Low : SampleLevel.Adequate;
+}
+
+export function tooFewForRateText(
+    n: number,
+    minimum = DEFAULT_MIN_RATE_SAMPLES,
+): null | string {
+    return n < minimum ? `n = ${String(n)}, too few for a rate` : null;
 }
 
 function thresholdFor(

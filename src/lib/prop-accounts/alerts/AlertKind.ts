@@ -1,5 +1,6 @@
 export enum AlertKind {
     BankrollLossRiskAboveThreshold = 'bankroll-loss-risk-above-threshold',
+    BankrollLossRiskNotChecked = 'bankroll-loss-risk-not-checked',
     CalendarInactivity = 'calendar-inactivity',
     CapacityExceeded = 'capacity-exceeded',
     ConcentratedFirmProfit = 'concentrated-firm-profit',
@@ -36,6 +37,8 @@ export enum AlertKind {
 const ALERT_KIND_LABELS: Readonly<Record<AlertKind, string>> = {
     [AlertKind.BankrollLossRiskAboveThreshold]:
         'Bankroll loss risk above threshold',
+    [AlertKind.BankrollLossRiskNotChecked]:
+        'Bankroll loss risk cannot be checked yet',
     [AlertKind.CalendarInactivity]: 'Calendar inactivity',
     [AlertKind.CapacityExceeded]: 'Daily account capacity exceeded',
     [AlertKind.ConcentratedFirmProfit]: 'Profit concentrated at one firm',

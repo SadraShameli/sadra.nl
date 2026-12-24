@@ -62,6 +62,7 @@ import {
     firmKeyLabel,
     PortfolioLedger,
     todayIsoDate,
+    tooFewForRateText,
 } from '~/lib/prop-accounts';
 import {
     SCALE_GATE_STATUS_TEXT,
@@ -620,6 +621,8 @@ function firmStatusSchema(firmKey: FirmKey, existingNote: null | string) {
 }
 
 function formatRate(estimate: SampledEstimate): string {
+    const tooFew = tooFewForRateText(estimate.n);
+    if (tooFew !== null) return tooFew;
     const interval =
         estimate.interval === null
             ? ''

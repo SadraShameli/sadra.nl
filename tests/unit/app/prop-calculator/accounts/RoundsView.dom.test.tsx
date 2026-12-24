@@ -905,8 +905,7 @@ describe('RoundsView', () => {
         expect(table.textContent).toContain(FIRST_FIRM.displayName);
         expect(table.textContent).toContain('0.50x');
         expect(table.textContent).toContain('2.00x');
-        expect(table.textContent).toContain('50.0% (95% CI ');
-        expect(table.textContent).toContain('n = 2)');
+        expect(table.textContent).toContain('n = 2, too few for a rate');
         expect(table.textContent).toContain('Low sample');
     });
 
@@ -957,7 +956,7 @@ describe('RoundsView', () => {
         expect(cells.slice(0, 3)).toEqual([FIRST_FIRM.displayName, '2', '1']);
         expect(cells).toContain('2.00x');
         expect(cells).not.toContain('0.00x');
-        expect(table.textContent).toContain('n = 1)');
+        expect(table.textContent).toContain('n = 1, too few for a rate');
         expect(infoText(container, 'Rounds by firm')).toContain(
             'Multiples and share positive use closed rounds only',
         );

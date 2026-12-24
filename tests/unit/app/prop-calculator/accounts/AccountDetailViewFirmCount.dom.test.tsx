@@ -536,7 +536,10 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
     ])(
         'offers to simulate the account only when its saved limits can be read ($isShown)',
         ({ isShown, readIssues }) => {
-            const own = account(OWN_ID, { readIssues });
+            const own = account(OWN_ID, {
+                personalRules: isShown ? {} : null,
+                readIssues,
+            });
             answerEverything(answer([]), [own]);
             harness.queries.set('account.get', answer(own));
             harness.queries.set(
@@ -552,6 +555,9 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
             render();
 
             expect(container.textContent).toContain('Live transition preview');
+            expect(
+                container.textContent.includes('This account is read-only'),
+            ).toBe(!isShown);
             expect(
                 container.textContent.includes('Simulate this account'),
             ).toBe(isShown);

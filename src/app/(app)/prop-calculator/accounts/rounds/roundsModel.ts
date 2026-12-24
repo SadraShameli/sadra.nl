@@ -23,6 +23,7 @@ import {
     formatUsdCents,
     type LedgerRoundRow,
     measuredRebuyLagFromStats,
+    minRateSamples,
     perAttemptNetCents,
     type PortfolioLedger,
     realizedOutcomes,
@@ -30,8 +31,10 @@ import {
     RoundStatus,
     roundStatusLabel,
     type SampledEstimate,
+    SampleKind,
     SampleLevel,
     summarizeCash,
+    tooFewForRateText,
     usdCents,
     usdCentsFromDollars,
 } from '~/lib/prop-accounts';
@@ -281,6 +284,13 @@ export function nextRoundCardModelOf(
             plan.firmId === eligibility.planReference.firmId &&
             plan.planSerial === eligibility.planReference.planSerial,
     )?.passRate;
+    const tooFewPasses =
+        realizedPassRate == null
+            ? null
+            : tooFewForRateText(
+                  realizedPassRate.n,
+                  minRateSamples(SampleKind.EvalAttempts, rulebook.samples),
+              );
 
     return {
         leftOutLabels: eligibility.leftOutLabels,
@@ -289,10 +299,15 @@ export function nextRoundCardModelOf(
         modeledWinrate: rulebook.strategy.winrate,
         planLabel: `${eligibility.firm.displayName} ${formatUsdCents(usdCentsFromDollars(eligibility.plan.accountSize))}`,
         realizedPassRate:
-            realizedPassRate == null
+            realizedPassRate == null || tooFewPasses !== null
                 ? null
                 : { n: realizedPassRate.n, value: realizedPassRate.value },
-        rebuyLagNote: rebuyLagNoteOf(measuredRebuyLag),
+        rebuyLagNote: [
+            ...(tooFewPasses === null
+                ? []
+                : [`Your ended attempts on this plan: ${tooFewPasses}.`]),
+            rebuyLagNoteOf(measuredRebuyLag),
+        ].join(' '),
         request,
         roundId: eligibility.round.id,
         roundLabel: eligibility.round.label,
@@ -364,7 +379,9 @@ export function roundsPageModel(
             purchasedOn: entry.row.purchasedOn,
         }));
     return {
-        perFirm: result.perFirm.map((row) => roundFirmSummaryRow(row, firms)),
+        perFirm: result.perFirm.map((row) =>
+            roundFirmSummaryRow(row, firms, sampleThresholds),
+        ),
         rounds: result.rounds
             .toSorted(
                 (a, b) =>
@@ -390,8 +407,13 @@ function formatMultiple(value: null | number): string {
     return value === null ? NOT_APPLICABLE : `${value.toFixed(2)}x`;
 }
 
-function formatSharePositive(share: null | SampledEstimate): string {
+function formatSharePositive(
+    share: null | SampledEstimate,
+    minimum: number,
+): string {
     if (share === null) return NOT_APPLICABLE;
+    const tooFew = tooFewForRateText(share.n, minimum);
+    if (tooFew !== null) return tooFew;
     const intervalText =
         share.interval === null
             ? ''
@@ -546,6 +568,7 @@ function rebuyLagNoteOf(measuredRebuyLag: MeasuredRebuyLag | null): string {
 function roundFirmSummaryRow(
     row: RoundFirmSummary,
     firms: readonly ExternalFirmName[],
+    sampleThresholds: SampleThresholds,
 ): RoundFirmSummaryRow {
     return {
         closedRounds: String(row.closedRounds),
@@ -556,7 +579,10 @@ function roundFirmSummaryRow(
         min: formatMultiple(row.min),
         rounds: String(row.rounds),
         sampleLevel: row.sampleLevel,
-        sharePositive: formatSharePositive(row.sharePositive),
+        sharePositive: formatSharePositive(
+            row.sharePositive,
+            minRateSamples(SampleKind.ClosedRounds, sampleThresholds),
+        ),
     };
 }
 

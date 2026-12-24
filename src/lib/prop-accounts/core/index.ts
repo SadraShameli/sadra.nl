@@ -215,7 +215,13 @@ export {
 } from './ReportedPayoutBasis';
 export { RoundStatus, roundStatusLabel } from './RoundStatus';
 export { RuleViolationKind, ruleViolationKindLabel } from './RuleViolationKind';
-export { sampleAdequacy, SampleKind, SampleLevel } from './SampleAdequacy';
+export {
+    minRateSamples,
+    sampleAdequacy,
+    SampleKind,
+    SampleLevel,
+    tooFewForRateText,
+} from './SampleAdequacy';
 export {
     checkSnapshotEntry,
     liveStartEntryIssues,

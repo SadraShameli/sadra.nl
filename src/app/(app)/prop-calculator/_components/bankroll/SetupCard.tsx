@@ -407,6 +407,7 @@ function realizedItems(
     risk: null | RealizedLossRisk,
     costPerAttempt: number,
 ): readonly StatStripItem[] {
+    const isBatchPriced = risk === null || (risk.attempts ?? 0) >= 1;
     return [
         {
             caption: readyValue(risk, (ready) =>
@@ -424,29 +425,33 @@ function realizedItems(
                 ),
             ),
         },
-        {
-            id: 'realized-batch-net-negative',
-            label: 'Realized P(batch net < 0)',
-            value: readyValue(risk, (ready) =>
-                ready.batchLossProbability === null ? (
-                    <MissingValue />
-                ) : (
-                    formatPercent(ready.batchLossProbability.value)
-                ),
-            ),
-        },
-        {
-            caption: 'ignores payout size',
-            id: 'realized-no-payout',
-            label: `Realized ${noPayoutLabel(risk === null ? null : (risk.attempts ?? 0))}`,
-            value: readyValue(risk, (ready) =>
-                ready.noPayoutProbability === null ? (
-                    <MissingValue />
-                ) : (
-                    formatPercent(ready.noPayoutProbability, 3)
-                ),
-            ),
-        },
+        ...(isBatchPriced
+            ? [
+                  {
+                      id: 'realized-batch-net-negative',
+                      label: 'Realized P(batch net < 0)',
+                      value: readyValue(risk, (ready) =>
+                          ready.batchLossProbability === null ? (
+                              <MissingValue />
+                          ) : (
+                              formatPercent(ready.batchLossProbability.value)
+                          ),
+                      ),
+                  },
+                  {
+                      caption: 'ignores payout size',
+                      id: 'realized-no-payout',
+                      label: `Realized ${noPayoutLabel(risk === null ? null : (risk.attempts ?? 0))}`,
+                      value: readyValue(risk, (ready) =>
+                          ready.noPayoutProbability === null ? (
+                              <MissingValue />
+                          ) : (
+                              formatPercent(ready.noPayoutProbability, 3)
+                          ),
+                      ),
+                  },
+              ]
+            : []),
         {
             id: 'realized-minimum-budget',
             label: 'Realized minimum budget',
