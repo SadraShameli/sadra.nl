@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import { Heading, Text } from 'react-email';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import {
     NotificationEmail,
     notificationSettingsUrl,
@@ -14,6 +15,7 @@ interface LocationCreatedTemplateProperties {
 }
 
 export class LocationCreatedEmail extends NotificationEmail {
+    readonly kind = EmailKind.LocationCreated;
     readonly subject = 'New location';
     readonly to: string;
 

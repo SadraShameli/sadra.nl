@@ -4,10 +4,11 @@ import { describe, expect, it } from 'vitest';
 import {
     callbackUrlSchema,
     displayNameSchema,
+    emailCodeInputSchema,
     emailSchema,
     forgotPasswordInputSchema,
     loginInputSchema,
-    magicLinkInputSchema,
+    PASSWORD_RULES,
     passwordSchema,
     resetPasswordInputSchema,
     signupInputSchema,
@@ -85,6 +86,46 @@ describe('passwordSchema', () => {
         ).resolves.toMatchObject({
             success: true,
         });
+    });
+});
+
+describe('PASSWORD_RULES', () => {
+    it('names the four rules and drives the schema errors', async () => {
+        expect(PASSWORD_RULES.map(({ label }) => label)).toEqual([
+            '12 characters',
+            'A lowercase letter',
+            'An uppercase letter',
+            'A digit',
+        ]);
+        expect(PASSWORD_RULES.map(({ isMet }) => isMet('abc'))).toEqual([
+            false,
+            true,
+            false,
+            false,
+        ]);
+        const result = await passwordSchema.safeParseAsync('abc');
+        const messages = result.error?.issues.map(({ message }) => message);
+        expect(messages).toEqual(
+            expect.arrayContaining([
+                'Password must be at least 12 characters',
+                'Must contain an uppercase letter',
+                'Must contain a digit',
+            ]),
+        );
+    });
+});
+
+describe('emailCodeInputSchema', () => {
+    it('takes exactly six digits', () => {
+        expect(emailCodeInputSchema.parse({ code: '012345' })).toEqual({
+            code: '012345',
+        });
+        for (const code of ['', '12345', '1234567', '12345a', '123456\n']) {
+            expect(
+                emailCodeInputSchema.safeParse({ code }).error?.issues[0]
+                    ?.message,
+            ).toBe('Enter all 6 digits');
+        }
     });
 });
 
@@ -225,32 +266,6 @@ describe('forgotPasswordInputSchema', () => {
     it('rejects garbage email', () => {
         expect(
             forgotPasswordInputSchema.safeParse({ email: 'x' }).success,
-        ).toBe(false);
-    });
-});
-
-describe('magicLinkInputSchema', () => {
-    it('accepts an email-only payload', () => {
-        expect(
-            magicLinkInputSchema.safeParse({ email: 'a@b.test' }).success,
-        ).toBe(true);
-    });
-
-    it('accepts an optional same-origin callbackUrl', () => {
-        expect(
-            magicLinkInputSchema.safeParse({
-                callbackUrl: '/profile',
-                email: 'a@b.test',
-            }).success,
-        ).toBe(true);
-    });
-
-    it('rejects an off-origin callbackUrl', () => {
-        expect(
-            magicLinkInputSchema.safeParse({
-                callbackUrl: 'https://evil.test',
-                email: 'a@b.test',
-            }).success,
         ).toBe(false);
     });
 });

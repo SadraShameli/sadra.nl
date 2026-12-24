@@ -165,10 +165,10 @@ function callbackQuery(callbackUrl: null | string): URLSearchParams {
 
 describe('readCallbackUrl', () => {
     const AUTH_READERS: readonly string[] = [
-        'login/LoginForm.tsx',
-        'signup/SignupForm.tsx',
-        '_components/MagicLinkForm.tsx',
         '_components/OAuthButtons.tsx',
+        '_components/leaveSignedIn.ts',
+        '_components/sendEmailLink.ts',
+        'signup/SignupForm.tsx',
     ];
 
     it('returns a safe same-origin callbackUrl as it is', () => {

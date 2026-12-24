@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { EMAIL_CODE_LENGTH } from '~/lib/auth/EmailLink';
+import { PASSWORD_LENGTH } from '~/lib/auth/passwordLength';
 import { ROLE_VALUES } from '~/lib/auth/roles';
 import { callbackUrlSchema } from '~/lib/site/privateRoutes';
 
@@ -7,21 +9,49 @@ export const roleSchema = z.enum(ROLE_VALUES);
 
 export const emailSchema = z.email().max(256).toLowerCase();
 
+interface PasswordRule {
+    readonly error: string;
+    readonly isMet: (password: string) => boolean;
+    readonly label: string;
+}
+
+export const PASSWORD_RULES: readonly PasswordRule[] = [
+    {
+        error: `Password must be at least ${PASSWORD_LENGTH.min} characters`,
+        isMet: (password) => password.length >= PASSWORD_LENGTH.min,
+        label: `${PASSWORD_LENGTH.min} characters`,
+    },
+    {
+        error: 'Must contain a lowercase letter',
+        isMet: (password) => /[a-z]/.test(password),
+        label: 'A lowercase letter',
+    },
+    {
+        error: 'Must contain an uppercase letter',
+        isMet: (password) => /[A-Z]/.test(password),
+        label: 'An uppercase letter',
+    },
+    {
+        error: 'Must contain a digit',
+        isMet: (password) => /\d/.test(password),
+        label: 'A digit',
+    },
+];
+
 export const passwordSchema = z
     .string()
-    .min(12, 'Password must be at least 12 characters')
-    .max(256)
-    .refine((p) => /[a-z]/.test(p), {
-        error: 'Must contain a lowercase letter',
+    .max(PASSWORD_LENGTH.max)
+    .superRefine((password, context) => {
+        for (const rule of PASSWORD_RULES) {
+            if (!rule.isMet(password)) {
+                context.addIssue({ code: 'custom', message: rule.error });
+            }
+        }
     })
-    .refine((p) => /[A-Z]/.test(p), {
-        error: 'Must contain an uppercase letter',
-    })
-    .refine((p) => /\d/.test(p), { error: 'Must contain a digit' })
     .refine(
-        async (p) => {
+        async (password) => {
             const { default: zxcvbn } = await import('zxcvbn');
-            return zxcvbn(p).score >= 2;
+            return zxcvbn(password).score >= 2;
         },
         { error: 'Password is too weak or too common' },
     );
@@ -64,12 +94,16 @@ export const forgotPasswordInputSchema = z.object({
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordInputSchema>;
 
-export const magicLinkInputSchema = z.object({
-    callbackUrl: optionalCallbackUrlSchema,
-    email: emailSchema,
+export const emailCodeInputSchema = z.object({
+    code: z
+        .string()
+        .regex(
+            new RegExp(String.raw`^\d{${EMAIL_CODE_LENGTH}}$`, 'u'),
+            `Enter all ${EMAIL_CODE_LENGTH} digits`,
+        ),
 });
 
-export type MagicLinkInput = z.infer<typeof magicLinkInputSchema>;
+export type EmailCodeInput = z.infer<typeof emailCodeInputSchema>;
 
 export const resetPasswordInputSchema = z
     .object({

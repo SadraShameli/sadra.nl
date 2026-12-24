@@ -7,3 +7,10 @@ export const authAccountOptions = {
     },
     encryptOAuthTokens: true,
 } satisfies BetterAuthOptions['account'];
+
+const withoutIdToken = () => Promise.resolve({ data: { idToken: null } });
+
+export const authAccountHooks = {
+    create: { before: withoutIdToken },
+    update: { before: withoutIdToken },
+} satisfies NonNullable<BetterAuthOptions['databaseHooks']>['account'];

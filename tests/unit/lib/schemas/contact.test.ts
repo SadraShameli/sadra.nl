@@ -53,12 +53,13 @@ describe('contactInputSchema', () => {
         expect(r.success).toBe(true);
     });
 
-    it('rejects a non-empty honeypot (bot signature)', () => {
+    it('accepts a filled honeypot, so the router can drop it unnoticed', () => {
         const r = contactInputSchema.safeParse({
             ...base,
             honeypot: 'bot was here',
         });
-        expect(r.success).toBe(false);
+        expect(r.success).toBe(true);
+        expect(r.data?.honeypot).toBe('bot was here');
     });
 
     it('trims whitespace on name and message', () => {

@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import { Heading, Text } from 'react-email';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import {
     NotificationEmail,
     notificationSettingsUrl,
@@ -16,6 +17,7 @@ interface RecordingCreatedTemplateProperties {
 }
 
 export class RecordingCreatedEmail extends NotificationEmail {
+    readonly kind = EmailKind.RecordingCreated;
     readonly subject = 'New recording';
     readonly to: string;
 

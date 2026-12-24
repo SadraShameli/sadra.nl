@@ -20,6 +20,8 @@ export class Mailer {
             from: EMAIL_FROM,
             headers: message.headers(),
             html,
+            kind: message.kind,
+            replyTo: message.replyTo,
             subject: message.subject,
             text,
             to: message.to,

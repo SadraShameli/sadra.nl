@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import { Heading, Text } from 'react-email';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
 
@@ -11,6 +12,7 @@ interface SignUpNotificationTemplateProperties {
 }
 
 export class SignUpNotificationEmail extends EmailMessage {
+    readonly kind = EmailKind.SignUpNotification;
     readonly subject = 'New sign-up';
     readonly to: string;
 

@@ -23,6 +23,8 @@ export const routes = {
         visualizations: '/accounting/visualizations',
     },
     auth: {
+        code: '/login/code',
+        emailLink: '/login/email',
         error: '/auth-error',
         forgotPassword: '/forgot-password',
         login: '/login',
