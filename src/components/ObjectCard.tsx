@@ -7,11 +7,13 @@ import { type EmphasisHeading } from '~/lib/site/content';
 export enum ObjectCardSize {
     Compact = 'compact',
     Slim = 'slim',
+    Stage = 'stage',
     Wide = 'wide',
 }
 
 export function ObjectCard({
     children,
+    eyebrow,
     heading,
     lead,
     object,
@@ -20,6 +22,7 @@ export function ObjectCard({
     titleReference,
 }: {
     readonly children: ReactNode;
+    readonly eyebrow?: string;
     readonly heading: EmphasisHeading;
     readonly lead?: ReactNode;
     readonly object: ReactNode;
@@ -37,6 +40,9 @@ export function ObjectCard({
                 <div className="object-card__object">{object}</div>
             </div>
             <header className="object-card__header">
+                {eyebrow === undefined ? null : (
+                    <p className="object-card__eyebrow">{eyebrow}</p>
+                )}
                 <AnimatedPageTitle
                     className="object-card__title"
                     heading={heading}
