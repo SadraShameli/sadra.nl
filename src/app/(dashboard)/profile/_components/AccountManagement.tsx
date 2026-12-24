@@ -8,6 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { DashboardActions } from '~/components/dashboard';
+import { DisplayDate } from '~/components/DisplayDate';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
 import { LoadedContent } from '~/components/LoadedContent';
@@ -40,7 +41,6 @@ import {
 import { accountLabel } from '~/lib/auth/accountName';
 import { authClient } from '~/lib/auth/client';
 import { resolveRole, ROLE, type Role } from '~/lib/auth/roles';
-import { formatDisplayDate } from '~/lib/format';
 import {
     type AdminUserCreateInput,
     adminUserCreateInputSchema,
@@ -179,7 +179,7 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                 accessorKey: 'createdAt',
                 cell: ({ row }) => (
                     <span className="type-dashboard-detail text-ink-muted">
-                        {formatDisplayDate(row.original.createdAt)}
+                        <DisplayDate value={row.original.createdAt} />
                     </span>
                 ),
                 header: 'Joined',

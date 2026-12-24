@@ -17,11 +17,11 @@ export default function DashboardLayout({ children }: LayoutProps<'/'>) {
                 <div className="flex min-w-0 flex-1 flex-col bg-ground lg:my-2 lg:mr-2 lg:overflow-hidden lg:rounded-2xl lg:border lg:border-line print:m-0! print:overflow-visible! print:border-0!">
                     <DashboardTopbar />
                     <main
-                        className="relative min-h-0 min-w-0 flex-1 px-4 pt-6 pb-10 outline-none lg:overflow-y-auto lg:px-8 lg:pt-8 print:overflow-visible! print:p-0!"
+                        className="relative min-h-0 min-w-0 flex-1 px-4 pt-6 outline-none lg:overflow-y-auto lg:px-8 lg:pt-8 print:overflow-visible! print:p-0!"
                         id={MAIN_CONTENT_ID}
                         tabIndex={-1}
                     >
-                        <div className="mx-auto w-full max-w-328">
+                        <div className="mx-auto w-full max-w-328 pb-10 print:pb-0!">
                             {children}
                         </div>
                     </main>

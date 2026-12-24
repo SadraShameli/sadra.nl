@@ -8,13 +8,14 @@ import { useMemo, useState } from 'react';
 import { PrFiltersToolbar } from '~/app/(app)/lifting/_components/shared/PrFiltersToolbar';
 import { prTableColumns } from '~/app/(app)/lifting/_components/shared/prTableColumns';
 import { usePrFilters } from '~/app/(app)/lifting/_components/shared/usePrFilters';
+import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { ToolPanel } from '~/components/ToolPanel';
 import { DataTable } from '~/components/ui/data-table';
 import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
+import { useIsClient } from '~/components/useIsClient';
 import { formatDisplayDate } from '~/lib/format';
 import { WeightUnit } from '~/lib/lifting/format';
 import { bestE1rmByLocalDay } from '~/lib/lifting/localDayTrends';
@@ -115,6 +116,7 @@ function E1rmTrendChart({
         };
     }, [initialTrend, range]);
 
+    const isClient = useIsClient();
     const trend = useQuery(
         api.lifting.analytics.e1rmTrend.queryOptions(queryRange),
     );
@@ -147,8 +149,8 @@ function E1rmTrendChart({
                 />
             </FilterToolbar>
             <LoadedContent noun="the 1RM trend" query={trend}>
-                {trend.isLoading ? (
-                    <Skeleton className="h-48 w-full rounded-md" />
+                {!isClient || trend.isLoading ? (
+                    <ChartSkeleton />
                 ) : chartData.length === 0 ? (
                     <EmptyState
                         description="Log some sets for this exercise to see the estimated 1RM chart."
@@ -156,19 +158,16 @@ function E1rmTrendChart({
                         title="No data yet"
                     />
                 ) : (
-                    <div className="h-48">
-                        <TrendChart
-                            area={{ dataKey: 'e1rm' }}
-                            config={E1RM_CHART_CONFIG}
-                            data={chartData}
-                            tooltip={{ labelKey: 'date', nameKey: 'e1rm' }}
-                            xAxis={{ dataKey: 'date' }}
-                            yAxis={{
-                                tickFormatter: (v: number) =>
-                                    `${v} ${unitWeight}`,
-                            }}
-                        />
-                    </div>
+                    <TrendChart
+                        area={{ dataKey: 'e1rm' }}
+                        config={E1RM_CHART_CONFIG}
+                        data={chartData}
+                        tooltip={{ labelKey: 'date', nameKey: 'e1rm' }}
+                        xAxis={{ dataKey: 'date' }}
+                        yAxis={{
+                            tickFormatter: (v: number) => `${v} ${unitWeight}`,
+                        }}
+                    />
                 )}
             </LoadedContent>
         </ToolPanel>

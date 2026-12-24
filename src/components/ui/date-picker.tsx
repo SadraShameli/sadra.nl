@@ -12,6 +12,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '~/components/ui/popover';
+import { useIsClient } from '~/components/useIsClient';
 import { formatDisplayDate, formatDisplayDateRange } from '~/lib/format';
 import { cn } from '~/lib/utilities';
 
@@ -64,6 +65,7 @@ export function DatePicker({
               : maxDate
                 ? { after: maxDate }
                 : undefined;
+    const isClient = useIsClient();
     const [isOpen, setIsOpen] = React.useState(false);
     return (
         <Popover onOpenChange={setIsOpen} open={isOpen}>
@@ -84,7 +86,7 @@ export function DatePicker({
                 >
                     <CalendarIcon className="size-4 text-muted-foreground" />
                     {value ? (
-                        formatDisplayDate(value)
+                        isClient && formatDisplayDate(value)
                     ) : (
                         <span>{placeholder}</span>
                     )}
@@ -119,7 +121,7 @@ export function DateRangePicker({
     placeholder = 'Pick a date range',
     value,
 }: DateRangePickerProperties) {
-    const label = formatRange(value, placeholder);
+    const isClient = useIsClient();
     const disabledMatcher =
         minDate && maxDate
             ? [{ before: minDate }, { after: maxDate }]
@@ -145,7 +147,11 @@ export function DateRangePicker({
                     variant={null}
                 >
                     <CalendarIcon className="size-4 text-muted-foreground" />
-                    {label}
+                    {value?.from ? (
+                        isClient && formatRange(value.from, value.to)
+                    ) : (
+                        <span>{placeholder}</span>
+                    )}
                 </Button>
             </PopoverTrigger>
             <PopoverContent align={align} className="w-auto p-0">
@@ -169,12 +175,6 @@ export function DateRangePicker({
     );
 }
 
-function formatRange(
-    range: DateRange | undefined,
-    placeholder: string,
-): React.ReactNode {
-    if (!range?.from) return <span>{placeholder}</span>;
-    return range.to
-        ? formatDisplayDateRange(range.from, range.to)
-        : formatDisplayDate(range.from);
+function formatRange(from: Date, to: Date | undefined): string {
+    return to ? formatDisplayDateRange(from, to) : formatDisplayDate(from);
 }

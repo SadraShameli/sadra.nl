@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 
 import { PrFiltersToolbar } from '~/app/(app)/lifting/_components/shared/PrFiltersToolbar';
-import { prTableColumns } from '~/app/(app)/lifting/_components/shared/prTableColumns';
+import { recentPrTableColumns } from '~/app/(app)/lifting/_components/shared/prTableColumns';
 import { usePrFilters } from '~/app/(app)/lifting/_components/shared/usePrFilters';
 import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
@@ -40,7 +40,10 @@ export function TodayHero() {
     );
     const prFilters = usePrFilters(summary.data?.recentPrs);
 
-    const prColumns = useMemo(() => prTableColumns(unitWeight), [unitWeight]);
+    const prColumns = useMemo(
+        () => recentPrTableColumns(unitWeight),
+        [unitWeight],
+    );
 
     return (
         <div className="flex flex-col gap-6">

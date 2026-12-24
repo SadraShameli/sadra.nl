@@ -216,7 +216,21 @@ describe('trade checklist pages with one unreadable stored row', () => {
             expect(
                 document.querySelector('[role="dialog"]')?.textContent,
             ).toContain(DETAILS_UNREADABLE);
+            expect(
+                document.querySelector('[role="dialog"]')?.textContent,
+            ).toContain('Edit outcome');
         });
+    });
+
+    it('opens the calendar on the month in the time zone of the plan', async () => {
+        vi.setSystemTime(new Date('2026-10-01T02:00:00Z'));
+        await render(
+            CalendarPage({
+                params: Promise.resolve({}),
+                searchParams: Promise.resolve({}),
+            }),
+        );
+        expect(container.textContent).toContain('Sep 2026');
     });
 
     it('says when older assessments are left out of the recent list', async () => {

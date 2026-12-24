@@ -7,6 +7,7 @@ import { useEffect, useId, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
@@ -33,7 +34,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { Skeleton } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import {
@@ -631,7 +631,7 @@ function MeasurementTrendChart({
             </FilterToolbar>
             <LoadedContent noun="the trend" query={trendData}>
                 {trendData.isLoading ? (
-                    <Skeleton className="h-48 w-full rounded-md" />
+                    <ChartSkeleton />
                 ) : chartPoints.length === 0 ? (
                     <EmptyState
                         description="Log a measurement to see the trend chart."
@@ -639,19 +639,16 @@ function MeasurementTrendChart({
                         title="No data yet"
                     />
                 ) : (
-                    <div className="h-48">
-                        <TrendChart
-                            area={{ dataKey: 'value' }}
-                            config={TREND_CHART_CONFIG}
-                            data={chartPoints}
-                            tooltip={{ labelKey: 'date', nameKey: 'value' }}
-                            xAxis={{ dataKey: 'date' }}
-                            yAxis={{
-                                tickFormatter: (v: number) =>
-                                    `${v} ${displayUnit}`,
-                            }}
-                        />
-                    </div>
+                    <TrendChart
+                        area={{ dataKey: 'value' }}
+                        config={TREND_CHART_CONFIG}
+                        data={chartPoints}
+                        tooltip={{ labelKey: 'date', nameKey: 'value' }}
+                        xAxis={{ dataKey: 'date' }}
+                        yAxis={{
+                            tickFormatter: (v: number) => `${v} ${displayUnit}`,
+                        }}
+                    />
                 )}
             </LoadedContent>
         </ToolPanel>

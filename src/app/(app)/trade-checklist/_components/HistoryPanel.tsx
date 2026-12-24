@@ -14,7 +14,6 @@ import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 import { EmptyState } from '~/components/ui/empty-state';
 import {
     Item,
-    ItemActions,
     ItemContent,
     ItemDescription,
     ItemGroup,
@@ -23,6 +22,7 @@ import {
 } from '~/components/ui/item';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
+import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { cn, parseEnum } from '~/lib/utilities';
 
 import { assessmentLabel, GradeTile, OutcomeBadge } from './AssessmentBadges';
@@ -161,6 +161,7 @@ function HistoryRow({
     onSelect: (row: StoredAssessment) => void;
     row: StoredAssessment;
 }) {
+    const displayDateTime = useDisplayDateTime();
     return (
         <div className="flex items-center gap-1">
             <Item
@@ -179,22 +180,24 @@ function HistoryRow({
                         <GradeTile grade={row.grade} />
                     </ItemMedia>
                     <ItemContent className="min-w-0">
-                        <ItemTitle className="font-mono tabular-nums">
-                            {row.score.toFixed(0)}
-                            <span className="text-muted-foreground">/100</span>
+                        <ItemTitle className="flex-wrap">
+                            <span className="font-mono tabular-nums">
+                                {row.score.toFixed(0)}
+                                <span className="text-muted-foreground">
+                                    /100
+                                </span>
+                            </span>
+                            {row.outcome !== null && (
+                                <OutcomeBadge
+                                    outcome={row.outcome}
+                                    outcomeR={row.outcomeR}
+                                />
+                            )}
                         </ItemTitle>
-                        <ItemDescription className="truncate">
+                        <ItemDescription>
                             <RelativeTime value={row.createdAt} />
                         </ItemDescription>
                     </ItemContent>
-                    {row.outcome !== null && (
-                        <ItemActions>
-                            <OutcomeBadge
-                                outcome={row.outcome}
-                                outcomeR={row.outcomeR}
-                            />
-                        </ItemActions>
-                    )}
                 </Button>
             </Item>
             <RowActionsMenu
@@ -206,7 +209,7 @@ function HistoryRow({
                         title: 'Delete assessment?',
                     }),
                 ]}
-                label={assessmentLabel(row)}
+                label={assessmentLabel(row, displayDateTime)}
             />
         </div>
     );

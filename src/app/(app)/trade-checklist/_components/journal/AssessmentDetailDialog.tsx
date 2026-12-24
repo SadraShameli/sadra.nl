@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, X } from 'lucide-react';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
@@ -15,14 +15,17 @@ import {
     ComponentScoresNotScored,
     hasScoredComponents,
 } from '~/app/(app)/trade-checklist/_components/ComponentScores';
+import { OutcomeDialog } from '~/app/(app)/trade-checklist/_components/OutcomeDialog';
 import { ReasonList } from '~/app/(app)/trade-checklist/_components/ReasonListPanel';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '~/components/ui/dialog';
@@ -51,6 +54,8 @@ export function AssessmentDetailDialog({
     onClose,
     row,
 }: AssessmentDetailDialogProperties) {
+    const [isOutcomeOpen, setIsOutcomeOpen] = useState(false);
+
     if (!row) return null;
 
     const { answers, result } = row;
@@ -225,6 +230,22 @@ export function AssessmentDetailDialog({
                         ))}
                     </div>
                 </ScrollArea>
+                <DialogFooter>
+                    <Button
+                        onClick={() => setIsOutcomeOpen(true)}
+                        type="button"
+                    >
+                        {row.outcome === null
+                            ? 'Record outcome'
+                            : 'Edit outcome'}
+                    </Button>
+                </DialogFooter>
+                <OutcomeDialog
+                    assessmentId={row.id}
+                    onOpenChange={setIsOutcomeOpen}
+                    open={isOutcomeOpen}
+                    saved={row}
+                />
             </DialogContent>
         </Dialog>
     );

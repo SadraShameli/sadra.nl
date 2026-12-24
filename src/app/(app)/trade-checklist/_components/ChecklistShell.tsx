@@ -65,14 +65,14 @@ export function ChecklistShell({
     const [submission, setSubmission] = useState<SubmissionState>({
         status: 'editing',
     });
-    const [partialRow, setPartialRow] = useState<null | StoredAssessment>(null);
+    const [partialId, setPartialId] = useState<null | string>(null);
     const [isDeletePending, startDelete] = useTransition();
 
     const askBeforeLosing = useAskBeforeLosingChanges();
 
     const handleSelect = (row: StoredAssessment) => {
         if (hasUnreadableDetails(row)) {
-            setPartialRow(row);
+            setPartialId(row.id);
             return;
         }
         askBeforeLosing(() =>
@@ -131,7 +131,7 @@ export function ChecklistShell({
         <div
             className={cn(
                 'app-trade-checklist__hub',
-                'grid gap-6 lg:grid-cols-[1fr_320px]',
+                'grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]',
             )}
         >
             <div className="flex flex-col gap-6">
@@ -193,8 +193,8 @@ export function ChecklistShell({
                 />
             </aside>
             <AssessmentDetailDialog
-                onClose={() => setPartialRow(null)}
-                row={partialRow}
+                onClose={() => setPartialId(null)}
+                row={history.find(({ id }) => id === partialId) ?? null}
             />
         </div>
     );
@@ -229,14 +229,14 @@ function PlanHeader({
 
     return (
         <Card className="bg-background">
-            <CardContent className="flex justify-between">
-                <div>
+            <CardContent className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                <div className="min-w-0">
                     <Eyebrow as="p">Active plan</Eyebrow>
-                    <p className="mt-0.5 text-lg font-semibold text-foreground">
+                    <p className="mt-0.5 text-lg font-semibold wrap-anywhere text-foreground">
                         {activePlan.name}
                     </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                     <Button asChild size="sm" variant="outline">
                         <BlockableLink href={routes.profile.tradingPlans}>
                             <Pencil className="size-3.5" />

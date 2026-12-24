@@ -86,6 +86,18 @@ describe('lifting analytics summaryHero', () => {
         expect(summary.lastWorkout?.name).toBe('Workout 0');
     });
 
+    it('names the exercise of each recent record', async () => {
+        const { caller, queries } = callerWith(() => []);
+        await caller.analytics.summaryHero();
+        const records = queries.find(
+            (query) => readTable(query) === 'sadranl_lifting_personal_record',
+        );
+        expect(records?.text).toMatch(
+            /inner join "sadranl_lifting_exercise" on/i,
+        );
+        expect(records?.text).toContain('"sadranl_lifting_exercise"."name"');
+    });
+
     it.each(['summaryHero', 'consistency'] as const)(
         'bounds the session times of %s and reads only those of the user',
         async (procedure) => {

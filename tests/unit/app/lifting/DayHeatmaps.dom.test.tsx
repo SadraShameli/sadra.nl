@@ -1,0 +1,167 @@
+import { act, type ReactNode } from 'react';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AnalyticsDashboard } from '~/app/(app)/lifting/_components/AnalyticsDashboard';
+import { GoalsView } from '~/app/(app)/lifting/_components/GoalsView';
+
+const NOW = new Date('2026-12-24T12:00:00');
+
+const harness = vi.hoisted(() => ({
+    areGoalsLoading: false,
+    weekStart: 'mon',
+}));
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('~/trpc/react', async () => {
+    const { trpcDoubleReact } = await import('../../../stubs/trpcDouble');
+    const mutation = {
+        mutation: () => ({ isPending: false, mutate: vi.fn() }),
+    };
+    const loaded = (data: unknown) => ({
+        query: () => ({ data, isError: false, isLoading: false }),
+    });
+    return trpcDoubleReact({
+        procedures: {
+            lifting: {
+                analytics: {
+                    consistency: loaded(undefined),
+                    frequencyHeatmap: loaded([
+                        {
+                            startedAt: new Date('2026-12-16T12:00:00'),
+                            tonnageKg: 1000,
+                        },
+                    ]),
+                    volumePerMuscle: loaded(undefined),
+                },
+                goal: {
+                    create: mutation,
+                    delete: mutation,
+                    list: {
+                        query: () => ({
+                            data: harness.areGoalsLoading
+                                ? undefined
+                                : [
+                                      {
+                                          achievedAt: new Date(
+                                              '2026-12-16T12:00:00',
+                                          ),
+                                          createdAt: new Date(
+                                              '2026-12-01T12:00:00',
+                                          ),
+                                          exerciseId: null,
+                                          exerciseName: null,
+                                          exerciseSlug: null,
+                                          id: 'goal',
+                                          kind: 'bodyweight',
+                                          status: 'achieved',
+                                          targetDate: null,
+                                          targetValue: 80,
+                                      },
+                                  ],
+                            isError: false,
+                            isLoading: harness.areGoalsLoading,
+                        }),
+                    },
+                    markAchieved: mutation,
+                    update: mutation,
+                },
+                settings: {
+                    get: {
+                        query: () => ({
+                            data: {
+                                unitWeight: 'kg',
+                                weekStart: harness.weekStart,
+                            },
+                        }),
+                    },
+                },
+            },
+            queryClient: () => ({}),
+        },
+    });
+});
+
+const VIEWS: readonly [string, () => ReactNode][] = [
+    [
+        'training frequency',
+        () => (
+            <AnalyticsDashboard
+                range={{ from: new Date('2026-10-01T12:00:00'), to: NOW }}
+            />
+        ),
+    ],
+    ['achievements', () => <GoalsView />],
+];
+
+describe('day heatmaps', () => {
+    let container: HTMLDivElement;
+    let root: Root;
+
+    function render(node: ReactNode) {
+        act(() => {
+            root.render(node);
+        });
+    }
+
+    function rowsOf(selector: string): HTMLElement[] {
+        return [...container.querySelectorAll<HTMLElement>(selector)];
+    }
+
+    beforeEach(() => {
+        harness.areGoalsLoading = false;
+        harness.weekStart = 'mon';
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+        container = document.createElement('div');
+        document.body.append(container);
+        root = createRoot(container);
+    });
+
+    afterEach(() => {
+        act(() => {
+            root.unmount();
+        });
+        document.body.replaceChildren();
+        vi.useRealTimers();
+        vi.unstubAllGlobals();
+    });
+
+    it.each(
+        VIEWS.flatMap(([name, view]) => [
+            {
+                labels: ['Mon', '', 'Wed', '', 'Fri', '', ''],
+                name,
+                view,
+                weekStart: 'mon',
+            },
+            {
+                labels: ['', 'Mon', '', 'Wed', '', 'Fri', ''],
+                name,
+                view,
+                weekStart: 'sun',
+            },
+        ]),
+    )(
+        'writes the names of the days of $name on their own rows in a week from $weekStart',
+        ({ labels, view, weekStart }) => {
+            harness.weekStart = weekStart;
+            render(view());
+            expect(
+                rowsOf('[data-slot="heatmap-weekday"]').map(
+                    (label) => label.textContent,
+                ),
+            ).toEqual(labels);
+            const week = rowsOf(':has(> [data-date="2026-12-16"]) > *').map(
+                (day) => day.dataset.date,
+            );
+            expect(labels[week.indexOf('2026-12-16')]).toBe('Wed');
+        },
+    );
+
+    it('shows a placeholder, not an empty state, while the goals load', () => {
+        harness.areGoalsLoading = true;
+        render(<GoalsView />);
+        expect(container.textContent).not.toContain('No achievements yet');
+    });
+});

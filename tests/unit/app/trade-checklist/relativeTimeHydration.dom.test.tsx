@@ -8,6 +8,7 @@ import { JournalView } from '~/app/(app)/trade-checklist/_components/JournalView
 
 import { assessment } from './assessmentFixture';
 
+vi.mock('~/lib/trading/actions', () => ({}));
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),

@@ -11,6 +11,7 @@ import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
+import { dateKey } from '~/lib/trading/analytics';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments } from '~/server/db';
 
@@ -50,8 +51,7 @@ export default function TradeCalendarPage({
 }
 
 function defaultMonth(): string {
-    const now = new Date();
-    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    return dateKey(new Date()).slice(0, 7);
 }
 
 function isValidMonth(s: string): boolean {

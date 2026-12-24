@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, asc, desc, eq, gte, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gte, lt } from 'drizzle-orm';
 
 import type { WeekStart } from '~/lib/lifting/types';
 import type { db as Database } from '~/server/db';
@@ -180,8 +180,15 @@ export const liftingAnalyticsRouter = createTRPCRouter({
                 .orderBy(desc(liftingWorkout.startedAt))
                 .limit(1),
             ctx.db
-                .select()
+                .select({
+                    ...getTableColumns(liftingPersonalRecord),
+                    exerciseName: liftingExercise.name,
+                })
                 .from(liftingPersonalRecord)
+                .innerJoin(
+                    liftingExercise,
+                    eq(liftingExercise.id, liftingPersonalRecord.exerciseId),
+                )
                 .where(eq(liftingPersonalRecord.userId, ctx.userId))
                 .orderBy(desc(liftingPersonalRecord.achievedAt))
                 .limit(3),
