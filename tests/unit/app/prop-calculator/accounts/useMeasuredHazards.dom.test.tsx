@@ -105,6 +105,7 @@ describe('useMeasuredHazards (PT-73, F-V26)', () => {
         failed: false,
         measured: {},
         pending: true,
+        refreshFailed: false,
         unavailable: {},
     };
     let latest: MeasuredHazardsState['measured'] = {};
@@ -133,6 +134,7 @@ describe('useMeasuredHazards (PT-73, F-V26)', () => {
             failed: false,
             measured: {},
             pending: true,
+            refreshFailed: false,
             unavailable: {},
         };
         container = document.createElement('div');
@@ -320,9 +322,34 @@ describe('useMeasuredHazards (PT-73, F-V26)', () => {
             failed: true,
             measured: {},
             pending: false,
+            refreshFailed: false,
             unavailable: {},
         });
     });
+
+    it.each(['accounts', 'events', 'fees', 'payouts'] as const)(
+        'keeps the measured rates and marks them when refreshing the %s fails',
+        (name) => {
+            const rows = ledgerRows();
+            harness.session = { data: { user: { id: rows.userId } } };
+            harness.accounts = { data: rows.accounts };
+            harness.events = { data: rows.events };
+            harness.fees = { data: [] };
+            harness.payouts = { data: rows.payouts };
+            harness[name] = { ...harness[name], isError: true };
+
+            renderProbe();
+
+            expect(state).toMatchObject({
+                failed: false,
+                pending: false,
+                refreshFailed: true,
+            });
+            expect(Object.values(latest)).toMatchObject([
+                { paidPayouts: 2, rate: 0.5 },
+            ]);
+        },
+    );
 
     it('reports a failure rather than crashing when the rows cannot be read into a ledger', () => {
         const rows = ledgerRows();
@@ -341,6 +368,7 @@ describe('useMeasuredHazards (PT-73, F-V26)', () => {
             failed: true,
             measured: {},
             pending: false,
+            refreshFailed: false,
             unavailable: {},
         });
         expect(logged).toHaveBeenCalledTimes(1);

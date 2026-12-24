@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import Navbar from '~/app/[locale]/(app)/_components/Navbar';
-import { SignInMethodTabs } from '~/app/[locale]/(auth)/_components/SignInMethodTabs';
+import { LoginForm } from '~/app/[locale]/(auth)/login/LoginForm';
 import { SectionError } from '~/components/SectionError';
 import { AuthErrorCode } from '~/lib/auth/AuthErrorCode';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
@@ -15,6 +15,7 @@ import { withMessages } from '../../stubs/withMessages';
 vi.mock('next/navigation', () => ({
     usePathname: () => routes.contact,
     useRouter: () => ({}),
+    useSearchParams: () => new URLSearchParams(),
 }));
 vi.mock('~/lib/auth/client', () => ({ authClient: {} }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
@@ -75,7 +76,7 @@ describe('the shell in Dutch', () => {
     });
 
     it('labels the sign-in form', () => {
-        render(<SignInMethodTabs />);
+        render(<LoginForm providers={[]} />);
 
         expect(
             [...container.querySelectorAll('label')].map(
@@ -92,12 +93,12 @@ describe('the shell in Dutch', () => {
             <SectionError
                 error={new Error('down')}
                 retry={vi.fn()}
-                section="Metingen"
+                section="De prop-calculator"
             />,
         );
 
         expect(container.querySelector('h1')?.textContent).toBe(
-            'Laden mislukt: Metingen',
+            'De prop-calculator kon niet laden.',
         );
         expect(container.textContent).toContain(
             'Er ging iets mis bij het laden van deze pagina.',

@@ -103,6 +103,8 @@ export const dutchCopyGroupsPageMessages: Translated<
         runAgain: 'Opnieuw uitvoeren',
     },
     sizing: {
+        appearsOnceLoaded:
+            'De sizing en blootstelling verschijnen hier zodra ze geladen zijn.',
         belowOneContract:
             'Eén contract bij deze stop riskeert meer dan de toegestane omvang voor {accounts}.',
         contracts: 'Contracten per kopie',
@@ -127,16 +129,11 @@ export const dutchCopyGroupsPageMessages: Translated<
             'Live-triggers niet gecontroleerd: de regels waarmee de firms van deze groep een account live zetten zijn hier niet allemaal geverifieerd, of het aantal payouts bij de firm is onbekend. Bij deze omvang kan de firm een account dus live zetten.',
         loading: 'Sizing en blootstelling worden nog geladen.',
         maxDailyLoss: 'Dagverlies in het slechtste geval',
-        noCushion: 'Geen cushionruimte over voor {accounts}.',
-        noGroupSize:
-            'Geen enkele rung past vandaag in de ruimte van de groep, dus de groep heeft geen omvang.',
+        memberStop: '{account}: {reason}',
         payoutCountConcurrent:
             'Hierbij tellen de leden die klaar zijn om een payout aan te vragen, zonder openstaande aanvraag, alsof ze samen aanvragen.',
         payoutCountNotChecked:
             'Payoutlimiet van de firm niet gecontroleerd: het aantal uitbetaalde payouts bij de firm is onbekend voor deze groep, dus er is niet gecontroleerd of de leden met een gezamenlijke aanvraag de geverifieerde limiet van de firm bereiken.',
-        refreshConsequence:
-            'De getoonde sizing en blootstelling kunnen verouderd zijn.',
-        refreshFailed: 'Sizing en blootstelling konden niet worden vernieuwd',
         refused: 'De omvang van de groep is bij deze stop niet te plaatsen',
         refusedDetail: 'Die is kleiner dan één contract, dat {risk} riskeert.',
         shareOfCushion: '{share} van de gezamenlijke cushion',
@@ -144,6 +141,8 @@ export const dutchCopyGroupsPageMessages: Translated<
         staleTitle:
             'Het saldo van {account} is van {date}, te oud om de sizing op te baseren',
         stateUnknown: 'de stand van het account kon niet worden gecontroleerd',
+        unreadableTitle:
+            'De groep heeft geen omvang zolang {account} niet kan worden gecontroleerd',
         unsizedTitle: 'De sizing voor {account} kon niet worden bepaald',
     },
     stagesAndFirms: '{stages}. Firms: {firms}',

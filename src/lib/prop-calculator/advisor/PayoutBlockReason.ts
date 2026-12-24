@@ -59,6 +59,12 @@ export function liveTriggerCountText(
           });
 }
 
+export function payoutAfterSnapshotReason(
+    pendingPayouts: number,
+): null | PayoutBlockReason {
+    return pendingPayouts > 0 ? payoutPendingBlockReason() : null;
+}
+
 export function payoutBlockReasonFromGate(gate: PayoutGate): PayoutBlockReason {
     return { gate, kind: PayoutBlockReasonKind.Gate };
 }

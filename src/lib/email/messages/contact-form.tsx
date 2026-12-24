@@ -1,10 +1,14 @@
 import type { ReactElement } from 'react';
 
 import { Heading, Hr, Text } from 'react-email';
+import { z } from 'zod';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
 import { OWNER_TEXT } from '~/lib/email/ownerText';
 import { BaseEmail } from '~/lib/email/templates/base';
+
+const replyAddressSchema = z.email().max(256);
 
 interface ContactFormTemplateProperties {
     email: string;
@@ -14,17 +18,20 @@ interface ContactFormTemplateProperties {
 }
 
 export class ContactFormEmail extends EmailMessage {
+    readonly kind = EmailKind.ContactForm;
+    override readonly replyTo: string;
     readonly subject: string;
     readonly to: string;
 
     constructor(
         to: string,
         private readonly name: string,
-        private readonly senderEmail: string,
+        senderEmail: string,
         private readonly ip: string,
         private readonly message: string,
     ) {
         super();
+        this.replyTo = replyAddressSchema.parse(senderEmail);
         this.subject = `Contact form: ${name}`;
         this.to = to;
     }
@@ -32,7 +39,7 @@ export class ContactFormEmail extends EmailMessage {
     protected content(): ReactElement {
         return (
             <ContactFormTemplate
-                email={this.senderEmail}
+                email={this.replyTo}
                 ip={this.ip}
                 message={this.message}
                 name={this.name}

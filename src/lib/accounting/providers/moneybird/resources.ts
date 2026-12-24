@@ -17,6 +17,7 @@ import {
     type MoneybirdInvoice,
     type MoneybirdLedgerAccount,
     type MoneybirdTaxRate,
+    paymentSchema,
     taxRateSchema,
 } from '~/lib/accounting/providers/moneybird/schemas';
 
@@ -75,17 +76,22 @@ export abstract class InvoiceResourceBase {
     async createPayment(
         invoiceId: ExternalId,
         input: CreatePaymentRequest,
-    ): Promise<void> {
-        await this.client.request('POST', this.paymentsPath(invoiceId), {
-            json: {
-                payment: {
-                    ledger_account_id: input.ledgerAccountId,
-                    manual_payment_action: input.manualPaymentAction,
-                    payment_date: input.paymentDate,
-                    price: input.price,
+    ): Promise<null | string> {
+        const body = await this.client.request(
+            'POST',
+            this.paymentsPath(invoiceId),
+            {
+                json: {
+                    payment: {
+                        ledger_account_id: input.ledgerAccountId,
+                        manual_payment_action: input.manualPaymentAction,
+                        payment_date: input.paymentDate,
+                        price: input.price,
+                    },
                 },
             },
-        });
+        );
+        return paymentSchema.parse(body).id ?? null;
     }
 
     async list(

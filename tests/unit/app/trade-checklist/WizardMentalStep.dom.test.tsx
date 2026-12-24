@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TradingPlanRow } from '~/lib/trading/types';
 
 import { WizardStepper } from '~/app/[locale]/(app)/trade-checklist/_components/WizardStepper';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
 vi.mock('framer-motion', () => ({
@@ -39,10 +40,16 @@ function renderWizard(): HTMLDivElement {
     const root = createRoot(container);
     mounted.push({ container, root });
     act(() => {
-        root.render(<WizardStepper onSubmit={vi.fn()} plan={PLAN} />);
+        root.render(
+            <NavigationBlockerProvider>
+                <WizardStepper onSubmit={vi.fn()} plan={PLAN} />
+            </NavigationBlockerProvider>,
+        );
     });
     return container;
 }
+
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 function switchesIn(container: HTMLElement): HTMLButtonElement[] {
     return [

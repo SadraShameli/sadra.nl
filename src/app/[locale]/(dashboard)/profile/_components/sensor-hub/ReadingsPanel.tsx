@@ -3,12 +3,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { idSelectKey } from '~/app/[locale]/(dashboard)/profile/_components/idSelectKey';
-import { LoadedContent } from '~/app/[locale]/(dashboard)/profile/_components/LoadedContent';
 import {
     formatProfileDate,
     MutedCell,
@@ -25,6 +25,11 @@ import {
     type FormSelectOption,
 } from '~/components/FormFields';
 import { ListLimitNote } from '~/components/ListLimitNote';
+import {
+    LoadedContent,
+    type LoadedQuery,
+    LoadNotice,
+} from '~/components/LoadedContent';
 import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { Button } from '~/components/ui/button';
 import { Checkbox } from '~/components/ui/checkbox';
@@ -44,6 +49,7 @@ import { SensorHubScopeFilters, useSensorHubScope } from './SensorHubScope';
 
 const RAW_READING_FRACTION_DIGITS = 10;
 
+type SensorMapping = { device_id: number; sensor_id: number };
 type SensorOption = { id: number; name: string; unit: null | string };
 
 const READING_LIMIT = 500;
@@ -63,6 +69,7 @@ export function ReadingsPanel() {
     const locations = useQuery(api.location.listAdmin.queryOptions());
     const devices = useQuery(api.device.listAdmin.queryOptions());
     const sensors = useQuery(api.sensor.listAdmin.queryOptions());
+    const mappings = useQuery(api.sensor.listDeviceMappings.queryOptions());
 
     const scope = useSensorHubScope();
     const [selected, setSelected] = useState<ReadingRow[]>([]);
@@ -224,6 +231,21 @@ export function ReadingsPanel() {
         <Dialog onOpenChange={setNewOpen} open={newOpen}>
             <NewItemAction label={t('readings.new')} />
             <LoadedContent noun={t('readings.noun')} query={readings}>
+                <LoadNotice
+                    className="mb-3"
+                    noun={t('locations.noun')}
+                    query={locations}
+                />
+                <LoadNotice
+                    className="mb-3"
+                    noun={t('devices.noun')}
+                    query={devices}
+                />
+                <LoadNotice
+                    className="mb-3"
+                    noun={t('sensors.noun')}
+                    query={sensors}
+                />
                 {!readings.isLoading && !scope.isActive && rows.length === 0 ? (
                     <ProfileCollectionEmpty
                         description={t('readings.emptyDescription')}
@@ -297,6 +319,9 @@ export function ReadingsPanel() {
                         label: d.name,
                         value: d.id,
                     }))}
+                    devicesQuery={devices}
+                    mappings={mappings.data}
+                    mappingsQuery={mappings}
                     onClose={() => setNewOpen(false)}
                     onSubmit={(v) =>
                         readingCreateMutation.mutate(v, {
@@ -309,6 +334,7 @@ export function ReadingsPanel() {
                         name: s.name,
                         unit: s.unit,
                     }))}
+                    sensorsQuery={sensors}
                 />
             )}
         </Dialog>
@@ -317,23 +343,43 @@ export function ReadingsPanel() {
 
 function NewReadingDialog({
     devices,
+    devicesQuery,
+    mappings,
+    mappingsQuery,
     onClose,
     onSubmit,
     pending,
     sensors,
+    sensorsQuery,
 }: {
     devices: FormSelectOption<number>[];
+    devicesQuery: LoadedQuery;
+    mappings: SensorMapping[] | undefined;
+    mappingsQuery: LoadedQuery;
     onClose: () => void;
     onSubmit: (v: ReadingCreateAdminInput) => void;
     pending: boolean;
     sensors: SensorOption[];
+    sensorsQuery: LoadedQuery;
 }) {
     const { t } = useText('sensorHub.readings');
+    const hub = useTranslations('sensorHub');
     const form = useForm<ReadingCreateAdminInput>({
         defaultValues: { deviceId: 0, sensorId: 0, value: 0 },
         resolver: zodResolver(readingCreateAdminSchema),
     });
     const sensorId = useWatch({ control: form.control, name: 'sensorId' });
+    const deviceId = useWatch({ control: form.control, name: 'deviceId' });
+    const sensorIdsOf = (id: number) =>
+        new Set(
+            mappings
+                ?.filter((mapping) => mapping.device_id === id)
+                .map((mapping) => mapping.sensor_id),
+        );
+    const deviceSensorIds = sensorIdsOf(deviceId);
+    const deviceSensors = sensors.filter((s) => deviceSensorIds.has(s.id));
+    const hasNoSensors =
+        deviceId > 0 && mappings !== undefined && deviceSensorIds.size === 0;
     const selectedUnit = sensors.find((s) => s.id === sensorId)?.unit;
     return (
         <FormDialog
@@ -344,24 +390,32 @@ function NewReadingDialog({
             submitLabel={t('create')}
             title={t('new')}
         >
+            <LoadNotice noun={hub('devices.noun')} query={devicesQuery} />
+            <LoadNotice noun={hub('sensors.noun')} query={sensorsQuery} />
+            <LoadNotice noun={t('mappingsNoun')} query={mappingsQuery} />
             <FormSelectField
                 control={form.control}
                 keyOf={idSelectKey}
                 label={t('device')}
                 name="deviceId"
+                onValueChange={(id) => {
+                    if (!sensorIdsOf(id).has(form.getValues('sensorId')))
+                        form.setValue('sensorId', 0);
+                }}
                 options={devices}
                 placeholder={t('pickDevice')}
             />
             <FormSelectField
                 control={form.control}
+                isDisabled={deviceSensors.length === 0}
                 keyOf={idSelectKey}
                 label={t('sensor')}
                 name="sensorId"
-                options={sensors.map((s) => ({
+                options={deviceSensors.map((s) => ({
                     label: s.unit ? `${s.name} (${s.unit})` : s.name,
                     value: s.id,
                 }))}
-                placeholder={t('pickSensor')}
+                placeholder={t(hasNoSensors ? 'noSensors' : 'pickSensor')}
             />
             <FormNumberField
                 control={form.control}

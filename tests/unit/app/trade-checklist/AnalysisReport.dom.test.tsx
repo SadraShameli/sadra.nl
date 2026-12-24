@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Recommendation, TradeAssessmentRow } from '~/lib/trading/types';
 
 import { AnalysisReport } from '~/app/[locale]/(app)/trade-checklist/_components/AnalysisReport';
+import { outcomeTally } from '~/lib/trading/analytics';
 
 import {
     statStripCaption,
@@ -67,6 +68,7 @@ describe('the analysis report', () => {
             root.render(
                 <AnalysisReport
                     answers={row.answers}
+                    comparable={outcomeTally(history)}
                     history={history}
                     onRestart={vi.fn()}
                     onSaved={vi.fn()}

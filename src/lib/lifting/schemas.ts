@@ -92,8 +92,13 @@ export type ExerciseIdAction = z.infer<typeof exerciseIdActionSchema>;
 export const exerciseSlugActionSchema = z.object({ slug: exerciseSlugSchema });
 export type ExerciseSlugAction = z.infer<typeof exerciseSlugActionSchema>;
 
+export const availablePlatesSchema = z
+    .array(z.number().positive().max(100))
+    .min(1)
+    .max(20);
+
 export const settingsFormSchema = z.object({
-    availablePlatesKg: z.array(z.number().positive().max(100)).min(1).max(20),
+    availablePlatesKg: availablePlatesSchema,
     barWeightKg: z.number().positive().max(100),
     defaultRestSeconds: z.number().int().min(0).max(3600),
     unitDistance: unitDistanceSchema,
@@ -108,9 +113,7 @@ export const updateSettingsInputSchema = settingsFormSchema.partial();
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsInputSchema>;
 
-const dateStringSchema = z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, errorText('lifting.dateFormat'));
+const dateStringSchema = z.iso.date(errorText('lifting.dateFormat'));
 
 const restSecondsSchema = z.number().int().min(0).max(3600).optional();
 const positiveCountSchema = z.number().int().positive();
@@ -318,6 +321,8 @@ export const routineBlockSchema = z.object({
     targetRpe: z.number().min(1).max(10).optional(),
 });
 
+export const storedRoutineBlocksSchema = z.array(routineBlockSchema);
+
 export const routineInputSchema = z.object({
     blocks: z.array(routineBlockSchema).min(1).max(40),
     name: z.string().trim().min(1).max(128),
@@ -389,8 +394,3 @@ export const exerciseRangeInputSchema = z.object({
     to: z.date().optional(),
 });
 export type ExerciseRangeInput = z.infer<typeof exerciseRangeInputSchema>;
-
-export const consistencyInputSchema = z.object({
-    trailingWeeks: z.number().int().min(1).max(52).default(4),
-});
-export type ConsistencyInput = z.infer<typeof consistencyInputSchema>;

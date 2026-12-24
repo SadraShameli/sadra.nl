@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 
 import { FormDialog } from '~/components/FormDialog';
 import { FormSelectField } from '~/components/FormFields';
+import { LoadedContent } from '~/components/LoadedContent';
 import { editRowAction } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
@@ -47,8 +48,7 @@ const RichTextEditor = dynamic(
     },
 );
 
-type CoverLetter =
-    RouterOutputs['resume']['coverLetters']['list'][number]['versions'][number];
+type CoverLetter = RouterOutputs['resume']['coverLetters']['addLanguage'];
 
 const EMPTY_LETTER: Omit<CoverLetterInput, 'locale'> = {
     body: plainRichTextDocument(''),
@@ -126,60 +126,82 @@ export function CoverLetters({ resumeName }: { resumeName: string }) {
             }
             title={t('coverLetters.title')}
         >
-            <ResumeDocumentList
-                emptyTitle={t('coverLetters.emptyTitle')}
-                isAddingLanguage={languageAdditionMutation.isPending}
-                isLoading={lettersQuery.isPending}
-                items={letters.map(({ id, versions }) => ({
-                    actionsOf: ({
-                        languageAddition,
-                        version,
-                        versions: rowVersions,
-                    }) => [
-                        editRowAction(() => {
-                            const letter = versions.find(
-                                (candidate) => candidate.id === version.id,
-                            );
-                            if (letter !== undefined) setDialog({ letter });
-                        }),
-                        ...(languageAddition === null
-                            ? []
-                            : [languageAddition]),
-                        duplicateRowAction(text, {
-                            isDisabled: duplicateMutation.isPending,
-                            onDuplicate: () =>
-                                duplicateMutation.mutate({ id: version.id }),
-                        }),
-                        ...deleteDocumentRowActions(text, {
-                            kind: ResumePdfKind.CoverLetter,
-                            onDelete: () =>
-                                deletionMutation.mutate({ id: version.id }),
-                            onDeleteLanguage: () =>
-                                languageDeletionMutation.mutate({
-                                    id: version.id,
-                                }),
+            <LoadedContent noun={t('coverLetters.noun')} query={lettersQuery}>
+                <ResumeDocumentList
+                    emptyTitle={t('coverLetters.emptyTitle')}
+                    isAddingLanguage={languageAdditionMutation.isPending}
+                    isLoading={lettersQuery.isPending}
+                    items={letters.map(({ id, versions }) => ({
+                        actionsOf: ({
+                            languageAddition,
                             version,
                             versions: rowVersions,
-                        }),
-                    ],
-                    id,
-                    isPending: isPendingFor(
-                        versions.map((letter) => letter.id),
-                    ),
-                    versions: versions.map((letter) => ({
-                        id: letter.id,
-                        locale: letter.locale,
-                        subtitle: letter.company,
-                        title: letter.title,
-                    })),
-                }))}
-                locale={locale}
-                onAddLanguage={(id, locale) =>
-                    languageAdditionMutation.mutate({ id, locale })
-                }
-                parameter={ResumePdfParameter.CoverLetter}
-                resumeName={resumeName}
-            />
+                        }) => [
+                            ...(version.isReadable
+                                ? [
+                                      editRowAction(() => {
+                                          const letter = versions.find(
+                                              (candidate) =>
+                                                  candidate.id === version.id,
+                                          );
+                                          if (letter?.body) {
+                                              setDialog({
+                                                  letter: {
+                                                      ...letter,
+                                                      body: letter.body,
+                                                  },
+                                              });
+                                          }
+                                      }),
+                                  ]
+                                : []),
+                            ...(languageAddition === null
+                                ? []
+                                : [languageAddition]),
+                            ...(version.isReadable
+                                ? [
+                                      duplicateRowAction(text, {
+                                          isDisabled:
+                                              duplicateMutation.isPending,
+                                          onDuplicate: () =>
+                                              duplicateMutation.mutate({
+                                                  id: version.id,
+                                              }),
+                                      }),
+                                  ]
+                                : []),
+                            ...deleteDocumentRowActions(text, {
+                                kind: ResumePdfKind.CoverLetter,
+                                onDelete: () =>
+                                    deletionMutation.mutate({ id: version.id }),
+                                onDeleteLanguage: () =>
+                                    languageDeletionMutation.mutate({
+                                        id: version.id,
+                                    }),
+                                version,
+                                versions: rowVersions,
+                            }),
+                        ],
+                        id,
+                        isPending: isPendingFor(
+                            versions.map((letter) => letter.id),
+                        ),
+                        versions: versions.map((letter) => ({
+                            id: letter.id,
+                            isReadable: letter.body !== null,
+                            locale: letter.locale,
+                            subtitle: letter.company,
+                            title: letter.title,
+                        })),
+                    }))}
+                    locale={locale}
+                    onAddLanguage={(id, locale) =>
+                        languageAdditionMutation.mutate({ id, locale })
+                    }
+                    parameter={ResumePdfParameter.CoverLetter}
+                    resumeName={resumeName}
+                />
+            </LoadedContent>
 
             <Dialog
                 onOpenChange={(isOpen) => {

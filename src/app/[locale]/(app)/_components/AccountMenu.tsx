@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { useState } from 'react';
 
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
 import {
     Popover,
@@ -15,8 +16,7 @@ import { Separator } from '~/components/ui/separator';
 import { useSignOut } from '~/lib/auth/useSignOut';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
-import { Link } from '~/lib/i18n/navigation';
-import { switchLanguage } from '~/lib/i18n/switchLanguage';
+import { useSwitchLanguage } from '~/lib/i18n/useSwitchLanguage';
 import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { ColorMode, parseColorMode } from '~/lib/theme';
@@ -32,6 +32,7 @@ const SESSION_BUTTON_CLASS = 'h-9.5';
 export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
     const t = useTranslations('navigation.account');
     const locale = useLocale();
+    const switchLanguage = useSwitchLanguage();
     const { resolvedTheme, setTheme } = useTheme();
     const { isPending, label: signOutLabel, signOut } = useSignOut();
     const prefetch = useIntentPrefetch();
@@ -74,32 +75,32 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                             className={SESSION_BUTTON_CLASS}
                             variant="outline"
                         >
-                            <Link
+                            <BlockableLink
                                 href={routes.auth.login}
                                 onClick={close}
                                 {...prefetch}
                             >
                                 {t('logIn')}
-                            </Link>
+                            </BlockableLink>
                         </Button>
                     )}
                 </AccountMenuRow>
                 {signedIn ? (
                     <Button asChild className={LINK_CLASS} variant="capsule">
-                        <Link
+                        <BlockableLink
                             href={routes.profile.index}
                             onClick={close}
                             {...prefetch}
                         >
                             {t('profile')}
-                        </Link>
+                        </BlockableLink>
                     </Button>
                 ) : null}
                 <AccountMenuChoice
                     label={t('language')}
                     onChoose={(next) => {
                         close();
-                        switchLanguage(locale, next);
+                        switchLanguage(next);
                     }}
                     options={LOCALES.map((option) => ({
                         label: localeName(option),
@@ -127,14 +128,14 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                         key={profile.url}
                         variant="capsule"
                     >
-                        <Link
+                        <a
                             href={profile.url}
                             onClick={close}
                             rel="noreferrer"
                             target="_blank"
                         >
                             {profile.title}
-                        </Link>
+                        </a>
                     </Button>
                 ))}
             </PopoverContent>

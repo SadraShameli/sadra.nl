@@ -57,6 +57,7 @@ export const dutchLedgerPageMessages: Translated<typeof ledgerPageMessages> = {
         firm: 'Firm',
         loadFailed: 'De wachttijd op payouts kon niet worden geladen',
         loading: 'De wachttijd op payouts wordt geladen',
+        noDates: 'Nog geen payout van deze firm heeft beide datums.',
         noSession: 'Je sessie kon niet worden gelezen.',
         requestToApproval: 'Van aanvraag tot goedkeuring',
         requestToPaid: 'Van aanvraag tot uitbetaling',
@@ -70,6 +71,8 @@ export const dutchLedgerPageMessages: Translated<typeof ledgerPageMessages> = {
         basis: 'Basis',
         chooseBasis: 'Kies bruto of netto',
         chooseFirm: 'Kies een firm',
+        comparisonWaits:
+            'De vergelijking verschijnt zodra je accounts en payouts geladen zijn.',
         deleted: 'Overzicht verwijderd',
         deleteDescription: 'Het overzicht wordt definitief verwijderd.',
         deleteTitle: 'Dit overzicht verwijderen?',

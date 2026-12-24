@@ -18,6 +18,7 @@ export const profilePlanEditorMessages = {
     reorderWindow: 'Reorder {label}',
     requiredPdArrays: 'Required PD arrays at SL',
     risk: 'Risk',
+    saveFailed: 'The plan could not be saved. Your changes are still here.',
     selectAll: 'Select all',
     setup: 'Setup requirements',
     startTime: 'Start time',

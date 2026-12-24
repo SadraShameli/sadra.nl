@@ -13,10 +13,12 @@ import {
     NOISE_STANDARD_ERRORS,
     noiseVerdict,
     NoiseVerdict,
+    pairedDifferenceStandardError,
     percentile,
     propagatedStandardError,
     ProportionRangeError,
     ratioEstimate,
+    ratioInfluences,
     standardDeviation,
     wilsonInterval,
 } from '~/lib/prop-calculator/stats';
@@ -221,6 +223,42 @@ function squaredSumOf(xs: readonly number[]): number {
 function sumOf(xs: readonly number[]): number {
     return xs.reduce((sum, x) => sum + x, 0);
 }
+
+describe('pairedDifferenceStandardError', () => {
+    it('is the deviation of the per-trial differences over sqrt(n)', () => {
+        expect(
+            pairedDifferenceStandardError([5, 9, 1, 13], [4, 6, 1, 9]),
+        ).toBeCloseTo(Math.sqrt(10 / 3 / 4), 12);
+    });
+
+    it('is 0 for two runs a constant apart, however wide each one is', () => {
+        expect(
+            pairedDifferenceStandardError([0, 100, 500], [10, 110, 510]),
+        ).toBe(0);
+    });
+
+    it('is unknown when the runs differ in length or have fewer than two trials', () => {
+        expect(pairedDifferenceStandardError([1, 2], [1, 2, 3])).toBeNull();
+        expect(pairedDifferenceStandardError([1], [2])).toBeNull();
+    });
+});
+
+describe('ratioInfluences', () => {
+    it('spreads the error of a ratio over its trials, so it compares pairwise', () => {
+        const numerators = [10, 12, 7, 21];
+        const denominators = [2, 3, 1, 4];
+        const influences = ratioInfluences({ denominators, numerators });
+
+        expect(sumOf(influences)).toBeCloseTo(0, 12);
+        expect(
+            pairedDifferenceStandardError(influences, [0, 0, 0, 0]),
+        ).toBeCloseTo(
+            ratioEstimate(numerators, denominators).standardError,
+            12,
+        );
+        expect(pairedDifferenceStandardError(influences, influences)).toBe(0);
+    });
+});
 
 describe('ratioEstimate', () => {
     it('gives sum(y) / sum(d) with the linearized SE sqrt(sum((y - R d)^2) / (n - 1) / n) / mean(d) on a hand-computed table', () => {

@@ -3,7 +3,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
     accountsRefreshConsequence:
-        'Labels worden gecontroleerd met de lijst die eerder is geladen, en die kan verouderd zijn. Herlaad de pagina voordat je importeert als je sindsdien een account hebt gewijzigd.',
+        'Labels worden gecontroleerd met de lijst die eerder is geladen, en die kan verouderd zijn. Probeer het opnieuw voordat je importeert als je sindsdien een account hebt gewijzigd.',
     accountsRefreshFailed: 'De lijst met accounts kon niet worden vernieuwd',
     button: {
         accounts:

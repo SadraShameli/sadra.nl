@@ -14,6 +14,12 @@ import {
     fraction,
     type Fraction0to1,
 } from '~/lib/prop-calculator';
+import {
+    bankrollPolicyText,
+    nothingBoughtText,
+    type ProjectionAssumptions,
+    projectionAssumptionsText,
+} from '~/lib/prop-calculator/portfolioTimeline';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -39,6 +45,7 @@ import {
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
 } from './bankrollUrlState';
+import { PurchaseOutlookNote } from './PurchaseOutlookNote';
 import { StrategyBRiskField } from './StrategyBRiskField';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
@@ -55,6 +62,8 @@ export function TwoStrategiesCard({
     state,
 }: TwoStrategiesCardProperties) {
     const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
+    const engineText = useText('propEngine');
     const { format, t } = useText('propToolPages.bankroll.twoStrategies');
     const { t: cycleText } = useText('propToolPages.bankroll.cycle');
     const { variant: variantA } = useBankrollVariant();
@@ -251,8 +260,37 @@ export function TwoStrategiesCard({
                         />
                     ) : (
                         <>
-                            <StrategySummary label="A" summary={summaries[0]} />
-                            <StrategySummary label="B" summary={summaries[1]} />
+                            {results === null ? null : (
+                                <>
+                                    <p className="text-xs text-muted-foreground">
+                                        {bankrollPolicyText(
+                                            engineText,
+                                            results[0].buyingPolicy,
+                                        )}
+                                    </p>
+                                    <PurchaseOutlookNote
+                                        policy={results[0].buyingPolicy}
+                                    />
+                                </>
+                            )}
+                            {results !== null &&
+                            nothingBoughtText(
+                                engineText,
+                                results[0].buyingPolicy,
+                            ) !== null ? null : (
+                                <>
+                                    <StrategySummary
+                                        assumptions={results?.[0].assumptions}
+                                        label="A"
+                                        summary={summaries[0]}
+                                    />
+                                    <StrategySummary
+                                        assumptions={results?.[1].assumptions}
+                                        label="B"
+                                        summary={summaries[1]}
+                                    />
+                                </>
+                            )}
                         </>
                     )}
                     {figures === null ? null : (
@@ -269,7 +307,12 @@ export function TwoStrategiesCard({
                                         ),
                                         figure: () =>
                                             figure.quantity.value === null ? (
-                                                <MissingValue key="figure" />
+                                                <MissingValue
+                                                    key="figure"
+                                                    reason={toolsText.t(
+                                                        'missingReason.lossOutcome',
+                                                    )}
+                                                />
                                             ) : (
                                                 format.wholeOrCentsCurrency(
                                                     figure.quantity.value,
@@ -289,13 +332,16 @@ export function TwoStrategiesCard({
 }
 
 function StrategySummary({
+    assumptions,
     label,
     summary,
 }: {
+    readonly assumptions?: ProjectionAssumptions;
     readonly label: string;
     readonly summary: BankrollProjectionSummary | null;
 }) {
     const text = useText('propToolPages');
+    const engineText = useText('propEngine');
     const { format, t } = text;
     return (
         <div className="flex flex-col gap-3">
@@ -317,6 +363,11 @@ function StrategySummary({
                     ...growthStatItems(text, summary),
                 ]}
             />
+            {assumptions !== undefined && (
+                <p className="text-xs text-muted-foreground">
+                    {projectionAssumptionsText(engineText, assumptions)}
+                </p>
+            )}
         </div>
     );
 }

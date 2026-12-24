@@ -26,6 +26,7 @@ export const dutchProfileProgramsMessages: Translated<
     frequency: 'Frequentie',
     name: 'Naam',
     noun: 'eigen programma’s',
+    officialNoun: 'de officiële programma’s',
     open: 'Openen',
     position: 'Positie',
     positionAt: 'Week {week}, dag {day}',

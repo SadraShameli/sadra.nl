@@ -26,6 +26,8 @@ export const dutchLiveMessages: Translated<typeof liveMessages> = {
             'Dit plan vermeldt geen route naar een live account.',
         'separate-live-program':
             'Het live account van dit plan loopt via een apart programma dat deze tool niet modelleert.',
+        'size-not-modeled':
+            'Live voorwaarden zijn alleen voor de accountgrootte van $\u{A0}50K gemodelleerd.',
         'terminal-stage':
             'Dit plan is een eindfase, dus er volgt geen live account meer.',
     },

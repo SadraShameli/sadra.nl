@@ -64,6 +64,7 @@ export const dutchBookingMessages: Translated<typeof bookingMessages> = {
         details: 'Details',
         detailsOf: 'Details van de boeking van {counterpart}',
         directionColumn: 'Richting',
+        editing: 'Bewerken',
         emptyDescription: 'Deze run heeft geen boekingen opgeleverd.',
         emptyTitle: 'Niets te boeken',
         filter: 'Boekingen filteren…',

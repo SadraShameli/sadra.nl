@@ -45,12 +45,18 @@ import {
 import { type Plan, TopStepVariant } from '~/lib/prop-calculator/core';
 import { EconomicsReason } from '~/lib/prop-calculator/economics';
 import {
+    type BankrollTimelineResult,
+    PurchaseOutlookKind,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
+import {
     type SimInputs,
     type SimOutputs,
     simulate,
 } from '~/lib/prop-calculator/simulator';
 
 import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
+import { TEST_ASSUMPTIONS } from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 
 function requirePlan(value: null | Plan | undefined): Plan {
     if (value === null || value === undefined)
@@ -243,6 +249,7 @@ describe('bankrollBudgetPricing', () => {
             batchNetNegativeReason: null,
             batchNetNegativeStandardError: null,
             noPayoutProbability: null,
+            noPayoutTrials: null,
         });
     });
 
@@ -329,6 +336,14 @@ describe('bankrollProjectionRequest', () => {
 describe('bankrollProjectionSummary', () => {
     it('reads the final-day bands, path ruin, cards bought and the multiple over the median path', () => {
         const summary = bankrollProjectionSummary({
+            assumptions: TEST_ASSUMPTIONS,
+            buyingPolicy: {
+                accountLimit: 3,
+                isDefaultLimit: true,
+                liveTransferHazard: null,
+                purchase: { kind: PurchaseOutlookKind.Covered },
+                waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
+            },
             cardsBoughtP50: 2,
             cashP10: [5000, 4000],
             cashP50: [5000, 6000],
@@ -344,6 +359,7 @@ describe('bankrollProjectionSummary', () => {
             payoutP50: [0, 0],
             payoutP90: [0, 0],
             pFinalNetNegative: fraction(0.1),
+            trials: 2000,
             withdrawnP10: [0, 0],
             withdrawnP50: [0, 0],
             withdrawnP90: [0, 0],
@@ -357,11 +373,20 @@ describe('bankrollProjectionSummary', () => {
             multiple: 1.2,
             pathRuin: fraction(0.05),
             pFinalNetNegative: fraction(0.1),
+            trials: 2000,
         });
     });
 
     it('gives a null multiple when the starting cash is not positive', () => {
         const summary = bankrollProjectionSummary({
+            assumptions: TEST_ASSUMPTIONS,
+            buyingPolicy: {
+                accountLimit: 3,
+                isDefaultLimit: true,
+                liveTransferHazard: null,
+                purchase: { kind: PurchaseOutlookKind.Covered },
+                waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
+            },
             cardsBoughtP50: 0,
             cashP10: [0],
             cashP50: [0],
@@ -377,6 +402,7 @@ describe('bankrollProjectionSummary', () => {
             payoutP50: [0],
             payoutP90: [0],
             pFinalNetNegative: fraction(0),
+            trials: 2000,
             withdrawnP10: [0],
             withdrawnP50: [0],
             withdrawnP90: [0],
@@ -487,6 +513,27 @@ describe('bankrollVariantFor', () => {
             takesFundedReset: false,
             takesOneTimeEarlyWithdrawal: false,
         });
+    });
+
+    it('carries the entered live-transfer hazard, else the one of the rulebook for this firm', () => {
+        const inputs = bankrollCalculatorBaseInputs();
+        const rulebook = {
+            ...DEFAULT_RULEBOOK,
+            liveTransfer: {
+                hazardPerPaidPayoutByFirm: { [FirmId.TopStep]: 0.2 },
+            },
+        };
+
+        expect(
+            bankrollVariantFor(inputs, DEFAULT_RULEBOOK).liveTransferHazard,
+        ).toBeUndefined();
+        expect(bankrollVariantFor(inputs, rulebook).liveTransferHazard).toBe(
+            0.2,
+        );
+        expect(
+            bankrollVariantFor({ ...inputs, liveTransferHazard: 0.4 }, rulebook)
+                .liveTransferHazard,
+        ).toBe(0.4);
     });
 
     it('always carries a concrete payout request override, never null', () => {
@@ -611,7 +658,15 @@ describe('bankrollTwoStrategiesRequest and bankrollTwoStrategiesSummary (PT-62b)
     });
 
     it('maps a pair of BankrollTimelineResults onto a pair of BankrollProjectionSummary', () => {
-        const timelineResult = {
+        const timelineResult: BankrollTimelineResult = {
+            assumptions: TEST_ASSUMPTIONS,
+            buyingPolicy: {
+                accountLimit: 3,
+                isDefaultLimit: true,
+                liveTransferHazard: null,
+                purchase: { kind: PurchaseOutlookKind.Covered },
+                waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
+            },
             cardsBoughtP50: 2,
             cashP10: [5000, 4000],
             cashP50: [5000, 6000],
@@ -627,6 +682,7 @@ describe('bankrollTwoStrategiesRequest and bankrollTwoStrategiesSummary (PT-62b)
             payoutP50: [0, 0],
             payoutP90: [0, 0],
             pFinalNetNegative: fraction(0.1),
+            trials: 2000,
             withdrawnP10: [0, 0],
             withdrawnP50: [0, 0],
             withdrawnP90: [0, 0],

@@ -180,25 +180,22 @@ describe('the payout advice states the rule-capped withdrawable (PT-105 step 6, 
         expect(advice.ruleCappedWithdrawable).toBe(3000);
     });
 
-    it('nets a pending payout out of the balance before sizing the withdrawable', () => {
+    it('states no withdrawable while a payout is newer than the snapshot', () => {
         const net = fundedState();
-        const context = fundedContext(uncappedPlan, {
-            pendingPayoutCount: 1,
-            pendingPayouts: dollars(500),
-            state: { ...net, balance: dollars(net.balance + 500) },
-            tracker: trackerAt(net),
-        });
-
-        const advice = payoutAdvice(rulebookRequesting(50_000), context);
-
-        expect(advice.ruleCappedWithdrawable).toBe(
-            ruleCappedWithdrawable(
-                uncappedPlan,
-                context.tracker,
-                net,
-                NO_CUSHION,
-            ),
+        const advice = payoutAdvice(
+            rulebookRequesting(50_000),
+            fundedContext(uncappedPlan, {
+                pendingPayoutCount: 1,
+                pendingPayouts: dollars(500),
+                state: { ...net, balance: dollars(net.balance + 500) },
+                tracker: trackerAt(net),
+            }),
         );
+
+        expect(advice.documented.kind).toBe(
+            PayoutRequestDecisionKind.NotEligible,
+        );
+        expect(advice.ruleCappedWithdrawable).toBeNull();
     });
 
     it('carries no withdrawable when the documented decision is not a request', () => {
@@ -224,6 +221,7 @@ describe('the payout advice states the rule-capped withdrawable (PT-105 step 6, 
         const advice = payoutAdvice(rulebookRequesting(50_000), {
             livePlan,
             paidPayoutsSinceLastLiveAccount: null,
+            pendingPayouts: dollars(0),
             personalRequestOverride: null,
             personalRetainedCushion: null,
             stage: SizingStage.Live,

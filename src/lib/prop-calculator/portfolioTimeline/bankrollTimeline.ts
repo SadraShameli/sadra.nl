@@ -1,3 +1,7 @@
+import {
+    ActivationWindowKind,
+    timedWindowOf,
+} from '~/lib/prop-calculator/core/ActivationWindow';
 import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator/core/constants';
 import {
     type DayPolicy,
@@ -6,103 +10,46 @@ import {
     DEFAULT_RUNG_SIZING,
     flatDayPolicy,
     policySizingOf,
-    type RungSizing,
 } from '~/lib/prop-calculator/core/DayPolicy';
-import {
-    activationFee,
-    type CouponDiscounts,
-    initialEvalFee,
-} from '~/lib/prop-calculator/core/FeeSchedule';
+import { sessionDaysForCalendarDays } from '~/lib/prop-calculator/core/FundedPayoutCycle';
 import {
     type Dollars,
     dollars,
     fraction,
-    type Fraction0to1,
 } from '~/lib/prop-calculator/core/lib/units';
-import { type PayoutRequestPolicy } from '~/lib/prop-calculator/core/PayoutRequestPolicy';
 import { type Plan } from '~/lib/prop-calculator/core/Plan';
-import {
-    type PositionSizingConfig,
-    resolvePositionSizing,
-} from '~/lib/prop-calculator/core/PositionSizing';
+import { resolvePositionSizing } from '~/lib/prop-calculator/core/PositionSizing';
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
-import { deriveSubSeed, mulberry32 } from '~/lib/prop-calculator/rng';
 import {
     assertDeclaredSizingMatchesPhase,
     assertPositiveSafeInteger,
     payoutRequestPolicyIssue,
+    resolveCopyAccounts,
     SIM_DEFAULTS,
     SIM_INPUTS_REFUSAL_PREFIX,
     simInputsSizingIssue,
 } from '~/lib/prop-calculator/simulator';
 import { percentile } from '~/lib/prop-calculator/stats';
 
-import { CardChargeCursor } from './DatedChargeCursor';
-import { runEvalToFundedCycle } from './fundedCycle';
 import {
-    drawFromPayoutBudget,
-    pooledLifetimePayoutBudget,
-    type SharedPayoutBudget,
-} from './SharedPayoutBudget';
+    type BankrollPrices,
+    bankrollPricesOf,
+    type BankrollTrialContext,
+    runBankrollTrial,
+} from './BankrollTrial';
+import { projectionAssumptionsOf } from './projectionAssumptions';
 import {
     type BankrollPolicy,
     type BankrollTimelineInputs,
     type BankrollTimelineResult,
-    type CardResult,
     DEFAULT_DAY_BUDGET,
+    PurchaseCostKind,
+    PurchaseLimitKind,
+    type PurchaseOutlook,
+    PurchaseOutlookKind,
+    type WaitingLimit,
+    WaitingLimitKind,
 } from './types';
-
-interface CardPurchaseContext {
-    attemptCost: number;
-    bankroll: BankrollPolicy;
-    commission: Dollars;
-    cushion: Dollars;
-    discounts: CouponDiscounts | undefined;
-    effectiveCapacity: number;
-    evalDayPolicy: DayPolicy;
-    fundedDayPolicy: DayPolicy;
-    fundedRrRatio: number;
-    idleDayProbability: number | undefined;
-    maxEvalDays: number;
-    payoutRequestPolicy: PayoutRequestPolicy | undefined;
-    plan: Plan;
-    positionSizing: null | PositionSizingConfig;
-    requestSize: Dollars | undefined;
-    rrRatio: number;
-    rungSizing: RungSizing;
-    seed: number;
-    winrate: Fraction0to1;
-}
-
-interface OpenCard {
-    card: CardResult;
-    chargeCursor: CardChargeCursor;
-    ended: boolean;
-    paidSoFar: number;
-    payoutCursor: number;
-    purchaseDay: number;
-}
-
-interface PendingCredit {
-    amount: number;
-    day: number;
-}
-
-interface TrialState {
-    cardsBought: number;
-    cash: number;
-    cumulativePayoutGross: number;
-    cumulativeSpend: number;
-    firstPurchaseDay: null | number;
-    lastPayoutDay: null | number;
-    monthIndex: number;
-    monthSpent: number;
-    open: OpenCard[];
-    payoutBudget: null | SharedPayoutBudget;
-    pending: PendingCredit[];
-    ruined: boolean;
-    withdrawn: number;
-}
 
 export function simulateBankrollTimeline(
     inputs: BankrollTimelineInputs,
@@ -110,16 +57,19 @@ export function simulateBankrollTimeline(
     const {
         bankroll,
         commissionPerRoundTrip = SIM_DEFAULTS.commissionPerRoundTrip,
+        copyAccounts: requestedCopies,
         dayBudget = DEFAULT_DAY_BUDGET,
-        discounts,
+        discounts: couponDiscounts,
         fundedRrRatio: fundedRrRatioInput,
         idleDayProbability,
         instrument,
+        liveTransferHazard,
         maxEvalDays,
         minRetainedCushion,
         payoutRequestPolicy,
         payoutRequestSize,
         plan,
+        replay,
         riskPerTrade,
         rrRatio,
         rungSizing = DEFAULT_RUNG_SIZING,
@@ -151,6 +101,11 @@ export function simulateBankrollTimeline(
         throw new Error(`simulateBankrollTimeline: ${sizingIssue}`);
     }
 
+    const copyAccounts = resolveCopyAccounts(requestedCopies);
+    const discounts =
+        copyAccounts === 1
+            ? couponDiscounts
+            : plan.purchaseDiscounts(couponDiscounts, copyAccounts);
     const commission = dollars(commissionPerRoundTrip);
     const cushion = plan.resolveRetainedCushion(minRetainedCushion);
     const positionSizing = resolvePositionSizing(instrument, stopPoints);
@@ -173,124 +128,74 @@ export function simulateBankrollTimeline(
         TradingPhase.Funded,
         stopRule,
     );
-    const attemptCost =
-        initialEvalFee(plan.fees, discounts) +
-        activationFee(plan.fees, discounts);
-    const effectiveCapacity =
+    const accountCapacity =
         bankroll.maxConcurrentAccounts === null
             ? plan.maxFundedAccounts
             : Math.min(bankroll.maxConcurrentAccounts, plan.maxFundedAccounts);
-
-    const perTrialCash: Float64Array[] = [];
-    const perTrialSpend: Float64Array[] = [];
-    const perTrialPayout: Float64Array[] = [];
-    const perTrialWithdrawn: Float64Array[] = [];
-    const cardsBoughtByTrial: number[] = [];
-    const cycleDaysSamples: number[] = [];
-    let ruinCount = 0;
-    let finalNetNegativeCount = 0;
-    const finalNets: number[] = [];
-
-    for (let t = 0; t < trials; t++) {
-        const state: TrialState = {
-            cardsBought: 0,
-            cash: bankroll.startingBankroll,
-            cumulativePayoutGross: 0,
-            cumulativeSpend: 0,
-            firstPurchaseDay: null,
-            lastPayoutDay: null,
-            monthIndex: 0,
-            monthSpent: 0,
-            open: [],
-            payoutBudget: pooledLifetimePayoutBudget(plan),
-            pending: [],
-            ruined: false,
-            withdrawn: 0,
-        };
-
-        const cashSeries = new Float64Array(dayBudget + 1);
-        const spendSeries = new Float64Array(dayBudget + 1);
-        const payoutSeries = new Float64Array(dayBudget + 1);
-        const withdrawnSeries = new Float64Array(dayBudget + 1);
-
-        for (let day = 0; day <= dayBudget; day++) {
-            const month = Math.floor(day / TRADING_DAYS_PER_MONTH);
-            if (month !== state.monthIndex) {
-                state.monthIndex = month;
-                state.monthSpent = 0;
-            }
-
-            for (const openCard of state.open) {
-                applyOpenCardCharges(state, openCard, day, bankroll);
-            }
-            state.open = state.open.filter((openCard) => !openCard.ended);
-
-            const remainingPending: PendingCredit[] = [];
-            for (const credit of state.pending) {
-                if (credit.day === day) {
-                    state.cash += bankroll.reinvestFraction * credit.amount;
-                    state.withdrawn +=
-                        (1 - bankroll.reinvestFraction) * credit.amount;
-                    state.cumulativePayoutGross += credit.amount;
-                    state.lastPayoutDay = day;
-                } else {
-                    remainingPending.push(credit);
-                }
-            }
-            state.pending = remainingPending;
-
-            cashSeries[day] = state.cash;
-            spendSeries[day] = state.cumulativeSpend;
-            payoutSeries[day] = state.cumulativePayoutGross;
-            withdrawnSeries[day] = state.withdrawn;
-
-            if (
-                !state.ruined &&
-                state.cash < attemptCost &&
-                state.pending.length === 0 &&
-                state.open.length === 0
-            ) {
-                state.ruined = true;
-            }
-
-            purchaseCards(state, day, dayBudget, t, {
-                attemptCost,
-                bankroll,
-                commission,
-                cushion,
-                discounts,
-                effectiveCapacity,
-                evalDayPolicy,
-                fundedDayPolicy,
-                fundedRrRatio,
-                idleDayProbability,
-                maxEvalDays,
-                payoutRequestPolicy,
-                plan,
-                positionSizing,
-                requestSize,
-                rrRatio,
-                rungSizing,
-                seed,
-                winrate,
-            });
-        }
-
-        perTrialCash.push(cashSeries);
-        perTrialSpend.push(spendSeries);
-        perTrialPayout.push(payoutSeries);
-        perTrialWithdrawn.push(withdrawnSeries);
-        cardsBoughtByTrial.push(state.cardsBought);
-        if (state.ruined) ruinCount += 1;
-
-        const finalNet = (payoutSeries.at(-1) ?? 0) - (spendSeries.at(-1) ?? 0);
-        if (finalNet < 0) finalNetNegativeCount += 1;
-        finalNets.push(finalNet);
-
-        if (state.firstPurchaseDay !== null && state.lastPayoutDay !== null) {
-            cycleDaysSamples.push(state.lastPayoutDay - state.firstPurchaseDay);
-        }
+    if (accountCapacity < copyAccounts) {
+        throw new Error(
+            `simulateBankrollTimeline: ${copyAccounts} copied accounts do not fit the ${accountCapacity} accounts one person may hold on ${plan.label}`,
+        );
     }
+    const accountLimit =
+        bankroll.maxConcurrentAccounts ?? plan.maxFundedAccounts;
+    const waitingLimit = waitingLimitOf(plan);
+    const purchase = purchaseOutlookOf(
+        plan,
+        bankroll,
+        bankrollPricesOf(plan, discounts, copyAccounts),
+    );
+    const context: BankrollTrialContext = {
+        bankroll,
+        cardCapacity:
+            purchase.kind === PurchaseOutlookKind.Nothing
+                ? 0
+                : Math.floor(accountLimit / copyAccounts),
+        copyAccounts,
+        dayBudget,
+        evalDayPolicy,
+        funded: {
+            commission,
+            discounts,
+            fundedDayPolicy,
+            fundedRrRatio,
+            idleDayProbability,
+            minRetainedCushion: cushion,
+            payoutRequestPolicy,
+            payoutRequestSize: requestSize,
+            plan,
+            positionSizing,
+            rrRatio,
+            rungSizing,
+            winrate,
+        },
+        fundedCapacity: Math.floor(plan.maxFundedAccounts / copyAccounts),
+        liveTransferHazard,
+        maxEvalDays,
+        replay,
+        replayTally: inputs.replayTally,
+        seed,
+        waitingSessionLimit:
+            waitingLimit === null || waitingLimit.kind === WaitingLimitKind.Kept
+                ? null
+                : waitingLimit.sessions,
+    };
+
+    const perTrial = Array.from({ length: trials }, (_, trial) =>
+        runBankrollTrial(context, trial),
+    );
+    const perTrialCash = perTrial.map((trial) => trial.cash);
+    const perTrialSpend = perTrial.map((trial) => trial.spend);
+    const perTrialPayout = perTrial.map((trial) => trial.payout);
+    const perTrialWithdrawn = perTrial.map((trial) => trial.withdrawn);
+    const cycleDaysSamples = perTrial
+        .map((trial) => trial.cycleDays)
+        .filter((cycleDays) => cycleDays !== null);
+    const finalNets = perTrial.map(
+        ({ payout, spend }) => (payout.at(-1) ?? 0) - (spend.at(-1) ?? 0),
+    );
+    const finalNetNegativeCount = finalNets.filter((net) => net < 0).length;
+    const ruinCount = perTrial.filter((trial) => trial.isRuined).length;
 
     const days: number[] = [];
     const cashP10: number[] = [];
@@ -327,7 +232,31 @@ export function simulateBankrollTimeline(
     }
 
     return {
-        cardsBoughtP50: percentile(cardsBoughtByTrial, 50),
+        assumptions: projectionAssumptionsOf({
+            dayBudget,
+            evalDayPolicy,
+            fundedDayPolicy,
+            fundedRrRatio,
+            isReplay: replay !== undefined,
+            plan,
+            rrRatio,
+            winrate,
+        }),
+        buyingPolicy: {
+            accountLimit:
+                Math.floor(accountLimit / copyAccounts) * copyAccounts,
+            isDefaultLimit: bankroll.maxConcurrentAccounts === null,
+            liveTransferHazard:
+                liveTransferHazard === undefined || liveTransferHazard === 0
+                    ? null
+                    : liveTransferHazard,
+            purchase,
+            waitingLimit,
+        },
+        cardsBoughtP50: percentile(
+            perTrial.map((trial) => trial.cardsBought),
+            50,
+        ),
         cashP10,
         cashP50,
         cashP90,
@@ -346,80 +275,11 @@ export function simulateBankrollTimeline(
         payoutP50,
         payoutP90,
         pFinalNetNegative: fraction(finalNetNegativeCount / trials),
+        trials,
         withdrawnP10,
         withdrawnP50,
         withdrawnP90,
     };
-}
-
-function applyOpenCardCharges(
-    state: TrialState,
-    openCard: OpenCard,
-    day: number,
-    bankroll: BankrollPolicy,
-): void {
-    if (openCard.ended) return;
-    const localDay = day - openCard.purchaseDay;
-    if (localDay < 1) return;
-    const { card } = openCard;
-    const dueThrough = openCard.chargeCursor.paidThrough(localDay);
-    const incremental = dueThrough - openCard.paidSoFar;
-    if (incremental > 0) {
-        const isOverMonthlyBudget =
-            bankroll.monthlyBudget !== null &&
-            state.monthSpent + incremental > bankroll.monthlyBudget;
-        const isOverRoundBudget =
-            bankroll.roundBudget !== null &&
-            state.cumulativeSpend + incremental > bankroll.roundBudget;
-        if (
-            isOverMonthlyBudget ||
-            isOverRoundBudget ||
-            state.cash < incremental
-        ) {
-            openCard.ended = true;
-            return;
-        }
-        state.cash -= incremental;
-        state.cumulativeSpend += incremental;
-        state.monthSpent += incremental;
-        openCard.paidSoFar = dueThrough;
-    }
-    while (
-        openCard.payoutCursor < card.payouts.length &&
-        card.payouts[openCard.payoutCursor]?.dayOffset === localDay
-    ) {
-        const event = card.payouts[openCard.payoutCursor];
-        openCard.payoutCursor += 1;
-        if (event === undefined) continue;
-        const amount = drawFromPayoutBudget(state.payoutBudget, event.amount);
-        if (amount <= 0) continue;
-        state.pending.push({ amount, day: day + bankroll.payoutLagDays });
-    }
-    if (localDay >= card.totalDays) openCard.ended = true;
-}
-
-function canAffordAnotherCard(
-    state: TrialState,
-    context: CardPurchaseContext,
-    reserved: number,
-    reservedMonth: number,
-    reservedSpend: number,
-): boolean {
-    const { attemptCost, bankroll, effectiveCapacity } = context;
-    const hasMonthlyRoom =
-        bankroll.monthlyBudget === null ||
-        state.monthSpent + reservedMonth + attemptCost <=
-            bankroll.monthlyBudget;
-    const hasRoundRoom =
-        bankroll.roundBudget === null ||
-        state.cumulativeSpend + reservedSpend + attemptCost <=
-            bankroll.roundBudget;
-    return (
-        state.open.length < effectiveCapacity &&
-        state.cash - reserved >= attemptCost &&
-        hasMonthlyRoom &&
-        hasRoundRoom
-    );
 }
 
 function declaredPhaseDayPolicy(
@@ -436,81 +296,69 @@ function declaredPhaseDayPolicy(
     }
 }
 
-function purchaseCards(
-    state: TrialState,
-    day: number,
-    dayBudget: number,
-    trialIndex: number,
-    context: CardPurchaseContext,
-): void {
-    if (dayBudget - day < 1) return;
-    const { attemptCost } = context;
-    let reserved = 0;
-    let reservedMonth = 0;
-    let reservedSpend = 0;
-    while (
-        canAffordAnotherCard(
-            state,
-            context,
-            reserved,
-            reservedMonth,
-            reservedSpend,
-        )
-    ) {
-        const remaining = dayBudget - day;
-        const rng = mulberry32(
-            deriveSubSeed(context.seed, trialIndex, state.cardsBought),
-        );
-        const card = runEvalToFundedCycle({
-            cardDayBudget: remaining,
-            commission: context.commission,
-            discounts: context.discounts,
-            evalDayPolicy: context.evalDayPolicy,
-            fundedDayPolicy: context.fundedDayPolicy,
-            fundedRrRatio: context.fundedRrRatio,
-            idleDayProbability: context.idleDayProbability,
-            maxEvalDays: context.maxEvalDays,
-            maxFundedDays: remaining,
-            minRetainedCushion: context.cushion,
-            payoutRequestPolicy: context.payoutRequestPolicy,
-            payoutRequestSize: context.requestSize,
-            plan: context.plan,
-            positionSizing: context.positionSizing,
-            retryAffordabilityCheck: retryAffordabilityCheckFor(
-                state,
-                context,
-                reserved,
-                reservedMonth,
-                reservedSpend,
-            ),
-            rng,
-            rrRatio: context.rrRatio,
-            rungSizing: context.rungSizing,
-            winrate: context.winrate,
-        });
-        const evalRetrySpendTotal = card.evalRetryCharges.reduce(
-            (sum, charge) => sum + charge.fee,
-            0,
-        );
-        state.open.push({
-            card,
-            chargeCursor: new CardChargeCursor({
-                evalDays: card.evalDays,
-                evalRetryCharges: card.evalRetryCharges,
-                fundedResetCharges: card.fundedResetCharges,
-                spreadEvalCost: card.evalCost - evalRetrySpendTotal,
-            }),
-            ended: false,
-            paidSoFar: 0,
-            payoutCursor: 0,
-            purchaseDay: day,
-        });
-        state.firstPurchaseDay ??= day;
-        state.cardsBought += 1;
-        reserved += attemptCost;
-        reservedMonth += attemptCost;
-        reservedSpend += attemptCost;
+function idleSessionLimitOf(plan: Plan): null | number {
+    const idleDays =
+        plan.maxConsecutiveIdleDaysFor(TradingPhase.Eval) ??
+        plan.maxConsecutiveIdleDays;
+    return idleDays === null
+        ? (plan.calendarWeekInactivity?.sessionsPerWeek ?? null)
+        : sessionDaysForCalendarDays(idleDays);
+}
+
+function purchaseOutlookOf(
+    plan: Plan,
+    { monthlyBudget, roundBudget, startingBankroll }: BankrollPolicy,
+    { activation, purchase }: BankrollPrices,
+): PurchaseOutlook {
+    const reserve = plan.isInstantFunded ? 0 : activation;
+    const attempt = dollars(purchase + reserve);
+    const attemptCost =
+        reserve > 0
+            ? PurchaseCostKind.EvaluationAndActivation
+            : PurchaseCostKind.Evaluation;
+    const limits: readonly (readonly [
+        PurchaseLimitKind,
+        Dollars | null,
+        PurchaseCostKind,
+        number,
+    ])[] = [
+        [PurchaseLimitKind.Bankroll, startingBankroll, attemptCost, attempt],
+        [PurchaseLimitKind.RoundBudget, roundBudget, attemptCost, attempt],
+        [
+            PurchaseLimitKind.MonthlyBudget,
+            monthlyBudget,
+            PurchaseCostKind.Evaluation,
+            purchase,
+        ],
+        [
+            PurchaseLimitKind.MonthlyBudget,
+            monthlyBudget,
+            PurchaseCostKind.Activation,
+            reserve,
+        ],
+    ];
+    for (const [limit, available, cost, needed] of limits) {
+        if (available === null || needed <= available) continue;
+        return {
+            available,
+            cost,
+            kind: PurchaseOutlookKind.Nothing,
+            limit,
+            needed: dollars(needed),
+        };
     }
+    const window = timedWindowOf(plan.activationWindow);
+    return monthlyBudget === null ||
+        window === null ||
+        attempt <= monthlyBudget ||
+        sessionDaysForCalendarDays(window.days) >= TRADING_DAYS_PER_MONTH
+        ? { kind: PurchaseOutlookKind.Covered }
+        : {
+              budget: monthlyBudget,
+              kind: PurchaseOutlookKind.AtRisk,
+              needed: attempt,
+              windowDays: window.days,
+          };
 }
 
 function resolvePhaseDayPolicy(
@@ -538,27 +386,31 @@ function resolvePhaseDayPolicy(
     return declared;
 }
 
-function retryAffordabilityCheckFor(
-    state: TrialState,
-    context: CardPurchaseContext,
-    reservedAtPurchase: number,
-    reservedMonthAtPurchase: number,
-    reservedSpendAtPurchase: number,
-): (fee: number) => boolean {
-    let committed = 0;
-    return (fee: number): boolean => {
-        const { bankroll } = context;
-        const hasCash = state.cash >= reservedAtPurchase + committed + fee;
-        const hasMonthlyRoom =
-            bankroll.monthlyBudget === null ||
-            state.monthSpent + reservedMonthAtPurchase + committed + fee <=
-                bankroll.monthlyBudget;
-        const hasRoundRoom =
-            bankroll.roundBudget === null ||
-            state.cumulativeSpend + reservedSpendAtPurchase + committed + fee <=
-                bankroll.roundBudget;
-        if (!hasCash || !hasMonthlyRoom || !hasRoundRoom) return false;
-        committed += fee;
-        return true;
-    };
+function waitingLimitOf(plan: Plan): null | WaitingLimit {
+    const { activationWindow } = plan;
+    const idle = idleSessionLimitOf(plan);
+    const idleLimit: null | WaitingLimit =
+        idle === null ? null : { kind: WaitingLimitKind.Idle, sessions: idle };
+    switch (activationWindow?.kind) {
+        case ActivationWindowKind.AtLeast: {
+            const { days } = activationWindow;
+            return {
+                days,
+                kind: WaitingLimitKind.AtLeast,
+                sessions: sessionDaysForCalendarDays(days),
+            };
+        }
+        case ActivationWindowKind.Closes: {
+            const sessions = sessionDaysForCalendarDays(activationWindow.days);
+            return sessions <= (idle ?? Infinity)
+                ? { kind: WaitingLimitKind.Activation, sessions }
+                : idleLimit;
+        }
+        case ActivationWindowKind.Kept: {
+            return { kind: WaitingLimitKind.Kept };
+        }
+        case undefined: {
+            return idleLimit;
+        }
+    }
 }

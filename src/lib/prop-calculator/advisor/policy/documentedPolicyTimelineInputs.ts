@@ -9,6 +9,7 @@ import { type PortfolioTimelineInputs } from '~/lib/prop-calculator/portfolioTim
 
 import {
     buildDocumentedDayPolicies,
+    documentedLiveTransferHazard,
     documentedSizedFundedRisk,
     resolveDocumentedPayoutRequestSize,
     resolveDocumentedPlan,
@@ -24,7 +25,7 @@ export enum DocumentedPolicyTimelineGap {
     CumulativePayoutTrigger = 'cumulative-payout-trigger',
     FundedRrDiffersFromStrategyRr = 'funded-rr-differs-from-strategy-rr',
     IntradayPathStepsPerR = 'intraday-path-steps-per-r',
-    LiveTransferHazard = 'live-transfer-hazard',
+    LiveAccountMoney = 'live-account-money',
     RebuyLagDays = 'rebuy-lag-days',
 }
 
@@ -59,10 +60,10 @@ export function applicableTimelineGaps(
             case DocumentedPolicyTimelineGap.IntradayPathStepsPerR: {
                 return enginePolicy.intradayPathStepsPerR !== undefined;
             }
-            case DocumentedPolicyTimelineGap.LiveTransferHazard: {
+            case DocumentedPolicyTimelineGap.LiveAccountMoney: {
                 return (
-                    Object.keys(rulebook.liveTransfer.hazardPerPaidPayoutByFirm)
-                        .length > 0
+                    (documentedLiveTransferHazard(rulebook, plan.id.firm) ??
+                        0) > 0
                 );
             }
             case DocumentedPolicyTimelineGap.RebuyLagDays: {
@@ -100,6 +101,10 @@ export function documentedPolicyTimelineInputs(
         evalDayPolicy,
         fundedDayPolicy,
         instrument,
+        liveTransferHazard: documentedLiveTransferHazard(
+            rulebook,
+            plan.id.firm,
+        ),
         maxEvalDays: run.maxEvalDays,
         minRetainedCushion: resolveDocumentedRetainedCushion(
             enginePolicy,

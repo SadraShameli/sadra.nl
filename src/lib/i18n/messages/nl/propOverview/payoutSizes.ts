@@ -22,7 +22,7 @@ export const dutchPropOverviewPayoutSizesMessages: Translated<
     lowBalance:
         '{count, plural, one {{count, number} payout bracht} other {{count, number} payouts brachten}} het account op het moment van uitbetalen dicht bij de behouden cushion.',
     lowBalanceBasis:
-        'De controle op een laag saldo vergelijkt elke payout met de laatste snapshot op of voor de payoutdatum, niet met het saldo op de dag van uitbetalen, dus een payout lang na de laatste eerdere snapshot kan verkeerd worden ingedeeld.',
+        'De controle op een laag saldo vergelijkt elke payout met de laatste snapshot op of voor de payoutdatum, niet met het saldo op de dag van uitbetalen, dus een payout lang na de laatste eerdere snapshot kan verkeerd worden ingedeeld. Een payout die na die snapshot van het account af ging (op de goedkeuringsdatum, of op de aanvraagdatum als er geen goedkeuring is vastgelegd) gaat eerst voor het brutobedrag van het saldo af; de ondergrens is die uit de snapshot.',
     lowBalanceUnavailable:
         'De controle op een laag saldo tegenover de behouden cushion is nog niet gekoppeld aan een opgeslagen saldo, dus hier wordt nooit een payout gemarkeerd; een schoon resultaat is niet geverifieerd.',
     mean: 'Gemiddelde',

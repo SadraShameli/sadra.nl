@@ -1,17 +1,19 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { parseISO } from 'date-fns';
 import { ArrowDown, ArrowUp, Filter, Landmark, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import {
     type ReactNode,
     useCallback,
     useEffect,
+    useId,
     useMemo,
     useState,
 } from 'react';
 import { type DateRange } from 'react-day-picker';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import type { MatchType } from '~/lib/accounting/core/rules/matcher';
@@ -20,8 +22,18 @@ import type {
     LedgerReference,
 } from '~/lib/accounting/core/types';
 
+import {
+    LedgerLoadNotice,
+    TaxCodeLoadNotice,
+} from '~/app/[locale]/(app)/accounting/_components/AccountingLoadNotices';
 import { FormDialog } from '~/components/FormDialog';
+import { FormControlField } from '~/components/FormFields';
 import { InfoNote } from '~/components/InfoNote';
+import {
+    LoadedContent,
+    type LoadedQuery,
+    LoadNotice,
+} from '~/components/LoadedContent';
 import { TitledCardSkeleton } from '~/components/PageSkeleton';
 import {
     deleteRowAction,
@@ -42,8 +54,8 @@ import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
 import { DateRangePicker } from '~/components/ui/date-picker';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
+import { FieldError } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
-import { Label } from '~/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -53,9 +65,13 @@ import {
 } from '~/components/ui/select';
 import { Skeleton } from '~/components/ui/skeleton';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
-import { MATCH_TYPES } from '~/lib/accounting/core/rules/matcher';
+import {
+    MATCH_TYPES,
+    rulePatternProblem,
+} from '~/lib/accounting/core/rules/matcher';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
-import { useText } from '~/lib/i18n/useText';
+import { useErrorText, useText } from '~/lib/i18n/useText';
+import { localIsoDate } from '~/lib/localDate';
 import { useTRPC } from '~/trpc/react';
 
 import { dialogModeOf, useDialogSubmitLabels } from './dialogSubmitLabels';
@@ -115,19 +131,13 @@ interface RuleView {
     matchType: MatchType;
     maxAmount: null | number;
     minAmount: null | number;
+    patternProblem: null | string;
     sortOrder: number;
     taxCode: string;
 }
 
 const parseCurrency = (currency: string) =>
     currencyCodeSchema.safeParse(currency.trim().toUpperCase());
-
-const toIso = (d: Date): string => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-};
 
 export function RuleFormDialog({
     credentialId,
@@ -146,6 +156,7 @@ export function RuleFormDialog({
     const api = useTRPC();
     const isEdit = mode !== 'new' && 'id' in mode;
     const submitLabels = useDialogSubmitLabels(dialogModeOf(isEdit));
+    const patternProblemId = useId();
     const isPrefill = mode !== 'new' && !('id' in mode);
     const { options: taxCodeOptions } = useTaxCodes(credentialId);
     const queryClient = useQueryClient();
@@ -175,9 +186,9 @@ export function RuleFormDialog({
                 isEdit && (mode.dateFrom ?? mode.dateTo)
                     ? {
                           from: mode.dateFrom
-                              ? new Date(mode.dateFrom)
+                              ? parseISO(mode.dateFrom)
                               : undefined,
-                          to: mode.dateTo ? new Date(mode.dateTo) : undefined,
+                          to: mode.dateTo ? parseISO(mode.dateTo) : undefined,
                       }
                     : undefined,
             direction: isEdit || isPrefill ? mode.direction : 'OUT',
@@ -219,7 +230,14 @@ export function RuleFormDialog({
         ],
     });
 
+    const storedPatternProblem =
+        isEdit && match === mode.match && matchType === mode.matchType
+            ? mode.patternProblem
+            : null;
+    const patternProblem =
+        rulePatternProblem(matchType, match.trim()) ?? storedPatternProblem;
     const canSave =
+        patternProblem === null &&
         match.trim().length > 0 &&
         display.trim().length > 0 &&
         ledger !== null &&
@@ -260,8 +278,8 @@ export function RuleFormDialog({
         api.accounting.rules.backtest.queryOptions(
             {
                 credentialId: sourceCredentialId ?? '',
-                from: toIso(ninetyDaysAgo),
-                to: toIso(today),
+                from: localIsoDate(ninetyDaysAgo),
+                to: localIsoDate(today),
                 ...debounced,
                 currency: debounced.currency ?? undefined,
                 dateFrom: debounced.dateFrom ?? undefined,
@@ -269,7 +287,13 @@ export function RuleFormDialog({
                 maxAmount: debounced.maxAmount ?? undefined,
                 minAmount: debounced.minAmount ?? undefined,
             },
-            { enabled: !!sourceCredentialId && debounced.match.length > 0 },
+            {
+                enabled:
+                    !!sourceCredentialId &&
+                    debounced.match.length > 0 &&
+                    rulePatternProblem(debounced.matchType, debounced.match) ===
+                        null,
+            },
         ),
     );
 
@@ -295,151 +319,176 @@ export function RuleFormDialog({
             title={t(isEdit ? 'editTitle' : 'newTitle')}
             {...submitLabels}
         >
-            <Controller
+            <LedgerLoadNotice credentialId={credentialId} />
+            <TaxCodeLoadNotice credentialId={credentialId} />
+            <FormControlField
                 control={form.control}
+                label={t('match')}
                 name="match"
-                render={({ field }) => (
-                    <Field label={t('match')}>
+            >
+                {({ field, id }) => (
+                    <>
                         <Input
-                            className="h-8 text-xs"
+                            aria-describedby={
+                                patternProblem === null
+                                    ? undefined
+                                    : patternProblemId
+                            }
+                            aria-invalid={patternProblem !== null}
+                            id={id}
+
                             onChange={field.onChange}
                             placeholder={t('matchPlaceholder')}
                             ref={field.ref}
                             value={field.value}
                         />
-                    </Field>
+                        {patternProblem !== null && (
+                            <FieldError id={patternProblemId}>
+                                {patternProblem}
+                            </FieldError>
+                        )}
+                    </>
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label={t('matchType')}
                 name="matchType"
-                render={({ field }) => (
-                    <Field label={t('matchType')}>
-                        <MatchTypeSelect
-                            onChange={field.onChange}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <MatchTypeSelect
+                        id={id}
+                        onChange={field.onChange}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label={t('direction')}
                 name="direction"
-                render={({ field }) => (
-                    <Field label={t('direction')}>
-                        <DirectionSelect
-                            onChange={field.onChange}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <DirectionSelect
+                        id={id}
+                        onChange={field.onChange}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label={t('counterpart')}
                 name="display"
-                render={({ field }) => (
-                    <Field label={t('counterpart')}>
-                        <Input
-                            className="h-8 text-xs"
-                            onChange={field.onChange}
-                            placeholder={t('counterpartPlaceholder')}
-                            ref={field.ref}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <Input
+                        id={id}
+
+                        onChange={field.onChange}
+                        placeholder={t('counterpartPlaceholder')}
+                        ref={field.ref}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label={t('ledger')}
                 name="ledger"
-                render={({ field }) => (
-                    <Field label={t('ledger')}>
-                        <LedgerCombobox
-                            onChange={field.onChange}
-                            options={ledgerOptions}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <LedgerCombobox
+                        id={id}
+                        onChange={field.onChange}
+                        options={ledgerOptions}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label={t('vatCode')}
                 name="taxCode"
-                render={({ field }) => (
-                    <Field label={t('vatCode')}>
-                        <VatSelect
-                            onChange={field.onChange}
-                            options={taxCodeOptions}
-                            value={field.value === VAT_NONE ? '' : field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <VatSelect
+                        id={id}
+                        onChange={field.onChange}
+                        options={taxCodeOptions}
+                        value={field.value === VAT_NONE ? '' : field.value}
+                    />
                 )}
-            />
+            </FormControlField>
             <div className="grid grid-cols-2 gap-3">
-                <Controller
+                <FormControlField
                     control={form.control}
+                    label={t('minAmount')}
                     name="minAmount"
-                    render={({ field }) => (
-                        <Field label={t('minAmount')}>
-                            <Input
-                                className="h-8 text-xs"
-                                onChange={field.onChange}
-                                placeholder={t('minAmountPlaceholder')}
-                                ref={field.ref}
-                                type="number"
-                                value={field.value}
-                            />
-                        </Field>
-                    )}
-                />
-                <Controller
-                    control={form.control}
-                    name="maxAmount"
-                    render={({ field }) => (
-                        <Field label={t('maxAmount')}>
-                            <Input
-                                className="h-8 text-xs"
-                                onChange={field.onChange}
-                                placeholder={t('maxAmountPlaceholder')}
-                                ref={field.ref}
-                                type="number"
-                                value={field.value}
-                            />
-                        </Field>
-                    )}
-                />
-            </div>
-            <Controller
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                    <Field label={t('currency')}>
+                >
+                    {({ field, id }) => (
                         <Input
-                            className="h-8 text-xs"
-                            onChange={(event) =>
-                                field.onChange(event.target.value.toUpperCase())
-                            }
-                            placeholder={t('currencyPlaceholder')}
-                            ref={field.ref}
-                            value={field.value}
-                        />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={form.control}
-                name="dateRange"
-                render={({ field }) => (
-                    <Field label={t('dateRange')}>
-                        <DateRangePicker
-                            className="h-8 w-full text-xs"
+                            id={id}
+
                             onChange={field.onChange}
-                            placeholder={t('anyDate')}
+                            placeholder={t('minAmountPlaceholder')}
+                            ref={field.ref}
+                            type="number"
                             value={field.value}
                         />
-                    </Field>
+                    )}
+                </FormControlField>
+                <FormControlField
+                    control={form.control}
+                    label={t('maxAmount')}
+                    name="maxAmount"
+                >
+                    {({ field, id }) => (
+                        <Input
+                            id={id}
+
+                            onChange={field.onChange}
+                            placeholder={t('maxAmountPlaceholder')}
+                            ref={field.ref}
+                            type="number"
+                            value={field.value}
+                        />
+                    )}
+                </FormControlField>
+            </div>
+            <FormControlField
+                control={form.control}
+                label={t('currency')}
+                name="currency"
+            >
+                {({ field, id }) => (
+                    <Input
+                        id={id}
+
+                        onChange={(event) =>
+                            field.onChange(event.target.value.toUpperCase())
+                        }
+                        placeholder={t('currencyPlaceholder')}
+                        ref={field.ref}
+                        value={field.value}
+                    />
                 )}
-            />
+            </FormControlField>
+            <FormControlField
+                control={form.control}
+                label={t('dateRange')}
+                name="dateRange"
+            >
+                {({ field, id }) => (
+                    <DateRangePicker
+                        className="w-full"
+                        id={id}
+                        onChange={field.onChange}
+                        placeholder={t('anyDate')}
+                        value={field.value}
+                    />
+                )}
+            </FormControlField>
             {sourceCredentialId && match.trim().length > 0 && (
                 <BacktestPreview query={backtestQ} />
             )}
@@ -449,8 +498,10 @@ export function RuleFormDialog({
 
 export function RulesManager() {
     const t = useTranslations('accounting.rules');
+    const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
-    const { accounting, isLoading, source } = useActiveCredentials();
+    const { accounting, connections, isError, isLoading, source } =
+        useActiveCredentials();
     const credentialId = accounting?.id ?? '';
 
     const ledgersQ = useQuery(
@@ -477,6 +528,7 @@ export function RulesManager() {
                 </>
             ) : credentialId ? (
                 <>
+                    <LoadNotice noun={loads('ledgers')} query={ledgersQ} />
                     <BankAccountsCard
                         credentialId={credentialId}
                         ledgerOptions={ledgerOptions}
@@ -487,6 +539,8 @@ export function RulesManager() {
                         sourceCredentialId={source?.id}
                     />
                 </>
+            ) : isError ? (
+                <LoadNotice noun={loads('connections')} query={connections} />
             ) : (
                 <NoConnectionPanel role={CredentialRole.Accounting} />
             )}
@@ -497,7 +551,7 @@ export function RulesManager() {
 function BacktestPreview({
     query,
 }: {
-    query: {
+    query: LoadedQuery & {
         data?: {
             matchCount: number;
             totalByCurrency: Record<string, number>;
@@ -507,6 +561,7 @@ function BacktestPreview({
     };
 }) {
     const { format, t } = useText('accounting.rules.backtest');
+    const loads = useTranslations('accounting.labels.loads');
     const days = String(BACKTEST_LOOKBACK_DAYS);
     if (query.isFetching && !query.data) {
         return (
@@ -518,7 +573,9 @@ function BacktestPreview({
             />
         );
     }
-    if (!query.data) return null;
+    if (!query.data) {
+        return <LoadNotice noun={loads('rulePreview')} query={query} />;
+    }
     const totals = Object.entries(query.data.totalByCurrency)
         .map(([code, amount]) => {
             const currency = currencyCodeSchema.safeParse(code);
@@ -610,36 +667,39 @@ function BankAccountFormDialog({
             title={t(isEdit ? 'editTitle' : 'newTitle')}
             {...submitLabels}
         >
-            <Controller
+            <LedgerLoadNotice credentialId={credentialId} />
+            <FormControlField
                 control={form.control}
+                label={t('currency')}
                 name="currency"
-                render={({ field }) => (
-                    <Field label={t('currency')}>
-                        <Input
-                            className="h-8 text-xs"
-                            onChange={(event) =>
-                                field.onChange(event.target.value.toUpperCase())
-                            }
-                            placeholder="EUR"
-                            ref={field.ref}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <Input
+                        id={id}
+
+                        onChange={(event) =>
+                            field.onChange(event.target.value.toUpperCase())
+                        }
+                        placeholder="EUR"
+                        ref={field.ref}
+                        value={field.value}
+                    />
                 )}
-            />
-            <Controller
+            </FormControlField>
+            <FormControlField
                 control={form.control}
+                label={t('ledger')}
                 name="ledger"
-                render={({ field }) => (
-                    <Field label={t('ledger')}>
-                        <LedgerCombobox
-                            onChange={field.onChange}
-                            options={ledgerOptions}
-                            value={field.value}
-                        />
-                    </Field>
+            >
+                {({ field, id }) => (
+                    <LedgerCombobox
+                        id={id}
+                        onChange={field.onChange}
+                        options={ledgerOptions}
+                        value={field.value}
+                    />
                 )}
-            />
+            </FormControlField>
         </FormDialog>
     );
 }
@@ -652,6 +712,7 @@ function BankAccountsCard({
     ledgerOptions: LedgerReference[];
 }) {
     const t = useTranslations('accounting.rules.banks');
+    const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const banksQ = useQuery(
@@ -730,42 +791,44 @@ function BankAccountsCard({
             description={t('description')}
             title={t('title')}
         >
-            {!banksQ.isPending && allAccounts.length === 0 ? (
-                <EmptyState
-                    description={t('emptyDescription')}
-                    icon={Landmark}
-                    title={t('emptyTitle')}
-                />
-            ) : (
-                <DataTable
-                    columns={columns}
-                    data={allAccounts}
-                    emptyState={
-                        <EmptyState
-                            description={t('noMatches')}
-                            icon={Landmark}
-                            title={t('noMatchesTitle')}
-                        />
-                    }
-                    filterPlaceholder={t('search')}
-                    headerActions={(table) => (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <DataTableFacetSelect
-                                column={table.getColumn('currency')}
-                                placeholder={t('allCurrencies')}
+            <LoadedContent noun={loads('bankAccounts')} query={banksQ}>
+                {!banksQ.isPending && allAccounts.length === 0 ? (
+                    <EmptyState
+                        description={t('emptyDescription')}
+                        icon={Landmark}
+                        title={t('emptyTitle')}
+                    />
+                ) : (
+                    <DataTable
+                        columns={columns}
+                        data={allAccounts}
+                        emptyState={
+                            <EmptyState
+                                description={t('noMatches')}
+                                icon={Landmark}
+                                title={t('noMatchesTitle')}
                             />
-                            <DataTableFacetSelect
-                                column={table.getColumn('ledger')}
-                                placeholder={t('allLedgers')}
-                            />
-                        </div>
-                    )}
-                    initialSorting={[{ desc: false, id: 'currency' }]}
-                    isLoading={banksQ.isPending}
-                    rowId={(r) => r.id}
-                    showFilter
-                />
-            )}
+                        }
+                        filterPlaceholder={t('search')}
+                        headerActions={(table) => (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <DataTableFacetSelect
+                                    column={table.getColumn('currency')}
+                                    placeholder={t('allCurrencies')}
+                                />
+                                <DataTableFacetSelect
+                                    column={table.getColumn('ledger')}
+                                    placeholder={t('allLedgers')}
+                                />
+                            </div>
+                        )}
+                        initialSorting={[{ desc: false, id: 'currency' }]}
+                        isLoading={banksQ.isPending}
+                        rowId={(r) => r.id}
+                        showFilter
+                    />
+                )}
+            </LoadedContent>
             <Dialog
                 onOpenChange={(isOpen) => {
                     if (!isOpen) setForm(null);
@@ -786,9 +849,11 @@ function BankAccountsCard({
 }
 
 function DirectionSelect({
+    id,
     onChange,
     value,
 }: {
+    id: string;
     onChange: (v: BookingDirection) => void;
     value: BookingDirection;
 }) {
@@ -800,7 +865,7 @@ function DirectionSelect({
             }
             value={value}
         >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger id={id}>
                 <SelectValue>
                     {options.find((o) => o.value === value)?.label}
                 </SelectValue>
@@ -816,27 +881,12 @@ function DirectionSelect({
     );
 }
 
-function Field({
-    children,
-    label,
-}: {
-    children: React.ReactNode;
-    label: string;
-}) {
-    return (
-        <div className="flex flex-col gap-1.5">
-            <Label className="text-xs tracking-wider text-muted-foreground uppercase">
-                {label}
-            </Label>
-            {children}
-        </div>
-    );
-}
-
 function MatchTypeSelect({
+    id,
     onChange,
     value,
 }: {
+    id: string;
     onChange: (v: MatchType) => void;
     value: MatchType;
 }) {
@@ -848,7 +898,7 @@ function MatchTypeSelect({
             }
             value={value}
         >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger id={id}>
                 <SelectValue>{label(value)}</SelectValue>
             </SelectTrigger>
             <SelectContent>
@@ -877,8 +927,10 @@ function ruleCriteria(
     const currency = values.currency.trim();
     return {
         currency: currency ? currency.toUpperCase() : null,
-        dateFrom: values.dateRange?.from ? toIso(values.dateRange.from) : null,
-        dateTo: values.dateRange?.to ? toIso(values.dateRange.to) : null,
+        dateFrom: values.dateRange?.from
+            ? localIsoDate(values.dateRange.from)
+            : null,
+        dateTo: values.dateRange?.to ? localIsoDate(values.dateRange.to) : null,
         direction: values.direction,
         match: values.match.trim(),
         matchType: values.matchType,
@@ -897,6 +949,8 @@ function RulesCard({
     sourceCredentialId?: string;
 }) {
     const { format, t } = useText('accounting.rules.list');
+    const loads = useTranslations('accounting.labels.loads');
+    const translateError = useErrorText();
     const directionLabel = useDirectionLabel();
     const api = useTRPC();
     const { labelOf } = useTaxCodes(credentialId);
@@ -953,9 +1007,21 @@ function RulesCard({
             {
                 accessorKey: 'match',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
-                        {row.original.match}
-                    </span>
+                    <div className="flex flex-col items-start gap-1">
+                        <span className="font-mono text-xs">
+                            {row.original.match}
+                        </span>
+                        {row.original.patternProblem !== null && (
+                            <>
+                                <Badge>{t('needsFix')}</Badge>
+                                <span className="text-xs font-normal text-muted-foreground">
+                                    {translateError(
+                                        row.original.patternProblem,
+                                    )}
+                                </span>
+                            </>
+                        )}
+                    </div>
                 ),
                 enableSorting: true,
                 header: t('match'),
@@ -998,7 +1064,7 @@ function RulesCard({
                 enableSorting: true,
                 header: t('vat'),
                 id: 'taxCode',
-                labelOf: labelOf,
+                labelOf,
             }),
             rowActionsColumn<RuleView>({
                 actionsOf: (rule, table) => {
@@ -1035,7 +1101,16 @@ function RulesCard({
                 labelOf: (rule) => rule.match,
             }),
         ],
-        [allRules, del, directionLabel, format, labelOf, move, t],
+        [
+            allRules,
+            del,
+            directionLabel,
+            format,
+            labelOf,
+            move,
+            t,
+            translateError,
+        ],
     );
 
     return (
@@ -1049,47 +1124,50 @@ function RulesCard({
             description={t('description')}
             title={t('title')}
         >
-            {!rulesQ.isPending && allRules.length === 0 ? (
-                <EmptyState
-                    description={t('emptyDescription')}
-                    icon={Filter}
-                    title={t('emptyTitle')}
-                />
-            ) : (
-                <DataTable
-                    columns={columns}
-                    data={allRules}
-                    emptyState={
-                        <EmptyState
-                            description={t('noMatches')}
-                            icon={Filter}
-                            title={t('noMatchesTitle')}
-                        />
-                    }
-                    filterPlaceholder={t('search')}
-                    headerActions={(table) => (
-                        <div className="flex flex-wrap items-center gap-2">
-                            <DataTableFacetSelect
-                                column={table.getColumn('direction')}
-                                format={directionLabel}
-                                placeholder={t('allDirections')}
+            <TaxCodeLoadNotice credentialId={credentialId} />
+            <LoadedContent noun={loads('rules')} query={rulesQ}>
+                {!rulesQ.isPending && allRules.length === 0 ? (
+                    <EmptyState
+                        description={t('emptyDescription')}
+                        icon={Filter}
+                        title={t('emptyTitle')}
+                    />
+                ) : (
+                    <DataTable
+                        columns={columns}
+                        data={allRules}
+                        emptyState={
+                            <EmptyState
+                                description={t('noMatches')}
+                                icon={Filter}
+                                title={t('noMatchesTitle')}
                             />
-                            <DataTableFacetSelect
-                                column={table.getColumn('ledger')}
-                                placeholder={t('allLedgers')}
-                            />
-                            <DataTableFacetSelect
-                                column={table.getColumn('taxCode')}
-                                format={labelOf}
-                                placeholder={t('allVatCodes')}
-                            />
-                        </div>
-                    )}
-                    isLoading={rulesQ.isPending}
-                    rowId={(r) => r.id}
-                    showFilter
-                />
-            )}
+                        }
+                        filterPlaceholder={t('search')}
+                        headerActions={(table) => (
+                            <div className="flex flex-wrap items-center gap-2">
+                                <DataTableFacetSelect
+                                    column={table.getColumn('direction')}
+                                    format={directionLabel}
+                                    placeholder={t('allDirections')}
+                                />
+                                <DataTableFacetSelect
+                                    column={table.getColumn('ledger')}
+                                    placeholder={t('allLedgers')}
+                                />
+                                <DataTableFacetSelect
+                                    column={table.getColumn('taxCode')}
+                                    format={labelOf}
+                                    placeholder={t('allVatCodes')}
+                                />
+                            </div>
+                        )}
+                        isLoading={rulesQ.isPending}
+                        rowId={(r) => r.id}
+                        showFilter
+                    />
+                )}
+            </LoadedContent>
             <Dialog
                 onOpenChange={(isOpen) => {
                     if (!isOpen) setForm(null);
@@ -1111,10 +1189,12 @@ function RulesCard({
 }
 
 function VatSelect({
+    id,
     onChange,
     options,
     value,
 }: {
+    id: string;
     onChange: (v: string) => void;
     options: TaxCodeOption[];
     value: string;
@@ -1122,7 +1202,7 @@ function VatSelect({
     const t = useTranslations('accounting.rules.form');
     return (
         <Select onValueChange={onChange} value={value}>
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger id={id}>
                 <SelectValue placeholder={t('vatCode')}>
                     {options.find((o) => o.code === value)?.label}
                 </SelectValue>

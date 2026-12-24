@@ -25,25 +25,31 @@ export type FormatDate = (value: Date | string) => string;
 interface LocaleConventions {
     readonly date: DateLocale;
     readonly hour: string;
-    readonly list: string;
     readonly notApplicable: string;
     readonly number: string;
+    readonly over: string;
+    readonly prose: string;
+    readonly under: string;
 }
 
 const CONVENTIONS: Readonly<Record<Locale, LocaleConventions>> = {
     [Locale.Dutch]: {
         date: nl,
         hour: 'u',
-        list: 'nl-NL',
         notApplicable: 'n.v.t.',
         number: 'nl-NL',
+        over: 'boven',
+        prose: 'nl-NL',
+        under: 'onder',
     },
     [Locale.English]: {
         date: enUS,
         hour: 'h',
-        list: 'en-GB',
         notApplicable: 'n/a',
         number: 'en-US',
+        over: 'over',
+        prose: 'en-GB',
+        under: 'under',
     },
 };
 
@@ -53,6 +59,9 @@ const THOUSAND = 1000;
 const MILLION = 1_000_000;
 const NEGLIGIBLE_DELTA = 1e-6;
 const MAX_FRACTION_DIGITS = 20;
+const BOUND_ROUNDING_SLACK = 0.05;
+const MAX_BOUND_DECIMALS = 6;
+const UNSEEN_CHANCE = 0.05;
 
 enum DatePattern {
     Date = 'd MMM yyyy',
@@ -207,6 +216,13 @@ export class LocaleFormat {
             minimumFractionDigits: fractionDigits,
         }).format(value);
 
+    readonly longUtcDateTime = (value: Date): string =>
+        new Intl.DateTimeFormat(this.conventions.prose, {
+            dateStyle: 'long',
+            timeStyle: 'short',
+            timeZone: 'UTC',
+        }).format(value);
+
     readonly month = this.dateIn(DatePattern.Month);
 
     readonly number = (value: number, maximumFractionDigits = 2): string =>
@@ -228,6 +244,35 @@ export class LocaleFormat {
 
     readonly ratio = (value: number, fractionDigits = 2): string =>
         Number.isFinite(value) ? `${this.plain(value, fractionDigits)}x` : '∞';
+
+    readonly simulatedShare = (
+        share: number,
+        trials: null | number,
+        fractionDigits = 1,
+    ): string => {
+        if (trials === 0) return this.notApplicable;
+        if (trials !== null && (share <= 0 || share >= 1)) {
+            const bound = unseenShareBound(trials);
+            return share <= 0
+                ? this.underPoints(bound)
+                : this.overPoints(100 - bound);
+        }
+        const points = Number((share * 100).toFixed(fractionDigits));
+        const step = 10 ** -fractionDigits;
+        if (share > 0 && points <= 0) return this.underPoints(step);
+        if (share < 1 && points >= 100) return this.overPoints(100 - step);
+        return this.percent(share, fractionDigits);
+    };
+
+    readonly simulatedShareWithError = (
+        share: number,
+        standardError: null | number,
+        trials: null | number,
+    ): string => {
+        const text = this.simulatedShare(share, trials);
+        const error = simulatedShareError(share, standardError);
+        return error === null ? text : `${text} (SE ${this.percent(error)})`;
+    };
 
     readonly streak = (value: number): string => String(Math.round(value));
 
@@ -262,11 +307,11 @@ export class LocaleFormat {
             numeric: true,
             sensitivity: 'base',
         });
-        this.conjunction = new Intl.ListFormat(this.conventions.list, {
+        this.conjunction = new Intl.ListFormat(this.conventions.prose, {
             style: 'long',
             type: 'conjunction',
         });
-        this.disjunction = new Intl.ListFormat(this.conventions.list, {
+        this.disjunction = new Intl.ListFormat(this.conventions.prose, {
             style: 'long',
             type: 'disjunction',
         });
@@ -284,6 +329,10 @@ export class LocaleFormat {
         const created = new Intl.NumberFormat(this.conventions.number, options);
         this.numberFormats.set(key, created);
         return created;
+    }
+
+    private overPoints(points: number): string {
+        return `${this.conventions.over} ${this.decimal(points, MAX_BOUND_DECIMALS)}%`;
     }
 
     private plain(value: number, fractionDigits: number): string {
@@ -308,6 +357,10 @@ export class LocaleFormat {
             useGrouping: false,
         }).format(Number(value.toFixed(fractionDigits)));
         return `${parts}${suffix}`;
+    }
+
+    private underPoints(points: number): string {
+        return `${this.conventions.under} ${this.decimal(points, MAX_BOUND_DECIMALS)}%`;
     }
 
     private deltaSize(difference: number, kind: DeltaKind): string {
@@ -340,6 +393,20 @@ export function localeFormat(locale: Locale): LocaleFormat {
     return FORMATS[locale];
 }
 
+export function simulatedShareError(
+    share: number,
+    standardError: null | number,
+): null | number {
+    return share <= 0 || share >= 1 ? null : standardError;
+}
+
 function dateOf(value: Date | string): Date {
     return typeof value === 'string' ? parseISO(value) : value;
+}
+
+function unseenShareBound(trials: number): number {
+    const points = 100 * (1 - UNSEEN_CHANCE ** (1 / trials));
+    const decimals = Math.max(0, 1 - Math.floor(Math.log10(points)));
+    const scale = 10 ** Math.min(decimals, MAX_BOUND_DECIMALS);
+    return Math.ceil(points * scale - BOUND_ROUNDING_SLACK) / scale;
 }

@@ -36,7 +36,14 @@ import {
     UnpricedTriggerSurface,
 } from '~/cli/commands/prop/unpricedTrigger';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent, NOT_APPLICABLE } from '~/lib/format';
+import {
+    formatCurrency,
+    formatOptionalPercent,
+    formatPercent,
+    formatSimulatedShare,
+    NOT_APPLICABLE,
+    simulatedShareError,
+} from '~/lib/format';
 import {
     assertLadderGridSize,
     defaultLadderGridMax,
@@ -362,8 +369,11 @@ export function ladderTableRow(
               );
     return [
         score.ladder.join(' / '),
-        formatPercent(score.passRate),
-        formatPercent(score.passRateStandardError, 2),
+        formatSimulatedShare(score.passRate, score.trials),
+        formatOptionalPercent(
+            simulatedShareError(score.passRate, score.passRateStandardError),
+            2,
+        ),
         score.expectedDaysToFunded.toFixed(1),
         score.expectedDaysToFundedStandardError.toFixed(2),
         formatCurrency(score.costPerFunded),

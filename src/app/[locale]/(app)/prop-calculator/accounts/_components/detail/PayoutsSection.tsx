@@ -241,6 +241,7 @@ export function PayoutsSection({
             )}
             {canRecord && (
                 <AddRecordButton
+                    isDisabled={query.error !== null}
                     label={t('ledgerRecords.payouts.add')}
                     onAdd={dialog.startAdding}
                 />

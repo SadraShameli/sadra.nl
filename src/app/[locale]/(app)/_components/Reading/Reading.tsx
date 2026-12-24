@@ -1,13 +1,15 @@
 'use client';
 
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
-import { addDays } from 'date-fns';
 import { AreaChart as ChartIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useMemo, useRef, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
 import type { location } from '~/server/db/schemas/iot';
 
+import { ListLimitNote } from '~/components/ListLimitNote';
+import { LoadNotice } from '~/components/LoadedContent';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import AreaChartNew from '~/components/ui/chart/area-chart-new';
 import { timeAxisOf } from '~/components/ui/chart/time-axis';
@@ -25,18 +27,25 @@ import {
     granularitySchema,
     isReadingsSpanWithinCap,
     type PublicDevice,
-    READINGS_SERIES_LONGEST_SPAN_MS,
 } from '~/lib/schemas/sensor';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
-import { DEFAULT_GRANULARITY, SENSOR_READING_FRACTION_DIGITS } from './helpers';
+import {
+    DEFAULT_GRANULARITY,
+    earliestReadingDay,
+    readingsPeriodText,
+    readingsWindowOf,
+    SENSOR_READING_FRACTION_DIGITS,
+} from './helpers';
 import { ReadingBodySkeleton, ReadingChartSkeleton } from './ReadingSkeleton';
 
 const CHART_EARLY_PX = 6000;
 
 export default function ReadingSection() {
-    const { format, t } = useText('sensorHub.series');
+    const text = useText('sensorHub.series');
+    const { format, t } = text;
+    const hub = useTranslations('sensorHub');
     const api = useTRPC();
     const [date, setDate] = useState<DateRange>();
     const [chosenLocation, setChosenLocation] =
@@ -50,12 +59,13 @@ export default function ReadingSection() {
     const defaultLocation = locations.data?.data.at(-1);
     const activeLocation = chosenLocation ?? defaultLocation;
 
+    const readingsWindow = readingsWindowOf(date);
+
     const currentReading = useQuery(
         api.reading.getReadingsInput.queryOptions(
             activeLocation
                 ? {
-                      date_from: date?.from,
-                      date_to: date?.to,
+                      ...readingsWindow,
                       device_id: currentDevice?.device_id,
                       granularity,
                       location_id: activeLocation.id,
@@ -176,8 +186,8 @@ export default function ReadingSection() {
                         options={granularitySchema.options.map((option) => ({
                             disabled: !isReadingsSpanWithinCap(
                                 option,
-                                date?.from,
-                                date?.to,
+                                readingsWindow.date_from,
+                                readingsWindow.date_to,
                             ),
                             label: t(`granularities.${option}`),
                             value: option,
@@ -187,22 +197,21 @@ export default function ReadingSection() {
                     <FilterDateRange
                         label={t('readingDate')}
                         maxDate={new Date()}
-                        minDate={addDays(
-                            Date.now() - READINGS_SERIES_LONGEST_SPAN_MS,
-                            1,
-                        )}
+                        minDate={earliestReadingDay(new Date())}
                         onChange={(range) => {
+                            const { date_from, date_to } =
+                                readingsWindowOf(range);
                             setDate(range);
                             setGranularity((current) =>
                                 isReadingsSpanWithinCap(
                                     current,
-                                    range?.from,
-                                    range?.to,
+                                    date_from,
+                                    date_to,
                                 )
                                     ? current
                                     : (finestGranularityForRange(
-                                          range?.from,
-                                          range?.to,
+                                          date_from,
+                                          date_to,
                                       ) ?? current),
                             );
                         }}
@@ -216,6 +225,21 @@ export default function ReadingSection() {
                         onReset={resetFilters}
                     />
                 </div>
+                <LoadNotice
+                    className="m-4 w-auto"
+                    noun={hub('locations.noun')}
+                    query={locations}
+                />
+                <LoadNotice
+                    className="m-4 w-auto"
+                    noun={hub('devices.noun')}
+                    query={devices}
+                />
+                <LoadNotice
+                    className="m-4 w-auto"
+                    noun={hub('readings.noun')}
+                    query={currentReading}
+                />
                 {sensors && (
                     <div className="border-b border-line-faint px-4 py-3">
                         <TabsList className="flex w-fit max-w-full scrollbar-none justify-start overflow-x-auto">
@@ -260,8 +284,9 @@ export default function ReadingSection() {
                                     {
                                         id: 'high',
                                         label: t('high', {
-                                            period: t(
-                                                `periods.${reading.granularity}`,
+                                            period: readingsPeriodText(
+                                                text,
+                                                reading.period,
                                             ),
                                         }),
                                         value: (
@@ -274,8 +299,9 @@ export default function ReadingSection() {
                                     {
                                         id: 'low',
                                         label: t('low', {
-                                            period: t(
-                                                `periods.${reading.granularity}`,
+                                            period: readingsPeriodText(
+                                                text,
+                                                reading.period,
                                             ),
                                         }),
                                         value: (
@@ -331,13 +357,31 @@ export default function ReadingSection() {
                             ) : (
                                 <ReadingChartSkeleton />
                             )}
+                            {reading.is_truncated && (
+                                <ListLimitNote
+                                    className="mx-6 mb-6"
+                                    count={reading.readings.length}
+                                    hint={t('truncatedHint')}
+                                    limit={reading.readings.length}
+                                    noun="readings"
+                                />
+                            )}
                         </TabsContent>
                     ))}
                 </div>
             </Tabs>
 
-            {currentReading.data === undefined ? (
-                <ReadingBodySkeleton />
+            {activeLocation === undefined && locations.data !== undefined ? (
+                <EmptyState
+                    className="m-6 min-h-64"
+                    description={t('noLocationsDescription')}
+                    icon={ChartIcon}
+                    title={t('noLocationsTitle')}
+                />
+            ) : currentReading.data === undefined ? (
+                locations.isError || currentReading.isError ? null : (
+                    <ReadingBodySkeleton />
+                )
             ) : currentReading.data.data ? null : (
                 <div className="m-6 flex min-h-64 items-center justify-center rounded-md border border-line-faint chart-well">
                     <EmptyState

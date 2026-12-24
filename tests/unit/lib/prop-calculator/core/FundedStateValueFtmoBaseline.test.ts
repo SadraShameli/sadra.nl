@@ -11,6 +11,8 @@ import {
     warmFirmsRegistryCache,
 } from '~/lib/prop-calculator/core/FundedStateValue';
 
+import { withSeptemberRules } from '../fixtures/septemberRules';
+
 async function ftmoGrowthCoarse(cycleBaselineFineRangeMultiple: number) {
     await warmFirmsRegistryCache();
     const plan = ALL_FIRMS.find(
@@ -31,7 +33,7 @@ async function ftmoGrowthCoarse(cycleBaselineFineRangeMultiple: number) {
         maxTailCushionMultiple: 6,
         meanHorizonDays: 20,
         payoutRegimeCap: 2,
-        plan: plan.withOverrides({}),
+        plan: withSeptemberRules(plan),
         rrRatio: 2,
         tradesPerDay: 1,
         winrate: 0.5,

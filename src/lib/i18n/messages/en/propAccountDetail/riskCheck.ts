@@ -17,6 +17,7 @@ export const accountDetailRiskCheckMessages = {
     notRun: 'The risk check could not run for this account.',
     placement: 'The documented rung {reason}.',
     recordedRisk: 'Recorded actual risk {risk}',
+    recordedViolations: 'the recorded violations',
     verdict: {
         aboveRung: 'Above the documented rung of {rung} by {excess}.',
         aboveStoppedPlan:

@@ -1,5 +1,6 @@
 import { kpiDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
 import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
+import { simulatedShareError } from '~/lib/i18n/LocaleFormat';
 import {
     attemptEconomicsOfRun,
     type EconomicsReason,
@@ -113,8 +114,14 @@ export function attemptEconomicsCardModel(
                 id: AttemptEconomicsRowId.PerAttemptPass,
                 label: t('economics.perAttemptPass'),
                 valueText: withStandardError(
-                    format.percent(economics.passProbability),
-                    economics.passProbabilityStandardError,
+                    format.simulatedShare(
+                        economics.passProbability,
+                        trialCount,
+                    ),
+                    simulatedShareError(
+                        economics.passProbability,
+                        economics.passProbabilityStandardError,
+                    ),
                     format.percent,
                 ),
             },
@@ -122,9 +129,15 @@ export function attemptEconomicsCardModel(
                 id: AttemptEconomicsRowId.PayoutGivenFunded,
                 label: t('economics.payoutGivenFunded'),
                 valueText: withUncertainty(
-                    format.percent(outputs.anyPayoutGivenFundedProbability),
-                    outputs.estimates.anyPayoutGivenFundedProbability
-                        .standardError,
+                    format.simulatedShare(
+                        outputs.anyPayoutGivenFundedProbability,
+                        fundedCount,
+                    ),
+                    simulatedShareError(
+                        outputs.anyPayoutGivenFundedProbability,
+                        outputs.estimates.anyPayoutGivenFundedProbability
+                            .standardError,
+                    ),
                     format.percent,
                     fundedTrials,
                 ),
@@ -181,7 +194,12 @@ export function attemptEconomicsCardModel(
         ],
         economics,
         formula: t('economics.evPerAttempt', {
-            formula: filledEvFormulaText(engineText, economics, expectedNet),
+            formula: filledEvFormulaText(
+                engineText,
+                economics,
+                expectedNet,
+                trialCount,
+            ),
         }),
         reason: null,
         reasonCode: null,

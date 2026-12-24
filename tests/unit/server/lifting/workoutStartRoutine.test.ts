@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { RoutineBlock } from '~/lib/lifting/types';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { liftingWorkoutRouter } from '~/server/api/routers/lifting/workout';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
@@ -11,6 +12,8 @@ import {
     insertedColumnValues,
     type IssuedQuery,
     readTable,
+    TransactionStep,
+    transactionSteps,
     writeTable,
 } from '../fakeDatabase';
 
@@ -69,7 +72,7 @@ function isVisibleTo(query: IssuedQuery, row: FakeRow): boolean {
     return row.owner_id === owner || (isAllowsShared && row.owner_id === null);
 }
 
-function routine(blocks: readonly RoutineBlock[]): FakeRow {
+function routine(blocks: unknown): FakeRow {
     return {
         blocks,
         created_at: new Date('2026-10-01T09:00:00Z'),
@@ -82,10 +85,12 @@ function routine(blocks: readonly RoutineBlock[]): FakeRow {
 }
 
 function startFrom(
-    blocks: readonly RoutineBlock[],
+    blocks: unknown,
     exercises: readonly FakeRow[],
+    beforeAnswer: (query: IssuedQuery) => void = () => undefined,
 ) {
     const { database, queries } = createFakeDatabase((query) => {
+        beforeAnswer(query);
         const table = readTable(query);
         if (table === ROUTINE_TABLE) return [routine(blocks)];
         if (table === EXERCISE_TABLE) {
@@ -110,6 +115,37 @@ function startFrom(
 }
 
 describe('starting a workout from a routine', () => {
+    it.each([
+        ['null', null],
+        ['older', [{ slug: 'barbell-squat' }]],
+    ])('writes nothing for a routine with %s blocks', async (_name, blocks) => {
+        const { queries, start } = startFrom(blocks, []);
+        await expect(start()).rejects.toMatchObject({
+            code: 'BAD_REQUEST',
+            message: errorText('lifting.routineUnreadable'),
+        });
+        expect(queries.filter((query) => writeTable(query) !== null)).toEqual(
+            [],
+        );
+    });
+
+    it('rolls the workout back when its exercises cannot be added', async () => {
+        const { queries, start } = startFrom(
+            [builtIn('barbell-squat')],
+            [exercise(SQUAT_ID, 'barbell-squat', null)],
+            (query) => {
+                if (writeTable(query) === WORKOUT_EXERCISE_TABLE) {
+                    throw new Error('insert refused');
+                }
+            },
+        );
+        await expect(start()).rejects.toThrow();
+        expect(transactionSteps(queries)).toEqual([
+            TransactionStep.Begin,
+            TransactionStep.Rollback,
+        ]);
+    });
+
     it('adds the custom exercises the user owns alongside the built-in ones', async () => {
         const { queries, start } = startFrom(
             [builtIn('barbell-squat'), custom('my-sled-push')],

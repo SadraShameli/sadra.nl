@@ -11,9 +11,9 @@ export const dutchPropOverviewBoardsMessages: Translated<
             live: 'Live',
         },
         disclosure:
-            'Accounts staan op volgorde van cushion in risico-eenheden, het dichtst bij de ondergrens eerst; de risico-eenheid is het gedocumenteerde funded risico, je persoonlijke maximale risico per trade als dat lager is, de drawdown van de eval bij een eval, of de behouden cushion voor live.',
+            'Accounts staan binnen hun eigen fase op volgorde van cushion in risico-eenheden, het dichtst bij de ondergrens eerst, omdat elke fase een eigen risico-eenheid heeft: het gedocumenteerde funded risico, je persoonlijke maximale risico per trade als dat lager is, de drawdown van de eval bij een eval, of de behouden cushion voor live.',
         emptyDescription:
-            'Het bord zet accounts op volgorde van hoe dicht elk saldo bij zijn ondergrens ligt.',
+            'Het bord zet de accounts van elke fase op volgorde van hoe dicht elk saldo bij zijn ondergrens ligt.',
         emptyTitle: 'Vul saldo’s in om het cushionbord te zien',
         floor: 'Ondergrens',
         rank: 'Positie',
@@ -34,9 +34,10 @@ export const dutchPropOverviewBoardsMessages: Translated<
         liveTriggersNotChecked:
             'Live-triggers niet gecontroleerd: niet alle regels van deze firm om een account live te zetten zijn hier geverifieerd, of het aantal payouts over de hele firm is onbekend, dus dit kan een payout zijn waarna de firm het account live zet.',
         netAfterSplit: 'Netto na winstverdeling',
+        newerPayouts:
+            'Na het laatste saldo {count, plural, one {is een payout van {amount}} other {zijn {count, number, ::group-off} payouts van samen {amount}}} {outcome, select, paid {uitbetaald} paidOrRequested {uitbetaald of aangevraagd} other {aangevraagd}}.',
         notFunded:
             '{count, plural, one {{count, number} account is niet funded en heeft dus geen payoutgereedheid.} other {{count, number} accounts zijn niet funded en hebben dus geen payoutgereedheid.}}',
-        pendingPayout: 'Er staat een payout van {amount} open.',
         ready: 'Nu klaar',
         requested: 'Opneembaar binnen de regels bij de aanvraag',
         status: 'Status',

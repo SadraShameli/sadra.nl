@@ -34,8 +34,8 @@ import {
     storedPlanConfig,
     storedPlanName,
 } from '~/lib/trading/planText';
-import { storedAssessmentResult } from '~/lib/trading/storedAssessment';
 import { PREP_CHECK_KEYS } from '~/lib/trading/types';
+import { storedAssessmentResult } from '~/lib/trading/writeStoredAssessment';
 import {
     dailyPreparations,
     db,
@@ -375,7 +375,7 @@ export async function updateTradingPlan(
     const data = updateTradingPlanInputSchema.parse(input);
     const userId = await requireUserId();
     const text = textIn(await requestLocale(), 'tradeChecklist');
-    await db
+    const updated = await db
         .update(tradingPlans)
         .set({
             config: storedPlanConfig(text, data.config),
@@ -387,7 +387,16 @@ export async function updateTradingPlan(
                 eq(tradingPlans.id, data.planId),
                 eq(tradingPlans.userId, userId),
             ),
-        );
+        )
+        .returning({ id: tradingPlans.id });
+    if (updated.length === 0) {
+        redirect({
+            href: withQuery(routes.profile.tradingPlans, {
+                error: 'plan_not_found',
+            }),
+            locale: await requestLocale(),
+        });
+    }
     redirect({
         href: withQuery(routes.profile.tradingPlans, {
             plan: data.planId,

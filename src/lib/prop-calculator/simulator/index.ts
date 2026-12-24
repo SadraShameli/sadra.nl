@@ -59,6 +59,7 @@ export {
     liveTransferNoteSchema,
     liveTransferNoteText,
     liveTransferSentLiveText,
+    liveTransferTimelineOptions,
 } from './LiveTransfer';
 export {
     DrawdownTracker,
@@ -67,6 +68,12 @@ export {
     PhaseStats,
     TradeTotals,
 } from './PhaseStats';
+export {
+    type ReplayGroupMember,
+    type ReplayGroupOutputs,
+    simulateReplayGroup,
+} from './ReplayGroup';
+export { shareOfFundedText, shareOfTrialsText } from './shareText';
 export { resolveCopyAccounts, SIM_DEFAULTS } from './SimDefaults';
 export {
     assertPayoutRequestPolicy,
@@ -98,6 +105,7 @@ export {
     type LiveTransferOptions,
     type MultiAccountResult,
     type PortfolioSimInputs,
+    type ReplaySimInputs,
     type SimEstimates,
     type SimInputs,
     type SimOutputs,

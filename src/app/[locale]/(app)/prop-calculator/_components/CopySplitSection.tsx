@@ -279,7 +279,12 @@ export default function CopySplitSection() {
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        <ValueOrMissing value={row.passRate} />
+                                        <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.copySplit',
+                                            )}
+                                            value={row.passRate}
+                                        />
                                     </span>
                                 ),
                                 header: t('column.evalPass'),
@@ -289,6 +294,9 @@ export default function CopySplitSection() {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
                                         <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.copySplitDays',
+                                            )}
                                             value={row.daysToPass}
                                         />
                                     </span>
@@ -299,7 +307,12 @@ export default function CopySplitSection() {
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        <ValueOrMissing value={row.totalFees} />
+                                        <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.copySplit',
+                                            )}
+                                            value={row.totalFees}
+                                        />
                                     </span>
                                 ),
                                 header: t('copySplit.totalFees'),
@@ -309,6 +322,9 @@ export default function CopySplitSection() {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
                                         <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.copySplit',
+                                            )}
                                             value={row.monthlyNet}
                                         />
                                     </span>
@@ -319,7 +335,12 @@ export default function CopySplitSection() {
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        <ValueOrMissing value={row.cycleNet} />
+                                        <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.copySplit',
+                                            )}
+                                            value={row.cycleNet}
+                                        />
                                     </span>
                                 ),
                                 header: t('copySplit.cycleNet'),
@@ -329,6 +350,9 @@ export default function CopySplitSection() {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
                                         <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.copySplitFee',
+                                            )}
                                             value={row.netPerFeeDollar}
                                         />
                                     </span>
@@ -344,6 +368,9 @@ export default function CopySplitSection() {
                                           }) => (
                                               <span className="text-muted-foreground">
                                                   <ValueOrMissing
+                                                      reason={t(
+                                                          'missingReason.copySplit',
+                                                      )}
                                                       value={row.contracts}
                                                   />
                                               </span>

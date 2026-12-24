@@ -1,0 +1,16 @@
+export const liftingNounsMessages = {
+    activeWorkout: 'your active workout',
+    frequencyHeatmap: 'the frequency heatmap',
+    officialPrograms: 'the official programs',
+    oneRepMaxTrend: 'the 1RM trend',
+    personalRecords: 'personal records',
+    programs: 'your programs',
+    routines: 'routines',
+    streaks: 'your streaks',
+    trainingSummary: 'your training summary',
+    trainingVolume: 'your training volume',
+    trend: 'the trend',
+    unitSettings: 'your unit settings',
+    upcomingSession: 'the upcoming session',
+    workout: 'the workout',
+} as const;

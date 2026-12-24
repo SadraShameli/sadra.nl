@@ -517,6 +517,7 @@ function fewestSessionsForPayoutGates(plan: Plan): {
     const requiredDays = requiredDayGateDays(plan, { payoutsIssued: 0 });
     let sessions: number;
     switch (plan.payoutDayGateBasis) {
+        case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle:
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
             sessions = sessionDaysForCalendarDays(requiredDays) + 1;
             break;

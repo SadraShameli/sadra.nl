@@ -2,6 +2,7 @@ import { ValidationError } from 'lettermint';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import {
     EmailProvider,
     type EmailSendArguments,
@@ -18,7 +19,9 @@ const MESSAGE: EmailSendArguments = {
     from: 'noreply@sadra.nl',
     headers: {},
     html: '<p>Hi Jane</p>',
-    subject: 'Welcome',
+    kind: EmailKind.ContactForm,
+    replyTo: null,
+    subject: 'Contact form: Jane Doe',
     text: 'Hi Jane',
     to: 'jane@example.com',
 };
@@ -121,6 +124,24 @@ describe('LettermintProvider', () => {
     });
 });
 
+describe('reply address', () => {
+    it.each([
+        [new LettermintProvider('lm_test_token'), ['nina@example.com']],
+        [new ResendProvider('re_test_key'), 'nina@example.com'],
+    ])('reaches the API of %o', async (provider, expected) => {
+        const fetch = vi
+            .spyOn(globalThis, 'fetch')
+            .mockImplementation(() =>
+                Promise.resolve(Response.json({ id: '1', message_id: '1' })),
+            );
+        await provider.send({ ...MESSAGE, replyTo: 'nina@example.com' });
+        const [, init] = fetch.mock.calls[0] ?? [];
+        expect(JSON.parse(z.string().parse(init?.body))).toMatchObject({
+            reply_to: expected,
+        });
+    });
+});
+
 describe('FallbackEmailProvider', () => {
     it('does not touch the fallback when the primary provider sends', async () => {
         const primary = new RecordingProvider();
@@ -166,7 +187,7 @@ describe('FallbackEmailProvider', () => {
 
         expect(fallback.sent).toEqual([MESSAGE]);
         expect(captured.captureError).toHaveBeenCalledWith(primaryError, {
-            fields: { subject: MESSAGE.subject },
+            fields: { kind: EmailKind.ContactForm },
             tag: 'email.primary',
         });
     });
@@ -179,8 +200,8 @@ describe('FallbackEmailProvider', () => {
 
         await expect(provider.send(MESSAGE)).rejects.toThrow();
 
-        expect(JSON.stringify(captured.captureError.mock.calls)).not.toContain(
-            MESSAGE.to,
-        );
+        const reported = JSON.stringify(captured.captureError.mock.calls);
+        expect(reported).not.toContain(MESSAGE.to);
+        expect(reported).not.toContain('Jane Doe');
     });
 });

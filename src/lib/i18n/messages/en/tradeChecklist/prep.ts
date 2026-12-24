@@ -11,6 +11,7 @@ export const tradeChecklistPrepMessages = {
     clearDay: 'Clear day',
     dayScore: '{date} · {score}',
     dayScoreLabel: '{date}: {score}',
+    deleteFailed: 'The prep could not be deleted.',
     disciplineScore: 'Discipline score',
     hints: {
         accountRiskReset: 'Risk per trade reset, max trades for today decided.',
@@ -32,6 +33,10 @@ export const tradeChecklistPrepMessages = {
     prepFor: 'Prep for {date}',
     readOnly: 'Read-only view of a past day.',
     save: 'Save prep',
+    saveFailed: 'The prep could not be saved. Your changes are still here.',
     today: "Today's prep",
+    unreadableDetail:
+        'A check that could not be read shows as not done. The stored score is unchanged until you save again.',
+    unreadableTitle: 'Some checks of this day could not be read',
     update: 'Update prep',
 } as const;

@@ -2,10 +2,15 @@ import { z } from 'zod';
 
 import { AccountingProviderError } from '~/lib/accounting/core/provider-error';
 import { SecurityErrorType } from '~/lib/accounting/providers/eboekhouden/enums';
+import { withoutSecrets } from '~/lib/observability/Redaction';
+
+const titlesSchema = z.array(z.string());
+const titlesByFieldSchema = z.record(z.string(), titlesSchema);
+const errorTitlesSchema = z.union([titlesSchema, titlesByFieldSchema]);
 
 export const apiErrorPayloadSchema = z.object({
     code: z.string().nullish(),
-    errors: z.array(z.string()).nullish(),
+    errors: errorTitlesSchema.nullish(),
     propertyName: z.string().nullish(),
     raw: z.unknown().optional(),
     securityType: z.enum(SecurityErrorType).nullish(),
@@ -20,7 +25,10 @@ export class EBoekhoudenError extends AccountingProviderError {
     readonly payload: ApiErrorPayload;
     constructor(payload: ApiErrorPayload) {
         super(
-            `[${payload.code ?? payload.type}] ${payload.title} (status=${payload.status})`,
+            withoutSecrets(
+                `[${payload.code ?? payload.type}] ${payload.title} (status=${payload.status})`,
+            ),
+            payload.status,
         );
         this.name = 'EBoekhoudenError';
         this.payload = payload;
@@ -50,15 +58,30 @@ export class ValidationApiError extends EBoekhoudenError {
     }
 }
 
+const KNOWN_PAYMENT_REFERENCE = 'MUTA_008';
+
+export function isKnownPaymentReference(error: unknown): boolean {
+    return (
+        error instanceof EBoekhoudenError &&
+        error.payload.code === KNOWN_PAYMENT_REFERENCE
+    );
+}
+
 export function payloadFromResponse(
     status: number,
     body: unknown,
 ): ApiErrorPayload {
     if (body && typeof body === 'object' && !Array.isArray(body)) {
+        const fields = Object.fromEntries(
+            Object.entries(body).map(([key, value]): [string, unknown] => [
+                key.charAt(0).toLowerCase() + key.slice(1),
+                value,
+            ]),
+        );
         const parsed = apiErrorPayloadSchema.safeParse({
-            ...body,
+            ...fields,
             raw: body,
-            status: (body as Record<string, unknown>).status ?? status,
+            status: fields.status ?? status,
         });
         if (parsed.success) return parsed.data;
     }

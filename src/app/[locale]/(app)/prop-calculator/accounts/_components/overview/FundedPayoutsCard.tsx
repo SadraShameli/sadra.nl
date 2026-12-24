@@ -2,6 +2,7 @@ import { HandCoins } from 'lucide-react';
 import { memo } from 'react';
 
 import { DeferredDistributionChart } from '~/app/[locale]/(app)/prop-calculator/_components/DeferredDistributionChart';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import {
     hasFigure,
@@ -51,6 +52,7 @@ type FundedPayoutsPlanRow = FundedPayoutsCardModel['rows'][number];
 
 function fundedPayoutsColumns(
     t: OverviewText['t'],
+    toolsT: ToolsText['t'],
     payoutCountCap: number,
 ): DataTableColumn<FundedPayoutsLineRow>[] {
     return [
@@ -88,7 +90,10 @@ function fundedPayoutsColumns(
         {
             cell: ({ row: { original: line } }) =>
                 realizedOnly(line, (row) => (
-                    <FigureText text={row.realizedFundedValue} />
+                    <FigureText
+                        reason={toolsT('missingReason.fundedDecided')}
+                        text={row.realizedFundedValue}
+                    />
                 )),
             header: t('fundedPayouts.realizedValue'),
             id: FundedPayoutsColumn.RealizedFundedValue,
@@ -98,7 +103,14 @@ function fundedPayoutsColumns(
             cell: ({ row: { original: line } }) =>
                 realizedOnly(line, (row) => (
                     <div>
-                        <FigureText text={row.modeledFundedValue} />
+                        <FigureText
+                            reason={
+                                row.modeledUnavailableReason === null
+                                    ? toolsT('missingReason.engine')
+                                    : sentenceOf(row.modeledUnavailableReason)
+                            }
+                            text={row.modeledFundedValue}
+                        />
                         {row.fundedValueFlag !== null && (
                             <WarningNote className="flex justify-end text-xs">
                                 {row.fundedValueFlag}
@@ -141,6 +153,7 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
     readonly model: FundedPayoutsCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     if (model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
@@ -156,7 +169,11 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
             section={OverviewSectionId.FundedPayouts}
         >
             <DataTable
-                columns={fundedPayoutsColumns(t, model.payoutCountCap).filter(
+                columns={fundedPayoutsColumns(
+                    t,
+                    toolsT,
+                    model.payoutCountCap,
+                ).filter(
                     (column) =>
                         column.id !== FundedPayoutsColumn.RealizedFundedValue ||
                         model.rows.some((row) =>

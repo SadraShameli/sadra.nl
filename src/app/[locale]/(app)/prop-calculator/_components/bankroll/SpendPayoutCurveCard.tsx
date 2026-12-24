@@ -13,7 +13,10 @@ import { DataTable } from '~/components/ui/data-table';
 import { FieldError } from '~/components/ui/field';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
-import { economicsReasonText } from '~/lib/prop-calculator/economics';
+import {
+    economicsReasonText,
+    LOSS_RISK_DRAWS,
+} from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -263,15 +266,12 @@ function CurveTable({
 }
 
 function lossProbabilityText(
-    { format, t }: TextContext<'propToolPages.bankroll.curve'>,
+    { format }: TextContext<'propToolPages.bankroll.curve'>,
     figures: NonNullable<SpendPayoutCurveRow['figures']>,
 ): string {
-    return figures.lossProbabilityStandardError === null
-        ? format.percent(figures.lossProbability)
-        : t('lossWithError', {
-              probability: format.percent(figures.lossProbability),
-              standardError: format.percent(
-                  figures.lossProbabilityStandardError,
-              ),
-          });
+    return format.simulatedShareWithError(
+        figures.lossProbability,
+        figures.lossProbabilityStandardError,
+        LOSS_RISK_DRAWS,
+    );
 }

@@ -713,7 +713,7 @@ function dpProvenanceTextOf(
     const { format, t } = text;
     const values = {
         config: record.configKey.slice(0, DP_CONFIG_KEY_PREFIX_LENGTH),
-        date: format.date(record.solvedAt.toISOString().slice(0, 10)),
+        date: format.date(record.solvedAt),
         objective: engineText.t(`advisor.objective.label.${record.objective}`),
         solver: String(record.solverVersion),
     };
@@ -843,17 +843,23 @@ function figureOf(
     unit: FigureUnit,
     value: number,
     standardError: null | number,
+    trials: null | number = null,
 ): OptimumFigureView {
     return {
         kind,
         label: t(`adviceView.figure.${label}`),
         standardError,
         standardErrorText:
-            standardError === null || !Number.isFinite(standardError)
+            standardError === null ||
+            !Number.isFinite(standardError) ||
+            (standardError === 0 && unit === FigureUnit.Percent)
                 ? null
                 : figureValueText(format, unit, standardError),
         value,
-        valueText: figureValueText(format, unit, value),
+        valueText:
+            unit === FigureUnit.Percent
+                ? format.simulatedShare(value, trials)
+                : figureValueText(format, unit, value),
     };
 }
 
@@ -1069,6 +1075,19 @@ function nextPayoutProjectionRowOf(
                     sessions: text.format.fixed(timing.sessionDays.value, 1),
                 }),
                 value: timing.sessionDays.value,
+            };
+        }
+        case NextPayoutTimingKind.NeedsNewSnapshot: {
+            return {
+                ...row,
+                standardError: null,
+                text: text.t('adviceView.nextPayout.statement', {
+                    evidence,
+                    statement: engineText.t(
+                        'advisor.nextPayout.payoutAfterSnapshot',
+                    ),
+                }),
+                value: null,
             };
         }
         case NextPayoutTimingKind.NoTrialPaid: {
@@ -1391,6 +1410,7 @@ function payoutRowFiguresOf(
         FigureUnit.Percent,
         row.out.bustProbability,
         null,
+        row.out.netValues.length,
     );
     return {
         figures: [monthly, free, bust],
@@ -1518,7 +1538,7 @@ function scoredLadderRowOf(
                 cost: format.currency(winner.costPerFunded, 2),
                 days: format.fixed(winner.expectedDaysToFunded, 1),
                 ladder: ladderText(format, winner.ladder),
-                passRate: format.percent(winner.passRate),
+                passRate: format.simulatedShare(winner.passRate, winner.trials),
             },
         ),
         ...(fresh === undefined
@@ -1527,7 +1547,10 @@ function scoredLadderRowOf(
                   t('adviceView.ladder.freshAttempt', {
                       failDays: format.fixed(fresh.meanDaysOnFail, 1),
                       passDays: format.fixed(fresh.meanDaysOnPass, 1),
-                      passRate: format.percent(fresh.passRate),
+                      passRate: format.simulatedShare(
+                          fresh.passRate,
+                          fresh.trials,
+                      ),
                   }),
               ]),
         ...(isFromState && winner.passRate === 1
@@ -1544,6 +1567,7 @@ function scoredLadderRowOf(
                 FigureUnit.Percent,
                 winner.passRate,
                 winner.passRateStandardError,
+                winner.trials,
             ),
             figureOf(
                 text,
@@ -1571,6 +1595,7 @@ function scoredLadderRowOf(
                           FigureUnit.Percent,
                           fresh.passRate,
                           fresh.passRateStandardError,
+                          fresh.trials,
                       ),
                   ]),
         ],

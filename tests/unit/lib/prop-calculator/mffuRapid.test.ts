@@ -163,3 +163,15 @@ describe('MFFU Rapid 50K retries under a reset coupon cost the re-buy, not the d
         );
     });
 });
+
+describe('MFF Rapid inactivity', () => {
+    it('closes after 7 idle days like every plan bought from 2026-08-25 (article 16596524)', () => {
+        const plan = new MyFundedFutures().findPlan({
+            accountSize: 50_000,
+            firm: FirmId.Mffu,
+            variant: MffuVariant.Rapid,
+        });
+
+        expect(plan?.maxConsecutiveIdleDays).toBe(7);
+    });
+});

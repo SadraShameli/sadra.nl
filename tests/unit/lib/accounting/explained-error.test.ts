@@ -6,7 +6,12 @@ import {
     ExplainedError,
     explanationOf,
 } from '~/lib/accounting/core/ExplainedError';
+import {
+    ApiError,
+    payloadFromResponse,
+} from '~/lib/accounting/providers/eboekhouden/errors';
 import { MoneybirdApiError } from '~/lib/accounting/providers/moneybird/errors';
+import { failureOf } from '~/lib/accounting/runs/failureOf';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
 import { Locale } from '~/lib/i18n/Locale';
@@ -58,5 +63,35 @@ describe('ExplainedError', () => {
         expect(inDutch(explanationOf(error))).toBe(
             'Moneybird gaf een fout (status 401): invalid_token',
         );
+    });
+
+    it.each([
+        ['a link', '<a href="/x?state=hidden0value">retry</a>'],
+        [
+            'a field cut off halfway',
+            `{"detail":"${'x'.repeat(150)}","token":"hidden0value${'y'.repeat(60)}"}`,
+        ],
+    ])(
+        'stays readable without its secret when Moneybird answers with %s',
+        (_name, body) => {
+            const { error, errorText: keyed } = failureOf(
+                explanationOf(new MoneybirdApiError(500, body)),
+            );
+
+            expect(error).toContain('Moneybird API error (status=500)');
+            expect(inDutch(keyed ?? '')).toContain(
+                'Moneybird gaf een fout (status 500)',
+            );
+            expect(`${error}${keyed}`).not.toContain('hidden0value');
+        },
+    );
+
+    it('leaves the secret out of what eBoekhouden answers', () => {
+        const error = new ApiError(
+            payloadFromResponse(500, 'GET /x?token=hidden0value failed'),
+        );
+
+        expect(error.message).not.toContain('hidden0value');
+        expect(explanationOf(error)).not.toContain('hidden0value');
     });
 });

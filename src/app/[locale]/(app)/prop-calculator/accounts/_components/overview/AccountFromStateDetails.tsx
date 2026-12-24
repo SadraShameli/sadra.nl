@@ -1,3 +1,4 @@
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { DetailList, type DetailListItem } from '~/components/DetailList';
 import { useText } from '~/lib/i18n/useText';
@@ -14,10 +15,11 @@ export function AccountFromStateDetails({
     readonly model: AccountFromStateModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     const { milestone } = model;
     return (
         <div className="flex flex-col gap-3">
-            <DetailList items={detailItemsOf(t, model)} />
+            <DetailList items={detailItemsOf(t, toolsT, model)} />
             {milestone.gates.length > 0 && (
                 <ul
                     aria-label={t('fromState.gatesLabel')}
@@ -47,6 +49,7 @@ export function AccountFromStateDetails({
 
 function detailItemsOf(
     t: OverviewText['t'],
+    toolsT: ToolsText['t'],
     model: AccountFromStateModel,
 ): readonly DetailListItem[] {
     const { milestone, nextPayout, value } = model;
@@ -115,6 +118,7 @@ function detailItemsOf(
                       label: t('fromState.accountLost'),
                       value: (
                           <FigureText
+                              reason={toolsT('missingReason.accountLostChance')}
                               text={nextPayout.accountLostBeforePayout}
                           />
                       ),

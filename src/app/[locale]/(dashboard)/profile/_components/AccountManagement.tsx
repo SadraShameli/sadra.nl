@@ -8,11 +8,12 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { LoadedContent } from '~/app/[locale]/(dashboard)/profile/_components/LoadedContent';
 import { sortByText } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
 import { DashboardActions } from '~/components/dashboard';
+import { DisplayDate } from '~/components/DisplayDate';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
+import { LoadedContent } from '~/components/LoadedContent';
 import {
     deleteRowAction,
     type RowAction,
@@ -39,6 +40,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { accountLabel } from '~/lib/auth/accountName';
 import { authClient } from '~/lib/auth/client';
 import { resolveRole, ROLE, type Role } from '~/lib/auth/roles';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
@@ -141,13 +143,14 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
     const columns = useMemo<DataTableColumn<UserRow>[]>(
         () => [
             {
-                accessorKey: 'name',
+                accessorFn: accountLabel,
                 cell: ({ row }) => (
                     <span className="font-medium text-foreground">
-                        {row.original.name}
+                        {accountLabel(row.original)}
                     </span>
                 ),
                 header: t('name'),
+                id: 'name',
                 meta: { isRowHeader: true },
             },
             {
@@ -174,7 +177,7 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                 accessorKey: 'createdAt',
                 cell: ({ row }) => (
                     <span className="type-dashboard-detail text-ink-muted">
-                        {format.date(row.original.createdAt)}
+                        <DisplayDate value={row.original.createdAt} />
                     </span>
                 ),
                 header: t('joined'),
@@ -207,7 +210,7 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                                       description: t('deleteDescription'),
                                       onDelete: () => void onDelete(user.id),
                                       title: t('deleteTitle', {
-                                          name: user.name,
+                                          name: accountLabel(user),
                                       }),
                                   }),
                               ]
@@ -215,7 +218,7 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                     ];
                 },
                 isPendingOf: () => pending,
-                labelOf: (user) => user.name,
+                labelOf: accountLabel,
             }),
         ],
         [format, isRoot, onDelete, onSetRole, pending, t],

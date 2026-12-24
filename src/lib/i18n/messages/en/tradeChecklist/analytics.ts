@@ -50,6 +50,10 @@ export const tradeChecklistAnalyticsMessages = {
     outcomesWithR: '{outcomes}, {withR, number} with R',
     sampleSize: 'n={count, number}',
     tradesGraded: 'Trades graded',
+    unreadableDetail:
+        'Their results still count. Where a detail is missing, the assessment is left out of the window, component and deviation charts.',
+    unreadableTitle:
+        'The stored details of {count, plural, one {# assessment} other {# assessments}} could not be read in full',
     windowsEmptyDescription:
         'Take trades inside macro windows and record outcomes to see per-window performance.',
     windowsEmptyTitle: 'No window outcomes yet',

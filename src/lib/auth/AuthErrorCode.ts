@@ -15,6 +15,7 @@ export enum AuthErrorCode {
     SessionExpired = 'SESSION_EXPIRED',
     SessionNotFresh = 'SESSION_NOT_FRESH',
     TokenExpired = 'TOKEN_EXPIRED',
+    TooManyCodes = 'TOO_MANY_CODES',
     UserAlreadyExists = 'USER_ALREADY_EXISTS',
     UserAlreadyExistsUseAnotherEmail = 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
     UserBanned = 'BANNED_USER',

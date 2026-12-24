@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountCreator } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import {
     findFirm,
@@ -74,11 +75,13 @@ describe('the account form in Dutch', () => {
             root.render(
                 withMessages(
                     Locale.Dutch,
-                    <AccountCreator
-                        initialFirm={null}
-                        initialOptIns={NO_PLAN_OPT_INS}
-                        initialPlan={null}
-                    />,
+                    <NavigationBlockerProvider>
+                        <AccountCreator
+                            initialFirm={null}
+                            initialOptIns={NO_PLAN_OPT_INS}
+                            initialPlan={null}
+                        />
+                    </NavigationBlockerProvider>,
                 ),
             );
         });
@@ -176,12 +179,14 @@ describe('the account form in Dutch', () => {
             root.render(
                 withMessages(
                     Locale.Dutch,
-                    <AccountCreator
-                        initialFirm={FirmId.TopStep}
-                        initialOptIns={NO_PLAN_OPT_INS}
-                        initialPlan={serializePlanId(plan.id)}
-                        key="with-plan"
-                    />,
+                    <NavigationBlockerProvider>
+                        <AccountCreator
+                            initialFirm={FirmId.TopStep}
+                            initialOptIns={NO_PLAN_OPT_INS}
+                            initialPlan={serializePlanId(plan.id)}
+                            key="with-plan"
+                        />
+                    </NavigationBlockerProvider>,
                 ),
             );
         });

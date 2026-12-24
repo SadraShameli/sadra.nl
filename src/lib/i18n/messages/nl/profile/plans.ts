@@ -28,6 +28,14 @@ export const dutchProfilePlansMessages: Translated<
     newTitle: 'Nieuw tradingplan',
     plan: 'Plan',
     reorder: '{name} verplaatsen',
+    requestFailures: {
+        activate: 'Het plan kon niet worden geactiveerd.',
+        create: 'Het plan kon niet worden aangemaakt.',
+        delete: 'Het plan kon niet worden verwijderd.',
+        duplicate: 'Het plan kon niet worden gedupliceerd.',
+        reorder:
+            'De nieuwe volgorde van de plannen kon niet worden opgeslagen.',
+    },
     status: 'Status',
     successes: {
         plan_activated: 'Ander plan geactiveerd.',

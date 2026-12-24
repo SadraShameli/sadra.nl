@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { WeeklyReviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/review/WeeklyReviewView';
 import { formatDisplayDate } from '~/lib/format';
+import { Locale } from '~/lib/i18n/Locale';
 import {
     AccountStage,
     AccountStatus,
@@ -25,6 +26,7 @@ import {
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
 import { englishErrorText } from '../../../../stubs/engineText';
+import { withMessages } from '../../../../stubs/withMessages';
 import { typeInto } from '../../../components/formDialog';
 import { infoText } from '../infoPopover';
 
@@ -111,6 +113,8 @@ vi.mock('~/trpc/react', async () => {
                 decision: {
                     latestForAll: harness.query('decision.latestForAll'),
                 },
+                event: { list: harness.query('event.list') },
+                payout: { list: harness.query('payout.list') },
                 review: {
                     stagesOn: harness.query('review.stagesOn'),
                     submit: harness.mutation('review.submit'),
@@ -163,12 +167,15 @@ function accountRow(id: string, label: string, overrides = {}) {
         accountSize: PLAN.accountSize,
         dashboardConvention: DashboardBalanceConvention.Nominal,
         firmId: FIRM.id,
+        firstFundedTradeOn: null,
+        fundedOn: null,
         id,
         label,
         liveStartBalanceCents: null,
         optIns: NO_PLAN_OPT_INS,
         personalRules: null,
         planSerial: serializePlanId(PLAN.id),
+        purchasedOn: '2026-08-01',
         readIssues: [],
         stage: AccountStage.Eval,
         status: AccountStatus.Active,
@@ -263,6 +270,8 @@ function seed() {
         'decision.latestForAll',
         answer([previousDecision(FIRST_ID), previousDecision(SECOND_ID)]),
     );
+    harness.queries.set('event.list', answer([]));
+    harness.queries.set('payout.list', answer([]));
     harness.queries.set('rulebook.get', answer(DEFAULT_RULEBOOK));
     harness.queries.set('violation.list', answer([]));
     harness.queries.set(
@@ -380,6 +389,106 @@ describe('WeeklyReviewView form', () => {
         ).toBe('3');
     });
 
+    it('shows why a balance older than a payout cannot be recorded as unchanged, and leaves the balance empty', () => {
+        harness.queries.set(
+            'payout.list',
+            answer([
+                {
+                    accountId: FIRST_ID,
+                    approvedOn: '2026-09-16',
+                    grossCents: 60_000,
+                    netCents: null,
+                    paidOn: '2026-09-16',
+                    requestedOn: '2026-09-16',
+                    status: 'paid',
+                },
+            ]),
+        );
+        act(() => {
+            root.render(<WeeklyReviewView />);
+        });
+        const first = cardOf('Eval one');
+        expect(first.textContent).toContain(
+            'A payout is newer than the last balance',
+        );
+        expect(first.querySelector(`#unchanged-${FIRST_ID}`)).toBeNull();
+        expect(
+            fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents')).value,
+        ).toBe('');
+        expect(
+            cardOf('Eval two').querySelector(`#unchanged-${SECOND_ID}`),
+        ).not.toBeNull();
+    });
+
+    it('names the day of the balance in Dutch when a payout came after the review date', () => {
+        vi.setSystemTime(new Date('2026-09-24T12:00:00Z'));
+        harness.queries.set(
+            'payout.list',
+            answer([
+                {
+                    accountId: FIRST_ID,
+                    approvedOn: '2026-09-23',
+                    grossCents: 60_000,
+                    netCents: null,
+                    paidOn: '2026-09-23',
+                    requestedOn: '2026-09-23',
+                    status: 'paid',
+                },
+            ]),
+        );
+        act(() => {
+            root.unmount();
+        });
+        root = createRoot(container);
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <WeeklyReviewView />));
+        });
+        const first = cardOf('Eval one');
+        expect(first.textContent).toContain('Saldo op 24 sep. 2026');
+        expect(first.textContent).toContain('opgeslagen onder 24 sep. 2026');
+        expect(cardOf('Eval two').textContent).not.toContain('Saldo op');
+    });
+
+    it('asks for the balance of today, and stores it under today, when a payout came after the review date', async () => {
+        vi.setSystemTime(new Date('2026-09-24T12:00:00Z'));
+        harness.queries.set(
+            'payout.list',
+            answer([
+                {
+                    accountId: FIRST_ID,
+                    approvedOn: '2026-09-23',
+                    grossCents: 60_000,
+                    netCents: null,
+                    paidOn: '2026-09-23',
+                    requestedOn: '2026-09-23',
+                    status: 'paid',
+                },
+            ]),
+        );
+        act(() => {
+            root.unmount();
+        });
+        root = createRoot(container);
+        act(() => {
+            root.render(<WeeklyReviewView />);
+        });
+        const first = cardOf('Eval one');
+        expect(first.textContent).toContain('Balance on 24 Sep 2026');
+        expect(first.textContent).toContain('stored under 24 Sep 2026');
+        expect(cardOf('Eval two').textContent).not.toContain('Balance on');
+        typeInto(
+            fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents')),
+            '50400',
+        );
+        await submit();
+        expect(submitted().snapshots).toMatchObject([
+            { accountId: FIRST_ID, asOf: '2026-09-24' },
+        ]);
+        expect(harness.inputs.get('review.stagesOn')).toContainEqual({
+            asOf: '2026-09-24',
+        });
+    });
+
     it('leaves untouched rows out of the submission until one is ticked as unchanged, then posts its previous values', async () => {
         tick(cardOf('Eval two'), `unchanged-${SECOND_ID}`);
         expect(container.textContent).toContain('1 account not updated');
@@ -389,6 +498,7 @@ describe('WeeklyReviewView form', () => {
         expect(snapshots).toEqual([
             {
                 accountId: SECOND_ID,
+                asOf: REVIEW_ON,
                 balanceAtLastPayoutCents: null,
                 balanceCents: 5_040_000,
                 cumulativePayoutCents: null,
@@ -476,6 +586,7 @@ describe('WeeklyReviewView form', () => {
         expect(snapshots).toHaveLength(1);
         expect(snapshots[0]).toEqual({
             accountId: FIRST_ID,
+            asOf: REVIEW_ON,
             balanceAtLastPayoutCents: null,
             balanceCents: 5_040_000,
             cumulativePayoutCents: null,
@@ -689,7 +800,7 @@ describe('WeeklyReviewView form', () => {
         const text = cardOf('Eval one').textContent;
         expect(text).toContain('Risk per trade under your documented rule:');
         expect(infoText(cardOf('Eval one'), 'Sizing assumptions')).toContain(
-            'Assumes no payout is pending and does not check the live triggers',
+            'Takes off every payout dated after the balance. Does not check the live triggers',
         );
     });
 
@@ -765,14 +876,17 @@ describe('WeeklyReviewView form', () => {
         act(() => {
             root.render(<WeeklyReviewView />);
         });
-        expect(harness.inputs.get('review.stagesOn')?.at(-1)).toBe(skipToken);
+        expect(new Set(harness.inputs.get('review.stagesOn'))).toEqual(
+            new Set([skipToken]),
+        );
         harness.queries.set('rulebook.get', answer(DEFAULT_RULEBOOK));
         act(() => {
             root.render(<WeeklyReviewView />);
         });
-        expect(harness.inputs.get('review.stagesOn')?.at(-1)).toEqual({
-            asOf: REVIEW_ON,
-        });
+        expect(harness.inputs.get('review.stagesOn')?.slice(-2)).toEqual([
+            { asOf: REVIEW_ON },
+            skipToken,
+        ]);
     });
 
     it('waits for the stages before showing any row, rather than guessing from the stage today', () => {

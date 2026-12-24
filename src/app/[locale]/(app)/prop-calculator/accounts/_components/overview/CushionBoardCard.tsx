@@ -1,6 +1,7 @@
 import { Gauge } from 'lucide-react';
 import { memo } from 'react';
 
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { EnterBalancesButton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/EnterBalancesButton';
 import {
     type FigureColumn,
@@ -34,10 +35,10 @@ interface CushionBoardDisplayRow extends CushionBoardRow {
 
 type CushionBoardRow = CushionBoardCardModel['rows'][number];
 
-function cushionBoardColumns({
-    format,
-    t,
-}: OverviewText): readonly FigureColumn<CushionBoardDisplayRow>[] {
+function cushionBoardColumns(
+    { format, t }: OverviewText,
+    toolsT: ToolsText['t'],
+): readonly FigureColumn<CushionBoardDisplayRow>[] {
     return [
         {
             align: DataTableAlign.End,
@@ -54,18 +55,22 @@ function cushionBoardColumns({
         {
             header: t('columns.stage'),
             id: CushionBoardCardColumn.Stage,
+            reasonOf: (row) => row.reason ?? undefined,
             textOf: (row) => row.basis,
         },
         {
             align: DataTableAlign.End,
             header: t('boards.cushion.floor'),
             id: CushionBoardCardColumn.Floor,
+            missingReason: toolsT('missingReason.liveFloor'),
+            reasonOf: (row) => row.reason ?? undefined,
             textOf: (row) => row.floor,
         },
         {
             align: DataTableAlign.End,
             header: t('columns.cushion'),
             id: CushionBoardCardColumn.Cushion,
+            missingReason: toolsT('missingReason.liveFloor'),
             reasonOf: (row) => row.reason ?? undefined,
             textOf: (row) => row.cushion,
         },
@@ -73,6 +78,8 @@ function cushionBoardColumns({
             align: DataTableAlign.End,
             header: t('boards.cushion.ratioHeader'),
             id: CushionBoardCardColumn.CushionInRiskUnits,
+            missingReason: toolsT('missingReason.liveRiskUnits'),
+            reasonOf: (row) => row.reason ?? undefined,
             textOf: (row) => row.ratio,
         },
         {
@@ -89,6 +96,7 @@ export const CushionBoardCard = memo(function CushionBoardCard({
     readonly model: CushionBoardCardModel;
 }) {
     const text = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     const { format, t } = text;
     if (model.rows.length === 0 && isAwaitingOnlySnapshots(model.unavailable)) {
         return (
@@ -121,7 +129,7 @@ export const CushionBoardCard = memo(function CushionBoardCard({
             section={OverviewSectionId.CushionBoard}
         >
             <DataTable
-                columns={figureColumns(cushionBoardColumns(text), rows)}
+                columns={figureColumns(cushionBoardColumns(text, toolsT), rows)}
                 data={[...rows]}
                 isSortable={false}
                 pageSize={null}

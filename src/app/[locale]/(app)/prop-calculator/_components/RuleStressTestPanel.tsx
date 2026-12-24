@@ -12,7 +12,10 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
-import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
+import {
+    shareOfTrialsText,
+    simInputsSizingIssue,
+} from '~/lib/prop-calculator/simulator';
 
 import RuleStressBarChartView from './charts/RuleStressBarChartView';
 import { ComputationId } from './ComputationId';
@@ -107,7 +110,12 @@ export default function RuleStressTestPanel({
                     r.out.expectedMonthlyNet -
                     (baseline?.out.expectedMonthlyNet ?? 0),
                 cell: ({ row }) => {
-                    if (!baseline) return <MissingValue />;
+                    if (!baseline)
+                        return (
+                            <MissingValue
+                                reason={t('missingReason.baselineRun')}
+                            />
+                        );
                     const delta =
                         row.original.out.expectedMonthlyNet -
                         baseline.out.expectedMonthlyNet;
@@ -138,21 +146,33 @@ export default function RuleStressTestPanel({
             {
                 accessorFn: (r) => r.out.evalPassProbability,
                 cell: ({ row }) =>
-                    format.percent(row.original.out.evalPassProbability),
+                    shareOfTrialsText(
+                        format,
+                        row.original.out,
+                        row.original.out.evalPassProbability,
+                    ),
                 header: t('column.evalPass'),
                 id: 'evalPass',
             },
             {
                 accessorFn: (r) => r.out.fundedSurvivalProbability,
                 cell: ({ row }) =>
-                    format.percent(row.original.out.fundedSurvivalProbability),
+                    shareOfTrialsText(
+                        format,
+                        row.original.out,
+                        row.original.out.fundedSurvivalProbability,
+                    ),
                 header: t('column.fundedSurvive'),
                 id: 'fundedSurvive',
             },
             {
                 accessorFn: (r) => r.out.bustProbability,
                 cell: ({ row }) =>
-                    format.percent(row.original.out.bustProbability),
+                    shareOfTrialsText(
+                        format,
+                        row.original.out,
+                        row.original.out.bustProbability,
+                    ),
                 header: t('column.bust'),
                 id: 'bust',
             },

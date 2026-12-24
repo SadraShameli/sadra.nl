@@ -9,6 +9,8 @@ import {
     equipmentName,
     muscleName,
 } from '~/app/[locale]/(app)/lifting/_components/shared/exerciseLabels';
+import { ListLimitNote } from '~/components/ListLimitNote';
+import { LoadNotice } from '~/components/LoadedContent';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import {
@@ -22,6 +24,8 @@ import {
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useTRPC } from '~/trpc/react';
+
+const EXERCISE_LIMIT = 100;
 
 interface AddExerciseSheetProperties {
     onAdd: (exerciseId: string) => void;
@@ -47,7 +51,7 @@ export function AddExerciseSheet({
         api.lifting.exercise.list.queryOptions(
             {
                 includeCustom: true,
-                limit: 100,
+                limit: EXERCISE_LIMIT,
                 offset: 0,
                 search: debouncedQuery,
             },
@@ -72,6 +76,11 @@ export function AddExerciseSheet({
                     placeholder={t('log.searchExercises')}
                     value={query}
                 />
+                <LoadNotice
+                    className="m-2 w-auto"
+                    noun={t('exercises.noun')}
+                    query={exercises}
+                />
                 <CommandList>
                     {exercises.isLoading ? (
                         <div className="flex flex-col gap-2 p-2">
@@ -82,7 +91,8 @@ export function AddExerciseSheet({
                                 />
                             ))}
                         </div>
-                    ) : (
+                    ) : exercises.isError &&
+                      exercises.data === undefined ? null : (
                         <>
                             <CommandEmpty>
                                 <EmptyState
@@ -139,6 +149,13 @@ export function AddExerciseSheet({
                         </>
                     )}
                 </CommandList>
+                <ListLimitNote
+                    className="border-t border-line-faint px-4 py-3"
+                    count={exercises.data?.length ?? 0}
+                    hint={t('exercises.searchForOthers')}
+                    limit={EXERCISE_LIMIT}
+                    noun="exercises"
+                />
             </CommandDialog>
         </>
     );

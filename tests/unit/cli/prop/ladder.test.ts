@@ -272,6 +272,7 @@ function ladderScore(): LadderScore {
         meanDaysOnPass: 6,
         passRate: 0.47,
         passRateStandardError: 0.0035,
+        trials: 2000,
     };
 }
 

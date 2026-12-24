@@ -8,6 +8,7 @@ import {
     TradingPlanSourceKind,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/rulebookFromTradingPlan';
 import { RulebookView } from '~/app/[locale]/(app)/prop-calculator/accounts/rulebook/RulebookView';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     DEFAULT_RULEBOOK,
     documentedRuleLabel,
@@ -128,7 +129,11 @@ describe('the rulebook deviation card and import preview (F-144)', () => {
 
     function render(tradingPlan: TradingPlanSource) {
         act(() => {
-            root.render(<RulebookView tradingPlan={tradingPlan} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <RulebookView tradingPlan={tradingPlan} />
+                </NavigationBlockerProvider>,
+            );
         });
     }
 

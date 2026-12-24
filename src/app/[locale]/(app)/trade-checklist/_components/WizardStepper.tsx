@@ -19,6 +19,7 @@ import type { TradingPlanRow } from '~/lib/schemas/tradingRows';
 import type { AccountType, ConfluenceKey } from '~/lib/trading/types';
 
 import Eyebrow from '~/components/Eyebrow';
+import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard, SwitchCard } from '~/components/ToggleCard';
@@ -119,6 +120,7 @@ export function WizardStepper({
         mode: 'onChange',
         resolver: zodResolver(answersSchema),
     });
+    useBlockNavigationWhile(methods.formState.isDirty);
     const [stepIndex, setStepIndex] = useState(0);
     const stepId = stepIds[stepIndex] ?? stepIds[0];
 
@@ -251,7 +253,10 @@ function BiasRow({
                 timeframe: t(`wizard.timeframes.${timeframe}`),
             })}
             onValueChange={(direction) =>
-                setValue(name, direction, { shouldValidate: true })
+                setValue(name, direction, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                })
             }
             options={BIAS_DIRECTION_VALUES.map((direction) => ({
                 label: t(`wizard.bias.${direction}`),
@@ -301,6 +306,7 @@ function BiasStep() {
                     min={1}
                     onValueChange={([v = 5]) =>
                         setValue('bias.conviction', v, {
+                            shouldDirty: true,
                             shouldValidate: true,
                         })
                     }
@@ -362,11 +368,13 @@ function ContextStep({ plan }: { plan: TradingPlanRow }) {
                     legend={t('wizard.macroWindow')}
                     onClear={() =>
                         setValue('context.windowId', null, {
+                            shouldDirty: true,
                             shouldValidate: true,
                         })
                     }
                     onValueChange={(id) =>
                         setValue('context.windowId', id, {
+                            shouldDirty: true,
                             shouldValidate: true,
                         })
                     }
@@ -393,6 +401,7 @@ function ContextStep({ plan }: { plan: TradingPlanRow }) {
                 legend={t('wizard.accountType')}
                 onValueChange={(type) =>
                     setValue('context.accountType', type, {
+                        shouldDirty: true,
                         shouldValidate: true,
                     })
                 }
@@ -418,6 +427,7 @@ function ContextStep({ plan }: { plan: TradingPlanRow }) {
                 label={t('wizard.quotaUsed')}
                 onCheckedChange={(v) =>
                     setValue('context.windowQuotaUsed', v, {
+                        shouldDirty: true,
                         shouldValidate: true,
                     })
                 }
@@ -440,7 +450,10 @@ function DolStep({ plan }: { plan: TradingPlanRow }) {
                 className="md:grid-cols-3"
                 legend={t('wizard.dolType')}
                 onValueChange={(dolType) =>
-                    setValue('dol.type', dolType, { shouldValidate: true })
+                    setValue('dol.type', dolType, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                    })
                 }
                 options={plan.config.setup.allowedDolTypes.map((dolType) => ({
                     label: liquidityLabel({ t }, dolType),
@@ -456,7 +469,10 @@ function DolStep({ plan }: { plan: TradingPlanRow }) {
                     id="dol-singular"
                     label={t('wizard.dolSingular')}
                     onCheckedChange={(v) =>
-                        setValue('dol.singular', v, { shouldValidate: true })
+                        setValue('dol.singular', v, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                        })
                     }
                 />
                 <SwitchCard
@@ -466,7 +482,10 @@ function DolStep({ plan }: { plan: TradingPlanRow }) {
                     id="dol-both-sided"
                     label={t('wizard.bothSided')}
                     onCheckedChange={(v) =>
-                        setValue('dol.bothSided', v, { shouldValidate: true })
+                        setValue('dol.bothSided', v, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                        })
                     }
                 />
             </div>
@@ -475,7 +494,10 @@ function DolStep({ plan }: { plan: TradingPlanRow }) {
                 id="dol-distance-r"
                 label={t('wizard.dolDistance')}
                 onValueChange={(n) =>
-                    setValue('dol.distanceR', n, { shouldValidate: true })
+                    setValue('dol.distanceR', n, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                    })
                 }
                 step={0.1}
                 value={distanceR}
@@ -507,7 +529,7 @@ function EntryStep({ plan }: { plan: TradingPlanRow }) {
                     setValue(
                         'entry.confluences',
                         [...outsideGroup, ...selected],
-                        { shouldValidate: true },
+                        { shouldDirty: true, shouldValidate: true },
                     );
                 return (
                     <MultiChoiceCards
@@ -561,6 +583,7 @@ function FinalsStep() {
                     label={t('wizard.dolTaken')}
                     onCheckedChange={(v) =>
                         setValue('finals.dolAlreadyTaken', v, {
+                            shouldDirty: true,
                             shouldValidate: true,
                         })
                     }
@@ -573,6 +596,7 @@ function FinalsStep() {
                     label={t('wizard.overExtended')}
                     onCheckedChange={(v) =>
                         setValue('finals.overExtended', v, {
+                            shouldDirty: true,
                             shouldValidate: true,
                         })
                     }
@@ -609,6 +633,7 @@ function MentalStep() {
                     label={t(`wizard.mental.${flag}`)}
                     onCheckedChange={(v) =>
                         setValue(`mental.${flag}`, v, {
+                            shouldDirty: true,
                             shouldValidate: true,
                         })
                     }
@@ -650,7 +675,10 @@ function RrStep({ plan }: { plan: TradingPlanRow }) {
                     id="rr-target-r"
                     label={t('wizard.targetR')}
                     onValueChange={(n) =>
-                        setValue('rr.targetR', n, { shouldValidate: true })
+                        setValue('rr.targetR', n, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                        })
                     }
                     step={0.1}
                     value={targetR}
@@ -659,7 +687,10 @@ function RrStep({ plan }: { plan: TradingPlanRow }) {
                     id="rr-slippage-r"
                     label={t('wizard.expectedSlippage')}
                     onValueChange={(n) =>
-                        setValue('rr.slippageR', n, { shouldValidate: true })
+                        setValue('rr.slippageR', n, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                        })
                     }
                     step={0.05}
                     value={slippageR}
@@ -697,6 +728,7 @@ function SlStep({ plan }: { plan: TradingPlanRow }) {
                         label={t(`wizard.stops.${stop}`)}
                         onCheckedChange={(v) =>
                             setValue(`sl.${stop}`, v, {
+                                shouldDirty: true,
                                 shouldValidate: true,
                             })
                         }
@@ -735,6 +767,7 @@ function StateStep() {
                 label={t('wizard.opposingSweep')}
                 onCheckedChange={(v) =>
                     setValue('state.opposingSweep', v, {
+                        shouldDirty: true,
                         shouldValidate: true,
                     })
                 }
@@ -745,6 +778,7 @@ function StateStep() {
                 legend={t('wizard.displacement')}
                 onValueChange={(v) =>
                     setValue('state.displacement', v, {
+                        shouldDirty: true,
                         shouldValidate: true,
                     })
                 }
@@ -760,7 +794,10 @@ function StateStep() {
                 <ChoiceCards
                     legend={t('wizard.dayType')}
                     onValueChange={(v) =>
-                        setValue('state.dayType', v, { shouldValidate: true })
+                        setValue('state.dayType', v, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                        })
                     }
                     options={DAY_TYPE_VALUES.map((day) => ({
                         hint: t(`wizard.dayTypeHints.${day}`),
@@ -773,6 +810,7 @@ function StateStep() {
                     legend={t('shared.setupType')}
                     onValueChange={(v) =>
                         setValue('state.setupType', v, {
+                            shouldDirty: true,
                             shouldValidate: true,
                         })
                     }

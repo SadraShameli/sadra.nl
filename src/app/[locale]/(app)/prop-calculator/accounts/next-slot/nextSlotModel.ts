@@ -56,6 +56,7 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 import { chooseObjective } from '~/lib/prop-calculator/advisor/actions';
+import { LOSS_RISK_DRAWS } from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 export interface NextSlotListedFirmGroup {
@@ -683,11 +684,15 @@ function optimumNoteOf(
           })
         : t('note.optimumDiffers', {
               documented: format.currency(documented.requestSize),
-              documentedBust: format.percent(
+              documentedBust: format.simulatedShare(
                   figures.documentedFundedBust.value,
+                  figures.trials,
               ),
               optimum: format.currency(optimum.requestSize),
-              optimumBust: format.percent(optimum.fundedBustProbability.value),
+              optimumBust: format.simulatedShare(
+                  optimum.fundedBustProbability.value,
+                  figures.trials,
+              ),
               sizes: String(optimum.evaluatedSizes),
           });
 }
@@ -711,7 +716,10 @@ function rankedViewRowOf(
         batchLoss:
             figures.batchLossProbability === null
                 ? format.notApplicable
-                : format.percent(figures.batchLossProbability),
+                : format.simulatedShare(
+                      figures.batchLossProbability,
+                      LOSS_RISK_DRAWS,
+                  ),
         capacityNote:
             row.limitedBy === NextSlotExclusionReason.Capacity
                 ? t('note.capacityLimited')
@@ -752,7 +760,10 @@ function rankedViewRowOf(
         noPayout:
             figures.noPayoutProbability === null
                 ? format.notApplicable
-                : format.percent(figures.noPayoutProbability),
+                : format.simulatedShare(
+                      figures.noPayoutProbability,
+                      figures.trials,
+                  ),
         notes: [
             ...(figures.isBelowHardRule2
                 ? [
@@ -779,7 +790,10 @@ function rankedViewRowOf(
         optimumBust:
             figures.optimum === null
                 ? format.notApplicable
-                : format.percent(figures.optimum.fundedBustProbability.value),
+                : format.simulatedShare(
+                      figures.optimum.fundedBustProbability.value,
+                      figures.trials,
+                  ),
         optimumCreditFree: optimum.creditFree,
         optimumNet: optimum.creditInclusive,
         optimumNote: optimumNoteOf(text, figures),

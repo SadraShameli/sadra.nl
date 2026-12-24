@@ -11,7 +11,9 @@ import { buildAlphaFuturesLivePlan } from './alphafutures/AlphaFuturesLive';
 import { buildApexLivePlan } from './apex/ApexLive';
 import { ApexTraderFunding } from './apex/ApexTraderFunding';
 import { E8Futures } from './e8futures/E8Futures';
+import { E8Markets } from './e8markets/E8Markets';
 import { FtmoFutures } from './ftmo-futures/FtmoFutures';
+import { Ftmo } from './ftmo/Ftmo';
 import { FundedNext } from './fundednext/FundedNext';
 import { buildFundedNextLivePlan } from './fundednext/FundedNextLive';
 import { buildLucidDailyLivePlan, buildLucidLivePlan } from './lucid/LucidLive';
@@ -39,6 +41,8 @@ export const ALL_FIRMS: readonly TradingFirm[] = [
     new FtmoFutures(),
     new VestMarkets(),
 ];
+
+export const CFD_FIRMS: readonly TradingFirm[] = [new Ftmo(), new E8Markets()];
 
 export type LivePlanBuilder = (cushionPercent: LiveCushionPercent) => LivePlan;
 
@@ -124,6 +128,7 @@ export {
     MFFU_RAPID_LIVE_DEFAULT_CUSHION_PERCENT,
 } from './mffu/MffuRapidLive';
 export { MyFundedFutures } from './mffu/MyFundedFutures';
+export { PayoutDebitDay, payoutDebitDayOf } from './PayoutTiming';
 export { TopStep } from './topstep/TopStep';
 export {
     buildTopStepLivePlan,
@@ -142,4 +147,5 @@ export {
     buildTradeifyLivePlan,
     TRADEIFY_LIVE_DEFAULT_CUSHION_PERCENT,
 } from './tradeify/TradeifyLive';
+
 export { VestMarkets } from './vest/VestMarkets';

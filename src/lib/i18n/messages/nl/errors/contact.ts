@@ -7,6 +7,7 @@ export const dutchContactErrorMessages: Translated<
     email: 'Vul een geldig e-mailadres in',
     messageTooLong: 'Je bericht is te lang',
     messageTooShort: 'Je bericht moet minstens {min, number} tekens lang zijn',
+    nameOneLine: 'Zet je naam op één regel',
     nameRequired: 'Vul je naam in',
     nameTooLong: 'Je naam is te lang',
     sendFailed: 'Je bericht kan nu niet worden verstuurd.',

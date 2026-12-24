@@ -9,6 +9,7 @@ import { JournalView } from '~/app/[locale]/(app)/trade-checklist/_components/Jo
 import { withEnglishMessages } from '../../../stubs/withMessages';
 import { assessment } from './assessmentFixture';
 
+vi.mock('~/lib/trading/actions', () => ({}));
 vi.mock('next/navigation', () => ({
     useRouter: () => ({ replace: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),

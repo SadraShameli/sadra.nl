@@ -66,6 +66,7 @@ export const CostCard = memo(function CostCard({
     readonly model: CostCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     return (
         <OverviewPanel
             contentClassName="gap-6"
@@ -186,6 +187,9 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={toolsT(
+                                            'missingReason.attemptCost',
+                                        )}
                                         text={row.original.costPerAttempt}
                                     />
                                 ),
@@ -196,6 +200,9 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={toolsT(
+                                            'missingReason.impliedAttempts',
+                                        )}
                                         text={row.original.impliedAttempts}
                                     />
                                 ),
@@ -224,6 +231,9 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={toolsT(
+                                            'missingReason.fundedCost',
+                                        )}
                                         text={row.original.costPerFunded}
                                     />
                                 ),
@@ -255,6 +265,7 @@ export const CostCard = memo(function CostCard({
                                 cell: ({ row }) => (
                                     <FigureText
                                         className="text-muted-foreground"
+                                        reason={toolsT('missingReason.engine')}
                                         text={row.original.modeled}
                                     />
                                 ),
@@ -265,6 +276,7 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={toolsT('missingReason.engine')}
                                         text={row.original.realizedMinusModeled}
                                     />
                                 ),
@@ -318,6 +330,9 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={toolsT(
+                                            'missingReason.attemptCost',
+                                        )}
                                         text={row.original.costPerAttempt}
                                     />
                                 ),
@@ -375,6 +390,9 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={toolsT(
+                                            'missingReason.attemptCost',
+                                        )}
                                         text={row.original.costPerAttempt}
                                     />
                                 ),
@@ -385,6 +403,9 @@ export const CostCard = memo(function CostCard({
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={toolsT(
+                                            'missingReason.impliedAttempts',
+                                        )}
                                         text={row.original.impliedAttempts}
                                     />
                                 ),

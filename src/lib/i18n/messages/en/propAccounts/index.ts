@@ -25,6 +25,7 @@ import {
     dayLossMessages,
     liveTransferMessages,
     metricNoteMessages,
+    sampleNoteMessages,
     scaleGateMessages,
 } from './metrics';
 import { nextSlotMessages } from './planning';
@@ -66,6 +67,7 @@ export const propAccountsMessages = {
     roundStatus: roundStatusMessages,
     ruleViolationKind: ruleViolationKindMessages,
     sampleLevel: sampleLevelMessages,
+    sampleNote: sampleNoteMessages,
     scaleGate: scaleGateMessages,
     snapshotField: snapshotFieldMessages,
     snapshotHint: snapshotHintMessages,

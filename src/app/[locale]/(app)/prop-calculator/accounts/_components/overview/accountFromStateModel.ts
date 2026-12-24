@@ -219,17 +219,15 @@ export function previousAccountOf(
     ) {
         return null;
     }
-    const candidates = evalDayLossCandidateIdsOf(
-        [
-            {
-                accountId: inputs.accountId,
-                events: inputs.events,
-                paidPayouts: inputs.payouts,
-                state,
-            },
-        ],
-        inputs.rulebook,
-    );
+    const candidates = evalDayLossCandidateIdsOf([
+        {
+            accountId: inputs.accountId,
+            events: inputs.events,
+            paidPayouts: inputs.payouts,
+            personalRulebook: inputs.rulebook,
+            state,
+        },
+    ]);
     if (!candidates.includes(inputs.accountId)) return null;
     const { previous: snapshot } = latestTwoSnapshots(inputs.snapshots);
     const firmCount = inputs.firmCountAt(state.previous.asOf);
@@ -248,12 +246,10 @@ export function previousAccountOf(
 
 function evalDayLossCandidateIdsOf(
     accounts: readonly DayLossAccount[],
-    rulebook: RulebookParameters,
 ): readonly string[] {
     const share = dayLossShareOf({
         accounts,
         availableBankrollCents: null,
-        rulebook,
     });
     return [
         ...share.days.flatMap((day) =>
@@ -402,6 +398,9 @@ function nextPayoutModelOf(
                     value: format.fixed(estimate.value, 1),
                 });
             }
+            case NextPayoutTimingKind.NeedsNewSnapshot: {
+                return engineText.t('advisor.nextPayout.payoutAfterSnapshot');
+            }
             case NextPayoutTimingKind.NoTrialPaid: {
                 return engineText.t('advisor.nextPayout.noTrialPaid');
             }
@@ -409,20 +408,30 @@ function nextPayoutModelOf(
     };
     const breach =
         projection.firstPayoutCausedBreachProbability === null
-            ? engineText.t('advisor.nextPayout.noTrialPaid')
-            : estimatePercent(format, {
-                  standardError:
-                      projection.firstPayoutCausedBreachStandardError,
-                  value: projection.firstPayoutCausedBreachProbability,
-              });
+            ? timing.kind === NextPayoutTimingKind.NeedsNewSnapshot
+                ? format.notApplicable
+                : engineText.t('advisor.nextPayout.noTrialPaid')
+            : estimatePercent(
+                  format,
+                  {
+                      standardError:
+                          projection.firstPayoutCausedBreachStandardError,
+                      value: projection.firstPayoutCausedBreachProbability,
+                  },
+                  projection.payingTrials,
+              );
     const lost =
         projection.accountLostBeforeFirstPayoutProbability === null
             ? format.notApplicable
-            : estimatePercent(format, {
-                  standardError:
-                      projection.accountLostBeforeFirstPayoutStandardError,
-                  value: projection.accountLostBeforeFirstPayoutProbability,
-              });
+            : estimatePercent(
+                  format,
+                  {
+                      standardError:
+                          projection.accountLostBeforeFirstPayoutStandardError,
+                      value: projection.accountLostBeforeFirstPayoutProbability,
+                  },
+                  projection.trials,
+              );
     return {
         accountLostBeforePayout: lost,
         breachAtFirstPayout: breach,
@@ -432,12 +441,14 @@ function nextPayoutModelOf(
         ),
         payingTrials: nextPayoutEvidenceText(engineText, projection),
         resetFee:
-            timing.kind === NextPayoutTimingKind.NoTrialPaid
-                ? engineText.t('advisor.nextPayout.noTrialPaid')
-                : estimateCurrency(
-                      format,
-                      projection.expectedResetFeeBeforeFirstPayout,
-                  ),
+            timing.kind === NextPayoutTimingKind.NeedsNewSnapshot
+                ? format.notApplicable
+                : timing.kind === NextPayoutTimingKind.NoTrialPaid
+                  ? engineText.t('advisor.nextPayout.noTrialPaid')
+                  : estimateCurrency(
+                        format,
+                        projection.expectedResetFeeBeforeFirstPayout,
+                    ),
         sessionDays: timed(
             projection.expectedSessionDaysToFirstPayout,
             'sessionDays',

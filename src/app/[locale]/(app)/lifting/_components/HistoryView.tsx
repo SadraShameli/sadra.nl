@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 
 import { labelColumn } from '~/app/[locale]/(app)/lifting/_components/shared/labelColumn';
 import { ListLimitNote } from '~/components/ListLimitNote';
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
@@ -39,20 +40,16 @@ import { HISTORY_LIMIT } from './initialQueries';
 
 const WORKOUT_STATUSES = ['completed', 'inProgress'] as const;
 
-interface HistoryViewProperties {
-    from: Date;
-}
-
 type WorkoutStatus = (typeof WORKOUT_STATUSES)[number];
 
-export function HistoryView({ from }: HistoryViewProperties) {
+export function HistoryView() {
     const formatDateTime = useDisplayDateTime();
     const { format, t } = useText('lifting');
     type WorkoutRow = RouterOutputs['lifting']['workout']['list'][number];
     const api = useTRPC();
     const [dateRange, setDateRange] = useState<DateRange | undefined>();
 
-    const queryFrom = dateRange?.from ? startOfDay(dateRange.from) : from;
+    const queryFrom = dateRange?.from ? startOfDay(dateRange.from) : undefined;
     const queryTo = dateRange?.to ? endOfDay(dateRange.to) : undefined;
 
     const queryClient = useQueryClient();
@@ -154,6 +151,10 @@ export function HistoryView({ from }: HistoryViewProperties) {
         [format, formatDateTime, remove, t],
     );
 
+    if (workouts.isError && workouts.data === undefined) {
+        return <LoadNotice noun={t('history.noun')} query={workouts} />;
+    }
+
     return !dateRange && !workouts.isLoading && allRows.length === 0 ? (
         <EmptyStatePanel
             action={
@@ -173,6 +174,7 @@ export function HistoryView({ from }: HistoryViewProperties) {
             contentClassName="flex flex-col gap-4"
             title={t('shared.workouts')}
         >
+            <LoadNotice noun={t('history.noun')} query={workouts} />
             <DataTable
                 columns={columns}
                 data={allRows}

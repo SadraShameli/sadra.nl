@@ -35,7 +35,6 @@ import {
     type TrackedAccountRow,
     type TrackedColumns,
     type UsdCents,
-    usdCents,
 } from '~/lib/prop-accounts';
 import { alertMessageKey } from '~/lib/prop-accounts/alerts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
@@ -46,7 +45,10 @@ import {
 } from '~/lib/prop-calculator/advisor';
 
 import { type AccountDetailText } from './AccountDetailText';
-import { accountStateUnavailableText } from './accountStateReasonText';
+import {
+    accountStateUnavailableText,
+    missingCushionReason,
+} from './accountStateReasonText';
 import { sentenceOf } from './sentenceText';
 
 export enum AccountSortKey {
@@ -274,7 +276,13 @@ export function buildAccountListRows(
         const latestSnapshot = latest.get(account.id) ?? null;
         const cushion =
             boards === null
-                ? snapshotCushionOf(accountsText, latestSnapshot)
+                ? {
+                      cents: null,
+                      missingReason:
+                          latestSnapshot === null
+                              ? null
+                              : text.t('accounts.cushionNotLoaded'),
+                  }
                 : boardCushionOf(
                       text,
                       accountsText,
@@ -447,7 +455,7 @@ function boardCushionOf(
             cents: row.cushionCents,
             missingReason:
                 row.cushionCents === null
-                    ? accountsText.t('accountState.noDashboardFloor')
+                    ? missingCushionReason(accountsText, row.pendingPayouts)
                     : null,
         };
     }
@@ -540,21 +548,4 @@ function readOnlyExplanation(
             });
         }
     }
-}
-
-function snapshotCushionOf(
-    accountsText: AccountsText,
-    snapshot: AccountListSnapshot | null,
-): CushionFigure {
-    if (snapshot === null) return { cents: null, missingReason: null };
-    const floor = snapshot.dashboardFloorCents;
-    return floor === null
-        ? {
-              cents: null,
-              missingReason: accountsText.t('accountState.noDashboardFloor'),
-          }
-        : {
-              cents: usdCents(snapshot.balanceCents - floor),
-              missingReason: null,
-          };
 }

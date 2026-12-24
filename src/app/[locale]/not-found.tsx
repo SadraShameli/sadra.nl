@@ -1,16 +1,24 @@
 import { SiteChrome } from '~/app/[locale]/(app)/_components/SiteChrome';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
+import { Compass } from '~/components/objects';
 import { StatusCode, StatusScreen } from '~/components/StatusScreen';
 import { serverText } from '~/lib/i18n/serverText';
 
 export default async function NotFound() {
     const { t } = await serverText('site.notFound');
     return (
-        <SiteChrome>
-            <StatusScreen
-                code={StatusCode.NotFound}
-                lead={t('lead')}
-                title={t('title')}
-            />
-        </SiteChrome>
+        <NavigationBlockerProvider>
+            <SiteChrome>
+                <StatusScreen
+                    code={StatusCode.NotFound}
+                    heading={{
+                        before: t('heading.before'),
+                        emphasis: t('heading.emphasis'),
+                    }}
+                    lead={t('lead')}
+                    object={<Compass />}
+                />
+            </SiteChrome>
+        </NavigationBlockerProvider>
     );
 }

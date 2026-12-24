@@ -80,6 +80,15 @@ export function daysInIsoMonth(isoMonth: string): number {
     return lastDay.getUTCDate();
 }
 
+export function isoDateInZone(now: Date, timeZone: string): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        day: '2-digit',
+        month: '2-digit',
+        timeZone,
+        year: 'numeric',
+    }).format(now);
+}
+
 export function isoDateOfDay(day: number): string {
     return new Date(day * MS_PER_DAY).toISOString().slice(0, ISO_DATE_LENGTH);
 }
@@ -103,7 +112,7 @@ export function isWeekendDay(day: number): boolean {
     return weekday === UtcWeekday.Saturday || weekday === UtcWeekday.Sunday;
 }
 
-export function todayIsoDate(now: Date): string {
+export function utcIsoDate(now: Date): string {
     return isoDateOfDay(Math.floor(now.getTime() / MS_PER_DAY));
 }
 
@@ -118,6 +127,17 @@ export function utcWeekdayOfDay(day: number): UtcWeekday {
         throw new IsoDateError(`${String(day)} is not a whole day number`);
     }
     return weekday;
+}
+
+export function weekdayAfter(fromDay: number, weekdays: number): number {
+    let day =
+        fromDay +
+        Math.floor(weekdays / SESSION_DAYS_PER_CALENDAR_WEEK) *
+            CALENDAR_DAYS_PER_WEEK;
+    while (isWeekendDay(day) || weekdaysInRange(fromDay, day) < weekdays) {
+        day += 1;
+    }
+    return day;
 }
 
 export function weekdaysInRange(

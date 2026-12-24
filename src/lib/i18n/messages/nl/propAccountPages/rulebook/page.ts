@@ -52,6 +52,9 @@ export const dutchRulebookViewMessages: Translated<
         measuredWithRecorded:
             'Gemeten: {rate} per uitbetaalde payout ({moved} live gezet in {payouts} uitbetaalde payouts, {recorded}), uit je eigen kasboek. Geschiedenis, geen regel van de firm.',
         notMeasured: 'Niet gemeten: {reason}',
+        outdatedDetail:
+            'Je kasboek kon niet worden vernieuwd. De kansen hieronder komen uit de versie die eerder is geladen, dus je kunt ze pas invullen als het weer geladen is.',
+        outdatedTitle: 'De gemeten kansen kunnen verouderd zijn',
         title: 'Overgang naar live (jouw aanname, geen regel van de firm)',
         unavailable:
             'Geen gemeten kansen beschikbaar: je kasboek kon niet worden geladen, dus er wordt geen gemeten kans voorgesteld.',

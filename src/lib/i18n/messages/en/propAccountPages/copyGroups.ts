@@ -97,6 +97,7 @@ export const copyGroupsPageMessages = {
         runAgain: 'Run again',
     },
     sizing: {
+        appearsOnceLoaded: 'Sizing and exposure appear here once they load.',
         belowOneContract:
             'One contract at this stop risks more than the size allowed for {accounts}.',
         contracts: 'Contracts per copy',
@@ -121,15 +122,11 @@ export const copyGroupsPageMessages = {
             "Live triggers not checked: this group''s firm rules for moving an account live are not all verified here, or its firm-wide payout count is unknown, so the group size may be one the firm moves live.",
         loading: 'Sizing and exposure are still loading.',
         maxDailyLoss: 'Worst-case daily loss',
-        noCushion: 'No cushion room left for {accounts}.',
-        noGroupSize:
-            "No rung fits the group''s room today, so the group has no size.",
+        memberStop: '{account}: {reason}',
         payoutCountConcurrent:
             'This counts the members ready to request a payout, with no request pending, as filing together.',
         payoutCountNotChecked:
             "Firm payout limit not checked: the firm''s paid payout count is unknown for this group, so whether the members filing together would reach the verified firm limit was not checked.",
-        refreshConsequence: 'The sizing and exposure shown may be out of date.',
-        refreshFailed: 'Sizing and exposure could not be refreshed',
         refused: 'The group size cannot be placed at this stop',
         refusedDetail: 'It is below one contract, which risks {risk}.',
         shareOfCushion: '{share} of the combined cushion',
@@ -137,6 +134,8 @@ export const copyGroupsPageMessages = {
         staleTitle:
             'The balance for {account} is from {date}, too old to size from',
         stateUnknown: 'its account state could not be checked',
+        unreadableTitle:
+            'The group has no size while {account} cannot be checked',
         unsizedTitle: '{account} could not be sized',
     },
     stagesAndFirms: '{stages}. Firms: {firms}',

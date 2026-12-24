@@ -5,6 +5,7 @@ import { liftingGoalsMessages } from './goals';
 import { liftingHistoryMessages } from './history';
 import { liftingLabelsMessages } from './labels';
 import { liftingLogMessages } from './log';
+import { liftingNounsMessages } from './nouns';
 import { liftingPagesMessages } from './pages';
 import { liftingProgramsMessages } from './programs';
 import { liftingRoutinesMessages } from './routines';
@@ -20,6 +21,7 @@ export const liftingMessages = {
     history: liftingHistoryMessages,
     labels: liftingLabelsMessages,
     log: liftingLogMessages,
+    nouns: liftingNounsMessages,
     pages: liftingPagesMessages,
     programs: liftingProgramsMessages,
     routines: liftingRoutinesMessages,

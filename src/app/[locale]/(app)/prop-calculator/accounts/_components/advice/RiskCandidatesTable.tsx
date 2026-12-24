@@ -16,6 +16,7 @@ import { LiveTransferNotesList } from './LiveTransferNotesList';
 enum RiskCandidateColumn {
     Continuation = 'continuation',
     Contracts = 'contracts',
+    CreditFree = 'credit-free',
     NetOfDurationCharge = 'net-of-duration-charge',
     Note = 'note',
     Rank = 'rank',
@@ -40,6 +41,9 @@ export function RiskCandidatesTable({
             <p className="text-sm text-muted-foreground">
                 {t('advicePanel.candidates.documentedStays')}
             </p>
+            {view.creditNote !== null && (
+                <p className="text-sm">{view.creditNote}</p>
+            )}
             {view.sizingNote !== null && (
                 <p className="text-sm text-muted-foreground">
                     {view.sizingNote}
@@ -105,6 +109,13 @@ function riskCandidateColumns(
                 format.wholeOrCentsCurrency(row.netOfDurationCharge),
             header: t('advicePanel.candidates.column.netOfDurationCharge'),
             id: RiskCandidateColumn.NetOfDurationCharge,
+            meta: { align: DataTableAlign.End },
+        },
+        {
+            cell: ({ row: { original: row } }) =>
+                format.wholeOrCentsCurrency(row.creditFreeNetOfDurationCharge),
+            header: t('advicePanel.candidates.column.creditFree'),
+            id: RiskCandidateColumn.CreditFree,
             meta: { align: DataTableAlign.End },
         },
         {

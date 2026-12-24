@@ -1,4 +1,6 @@
 import {
+    type ActivationWindow,
+    ActivationWindowKind,
     ApexVariant,
     ConsistencyRule,
     ConsistencyScope,
@@ -78,6 +80,10 @@ const MAX_EVAL_TRADING_DAYS = sessionDaysForCalendarDays(
     EVAL_ACCESS_CALENDAR_DAYS,
 );
 const INACTIVITY_CLOSURE_DAYS = 30;
+const ACTIVATION_WINDOW: ActivationWindow = {
+    days: 7,
+    kind: ActivationWindowKind.Closes,
+};
 
 type ApexSize = (typeof SIZES)[number];
 
@@ -85,6 +91,7 @@ export class ApexTraderFunding extends TradingFirm {
     readonly displayName = 'Apex Trader Funding';
     readonly id = FirmId.Apex;
     readonly notes = [
+        "A passed Evaluation has 7 calendar days to be activated (activationWindow). apextraderfunding.com/help-center/billing/pa-activation-process-deadline-explained, read 2026-12-24: 'You have 7 days to complete the PA activation after your Evaluation is marked as Passed.' and 'If PA activation is not completed before the 7-day activation window expires, the activation opportunity expires and cannot be reinstated.'",
         "minPayoutRequest is set explicitly to match this plan's own payoutLadder.minRequestAmount ($500), so `prop plans` shows the same $500 minimum request the ladder enforces at runtime (FundedPayoutCycle reads payoutLadder.minRequestAmount first and uses minPayoutRequest only for a plan with no ladder). Left unset, minPayoutRequest defaults to $0, and the CLI would show that as the minimum request.",
         "No recurring per-cycle profit requirement distinct from the 5-qualifying-day ($250/day EOD, $200/day Intraday) and 50% consistency checks was found in Apex's help center, so minPayoutProfitPerCycle is left unset rather than guessed; it defaults to $0 (both of those other gates are already enforced separately by this engine).",
         "support.apextraderfunding.com's 'Inactivity Policy on Performance Accounts (PA)' (checked via search, apextraderfunding.com's own primary help-center pages return HTTP 403 to automated fetch; this repo's own re-audited eod.md doc tree has since cited this identical article directly at apextraderfunding.com/help-center/billing/inactivity-policy-on-performance-accounts-pa, fetched 2026-09-19 as a logged-in browser dump, not via search, not 403-blocked, and not on the support subdomain) states funded PA accounts on both EOD and Intraday plans are closed after failing to record at least 2 trading days with $50+ net profit within any rolling 30 calendar days (dormant at day 15, second notice at day 20, permanent closure at day 30; evaluation accounts are explicitly exempt). Previously unmodeled (maxConsecutiveIdleDays was left unset). Set to 30 for both funded plans, matching the mechanism used for MFFU/E8/FundedNext/TopStep/Lucid. Two known approximations, same shape as TopStep's: (a) this engine's field resets on ANY traded day regardless of profitability, while Apex's real rule specifically requires profitable ($50+) days, so it understates closure risk for an actively-trading-but-unprofitable account; (b) Apex does not set Plan's evalMaxConsecutiveIdleDays override, so the simulated eval phase inherits the same 30-day limit even though Apex exempts evaluation accounts; it is inert there at the default idleDayProbability of 0.",
@@ -110,6 +117,7 @@ function buildEodPlan(size: ApexSize): PlanInit {
     const pricing = size.eod;
     return {
         accountSize: size.accountSize,
+        activationWindow: ACTIVATION_WINDOW,
         consistency: new ConsistencyRule(
             ConsistencyScope.Funded,
             fraction(0.5),
@@ -170,6 +178,7 @@ function buildIntradayPlan(size: ApexSize): PlanInit {
     const pricing = size.intraday;
     return {
         accountSize: size.accountSize,
+        activationWindow: ACTIVATION_WINDOW,
         consistency: new ConsistencyRule(
             ConsistencyScope.Funded,
             fraction(0.5),

@@ -31,6 +31,10 @@ export const firmsPageMessages = {
     metaDescription:
         'Your firm roster with status, measured live-transfer rates and scale readiness.',
     metaTitle: 'Firms',
+    missing: {
+        firstPurchase: 'No account was bought at this firm yet.',
+        lastActivity: 'No dated activity is recorded at this firm yet.',
+    },
     rosterTitle: 'Firm roster',
     scaleGate: {
         allMet: 'Every scale-gate condition is met.',
@@ -53,6 +57,8 @@ export const firmsPageMessages = {
     },
     statusesLoading:
         'Your firm statuses are still loading, so saving is disabled until they load.',
+    statusesOutdated:
+        'Your firm statuses may be out of date, so saving is disabled until they load again.',
     title: 'Firms',
     transferRate: {
         estimate: '{rate}, n = {sampleSize}',

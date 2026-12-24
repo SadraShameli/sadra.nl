@@ -14,10 +14,11 @@ const LOCATION = {
 };
 
 const AIR_PRESSURE = {
-    granularity: 'hour',
     highest: 1014,
+    is_truncated: false,
     latestReading: { at: Date.parse('2026-05-15T10:00:00Z'), value: 1012.19 },
     lowest: 1010,
+    period: { count: 24, unit: 'hour' },
     readings: [{ at: Date.parse('2026-05-15T10:00:00Z'), value: 1012.19 }],
     sensor: { name: 'Air Pressure', unit: 'hPa' },
 };

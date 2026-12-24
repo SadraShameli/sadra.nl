@@ -3,6 +3,7 @@
 import { Building2 } from 'lucide-react';
 import { memo, useMemo } from 'react';
 
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import {
     DataTable,
@@ -39,10 +40,11 @@ function badgedColumn(
     id: FirmReturnsColumn,
     header: string,
     key: 'attempts' | 'fundedAccounts',
+    missingReason: string,
     level: (row: FirmReturnRow) => FirmReturnRow['attemptsSampleLevel'],
 ): DataTableColumn<FirmReturnRow> {
     return {
-        ...numericColumn(id, header, key),
+        ...numericColumn(id, header, key, missingReason),
         cell: ({ row: { original: row } }) => (
             <span className="inline-flex items-center gap-1.5">
                 {row[key]}
@@ -52,10 +54,11 @@ function badgedColumn(
     };
 }
 
-function firmReturnsColumns({
-    format,
-    t,
-}: OverviewText): DataTableColumn<FirmReturnRow>[] {
+function firmReturnsColumns(
+    { format, t }: OverviewText,
+    toolsT: ToolsText['t'],
+): DataTableColumn<FirmReturnRow>[] {
+    const spendReason = toolsT('missingReason.firmSpend');
     return [
         {
             accessorFn: (row) => row.firm,
@@ -65,28 +68,42 @@ function firmReturnsColumns({
             sortFn: (a, b) =>
                 format.collator.compare(a.original.firm, b.original.firm),
         },
-        numericColumn(FirmReturnsColumn.Spend, t('columns.spend'), 'spend'),
+        numericColumn(
+            FirmReturnsColumn.Spend,
+            t('columns.spend'),
+            'spend',
+            spendReason,
+        ),
         numericColumn(
             FirmReturnsColumn.Payouts,
             t('columns.payouts'),
             'payouts',
+            spendReason,
         ),
-        numericColumn(FirmReturnsColumn.Net, t('columns.net'), 'net'),
+        numericColumn(
+            FirmReturnsColumn.Net,
+            t('columns.net'),
+            'net',
+            spendReason,
+        ),
         numericColumn(
             FirmReturnsColumn.Multiple,
             t('columns.multiple'),
             'multiple',
+            spendReason,
         ),
         badgedColumn(
             FirmReturnsColumn.Attempts,
             t('columns.attempts'),
             'attempts',
+            spendReason,
             (row) => row.attemptsSampleLevel,
         ),
         badgedColumn(
             FirmReturnsColumn.Funded,
             t('columns.funded'),
             'fundedAccounts',
+            spendReason,
             (row) => row.fundedSampleLevel,
         ),
         {
@@ -98,7 +115,11 @@ function firmReturnsColumns({
         },
         {
             cell: ({ row: { original: row } }) => (
-                <FigureText className="tabular-nums" text={row.firstPayoutOn} />
+                <FigureText
+                    className="tabular-nums"
+                    reason={toolsT('missingReason.firmPayoutDate')}
+                    text={row.firstPayoutOn}
+                />
             ),
             enableSorting: false,
             header: t('columns.firstPayout'),
@@ -106,7 +127,11 @@ function firmReturnsColumns({
         },
         {
             cell: ({ row: { original: row } }) => (
-                <FigureText className="tabular-nums" text={row.lastPayoutOn} />
+                <FigureText
+                    className="tabular-nums"
+                    reason={toolsT('missingReason.firmPayoutDate')}
+                    text={row.lastPayoutOn}
+                />
             ),
             enableSorting: false,
             header: t('firmReturns.lastPayout'),
@@ -127,10 +152,13 @@ function numericColumn(
     id: FirmReturnsColumn,
     header: string,
     key: NumericKey,
+    missingReason: string,
 ): DataTableColumn<FirmReturnRow> {
     return {
         accessorFn: (row) => row.sortValues[key],
-        cell: ({ row: { original: row } }) => <FigureText text={row[key]} />,
+        cell: ({ row: { original: row } }) => (
+            <FigureText reason={missingReason} text={row[key]} />
+        ),
         header,
         id,
         meta: { align: DataTableAlign.End },
@@ -143,8 +171,12 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
     readonly model: FirmReturnsCardModel;
 }) {
     const text = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     const { t } = text;
-    const columns = useMemo(() => firmReturnsColumns(text), [text]);
+    const columns = useMemo(
+        () => firmReturnsColumns(text, toolsT),
+        [text, toolsT],
+    );
     if (model.rows.length === 0) {
         return (
             <OverviewEmptyPanel

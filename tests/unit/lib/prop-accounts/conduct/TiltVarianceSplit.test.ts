@@ -45,6 +45,7 @@ describe('tiltVarianceSplitOf', () => {
                 month: '2026-09',
                 netCashCents: -10_000,
                 netWithoutViolationsCents: -6000,
+                unpricedViolations: 0,
                 violationCostCents: 4000,
             },
         ]);
@@ -94,6 +95,7 @@ describe('tiltVarianceSplitOf', () => {
             month: '2026-09',
             netCashCents: 5000,
             netWithoutViolationsCents: 5000,
+            unpricedViolations: 0,
             violationCostCents: 0,
         });
     });
@@ -121,6 +123,7 @@ describe('tiltVarianceSplitOf', () => {
         });
         expect(split.rows[0]?.violationCostCents).toBe(0);
         expect(split.rows[0]?.netWithoutViolationsCents).toBe(1000);
+        expect(split.rows[0]?.unpricedViolations).toBe(1);
     });
 
     it('sums every violation in the same account/firm/month bucket', () => {
@@ -183,6 +186,7 @@ describe('tiltVarianceSplitOf', () => {
                 month: '2026-01',
                 netCashCents: -15_000,
                 netWithoutViolationsCents: -15_000,
+                unpricedViolations: 0,
                 violationCostCents: 0,
             },
             {
@@ -191,6 +195,7 @@ describe('tiltVarianceSplitOf', () => {
                 month: '2026-02',
                 netCashCents: 0,
                 netWithoutViolationsCents: 20_000,
+                unpricedViolations: 0,
                 violationCostCents: 20_000,
             },
         ]);
@@ -284,6 +289,7 @@ describe('tiltVarianceSplitOf', () => {
                 month: '2026-04',
                 netCashCents: 0,
                 netWithoutViolationsCents: 0,
+                unpricedViolations: 1,
                 violationCostCents: 0,
             },
         ]);

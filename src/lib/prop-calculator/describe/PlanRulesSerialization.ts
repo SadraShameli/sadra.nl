@@ -1,4 +1,9 @@
-import { type DrawdownLockConfig, type Plan } from '~/lib/prop-calculator/core';
+import {
+    ActivationWindowKind,
+    type DrawdownLockConfig,
+    NEW_YORK_FUTURES_RESET,
+    type Plan,
+} from '~/lib/prop-calculator/core';
 import { stableJson } from '~/lib/stableJson';
 
 const DESCRIPTIVE_KEYS: ReadonlySet<string> = new Set([
@@ -7,8 +12,24 @@ const DESCRIPTIVE_KEYS: ReadonlySet<string> = new Set([
     'notes',
 ]);
 
+const UNSTATED_RULES: ReadonlyMap<string, unknown> = new Map<string, unknown>(
+    Object.entries({
+        activationWindow: null,
+        feeRefundWithFirstPayout: 0,
+        holdsOvernight: false,
+        isSizedInContracts: true,
+        sessionReset: NEW_YORK_FUTURES_RESET,
+    } satisfies Partial<Record<keyof Plan, unknown>>),
+);
+
 export function serializePlanRules(plan: Plan): string {
-    return stableJson(structuralValue(plan, plan.accountSize, 'plan'));
+    const stated = Object.fromEntries(
+        Object.entries(plan).filter(
+            ([key, value]) =>
+                !UNSTATED_RULES.has(key) || UNSTATED_RULES.get(key) !== value,
+        ),
+    );
+    return stableJson(structuralValue(stated, plan.accountSize, 'plan'));
 }
 
 function isDrawdownLock(value: object): value is DrawdownLockConfig {
@@ -16,6 +37,16 @@ function isDrawdownLock(value: object): value is DrawdownLockConfig {
         'atProfit' in value &&
         'lockedThreshold' in value &&
         typeof value.lockedThreshold === 'function'
+    );
+}
+
+function isOpenActivationWindow(value: unknown): boolean {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'kind' in value &&
+        (value.kind === ActivationWindowKind.AtLeast ||
+            value.kind === ActivationWindowKind.Kept)
     );
 }
 
@@ -48,7 +79,11 @@ function structuralValue(
     }
     return Object.fromEntries(
         Object.entries(value)
-            .filter(([key]) => !DESCRIPTIVE_KEYS.has(key))
+            .filter(
+                ([key, nested]) =>
+                    !DESCRIPTIVE_KEYS.has(key) &&
+                    !isOpenActivationWindow(nested),
+            )
             .map(([key, nested]) => [
                 key,
                 structuralValue(nested, accountSize, `${path}.${key}`),

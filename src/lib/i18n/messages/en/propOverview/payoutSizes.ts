@@ -17,7 +17,7 @@ export const propOverviewPayoutSizesMessages = {
     lowBalance:
         '{count, plural, one {{count, number} payout left} other {{count, number} payouts left}} the account close to its retained cushion at the time it was paid.',
     lowBalanceBasis:
-        'Low-balance monitoring compares each payout to the latest snapshot on or before the payout date, not the balance on the day the payout was paid, so a payout made long after its last earlier snapshot can be misclassified.',
+        'Low-balance monitoring compares each payout to the latest snapshot on or before the payout date, not the balance on the day the payout was paid, so a payout made long after its last earlier snapshot can be misclassified. A payout that left the account after that snapshot (on its approval date, or its request date when no approval is recorded) is first taken off its balance at the gross amount; the floor is the one in the snapshot.',
     lowBalanceUnavailable:
         'Low-balance monitoring against the retained cushion is not wired to a stored account balance yet, so no payout is ever flagged here; a clean result is not verified.',
     mean: 'Mean',

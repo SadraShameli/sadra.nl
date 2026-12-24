@@ -4,6 +4,11 @@ import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { liveArguments } from '~/cli/commands/prop/live/command';
 import optimizeFunded from '~/cli/commands/prop/optimize/funded/command';
 import {
+    replayAccountsArgument,
+    replayArguments,
+    replayStreamArguments,
+} from '~/cli/commands/prop/replayFlags';
+import {
     bankrollArguments,
     type BankrollInputs,
     compoundStartArgument,
@@ -26,6 +31,7 @@ import simCommand, {
     simSpinnerLabel,
     simSummaryRows,
 } from '~/cli/commands/prop/sim/command';
+import { roomShareArguments } from '~/cli/commands/prop/sizingPolicies';
 import {
     formatCurrency,
     formatFiniteCurrency,
@@ -679,6 +685,10 @@ describe('sim --path-granularity help (R1-26)', () => {
                     ...bankrollArguments,
                     ...compoundStartArgument,
                     ...liveTransferHazardArgument,
+                    ...replayAccountsArgument,
+                    ...roomShareArguments,
+                    ...replayArguments,
+                    ...replayStreamArguments,
                 }),
             ),
         );
@@ -840,7 +850,7 @@ describe('sim attempt economics lines (PT-54, F-V8, F-V9, F-V22)', () => {
 
     it('prints the payouts per funded account distribution with a 10+ tail', () => {
         expect(economicsValue(rows, 'P(k payouts | funded)')).toBe(
-            '0: 50.0% | 1: 25.0% | 2: 25.0% | 3: 0.0% | 4: 0.0% | 5: 0.0% | 6: 0.0% | 7: 0.0% | 8: 0.0% | 9: 0.0% | 10+: 0.0%',
+            '0: 50.0% | 1: 25.0% | 2: 25.0% | 3: under 32% | 4: under 32% | 5: under 32% | 6: under 32% | 7: under 32% | 8: under 32% | 9: under 32% | 10+: under 32%',
         );
     });
 
@@ -1174,11 +1184,9 @@ describe('sim bankroll lines (PT-54, F-V13)', () => {
         expect(economicsValue(rows, 'minimum budget for the loss target')).toBe(
             'no positive edge',
         );
-        expect(
-            percentIn(
-                economicsValue(rows, 'P(batch net < 0) over 50 attempts'),
-            ),
-        ).toBe(1);
+        expect(economicsValue(rows, 'P(batch net < 0) over 50 attempts')).toBe(
+            'over 99.97%',
+        );
     });
 
     it('prints only the minimum budget when a threshold is given without a bankroll', () => {

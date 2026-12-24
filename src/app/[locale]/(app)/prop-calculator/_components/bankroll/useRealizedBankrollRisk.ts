@@ -9,6 +9,7 @@ import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { type StaleCheckQuery } from '~/components/StaleDataNotice';
 import { IsoDateError, PortfolioLedger } from '~/lib/prop-accounts';
 import {
     REALIZED_LOSS_RISK_SEED,
@@ -21,6 +22,7 @@ import {
     type Dollars,
     type Fraction0to1,
 } from '~/lib/prop-calculator';
+import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
 import { LOSS_RISK_DRAWS } from '~/lib/prop-calculator/economics';
 import { useTRPC } from '~/trpc/react';
 
@@ -34,10 +36,15 @@ export interface RealizedBankrollRiskInputs {
     readonly budget: Dollars | null;
     readonly costPerAttempt: number;
     readonly lossThreshold: Fraction0to1 | null;
+    readonly samples: SampleThresholds;
     readonly userId: string;
 }
 
-export type RealizedBankrollRiskState =
+export type RealizedBankrollRiskState = RealizedBankrollRiskOutcome & {
+    readonly queries: readonly StaleCheckQuery[];
+};
+
+type RealizedBankrollRiskOutcome =
     | {
           readonly risk: RealizedLossRisk;
           readonly status: RealizedBankrollRiskStatus.Ready;
@@ -52,6 +59,7 @@ export function useRealizedBankrollRisk({
     budget,
     costPerAttempt,
     lossThreshold,
+    samples,
     userId,
 }: RealizedBankrollRiskInputs): RealizedBankrollRiskState {
     const api = useTRPC();
@@ -80,7 +88,7 @@ export function useRealizedBankrollRisk({
         payoutsQuery,
     ].some((query) => query.isError && query.data === undefined);
 
-    return useMemo((): RealizedBankrollRiskState => {
+    const outcome = useMemo((): RealizedBankrollRiskOutcome => {
         if (hasFailure) return { status: RealizedBankrollRiskStatus.Failed };
         if (
             accounts === undefined ||
@@ -108,6 +116,7 @@ export function useRealizedBankrollRisk({
                         payouts,
                     }),
                     lossRiskThreshold: lossThreshold,
+                    sampleThresholds: samples,
                     seed: REALIZED_LOSS_RISK_SEED,
                     toFirstPayoutFallbackDays: TO_FIRST_PAYOUT_FALLBACK_DAYS,
                 }),
@@ -128,7 +137,12 @@ export function useRealizedBankrollRisk({
         hasFailure,
         lossThreshold,
         payouts,
+        samples,
         today,
         userId,
     ]);
+    return {
+        ...outcome,
+        queries: [accountsQuery, eventsQuery, feesQuery, payoutsQuery],
+    };
 }

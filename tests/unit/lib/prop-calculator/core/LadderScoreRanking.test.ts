@@ -56,6 +56,7 @@ function scoreOf(
         meanDaysOnPass: 5,
         passRate: 0.5,
         passRateStandardError: 0.01,
+        trials: 2000,
         ...overrides,
     };
 }

@@ -338,11 +338,18 @@ export default function LadderLabPanel({
                 accessorFn: (r) => r.passRate,
                 cell: ({ row }) => (
                     <WithStandardError
-                        standardError={format.percent(
-                            row.original.passRateStandardError,
-                            2,
+                        standardError={
+                            row.original.passRateStandardError === 0
+                                ? null
+                                : format.percent(
+                                      row.original.passRateStandardError,
+                                      2,
+                                  )
+                        }
+                        value={format.simulatedShare(
+                            row.original.passRate,
+                            row.original.trials,
                         )}
-                        value={format.percent(row.original.passRate)}
                     />
                 ),
                 header: t('column.evalPass'),
@@ -860,6 +867,7 @@ function minStopColumn(
             return (
                 <span className="text-muted-foreground">
                     <ValueOrMissing
+                        reason={t('missingReason.minStop')}
                         value={
                             stop === null
                                 ? null
@@ -918,13 +926,18 @@ function WithStandardError({
     standardError,
     value,
 }: {
-    standardError: string;
+    standardError: null | string;
     value: string;
 }) {
     return (
         <span>
             {value}
-            <span className="text-muted-foreground"> ± {standardError}</span>
+            {standardError !== null && (
+                <span className="text-muted-foreground">
+                    {' '}
+                    ± {standardError}
+                </span>
+            )}
         </span>
     );
 }

@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     EVENT_LIST_INPUT,
@@ -10,7 +11,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { useSession } from '~/lib/auth/client';
 import { useText } from '~/lib/i18n/useText';
-import { firmKeyId, PortfolioLedger, todayIsoDate } from '~/lib/prop-accounts';
+import { firmKeyId, PortfolioLedger } from '~/lib/prop-accounts';
 import { type AccountsText } from '~/lib/prop-accounts/core';
 import {
     type LiveTransferRate,
@@ -33,6 +34,7 @@ export interface MeasuredHazardsState {
     readonly failed: boolean;
     readonly measured: Partial<Record<FirmId, MeasuredHazard>>;
     readonly pending: boolean;
+    readonly refreshFailed: boolean;
     readonly unavailable: Partial<Record<FirmId, UnavailableHazard>>;
 }
 
@@ -47,18 +49,21 @@ const PENDING: MeasuredHazardsState = {
     failed: false,
     measured: NOTHING_MEASURED,
     pending: true,
+    refreshFailed: false,
     unavailable: NOTHING_UNAVAILABLE,
 };
 const FAILED: MeasuredHazardsState = {
     failed: true,
     measured: NOTHING_MEASURED,
     pending: false,
+    refreshFailed: false,
     unavailable: NOTHING_UNAVAILABLE,
 };
 const NOT_AVAILABLE: MeasuredHazardsState = {
     failed: false,
     measured: NOTHING_MEASURED,
     pending: false,
+    refreshFailed: false,
     unavailable: NOTHING_UNAVAILABLE,
 };
 
@@ -90,26 +95,27 @@ export function useMeasuredHazards(): MeasuredHazardsState {
         feesQuery.isError ||
         payoutsQuery.isError;
 
+    const today = useTodayIsoDate();
     return useMemo(() => {
-        if (isQueryFailed) return FAILED;
         if (
             accounts === undefined ||
             events === undefined ||
             fees === undefined ||
             payouts === undefined
         ) {
-            return PENDING;
+            return isQueryFailed ? FAILED : PENDING;
         }
         if (userId === undefined) {
             return isSessionPending ? PENDING : NOT_AVAILABLE;
         }
         const ledger = ledgerOf(userId, { accounts, events, fees, payouts });
         if (ledger === null) return FAILED;
-        const rate = liveTransferRate(ledger, todayIsoDate(new Date()));
+        const rate = liveTransferRate(ledger, today);
         return {
             failed: false,
             measured: measuredHazardsOf(rate, ledger),
             pending: false,
+            refreshFailed: isQueryFailed,
             unavailable: unavailableHazardsOf(accountsText, rate, ledger),
         };
     }, [
@@ -120,6 +126,7 @@ export function useMeasuredHazards(): MeasuredHazardsState {
         isQueryFailed,
         isSessionPending,
         payouts,
+        today,
         userId,
     ]);
 }

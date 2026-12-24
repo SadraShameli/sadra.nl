@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 
 import { LogShellSkeleton } from '~/app/[locale]/(app)/lifting/_components/LiftingSkeletons';
 import { RestTimerOverlay } from '~/app/[locale]/(app)/lifting/_components/shared/RestTimerOverlay';
+import { LoadNotice } from '~/components/LoadedContent';
 import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { useRouter } from '~/lib/i18n/navigation';
@@ -88,6 +89,12 @@ export function LogShell({ initialSettings }: LogShellProperties) {
 
     const workout = activeWorkout.data;
 
+    if (!workout && activeWorkout.isError) {
+        return (
+            <LoadNotice noun={t('nouns.activeWorkout')} query={activeWorkout} />
+        );
+    }
+
     if (!workout) {
         return (
             <div>
@@ -130,6 +137,11 @@ export function LogShell({ initialSettings }: LogShellProperties) {
 
     return (
         <div className="pb-8">
+            <LoadNotice
+                className="mb-4"
+                noun={t('nouns.activeWorkout')}
+                query={activeWorkout}
+            />
             <header className="sticky top-0 z-10 -mx-4 mb-4 flex items-center justify-between gap-2 border-b border-border/40 bg-background/80 px-4 py-3 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
                 <div className="flex items-center gap-3">
                     <Clock className="size-4 text-muted-foreground" />

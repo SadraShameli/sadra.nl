@@ -16,6 +16,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
 import { accountStatusLabel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import { AccountDetailView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     AccountReadIssueKind,
     AccountStage,
@@ -262,11 +263,13 @@ describe('the account form in ledger-only mode', () => {
     function renderCreator() {
         act(() => {
             root.render(
-                <AccountCreator
-                    initialFirm={FIFTY_K.firm.id}
-                    initialOptIns={NO_PLAN_OPT_INS}
-                    initialPlan={serializePlanId(FIFTY_K.plan.id)}
-                />,
+                <NavigationBlockerProvider>
+                    <AccountCreator
+                        initialFirm={FIFTY_K.firm.id}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(FIFTY_K.plan.id)}
+                    />
+                </NavigationBlockerProvider>,
             );
         });
     }
@@ -543,7 +546,11 @@ describe('a stored ledger-only account', () => {
         harness.queries.set('propAccounts.account.list', query([]));
         harness.queries.set('propAccounts.copyGroup.list', query([]));
         act(() => {
-            root.render(<AccountEditor id={LEDGER_ID} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <AccountEditor id={LEDGER_ID} />
+                </NavigationBlockerProvider>,
+            );
         });
         const toggle = element(container, '#account-ledger-only');
         expect(toggle.getAttribute('aria-checked')).toBe('true');
@@ -579,7 +586,11 @@ describe('a stored ledger-only account', () => {
         harness.queries.set('propAccounts.account.list', query([]));
         harness.queries.set('propAccounts.copyGroup.list', query([]));
         act(() => {
-            root.render(<AccountEditor id={LEDGER_ID} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <AccountEditor id={LEDGER_ID} />
+                </NavigationBlockerProvider>,
+            );
         });
         expect(container.textContent).toContain('This account is read-only');
         expect(container.querySelector('form')).toBeNull();
@@ -611,7 +622,11 @@ describe('a stored ledger-only account', () => {
             isPending: false,
         });
         act(() => {
-            root.render(<AccountEditor id={LEDGER_ID} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <AccountEditor id={LEDGER_ID} />
+                </NavigationBlockerProvider>,
+            );
         });
         expect(container.textContent).toContain(
             'Your firms could not be loaded',
@@ -637,7 +652,11 @@ describe('a stored ledger-only account', () => {
         harness.queries.set('propAccounts.snapshot.latestForAll', query([]));
         harness.queries.set('propAccounts.copyGroup.list', query([]));
         act(() => {
-            root.render(<AccountsTable />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <AccountsTable />
+                </NavigationBlockerProvider>,
+            );
         });
         const rows = [...container.querySelectorAll(':scope tbody tr')];
         expect(rows).toHaveLength(2);
@@ -839,7 +858,11 @@ describe('a stored ledger-only account', () => {
             harness.queries.set(name, query([]));
         }
         act(() => {
-            root.render(<AccountDetailView id={LEDGER_ID} userId={USER_ID} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <AccountDetailView id={LEDGER_ID} userId={USER_ID} />
+                </NavigationBlockerProvider>,
+            );
         });
     }
 });

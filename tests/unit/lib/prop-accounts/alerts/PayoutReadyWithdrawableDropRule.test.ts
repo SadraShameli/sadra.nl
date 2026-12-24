@@ -7,9 +7,11 @@ import {
 } from '~/lib/prop-accounts/alerts';
 import {
     AccountEventKind,
+    AccountReadIssueKind,
     AccountStage,
     formatUsdCents,
     PayoutStatus,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     usdCents,
     usdCentsFromDollars,
 } from '~/lib/prop-accounts/core';
@@ -29,6 +31,7 @@ import {
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 
+import { englishPart } from '../../../../stubs/accountsText';
 import {
     fundedReconstructed,
     mffProPlan,
@@ -237,6 +240,43 @@ describe('PayoutReadyWithdrawableDropRule', () => {
         expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
     });
 
+    it('says the rulebook cushion is used when the saved limits cannot be read', () => {
+        const plan = mffProPlan();
+        const account = accountFor(
+            { firmId: plan.id.firm, plan },
+            { stage: AccountStage.Funded },
+        );
+        const latest = fundedReconstructed(plan, {
+            balance: plan.accountSize + 1000,
+            cumulativePayout: 0,
+            cycleBestDayProfit: 1000,
+            lastPayoutBalance: plan.accountSize,
+            payoutsIssued: 1,
+        });
+        const [alert] = alertsOf(rule, {
+            accounts: [
+                {
+                    ...account,
+                    readIssues: [
+                        { kind: AccountReadIssueKind.CorruptPersonalRules },
+                    ],
+                },
+            ],
+            accountStates: [
+                reconstructedEntry(account.id, plan, latest, {
+                    previous: eligiblePreviousFunded(
+                        plan,
+                        plan.accountSize + 20_000,
+                    ),
+                }),
+            ],
+            rulebook: rulebookWithLossFraction(0.2),
+        });
+        expect(alert?.message).toContain(
+            englishPart(UNKNOWN_PERSONAL_CUSHION_NOTE),
+        );
+    });
+
     it('is silent when the previous snapshot was not payout-eligible', () => {
         const plan = mffProPlan();
         const account = accountFor(
@@ -394,25 +434,30 @@ describe('PayoutReadyWithdrawableDropRule', () => {
             expect(alerts).toHaveLength(1);
         });
 
-        it('does not net a payout that was only requested', () => {
+        it('nets a request made in between, which is assumed out of the balance as the advice assumes, and never a denied one', () => {
             const { account, droppedCents, latest, plan, previous, rulebook } =
                 paidBetweenFixtures();
-            const alerts = alertsOf(rule, {
-                accounts: [account],
-                accountStates: [
-                    reconstructedEntry(account.id, plan, latest, { previous }),
-                ],
-                payouts: [
-                    paidPayout(account, {
-                        grossCents: usdCents(droppedCents),
-                        netCents: usdCents(droppedCents),
-                        paidOn: null,
-                        status: PayoutStatus.Requested,
-                    }),
-                ],
-                rulebook,
-            });
-            expect(alerts).toHaveLength(1);
+            const alertsWith = (status: PayoutStatus) =>
+                alertsOf(rule, {
+                    accounts: [account],
+                    accountStates: [
+                        reconstructedEntry(account.id, plan, latest, {
+                            previous,
+                        }),
+                    ],
+                    payouts: [
+                        paidPayout(account, {
+                            grossCents: usdCents(droppedCents),
+                            netCents: usdCents(droppedCents),
+                            paidOn: null,
+                            requestedOn: '2026-09-20',
+                            status,
+                        }),
+                    ],
+                    rulebook,
+                });
+            expect(alertsWith(PayoutStatus.Requested)).toEqual([]);
+            expect(alertsWith(PayoutStatus.Denied)).toHaveLength(1);
         });
     });
 
@@ -499,7 +544,7 @@ describe('PayoutReadyWithdrawableDropRule', () => {
             expect(alerts).toHaveLength(1);
             expect(alerts[0]?.severity).toBe(AlertSeverity.Critical);
             expect(alerts[0]?.message).toContain('was reset');
-            expect(alerts[0]?.message).not.toContain('paid out in between');
+            expect(alerts[0]?.message).not.toContain('taken out in between');
         });
 
         it('nets only the payout paid on or before the reset day when payouts fall on both sides of it', () => {
@@ -540,7 +585,7 @@ describe('PayoutReadyWithdrawableDropRule', () => {
                 `${formatUsdCents(usdCents(withdrawableCents - beforeCents))} of the`,
             );
             expect(alerts[0]?.message).toContain(
-                `after the ${formatUsdCents(usdCents(beforeCents))} paid out in between`,
+                `after the ${formatUsdCents(usdCents(beforeCents))} taken out in between`,
             );
         });
 

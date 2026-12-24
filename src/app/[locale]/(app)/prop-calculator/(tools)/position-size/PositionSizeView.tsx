@@ -556,6 +556,7 @@ function PositionSizeSummary({
     state: PositionSizeInput;
 }) {
     const text = useText('propToolPages');
+    const toolsText = useText('propTools');
     const { format, t, writeError } = useText(
         'propToolPages.positionSize.summary',
     );
@@ -587,6 +588,9 @@ function PositionSizeSummary({
                         label: t('leftover'),
                         value: (
                             <ValueOrMissing
+                                reason={toolsText.t(
+                                    'missingReason.sizedLeftover',
+                                )}
                                 value={
                                     result.leftover === null
                                         ? null
@@ -612,6 +616,7 @@ function PositionSizeSummary({
                         label: t('exactStop'),
                         value: (
                             <ValueOrMissing
+                                reason={toolsText.t('missingReason.sizedStop')}
                                 value={
                                     stop === null
                                         ? null
@@ -639,6 +644,9 @@ function PositionSizeSummary({
                         label: t('limit', { phase: state.phase }),
                         value: (
                             <ValueOrMissing
+                                reason={toolsText.t(
+                                    'missingReason.contractCap',
+                                )}
                                 value={
                                     result.cap === null
                                         ? null
@@ -652,7 +660,12 @@ function PositionSizeSummary({
                         id: 'risk-display',
                         label: t('risk'),
                         value: (
-                            <ValueOrMissing value={result.riskDisplay.text} />
+                            <ValueOrMissing
+                                reason={toolsText.t(
+                                    'missingReason.feeEquivalent',
+                                )}
+                                value={result.riskDisplay.text}
+                            />
                         ),
                     },
                 ]}

@@ -44,10 +44,23 @@ export const forgotPasswordSearchSchema = z.object({
     sent: z.string().optional(),
 });
 
+const searchValueSchema = z
+    .union([z.string(), z.array(z.string()).transform((all) => all.at(-1))])
+    .optional();
+
 export const resetPasswordSearchSchema = z.object({
-    error: z.string().optional(),
-    token: z.string().optional(),
+    error: searchValueSchema,
+    token: searchValueSchema,
 });
+
+export function usableResetToken({
+    error,
+    token,
+}: z.infer<typeof resetPasswordSearchSchema>): null | string {
+    return error === undefined && token !== undefined && token !== ''
+        ? token
+        : null;
+}
 
 export const verifyRequestSearchSchema = z.object({
     email: z.string().optional(),
@@ -55,8 +68,19 @@ export const verifyRequestSearchSchema = z.object({
 });
 
 export const authErrorSearchSchema = z.object({
-    error: z.string().optional(),
+    callbackUrl: searchValueSchema,
+    error: searchValueSchema,
+    link: withFallback(z.enum(EmailLink), EmailLink.SignIn),
 });
+
+const EXPIRED_LINK_ERRORS: ReadonlySet<string> = new Set([
+    'INVALID_TOKEN',
+    'TOKEN_EXPIRED',
+]);
+
+export function isExpiredLinkError(error: string | undefined): boolean {
+    return error !== undefined && EXPIRED_LINK_ERRORS.has(error);
+}
 
 export const profileSearchSchema = z.object({
     error: z.string().optional(),

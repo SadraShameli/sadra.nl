@@ -1,5 +1,8 @@
 export enum PayoutPlannerUrlParameter {
     Balance = 'ppb',
+    BalanceAtLastPayout = 'ppa',
+    CycleBestDayProfit = 'ppd',
+    FirstFundedTradeOn = 'ppt',
     FloorAtLastPayout = 'ppf',
     LastPayoutOn = 'ppl',
     Payouts = 'ppn',
@@ -8,4 +11,5 @@ export enum PayoutPlannerUrlParameter {
     QualifyingDays = 'ppq',
     RequestSize = 'ppr',
     Stage = 'pps',
+    StoredAccount = 'ppx',
 }

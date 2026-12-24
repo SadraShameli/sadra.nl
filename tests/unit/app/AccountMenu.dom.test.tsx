@@ -5,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountMenu } from '~/app/[locale]/(app)/_components/AccountMenu';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
@@ -19,7 +20,10 @@ const auth = vi.hoisted(() => ({
 vi.mock('~/lib/auth/client', () => ({
     authClient: { signOut: auth.signOut },
 }));
-vi.mock('next/navigation', () => ({ usePathname: () => routes.contact }));
+vi.mock('next/navigation', () => ({
+    usePathname: () => routes.contact,
+    useRouter: () => ({ push: vi.fn() }),
+}));
 
 function choice(name: string): HTMLElement {
     const option = [
@@ -60,7 +64,9 @@ describe('AccountMenu', () => {
                     locale,
                     <QueryClientProvider client={new QueryClient()}>
                         <ThemeProvider attribute="class" defaultTheme="dark">
-                            <AccountMenu signedIn={isSignedIn} />
+                            <NavigationBlockerProvider>
+                                <AccountMenu signedIn={isSignedIn} />
+                            </NavigationBlockerProvider>
                         </ThemeProvider>
                     </QueryClientProvider>,
                 ),

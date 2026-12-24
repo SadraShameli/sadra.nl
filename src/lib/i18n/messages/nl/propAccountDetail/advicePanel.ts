@@ -22,6 +22,7 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
         column: {
             continuation: 'Vervolgwaarde (met credit)',
             contracts: 'Contracten',
+            creditFree: 'Na aftrek van kosten voor de duur (zonder credit)',
             netOfDurationCharge: 'Na aftrek van kosten voor de duur',
             note: 'Notitie',
             rank: 'Rang',

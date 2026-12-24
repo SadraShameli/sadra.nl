@@ -14,6 +14,7 @@ import { errorText } from '~/lib/i18n/ErrorText';
 import { dollars } from '~/lib/prop-calculator';
 import {
     AdviceSource,
+    dollarsOrNull,
     runPayoutSizeSweep,
 } from '~/lib/prop-calculator/advisor';
 
@@ -57,17 +58,18 @@ function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
     const { account } = reconstructPayoutPlannerAccount({
         asOf: request.asOf,
         balance: dollars(request.balance),
-        floorAtLastPayout:
-            request.floorAtLastPayout === null
-                ? null
-                : dollars(request.floorAtLastPayout),
+        balanceAtLastPayout: dollarsOrNull(request.balanceAtLastPayout),
+        cycleBestDayProfit: dollarsOrNull(request.cycleBestDayProfit),
+        firstFundedTradeOn: request.firstFundedTradeOn,
+        floorAtLastPayout: dollarsOrNull(request.floorAtLastPayout),
         lastPayoutOn: request.lastPayoutOn,
         payoutsTaken: request.payoutsTaken,
-        peak: request.peak === null ? null : dollars(request.peak),
+        peak: dollarsOrNull(request.peak),
         plan,
         qualifyingDaysSinceLastPayout: request.qualifyingDaysSinceLastPayout,
         requestSize: dollars(request.requestSize),
         rulebook: request.spec.rulebook,
+        stored: request.stored,
     });
     return planPayoutOutlook({
         account,
@@ -88,6 +90,7 @@ function runSweep(request: PayoutSweepRequest): PayoutSweepResult {
         );
     }
     return runPayoutSizeSweep(plan, {
+        comparesDocumentedSize: true,
         personalOverrideRequest: request.personalOverrideRequest ?? null,
         source: AdviceSource.PayoutSizeSweep,
         spec: request.spec,

@@ -3,6 +3,7 @@ import type {
     dayLossMessages,
     liveTransferMessages,
     metricNoteMessages,
+    sampleNoteMessages,
     scaleGateMessages,
 } from '~/lib/i18n/messages/en/propAccounts/metrics';
 
@@ -56,6 +57,15 @@ export const dutchMetricNoteMessages: Translated<typeof metricNoteMessages> = {
     notPathAdjusted:
         'Niet gecorrigeerd voor het verloop: een overgeslagen trade verandert latere drawdowns en verloren accounts, dus dit is alleen een schatting op kasbasis.',
     personalCushion: 'met {amount} als je persoonlijke behouden cushion',
+};
+
+export const dutchSampleNoteMessages: Translated<typeof sampleNoteMessages> = {
+    allLost:
+        '{count, plural, =1 {De enige poging heeft} other {Alle {count} pogingen hebben}} geld verloren (gekopieerde accounts tellen één keer)',
+    noneLost:
+        '{count, plural, =1 {De enige poging heeft nog geen geld verloren} other {Geen van de {count} pogingen heeft al geld verloren}} (gekopieerde accounts tellen één keer), dus het risico op verlies is niet te schatten',
+    tooFew: '{count, plural, one {{count} beëindigde poging (gekopieerde accounts tellen één keer) is} other {{count} beëindigde pogingen (gekopieerde accounts tellen één keer) zijn}}{minimum, select, none {} other { minder dan je minimum van {minimum},}} te weinig om te zeggen of er een edge is',
+    tooFewForRate: 'n = {count}, te weinig voor een percentage',
 };
 
 export const dutchScaleGateMessages: Translated<typeof scaleGateMessages> = {

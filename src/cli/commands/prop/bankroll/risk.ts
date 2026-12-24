@@ -10,7 +10,12 @@ import {
     TradingInputs,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+    formatSimulatedShareWithError,
+} from '~/lib/format';
 import {
     fraction,
     type Fraction0to1,
@@ -23,6 +28,8 @@ import {
     type BankrollRisk,
     bankrollRisk,
     EconomicsReason,
+    independentBatches,
+    LOSS_RISK_DRAWS,
 } from '~/lib/prop-calculator/economics';
 
 import {
@@ -106,10 +113,22 @@ export function riskRows(
         ['attempts affordable', attempts === null ? 'n/a' : String(attempts)],
         [
             'P(attempt pays)',
-            rateLine(modeledPayoutRate, risk.payoutRateOverride),
+            rateLine(
+                modeledPayoutRate,
+                risk.payoutRateOverride,
+                out.netValues.length,
+            ),
         ],
         ['P(batch net < 0)', batchLossLine(exposure)],
-        [`P(no payout from ${attempts ?? 0} attempts)`, noPayoutLine(exposure)],
+        [
+            `P(no payout from ${attempts ?? 0} attempts)`,
+            noPayoutLine(
+                exposure,
+                risk.payoutRateOverride === null
+                    ? independentBatches(out.netValues.length, attempts ?? 1)
+                    : null,
+            ),
+        ],
         ['minimum budget for the loss target', minimumBudgetLine(summary)],
         ...crossCheckRows(summary),
     ];
@@ -117,7 +136,11 @@ export function riskRows(
     if (risk.passRateOverride !== null) {
         rows.splice(1, 0, [
             'P(pass per attempt)',
-            rateLine(modeledPassRate, risk.passRateOverride),
+            rateLine(
+                modeledPassRate,
+                risk.passRateOverride,
+                out.netValues.length,
+            ),
         ]);
     }
 
@@ -127,9 +150,7 @@ export function riskRows(
 function batchLossLine(exposure: BankrollRisk): string {
     if (exposure.lossProbability === null) return 'n/a';
     const { standardError, value } = exposure.lossProbability;
-    return standardError === null
-        ? formatPercent(value)
-        : `${formatPercent(value)} (SE ${formatPercent(standardError)})`;
+    return formatSimulatedShareWithError(value, standardError, LOSS_RISK_DRAWS);
 }
 
 function crossCheckRows(
@@ -158,17 +179,18 @@ function minimumBudgetLine(summary: BankrollLossRiskSummary): string {
         : formatCurrency(summary.minimumBudget.value.budget);
 }
 
-function noPayoutLine(exposure: BankrollRisk): string {
+function noPayoutLine(exposure: BankrollRisk, trials: null | number): string {
     return exposure.noPayoutProbability === null
         ? 'n/a'
-        : `${formatPercent(exposure.noPayoutProbability, 3)} (ignores payout size)`;
+        : `${formatSimulatedShare(exposure.noPayoutProbability, trials, 3)} (ignores payout size)`;
 }
 
 function rateLine(
     modeled: Fraction0to1,
     override: Fraction0to1 | null,
+    trials: number,
 ): string {
     return override === null
-        ? formatPercent(modeled)
-        : `${formatPercent(override)} (${OVERRIDE_NOTE}; modeled ${formatPercent(modeled)})`;
+        ? formatSimulatedShare(modeled, trials)
+        : `${formatPercent(override)} (${OVERRIDE_NOTE}; modeled ${formatSimulatedShare(modeled, trials)})`;
 }

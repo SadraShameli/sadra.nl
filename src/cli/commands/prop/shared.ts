@@ -3,10 +3,12 @@ import type { ArgsDef } from 'citty';
 import { z } from 'zod';
 
 import { ENGINE_TEXT } from '~/cli/commands/prop/engineText';
+import { type ReplayRun } from '~/cli/commands/prop/replayFlags';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent, NOT_APPLICABLE } from '~/lib/format';
+import { formatCurrency, NOT_APPLICABLE } from '~/lib/format';
 import {
     ALL_FIRMS,
+    CFD_FIRMS,
     type CouponDiscounts,
     type DayPolicy,
     type DayStopRule,
@@ -37,6 +39,7 @@ import {
     type PlanOptIns,
     PolicySizing,
     rankablePlans,
+    type ReplaySimInputs,
     RungSizing,
     type SimInputs,
     type SimOutputs,
@@ -66,10 +69,13 @@ import {
     edgePlausibilityNoteText,
     type PlausibilityThresholds,
 } from '~/lib/prop-calculator/economics';
+import { ReplayTally } from '~/lib/prop-calculator/replay';
 import {
     liveTransferDisclosureLines,
     type LiveTransferNote,
 } from '~/lib/prop-calculator/simulator';
+
+const UNMARKED_ACCOUNT_SIZE = 50_000;
 
 export enum ObjectiveFlag {
     CycleCash = 'cycle',
@@ -194,6 +200,7 @@ export interface TradingInputsInit {
     monthlySubscriptionDiscountPercent: Percent0to100;
     payoutRequestSize: number | undefined;
     rebuyLagDays: number;
+    replayRun?: ReplayRun;
     riskPerTrade: number;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -220,9 +227,13 @@ class PlanResolver {
     constructor(private readonly firms: readonly TradingFirm[] = ALL_FIRMS) {}
 
     private requireFirm(firmId: FirmId): TradingFirm {
-        const firm = findFirm(firmId);
-        if (!firm) throw new Error(`Firm "${firmId}" is not registered.`);
-        return firm;
+        const firm = this.firms.find(({ id }) => id === firmId);
+        if (firm !== undefined) return firm;
+        throw new Error(
+            CFD_FIRMS.some(({ id }) => id === firmId)
+                ? `${firmId} sells CFD accounts, which only prop bankroll farm and prop trades follow can run`
+                : `Firm "${firmId}" is not registered.`,
+        );
     }
 
     resolveMany(selector: PlanSelectorArguments): Plan[] {
@@ -413,6 +424,7 @@ export class TradingInputs {
     readonly monthlySubscriptionDiscountPercent: Percent0to100;
     readonly payoutRequestSize: number | undefined;
     readonly rebuyLagDays: number;
+    readonly replayRun: ReplayRun | undefined;
     readonly riskPerTrade: number;
     readonly rrRatio: number;
     readonly rungSizing: RungSizing;
@@ -424,7 +436,7 @@ export class TradingInputs {
     readonly trials: number;
     readonly winrate: Fraction0to1;
 
-    constructor(init: TradingInputsInit) {
+    constructor(private readonly init: TradingInputsInit) {
         this.activationDiscountPercent = init.activationDiscountPercent;
         this.commissionPerRoundTrip = init.commissionPerRoundTrip;
         this.copyAccounts = init.copyAccounts;
@@ -447,6 +459,7 @@ export class TradingInputs {
             init.monthlySubscriptionDiscountPercent;
         this.payoutRequestSize = init.payoutRequestSize;
         this.rebuyLagDays = init.rebuyLagDays;
+        this.replayRun = init.replayRun;
         this.riskPerTrade = init.riskPerTrade;
         this.rrRatio = init.rrRatio;
         this.rungSizing = init.rungSizing;
@@ -482,6 +495,16 @@ export class TradingInputs {
         return withPlanOptIns(cappedPlan, this.toPlanOptIns());
     }
 
+    replaying(run: ReplayRun): TradingInputs {
+        return new TradingInputs({
+            ...this.init,
+            dayStop: run.isStopExplicit
+                ? this.dayStop
+                : { kind: DayStopRuleKind.None },
+            replayRun: run,
+        });
+    }
+
     toPlanOptIns(): PlanOptIns {
         return {
             takesFundedReset: this.takesFundedReset,
@@ -489,9 +512,11 @@ export class TradingInputs {
         };
     }
 
-    toSimInputs(plan: Plan): SimInputs {
+    toSimInputs(plan: Plan): ReplaySimInputs {
+        const { replayRun } = this;
         return {
-            commissionPerRoundTrip: this.commissionPerRoundTrip,
+            commissionPerRoundTrip:
+                replayRun === undefined ? this.commissionPerRoundTrip : 0,
             copyAccounts: this.copyAccounts,
             dayStop: this.dayStop,
             discounts: this.toCouponDiscounts(),
@@ -510,20 +535,36 @@ export class TradingInputs {
             payoutRequestSize: this.payoutRequestSize,
             plan: this.effectivePlan(plan),
             rebuyLagDays: this.rebuyLagDays,
+            ...(replayRun !== undefined && {
+                replay: replayRun.replay,
+                replayTally: new ReplayTally(),
+            }),
             riskPerTrade: this.riskPerTrade,
             rrRatio: this.rrRatio,
             rungSizing: this.rungSizing,
             seed: this.seed,
             stopPoints: this.stopPoints,
-            tradesPerDay: this.tradesPerDay,
+            tradesPerDay: this.tradesPerDayFor(plan),
             trials: this.trials,
             verifiedCumulativePayoutTrigger: verifiedPayoutTriggerOf(plan),
             winrate: this.winrate,
         };
     }
+
+    tradesPerDayFor(plan: Plan): number {
+        const { replayRun } = this;
+        return replayRun === undefined || replayRun.isLadderCapExplicit
+            ? this.tradesPerDay
+            : replayRun.replay.mostEntriesInOneDay(plan);
+    }
 }
 
 export const planResolver = new PlanResolver();
+
+export const tradeFilePlanResolver = new PlanResolver([
+    ...ALL_FIRMS,
+    ...CFD_FIRMS,
+]);
 
 export const monteCarloArguments = {
     instrument: {
@@ -868,11 +909,28 @@ export const screenTimeArguments = {
     },
 } satisfies ArgsDef;
 
+export function askingPayoutsFrom(plan: Plan, share: number | undefined): Plan {
+    if (share === undefined) return plan;
+    const profit = share * plan.accountSize;
+    return plan.withOverrides({
+        minPayoutProfit: dollars(Math.max(plan.minPayoutProfit, profit)),
+        minPayoutProfitPerCycle: dollars(
+            Math.max(plan.minPayoutProfitPerCycle ?? 0, profit),
+        ),
+    });
+}
+
 export function edgePlausibilityNote(
     inputs: EdgeInputs,
     thresholds: PlausibilityThresholds = DEFAULT_RULEBOOK.plausibility,
 ): null | string {
     return edgePlausibilityNoteText(ENGINE_TEXT, inputs, thresholds);
+}
+
+export function keepingRoom(plan: Plan, room: number | undefined): Plan {
+    return room === undefined
+        ? plan
+        : plan.withOverrides({ minRetainedCushionOverride: dollars(room) });
 }
 
 export function liveTransferRunLines(
@@ -1089,14 +1147,16 @@ export function tradingEdgeNotes(inputs: TradingEdgeNoteInputs): string[] {
         winrate: inputs.winrate,
     });
     if (evalNote !== null) notes.push(evalNote);
+    const fundedRrRatio = inputs.fundedRrRatio ?? inputs.rrRatio;
+    const fundedTradesPerDay = inputs.fundedTradesPerDay ?? inputs.tradesPerDay;
     if (
-        inputs.fundedRrRatio !== undefined &&
-        inputs.fundedRrRatio !== inputs.rrRatio
+        fundedRrRatio !== inputs.rrRatio ||
+        fundedTradesPerDay !== inputs.tradesPerDay
     ) {
         const fundedNote = edgePlausibilityNote({
             compoundStartDollars,
-            rrRatio: inputs.fundedRrRatio,
-            tradesPerDay: inputs.fundedTradesPerDay ?? inputs.tradesPerDay,
+            rrRatio: fundedRrRatio,
+            tradesPerDay: fundedTradesPerDay,
             winrate: inputs.winrate,
         });
         if (fundedNote !== null) notes.push(fundedNote);
@@ -1140,12 +1200,6 @@ export function formatNumberWithSe(
         : `${value.toFixed(digits)} (SE ${se.toFixed(digits)})`;
 }
 
-export function formatPercentWithSe(value: number, se: null | number): string {
-    return se === null
-        ? formatPercent(value)
-        : `${formatPercent(value)} (SE ${formatPercent(se)})`;
-}
-
 export function fundedResetFlagDescription(plans: readonly Plan[]): string {
     const offers = plans.flatMap((plan) =>
         plan.fundedReset === null
@@ -1172,7 +1226,11 @@ export function placedFundedRiskNote(
 }
 
 export function planVariant(plan: Plan): string {
-    return 'variant' in plan.id ? plan.id.variant : '';
+    if (!('variant' in plan.id)) return '';
+    const { accountSize, variant } = plan.id;
+    return accountSize === UNMARKED_ACCOUNT_SIZE
+        ? variant
+        : `${variant}-${accountSize / 1000}k`;
 }
 
 export function pricedTriggerLines(

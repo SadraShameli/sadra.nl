@@ -11,6 +11,7 @@ import { Toggle } from '~/components/ui/toggle';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { useText } from '~/lib/i18n/useText';
 import { type Plan, type SimOutputs } from '~/lib/prop-calculator';
+import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
 
 import { DeferredDistributionChart } from './DeferredDistributionChart';
 import AttemptEconomicsCard from './economics/AttemptEconomicsCard';
@@ -182,19 +183,29 @@ export default function ResultsPanel({
                                     </p>
                                     <p className="mt-2 font-mono text-xs">
                                         {t('results.outcomeInfo', {
-                                            bust: format.percent(
+                                            bust: shareOfTrialsText(
+                                                format,
+                                                result,
                                                 result.bustProbability,
                                             ),
-                                            bustedFunded: format.percent(
+                                            bustedFunded: shareOfTrialsText(
+                                                format,
+                                                result,
                                                 result.fundedBustProbability,
                                             ),
-                                            pass: format.percent(
+                                            pass: shareOfTrialsText(
+                                                format,
+                                                result,
                                                 result.evalPassProbability,
                                             ),
-                                            survive: format.percent(
+                                            survive: shareOfTrialsText(
+                                                format,
+                                                result,
                                                 result.fundedSurvivalProbability,
                                             ),
-                                            timeout: format.percent(
+                                            timeout: shareOfTrialsText(
+                                                format,
+                                                result,
                                                 result.timeoutProbability,
                                             ),
                                         })}
@@ -203,12 +214,22 @@ export default function ResultsPanel({
                             ),
                             label: t('column.evalPass'),
                             sub: t('results.outcomeSub', {
-                                bust: format.percent(result.bustProbability),
-                                timeout: format.percent(
+                                bust: shareOfTrialsText(
+                                    format,
+                                    result,
+                                    result.bustProbability,
+                                ),
+                                timeout: shareOfTrialsText(
+                                    format,
+                                    result,
                                     result.timeoutProbability,
                                 ),
                             }),
-                            value: format.percent(result.evalPassProbability),
+                            value: shareOfTrialsText(
+                                format,
+                                result,
+                                result.evalPassProbability,
+                            ),
                         }),
                         kpiItem(toolsText, {
                             delta: dFundedSurvival,
@@ -223,10 +244,14 @@ export default function ResultsPanel({
                                     </p>
                                     <p className="mt-2 font-mono text-xs">
                                         {t('results.fundedSurviveInfo', {
-                                            busted: format.percent(
+                                            busted: shareOfTrialsText(
+                                                format,
+                                                result,
                                                 result.fundedBustProbability,
                                             ),
-                                            survived: format.percent(
+                                            survived: shareOfTrialsText(
+                                                format,
+                                                result,
                                                 result.fundedSurvivalProbability,
                                             ),
                                         })}
@@ -235,11 +260,15 @@ export default function ResultsPanel({
                             ),
                             label: t('column.fundedSurvive'),
                             sub: t('results.fundedSurviveSub', {
-                                busted: format.percent(
+                                busted: shareOfTrialsText(
+                                    format,
+                                    result,
                                     result.fundedBustProbability,
                                 ),
                             }),
-                            value: format.percent(
+                            value: shareOfTrialsText(
+                                format,
+                                result,
                                 result.fundedSurvivalProbability,
                             ),
                         }),
@@ -257,18 +286,27 @@ export default function ResultsPanel({
                                     <p className="mt-2 font-mono text-xs">
                                         P25{' '}
                                         <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.noPassDays',
+                                            )}
                                             value={format.days(
                                                 result.daysToPassP25,
                                             )}
                                         />{' '}
                                         · P50{' '}
                                         <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.noPassDays',
+                                            )}
                                             value={format.days(
                                                 result.daysToPassP50,
                                             )}
                                         />{' '}
                                         · P75{' '}
                                         <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.noPassDays',
+                                            )}
                                             value={format.days(
                                                 result.daysToPassP75,
                                             )}
@@ -413,6 +451,9 @@ export default function ResultsPanel({
                                       sub: t('results.evPerAttemptSub'),
                                       value: (
                                           <ValueOrMissing
+                                              reason={t(
+                                                  'missingReason.attemptValue',
+                                              )}
                                               value={
                                                   attemptEconomics.economics
                                                       ? format.currency(
@@ -476,7 +517,11 @@ export default function ResultsPanel({
                             ),
                             label: t('results.bustBeforePassing'),
                             sub: t('results.bustBeforePassingSub'),
-                            value: format.percent(result.bustProbability),
+                            value: shareOfTrialsText(
+                                format,
+                                result,
+                                result.bustProbability,
+                            ),
                         }),
                         kpiItem(toolsText, {
                             id: 'risk-5-losses',
@@ -489,12 +534,18 @@ export default function ResultsPanel({
                             sub:
                                 result.risk10LossesPercent > 0.05
                                     ? t('results.risk5LossesSub', {
-                                          percent: format.percent(
+                                          percent: shareOfTrialsText(
+                                              format,
+                                              result,
                                               result.risk10LossesPercent,
                                           ),
                                       })
                                     : t('results.risk5LossesRare'),
-                            value: format.percent(result.risk5LossesPercent),
+                            value: shareOfTrialsText(
+                                format,
+                                result,
+                                result.risk5LossesPercent,
+                            ),
                         }),
                         kpiItem(toolsText, {
                             id: 'roi-on-cost',
@@ -758,6 +809,7 @@ function CostBreakdownBody({ plan, result }: CostBreakdownBodyProperties) {
                             </span>
                             <span className="text-foreground">
                                 <ValueOrMissing
+                                    reason={t('missingReason.noPassDays')}
                                     value={format.finiteCurrency(
                                         callback.subscriptionPerFundedAccount,
                                     )}

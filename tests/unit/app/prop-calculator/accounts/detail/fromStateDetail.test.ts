@@ -558,9 +558,9 @@ describe('payoutPathLinesOf (PT-37)', () => {
             ),
         ).map((step) => payoutPathStepText(TOOL_PAGES_TEXT, step));
         expect(expected.length).toBeGreaterThan(0);
-        expect(payoutPathLinesOf(TOOL_PAGES_TEXT, account, spec)).toEqual(
-            expected,
-        );
+        expect(
+            payoutPathLinesOf(TOOL_PAGES_TEXT, ENGINE_TEXT, account, spec),
+        ).toEqual(expected);
     });
 
     it('has no payout path for an eval account', () => {
@@ -581,7 +581,12 @@ describe('payoutPathLinesOf (PT-37)', () => {
             DEFAULT_RULEBOOK.live.cushionPercent,
         );
         expect(
-            payoutPathLinesOf(TOOL_PAGES_TEXT, account, requests.account.spec),
+            payoutPathLinesOf(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
+                account,
+                requests.account.spec,
+            ),
         ).toBeNull();
     });
 });

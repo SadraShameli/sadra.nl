@@ -42,6 +42,15 @@ export const metricNoteMessages = {
     personalCushion: 'retaining {amount} as your personal retained cushion',
 } as const;
 
+export const sampleNoteMessages = {
+    allLost:
+        '{count, plural, =1 {The only attempt} other {All {count} attempts}} lost money (copied accounts count once)',
+    noneLost:
+        '{count, plural, =1 {The only attempt has not} other {None of the {count} attempts}} lost money yet (copied accounts count once), so the risk of a loss cannot be estimated',
+    tooFew: '{count, plural, one {{count} ended attempt (copied accounts count once) is} other {{count} ended attempts (copied accounts count once) are}}{minimum, select, none {} other { below your minimum of {minimum},}} too few to tell whether there is an edge',
+    tooFewForRate: 'n = {count}, too few for a rate',
+} as const;
+
 export const scaleGateMessages = {
     'not-enough-sample': 'Not enough sample',
     'not-positive-after-cost': 'Not positive after cost',

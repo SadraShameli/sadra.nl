@@ -27,7 +27,11 @@ import {
 } from '~/lib/prop-accounts/bankroll';
 import { findFirm, FirmId, fraction } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK, RebuyLagBasis } from '~/lib/prop-calculator/advisor';
-import { type BankrollTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    type BankrollTimelineResult,
+    PurchaseOutlookKind,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
 
 import {
     DUTCH_ROUNDS_TEXT,
@@ -37,6 +41,7 @@ import {
     ACCOUNTS_TEXT,
     DUTCH_ACCOUNTS_TEXT,
 } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import {
     account,
     EVAL_PLAN,
@@ -49,6 +54,7 @@ import {
     round,
     SAME_FIRM_SECOND_EVAL_PLAN,
 } from '../../../lib/prop-accounts/metrics/ledgerFixtures';
+import { TEST_ASSUMPTIONS } from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 
 const TODAY = '2026-09-26';
 
@@ -281,7 +287,7 @@ describe('roundsPageModel', () => {
             max: '2.00x',
             min: '0.50x',
             rounds: '3',
-            sharePositive: '66.7% (95% CI 20.8% to 93.9%, n = 3)',
+            sharePositive: 'n = 3, too few for a rate',
         });
     });
 
@@ -345,7 +351,7 @@ describe('roundsPageModel', () => {
             mean: '2.00x',
             min: '2.00x',
             rounds: '3',
-            sharePositive: '100.0% (95% CI 20.7% to 100.0%, n = 1)',
+            sharePositive: 'n = 1, too few for a rate',
         });
     });
 
@@ -383,6 +389,57 @@ describe('roundsPageModel', () => {
             roundId: closedRound.id,
             status: AccountStatus.Busted,
         });
+        const winner = account(EVAL_PLAN, {
+            purchasedOn: '2026-06-01',
+            status: AccountStatus.Busted,
+        });
+        const model = roundsPageModel(
+            ROUNDS_TEXT,
+            ACCOUNTS_TEXT,
+            ledger({
+                accounts: [member, winner],
+                events: [
+                    event(member, AccountEventKind.Busted, '2026-06-15'),
+                    event(winner, AccountEventKind.EvalPassed, '2026-06-05'),
+                    event(winner, AccountEventKind.Busted, '2026-06-25'),
+                ],
+                fees: [member, winner].map((owner) =>
+                    fee(owner, FeeKind.EvalPurchase, 15_000, '2026-06-01'),
+                ),
+                payouts: [
+                    payout(winner, 90_000, {
+                        netCents: 90_000,
+                        paidOn: '2026-06-20',
+                    }),
+                ],
+                rounds: [closedRound],
+            }),
+            { ...THRESHOLDS, minEvalAttempts: 2 },
+            14,
+            [],
+            TODAY,
+        );
+        const [row] = model.rounds;
+        if (row === undefined) throw new Error('expected the round to appear');
+        expect(row.likeThisEndsNetNegativeModeled).toMatch(
+            /^\d\d\.\d% \(bootstrap estimate over 1 attempt, 500 resamples\)$/,
+        );
+        expect(row.likeThisEndsNetNegativeClosedForm).toBe('50.0%');
+    });
+
+    it('says one ended attempt is too few for a P(round net negative)', () => {
+        const closedRound = round(
+            EVAL_PLAN,
+            'Q1 push',
+            '2026-06-01',
+            RoundStatus.Closed,
+            { closedOn: '2026-07-01' },
+        );
+        const member = account(EVAL_PLAN, {
+            purchasedOn: '2026-06-01',
+            roundId: closedRound.id,
+            status: AccountStatus.Busted,
+        });
         const model = roundsPageModel(
             ROUNDS_TEXT,
             ACCOUNTS_TEXT,
@@ -400,9 +457,12 @@ describe('roundsPageModel', () => {
         const [row] = model.rounds;
         if (row === undefined) throw new Error('expected the round to appear');
         expect(row.likeThisEndsNetNegativeModeled).toBe(
-            '100.0% (bootstrap estimate over 1 attempt, 500 resamples)',
+            '1 ended attempt (copied accounts count once) is too few to tell whether there is an edge',
         );
-        expect(row.likeThisEndsNetNegativeClosedForm).toBe('100.0%');
+        expect(row.likeThisEndsNetNegativeClosedForm).toBe(NOT_APPLICABLE);
+        expect(model.perFirm[0]?.sharePositive).toBe(
+            'n = 1, too few for a rate',
+        );
     });
 
     it('suggests a round for accounts purchased close together at the same firm and not yet in a round', () => {
@@ -471,7 +531,7 @@ function measuredLagCard() {
         replacesAccountId: replaced.id,
         roundId: closedRound.id,
     });
-    const model = nextRoundCardModelOf(ROUNDS_TEXT, {
+    const model = nextRoundCardModelOf(ROUNDS_TEXT, ACCOUNTS_TEXT, {
         availableCents: null,
         ledger: ledger({
             accounts: [replaced, member],
@@ -503,7 +563,7 @@ describe('nextRoundCardModelOf', () => {
             purchasedOn: '2026-06-01',
             roundId: openRound.id,
         });
-        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, ACCOUNTS_TEXT, {
             availableCents: null,
             ledger: ledger({ accounts: [member], rounds: [openRound] }),
             rulebook: DEFAULT_RULEBOOK,
@@ -524,7 +584,7 @@ describe('nextRoundCardModelOf', () => {
                 closedOn: '2026-07-01',
             },
         );
-        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, ACCOUNTS_TEXT, {
             availableCents: null,
             ledger: ledger({ accounts: [], rounds: [closedRound] }),
             rulebook: DEFAULT_RULEBOOK,
@@ -549,7 +609,7 @@ describe('nextRoundCardModelOf', () => {
             purchasedOn: '2026-06-01',
             roundId: closedRound.id,
         });
-        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, ACCOUNTS_TEXT, {
             availableCents: 20_000,
             ledger: ledger({
                 accounts: [member],
@@ -592,7 +652,7 @@ describe('nextRoundCardModelOf', () => {
                 purchasedOn: '2026-06-01',
                 roundId: closedRound.id,
             });
-            const model = nextRoundCardModelOf(ROUNDS_TEXT, {
+            const model = nextRoundCardModelOf(ROUNDS_TEXT, ACCOUNTS_TEXT, {
                 availableCents: null,
                 ledger: ledger({
                     accounts: [member],
@@ -638,7 +698,7 @@ describe('nextRoundCardModelOf', () => {
                 purchasedOn: '2026-06-01',
                 roundId: closedRound.id,
             });
-            const model = nextRoundCardModelOf(ROUNDS_TEXT, {
+            const model = nextRoundCardModelOf(ROUNDS_TEXT, ACCOUNTS_TEXT, {
                 availableCents: null,
                 ledger: ledger({ accounts: [member], rounds: [closedRound] }),
                 rulebook: DEFAULT_RULEBOOK,
@@ -673,7 +733,7 @@ describe('nextRoundCardModelOf', () => {
             purchasedOn: '2026-06-02',
             roundId: closedRound.id,
         });
-        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, ACCOUNTS_TEXT, {
             availableCents: null,
             ledger: ledger({
                 accounts: [memberA, memberB],
@@ -709,7 +769,7 @@ describe('nextRoundCardModelOf', () => {
             roundId: closedRound.id,
             tracking: AccountTracking.LedgerOnly,
         });
-        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, ACCOUNTS_TEXT, {
             availableCents: null,
             ledger: ledger({
                 accounts: [member, ledgerOnlyMember],
@@ -749,7 +809,7 @@ describe('nextRoundCardModelOf', () => {
             purchasedOn: '2026-06-01',
             roundId: closedRound.id,
         });
-        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, ACCOUNTS_TEXT, {
             availableCents: null,
             ledger: ledger({
                 accounts: [member],
@@ -775,6 +835,14 @@ function bankrollTimelineResult(
     overrides: Partial<BankrollTimelineResult> = {},
 ): BankrollTimelineResult {
     return {
+        assumptions: TEST_ASSUMPTIONS,
+        buyingPolicy: {
+            accountLimit: 3,
+            isDefaultLimit: true,
+            liveTransferHazard: null,
+            purchase: { kind: PurchaseOutlookKind.Covered },
+            waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
+        },
         cardsBoughtP50: 1,
         cashP10: [100, 100],
         cashP50: [100, 150],
@@ -790,6 +858,7 @@ function bankrollTimelineResult(
         payoutP50: [0, 0],
         payoutP90: [0, 0],
         pFinalNetNegative: fraction(0.2),
+        trials: 2000,
         withdrawnP10: [0, 0],
         withdrawnP50: [0, 0],
         withdrawnP90: [0, 0],
@@ -799,7 +868,7 @@ function bankrollTimelineResult(
 
 describe('nextRoundResultSummaryOf', () => {
     it('measures the median monthly net as payouts minus spend, never the cash path that payouts never reach (PT-50 escalation on PT-62)', () => {
-        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, ENGINE_TEXT, {
             dayBudget: 21,
             optionABudget: 300,
             optionAResult: bankrollTimelineResult({
@@ -821,7 +890,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('marks option B "scale gate not met" when the gate has an unmet condition', () => {
-        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, ENGINE_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult({ finalNetP50: 0 }),
@@ -838,7 +907,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('never recommends option B while the scale gate is not ready, even when it has the higher expected monthly net', () => {
-        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, ENGINE_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult({ finalNetP50: 10 }),
@@ -855,7 +924,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('recommends option B once the scale gate is ready and option B has the higher expected monthly net', () => {
-        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, ENGINE_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult({ finalNetP50: 10 }),
@@ -867,7 +936,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('marks option B "thresholds not set" when the scale gate has no thresholds', () => {
-        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, ENGINE_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult(),
@@ -882,7 +951,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('reports P(round net negative) and path ruin as percentages, and recommends the option with the higher expected monthly net', () => {
-        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, ENGINE_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult({
@@ -915,26 +984,29 @@ describe('the rounds model in Dutch', () => {
             purchasedOn: '2026-01-05',
             roundId: closedRound.id,
         });
-        const model = roundsPageModel(
-            DUTCH_ROUNDS_TEXT,
-            DUTCH_ACCOUNTS_TEXT,
-            ledger({
-                accounts: [member],
-                events: [event(member, AccountEventKind.Busted, '2026-02-20')],
-                fees: [fee(member, FeeKind.EvalPurchase, 10_000, '2026-01-05')],
-                payouts: [
-                    payout(member, 35_000, {
-                        netCents: 35_000,
-                        paidOn: '2026-02-15',
-                    }),
-                ],
-                rounds: [closedRound],
-            }),
-            THRESHOLDS,
-            14,
-            [],
-            TODAY,
-        );
+        const rows = ledger({
+            accounts: [member],
+            events: [event(member, AccountEventKind.Busted, '2026-02-20')],
+            fees: [fee(member, FeeKind.EvalPurchase, 10_000, '2026-01-05')],
+            payouts: [
+                payout(member, 35_000, {
+                    netCents: 35_000,
+                    paidOn: '2026-02-15',
+                }),
+            ],
+            rounds: [closedRound],
+        });
+        const modelWith = (minClosedRounds: null | number) =>
+            roundsPageModel(
+                DUTCH_ROUNDS_TEXT,
+                DUTCH_ACCOUNTS_TEXT,
+                rows,
+                { ...THRESHOLDS, minClosedRounds },
+                14,
+                [],
+                TODAY,
+            );
+        const model = modelWith(1);
         expect(model.rounds[0]).toMatchObject({
             budgetText: '$\u{A0}100 van $\u{A0}1.000',
             cycleDays: '41 dagen',
@@ -946,6 +1018,9 @@ describe('the rounds model in Dutch', () => {
         });
         expect(model.perFirm[0]?.sharePositive).toBe(
             '100,0% (95%-BI 20,7% tot 100,0%, n = 1)',
+        );
+        expect(modelWith(null).perFirm[0]?.sharePositive).toBe(
+            'n = 1, te weinig voor een percentage',
         );
     });
 });

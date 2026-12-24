@@ -1,13 +1,17 @@
 import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator/core/constants';
+import { DayStopRuleKind } from '~/lib/prop-calculator/core/DayPolicy';
+import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
 import { deriveSubSeed, mulberry32 } from '~/lib/prop-calculator/rng';
 import {
     assertPayoutRequestPolicy,
     assertPositiveSafeInteger,
+    liveTransferTimelineOptions,
     SIM_DEFAULTS,
 } from '~/lib/prop-calculator/simulator';
 import { percentile } from '~/lib/prop-calculator/stats';
 
-import { runAccountTimeline } from './accountTimeline';
+import { phaseDayPolicy, runAccountTimeline } from './accountTimeline';
+import { projectionAssumptionsOf } from './projectionAssumptions';
 import { pooledLifetimePayoutBudget } from './SharedPayoutBudget';
 import {
     DEFAULT_DAY_BUDGET,
@@ -30,6 +34,7 @@ export function simulatePortfolioTimeline(
         fundedDayPolicy,
         idleDayProbability,
         instrument,
+        liveTransferHazard,
         maxEvalDays,
         minRetainedCushion,
         payoutRequestPolicy,
@@ -81,6 +86,12 @@ export function simulatePortfolioTimeline(
                     idleDayProbability,
                     initialPurchaseDiscounts,
                     instrument,
+                    liveTransfer: liveTransferTimelineOptions(
+                        liveTransferHazard,
+                        seed,
+                        t,
+                        a,
+                    ),
                     maxEvalDays,
                     minRetainedCushion,
                     payoutRequestPolicy,
@@ -154,8 +165,23 @@ export function simulatePortfolioTimeline(
         netP90.push(percentile(netVals, 90));
     }
 
+    const stopRule = dayStop ?? { kind: DayStopRuleKind.None };
     return {
         accountsSimulated: N,
+        assumptions: projectionAssumptionsOf({
+            dayBudget,
+            evalDayPolicy: phaseDayPolicy(inputs, TradingPhase.Eval, stopRule),
+            fundedDayPolicy: phaseDayPolicy(
+                inputs,
+                TradingPhase.Funded,
+                stopRule,
+            ),
+            fundedRrRatio: rrRatio,
+            isReplay: false,
+            plan,
+            rrRatio,
+            winrate,
+        }),
         breakEvenMonthValues,
         days,
         netP10,
@@ -169,6 +195,7 @@ export function simulatePortfolioTimeline(
         spendP10,
         spendP50,
         spendP90,
+        trials,
     };
 }
 

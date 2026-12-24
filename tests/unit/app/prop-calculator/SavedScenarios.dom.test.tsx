@@ -435,6 +435,7 @@ describe('SavedScenarios session stores', () => {
         expect(document.body.textContent).toContain(
             'Could not refresh saved scenarios: scenarios down',
         );
+        expect(buttonNamed('Try again')).toBeDefined();
     });
 
     it('clears every account scenario with one removeAll call, never one remove per scenario', async () => {

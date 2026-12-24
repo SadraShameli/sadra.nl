@@ -25,6 +25,8 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { messageWithConsequence } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/sentenceText';
 import { DetailList, DetailListLayout } from '~/components/DetailList';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -74,7 +76,7 @@ import {
     SnapshotCsvColumn,
     snapshotCsvWarnings,
 } from '~/lib/prop-accounts/csv';
-import { ALL_FIRMS, FirmId } from '~/lib/prop-calculator';
+import { ALL_FIRMS, type FirmId, LISTED_FIRM_IDS } from '~/lib/prop-calculator';
 import { MAX_IMPORT_ROWS } from '~/lib/schemas/propAccounts';
 import { useTRPC } from '~/trpc/react';
 
@@ -103,6 +105,7 @@ interface ImportPanelProperties<Column extends string, Value> {
     readonly commitError: null | string;
     readonly describeColumn: (column: Column) => string;
     readonly isCommitting: boolean;
+    readonly isOutdated: boolean;
     readonly kind: ImportKind;
     readonly onCommit: (values: readonly Value[]) => void;
     readonly onTextChange: (text: string) => void;
@@ -157,7 +160,7 @@ export function ImportView() {
         return accountsQuery.isError ? (
             <QueryErrorNotice
                 consequence={t('consequence.accounts')}
-                message={accountsQuery.error.message}
+                query={accountsQuery}
                 title={ErrorNoticeTitle.Accounts}
             />
         ) : (
@@ -176,6 +179,7 @@ export function ImportView() {
         >
             {accountsQuery.isError && (
                 <StatusRow
+                    actions={<RetryFailedLoads />}
                     detail={messageWithConsequence(
                         accountsQuery.error.message,
                         t('accountsRefreshConsequence'),
@@ -193,10 +197,16 @@ export function ImportView() {
                 </TabsTrigger>
             </TabsList>
             <TabsContent value={ImportKind.Accounts}>
-                <AccountImportTab accounts={accountsQuery.data} />
+                <AccountImportTab
+                    accounts={accountsQuery.data}
+                    isOutdated={accountsQuery.isError}
+                />
             </TabsContent>
             <TabsContent value={ImportKind.Snapshots}>
-                <SnapshotImport accounts={accountsQuery.data} />
+                <SnapshotImport
+                    accounts={accountsQuery.data}
+                    isOutdated={accountsQuery.isError}
+                />
             </TabsContent>
         </Tabs>
     );
@@ -220,7 +230,7 @@ function accountColumnHints({
         }),
         [AccountCsvColumn.ExternalAlias]: t('hint.externalAlias'),
         [AccountCsvColumn.Firm]: t('hint.firm', {
-            firms: Object.values(FirmId).join(', '),
+            firms: LISTED_FIRM_IDS.join(', '),
             ledgerOnly: AccountTracking.LedgerOnly,
         }),
         [AccountCsvColumn.FirstFundedTradeOn]: date,
@@ -258,9 +268,11 @@ function accountColumnHints({
 function AccountImport({
     accounts,
     externalFirms,
+    isOutdated,
 }: {
     accounts: readonly ExistingAccountLabel[];
     externalFirms: readonly ExternalFirmName[];
+    isOutdated: boolean;
 }) {
     const pageText = useText('propAccountPages.import');
     const { t } = pageText;
@@ -300,6 +312,7 @@ function AccountImport({
                 commitError={importMany.error?.message ?? null}
                 describeColumn={(column) => columnHints[column]}
                 isCommitting={importMany.isPending}
+                isOutdated={isOutdated}
                 kind={ImportKind.Accounts}
                 onCommit={(values) => {
                     markCommitted();
@@ -323,8 +336,10 @@ function AccountImport({
 
 function AccountImportTab({
     accounts,
+    isOutdated,
 }: {
     accounts: readonly ExistingAccountLabel[];
+    isOutdated: boolean;
 }) {
     const { t } = useText('propAccountPages.import');
     const api = useTRPC();
@@ -333,16 +348,24 @@ function AccountImportTab({
     );
     if (externalFirmsQuery.data !== undefined) {
         return (
-            <AccountImport
-                accounts={accounts}
-                externalFirms={externalFirmsQuery.data}
-            />
+            <>
+                <StaleDataNotice
+                    className="mb-4"
+                    queries={[externalFirmsQuery]}
+                    subject="firm list"
+                />
+                <AccountImport
+                    accounts={accounts}
+                    externalFirms={externalFirmsQuery.data}
+                    isOutdated={isOutdated || externalFirmsQuery.isError}
+                />
+            </>
         );
     }
     return externalFirmsQuery.isError ? (
         <QueryErrorNotice
             consequence={t('consequence.firms')}
-            message={externalFirmsQuery.error.message}
+            query={externalFirmsQuery}
             title={ErrorNoticeTitle.Firms}
         />
     ) : (
@@ -390,6 +413,7 @@ function CsvImportPanel<Column extends string, Value>({
     commitError,
     describeColumn,
     isCommitting,
+    isOutdated,
     kind,
     onCommit,
     onTextChange,
@@ -409,7 +433,8 @@ function CsvImportPanel<Column extends string, Value>({
     const [fileError, setFileError] = useState<null | string>(null);
     const payload = preview === null ? null : csvCommitPayload(preview);
     const issues = preview === null ? [] : csvIssues(preview);
-    const canCommit = payload !== null && previewIsCurrent && !isCommitting;
+    const canCommit =
+        payload !== null && previewIsCurrent && !isCommitting && !isOutdated;
 
     const readFile = async (file: File) => {
         if (file.size > MAX_CSV_BYTES) {
@@ -831,8 +856,10 @@ function snapshotColumnHints({
 
 function SnapshotImport({
     accounts,
+    isOutdated,
 }: {
     accounts: readonly SnapshotCsvAccount[];
+    isOutdated: boolean;
 }) {
     const pageText = useText('propAccountPages.import');
     const { t } = pageText;
@@ -879,7 +906,7 @@ function SnapshotImport({
         return storedQuery.isError ? (
             <QueryErrorNotice
                 consequence={t('consequence.snapshots')}
-                message={storedQuery.error.message}
+                query={storedQuery}
                 title={t('snapshotsLoadFailed')}
             />
         ) : (
@@ -894,6 +921,10 @@ function SnapshotImport({
     const columnHints = snapshotColumnHints(pageText);
     return (
         <div className="flex flex-col gap-4">
+            <StaleDataNotice
+                queries={[storedQuery]}
+                subject="stored snapshots"
+            />
             <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                 {t('snapshotCheck.summary')}
                 <InfoPopover title={t('snapshotCheck.title')}>
@@ -907,6 +938,7 @@ function SnapshotImport({
                 commitError={bulkCreate.error?.message ?? null}
                 describeColumn={(column) => columnHints[column]}
                 isCommitting={bulkCreate.isPending}
+                isOutdated={isOutdated || storedQuery.isError}
                 kind={ImportKind.Snapshots}
                 onCommit={(values) => {
                     markCommitted();

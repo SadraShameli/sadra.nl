@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import { Mailer } from '~/lib/email/mailer';
+import { ContactFormEmail } from '~/lib/email/messages/contact-form';
 import { DeviceCreatedEmail } from '~/lib/email/messages/device-created';
 import { PasswordResetEmail } from '~/lib/email/messages/password-reset';
 import { EmailProvider, type EmailSendArguments } from '~/lib/email/provider';
@@ -89,5 +91,40 @@ describe('Mailer', () => {
         );
 
         expect(provider.sent[0]?.headers).toEqual({});
+    });
+
+    it('answers a contact message to its sender and nobody else', async () => {
+        const provider = new RecordingProvider();
+        const mailer = new Mailer(provider);
+        await mailer.send(
+            new ContactFormEmail(
+                'root@example.com',
+                'Nina',
+                'nina@example.com',
+                '198.51.100.4',
+                'Hello there',
+            ),
+        );
+        await mailer.send(
+            new PasswordResetEmail(TEXT, 'jane@example.com', RESET_URL),
+        );
+        expect(
+            provider.sent.map(({ kind, replyTo }) => [kind, replyTo]),
+        ).toEqual([
+            [EmailKind.ContactForm, 'nina@example.com'],
+            [EmailKind.PasswordReset, null],
+        ]);
+    });
+
+    it.each([
+        'nina@example.com\r\nBcc: all@example.com',
+        'nina@example.com, other@example.com',
+        'Nina <nina@example.com>',
+        '',
+    ])('refuses %j as a reply address', (address) => {
+        expect(
+            () =>
+                new ContactFormEmail('root@example.com', 'N', address, '', ''),
+        ).toThrow();
     });
 });

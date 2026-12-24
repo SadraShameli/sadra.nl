@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 
 import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 import {
     type BatchToolsSummary,
@@ -11,7 +12,10 @@ import {
 import { MissingValue } from '~/components/MissingValue';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { useText } from '~/lib/i18n/useText';
-import { economicsReasonText } from '~/lib/prop-calculator/economics';
+import {
+    economicsReasonText,
+    LOSS_RISK_DRAWS,
+} from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { stableJson } from '~/lib/stableJson';
 
@@ -30,6 +34,7 @@ import { useToolsRequest } from './useToolsRequest';
 export function BatchCard() {
     const engineText = useText('propEngine');
     const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
     const { t } = useText('propToolPages.bankroll.batch');
     const { variant } = useBankrollVariant();
 
@@ -81,14 +86,24 @@ export function BatchCard() {
                         skeleton={
                             <StatStrip
                                 isLoading
-                                items={batchItems(toolText, engineText, null)}
+                                items={batchItems(
+                                    toolText,
+                                    toolsText,
+                                    engineText,
+                                    null,
+                                )}
                             />
                         }
                         state={worker.state}
                     />
                 ) : (
                     <StatStrip
-                        items={batchItems(toolText, engineText, result)}
+                        items={batchItems(
+                            toolText,
+                            toolsText,
+                            engineText,
+                            result,
+                        )}
                     />
                 )
             }
@@ -99,6 +114,7 @@ export function BatchCard() {
 
 function batchItems(
     { format, t }: ToolPagesText,
+    toolsText: ToolsText,
     engineText: EngineText,
     result: BatchToolsSummary | null,
 ): readonly StatStripItem[] {
@@ -108,7 +124,9 @@ function batchItems(
             label: t('bankroll.batch.meanNet'),
             value: readyValue(result, (ready) =>
                 ready.meanNet === null ? (
-                    <MissingValue />
+                    <MissingValue
+                        reason={toolsText.t('missingReason.batchInputs')}
+                    />
                 ) : (
                     format.wholeOrCentsCurrency(ready.meanNet)
                 ),
@@ -119,7 +137,9 @@ function batchItems(
             label: t('bankroll.batch.fundedValueRatio'),
             value: readyValue(result, (ready) =>
                 ready.fundedValueToAttemptCostRatio === null ? (
-                    <MissingValue />
+                    <MissingValue
+                        reason={toolsText.t('missingReason.batchInputs')}
+                    />
                 ) : (
                     format.fixed(ready.fundedValueToAttemptCostRatio, 2)
                 ),
@@ -132,7 +152,9 @@ function batchItems(
             value: readyValue(result, (ready) =>
                 ready.lossProbability === null ? (
                     ready.lossProbabilityReason === null ? (
-                        <MissingValue />
+                        <MissingValue
+                            reason={toolsText.t('missingReason.batchInputs')}
+                        />
                     ) : (
                         economicsReasonText(
                             engineText,
@@ -140,7 +162,10 @@ function batchItems(
                         )
                     )
                 ) : (
-                    format.percent(ready.lossProbability)
+                    format.simulatedShare(
+                        ready.lossProbability,
+                        LOSS_RISK_DRAWS,
+                    )
                 ),
             ),
         },
@@ -150,7 +175,9 @@ function batchItems(
             label: t('bankroll.batch.crossCheck'),
             value: readyValue(result, (ready) =>
                 ready.crossCheckLossProbability === null ? (
-                    <MissingValue />
+                    <MissingValue
+                        reason={toolsText.t('missingReason.batchInputs')}
+                    />
                 ) : (
                     format.percent(ready.crossCheckLossProbability)
                 ),

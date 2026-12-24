@@ -19,8 +19,8 @@ import {
     type DashboardBalanceConvention,
     describeAccountReadIssue,
     missingSnapshotFields,
-    optionalDollars,
-    personalMaxRiskOf,
+    payoutDebitedOn,
+    payoutsDebitedBetween,
     type PersonalRules,
     type PlanKeyInput,
     PlanKeyResolutionKind,
@@ -28,14 +28,16 @@ import {
     RuleViolationKind,
     type SnapshotEntryAccount,
     type SnapshotEntryValues,
+    type SnapshotEventRow,
     SnapshotField,
     type SnapshotFieldRule,
     snapshotFieldRules,
+    snapshotInputFrom,
+    type SnapshotPayoutRow,
     type StoredFirmId,
     TradingSessionCalendar,
     usdCents,
     usdCentsFromDollars,
-    usdCentsToDollars,
 } from '~/lib/prop-accounts';
 import { isActualRiskAboveAccepted } from '~/lib/prop-accounts/conduct';
 import { type AccountsText } from '~/lib/prop-accounts/core';
@@ -50,14 +52,15 @@ import { type Plan, type PlanOptIns } from '~/lib/prop-calculator';
 import {
     AccountReconstruction,
     AccountReconstructionError,
-    type AccountSnapshotInput,
     AdviceStalenessKind,
     documentedRuleLabel,
-    NO_PENDING_PAYOUT_COUNTS,
+    PENDING_PAYOUT_COUNTS_NOT_CHECKED,
+    ReconstructionErrorReason,
     rulebookDeviation,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
+import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
 import { MAX_ACCEPTED_RUNGS } from '~/lib/schemas/propAccounts';
 
 export enum DecisionAdherenceKind {
@@ -80,6 +83,7 @@ export enum WeeklyReviewEntryKind {
 }
 
 export enum WeeklyReviewSizingKind {
+    NewBalanceNeeded = 'new-balance-needed',
     NoEvalAdvice = 'no-eval-advice',
     NotModeled = 'not-modeled',
     Ready = 'ready',
@@ -91,12 +95,15 @@ export interface WeeklyReviewAccountInput {
     readonly accountSize: number;
     readonly dashboardConvention: DashboardBalanceConvention;
     readonly firmId: null | StoredFirmId;
+    readonly firstFundedTradeOn: null | string;
+    readonly fundedOn: null | string;
     readonly id: string;
     readonly label: string;
     readonly liveStartBalanceCents: null | number;
     readonly optIns: PlanOptIns;
     readonly personalRules: null | PersonalRules;
     readonly planSerial: null | string;
+    readonly purchasedOn: string;
     readonly readIssues: readonly AccountReadIssue[];
     readonly stage: AccountStage;
     readonly status: AccountStatus;
@@ -126,13 +133,19 @@ export interface WeeklyReviewModelInput {
     readonly accounts: readonly WeeklyReviewAccountInput[];
     readonly confirmedUnchanged: ReadonlySet<string>;
     readonly drafts: ReadonlyMap<string, WeeklyReviewDraft>;
+    readonly events: readonly WeeklyReviewEventRow[];
     readonly invalidEntries: ReadonlyMap<string, readonly SnapshotFieldIssue[]>;
     readonly latestDecisions: ReadonlyMap<string, WeeklyReviewDecisionRow>;
     readonly latestSnapshots: ReadonlyMap<string, WeeklyReviewSnapshotRow>;
+    readonly payouts: readonly WeeklyReviewPayoutRow[];
     readonly rulebook: RulebookParameters;
     readonly stagesOnAsOf: ReadonlyMap<string, AccountStage>;
     readonly today: string;
     readonly violations: readonly WeeklyReviewViolationRow[];
+}
+
+export interface WeeklyReviewPayoutRow extends SnapshotPayoutRow {
+    readonly accountId: string;
 }
 
 export interface WeeklyReviewResult {
@@ -202,6 +215,11 @@ export interface WeeklyReviewWindow {
     readonly weekStart: string;
 }
 
+interface SizingDates {
+    readonly payoutsThrough: string;
+    readonly snapshotAsOf: string;
+}
+
 interface WeeklyReviewCorruptRow {
     readonly accountId: string;
     readonly label: string;
@@ -214,6 +232,10 @@ interface WeeklyReviewDecisionSubmitEntry {
     readonly accountId: string;
     readonly headlineRiskCents: number;
     readonly stage: AccountStage;
+}
+
+interface WeeklyReviewEventRow extends SnapshotEventRow {
+    readonly accountId: string;
 }
 
 interface WeeklyReviewRow {
@@ -231,10 +253,12 @@ interface WeeklyReviewRow {
     readonly lastDecision: null | WeeklyReviewLastDecision;
     readonly missingFieldLabels: readonly string[];
     readonly parseIssues: readonly SnapshotFieldIssue[];
+    readonly prefill: WeeklyReviewSnapshotValues;
     readonly previousAcceptedRiskCents: null | number;
     readonly sizing: WeeklyReviewSizing;
     readonly stage: AccountStage;
     readonly stageOnAsOf: AccountStage;
+    readonly unchangedBlockReason: null | string;
     readonly unchangedSince: null | string;
     readonly violationOffer: WeeklyReviewViolationOffer;
     readonly violations: readonly WeeklyReviewViolationRow[];
@@ -247,6 +271,7 @@ type WeeklyReviewSizing =
           readonly kind: WeeklyReviewSizingKind.Ready;
           readonly rungsCents: readonly number[];
       }
+    | { readonly kind: WeeklyReviewSizingKind.NewBalanceNeeded }
     | { readonly kind: WeeklyReviewSizingKind.NoEvalAdvice }
     | { readonly kind: WeeklyReviewSizingKind.NotModeled }
     | { readonly kind: WeeklyReviewSizingKind.ReconstructionFailed }
@@ -257,8 +282,21 @@ interface WeeklyReviewSnapshotSubmitEntry extends Omit<
     'balanceCents'
 > {
     readonly accountId: string;
+    readonly asOf: string;
     readonly balanceCents: number;
 }
+
+const FIELDS_CHANGED_BY_PAYOUT = {
+    balanceAtLastPayoutCents: null,
+    balanceCents: null,
+    cumulativePayoutCents: null,
+    cycleBestDayProfitCents: null,
+    dashboardFloorCents: null,
+    floorAtLastPayoutCents: null,
+    lastPayoutOn: null,
+    payoutsTaken: null,
+    qualifyingDaysSinceLastPayout: null,
+} as const satisfies Partial<WeeklyReviewSnapshotValues>;
 
 const WEEK_DAYS = 7;
 
@@ -359,6 +397,21 @@ export function planOf(account: WeeklyReviewAccountInput): null | Plan {
         : null;
 }
 
+export function reviewEntryDateOf(
+    account: Pick<WeeklyReviewAccountInput, 'firmId' | 'id'>,
+    reviewAsOf: string,
+    { payouts, today }: Pick<WeeklyReviewModelInput, 'payouts' | 'today'>,
+): string {
+    const hasPayoutAfterReviewDate =
+        payoutsDebitedBetween(
+            payouts.filter((payout) => payout.accountId === account.id),
+            reviewAsOf,
+            today,
+            payoutDebitDayOf(account.firmId),
+        ).length > 0;
+    return hasPayoutAfterReviewDate ? today : reviewAsOf;
+}
+
 export function reviewSubmitPayload(
     result: WeeklyReviewResult,
     acceptedAccountIds: ReadonlySet<string>,
@@ -417,6 +470,22 @@ export function weeklyReviewWindowOf(
     };
 }
 
+function adapterAccountOf(
+    account: WeeklyReviewAccountInput,
+): Parameters<typeof snapshotInputFrom>[1] {
+    return {
+        ...account,
+        ...planKeyTextOf(account),
+        externalFirmId: null,
+        liveStartBalanceCents: brandedCentsOrNull(
+            account.liveStartBalanceCents,
+        ),
+        personalRules: account.personalRules ?? undefined,
+        planLabel: null,
+        tracking: AccountTracking.Modeled,
+    };
+}
+
 function adherenceDecisionOf(
     accountId: string,
     decision: Pick<
@@ -466,7 +535,11 @@ function brandedCentsOrNull(cents: null | number) {
 }
 
 function canRecordUnchanged(row: WeeklyReviewRow): boolean {
-    return row.entryKind === WeeklyReviewEntryKind.Unchanged && !row.isBlocked;
+    return (
+        row.entryKind === WeeklyReviewEntryKind.Unchanged &&
+        !row.isBlocked &&
+        row.unchangedBlockReason === null
+    );
 }
 
 function decisionEntryFor(
@@ -491,7 +564,8 @@ function decisionEntryFor(
 
 function entryOf(
     account: WeeklyReviewAccountInput,
-    asOf: string,
+    reviewAsOf: string,
+    entryDate: string,
     input: WeeklyReviewModelInput,
 ): ReviewEntry {
     const invalidIssues = input.invalidEntries.get(account.id);
@@ -501,7 +575,7 @@ function entryOf(
             entryKind: WeeklyReviewEntryKind.Edited,
             isInvalid: true,
             parseIssues: invalidIssues,
-            sizedAsOf: asOf,
+            sizedAsOf: entryDate,
             unchangedSince: null,
         };
     }
@@ -512,7 +586,7 @@ function entryOf(
             entryKind: WeeklyReviewEntryKind.Edited,
             isInvalid: false,
             parseIssues: [],
-            sizedAsOf: asOf,
+            sizedAsOf: entryDate,
             unchangedSince: null,
         };
     }
@@ -523,11 +597,11 @@ function entryOf(
             entryKind: WeeklyReviewEntryKind.NoPrevious,
             isInvalid: false,
             parseIssues: [],
-            sizedAsOf: asOf,
+            sizedAsOf: entryDate,
             unchangedSince: null,
         };
     }
-    const isAlreadyRecorded = compareText(previous.asOf, asOf) >= 0;
+    const isAlreadyRecorded = compareText(previous.asOf, reviewAsOf) >= 0;
     return {
         draft: materialize(previous),
         entryKind: isAlreadyRecorded
@@ -727,6 +801,13 @@ function notUpdatedNoticeOf(
         : t('notUpdated', { accounts, count });
 }
 
+function payoutsOf(
+    accountId: string,
+    input: WeeklyReviewModelInput,
+): readonly WeeklyReviewPayoutRow[] {
+    return input.payouts.filter((payout) => payout.accountId === accountId);
+}
+
 function planKeyOf(account: WeeklyReviewAccountInput): PlanKeyInput {
     return { ...planKeyTextOf(account), readIssues: account.readIssues };
 }
@@ -770,7 +851,7 @@ function previousAcceptedRiskCents(
         plan,
         stage,
         previous,
-        previous.asOf,
+        { payoutsThrough: previous.asOf, snapshotAsOf: previous.asOf },
         input,
     );
     return sizing.kind === WeeklyReviewSizingKind.Ready
@@ -793,12 +874,13 @@ function reviewRowFor(
     accountsText: AccountsText,
     engineText: EngineText,
     account: WeeklyReviewAccountInput,
-    asOf: string,
+    reviewAsOf: string,
     weekStart: string,
     input: WeeklyReviewModelInput,
 ): WeeklyReviewRow {
     const plan = resolvedPlanOf(account);
-    const stageOnAsOf = stageOnAsOfOf(account, asOf, input);
+    const entryDate = reviewEntryDateOf(account, reviewAsOf, input);
+    const stageOnAsOf = stageOnAsOfOf(account, entryDate, input);
     const {
         draft,
         entryKind,
@@ -806,7 +888,7 @@ function reviewRowFor(
         parseIssues,
         sizedAsOf,
         unchangedSince,
-    } = entryOf(account, asOf, input);
+    } = entryOf(account, reviewAsOf, entryDate, input);
     const rules = snapshotFieldRules(plan, stageOnAsOf);
     const missingFieldLabelsList = isInvalid
         ? []
@@ -838,23 +920,41 @@ function reviewRowFor(
         isInvalid ||
         missingFieldLabelsList.length > 0 ||
         blockedMessages.length > 0;
+    const hasSameDayPayout = payoutsOf(account.id, input).some(
+        (payout) =>
+            payoutDebitedOn(payout, payoutDebitDayOf(account.firmId)) ===
+            sizedAsOf,
+    );
+    const unchangedBlockReason =
+        entryKind === WeeklyReviewEntryKind.Unchanged
+            ? unchangedBlockReasonOf(
+                  text,
+                  account,
+                  sizedAsOf,
+                  hasSameDayPayout,
+                  input,
+              )
+            : null;
     const isRecorded =
         !isBlocked &&
+        unchangedBlockReason === null &&
         (entryKind === WeeklyReviewEntryKind.Edited ||
             (entryKind === WeeklyReviewEntryKind.Unchanged &&
                 input.confirmedUnchanged.has(account.id)));
     const sizing = isBlocked
         ? { kind: WeeklyReviewSizingKind.NotModeled as const }
-        : sizingFor(
-              text,
-              engineText,
-              account,
-              plan,
-              stageOnAsOf,
-              draft,
-              sizedAsOf,
-              input,
-          );
+        : unchangedBlockReason !== null && hasSameDayPayout
+          ? { kind: WeeklyReviewSizingKind.NewBalanceNeeded as const }
+          : sizingFor(
+                text,
+                engineText,
+                account,
+                plan,
+                stageOnAsOf,
+                draft,
+                { payoutsThrough: input.today, snapshotAsOf: sizedAsOf },
+                input,
+            );
     const previousAccepted = previousAcceptedRiskCents(
         text,
         accountsText,
@@ -883,23 +983,36 @@ function reviewRowFor(
               );
     return {
         accountId: account.id,
-        asOf,
+        asOf:
+            entryKind === WeeklyReviewEntryKind.AlreadyRecorded
+                ? sizedAsOf
+                : entryDate,
         blockedMessages,
         diffCents,
         draft,
         entryKind,
         fieldWarnings: messages.fieldWarnings,
-        formWarnings: messages.formWarnings,
+        formWarnings: [
+            ...messages.formWarnings,
+            ...(hasSameDayPayout && unchangedBlockReason === null
+                ? [text.t('payout.sameDayWarning')]
+                : []),
+        ],
         isBlocked,
         isRecorded,
         label: account.label,
         lastDecision,
         missingFieldLabels: missingFieldLabelsList,
         parseIssues,
+        prefill:
+            unchangedBlockReason === null
+                ? draft
+                : { ...draft, ...FIELDS_CHANGED_BY_PAYOUT },
         previousAcceptedRiskCents: previousAccepted,
         sizing,
         stage: account.stage,
         stageOnAsOf,
+        unchangedBlockReason,
         unchangedSince,
         violationOffer: violationOfferFor(lastDecision),
         violations: violationsOf(
@@ -918,39 +1031,28 @@ function sizingFor(
     plan: Plan,
     stage: AccountStage,
     snapshot: WeeklyReviewSnapshotValues,
-    snapshotAsOf: string,
+    { payoutsThrough, snapshotAsOf }: SizingDates,
     input: WeeklyReviewModelInput,
 ): WeeklyReviewSizing {
-    const accountSnapshotInput: AccountSnapshotInput = {
-        asOf: snapshotAsOf,
-        balance: usdCentsToDollars(usdCents(snapshot.balanceCents ?? 0)),
-        balanceAtLastPayout: optionalDollars(snapshot.balanceAtLastPayoutCents),
-        cumulativePayout: optionalDollars(snapshot.cumulativePayoutCents),
-        cycleBestDayProfit: optionalDollars(snapshot.cycleBestDayProfitCents),
-        dashboardConvention: account.dashboardConvention,
-        dashboardFloor: optionalDollars(snapshot.dashboardFloorCents),
-        evalBestDayProfit: optionalDollars(snapshot.evalBestDayProfitCents),
-        floorAtLastPayout: optionalDollars(snapshot.floorAtLastPayoutCents),
-        highestEodBalance: optionalDollars(snapshot.highestEodBalanceCents),
-        highestIntradayBalance: optionalDollars(
-            snapshot.highestIntradayBalanceCents,
-        ),
-        lastPayoutOn: snapshot.lastPayoutOn ?? undefined,
-        lastTradedOn: snapshot.lastTradedOn ?? undefined,
-        liveStartBalance: optionalDollars(account.liveStartBalanceCents),
-        payoutsTaken: snapshot.payoutsTaken ?? undefined,
-        qualifyingDaysSinceLastPayout:
-            snapshot.qualifyingDaysSinceLastPayout ?? undefined,
-        stage,
-        tradingDays: snapshot.tradingDays ?? undefined,
-    };
-    const personalMaxRiskPerTrade = personalMaxRiskOf(account.personalRules);
+    const {
+        input: adapted,
+        pendingPayoutCounts,
+        personalMaxRiskPerTrade,
+    } = snapshotInputFrom(
+        plan,
+        adapterAccountOf(account),
+        { ...toSnapshotEntryValues(snapshot), asOf: snapshotAsOf },
+        input.events.filter((event) => event.accountId === account.id),
+        payoutsOf(account.id, input),
+        payoutsThrough,
+        PENDING_PAYOUT_COUNTS_NOT_CHECKED,
+    );
     try {
         const reconstructed = AccountReconstruction.rebuild(
-            accountSnapshotInput,
+            { ...adapted, stage },
             plan,
             personalMaxRiskPerTrade,
-            NO_PENDING_PAYOUT_COUNTS,
+            pendingPayoutCounts,
             input.rulebook.live.cushionPercent,
         );
         const build = buildSizingAdvisor(
@@ -995,7 +1097,13 @@ function sizingFor(
               };
     } catch (error) {
         if (error instanceof AccountReconstructionError) {
-            return { kind: WeeklyReviewSizingKind.ReconstructionFailed };
+            return {
+                kind:
+                    error.reason ===
+                    ReconstructionErrorReason.NewSnapshotRequired
+                        ? WeeklyReviewSizingKind.NewBalanceNeeded
+                        : WeeklyReviewSizingKind.ReconstructionFailed,
+            };
         }
         throw error;
     }
@@ -1020,7 +1128,12 @@ function submitEntryFor(row: WeeklyReviewRow): WeeklyReviewSnapshotSubmitEntry {
     if (balanceCents === null) {
         throw new Error(`recorded account ${row.accountId} has no balance`);
     }
-    return { ...row.draft, accountId: row.accountId, balanceCents };
+    return {
+        ...row.draft,
+        accountId: row.accountId,
+        asOf: row.asOf,
+        balanceCents,
+    };
 }
 
 function toSnapshotEntryValues(
@@ -1059,6 +1172,23 @@ function toSnapshotEntryValues(
         qualifyingDaysSinceLastPayout: snapshot.qualifyingDaysSinceLastPayout,
         tradingDays: snapshot.tradingDays,
     };
+}
+
+function unchangedBlockReasonOf(
+    { t }: WeeklyReviewText,
+    account: Pick<WeeklyReviewAccountInput, 'firmId' | 'id'>,
+    snapshotAsOf: string,
+    hasSameDayPayout: boolean,
+    input: WeeklyReviewModelInput,
+): null | string {
+    const newer = payoutsDebitedBetween(
+        payoutsOf(account.id, input),
+        snapshotAsOf,
+        input.today,
+        payoutDebitDayOf(account.firmId),
+    );
+    if (newer.length > 0) return t('payout.newer');
+    return hasSameDayPayout ? t('payout.sameDay') : null;
 }
 
 function violationOfferFor(

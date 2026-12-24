@@ -40,7 +40,6 @@ import {
     readPlanOptInsOrNull,
     readRulebookParameters,
     resolvePlanKey,
-    todayIsoDate,
     trackedAccountOf,
     type TrackedAccountRow,
 } from '~/lib/prop-accounts/core';
@@ -60,6 +59,7 @@ import {
     PropStoredRecordRejection,
 } from '~/lib/schemas/propAccountOutputs';
 import { stableJson } from '~/lib/stableJson';
+import { unreadableValuesText } from '~/lib/validationMessage';
 import { type db } from '~/server/db';
 import {
     propAccount,
@@ -93,6 +93,7 @@ import {
     type PropSizingDecisionRow,
 } from '~/server/db/schemas/prop';
 
+import { ownerIsoDate } from './OwnerDay';
 import { PROP_QUOTA_LIMITS } from './PropAccountQuotas';
 
 export const MAX_EVENT_LIST_ROWS = 5000;
@@ -1049,12 +1050,6 @@ export class PropAccountRepo {
         return row;
     }
 
-    async loadPlanTolerantAccountOrThrow(id: string): Promise<OwnedAccount> {
-        return readPlanTolerantAccount(
-            await this.loadOwnedAccountRowOrThrow(id, false),
-        );
-    }
-
     async loadRulebookParameters(): Promise<null | RulebookParameters> {
         const [row] = await this.database
             .select()
@@ -1125,7 +1120,7 @@ export class PropAccountRepo {
         edits: readonly EditedAccount[],
         now: Date,
     ): Promise<void> {
-        const today = todayIsoDate(now);
+        const today = ownerIsoDate(now);
         const values = edits
             .filter((edit) => edit.changes.length > 0)
             .map((edit) => ({
@@ -1171,7 +1166,7 @@ export class PropInvalidStoredRecordError
 
     constructor(
         readonly record: PropRecord,
-        problems: readonly string[],
+        problems: null | string,
         recordId: null | string,
         label: null | string,
     ) {
@@ -1318,14 +1313,22 @@ async function currentFingerprintOf(
 
 function invalidRecordError(
     record: PropRecord,
-    problems: readonly string[],
+    problems: null | string,
     label: null | string,
 ): string {
-    const values = {
-        problems: errorTextList(problems, '; '),
+    const base = {
         record: recordErrorOf(record),
         remedy: errorTextList([storedRecordRemedy(record)]),
     };
+    if (problems === null) {
+        return label === null
+            ? errorText('propAccounts.storedRecord.unreadable', base)
+            : errorText('propAccounts.storedRecord.unreadableLabeled', {
+                  ...base,
+                  label,
+              });
+    }
+    const values = { ...base, problems: errorTextList([problems]) };
     return label === null
         ? errorText('propAccounts.storedRecord.invalid', values)
         : errorText('propAccounts.storedRecord.invalidLabeled', {
@@ -1417,16 +1420,6 @@ function readListedAccount(row: PropAccountRow): ListedAccount {
     }
 }
 
-function readPlanTolerantAccount(row: PropAccountRow): OwnedAccount {
-    const personalRules = readStored(
-        PropRecord.Account,
-        () => readPersonalRules(row.personalRules),
-        row.id,
-        row.label,
-    );
-    return trackedAccountOf({ ...readListedAccount(row), personalRules });
-}
-
 function readStored<Value>(
     record: PropRecord,
     read: () => Value,
@@ -1439,7 +1432,7 @@ function readStored<Value>(
         if (error instanceof ZodError) {
             throw new PropInvalidStoredRecordError(
                 record,
-                error.issues.map((issue) => issue.message),
+                unreadableValuesText(error),
                 recordId,
                 label,
             );
@@ -1472,7 +1465,7 @@ function reportCorruptTagsOnce(row: PropAccountRow): void {
     captureError(
         new PropInvalidStoredRecordError(
             PropRecord.Account,
-            [errorText('propAccounts.storedRecord.corruptTags')],
+            errorText('propAccounts.storedRecord.corruptTags'),
             row.id,
             row.label,
         ),

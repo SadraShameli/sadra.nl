@@ -101,6 +101,8 @@ export interface FilterCriteria {
     windowIds?: string[];
 }
 
+export type GradeTallies = Partial<Record<string, OutcomeTally>>;
+
 export interface OutcomeTally {
     readonly avgR: number;
     readonly outcomes: number;
@@ -643,11 +645,11 @@ export function outcomeTally(rows: readonly LightAssessment[]): OutcomeTally {
     const winsWithR = winsIn(withR);
     const sumR = withR.reduce((s, r) => s + r.outcomeR, 0);
     return {
-        avgR: withR.length > 0 ? sumR / withR.length : 0,
+        avgR: ratioOf(sumR, withR.length),
         outcomes: outcomes.length,
         sumR,
-        winRate: outcomes.length > 0 ? wins / outcomes.length : 0,
-        winRateWithR: withR.length > 0 ? winsWithR / withR.length : 0,
+        winRate: ratioOf(wins, outcomes.length),
+        winRateWithR: ratioOf(winsWithR, withR.length),
         wins,
         winsWithR,
         withR: withR.length,
@@ -692,6 +694,10 @@ export function perWindowStats(rows: LightAssessment[]): {
         windowId,
         winRate: b.total > 0 ? b.wins / b.total : 0,
     }));
+}
+
+export function ratioOf(part: number, total: number): number {
+    return total > 0 ? part / total : 0;
 }
 
 export function toDate(d: Date | string): Date {

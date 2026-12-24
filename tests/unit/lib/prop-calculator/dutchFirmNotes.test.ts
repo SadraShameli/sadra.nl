@@ -2,7 +2,7 @@ import { globSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { ALL_FIRMS } from '~/lib/prop-calculator';
+import { ALL_FIRMS, CFD_FIRMS } from '~/lib/prop-calculator';
 import { DUTCH_FIRM_NOTES } from '~/lib/prop-calculator/firms/notes/nl';
 
 import {
@@ -136,38 +136,46 @@ describe('the Dutch firm notes', () => {
         ]);
     });
 
-    describe.each(ALL_FIRMS)('of $displayName', ({ id, notes }) => {
-        const dutch = DUTCH_FIRM_NOTES[id];
+    describe.each([...ALL_FIRMS, ...CFD_FIRMS])(
+        'of $displayName',
+        ({ id, notes }) => {
+            const dutch = DUTCH_FIRM_NOTES[id];
 
-        it('hold one translation per note', () => {
-            expect(notes.length).toBeGreaterThan(0);
-            expect(dutch).toHaveLength(notes.length);
-            expect(dutch.filter((note) => notes.includes(note))).toEqual([]);
-        });
+            it('hold one translation per note', () => {
+                expect(notes.length).toBeGreaterThan(0);
+                expect(dutch).toHaveLength(notes.length);
+                expect(dutch.filter((note) => notes.includes(note))).toEqual(
+                    [],
+                );
+            });
 
-        it.each(COMPARISONS)('state the same %s, note by note', (_, read) => {
-            expect(mismatches(notes, dutch, read)).toEqual([]);
-        });
-
-        it('quote the sources word for word', () => {
-            const missing = notes.flatMap((note, index) =>
-                quotationsIn(note)
-                    .filter((quote) => !dutch[index]?.includes(quote))
-                    .map((quote) => ({ index, quote })),
+            it.each(COMPARISONS)(
+                'state the same %s, note by note',
+                (_, read) => {
+                    expect(mismatches(notes, dutch, read)).toEqual([]);
+                },
             );
-            expect(missing).toEqual([]);
-        });
 
-        it('use no prose dashes', () => {
-            expect(
-                dutch.filter(
-                    (note) =>
-                        note.includes(EM_DASH) ||
-                        note.includes(SPACED_DOUBLE_HYPHEN),
-                ),
-            ).toEqual([]);
-        });
-    });
+            it('quote the sources word for word', () => {
+                const missing = notes.flatMap((note, index) =>
+                    quotationsIn(note)
+                        .filter((quote) => !dutch[index]?.includes(quote))
+                        .map((quote) => ({ index, quote })),
+                );
+                expect(missing).toEqual([]);
+            });
+
+            it('use no prose dashes', () => {
+                expect(
+                    dutch.filter(
+                        (note) =>
+                            note.includes(EM_DASH) ||
+                            note.includes(SPACED_DOUBLE_HYPHEN),
+                    ),
+                ).toEqual([]);
+            });
+        },
+    );
 
     it('are reached only through the dynamic import of FirmNotes', () => {
         const importers = globSync('**/*.{ts,tsx}', { cwd: SOURCE_ROOT })

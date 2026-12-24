@@ -10,6 +10,7 @@ export const dutchAccountDetailSharedMessages: Translated<
         'request-payout': 'Payout aanvragen',
         retire: 'Stop met dit account',
         'stop-for-today': 'Stop voor vandaag',
+        suspended: 'Opgeschort: geen sizing tot het account weer Actief is',
         trade: 'Trade op de gedocumenteerde rung',
     },
     accountStatus: {
@@ -35,6 +36,12 @@ export const dutchAccountDetailSharedMessages: Translated<
         },
         rulebookConsequence:
             'Deze pagina gebruikt de standaarddrempels in plaats van die van jou tot het is geladen.',
+        someFailed: {
+            item: '{title}: {reason}',
+            title: 'Een deel van je gegevens kon niet worden geladen',
+            titleWithReason:
+                'Een deel van je gegevens kon niet worden geladen: {reason}',
+        },
         title: {
             account: 'Het account kon niet worden geladen',
             accounts: 'De accounts konden niet worden geladen',
@@ -77,6 +84,4 @@ export const dutchAccountDetailSharedMessages: Translated<
         snapshotHistory: 'Snapshotgeschiedenis',
         yourRounds: 'Je rondes',
     },
-    unsavedChanges:
-        'Je hebt niet-opgeslagen wijzigingen. Deze pagina verlaten en ze kwijtraken?',
 };

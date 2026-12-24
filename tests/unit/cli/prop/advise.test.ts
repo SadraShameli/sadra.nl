@@ -19,9 +19,8 @@ import advise, {
 import {
     describeStopRule,
     formatCurrencyWithSe,
-    formatPercentWithSe,
 } from '~/cli/commands/prop/shared';
-import { formatCurrency } from '~/lib/format';
+import { formatCurrency, formatSimulatedShareWithError } from '~/lib/format';
 import {
     ALL_FIRMS,
     dollars,
@@ -1507,9 +1506,10 @@ describe('prop advise prints the funded winner in dollars at the current cushion
 });
 
 function expectedFigures(row: PayoutSizeSweepRow) {
-    const bust = `bust rate ${formatPercentWithSe(
+    const bust = `bust rate ${formatSimulatedShareWithError(
         row.out.fundedBustProbability,
         row.out.estimates.fundedBustProbability.standardError,
+        row.out.netValues.length,
     )}`;
     if (row.kind === StartBasis.Fresh) {
         const { estimates } = row.out;

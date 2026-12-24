@@ -26,6 +26,7 @@ export const ReplacementCard = memo(function ReplacementCard({
     readonly model: ReplacementCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     return (
         <OverviewPanel section={OverviewSectionId.Replacement}>
             {model.rows.length === 0 ? (
@@ -65,6 +66,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                         {
                             cell: ({ row }) => (
                                 <FigureText
+                                    reason={toolsT('missingReason.fundedCost')}
                                     text={row.original.attemptsPerFunded}
                                 />
                             ),
@@ -74,7 +76,10 @@ export const ReplacementCard = memo(function ReplacementCard({
                         },
                         {
                             cell: ({ row }) => (
-                                <FigureText text={row.original.lag} />
+                                <FigureText
+                                    reason={toolsT('missingReason.rebuyLag')}
+                                    text={row.original.lag}
+                                />
                             ),
                             header: t('replacement.lagHeader'),
                             id: ReplacementCardColumn.RebuyLag,

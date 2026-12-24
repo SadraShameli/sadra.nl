@@ -962,7 +962,7 @@ describe('MFF T17 note and FundedNext reset offer-basis disclosure (WP32: N-19, 
         );
     });
 
-    it('the Flex note carries the same offer-basis caveat on its $77.99 reset, which is the modeled fee', () => {
+    it('the Flex note carries the same offer-basis caveat on the $77.99 reset of September; the modeled fee is the $82.99 read on 2026-12-23', () => {
         const note = noteOf(
             FirmId.FundedNext,
             'Flex is a fourth FundedNext Futures product',
@@ -975,7 +975,7 @@ describe('MFF T17 note and FundedNext reset offer-basis disclosure (WP32: N-19, 
             firm: FirmId.FundedNext,
             variant: FundedNextVariant.Flex,
         });
-        expect(flex?.fees.reset).toBe(77.99);
+        expect(flex?.fees.reset).toBe(82.99);
     });
 
     it("no FundedNext note claims the reset article's worked examples use older figures than its table", () => {

@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import type { LightAssessment } from '~/lib/trading/analytics';
 
 import { FilterToolbar } from '~/components/FilterToolbar';
+import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
@@ -27,6 +28,7 @@ import { WinRateByGradeChart } from './analytics/WinRateByGradeChart';
 interface AnalyticsDashboardProperties {
     assessments: LightAssessment[];
     plans: { id: string; name: string }[];
+    unreadableCount: number;
 }
 
 const ALL_PLANS = 'all';
@@ -34,6 +36,7 @@ const ALL_PLANS = 'all';
 export function AnalyticsDashboard({
     assessments,
     plans,
+    unreadableCount,
 }: AnalyticsDashboardProperties) {
     const t = useTranslations('tradeChecklist');
     const [planFilter, setPlanFilter] = useState<string>(ALL_PLANS);
@@ -65,6 +68,15 @@ export function AnalyticsDashboard({
                 'flex flex-col gap-6',
             )}
         >
+            {unreadableCount > 0 && (
+                <StatusRow
+                    detail={t('analytics.unreadableDetail')}
+                    title={t('analytics.unreadableTitle', {
+                        count: unreadableCount,
+                    })}
+                    tone={StatusTone.Warn}
+                />
+            )}
             {plans.length > 1 && (
                 <FilterToolbar label={t('analytics.filters')}>
                     <FilterSelect

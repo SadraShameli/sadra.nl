@@ -109,6 +109,7 @@ describe('takeProfitWhatIfRowViews', () => {
                     expectedNet: 90,
                     label: TAKE_PROFIT_WHAT_IF_LABEL,
                     rrRatio: 1,
+                    trials: 2000,
                     winrate: 0.5486,
                 },
                 {
@@ -118,6 +119,7 @@ describe('takeProfitWhatIfRowViews', () => {
                     expectedNet: 110,
                     label: TAKE_PROFIT_WHAT_IF_LABEL,
                     rrRatio: 2,
+                    trials: 2000,
                     winrate: 0.4,
                 },
             ],
@@ -144,6 +146,7 @@ describe('takeProfitWhatIfRowViews', () => {
                     expectedNet: 90,
                     label: TAKE_PROFIT_WHAT_IF_LABEL,
                     rrRatio: 1,
+                    trials: 2000,
                     winrate: 0.6,
                 },
                 {
@@ -153,6 +156,7 @@ describe('takeProfitWhatIfRowViews', () => {
                     expectedNet: 70,
                     label: TAKE_PROFIT_WHAT_IF_LABEL,
                     rrRatio: 3,
+                    trials: 2000,
                     winrate: 0.3,
                 },
             ],
@@ -179,6 +183,7 @@ describe('takeProfitWhatIfRowViews', () => {
                     expectedNet: 40,
                     label: TAKE_PROFIT_WHAT_IF_LABEL,
                     rrRatio: 1,
+                    trials: 2000,
                     winrate: 0.5486,
                 },
                 {
@@ -188,6 +193,7 @@ describe('takeProfitWhatIfRowViews', () => {
                     expectedNet: 180,
                     label: TAKE_PROFIT_WHAT_IF_LABEL,
                     rrRatio: 3,
+                    trials: 2000,
                     winrate: 0.3271,
                 },
             ],

@@ -19,6 +19,7 @@ import {
     type BankrollPolicy,
     type BankrollTimelineInputs,
 } from '~/lib/prop-calculator/portfolioTimeline';
+import { ReplayTally } from '~/lib/prop-calculator/replay';
 
 export interface BankrollBatchArguments {
     attempts: string;
@@ -29,6 +30,7 @@ export interface BankrollBatchInputs {
 }
 
 export interface BankrollCompareArguments {
+    capacity?: string;
     'horizon-days': string;
     multiples?: string;
     risks?: string;
@@ -37,6 +39,7 @@ export interface BankrollCompareArguments {
 }
 
 export interface BankrollCompareInputs {
+    capacity: null | number;
     horizonDays: number;
     multiples: null | { cycleDays: number; multiple: number }[];
     risks: null | number[];
@@ -104,6 +107,14 @@ export interface BankrollRiskInputs {
 
 export class BankrollMaxAttemptsRefused extends Error {}
 
+const capacityArgument = {
+    capacity: {
+        description:
+            'Maximum concurrent accounts, evaluations included; omit to hold no more evaluations plus funded accounts than the plan allows funded accounts. The plan maxFundedAccounts always caps the funded accounts',
+        type: 'string',
+    },
+} satisfies ArgsDef;
+
 const roundBudgetArgument = {
     'round-budget': {
         description:
@@ -121,6 +132,7 @@ export const bankrollBatchArguments = {
 } satisfies ArgsDef;
 
 export const bankrollCompareArguments = {
+    ...capacityArgument,
     'horizon-days': {
         default: '180',
         description: 'Horizon in trading days',
@@ -175,11 +187,7 @@ export const bankrollLeversArguments = {
 } satisfies ArgsDef;
 
 export const bankrollProjectArguments = {
-    capacity: {
-        description:
-            'Maximum concurrent accounts (also capped at the plan maxFundedAccounts); omit for the plan cap only',
-        type: 'string',
-    },
+    ...capacityArgument,
     'horizon-days': {
         default: '180',
         description: 'Projection horizon in trading days',
@@ -257,6 +265,7 @@ export function readBankrollCompareInputs(
     arguments_: BankrollCompareArguments,
 ): BankrollCompareInputs {
     return {
+        capacity: readCapacity(arguments_.capacity),
         horizonDays: readPositiveInteger(
             arguments_['horizon-days'],
             'horizon-days',
@@ -327,13 +336,9 @@ export function readBankrollLeversInputs(
 export function readBankrollProjectInputs(
     arguments_: BankrollProjectArguments,
 ): BankrollProjectInputs {
-    const capacity = arguments_.capacity;
     const monthlyBudget = arguments_['monthly-budget'];
     return {
-        capacity:
-            capacity === undefined
-                ? null
-                : readPositiveInteger(capacity, 'capacity'),
+        capacity: readCapacity(arguments_.capacity),
         horizonDays: readPositiveInteger(
             arguments_['horizon-days'],
             'horizon-days',
@@ -384,9 +389,12 @@ export function toBankrollTimelineInputs(
             'prop bankroll does not support --ladder: it prices flat eval risk only. Omit --ladder or price the ladder with prop sim instead.',
         );
     }
+    const { replayRun } = inputs;
     return {
         bankroll,
-        commissionPerRoundTrip: inputs.commissionPerRoundTrip,
+        commissionPerRoundTrip:
+            replayRun === undefined ? inputs.commissionPerRoundTrip : 0,
+        copyAccounts: inputs.copyAccounts,
         dayBudget: horizonDays,
         dayStop: inputs.dayStop,
         discounts: inputs.toCouponDiscounts(),
@@ -395,16 +403,21 @@ export function toBankrollTimelineInputs(
         fundedTradesPerDay: inputs.fundedTradesPerDay,
         idleDayProbability: inputs.idleDayProbability,
         instrument: inputs.instrument,
+        liveTransferHazard: inputs.liveTransferHazard,
         maxEvalDays: inputs.maxEvalDays,
         minRetainedCushion: inputs.minRetainedCushion,
         payoutRequestSize: inputs.payoutRequestSize,
         plan: inputs.effectivePlan(plan),
+        ...(replayRun !== undefined && {
+            replay: replayRun.replay,
+            replayTally: new ReplayTally(),
+        }),
         riskPerTrade: inputs.riskPerTrade,
         rrRatio: inputs.rrRatio,
         rungSizing: inputs.rungSizing,
         seed: inputs.seed,
         stopPoints: inputs.stopPoints,
-        tradesPerDay: inputs.tradesPerDay,
+        tradesPerDay: inputs.tradesPerDayFor(plan),
         trials,
         winrate: inputs.winrate,
     };
@@ -420,6 +433,10 @@ function parsePositiveNumberList(raw: string, name: string): number[] {
         }
         return value;
     });
+}
+
+function readCapacity(raw: string | undefined): null | number {
+    return raw === undefined ? null : readPositiveInteger(raw, 'capacity');
 }
 
 function readRoundBudget(raw: string | undefined): Dollars | null {

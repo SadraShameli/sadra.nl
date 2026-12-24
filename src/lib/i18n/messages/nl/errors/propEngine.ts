@@ -21,9 +21,9 @@ export const dutchPropEngineErrorMessages: Translated<
             'Alle leden van een gesimuleerde copy group moeten in dezelfde fase zitten voordat de simulatie kan draaien; groepssimulatie vraagt één fase.',
         mixedStageSizing:
             'Alle leden van een copy group moeten in dezelfde fase zitten voordat er sizing mogelijk is; groepssizing vraagt één fase.',
-        noCushionRoom:
-            'Een copy group krijgt geen sizing zolang een lid geen cushionruimte meer heeft.',
         noMembers: 'Een copy group heeft minstens één lid nodig voor sizing.',
+        noRungToday:
+            'Een copy group krijgt geen sizing zolang een lid vandaag geen rung meer over heeft om te traden.',
     },
     copySplit: {
         belowOneContract:
@@ -68,6 +68,8 @@ export const dutchPropEngineErrorMessages: Translated<
             'Een EOD trailing drawdown heeft het hoogste EOD-saldo nodig om de grens te reconstrueren',
         highestIntraday:
             'Een intraday trailing drawdown heeft het hoogste intradaysaldo nodig om de grens te reconstrueren',
+        newSnapshot:
+            'Een payout is nieuwer dan de laatste snapshot en de snapshot heeft geen hoogste EOD-saldo, dus de ondergrens na de payout is onbekend; voer een nieuwe snapshot in',
     },
     rulebook: {
         dailyCapMultiple:

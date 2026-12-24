@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 
 import { useToolsRequest } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest';
 import { type ToolPagesText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPagesText';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { useDebouncedValue } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
 import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
@@ -54,6 +55,7 @@ export function FundedValueCard({
     const writeError = useErrorText();
     const engineText = useText('propEngine');
     const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
     const t = useTranslations('propToolPages.fundedValue');
     const [sampleSizeText, setSampleSizeText] = useState('');
     const isSampleSizeInvalid = isInvalidSampleSizeField(sampleSizeText);
@@ -175,6 +177,7 @@ export function FundedValueCard({
                             isLoading={result === null}
                             items={fundedValueItems(
                                 toolText,
+                                toolsText,
                                 engineText,
                                 result,
                                 settled.sampleSize,
@@ -231,6 +234,7 @@ function FundedValueAssumptions({
 
 function fundedValueItems(
     toolText: ToolPagesText,
+    toolsText: ToolsText,
     engineText: EngineText,
     result: FundedValueEstimateResult | null,
     sampleSize: null | number,
@@ -267,6 +271,9 @@ function fundedValueItems(
                       value:
                           result === null ? null : (
                               <ValueOrMissing
+                                  reason={toolsText.t(
+                                      'missingReason.sampleRange',
+                                  )}
                                   value={dollarRangeText(
                                       toolText,
                                       result.dollarSampleRange,
@@ -291,7 +298,10 @@ function fundedValueItems(
             value:
                 result === null
                     ? null
-                    : format.percent(result.probabilityZeroPayouts.value),
+                    : format.simulatedShare(
+                          result.probabilityZeroPayouts.value,
+                          result.trials,
+                      ),
         },
         ...(hasSampleSize
             ? [
@@ -309,6 +319,9 @@ function fundedValueItems(
                       value:
                           result === null ? null : (
                               <ValueOrMissing
+                                  reason={toolsText.t(
+                                      'missingReason.sampleRange',
+                                  )}
                                   value={sampleRangeText(
                                       toolText,
                                       result.sampleRange,

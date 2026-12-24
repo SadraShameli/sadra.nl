@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { LoadNotice } from '~/components/LoadedContent';
 import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
@@ -107,6 +108,10 @@ export function ProposedRiskCheck({
             {check !== null && <VerdictBlock view={check} violation={null} />}
             {recorded !== null && (
                 <div className="flex flex-col gap-1">
+                    <LoadNotice
+                        noun={t('riskCheck.recordedViolations')}
+                        query={violations}
+                    />
                     <p className="text-sm font-medium">
                         {t('riskCheck.recordedRisk', {
                             risk: format.currency(recorded.risk, 2),
@@ -125,7 +130,10 @@ export function ProposedRiskCheck({
                                     recorded.decisionId,
                                     VIOLATION_KIND,
                                 ),
-                            isPending: create.isPending || violations.isPending,
+                            isPending:
+                                create.isPending ||
+                                violations.isPending ||
+                                violations.isError,
                             onLog: () => {
                                 logViolation(recorded.decisionId);
                             },

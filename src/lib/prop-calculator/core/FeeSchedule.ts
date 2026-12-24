@@ -1,4 +1,5 @@
 import { TRADING_DAYS_PER_MONTH } from './constants';
+import { type DatedCharge } from './DatedCharge';
 import { type Dollars, type Percent0to100 } from './lib/units';
 
 export enum RetryKind {
@@ -18,6 +19,13 @@ export interface EvalPhaseBilling {
     daysToPass: null | number;
     failedAttemptDays: readonly number[];
     resetFeesPaid: number;
+}
+
+export interface EvalPhaseChargeInputs extends Pick<
+    EvalPhaseBilling,
+    'daysToPass' | 'failedAttemptDays'
+> {
+    retryCharges: readonly DatedCharge[];
 }
 
 export interface FeeSchedule {
@@ -45,6 +53,54 @@ export function evalAttemptDays(
     return billing.daysToPass === null
         ? billing.failedAttemptDays
         : [...billing.failedAttemptDays, billing.daysToPass];
+}
+
+export function evalCheckoutPrice(
+    fees: FeeSchedule,
+    discounts?: CouponDiscounts,
+): number {
+    return (
+        initialEvalFee(fees, discounts) +
+        monthlySubscriptionFee(fees, discounts)
+    );
+}
+
+export function evalPhaseCharges(
+    fees: FeeSchedule,
+    billing: EvalPhaseChargeInputs,
+    discounts?: CouponDiscounts,
+): readonly DatedCharge[] {
+    const attemptDays = evalAttemptDays(billing);
+    const totalDays = attemptDays.reduce((sum, days) => sum + days, 0);
+    const chains =
+        retryPath(fees, discounts) === RetryKind.Reset
+            ? [totalDays]
+            : attemptDays;
+    const monthlyFee = monthlySubscriptionFee(fees, discounts);
+    const charges: DatedCharge[] = [
+        { dayOffset: 0, fee: evalCheckoutPrice(fees, discounts) },
+        ...billing.retryCharges,
+    ];
+    let chainStart = 0;
+    for (const days of chains) {
+        for (
+            let renewal = TRADING_DAYS_PER_MONTH;
+            renewal < days;
+            renewal += TRADING_DAYS_PER_MONTH
+        ) {
+            charges.push({ dayOffset: chainStart + renewal, fee: monthlyFee });
+        }
+        chainStart += days;
+    }
+    if (billing.daysToPass !== null) {
+        charges.push({
+            dayOffset: totalDays,
+            fee: activationFee(fees, discounts),
+        });
+    }
+    return charges
+        .filter((charge) => charge.fee > 0)
+        .toSorted((a, b) => a.dayOffset - b.dayOffset);
 }
 
 export function evalPhaseCost(

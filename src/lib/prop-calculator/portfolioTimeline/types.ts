@@ -13,9 +13,44 @@ import {
 import { type PayoutRequestPolicy } from '~/lib/prop-calculator/core/PayoutRequestPolicy';
 import { type Plan } from '~/lib/prop-calculator/core/Plan';
 import { type PositionSizingConfig } from '~/lib/prop-calculator/core/PositionSizing';
+import {
+    type ReplayCursor,
+    type ReplayTally,
+    type TradeReplay,
+} from '~/lib/prop-calculator/replay';
 import { type Rng } from '~/lib/prop-calculator/rng';
+import {
+    type EvalAttemptResult,
+    type LiveTransferOptions,
+    type TradeTotals,
+} from '~/lib/prop-calculator/simulator';
 
 export { TRADING_DAYS_PER_YEAR as DEFAULT_DAY_BUDGET } from '~/lib/prop-calculator/core/constants';
+
+export enum PurchaseCostKind {
+    Activation = 'activation',
+    Evaluation = 'evaluation',
+    EvaluationAndActivation = 'evaluation-and-activation',
+}
+
+export enum PurchaseLimitKind {
+    Bankroll = 'bankroll',
+    MonthlyBudget = 'monthly-budget',
+    RoundBudget = 'round-budget',
+}
+
+export enum PurchaseOutlookKind {
+    AtRisk = 'at-risk',
+    Covered = 'covered',
+    Nothing = 'nothing',
+}
+
+export enum WaitingLimitKind {
+    Activation = 'activation',
+    AtLeast = 'at-least',
+    Idle = 'idle',
+    Kept = 'kept',
+}
 
 export interface AccountTimelineInputs {
     commissionPerRoundTrip?: number;
@@ -27,6 +62,7 @@ export interface AccountTimelineInputs {
     idleDayProbability?: number;
     initialPurchaseDiscounts?: CouponDiscounts;
     instrument?: InstrumentSymbol;
+    liveTransfer?: LiveTransferOptions;
     maxEvalDays: number;
     minRetainedCushion?: number;
     payoutRequestPolicy?: PayoutRequestPolicy;
@@ -47,6 +83,14 @@ export interface AccountTimelineResult {
     cumulativeSpend: Float64Array;
 }
 
+export interface BankrollBuyingPolicy {
+    accountLimit: number;
+    isDefaultLimit: boolean;
+    liveTransferHazard: Fraction0to1 | null;
+    purchase: PurchaseOutlook;
+    waitingLimit: null | WaitingLimit;
+}
+
 export interface BankrollPolicy {
     maxConcurrentAccounts: null | number;
     monthlyBudget: Dollars | null;
@@ -61,12 +105,17 @@ export interface BankrollTimelineInputs extends Omit<
     'accounts'
 > {
     bankroll: BankrollPolicy;
+    copyAccounts?: number;
     fundedRiskPerTrade?: number;
     fundedRrRatio?: number;
     fundedTradesPerDay?: number;
+    replay?: TradeReplay;
+    replayTally?: ReplayTally;
 }
 
 export interface BankrollTimelineResult {
+    assumptions: ProjectionAssumptions;
+    buyingPolicy: BankrollBuyingPolicy;
     cardsBoughtP50: number;
     cashP10: number[];
     cashP50: number[];
@@ -82,6 +131,7 @@ export interface BankrollTimelineResult {
     payoutP50: number[];
     payoutP90: number[];
     pFinalNetNegative: Fraction0to1;
+    trials: number;
     withdrawnP10: number[];
     withdrawnP50: number[];
     withdrawnP90: number[];
@@ -89,6 +139,7 @@ export interface BankrollTimelineResult {
 
 export interface CardResult {
     attemptsUsed: number;
+    evalCharges: readonly DatedCharge[];
     evalCost: number;
     evalDays: number;
     evalRetryCharges: readonly DatedCharge[];
@@ -105,6 +156,7 @@ export interface EvalToFundedCycleOptions {
     fundedDayPolicy: DayPolicy;
     fundedRrRatio?: number;
     idleDayProbability?: number;
+    liveTransfer?: LiveTransferOptions;
     maxEvalDays: number;
     maxFundedDays: number;
     minRetainedCushion: Dollars;
@@ -112,16 +164,41 @@ export interface EvalToFundedCycleOptions {
     payoutRequestSize: Dollars | undefined;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
-    retryAffordabilityCheck?: (fee: number, dayOffset: number) => boolean;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
     winrate: Fraction0to1;
 }
 
+export interface FundedCardOptions extends Omit<
+    EvalToFundedCycleOptions,
+    'cardDayBudget' | 'evalDayPolicy' | 'maxEvalDays'
+> {
+    dayOffsetBase: number;
+    passed: PassedEvaluation;
+}
+
+export interface FundedCardResult {
+    days: number;
+    isAliveAtHorizon: boolean;
+    payouts: readonly PayoutEvent[];
+    resetCharges: readonly DatedCharge[];
+}
+
+export type PassedEvaluation = Pick<EvalAttemptResult, 'state' | 'streak'> & {
+    totals: TradeTotals;
+};
+
 export interface PayoutEvent {
     amount: number;
     dayOffset: number;
+}
+
+export interface PhaseAssumptions {
+    readonly rewardRisk: number;
+    readonly risks: null | readonly number[];
+    readonly tradesPerDay: number;
 }
 
 export interface PortfolioTimelineInputs {
@@ -134,6 +211,7 @@ export interface PortfolioTimelineInputs {
     fundedDayPolicy?: DayPolicy;
     idleDayProbability?: number;
     instrument?: InstrumentSymbol;
+    liveTransferHazard?: Fraction0to1;
     maxEvalDays: number;
     minRetainedCushion?: number;
     payoutRequestPolicy?: PayoutRequestPolicy;
@@ -151,6 +229,7 @@ export interface PortfolioTimelineInputs {
 
 export interface PortfolioTimelineResult {
     accountsSimulated: number;
+    assumptions: ProjectionAssumptions;
     breakEvenMonthValues: number[];
     days: number[];
     netP10: number[];
@@ -164,4 +243,36 @@ export interface PortfolioTimelineResult {
     spendP10: number[];
     spendP50: number[];
     spendP90: number[];
+    trials: number;
 }
+
+export interface ProjectionAssumptions {
+    readonly evaluation: null | PhaseAssumptions;
+    readonly funded: PhaseAssumptions;
+    readonly horizonDays: number;
+    readonly winrate: null | number;
+}
+
+export type PurchaseOutlook =
+    | {
+          available: Dollars;
+          cost: PurchaseCostKind;
+          kind: PurchaseOutlookKind.Nothing;
+          limit: PurchaseLimitKind;
+          needed: Dollars;
+      }
+    | {
+          budget: Dollars;
+          kind: PurchaseOutlookKind.AtRisk;
+          needed: Dollars;
+          windowDays: number;
+      }
+    | { kind: PurchaseOutlookKind.Covered };
+
+export type WaitingLimit =
+    | { days: number; kind: WaitingLimitKind.AtLeast; sessions: number }
+    | {
+          kind: WaitingLimitKind.Activation | WaitingLimitKind.Idle;
+          sessions: number;
+      }
+    | { kind: WaitingLimitKind.Kept };

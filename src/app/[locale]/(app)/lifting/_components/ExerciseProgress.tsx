@@ -8,14 +8,17 @@ import { useMemo, useState } from 'react';
 import { PrFiltersToolbar } from '~/app/[locale]/(app)/lifting/_components/shared/PrFiltersToolbar';
 import { prTableColumns } from '~/app/[locale]/(app)/lifting/_components/shared/prTableColumns';
 import { usePrFilters } from '~/app/[locale]/(app)/lifting/_components/shared/usePrFilters';
+import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { FilterToolbar } from '~/components/FilterToolbar';
+import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { ToolPanel } from '~/components/ToolPanel';
 import { DataTable } from '~/components/ui/data-table';
 import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
+import { useIsClient } from '~/components/useIsClient';
 import { useText } from '~/lib/i18n/useText';
 import { WeightUnit } from '~/lib/lifting/format';
+import { bestE1rmByLocalDay } from '~/lib/lifting/localDayTrends';
 import { PrFilters } from '~/lib/lifting/pr-filters';
 import { useTRPC } from '~/trpc/react';
 
@@ -46,39 +49,44 @@ export function ExerciseProgress({ initialTrend }: ExerciseProgressProperties) {
 
     return (
         <div className="flex flex-col gap-8">
+            <LoadNotice noun={t('nouns.unitSettings')} query={settings} />
             <E1rmTrendChart
                 initialTrend={initialTrend}
                 unitWeight={unitWeight}
             />
 
             <ToolPanel title={t('exercises.personalRecords')}>
-                {prs.data?.length === 0 ? (
-                    <EmptyState
-                        description={t('exercises.prsEmptyDescription')}
-                        icon={Trophy}
-                        title={t('shared.noPrsYet')}
-                    />
-                ) : (
-                    <DataTable
-                        columns={columns}
-                        data={prFilters.filteredRows}
-                        emptyState={
-                            <NoMatchesState
-                                icon={Trophy}
-                                noun={t('shared.prs')}
-                            />
-                        }
-                        filterPlaceholder={t('shared.searchPrs')}
-                        hasExternalFilters={prFilters.isActive}
-                        headerActions={<PrFiltersToolbar filters={prFilters} />}
-                        isLoading={prs.isLoading}
-                        onResetFilters={prFilters.reset}
-                        pageSize={null}
-                        rowId={(r) => r.id}
-                        showFilter
-                        skeletonRows={4}
-                    />
-                )}
+                <LoadedContent noun={t('nouns.personalRecords')} query={prs}>
+                    {prs.data?.length === 0 ? (
+                        <EmptyState
+                            description={t('exercises.prsEmptyDescription')}
+                            icon={Trophy}
+                            title={t('shared.noPrsYet')}
+                        />
+                    ) : (
+                        <DataTable
+                            columns={columns}
+                            data={prFilters.filteredRows}
+                            emptyState={
+                                <NoMatchesState
+                                    icon={Trophy}
+                                    noun={t('shared.prs')}
+                                />
+                            }
+                            filterPlaceholder={t('shared.searchPrs')}
+                            hasExternalFilters={prFilters.isActive}
+                            headerActions={
+                                <PrFiltersToolbar filters={prFilters} />
+                            }
+                            isLoading={prs.isLoading}
+                            onResetFilters={prFilters.reset}
+                            pageSize={null}
+                            rowId={(r) => r.id}
+                            showFilter
+                            skeletonRows={4}
+                        />
+                    )}
+                </LoadedContent>
             </ToolPanel>
         </div>
     );
@@ -107,13 +115,14 @@ function E1rmTrendChart({
         };
     }, [initialTrend, range]);
 
+    const isClient = useIsClient();
     const trend = useQuery(
         api.lifting.analytics.e1rmTrend.queryOptions(queryRange),
     );
 
     const chartData = useMemo(
         () =>
-            (trend.data ?? []).map((d) => ({
+            bestE1rmByLocalDay(trend.data ?? []).map((d) => ({
                 date: format.date(d.date),
                 e1rm:
                     Math.round(WeightUnit.toDisplay(d.e1rm, unitWeight) * 10) /
@@ -138,16 +147,16 @@ function E1rmTrendChart({
                     value={range}
                 />
             </FilterToolbar>
-            {trend.isLoading ? (
-                <Skeleton className="h-48 w-full rounded-md" />
-            ) : chartData.length === 0 ? (
-                <EmptyState
-                    description={t('exercises.trendEmptyDescription')}
-                    icon={TrendingUp}
-                    title={t('shared.noDataYet')}
-                />
-            ) : (
-                <div className="h-48">
+            <LoadedContent noun={t('nouns.oneRepMaxTrend')} query={trend}>
+                {!isClient || trend.isLoading ? (
+                    <ChartSkeleton />
+                ) : chartData.length === 0 ? (
+                    <EmptyState
+                        description={t('exercises.trendEmptyDescription')}
+                        icon={TrendingUp}
+                        title={t('shared.noDataYet')}
+                    />
+                ) : (
                     <TrendChart
                         area={{ dataKey: 'e1rm' }}
                         config={{
@@ -164,8 +173,8 @@ function E1rmTrendChart({
                                 `${format.decimal(v)} ${unitWeight}`,
                         }}
                     />
-                </div>
-            )}
+                )}
+            </LoadedContent>
         </ToolPanel>
     );
 }

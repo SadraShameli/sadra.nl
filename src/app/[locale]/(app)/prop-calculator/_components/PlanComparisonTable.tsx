@@ -19,7 +19,10 @@ import {
     withPlanOptIns,
 } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
-import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
+import {
+    shareOfTrialsText,
+    simInputsSizingIssue,
+} from '~/lib/prop-calculator/simulator';
 
 import { ComputationId } from './ComputationId';
 import {
@@ -183,14 +186,22 @@ export default function PlanComparisonTable({
             {
                 accessorFn: (r) => r.out.evalPassProbability,
                 cell: ({ row }) =>
-                    format.percent(row.original.out.evalPassProbability),
+                    shareOfTrialsText(
+                        format,
+                        row.original.out,
+                        row.original.out.evalPassProbability,
+                    ),
                 header: t('column.evalPass'),
                 id: 'evalPass',
             },
             {
                 accessorFn: (r) => r.out.fundedSurvivalProbability,
                 cell: ({ row }) =>
-                    format.percent(row.original.out.fundedSurvivalProbability),
+                    shareOfTrialsText(
+                        format,
+                        row.original.out,
+                        row.original.out.fundedSurvivalProbability,
+                    ),
                 header: t('column.fundedSurvive'),
                 id: 'fundedSurvive',
             },

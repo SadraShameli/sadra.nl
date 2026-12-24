@@ -98,13 +98,15 @@ const invoiceDetailSchema = z
         taxRateId: raw.tax_rate_id ?? null,
     }));
 
+export const paymentSchema = z.object({ id: moneybirdId.nullish() });
+
 export const invoiceSchema = z
     .object({
         currency: z.string().nullish(),
         date: z.string(),
         details: z.array(invoiceDetailSchema).default([]),
         id: externalId,
-        payments: z.array(z.unknown()).default([]),
+        payments: z.array(paymentSchema).default([]),
         reference: z.string().nullish(),
         total_price_incl_tax: z.coerce.number().nullish(),
     })
@@ -112,8 +114,8 @@ export const invoiceSchema = z
         currency: raw.currency ?? null,
         date: raw.date,
         details: raw.details,
-        hasPayment: raw.payments.length > 0,
         id: raw.id,
+        paymentIds: raw.payments.map(({ id }) => id ?? null),
         reference: raw.reference ?? null,
         totalPriceInclTax: raw.total_price_incl_tax ?? null,
     }));

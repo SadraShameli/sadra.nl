@@ -5,6 +5,7 @@ import { Download } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef } from 'react';
 
+import { LoadedContent } from '~/components/LoadedContent';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import { type LoopingVideo } from '~/lib/site/content';
@@ -25,6 +26,7 @@ export default function RecordingSection({
     readonly decorVideo: LoopingVideo;
 }) {
     const t = useTranslations('sensorHub.player');
+    const hub = useTranslations('sensorHub');
     const api = useTRPC();
     const recordings = useQuery(
         api.recording.getRecordingsNoFile.queryOptions(),
@@ -79,7 +81,12 @@ export default function RecordingSection({
                             <Skeleton className="h-9 w-64 max-w-full" />
                         ) : (
                             <p className="m-0 animate-in truncate font-serif text-4xl leading-none font-medium tracking-[-0.02em] text-ink duration-300 fade-in">
-                                {currentRecording?.file_name ?? t('emptyTitle')}
+                                {currentRecording?.file_name ??
+                                    t(
+                                        recordings.data === undefined
+                                            ? 'unavailable'
+                                            : 'emptyTitle',
+                                    )}
                             </p>
                         )}
                     </div>
@@ -143,13 +150,18 @@ export default function RecordingSection({
                 />
 
                 <div className="border-t border-line pt-5">
-                    <RecordingList
-                        currentIdx={currentRecordingIdx}
-                        isLoading={recordings.isPending}
-                        isPlaying={isPlaying}
-                        onSelect={handleRecordingSelect}
-                        recordings={recordings.data}
-                    />
+                    <LoadedContent
+                        noun={hub('recordings.noun')}
+                        query={recordings}
+                    >
+                        <RecordingList
+                            currentIdx={currentRecordingIdx}
+                            isLoading={recordings.isPending}
+                            isPlaying={isPlaying}
+                            onSelect={handleRecordingSelect}
+                            recordings={recordings.data}
+                        />
+                    </LoadedContent>
                 </div>
 
                 {hasRecordings && (

@@ -34,6 +34,7 @@ import {
     type DocumentedPolicySpec,
     labelledAssumptionLines,
     type MeasuredRebuyLag,
+    payoutAfterSnapshotReason,
     payoutPath,
     type ReconstructedAccount,
     resolveDocumentedPayoutRequestSize,
@@ -230,6 +231,7 @@ export function fromStateDetailRequestsOf(
 
 export function payoutPathLinesOf(
     toolText: ToolPagesText,
+    engineText: EngineText,
     account: ReconstructedAccount,
     spec: DocumentedPolicySpec,
 ): null | readonly string[] {
@@ -238,6 +240,9 @@ export function payoutPathLinesOf(
         account.fundedTracker === null
     ) {
         return null;
+    }
+    if (payoutAfterSnapshotReason(account.pendingPayouts ?? 0) !== null) {
+        return [engineText.t('advisor.nextPayout.payoutAfterSnapshot')];
     }
     const { enginePolicy, rulebook } = spec;
     return payoutPath(

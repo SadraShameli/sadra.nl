@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildWeeklyReview,
     DecisionAdherenceKind,
+    planOf,
     reviewSubmitPayload,
     ViolationOfferKind,
     violationsFromOf,
@@ -10,6 +11,7 @@ import {
     type WeeklyReviewDecisionRow,
     type WeeklyReviewDraft,
     WeeklyReviewEntryKind,
+    type WeeklyReviewPayoutRow,
     WeeklyReviewSizingKind,
     type WeeklyReviewSnapshotRow,
     type WeeklyReviewViolationRow,
@@ -22,8 +24,10 @@ import {
     AccountTracking,
     compareText,
     DashboardBalanceConvention,
+    PayoutStatus,
     RuleViolationKind,
     SnapshotField,
+    snapshotInputFrom,
     UnresolvedPlanReason,
     usdCents,
 } from '~/lib/prop-accounts';
@@ -31,13 +35,19 @@ import { isDecisionFollowed } from '~/lib/prop-accounts/metrics';
 import {
     ALL_FIRMS,
     DrawdownKind,
+    FirmId,
     fraction,
     NO_PLAN_OPT_INS,
     type Plan,
     serializePlanId,
+    TopStepVariant,
     TradingPhase,
 } from '~/lib/prop-calculator';
-import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
+import {
+    AccountReconstruction,
+    DEFAULT_RULEBOOK,
+    PENDING_PAYOUT_COUNTS_NOT_CHECKED,
+} from '~/lib/prop-calculator/advisor';
 import { weeklyReviewSnapshotEntrySchema } from '~/lib/schemas/propAccounts';
 
 import { REVIEW_TEXT } from '../../../../stubs/accountPagesText';
@@ -58,12 +68,15 @@ function accountFor(
         accountSize: plan.accountSize,
         dashboardConvention: DashboardBalanceConvention.Nominal,
         firmId: firm.id,
+        firstFundedTradeOn: null,
+        fundedOn: null,
         id: 'account-1',
         label: 'Eval one',
         liveStartBalanceCents: null,
         optIns: NO_PLAN_OPT_INS,
         personalRules: null,
         planSerial: serializePlanId(plan.id),
+        purchasedOn: '2026-08-01',
         readIssues: [],
         stage: AccountStage.Eval,
         status: AccountStatus.Active,
@@ -140,9 +153,11 @@ function readyHeadlineLabel(rulebook: typeof DEFAULT_RULEBOOK) {
         accounts: [account],
         confirmedUnchanged: EMPTY_SET,
         drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
+        events: [],
         invalidEntries: EMPTY_MAP,
         latestDecisions: EMPTY_MAP,
         latestSnapshots: EMPTY_MAP,
+        payouts: [],
         rulebook,
         stagesOnAsOf: stagesOf([account]),
         today: MONDAY,
@@ -167,9 +182,11 @@ function reviewWith(
         accounts,
         confirmedUnchanged: EMPTY_SET,
         drafts: EMPTY_MAP,
+        events: [],
         invalidEntries: EMPTY_MAP,
         latestDecisions: options.latestDecisions ?? EMPTY_MAP,
         latestSnapshots: EMPTY_MAP,
+        payouts: [],
         rulebook: DEFAULT_RULEBOOK,
         stagesOnAsOf: stagesOf(accounts),
         today: options.today ?? MONDAY,
@@ -238,9 +255,11 @@ describe('buildWeeklyReview', () => {
                 accounts: everyAccount,
                 confirmedUnchanged: EMPTY_SET,
                 drafts: EMPTY_MAP,
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf(everyAccount),
                 today: MONDAY,
@@ -270,9 +289,11 @@ describe('buildWeeklyReview', () => {
                 accounts: [corrupt],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: EMPTY_MAP,
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([corrupt]),
                 today: MONDAY,
@@ -295,9 +316,11 @@ describe('buildWeeklyReview', () => {
                 accounts: [accountFor(plan)],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: EMPTY_MAP,
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([accountFor(plan)]),
                 today: LATE_SAME_WEEK,
@@ -319,9 +342,11 @@ describe('buildWeeklyReview', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: EMPTY_MAP,
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: new Map([[account.id, snapshot]]),
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -343,9 +368,11 @@ describe('buildWeeklyReview', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, { balanceCents: 5_040_000 }]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -380,9 +407,11 @@ describe('buildWeeklyReview', () => {
                         },
                     ],
                 ]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -427,9 +456,11 @@ describe('buildWeeklyReview', () => {
                         },
                     ],
                 ]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -477,9 +508,11 @@ describe('buildWeeklyReview', () => {
                         },
                     ],
                 ]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -509,9 +542,11 @@ describe('buildWeeklyReview', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, draft]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -544,9 +579,11 @@ describe('buildWeeklyReview', () => {
                     accounts: [account],
                     confirmedUnchanged: EMPTY_SET,
                     drafts: new Map([[account.id, draft]]),
+                    events: [],
                     invalidEntries: EMPTY_MAP,
                     latestDecisions: EMPTY_MAP,
                     latestSnapshots: EMPTY_MAP,
+                    payouts: [],
                     rulebook: DEFAULT_RULEBOOK,
                     stagesOnAsOf: stagesOf([account]),
                     today: MONDAY,
@@ -588,9 +625,11 @@ describe('buildWeeklyReview', () => {
                     accounts: [account],
                     confirmedUnchanged: EMPTY_SET,
                     drafts: new Map([[account.id, draft]]),
+                    events: [],
                     invalidEntries: EMPTY_MAP,
                     latestDecisions: EMPTY_MAP,
                     latestSnapshots: EMPTY_MAP,
+                    payouts: [],
                     rulebook: DEFAULT_RULEBOOK,
                     stagesOnAsOf: stagesOf([account]),
                     today: MONDAY,
@@ -630,9 +669,11 @@ describe('buildWeeklyReview', () => {
                     accounts: [account],
                     confirmedUnchanged: EMPTY_SET,
                     drafts: new Map([[account.id, draft]]),
+                    events: [],
                     invalidEntries: EMPTY_MAP,
                     latestDecisions: EMPTY_MAP,
                     latestSnapshots: EMPTY_MAP,
+                    payouts: [],
                     rulebook: DEFAULT_RULEBOOK,
                     stagesOnAsOf: stagesOf([account]),
                     today: MONDAY,
@@ -670,9 +711,11 @@ describe('buildWeeklyReview', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, draft]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -697,9 +740,11 @@ describe('buildWeeklyReview', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, draft]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: LATE_SAME_WEEK,
@@ -724,11 +769,13 @@ describe('buildWeeklyReview', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, draft]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: new Map([
                     [account.id, decisionRow({ acceptedRiskCents: 1 })],
                 ]),
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -756,9 +803,11 @@ describe('buildWeeklyReview', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, draft]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: new Map([[account.id, previous]]),
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -783,9 +832,11 @@ describe('buildWeeklyReview', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, draft]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: new Map([[account.id, staleForPrevious]]),
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -814,9 +865,11 @@ describe('reviewSubmitPayload', () => {
                     [blocked.id, { balanceCents: 5_040_000 }],
                     [ready.id, plausibleSnapshotRow(MONDAY)],
                 ]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([ready, blocked]),
                 today: MONDAY,
@@ -846,9 +899,11 @@ describe('reviewSubmitPayload', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -1397,11 +1452,13 @@ describe('buildWeeklyReview invalid entries (F-63)', () => {
                 accounts: [account],
                 confirmedUnchanged: new Set([account.id]),
                 drafts: EMPTY_MAP,
+                events: [],
                 invalidEntries: new Map([[account.id, issues]]),
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: new Map([
                     [account.id, plausibleSnapshotRow(PREVIOUS_ON)],
                 ]),
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -1474,9 +1531,11 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
                     options.confirmed === true ? [account.id] : [],
                 ),
                 drafts: EMPTY_MAP,
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: new Map([[account.id, previous]]),
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -1576,11 +1635,13 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: new Map([
                     [account.id, plausibleSnapshotRow(PREVIOUS_ON)],
                 ]),
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -1607,9 +1668,11 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
                 accounts: [account],
                 confirmedUnchanged: new Set([account.id]),
                 drafts: EMPTY_MAP,
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -1653,11 +1716,13 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: new Map([
                     [account.id, plausibleSnapshotRow(MONDAY)],
                 ]),
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf: stagesOf([account]),
                 today: MONDAY,
@@ -1689,9 +1754,11 @@ describe('buildWeeklyReview stage on the review date', () => {
                 accounts: [account],
                 confirmedUnchanged: EMPTY_SET,
                 drafts: new Map([[account.id, WITHOUT_PEAK]]),
+                events: [],
                 invalidEntries: EMPTY_MAP,
                 latestDecisions: EMPTY_MAP,
                 latestSnapshots: EMPTY_MAP,
+                payouts: [],
                 rulebook: DEFAULT_RULEBOOK,
                 stagesOnAsOf:
                     stageOnAsOf === null
@@ -1744,5 +1811,339 @@ describe('buildWeeklyReview headline label', () => {
         expect(label).toBe(
             'Risk per trade under your custom rule (differs from your live account sizing)',
         );
+    });
+});
+
+describe('buildWeeklyReview takes payouts off the last balance', () => {
+    const REVIEW_ON = '2026-09-21';
+    const topStep = findPlan(
+        (plan) =>
+            plan.id.firm === FirmId.TopStep &&
+            plan.id.variant === TopStepVariant.StandardStandard,
+    );
+    const funded = accountFor(topStep, {
+        fundedOn: '2026-08-20',
+        stage: AccountStage.Funded,
+    });
+
+    function payoutOn(
+        approvedOn: string,
+        status = PayoutStatus.Paid,
+    ): WeeklyReviewPayoutRow {
+        return {
+            accountId: funded.id,
+            approvedOn,
+            grossCents: usdCents(60_000),
+            netCents: null,
+            paidOn: status === PayoutStatus.Paid ? approvedOn : null,
+            requestedOn: approvedOn,
+            status,
+        };
+    }
+
+    function reviewOf(
+        payouts: readonly WeeklyReviewPayoutRow[],
+        overrides: {
+            readonly drafts?: ReadonlyMap<string, WeeklyReviewDraft>;
+            readonly snapshot?: Partial<WeeklyReviewSnapshotRow>;
+            readonly today?: string;
+        } = {},
+    ) {
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [funded],
+                confirmedUnchanged: new Set([funded.id]),
+                drafts: overrides.drafts ?? EMPTY_MAP,
+                events: [],
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: new Map([
+                    [
+                        funded.id,
+                        plausibleSnapshotRow('2026-09-17', {
+                            balanceCents: 5_150_000,
+                            highestEodBalanceCents: 5_150_000,
+                            payoutsTaken: 0,
+                            ...overrides.snapshot,
+                        }),
+                    ],
+                ]),
+                payouts,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([funded]),
+                today: overrides.today ?? REVIEW_ON,
+                violations: [],
+            },
+        );
+        const [row] = result.rows;
+        if (row === undefined) throw new Error('no row');
+        return { result, row };
+    }
+
+    function rungsOf(row: ReturnType<typeof reviewOf>['row']) {
+        return row.sizing.kind === WeeklyReviewSizingKind.Ready
+            ? row.sizing.rungsCents
+            : null;
+    }
+
+    it('sizes the balance without a payout and records it as unchanged', () => {
+        const { row } = reviewOf([]);
+        expect(rungsOf(row)).toEqual([25_000, 25_000, 25_000, 25_000]);
+        expect(row.unchangedBlockReason).toBeNull();
+        expect(row.isRecorded).toBe(true);
+    });
+
+    it.each([PayoutStatus.Paid, PayoutStatus.Requested])(
+        'takes a newer %s payout off, raises the floor and refuses to record the old balance',
+        (status) => {
+            const { result, row } = reviewOf([payoutOn('2026-09-18', status)]);
+            expect(rungsOf(row)).toEqual([25_000, 25_000, 25_000, 15_000]);
+            expect(row.unchangedBlockReason).toContain(
+                'A payout is newer than the last balance',
+            );
+            expect(row.isRecorded).toBe(false);
+            expect(reviewSubmitPayload(result, new Set()).snapshots).toEqual(
+                [],
+            );
+            expect(result.nothingToRecordNotice).not.toContain('tick');
+            expect(result.notUpdatedNotice).not.toContain('tick');
+        },
+    );
+
+    it('does not prefill what the payout changed, so one edited field cannot record the old balance', () => {
+        const { row } = reviewOf([payoutOn('2026-09-18')], {
+            snapshot: {
+                cycleBestDayProfitCents: 90_000,
+                dashboardFloorCents: 4_950_000,
+                payoutsTaken: 0,
+            },
+        });
+        expect(row.prefill).toMatchObject({
+            balanceCents: null,
+            cycleBestDayProfitCents: null,
+            dashboardFloorCents: null,
+            highestEodBalanceCents: 5_150_000,
+            payoutsTaken: null,
+            tradingDays: 3,
+        });
+    });
+
+    it('gives no size and refuses unchanged for a payout on the day of the balance, which may be before or after it', () => {
+        const { row } = reviewOf([payoutOn('2026-09-17')]);
+        expect(row.sizing.kind).toBe(WeeklyReviewSizingKind.NewBalanceNeeded);
+        expect(row.unchangedBlockReason).toContain(
+            'A payout is dated on the day of the last balance',
+        );
+        expect(row.isRecorded).toBe(false);
+        expect(row.prefill.balanceCents).toBeNull();
+    });
+
+    it('ignores a payout the balance already covers and a denied one', () => {
+        const { row } = reviewOf([
+            payoutOn('2026-09-10'),
+            payoutOn('2026-09-18', PayoutStatus.Denied),
+        ]);
+        expect(row.unchangedBlockReason).toBeNull();
+        expect(row.isRecorded).toBe(true);
+    });
+
+    it('takes an entered balance as it stands and warns when a payout has the same date', () => {
+        const drafts = new Map([
+            [
+                funded.id,
+                {
+                    balanceCents: 5_090_000,
+                    highestEodBalanceCents: 5_150_000,
+                    payoutsTaken: 1,
+                    tradingDays: 4,
+                },
+            ],
+        ]);
+        const earlier = reviewOf([payoutOn('2026-09-18')], { drafts }).row;
+        const sameDay = reviewOf([payoutOn(REVIEW_ON)], { drafts }).row;
+        expect(earlier.isRecorded).toBe(true);
+        expect(rungsOf(earlier)).toEqual([25_000, 25_000, 25_000, 15_000]);
+        expect(earlier.formWarnings).toEqual([]);
+        expect(sameDay.formWarnings).toContainEqual(
+            expect.stringContaining('enter the balance after that payout'),
+        );
+    });
+
+    it('asks for a new balance on a live account whose floor after the payout is unknown', () => {
+        const accounts = ALL_FIRMS.flatMap((firm) => firm.plans)
+            .map((plan) =>
+                accountFor(plan, {
+                    fundedOn: '2026-08-20',
+                    liveStartBalanceCents: 5_000_000,
+                    stage: AccountStage.Live,
+                }),
+            )
+            .filter((account) => planOf(account) !== null);
+        const kinds = accounts.map((account) => {
+            const { rows } = buildWeeklyReview(
+                REVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accounts: [account],
+                    confirmedUnchanged: EMPTY_SET,
+                    drafts: EMPTY_MAP,
+                    events: [],
+                    invalidEntries: EMPTY_MAP,
+                    latestDecisions: EMPTY_MAP,
+                    latestSnapshots: new Map([
+                        [
+                            account.id,
+                            plausibleSnapshotRow('2026-09-17', {
+                                balanceCents: 5_250_000,
+                                dashboardFloorCents: 4_800_000,
+                                highestEodBalanceCents: null,
+                                payoutsTaken: 0,
+                            }),
+                        ],
+                    ]),
+                    payouts: [payoutOn('2026-09-18')],
+                    rulebook: DEFAULT_RULEBOOK,
+                    stagesOnAsOf: stagesOf([account]),
+                    today: REVIEW_ON,
+                    violations: [],
+                },
+            );
+            return rows[0]?.sizing.kind;
+        });
+        expect(kinds).toContain(WeeklyReviewSizingKind.NewBalanceNeeded);
+    });
+
+    describe('on the Thursday after a Monday review, with a typed balance of 50,900', () => {
+        const THURSDAY = '2026-09-24';
+        const drafts = new Map([
+            [
+                funded.id,
+                {
+                    balanceCents: 5_090_000,
+                    highestEodBalanceCents: 5_150_000,
+                    payoutsTaken: 1,
+                    tradingDays: 4,
+                },
+            ],
+        ]);
+
+        function accountPageCushionOf(
+            payouts: readonly WeeklyReviewPayoutRow[],
+            submitted: ReturnType<typeof reviewSubmitPayload>,
+        ) {
+            const [stored] = submitted.snapshots;
+            if (stored === undefined) throw new Error('nothing was submitted');
+            const { input, pendingPayoutCounts } = snapshotInputFrom(
+                topStep,
+                {
+                    accountSize: topStep.accountSize,
+                    dashboardConvention: DashboardBalanceConvention.Nominal,
+                    externalFirmId: null,
+                    firmId: FirmId.TopStep,
+                    firstFundedTradeOn: null,
+                    fundedOn: '2026-08-20',
+                    id: funded.id,
+                    liveStartBalanceCents: null,
+                    planLabel: null,
+                    planSerial: serializePlanId(topStep.id),
+                    purchasedOn: '2026-08-01',
+                    stage: AccountStage.Funded,
+                    tracking: AccountTracking.Modeled,
+                },
+                weeklyReviewSnapshotEntrySchema
+                    .omit({ accountId: true })
+                    .required({ asOf: true })
+                    .parse(stored),
+                [],
+                payouts,
+                THURSDAY,
+                PENDING_PAYOUT_COUNTS_NOT_CHECKED,
+            );
+            return AccountReconstruction.rebuild(
+                input,
+                topStep,
+                null,
+                pendingPayoutCounts,
+                DEFAULT_RULEBOOK.live.cushionPercent,
+            );
+        }
+
+        it.each([
+            {
+                name: 'a payout after the review date',
+                payouts: [payoutOn('2026-09-23')],
+                storedOn: THURSDAY,
+            },
+            {
+                name: 'a payout today',
+                payouts: [payoutOn(THURSDAY)],
+                storedOn: THURSDAY,
+            },
+            {
+                name: 'a payout exactly on the review date',
+                payouts: [payoutOn(REVIEW_ON)],
+                storedOn: REVIEW_ON,
+            },
+            {
+                name: 'a payout before the review date',
+                payouts: [payoutOn('2026-09-18')],
+                storedOn: REVIEW_ON,
+            },
+        ])(
+            'takes $name off once: stored on $storedOn, 4 rungs down to 150, balance 50,900 on the account page',
+            ({ payouts, storedOn }) => {
+                const { result, row } = reviewOf(payouts, {
+                    drafts,
+                    today: THURSDAY,
+                });
+                const submitted = reviewSubmitPayload(result, new Set());
+                expect(row.asOf).toBe(storedOn);
+                expect(submitted.asOf).toBe(REVIEW_ON);
+                expect(submitted.snapshots.map((entry) => entry.asOf)).toEqual([
+                    storedOn,
+                ]);
+                expect(rungsOf(row)).toEqual([25_000, 25_000, 25_000, 15_000]);
+                const page = accountPageCushionOf(payouts, submitted);
+                expect(page.state?.balance).toBe(50_900);
+                expect(page.cushion).toBe(900);
+            },
+        );
+
+        it('keeps the review date without a payout and with a denied one', () => {
+            for (const payouts of [
+                [],
+                [payoutOn('2026-09-23', PayoutStatus.Denied)],
+            ]) {
+                const { result, row } = reviewOf(payouts, {
+                    drafts,
+                    today: THURSDAY,
+                });
+                expect(row.asOf).toBe(REVIEW_ON);
+                expect(
+                    reviewSubmitPayload(result, new Set()).snapshots[0]?.asOf,
+                ).toBe(REVIEW_ON);
+            }
+        });
+
+        it('records nothing a second time once the balance of today is stored', () => {
+            const { result, row } = reviewOf([payoutOn('2026-09-23')], {
+                snapshot: {
+                    asOf: THURSDAY,
+                    balanceCents: 5_090_000,
+                    payoutsTaken: 1,
+                },
+                today: THURSDAY,
+            });
+            expect(row.entryKind).toBe(WeeklyReviewEntryKind.AlreadyRecorded);
+            expect(row.asOf).toBe(THURSDAY);
+            expect(rungsOf(row)).toEqual([25_000, 25_000, 25_000, 15_000]);
+            expect(reviewSubmitPayload(result, new Set()).snapshots).toEqual(
+                [],
+            );
+        });
     });
 });

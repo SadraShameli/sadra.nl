@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { MissingValue } from '~/components/MissingValue';
 import {
     DataTable,
@@ -30,8 +31,12 @@ export function SetupAccountsTable({
     readonly accounts: readonly SetupAccountRow[];
 }) {
     const text = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     const { t } = text;
-    const columns = useMemo(() => setupAccountColumns(text), [text]);
+    const columns = useMemo(
+        () => setupAccountColumns(text, toolsT),
+        [text, toolsT],
+    );
     return (
         <DataTable<SetupAccountRow>
             columns={columns}
@@ -65,10 +70,10 @@ export function SetupAccountsTable({
     );
 }
 
-function setupAccountColumns({
-    format,
-    t,
-}: OverviewText): DataTableColumn<SetupAccountRow>[] {
+function setupAccountColumns(
+    { format, t }: OverviewText,
+    toolsT: ToolsText['t'],
+): DataTableColumn<SetupAccountRow>[] {
     return [
         {
             accessorFn: (row) => row.label,
@@ -92,7 +97,12 @@ function setupAccountColumns({
         },
         {
             accessorFn: (row) => row.plan ?? format.notApplicable,
-            cell: ({ row }) => row.original.plan ?? <MissingValue />,
+            cell: ({ row }) =>
+                row.original.plan ?? (
+                    <MissingValue
+                        reason={toolsT('missingReason.planUnresolved')}
+                    />
+                ),
             filterFn: DataTableFilterFunction.Equals,
             header: t('columns.plan'),
             id: SetupAccountColumn.Plan,

@@ -5,6 +5,7 @@ import {
     type FundedPayoutResult,
     newFundedCycleTracker,
     newFundedCycleTrackerAfterReset,
+    PayoutEvaluationKind,
 } from '~/lib/prop-calculator/core/FundedPayoutCycle';
 import {
     canTakeFundedReset,
@@ -155,16 +156,33 @@ export function advanceFundedDay(
         };
     }
 
-    const payout = tracker.tryPayout({
+    const payoutOptions = {
         minRetainedCushion,
         payoutRequestPolicy,
         payoutRequestSize,
         plan,
         state,
-    });
+    };
+    const { replay } = stepOptions;
+    if (
+        replay !== undefined &&
+        !replay.isClearToSettle(
+            tracker.evaluatePayout(payoutOptions).kind ===
+                PayoutEvaluationKind.Eligible,
+        )
+    ) {
+        return { kind: FundedDayOutcomeKind.Continued, payout: null };
+    }
+    const payout = tracker.tryPayout(payoutOptions);
     if (payout === null) {
         return { kind: FundedDayOutcomeKind.Continued, payout };
     }
+    replay?.diary?.addPayout({
+        balance: state.balance,
+        debited: payout.debited,
+        floor: state.threshold,
+        received: payout.traderReceives,
+    });
     if (payout.causesHardBreach) {
         return {
             closedForInactivity: false,
@@ -202,6 +220,7 @@ export function runFundedDays(options: FundedDaysOptions): FundedDaysResult {
         plan,
         positionSizing,
         priorFundedResetsUsed = 0,
+        replay,
         rng,
         rrRatio,
         rungSizing,
@@ -211,6 +230,7 @@ export function runFundedDays(options: FundedDaysOptions): FundedDaysResult {
         tradeRng,
         winrate,
     } = options;
+    replay?.startAccount();
     let tracker = initialTracker ?? newFundedCycleTracker(state);
     let daysElapsed = 0;
     const fundedResets: DatedCharge[] = [];
@@ -221,6 +241,7 @@ export function runFundedDays(options: FundedDaysOptions): FundedDaysResult {
         intradayPathStepsPerR,
         plan,
         positionSizing,
+        replay,
         rng,
         rrRatio,
         rungSizing,
@@ -332,6 +353,7 @@ export function runFundedFromState(
         plan,
         positionSizing,
         priorFundedResetsUsed,
+        replay,
         rng,
         rrRatio,
         rungSizing,
@@ -359,6 +381,7 @@ export function runFundedFromState(
             plan,
             positionSizing,
             priorFundedResetsUsed,
+            replay,
             rng,
             rrRatio,
             rungSizing,
@@ -443,6 +466,7 @@ export function stepFundedDay(options: FundedDayStepOptions): {
         intradayPathStepsPerR,
         plan,
         positionSizing,
+        replay,
         rng,
         rrRatio,
         rungSizing,
@@ -461,6 +485,7 @@ export function stepFundedDay(options: FundedDayStepOptions): {
         phase: TradingPhase.Funded,
         plan,
         positionSizing,
+        replay,
         rng,
         rrRatio,
         rungSizing,

@@ -3,10 +3,19 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LanguagePicker } from '~/app/[locale]/(app)/_components/LanguagePicker';
+import {
+    NavigationBlockerProvider,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
 
 import { withMessages } from '../../stubs/withMessages';
 import { stubLocationAssign } from './stubLocationAssign';
+
+vi.mock('next/navigation', async (original) => ({
+    ...(await original<object>()),
+    useRouter: () => ({ back: vi.fn(), push: vi.fn(), replace: vi.fn() }),
+}));
 
 const PAGE = '/contact?topic=tools#form';
 
@@ -20,9 +29,17 @@ describe('LanguagePicker', () => {
         return button;
     }
 
-    function open(locale: Locale) {
+    function open(locale: Locale, isUnsaved = false) {
         act(() => {
-            root.render(withMessages(locale, <LanguagePicker />));
+            root.render(
+                withMessages(
+                    locale,
+                    <NavigationBlockerProvider>
+                        <UnsavedText isUnsaved={isUnsaved} />
+                        <LanguagePicker />
+                    </NavigationBlockerProvider>,
+                ),
+            );
         });
         act(() => {
             trigger().dispatchEvent(
@@ -101,10 +118,34 @@ describe('LanguagePicker', () => {
             '/nl/contact?topic=tools#form',
         );
     });
+
+    it('asks first when the page has unsaved text', () => {
+        const assign = stubLocationAssign();
+        open(Locale.English, true);
+        pick(Locale.Dutch);
+
+        const dialog = document.querySelector('[role="alertdialog"]');
+        expect(dialog?.textContent).toContain('Leave without saving?');
+        expect(assign).not.toHaveBeenCalled();
+
+        act(() => {
+            [...(dialog?.querySelectorAll('button') ?? [])]
+                .find(({ textContent }) => textContent === 'Leave')
+                ?.click();
+        });
+        expect(assign).toHaveBeenCalledExactlyOnceWith(
+            '/nl/contact?topic=tools#form',
+        );
+    });
 });
 
 function options(): HTMLElement[] {
     return [
         ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
     ];
+}
+
+function UnsavedText({ isUnsaved }: { readonly isUnsaved: boolean }) {
+    useBlockNavigationWhile(isUnsaved);
+    return null;
 }

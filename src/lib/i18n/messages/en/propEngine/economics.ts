@@ -54,6 +54,7 @@ export const propEngineEconomicsMessages = {
         'no-payout-chance': 'the chance of a payout is zero',
         'no-positive-edge': 'the expected net result is not positive',
         'threshold-not-set': 'no loss target is set',
+        'too-few-attempts': 'too few ended attempts to measure it',
         unreachable: 'the target cannot be reached with these inputs',
         'zero-attempt-cost':
             'the attempt costs nothing, so there is no cost to compare with',

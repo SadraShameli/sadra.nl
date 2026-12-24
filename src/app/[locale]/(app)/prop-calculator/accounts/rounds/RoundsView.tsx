@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { useToolsRequest } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest';
+import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
@@ -25,6 +26,7 @@ import {
     RulebookErrorNotice,
     UnlistedFirmsErrorNotice,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { MoneyInput } from '~/components/TypedNumberInput';
@@ -65,7 +67,6 @@ import {
     EntryTextKind,
     parseMoneyText,
     PortfolioLedger,
-    todayIsoDate,
 } from '~/lib/prop-accounts';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
@@ -133,6 +134,7 @@ export function RoundsView() {
     const text = useText('propAccountPages.rounds');
     const { t } = text;
     const accountsText = useText('propAccounts');
+    const engineText = useText('propEngine');
     const api = useTRPC();
     const session = useSession();
     const accountsQuery = useQuery(
@@ -194,6 +196,7 @@ export function RoundsView() {
         session.data?.user.id,
     ]);
 
+    const today = useTodayIsoDate();
     const model = useMemo(
         () =>
             ledger === null
@@ -205,24 +208,24 @@ export function RoundsView() {
                       rulebook.samples,
                       rulebook.bankroll.roundGapDays,
                       externalFirms,
-                      todayIsoDate(new Date()),
+                      today,
                   ),
-        [accountsText, externalFirms, ledger, rulebook, text],
+        [accountsText, externalFirms, ledger, rulebook, text, today],
     );
 
     const nextRound = useMemo(
         () =>
             ledger === null
                 ? null
-                : nextRoundCardModelOf(text, {
+                : nextRoundCardModelOf(text, accountsText, {
                       availableCents,
                       ledger,
                       rulebook,
                       runId: 0,
-                      today: todayIsoDate(new Date()),
+                      today,
                       trades,
                   }),
-        [availableCents, ledger, rulebook, text, trades],
+        [accountsText, availableCents, ledger, rulebook, text, today, trades],
     );
     const nextRoundRequestKey =
         nextRound === null ? null : stableJson(nextRound.request);
@@ -233,6 +236,13 @@ export function RoundsView() {
     );
     const worker = useToolsRequest(nextRoundRequestKey, buildNextRoundRequest);
 
+    const isOutdated = [
+        accountsQuery,
+        externalFirmsQuery,
+        roundsQuery,
+        rulebookQuery,
+    ].some((query) => query.isError);
+
     if (model === null) {
         const failed = [
             accountsQuery,
@@ -242,12 +252,7 @@ export function RoundsView() {
             roundsQuery,
         ].find((query) => query.isError);
         if (failed?.error) {
-            return (
-                <QueryErrorNotice
-                    message={failed.error.message}
-                    title={t('loadFailed')}
-                />
-            );
+            return <QueryErrorNotice query={failed} title={t('loadFailed')} />;
         }
         return <RoundsSkeleton />;
     }
@@ -256,7 +261,7 @@ export function RoundsView() {
         nextRound !== null &&
         worker.state.phase === ToolsWorkerPhase.Succeeded &&
         worker.state.result.kind === ToolsResponseKind.NextRound
-            ? nextRoundResultSummaryOf(text, {
+            ? nextRoundResultSummaryOf(text, engineText, {
                   dayBudget: nextRound.request.dayBudget,
                   optionABudget: nextRound.request.optionA.startingBankroll,
                   optionAResult: worker.state.result.optionA,
@@ -272,6 +277,19 @@ export function RoundsView() {
 
     return (
         <div className="flex flex-col gap-6">
+            <StaleDataNotice
+                queries={[
+                    accountsQuery,
+                    eventsQuery,
+                    feesQuery,
+                    payoutsQuery,
+                    roundsQuery,
+                    externalFirmsQuery,
+                    rulebookQuery,
+                    bankrollSummaryQuery,
+                ]}
+                subject="rounds data"
+            />
             {externalFirmsQuery.isError &&
                 externalFirmsQuery.data === undefined && (
                     <UnlistedFirmsErrorNotice
@@ -285,7 +303,7 @@ export function RoundsView() {
                 bankrollSummaryQuery.data === undefined && (
                     <QueryErrorNotice
                         consequence={t('bankrollConsequence')}
-                        message={bankrollSummaryQuery.error.message}
+                        query={bankrollSummaryQuery}
                         title={t('bankrollLoadFailed')}
                     />
                 )}
@@ -351,7 +369,10 @@ export function RoundsView() {
                                 },
                                 {
                                     cell: ({ row }) => (
-                                        <FigureText text={row.original.min} />
+                                        <FigureText
+                                            reason={t('missing.closedRound')}
+                                            text={row.original.min}
+                                        />
                                     ),
                                     header: t('byFirm.columns.minMultiple'),
                                     id: RoundsByFirmColumn.MinMultiple,
@@ -359,7 +380,10 @@ export function RoundsView() {
                                 },
                                 {
                                     cell: ({ row }) => (
-                                        <FigureText text={row.original.mean} />
+                                        <FigureText
+                                            reason={t('missing.closedRound')}
+                                            text={row.original.mean}
+                                        />
                                     ),
                                     header: t('byFirm.columns.meanMultiple'),
                                     id: RoundsByFirmColumn.MeanMultiple,
@@ -367,7 +391,10 @@ export function RoundsView() {
                                 },
                                 {
                                     cell: ({ row }) => (
-                                        <FigureText text={row.original.max} />
+                                        <FigureText
+                                            reason={t('missing.closedRound')}
+                                            text={row.original.max}
+                                        />
                                     ),
                                     header: t('byFirm.columns.maxMultiple'),
                                     id: RoundsByFirmColumn.MaxMultiple,
@@ -376,6 +403,7 @@ export function RoundsView() {
                                 {
                                     cell: ({ row }) => (
                                         <FigureText
+                                            reason={t('missing.closedRound')}
                                             text={row.original.sharePositive}
                                         />
                                     ),
@@ -489,6 +517,7 @@ export function RoundsView() {
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={t('missing.endedAccount')}
                                         text={row.original.realizedMultiple}
                                     />
                                 ),
@@ -499,6 +528,7 @@ export function RoundsView() {
                             {
                                 cell: ({ row }) => (
                                     <FigureText
+                                        reason={t('missing.spend')}
                                         text={row.original.toDateMultiple}
                                     />
                                 ),
@@ -518,7 +548,10 @@ export function RoundsView() {
                             },
                             {
                                 cell: ({ row }) => (
-                                    <FigureText text={row.original.cycleDays} />
+                                    <FigureText
+                                        reason={t('missing.cycle')}
+                                        text={row.original.cycleDays}
+                                    />
                                 ),
                                 header: t('rounds.columns.cycle'),
                                 id: RoundColumn.Cycle,
@@ -555,6 +588,7 @@ export function RoundsView() {
             </ToolPanel>
             <RoundForm
                 externalFirms={externalFirms}
+                isOutdated={isOutdated}
                 key={prefill === null ? 'empty' : JSON.stringify(prefill)}
                 prefill={prefill}
             />
@@ -562,12 +596,12 @@ export function RoundsView() {
     );
 }
 
-function emptyRoundFormValues(): RoundFormValues {
+function emptyRoundFormValues(today: string): RoundFormValues {
     return {
         budgetCents: '',
         firmValue: '',
         label: '',
-        openedOn: todayIsoDate(new Date()),
+        openedOn: today,
     };
 }
 
@@ -615,6 +649,11 @@ function NextRoundCard({
                     title={t('nextRound.computeFailed')}
                 />
             )}
+            {result !== null && (
+                <p className="text-xs text-muted-foreground">
+                    {result.buyingPolicyText}
+                </p>
+            )}
             {result === null ? (
                 <Skeleton className="h-24 w-full" />
             ) : (
@@ -637,6 +676,11 @@ function NextRoundCard({
                     />
                 </div>
             )}
+            {result !== null && (
+                <p className="text-xs text-muted-foreground">
+                    {result.assumptionsText}
+                </p>
+            )}
         </ToolPanel>
     );
 }
@@ -657,30 +701,36 @@ function NextRoundOption({
                 <span className="text-sm font-medium">{label}</span>
                 {recommended && <Badge>{t('nextRound.recommended')}</Badge>}
             </div>
-            <StatStrip
-                items={[
-                    {
-                        id: 'budget',
-                        label: t('nextRound.budget'),
-                        value: summary.startingBankroll,
-                    },
-                    {
-                        id: 'median-monthly-net',
-                        label: t('nextRound.medianMonthlyNet'),
-                        value: summary.medianMonthlyNet,
-                    },
-                    {
-                        id: 'round-net-negative',
-                        label: t('nextRound.roundNetNegative'),
-                        value: summary.pRoundNetNegative,
-                    },
-                    {
-                        id: 'path-ruin',
-                        label: t('nextRound.pathRuin'),
-                        value: summary.pathRuin,
-                    },
-                ]}
-            />
+            {summary.nothingBought === null ? (
+                <StatStrip
+                    items={[
+                        {
+                            id: 'budget',
+                            label: t('nextRound.budget'),
+                            value: summary.startingBankroll,
+                        },
+                        {
+                            id: 'median-monthly-net',
+                            label: t('nextRound.medianMonthlyNet'),
+                            value: summary.medianMonthlyNet,
+                        },
+                        {
+                            id: 'round-net-negative',
+                            label: t('nextRound.roundNetNegative'),
+                            value: summary.pRoundNetNegative,
+                        },
+                        {
+                            id: 'path-ruin',
+                            label: t('nextRound.pathRuin'),
+                            value: summary.pathRuin,
+                        },
+                    ]}
+                />
+            ) : (
+                <WarningNote className="text-xs">
+                    {summary.nothingBought}
+                </WarningNote>
+            )}
             {summary.scaleGateNote !== null && (
                 <WarningNote className="text-xs">
                     {summary.scaleGateNote}
@@ -692,9 +742,11 @@ function NextRoundOption({
 
 function RoundForm({
     externalFirms,
+    isOutdated,
     prefill,
 }: {
     readonly externalFirms: Parameters<typeof firmSelectOptions>[0];
+    readonly isOutdated: boolean;
     readonly prefill: null | RoundPrefill;
 }) {
     const { t } = useText('propAccountPages.rounds');
@@ -704,12 +756,13 @@ function RoundForm({
     const assign = useMutation(api.propAccounts.round.assign.mutationOptions());
     const options = firmSelectOptions(externalFirms);
     const schema = roundFormSchema();
+    const today = useTodayIsoDate();
     const form = useForm<RoundFormValues>({
         defaultValues:
             prefill === null
-                ? emptyRoundFormValues()
+                ? emptyRoundFormValues(today)
                 : {
-                      ...emptyRoundFormValues(),
+                      ...emptyRoundFormValues(today),
                       firmValue: prefill.firmValue,
                       label: prefill.label,
                       openedOn: prefill.openedOn,
@@ -743,7 +796,7 @@ function RoundForm({
             const created = await create.mutateAsync(parsed.data);
             await assignSuggestedAccounts(created.id);
             toast.success(t('form.created', { label: parsed.data.label }));
-            form.reset(emptyRoundFormValues());
+            form.reset(emptyRoundFormValues(today));
         } catch (error) {
             toast.error(
                 error instanceof Error ? error.message : t('form.couldNotSave'),
@@ -864,7 +917,9 @@ function RoundForm({
                 <div className="md:col-span-2">
                     <Button
                         disabled={
-                            create.isPending || form.formState.isSubmitting
+                            create.isPending ||
+                            form.formState.isSubmitting ||
+                            isOutdated
                         }
                         type="submit"
                     >

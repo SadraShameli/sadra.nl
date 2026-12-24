@@ -50,6 +50,27 @@ const TOPSTEP_50K_SERIAL = serializePlanId({
     variant: TopStepVariant.StandardStandard,
 });
 
+function projectAtHazard(liveTransferHazard?: number) {
+    const response = computeToolsResult({
+        bankroll: {
+            maxConcurrentAccounts: 1,
+            monthlyBudget: null,
+            payoutLagDays: 0,
+            reinvestFraction: 1,
+            roundBudget: null,
+            startingBankroll: 5000,
+        },
+        dayBudget: 120,
+        kind: ToolsRequestKind.Projection,
+        runId: 2,
+        variant: { ...variant(), liveTransferHazard },
+    });
+    if (response.kind !== ToolsResponseKind.Projection) {
+        throw new Error('expected a projection');
+    }
+    return response.result;
+}
+
 function variant(
     overrides: Partial<BankrollPlanVariantInputs['base']> = {},
 ): BankrollPlanVariantInputs {
@@ -109,6 +130,17 @@ describe('computeToolsResult: Projection (thin call into simulateBankrollTimelin
         expect(result.result.days.length).toBeGreaterThan(0);
         expect(result.result.cashP50[0]).toBe(5000);
         expect(result.runId).toBe(1);
+    });
+
+    it('ends accounts at the live-transfer hazard of the variant and names it (PT-73b)', () => {
+        const none = projectAtHazard();
+        const certain = projectAtHazard(1);
+
+        expect(none.buyingPolicy.liveTransferHazard).toBeNull();
+        expect(certain.buyingPolicy.liveTransferHazard).toBe(1);
+        expect(certain.payoutP90.at(-1) ?? 0).toBeLessThan(
+            none.payoutP90.at(-1) ?? 0,
+        );
     });
 
     it('carries the month-end rows of the timeline, the last one equal to its final day', () => {

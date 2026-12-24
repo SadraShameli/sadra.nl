@@ -2,6 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeftRight } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
@@ -10,6 +11,8 @@ import type {
     TransactionMatch,
 } from '~/lib/accounting/core/types';
 
+import { LoadNotice } from '~/components/LoadedContent';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -24,6 +27,7 @@ import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import { useText } from '~/lib/i18n/useText';
+import { localIsoDate } from '~/lib/localDate';
 import { useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
@@ -40,8 +44,6 @@ const MATCHED = '__matched__';
 const UNKNOWN = '__unknown__';
 const LOOKBACK_DAYS = 90;
 
-const toIso = (d: Date): string => d.toISOString().slice(0, 10);
-
 const defaultRange = (): DateRange => {
     const to = new Date();
     const from = new Date();
@@ -54,9 +56,12 @@ export function TransactionsBrowser() {
     const { format, t } = useText('accounting.browsers.transactions');
     const directionOptions = useDirectionOptions();
     const directionLabel = useDirectionLabel();
+    const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
     const {
         accounting,
+        connections,
+        isError: isConnectionsFailed,
         isLoading: isCredentialsLoading,
         source,
     } = useActiveCredentials();
@@ -70,8 +75,8 @@ export function TransactionsBrowser() {
     const range = useMemo(() => {
         return dateRange?.from
             ? {
-                  from: toIso(dateRange.from),
-                  to: toIso(dateRange.to ?? new Date()),
+                  from: localIsoDate(dateRange.from),
+                  to: localIsoDate(dateRange.to ?? new Date()),
               }
             : null;
     }, [dateRange]);
@@ -190,22 +195,26 @@ export function TransactionsBrowser() {
     return (
         <ToolPanel
             description={
-                <span className="inline-flex flex-wrap gap-x-4">
-                    <ActiveConnectionNote
-                        credential={source}
-                        role={CredentialRole.Transactions}
-                    />
-                    <ActiveConnectionNote
-                        credential={accounting}
-                        role={CredentialRole.Accounting}
-                    />
-                </span>
+                isConnectionsFailed ? undefined : (
+                    <span className="inline-flex flex-wrap gap-x-4">
+                        <ActiveConnectionNote
+                            credential={source}
+                            role={CredentialRole.Transactions}
+                        />
+                        <ActiveConnectionNote
+                            credential={accounting}
+                            role={CredentialRole.Accounting}
+                        />
+                    </span>
+                )
             }
             title={t('title')}
         >
+            <LoadNotice noun={loads('connections')} query={connections} />
             <StaleDataNotice queries={[txnsQ]} subject="transactions" />
             {txnsQ.error && txnsQ.data === undefined ? (
                 <EmptyState
+                    action={<RetryFailedLoads />}
                     description={txnsQ.error.message}
                     title={t('fetchFailed')}
                 />
@@ -281,7 +290,9 @@ export function TransactionsBrowser() {
                     showFilter
                 />
             ) : (
-                <NoConnectionState role={CredentialRole.Transactions} />
+                !isConnectionsFailed && (
+                    <NoConnectionState role={CredentialRole.Transactions} />
+                )
             )}
         </ToolPanel>
     );

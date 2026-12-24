@@ -33,6 +33,7 @@ import {
 } from './PostPayoutThreshold';
 
 export enum PayoutDayGateBasis {
+    CalendarDaysSinceFirstTradeOfCycle = 'calendar-days-since-first-trade-of-cycle',
     CalendarDaysSinceFirstTradeOrPayout = 'calendar-days-since-first-trade-or-payout',
     QualifyingDaysSincePassOrPayout = 'qualifying-days-since-pass-or-payout',
 }
@@ -87,6 +88,18 @@ export interface OneTimeEarlyWithdrawal {
 
 export type PayoutEvaluation =
     EligiblePayout | { gate: PayoutGate; kind: PayoutEvaluationKind.Blocked };
+
+export interface PayoutInputsRead {
+    readonly cycleBestDayProfit: boolean;
+    readonly firstFundedTradeOn: boolean;
+    readonly lastPayoutBalance: boolean;
+    readonly lastPayoutOn: boolean;
+}
+
+export interface PayoutProfitBases {
+    readonly forMinimum: number;
+    readonly forRequest: number;
+}
 
 export type ValidFundedCycleSeed = z.output<typeof fundedCycleSeedSchema>;
 
@@ -218,6 +231,7 @@ export class FundedCycleTracker {
     private hasMetDayGate(plan: Plan, state: AccountState): boolean {
         const requiredDays = requiredDayGateDays(plan, this);
         switch (plan.payoutDayGateBasis) {
+            case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle:
             case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
                 return (
                     this.sessionDaysSinceAnchor !== null &&
@@ -243,7 +257,7 @@ export class FundedCycleTracker {
         return {
             deniesIfUnaffordable: ladder?.deniesIfUnaffordable ?? false,
             ladderStep: ladderStepLookup(ladder, this.payoutsIssued),
-            poolLimit: payoutPoolProfit(plan, state, cycleProfit),
+            poolLimit: payoutProfitBases(plan, state, cycleProfit).forRequest,
             profitShareCap:
                 plan.payoutProfitShare === null
                     ? undefined
@@ -298,6 +312,11 @@ export class FundedCycleTracker {
 
     dayGateProgress(plan: Plan, state: AccountState): number {
         switch (plan.payoutDayGateBasis) {
+            case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle: {
+                return this.sessionDaysSinceAnchor === null
+                    ? 0
+                    : this.sessionDaysSinceAnchor + 1;
+            }
             case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
                 if (this.sessionDaysSinceAnchor === null) return 0;
                 return this.payoutsIssued === 0
@@ -341,7 +360,8 @@ export class FundedCycleTracker {
             this.payoutsIssued === 0
                 ? plan.minPayoutProfit
                 : (plan.minPayoutProfitPerCycle ?? dollars(0));
-        if (payoutPoolProfit(plan, state, cycleProfit) < requiredProfit) {
+        const { forMinimum } = payoutProfitBases(plan, state, cycleProfit);
+        if (forMinimum < requiredProfit) {
             return this.evaluateEarlyWithdrawal(options, fullRequest);
         }
 
@@ -432,7 +452,11 @@ export class FundedCycleTracker {
         );
         this.lastPayoutBalance = state.balance;
         this.qualifyingDaysAtLastPayout = state.qualifyingDays;
-        this.sessionDaysSinceAnchor = 0;
+        this.sessionDaysSinceAnchor =
+            plan.payoutDayGateBasis ===
+            PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle
+                ? null
+                : 0;
         if (!fundedConsistency?.isPerpetual()) {
             this.cycleBestDayProfit = 0;
         }
@@ -465,6 +489,14 @@ export function describePayoutDayGate(
     const days = format.exact(firstDays);
     const perCycle = format.exact(perCycleDays);
     switch (plan.payoutDayGateBasis) {
+        case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle: {
+            return hasDistinctPerCycle
+                ? t('core.payoutDayGate.calendarOfCyclePerCycle', {
+                      days,
+                      perCycle,
+                  })
+                : t('core.payoutDayGate.calendarOfCycle', { days });
+        }
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
             return hasDistinctPerCycle
                 ? t('core.payoutDayGate.calendarPerCycle', {
@@ -536,17 +568,42 @@ export function newFundedCycleTrackerAfterReset(
     return new FundedCycleTracker(state, fundedResetsUsed);
 }
 
-export function payoutPoolProfit(
+export function payoutInputsRead(
+    plan: Plan,
+    payoutsIssued: number,
+): PayoutInputsRead {
+    const hasPayout = payoutsIssued > 0;
+    const hasConsistency = plan.fundedConsistencyRule(payoutsIssued) !== null;
+    const isCalendarGate =
+        plan.payoutDayGateBasis ===
+        PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout;
+    return {
+        cycleBestDayProfit: hasConsistency,
+        firstFundedTradeOn: isCalendarGate && !hasPayout,
+        lastPayoutBalance:
+            hasPayout &&
+            (hasConsistency ||
+                plan.payoutProfitShare !== null ||
+                plan.payoutProfitPool !== PayoutProfitPool.AccountProfit),
+        lastPayoutOn: isCalendarGate && hasPayout,
+    };
+}
+
+export function payoutProfitBases(
     plan: Plan,
     state: AccountState,
     cycleProfit: number,
-): number {
+): PayoutProfitBases {
+    const accountProfit = plan.accountProfit(state);
     switch (plan.payoutProfitPool) {
         case PayoutProfitPool.AccountProfit: {
-            return plan.accountProfit(state);
+            return { forMinimum: accountProfit, forRequest: accountProfit };
+        }
+        case PayoutProfitPool.AccountProfitAfterNewProfit: {
+            return { forMinimum: cycleProfit, forRequest: accountProfit };
         }
         case PayoutProfitPool.CycleProfit: {
-            return cycleProfit;
+            return { forMinimum: cycleProfit, forRequest: cycleProfit };
         }
     }
 }
@@ -559,7 +616,8 @@ export function payoutReferenceThreshold(
     switch (effect) {
         case PayoutFloorEffect.LockAtPlanFloor:
         case PayoutFloorEffect.MoveToLockedFloor:
-        case PayoutFloorEffect.None: {
+        case PayoutFloorEffect.None:
+        case PayoutFloorEffect.RestartTrail: {
             return postPayoutThreshold(
                 plan.fundedDrawdown,
                 state,

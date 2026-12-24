@@ -37,6 +37,7 @@ export {
     dollarsPart,
     joinedParts,
     percentPart,
+    simulatedSharePart,
     weekdayDatePart,
     wholeDollarsPart,
 } from './AccountsMessage';
@@ -132,6 +133,7 @@ export {
     isAccountDate,
     ISO_DATE_LENGTH,
     IsoDateError,
+    isoDateInZone,
     isoDateOfDay,
     isoDaysBetween,
     isoMonthOf,
@@ -140,7 +142,7 @@ export {
     MAX_ACCOUNT_DATE_YEAR,
     MIN_ACCOUNT_DATE_YEAR,
     MS_PER_DAY,
-    todayIsoDate,
+    utcIsoDate,
     UtcWeekday,
     utcWeekdayOfDay,
     weekdaysInRange,
@@ -186,6 +188,13 @@ export {
     paidPayoutCash,
     type PayoutCashFields,
 } from './PaidPayout';
+export {
+    isPayoutDebited,
+    payoutDebitedOn,
+    type PayoutDebitFields,
+    payoutsDebitedBetween,
+    payoutsDebitedGrossBetween,
+} from './PayoutDebit';
 export { PayoutStatus } from './PayoutStatus';
 export {
     isWithinPayoutTolerance,
@@ -204,6 +213,7 @@ export {
     describePlanOptIn,
     describeUnresolvedPlan,
     findStoredFirm,
+    hasUnreadablePersonalRules,
     isLedgerOnlyPlanKey,
     type LedgerOnlyPlanKey,
     MAX_PLAN_SERIAL_LENGTH,
@@ -221,6 +231,7 @@ export {
     refinePlanKey,
     resolvePlanKey,
     type StoredFirmId,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     unresolvedPlanError,
     unresolvedPlanMessage,
     UnresolvedPlanReason,
@@ -231,7 +242,13 @@ export {
 } from './ReportedPayoutBasis';
 export { RoundStatus, roundStatusLabel } from './RoundStatus';
 export { RuleViolationKind, ruleViolationKindLabel } from './RuleViolationKind';
-export { sampleAdequacy, SampleKind, SampleLevel } from './SampleAdequacy';
+export {
+    minRateSamples,
+    sampleAdequacy,
+    SampleKind,
+    SampleLevel,
+    tooFewForRateText,
+} from './SampleAdequacy';
 export {
     checkSnapshotEntry,
     liveStartEntryIssues,

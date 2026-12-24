@@ -114,6 +114,10 @@ export const dutchStoredAccountMessages: Translated<
     noPlanToResolve: 'Dit kasboekaccount heeft geen plan om te herleiden',
     ownerRepair:
         'Vraag de site-eigenaar om de opgeslagen gegevens te herstellen; daarbij gaat niets verloren',
+    unknownPersonalCushion:
+        'de cushion uit het regelboek wordt gebruikt waar de opgeslagen limieten van een account niet te lezen zijn, dus het opneembare bedrag kan te hoog zijn',
+    unreadablePersonalRules:
+        'De opgeslagen limieten zijn niet te lezen, dus er is geen sizing voor dit account: de grootte kan een limiet breken die je zelf hebt ingesteld.',
 };
 
 export const dutchViolationSourceMessages: Translated<

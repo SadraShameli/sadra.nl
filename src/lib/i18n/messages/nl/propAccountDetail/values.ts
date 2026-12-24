@@ -68,7 +68,6 @@ export const dutchAccountDetailValuesMessages: Translated<
     },
     portfolioUnavailable:
         'Verwachte payouts en volgende acties zijn niet beschikbaar omdat je accounts, kasboek of regelboek niet konden worden geladen.',
-    suspendedAction: 'Opgeschort: geen sizing tot het account weer Actief is',
     suspendedNotValued:
         'Een opgeschort account krijgt geen sizing en wordt niet gewaardeerd.',
     unavailable: {

@@ -126,6 +126,9 @@ export default function DrawdownDurationPanel({
                                 {t.rich('drawdownDuration.avgDurationCaption', {
                                     value: () => (
                                         <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.drawdownDuration',
+                                            )}
                                             value={format.days(m.maxDuration)}
                                         />
                                     ),
@@ -136,6 +139,7 @@ export default function DrawdownDurationPanel({
                         label: t('drawdownDuration.avgDuration'),
                         value: (
                             <ValueOrMissing
+                                reason={t('missingReason.drawdownDuration')}
                                 value={format.days(m.avgDuration)}
                             />
                         ),
@@ -159,6 +163,7 @@ export default function DrawdownDurationPanel({
                         label: t('drawdownDuration.avgRecovery'),
                         value: (
                             <ValueOrMissing
+                                reason={t('missingReason.drawdownDuration')}
                                 value={format.days(m.avgRecovery)}
                             />
                         ),

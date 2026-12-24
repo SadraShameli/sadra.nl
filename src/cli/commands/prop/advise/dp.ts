@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import type { DpAdviceRepo, PropDatabase } from '~/lib/prop-accounts/server';
 
+import { ACCOUNTS_TEXT } from '~/cli/commands/prop/accountsText';
 import {
     ENGINE_TEXT,
     englishErrorText,
@@ -23,17 +24,18 @@ import {
     readUserEmail,
 } from '~/cli/commands/prop/userByEmail';
 import { ui } from '~/cli/ui';
+import { localIsoDate } from '~/lib/localDate';
 import {
     AccountStateKind,
     accountStatesOf,
     AccountStatus,
     accountSubstateOf,
+    hasUnreadablePersonalRules,
     latestTwoSnapshots,
     optionalDollars,
     personalMaxRiskOf,
     type PersonalRules,
 } from '~/lib/prop-accounts';
-import { todayIsoDate } from '~/lib/prop-accounts/core';
 import {
     dollars,
     findFirm,
@@ -132,6 +134,7 @@ enum DpSkipReason {
     LiveNotModeled = 'live-not-modeled',
     NoDocumentedSizing = 'no-documented-sizing',
     NotActive = 'not-active',
+    PersonalRulesUnreadable = 'personal-rules-unreadable',
     SolveNotConverged = 'solve-not-converged',
     StateUnavailable = 'state-unavailable',
 }
@@ -364,6 +367,9 @@ const SKIP_REASON_TEXT: Readonly<Record<DpSkipReason, string>> = {
     [DpSkipReason.NoDocumentedSizing]:
         'no documented sizing to space the samples from (a stale or suspended snapshot, or no rule for this account)',
     [DpSkipReason.NotActive]: 'the account is not active',
+    [DpSkipReason.PersonalRulesUnreadable]: ACCOUNTS_TEXT.t(
+        'storedAccount.unreadablePersonalRules',
+    ),
     [DpSkipReason.SolveNotConverged]:
         'the solve did not converge, so no DP sizing is shown or stored',
     [DpSkipReason.StateUnavailable]:
@@ -531,7 +537,7 @@ export async function runDpDatabase(
             database: db,
             settings,
             store,
-            today: todayIsoDate(new Date()),
+            today: localIsoDate(new Date()),
             userId,
         });
         await runDpWithReporter(
@@ -721,6 +727,12 @@ async function loadDpDatabaseTargets(input: {
             account.status !== AccountStatus.Suspended
         ) {
             loads.push(skippedLoad(label, DpSkipReason.NotActive));
+            continue;
+        }
+        if (hasUnreadablePersonalRules(account)) {
+            loads.push(
+                skippedLoad(label, DpSkipReason.PersonalRulesUnreadable),
+            );
             continue;
         }
         const entry = states.find((state) => state.accountId === account.id);

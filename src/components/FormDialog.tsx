@@ -1,12 +1,16 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { type ReactNode } from 'react';
-import { type FieldValues, type UseFormReturn } from 'react-hook-form';
+import { type ReactNode, useEffect } from 'react';
+import {
+    type FieldValues,
+    type UseFormReturn,
+    useFormState,
+} from 'react-hook-form';
 
+import { EditDialogContent } from '~/components/EditDialogContent';
 import { Button } from '~/components/ui/button';
 import {
-    DialogContent,
     DialogDescription,
     DialogFooter,
     DialogHeader,
@@ -42,8 +46,18 @@ export function FormDialog<
     title: string;
 }) {
     const t = useTranslations('common.actions');
+    const { isDirty } = useFormState({ control: form.control });
     return (
-        <DialogContent className={className}>
+        <EditDialogContent
+            className={className}
+            isDirty={isDirty}
+            isSaving={pending}
+            onDiscard={() => {
+                form.reset();
+                onCancel();
+            }}
+        >
+            <ForgetOnClose reset={form.reset} />
             <form
                 className="flex flex-col gap-5"
                 noValidate
@@ -57,7 +71,12 @@ export function FormDialog<
                 </DialogHeader>
                 <div className="flex flex-col gap-4">{children}</div>
                 <DialogFooter>
-                    <Button onClick={onCancel} type="button" variant="ghost">
+                    <Button
+                        disabled={pending}
+                        onClick={onCancel}
+                        type="button"
+                        variant="ghost"
+                    >
                         {t('cancel')}
                     </Button>
                     <Button disabled={pending || submitDisabled} type="submit">
@@ -65,6 +84,11 @@ export function FormDialog<
                     </Button>
                 </DialogFooter>
             </form>
-        </DialogContent>
+        </EditDialogContent>
     );
+}
+
+function ForgetOnClose({ reset }: { readonly reset: () => void }) {
+    useEffect(() => () => reset(), [reset]);
+    return null;
 }

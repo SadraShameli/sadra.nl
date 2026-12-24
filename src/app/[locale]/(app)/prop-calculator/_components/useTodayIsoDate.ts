@@ -1,8 +1,9 @@
 'use client';
 
+import { startOfTomorrow } from 'date-fns';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
-import { MS_PER_DAY, todayIsoDate } from '~/lib/prop-accounts';
+import { localIsoDate } from '~/lib/localDate';
 
 export function useFollowToday({
     isEnabled,
@@ -29,10 +30,9 @@ export function useFollowToday({
 export function useTodayIsoDate(): string {
     const [nowMs, setNowMs] = useState(() => Date.now());
     useEffect(() => {
-        const untilMidnightMs = MS_PER_DAY - (nowMs % MS_PER_DAY);
         const timer = setTimeout(() => {
             setNowMs(Date.now());
-        }, untilMidnightMs);
+        }, startOfTomorrow().getTime() - Date.now());
         return () => {
             clearTimeout(timer);
         };
@@ -42,8 +42,8 @@ export function useTodayIsoDate(): string {
             if (document.visibilityState === 'hidden') return;
             const current = Date.now();
             setNowMs((previous) =>
-                Math.floor(current / MS_PER_DAY) ===
-                Math.floor(previous / MS_PER_DAY)
+                localIsoDate(new Date(current)) ===
+                localIsoDate(new Date(previous))
                     ? previous
                     : current,
             );
@@ -55,5 +55,5 @@ export function useTodayIsoDate(): string {
             window.removeEventListener('focus', resync);
         };
     }, []);
-    return todayIsoDate(new Date(nowMs));
+    return localIsoDate(new Date(nowMs));
 }

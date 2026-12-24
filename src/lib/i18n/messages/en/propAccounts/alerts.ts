@@ -1,5 +1,7 @@
 export const alertKindMessages = {
     'bankroll-loss-risk-above-threshold': 'Bankroll loss risk above threshold',
+    'bankroll-loss-risk-not-checked':
+        'Bankroll loss risk cannot be checked yet',
     'calendar-inactivity': 'Calendar inactivity',
     'capacity-exceeded': 'Daily account capacity exceeded',
     'concentrated-firm-profit': 'Profit concentrated at one firm',
@@ -35,8 +37,16 @@ export const alertKindMessages = {
 } as const;
 
 export const alertMessages = {
-    bankrollLossRisk:
-        'Your realized P(batch net < 0) is {risk} at the {attempts} attempts your available bankroll buys (n={sample}), above your {threshold} threshold',
+    bankrollLossRisk: {
+        aboveThreshold:
+            'Your realized P(batch net < 0) is {risk} at the {attempts} attempts your available bankroll buys (n={sample}, copied accounts count once), above your {threshold} threshold',
+        allLost:
+            '{note}, so no bankroll can be shown to meet your {threshold} loss-risk threshold',
+        noPositiveEdge:
+            'Your realized net is {net} per attempt (n={sample}, copied accounts count once), so there is no positive edge: more attempts are not expected to make money, and no minimum bankroll can be given for your {threshold} loss-risk threshold',
+        notChecked:
+            '{note}; your {threshold} loss-risk threshold cannot be checked yet',
+    },
     calendarInactivity: {
         idleDays:
             '{idleDays} idle calendar days since the last trade on {lastTradedOn}, of the verified {limit}-day inactivity limit (quote: "{quote}")',
@@ -50,6 +60,7 @@ export const alertMessages = {
     concentratedFirmProfit: {
         caveat: 'Withdrawable may be out of date: {caveats}.',
         firm: '{firm}: {accounts, plural, one {{accounts, number} funded account is} other {{accounts, number} funded accounts are}} in profit with {withdrawable} withdrawable{share, select, none {} other { ({share} of everything withdrawable across your firms)}}; {recentCount} paid in the last {recentDays} days ({recentAmount}), {sinceCount} paid {since, select, never {in total (no move live is recorded for this firm)} other {since the last move live on {since}}} ({sinceAmount}).',
+        note: 'Note: {note}.',
         publishesNoThreshold:
             'The firm publishes no threshold for moving accounts live, so this limit is your own.',
         publishesTrigger:
@@ -160,7 +171,7 @@ export const alertMessages = {
         documentedPlanStopped: 'the documented plan has stopped for the day',
         documentedRung: 'documented rung {rung}',
         message:
-            'A payout is available on this account and the {basis, select, accepted {accepted} other {recorded}} risk of {risk} is {excess} above {rung}; requesting the payout leaves the documented rung unchanged',
+            'A payout is available on this account and the {basis, select, accepted {accepted} other {recorded}} risk of {risk} is {excess} above {rung}; requesting the payout leaves the documented rung unchanged (priced as the first trade of the day, because a decision records no earlier wins or losses)',
         overDocumented: 'the documented rung of {rung}',
         overDocumentedStopped:
             'the documented rung (the documented plan has stopped for the day)',
@@ -169,8 +180,8 @@ export const alertMessages = {
             'your personal limits (they stopped the plan for the day; {documented})',
     },
     payoutReadyWithdrawableDrop: {
-        fell: 'The withdrawable amount fell from {previous} to {latest} since the account was last payout-ready{paid, select, none {} other {, {lost} of it lost trading after the {paid} paid out in between}}{cushion, select, none {} other { ({cushion})}}',
-        reset: 'The account was reset after it was payout-ready, so {lost} of the {previous} withdrawable was lost{paid, select, none {} other { after the {paid} paid out in between}}{cushion, select, none {} other { ({cushion})}}',
+        fell: 'The withdrawable amount fell from {previous} to {latest} since the account was last payout-ready{paid, select, none {} other {, {lost} of it lost trading after the {paid} taken out in between}}{cushion, select, none {} other { ({cushion})}}',
+        reset: 'The account was reset after it was payout-ready, so {lost} of the {previous} withdrawable was lost{paid, select, none {} other { after the {paid} taken out in between}}{cushion, select, none {} other { ({cushion})}}',
     },
     planRulesChanged:
         'The plan rules for "{account}" changed since this account was purchased; check the plan page and re-check its sizing advice',

@@ -18,15 +18,26 @@ const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 const USER_TEXT_ROOTS = [
     'src/lib/prop-accounts',
     'src/server/api/routers/propAccounts',
+    'src/app/[locale]/(app)/prop-calculator/accounts',
 ];
 
-const RAW_STAGE_INTERPOLATION = /(?<!\.)\$\{\s*[\w.?!]*stage\s*\}/gi;
+const RAW_STAGE_INTERPOLATION =
+    /(?<!\.)\$\{\s*(?:String\(\s*[\w.?!]*stage\s*\)|[\w.?!]*stage(?:\??\.to\w+\(\))?|[\w.?!]*stages\??\.join\([^)]*\))\s*\}/gi;
+
+const RAW_STAGE_CONCATENATION =
+    /['"`]\s*\+\s*[\w.?!]*stage\b(?![\w.(])|\b[\w.?!]*stage\s*\+\s*['"`]/gi;
+
+const REACT_KEY_LINE = /^\s*key: `.*$/gm;
 
 function rawStageInterpolations(text: string): readonly string[] {
-    return text
-        .matchAll(RAW_STAGE_INTERPOLATION)
-        .map((match) => match[0])
-        .toArray();
+    const userText = text.replaceAll(REACT_KEY_LINE, '');
+    return [RAW_STAGE_INTERPOLATION, RAW_STAGE_CONCATENATION].flatMap(
+        (pattern) =>
+            userText
+                .matchAll(pattern)
+                .map((match) => match[0])
+                .toArray(),
+    );
 }
 
 function sourceFilesUnder(root: string): readonly string[] {
@@ -69,6 +80,13 @@ describe('user-facing stage names', () => {
                     '`from ${fromStage}`',
                     '`this ${accountStageLabel(stage)} account`',
                     '`${stageNamesOf(stages)}`',
+                    '`this ${String(stage)} account`',
+                    '`this ${account.stage.toUpperCase()} account`',
+                    "`in ${stages.join(', ')}`",
+                    "'this ' + account.stage",
+                    "stage + ' account'",
+                    "'this ' + accountStageLabel(stage)",
+                    "'this ' + AccountStage.Eval",
                     'text.t(`stage.${stage}`)',
                 ].join('\n'),
             ),
@@ -77,10 +95,15 @@ describe('user-facing stage names', () => {
             '${account.stage}',
             '${to?.stage}',
             '${fromStage}',
+            '${String(stage)}',
+            '${account.stage.toUpperCase()}',
+            "${stages.join(', ')}",
+            "' + account.stage",
+            "stage + '",
         ]);
     });
 
-    it('never interpolates a raw stage value into text in the library or the accounts routers', () => {
+    it('never interpolates a raw stage value into text in the library, the accounts routers or the accounts pages', () => {
         const files = USER_TEXT_ROOTS.flatMap(sourceFilesUnder);
         expect(files.length).toBeGreaterThan(0);
         const raw = files.flatMap((file) =>

@@ -12,13 +12,14 @@ import {
     isAccountDate,
     ISO_DATE_LENGTH,
     IsoDateError,
+    isoDateInZone,
     isoDateOfDay,
     isoDaysBetween,
     isoMonthOf,
     isWeekendDay,
     latestIsoDateAnywhere,
     MS_PER_DAY,
-    todayIsoDate,
+    utcIsoDate,
     UtcWeekday,
     utcWeekdayOfDay,
     weekdaysInRange,
@@ -179,16 +180,19 @@ describe('IsoDate months and years', () => {
         expect(addCalendarYears('2026-09-26', -3)).toBe('2023-09-26');
     });
 
-    it('names today as the UTC calendar date of now', () => {
-        expect(todayIsoDate(new Date('2026-09-26T00:00:00Z'))).toBe(
+    it('names the date of a moment in a given time zone', () => {
+        const now = new Date('2026-07-01T22:30:00Z');
+
+        expect(isoDateInZone(now, 'Europe/Amsterdam')).toBe('2026-07-02');
+        expect(isoDateInZone(now, 'America/New_York')).toBe('2026-07-01');
+    });
+
+    it('names the UTC calendar date of now', () => {
+        expect(utcIsoDate(new Date('2026-09-26T00:00:00Z'))).toBe('2026-09-26');
+        expect(utcIsoDate(new Date('2026-09-26T23:59:59.999Z'))).toBe(
             '2026-09-26',
         );
-        expect(todayIsoDate(new Date('2026-09-26T23:59:59.999Z'))).toBe(
-            '2026-09-26',
-        );
-        expect(todayIsoDate(new Date('1969-12-31T12:00:00Z'))).toBe(
-            '1969-12-31',
-        );
+        expect(utcIsoDate(new Date('1969-12-31T12:00:00Z'))).toBe('1969-12-31');
     });
 
     it('names the latest calendar date in any time zone as the UTC day after now', () => {

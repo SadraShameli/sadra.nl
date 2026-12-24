@@ -242,10 +242,16 @@ export function personalPayoutOverrideWarningText(
                 `advisor.sizing.retainedCushionBasis.${warning.retainedCushionBasis}`,
             ),
             cushion: format.currency(warning.retainedCushion),
-            optimumBust: format.percent(warning.optimumBustProbability),
+            optimumBust: format.simulatedShare(
+                warning.optimumBustProbability,
+                warning.trials,
+            ),
             optimumNet: format.currency(warning.optimumMonthlyNet),
             optimumRequest: format.currency(warning.optimumRequestSize),
-            overrideBust: format.percent(warning.overrideBustProbability),
+            overrideBust: format.simulatedShare(
+                warning.overrideBustProbability,
+                warning.trials,
+            ),
             overrideNet: format.currency(warning.overrideMonthlyNet),
             overrideRequest: format.currency(warning.overrideRequestSize),
         }),

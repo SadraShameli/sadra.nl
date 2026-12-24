@@ -40,6 +40,20 @@ export const labelMessages = {
         placeholder: 'Select ledger…',
         search: 'Search ledgers…',
     },
+    loads: {
+        bankAccounts: 'the bank accounts',
+        connections: 'your connections',
+        filters: 'the income and spending filters',
+        latestBooking: 'the date of your latest booking',
+        ledgerMovements: 'the ledger movements',
+        ledgers: 'the ledger accounts',
+        mutationHistory: 'the mutation history',
+        postedBookings: 'what was already posted',
+        rulePreview: 'the rule preview',
+        rules: 'the booking rules',
+        run: 'this run',
+        vatCodes: 'the VAT codes',
+    },
     metadata: {
         index: 'Accounting Importer',
         page: '{page} · Accounting Importer',
@@ -55,6 +69,7 @@ export const labelMessages = {
         [MutationKind.MoneySent]: 'Money sent',
         [MutationKind.Other]: 'Other mutation',
     },
+    runInterrupted: 'Interrupted, may be posted',
     runStatus: {
         failed: 'Failed',
         partial: 'Partly posted',

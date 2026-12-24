@@ -3,6 +3,7 @@ import {
     createInitialState,
     resetForNewDay,
 } from './AccountState';
+import { type ActivationWindow, timedWindowOf } from './ActivationWindow';
 import {
     ConsistencyBoundary,
     ConsistencyRule,
@@ -78,6 +79,7 @@ import { PeakRatchet } from './PeakRatchet';
 import { PlanAvailability } from './PlanAvailability';
 import { type PlanId } from './PlanId';
 import { fundedContractLimit } from './PositionSizing';
+import { NEW_YORK_FUTURES_RESET, type SessionReset } from './SessionReset';
 import {
     TierBasis,
     tierBreakpoints,
@@ -110,6 +112,7 @@ export type ConsistencyOverride =
 
 export interface PlanInit {
     accountSize: Dollars;
+    activationWindow?: ActivationWindow | null;
     availability?: PlanAvailability;
     basketDiscount?: BasketDiscount;
     bulkDiscount?: { minAccounts: number; percent: Fraction0to1 };
@@ -121,6 +124,7 @@ export interface PlanInit {
     evalDailyLossLimit: DailyLossLimitConfig;
     evalDailyLossLimitBreach?: DailyLossLimitBreachEffect;
     evalMaxConsecutiveIdleDays?: null | number;
+    feeRefundWithFirstPayout?: Dollars;
     fees: FeeSchedule;
     fullWithdrawalHardBreach?: boolean;
     fundedConsistency?: ConsistencyOverride;
@@ -129,9 +133,12 @@ export interface PlanInit {
     fundedDailyLossLimitBreach?: DailyLossLimitBreachEffect;
     fundedDrawdown?: DrawdownStrategy;
     fundedReset?: FundedResetPolicy;
+    holdsOvernight?: boolean;
     id: PlanId;
     isInstantFunded?: boolean;
+    isSizedInContracts?: boolean;
     label: string;
+    laterEvalTargets?: readonly Dollars[];
     lifetimeDollarCapScope?: LifetimeCapScope;
     maxConsecutiveIdleDays?: number;
     maxEvalTradingDays?: number;
@@ -160,6 +167,7 @@ export interface PlanInit {
     payoutTiers: readonly PayoutTier[];
     payoutTiersFromPayout?: readonly PayoutCountSplitTier[];
     profitTarget: Dollars;
+    sessionReset?: SessionReset;
     takesFundedReset?: boolean;
     takesOneTimeEarlyWithdrawal?: boolean;
 }
@@ -167,6 +175,8 @@ export interface PlanInit {
 export interface PlanLifetimeConclusion extends AccountConclusionSource {
     readonly dollarCapScope: LifetimeCapScope | null;
 }
+
+const EVAL_PHASES = new WeakMap<Plan, readonly Plan[]>();
 
 export abstract class Plan {
     private readonly payoutCap: PayoutCapStrategy;
@@ -190,11 +200,15 @@ export abstract class Plan {
 
     readonly drawdown: DrawdownStrategy;
 
+    readonly activationWindow: ActivationWindow | null;
+
     readonly evalAccessWindowDays: null | number;
 
     readonly evalDailyLossLimit: DailyLossLimitConfig;
 
     readonly evalDailyLossLimitBreach: DailyLossLimitBreachEffect;
+
+    readonly feeRefundWithFirstPayout: Dollars;
 
     readonly fees: FeeSchedule;
 
@@ -208,9 +222,13 @@ export abstract class Plan {
 
     readonly fullWithdrawalHardBreach: boolean;
 
+    readonly holdsOvernight: boolean;
+
     readonly id: PlanId;
 
     readonly isInstantFunded: boolean;
+
+    readonly isSizedInContracts: boolean;
 
     readonly label: string;
 
@@ -267,6 +285,8 @@ export abstract class Plan {
     readonly payoutTiers: readonly PayoutTier[];
 
     readonly profitTarget: Dollars;
+
+    readonly sessionReset: SessionReset;
 
     readonly takesFundedReset: boolean;
 
@@ -329,21 +349,24 @@ export abstract class Plan {
         }
 
         this.drawdown = init.drawdown;
+        this.activationWindow = init.activationWindow ?? null;
         this.evalAccessWindowDays = init.evalAccessWindowDays ?? null;
-
-        if (
-            this.evalAccessWindowDays !== null &&
-            (!Number.isSafeInteger(this.evalAccessWindowDays) ||
-                this.evalAccessWindowDays <= 0)
-        ) {
-            throw new Error(
-                `${init.label}: evalAccessWindowDays must be a positive integer or omitted, got ${this.evalAccessWindowDays}`,
-            );
-        }
+        assertWindowDays(
+            timedWindowOf(this.activationWindow)?.days ?? null,
+            'activationWindow',
+            init.label,
+        );
+        assertWindowDays(
+            this.evalAccessWindowDays,
+            'evalAccessWindowDays',
+            init.label,
+        );
 
         this.evalDailyLossLimit = init.evalDailyLossLimit;
         this.evalDailyLossLimitBreach =
             init.evalDailyLossLimitBreach ?? DailyLossLimitBreachEffect.Lockout;
+        this.feeRefundWithFirstPayout =
+            init.feeRefundWithFirstPayout ?? dollars(0);
         this.fees = init.fees;
         this.fundedDailyLossLimit =
             init.fundedDailyLossLimit ?? init.evalDailyLossLimit;
@@ -398,7 +421,10 @@ export abstract class Plan {
 
         this.fullWithdrawalHardBreach = init.fullWithdrawalHardBreach ?? false;
         this.id = init.id;
+        this.holdsOvernight = init.holdsOvernight ?? false;
         this.isInstantFunded = init.isInstantFunded ?? false;
+        this.isSizedInContracts = init.isSizedInContracts ?? true;
+        this.sessionReset = init.sessionReset ?? NEW_YORK_FUTURES_RESET;
         this.label = init.label;
         this.maxConsecutiveIdleDays = init.maxConsecutiveIdleDays ?? null;
 
@@ -452,8 +478,8 @@ export abstract class Plan {
             PayoutDayGateBasis.QualifyingDaysSincePassOrPayout;
 
         if (
-            this.payoutDayGateBasis ===
-            PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout
+            this.payoutDayGateBasis !==
+            PayoutDayGateBasis.QualifyingDaysSincePassOrPayout
         ) {
             for (const [key, days] of [
                 ['minDaysAfterPassForPayout', this.minDaysAfterPassForPayout],
@@ -597,7 +623,7 @@ export abstract class Plan {
         this.payoutProfitShare = init.payoutProfitShare ?? null;
 
         if (
-            this.payoutProfitPool === PayoutProfitPool.AccountProfit &&
+            this.payoutProfitPool !== PayoutProfitPool.CycleProfit &&
             this.payoutProfitShare !== null
         ) {
             throw new Error(
@@ -695,7 +721,10 @@ export abstract class Plan {
     }
 
     get isPurchasable(): boolean {
-        return this.availability === PlanAvailability.Purchasable;
+        return (
+            this.availability === PlanAvailability.Purchasable ||
+            this.availability === PlanAvailability.SaleUnconfirmed
+        );
     }
 
     accountProfit(state: AccountState): number {
@@ -714,11 +743,12 @@ export abstract class Plan {
         state: AccountState,
         phase: TradingPhase,
         commission: number,
+        openRisk = 0,
     ): AffordableRoom {
         return resolveAffordableRoom(
-            state.balance - state.threshold,
+            state.balance - state.threshold - openRisk,
             this.resolvedDailyLossLimit(state, phase),
-            state.todayPnL,
+            state.todayPnL - openRisk,
             commission,
             this.dailyLossLimitBreachFor(phase),
         );
@@ -831,10 +861,10 @@ export abstract class Plan {
         state: AccountState,
         phase: TradingPhase,
     ): null | number {
-        return resolveDailyLossLimit(
-            this.dailyLossLimitFor(phase),
-            this.dailyLossLimitContext(state),
-        );
+        const config = this.dailyLossLimitFor(phase);
+        return config.kind === DailyLossLimitKind.None
+            ? null
+            : resolveDailyLossLimit(config, this.dailyLossLimitContext(state));
     }
 
     fundedContractTierBreakpoints(
@@ -1055,7 +1085,11 @@ export abstract class Plan {
             this.payoutSplit.tiersFor(payoutIndex),
             fundedProfit,
         );
-        return Math.max(0, gross - this.payoutMethodFee);
+        const refund =
+            payoutIndex === 0 && fundedProfit > 0
+                ? this.feeRefundWithFirstPayout
+                : 0;
+        return Math.max(0, gross - this.payoutMethodFee) + refund;
     }
 
     resolvedPayoutCap(
@@ -1066,6 +1100,24 @@ export abstract class Plan {
             cumulativeQualifyingDays: state.qualifyingDays,
             payoutsIssued,
         });
+    }
+
+    get evalPhases(): readonly Plan[] {
+        const targets = this.init.laterEvalTargets;
+        if (targets === undefined) return [this];
+        const known = EVAL_PHASES.get(this);
+        if (known !== undefined) return known;
+        const phases = [
+            this,
+            ...targets.map((profitTarget) =>
+                this.withOverrides({
+                    laterEvalTargets: undefined,
+                    profitTarget,
+                }),
+            ),
+        ];
+        EVAL_PHASES.set(this, phases);
+        return phases;
     }
 
     evalDayCap(requestedDays: number): number {
@@ -1150,6 +1202,17 @@ function assertDistinctThresholds(
         }
         seenThresholds.add(tier.thresholdProfit);
     }
+}
+
+function assertWindowDays(
+    days: null | number,
+    field: string,
+    label: string,
+): void {
+    if (days === null || (Number.isSafeInteger(days) && days > 0)) return;
+    throw new Error(
+        `${label}: ${field} must be a positive integer or omitted, got ${days}`,
+    );
 }
 
 function lifetimeConclusionOf(

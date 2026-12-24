@@ -26,6 +26,8 @@ export const emailMessages = {
         location: 'Location',
     },
     layout: {
+        codeExpiry:
+            'The code expires in {lifetime} and works once. Never share it with anyone.',
         ignore: "If you didn't request this, you can safely ignore this email.",
         manageNotifications: 'Manage notifications',
     },
@@ -47,11 +49,12 @@ export const emailMessages = {
     magicLink: {
         body: 'Click the button below to sign in. This link expires in {lifetime}.',
         button: 'Sign in',
+        codePrompt: 'Or enter this code to sign in:',
         preview: 'Your sign-in link for {site}',
         subject: 'Sign in to {site}',
     },
     passwordReset: {
-        body: 'Click the button below to reset your password. This link expires in 1 hour.',
+        body: 'Click the button below to reset your password. This link expires in {lifetime}.',
         button: 'Reset password',
         preview: 'Reset your password on {site}',
         subject: 'Reset your password',
@@ -70,7 +73,13 @@ export const emailMessages = {
     verification: {
         body: 'Click the button below to verify your email address. This link expires in {lifetime}.',
         button: 'Verify email',
+        codePrompt: 'Or enter this code to verify your email address:',
+        notMe: "Wasn't you? Don't use the link or the code: whoever created the account could then sign in with your address. You can ignore this email. To use the account yourself, <link>ask for a sign-in link</link> instead, which removes their access.",
         preview: 'Verify your email address for {site}',
+        signUpBody:
+            'If that was you, click the button below to verify your email address. This link expires in {lifetime}.',
+        signUpNotice:
+            'An account for {email} was created on {site} on {time} UTC.',
         subject: 'Verify your email',
     },
 } as const;

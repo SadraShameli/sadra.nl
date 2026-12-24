@@ -4,8 +4,8 @@ import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId } from '~/lib/accounting/core/ids';
 import {
-    isValidRulePattern,
     MATCH_TYPES,
+    rulePatternProblem,
 } from '~/lib/accounting/core/rules/matcher';
 import { BOOKING_DIRECTIONS } from '~/lib/accounting/core/types';
 import { CredentialRegistry } from '~/lib/accounting/credentials/index';
@@ -44,6 +44,42 @@ export const credentialKindSchema = z
 
 export const credentialMetaSchema = z.record(z.string(), z.unknown());
 
+export interface CredentialMetaProblem {
+    readonly message: string;
+    readonly path: PropertyKey[];
+}
+
+export function credentialMetaProblems(
+    kind: string,
+    meta: Record<string, unknown>,
+): CredentialMetaProblem[] {
+    const descriptor = CredentialRegistry.instance.get(kind);
+    const parsed = descriptor?.metaSchema.safeParse(meta);
+    if (descriptor === undefined || parsed?.error === undefined) return [];
+    return parsed.error.issues.map(({ message, path }) => {
+        const field = descriptor.metaFields.find(({ key }) => key === path[0]);
+        const isMissing = field !== undefined && meta[field.key] === undefined;
+        return {
+            message: isMissing
+                ? errorText('accounting.metaFieldRequired', {
+                      field: field.labelKey,
+                  })
+                : message,
+            path,
+        };
+    });
+}
+
+function refuseMetaProblems(
+    kind: string,
+    meta: Record<string, unknown>,
+    context: z.RefinementCtx,
+): void {
+    for (const { message, path } of credentialMetaProblems(kind, meta)) {
+        context.addIssue({ code: 'custom', message, path: ['meta', ...path] });
+    }
+}
+
 export const credentialCreateSchema = z
     .object({
         kind: credentialKindSchema,
@@ -62,7 +98,10 @@ export const credentialCreateSchema = z
             error: errorText('accounting.secretTooShort', { min: SECRET_MIN }),
             path: ['secret'],
         },
-    );
+    )
+    .superRefine(({ kind, meta }, context) => {
+        refuseMetaProblems(kind, meta, context);
+    });
 export type CredentialCreateInput = z.infer<typeof credentialCreateSchema>;
 
 export const credentialUpdateSchema = z.object({
@@ -78,6 +117,12 @@ export const credentialUpdateSchema = z.object({
         .optional(),
 });
 export type CredentialUpdateInput = z.infer<typeof credentialUpdateSchema>;
+
+export function credentialUpdateSchemaFor(kind: string) {
+    return credentialUpdateSchema.superRefine(({ meta }, context) => {
+        if (meta !== undefined) refuseMetaProblems(kind, meta, context);
+    });
+}
 
 export const credentialIdSchema = z.object({ id: z.uuid() });
 
@@ -104,8 +149,6 @@ export const runPushRequestSchema = z.object({
     runId: z.uuid(),
 });
 
-export const INVALID_RULE_PATTERN = errorText('accounting.rulePatternInvalid');
-
 export const ruleCreateSchema = z
     .object({
         credentialId: z.uuid(),
@@ -129,11 +172,19 @@ export const ruleCreateSchema = z
         error: errorText('accounting.ruleDateRangeReversed'),
         path: ['dateFrom'],
     })
-    .refine(
-        (input) =>
-            isValidRulePattern(input.matchType ?? 'contains', input.match),
-        { error: INVALID_RULE_PATTERN, path: ['match'] },
-    );
+    .superRefine((input, context) => {
+        const problem = rulePatternProblem(
+            input.matchType ?? 'contains',
+            input.match,
+        );
+        if (problem !== null) {
+            context.addIssue({
+                code: 'custom',
+                message: problem,
+                path: ['match'],
+            });
+        }
+    });
 export type RuleCreateInput = z.infer<typeof ruleCreateSchema>;
 
 export const ruleUpdateSchema = z

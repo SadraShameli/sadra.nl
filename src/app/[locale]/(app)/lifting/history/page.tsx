@@ -19,8 +19,6 @@ export async function generateMetadata(): Promise<Metadata> {
     };
 }
 
-const MONTHS_BACK = 6;
-
 export default async function LiftingHistoryPage() {
     const { t } = await serverText('lifting');
     return (
@@ -46,13 +44,8 @@ export default async function LiftingHistoryPage() {
 async function LiftingHistoryContent() {
     await requireSessionUser();
 
-    const from = new Date();
-    from.setMonth(from.getMonth() - MONTHS_BACK);
-    from.setHours(0, 0, 0, 0);
-
     await prefetch(
         trpc.lifting.workout.list.queryOptions({
-            from,
             limit: HISTORY_LIMIT,
             offset: 0,
         }),
@@ -60,7 +53,7 @@ async function LiftingHistoryContent() {
 
     return (
         <HydrateClient>
-            <HistoryView from={from} />
+            <HistoryView />
         </HydrateClient>
     );
 }

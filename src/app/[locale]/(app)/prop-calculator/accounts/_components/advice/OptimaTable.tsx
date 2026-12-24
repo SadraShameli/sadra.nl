@@ -35,7 +35,7 @@ export function DpAdviceSection({ query }: { readonly query: DpAdviceQuery }) {
     if (query.isError && query.data === undefined) {
         return (
             <QueryErrorNotice
-                message={query.error?.message ?? t('shared.requestFailed')}
+                query={query}
                 title={t('advicePanel.dp.loadFailed')}
             />
         );

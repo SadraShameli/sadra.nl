@@ -25,6 +25,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
     readonly model: ProfitConcentrationCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     return (
         <OverviewPanel
             description={model.thresholdNote}
@@ -72,6 +73,9 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                         {
                             cell: ({ row }) => (
                                 <FigureText
+                                    reason={toolsT(
+                                        'missingReason.withdrawableShare',
+                                    )}
                                     text={row.original.withdrawableShare}
                                 />
                             ),

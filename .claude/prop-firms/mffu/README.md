@@ -2,7 +2,7 @@
 
 **Firm website:** `https://myfundedfutures.com`
 **Last Verified:** `2026-10-02`
-**Last Updated:** `2026-10-03`
+**Last Updated:** `2026-12-23`
 **Source:** see each plan's own file for plan-specific claims; Firm-Wide Rules below are drawn from a mix of two generic "Live Accounts" collection articles (used only where they themselves state a rule applies across account types) and roughly twenty articles under `help.myfundedfutures.com`'s "Welcome Aboard," "Trading Practices and Risk Management," "Funded Accounts," "Trading Platforms," "Payout Information," and "Traders Evaluation" collections. Most of the latter group was found only after running this skill's Discover & Extract stage against `help.myfundedfutures.com/sitemap.xml`, prompted by the user asking for the same sitemap-sweep treatment already applied to Lucid Trading. See Documentation Scope for the completeness methodology this established.
 
 ## Overview
@@ -205,6 +205,17 @@ Per "Futures Instrument List," firm-wide, not plan-specific. "Total Cost Round T
 | E-Mini Natural Gas | QG   | 0.005     | $12.50     | $2.92                 |
 
 Directly quoted, full table, 40 instruments across 4 exchanges (CME 20, COMEX 6, CBOT 7, NYMEX 7). This is the first source in this tree stating which specific products are tradeable at all; every plan file's own "Max Contracts" figures describe position-size limits, not which products those limits apply to.
+
+## Read Again 2026-12-23
+
+Only the values below were read again; every other figure keeps the date of its own file, so **Last Verified** above does not move. Where this table and an older table differ, this one holds.
+
+| Value                                            | Before                             | Now                                                                                              | Source              | Status   |
+| ------------------------------------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------- | -------- |
+| Rapid funded accounts without a daily loss limit | 5                                  | 3 from 2026-12-08                                                                                | help 13134709       | verified |
+| Rapid EOD 50K list price                         | $209                               | $275, derived from the $165 shown after the 40% code                                             | myfundedfutures.com | derived  |
+| Signature 10K and 20K                            | not modeled                        | modeled: static drawdown, payouts any time, one account                                          | help 18543937       | verified |
+| Builder floor                                    | locks once it reaches start + $100 | OPEN: the Payout Policy says it moves there on the first payout; the plan page's reading is kept | help 13745661       | conflict |
 
 ## Documentation Scope
 

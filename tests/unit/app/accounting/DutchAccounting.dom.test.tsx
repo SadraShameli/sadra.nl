@@ -27,6 +27,9 @@ vi.mock('~/trpc/react', async () => {
     return trpcDoubleReact({
         procedures: {
             accounting: {
+                ledgers: {
+                    list: { query: () => ({ data: [], isError: false }) },
+                },
                 runs: {
                     get: {
                         query: () => ({ data: { outcomes: harness.outcomes } }),
@@ -201,6 +204,42 @@ describe('the accounting screens in Dutch', () => {
         expect(container.textContent).toContain(
             'Mislukt: Mogelijk dubbel: Moneybird heeft al mutatie 77',
         );
+    });
+
+    it('writes a log line of a run in Dutch', () => {
+        harness.events = [
+            {
+                kind: 'log',
+                level: 'warn',
+                message: errorText('accounting.runLog.alreadyPosting'),
+            },
+        ];
+        renderPushPanel();
+
+        expect(container.textContent).toContain(
+            'Deze run of een andere run wordt nu geboekt.',
+        );
+    });
+
+    it('says in Dutch why a booking is locked', () => {
+        render(
+            <BookingsTable
+                bookingLocks={{
+                    'card-1': errorText('accounting.bookingLock.posting'),
+                }}
+                bookings={[BOOKING]}
+                credentialId="books"
+                ledgerOptions={[SOFTWARE]}
+                onEdit={vi.fn()}
+                rules={[]}
+            />,
+        );
+
+        expect(
+            container.querySelector(
+                ':scope [aria-label="Deze run wordt nu geboekt."]',
+            ),
+        ).not.toBeNull();
     });
 
     it('keeps a failure in Dutch once it is read back from the run', () => {

@@ -42,6 +42,7 @@ export interface Cell {
     fundedSurvival: number;
     monthlyNet: number;
     rr: number;
+    trials: number;
     winrate: number;
 }
 
@@ -158,18 +159,24 @@ function cellDisplay(
     cell: Cell,
     metric: SensitivityMetric,
 ): string {
-    return formatMetricValue(format, metricValue(cell, metric), metric);
+    return formatMetricValue(
+        format,
+        metricValue(cell, metric),
+        metric,
+        cell.trials,
+    );
 }
 
 function formatMetricValue(
     format: LocaleFormat,
     value: number,
     metric: SensitivityMetric,
+    trials: null | number,
 ): string {
     switch (metric) {
         case SensitivityMetric.EvalPass:
         case SensitivityMetric.FundedSurvival: {
-            return format.percent(value, 0);
+            return format.simulatedShare(value, trials, 0);
         }
         case SensitivityMetric.EvPerAttempt:
         case SensitivityMetric.MonthlyNet: {
@@ -216,8 +223,13 @@ function HeatmapCard({
             description={
                 cells.length === 0 ? undefined : (
                     <HeatLegend
-                        high={formatMetricValue(format, scale.high, metric)}
-                        low={formatMetricValue(format, scale.low, metric)}
+                        high={formatMetricValue(
+                            format,
+                            scale.high,
+                            metric,
+                            null,
+                        )}
+                        low={formatMetricValue(format, scale.low, metric, null)}
                     />
                 )
             }
@@ -287,9 +299,15 @@ function HeatmapCells({
                         ? t('sensitivity.tooltip', {
                               ev: format.currency(cell.evPerAttempt),
                               net: format.currency(cell.monthlyNet),
-                              pass: format.percent(cell.evalPass),
+                              pass: format.simulatedShare(
+                                  cell.evalPass,
+                                  cell.trials,
+                              ),
                               ratio: format.exact(rr),
-                              survive: format.percent(cell.fundedSurvival),
+                              survive: format.simulatedShare(
+                                  cell.fundedSurvival,
+                                  cell.trials,
+                              ),
                               winrate: format.percent(row.original.winrate, 0),
                           })
                         : '';

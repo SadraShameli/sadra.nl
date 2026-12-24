@@ -33,7 +33,6 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
         expectedSpend: 'Verwachte uitgaven',
         info: 'Wat elk budget koopt: hele pogingen tegen de kosten per poging van het plan, doorgerekend met dezelfde variant en seed als de kaarten hierboven, waarbij elke simulatie één poging is.',
         lossProbability: 'P(netto < 0)',
-        lossWithError: '{probability} (SE {standardError})',
         netP10: 'Netto P10',
         netP90: 'Netto P90',
         notPriced: 'Dit budget is niet doorgerekend.',
@@ -111,7 +110,7 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
         bankrollP90: 'Bankroll P90',
         capacity: 'Capaciteit',
         capacityInfo:
-            'Optioneel. Het hoogste aantal accounts dat je tegelijk hebt, begrensd door de limiet op funded accounts van het plan.',
+            'Optioneel. Het hoogste aantal accounts dat je tegelijk hebt, evaluaties meegerekend. Leeg betekent het aantal funded accounts dat het plan toestaat. Een hoger aantal koopt evaluaties die misschien op een funded plek moeten wachten.',
         cardsBought: 'Gekochte kaarten (mediaan)',
         empty: 'Vul een startbankroll en een horizon in voor de projectie.',
         finalNetNegative: 'P(eindnetto < 0)',
@@ -150,6 +149,8 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
                 'Niet te controleren of je bent ingelogd, dus hier wordt het standaardregelboek gebruikt.',
             'default-session-pending':
                 'Er wordt gecontroleerd of je bent ingelogd: tot dan wordt het standaardregelboek gebruikt.',
+            'user-outdated':
+                'Je regelboek kon niet worden vernieuwd, dus hier wordt de eerder geladen versie gebruikt.',
         },
         owner: { default: 'het standaardregelboek', user: 'je regelboek' },
     },
@@ -209,8 +210,9 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
         noPayout: 'Gerealiseerde P(geen payout uit {attempts} pogingen)',
         noPositiveEdge:
             'Gerealiseerd: geen positieve edge in je beëindigde pogingen, dus geen enkel budget maakt dit veilig.',
+        sampleNote: '{note}. Er wordt geen kans of budget getoond.',
         sampleSize: 'n = {count}',
-        source: 'Op basis van je beëindigde pogingen (n = {count}), doorgerekend met de kosten per poging van dit plan.',
+        source: 'Op basis van je beëindigde pogingen (n = {count}, gekopieerde accounts tellen één keer), doorgerekend met de kosten per poging van dit plan.',
     },
     strategy: {
         conflict: 'Strategie B: {warning}',

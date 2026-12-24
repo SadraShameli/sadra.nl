@@ -9,14 +9,18 @@ import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
 import { LedgerId, RunId } from '~/lib/accounting/core/ids';
 
-const stream = vi.hoisted(() => ({ running: false }));
+const stream = vi.hoisted(() => ({
+    events: [] as object[],
+    run: undefined as undefined | { outcomes: Record<string, object> },
+    running: false,
+}));
 
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../../stubs/trpcDouble');
     return trpcDoubleReact({
         procedures: {
             accounting: {
-                runs: { get: { query: () => ({ data: undefined }) } },
+                runs: { get: { query: () => ({ data: stream.run }) } },
             },
         },
     });
@@ -26,7 +30,7 @@ vi.mock('~/app/[locale]/(app)/accounting/_components/useImportStream', () => ({
     useImportStream: () => ({
         abort: vi.fn(),
         error: null,
-        events: [],
+        events: stream.events,
         reset: vi.fn(),
         running: stream.running,
         start: vi.fn(),
@@ -50,7 +54,7 @@ function booking(txnId: string): Booking {
 
 const mounted: { container: HTMLDivElement; root: Root }[] = [];
 
-function render(): HTMLDivElement {
+function render(onCompleted = vi.fn()): HTMLDivElement {
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
@@ -60,7 +64,7 @@ function render(): HTMLDivElement {
             <PushPanel
                 accountingCredentialId="credential"
                 bookings={[booking('card-1'), booking('card-2')]}
-                onCompleted={vi.fn()}
+                onCompleted={onCompleted}
                 runId={RunId('run')}
                 targetLabel="eBoekhouden"
             />,
@@ -83,6 +87,8 @@ describe('the push panel booking rows', () => {
             act(() => root.unmount());
             container.remove();
         }
+        stream.events = [];
+        stream.run = undefined;
         stream.running = false;
         vi.unstubAllGlobals();
     });
@@ -94,5 +100,30 @@ describe('the push panel booking rows', () => {
     it('spins the waiting bookings while a push is running', () => {
         stream.running = true;
         expect(spinnersIn(render())).toBeGreaterThanOrEqual(2);
+    });
+
+    it('reports only what this send posted, not what an earlier one did', () => {
+        stream.run = {
+            outcomes: {
+                'card-1': { externalId: '7', status: 'posted' },
+                'card-2': { error: 'refused', status: 'failed' },
+            },
+        };
+        stream.events = [
+            { error: 'refused again', kind: 'failed', txnId: 'card-2' },
+            { kind: 'done' },
+        ];
+        const onCompleted = vi.fn();
+        render(onCompleted);
+        expect(onCompleted).toHaveBeenCalledExactlyOnceWith({
+            failed: 1,
+            posted: 0,
+        });
+    });
+
+    it('shows why a push was refused or paused', () => {
+        const message = 'Another run is being posted right now.';
+        stream.events = [{ kind: 'log', level: 'error', message }];
+        expect(render().textContent).toContain(message);
     });
 });

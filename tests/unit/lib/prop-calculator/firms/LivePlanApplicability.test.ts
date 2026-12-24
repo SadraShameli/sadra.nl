@@ -119,6 +119,44 @@ const TOPSTEP_XFA = builder(
 const SIZE = 50_000;
 
 const EXPECTED_BY_PT04_ITEM_I: readonly Expected[] = [
+    ...([100_000, 150_000] as const).flatMap((accountSize): Expected[] => [
+        ...Object.values(FtmoFuturesVariant).map((variant): Expected => [
+            { accountSize, firm: FirmId.FtmoFutures, variant },
+            notModeled(LiveNotModeledReason.LiveTermsUnpublished),
+        ]),
+        ...[FundedNextVariant.Direct, FundedNextVariant.Flex].map(
+            (variant): Expected => [
+                { accountSize, firm: FirmId.FundedNext, variant },
+                notModeled(LiveNotModeledReason.SizeNotModeled),
+            ],
+        ),
+    ]),
+    ...[FundedNextVariant.RapidDaily, FundedNextVariant.RapidPro].map(
+        (variant): Expected => [
+            { accountSize: 100_000, firm: FirmId.FundedNext, variant },
+            notModeled(LiveNotModeledReason.SizeNotModeled),
+        ],
+    ),
+    [
+        {
+            accountSize: SIZE,
+            firm: FirmId.FundedNext,
+            variant: FundedNextVariant.Direct,
+        },
+        notModeled(LiveNotModeledReason.NoStatedLivePath),
+    ],
+    [
+        {
+            accountSize: SIZE,
+            firm: FirmId.Tradeify,
+            variant: TradeifyVariant.GrowthGauntlet,
+        },
+        notModeled(LiveNotModeledReason.NoStatedLivePath),
+    ],
+    ...([10_000, 20_000] as const).map((accountSize): Expected => [
+        { accountSize, firm: FirmId.Mffu, variant: MffuVariant.Signature },
+        notModeled(LiveNotModeledReason.SeparateLiveProgram),
+    ]),
     ...[ApexVariant.Eod, ApexVariant.Intraday].map((variant): Expected => [
         { accountSize: SIZE, firm: FirmId.Apex, variant },
         builder(

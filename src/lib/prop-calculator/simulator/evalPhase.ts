@@ -22,6 +22,7 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
         maxEvalDays,
         plan,
         positionSizing,
+        replay,
         rng,
         rrRatio,
         rungSizing,
@@ -30,9 +31,16 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
         totals,
         winrate,
     } = options;
-    const state = start ? { ...start.state } : plan.initialState();
+    replay?.startAccount();
+    const [, ...laterPhases] = plan.evalPhases;
+    if (start !== undefined && laterPhases.length > 0) {
+        throw new Error(
+            `${plan.label}: an evaluation of several phases cannot start from an account state, because the state does not say its phase`,
+        );
+    }
+    let state = start ? { ...start.state } : plan.initialState();
     const streak = new LossStreak(totals);
-    const stats = newPhaseStats(state.startingBalance, totals, streak);
+    let stats = newPhaseStats(state.startingBalance, totals, streak);
     const equityCurve: null | number[] = shouldCaptureEquity
         ? [state.balance]
         : null;
@@ -54,7 +62,7 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
     let outcome: AttemptOutcome = 'timed-out';
 
     const dayCap = start ? start.dayCap : plan.evalDayCap(maxEvalDays);
-    const dayOptions: EvalDayRunOptions = {
+    let dayOptions: EvalDayRunOptions = {
         commission,
         dayPolicy,
         idleDayProbability,
@@ -62,6 +70,7 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
         phase: TradingPhase.Eval,
         plan,
         positionSizing,
+        replay,
         rng,
         rrRatio,
         rungSizing,
@@ -80,10 +89,17 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
             outcome = 'busted';
             break;
         }
-        if (plan.isPassed(state)) {
+        const isPassed = dayOptions.plan.isPassed(state);
+        const isClear = replay?.isClearToSettle(isPassed) ?? true;
+        if (!isPassed || !isClear) continue;
+        const nextPhase = laterPhases.shift();
+        if (nextPhase === undefined) {
             outcome = 'passed';
             break;
         }
+        state = nextPhase.initialState();
+        stats = newPhaseStats(state.startingBalance, totals, streak);
+        dayOptions = { ...dayOptions, plan: nextPhase, state, stats };
     }
 
     return {
@@ -98,9 +114,7 @@ export function runEvalAttempt(options: EvalAttemptOptions): EvalAttemptResult {
 }
 
 export function runEvalWithRetries(
-    options: EvalWithRetriesOptions & {
-        retryAffordabilityCheck?: (fee: number, dayOffset: number) => boolean;
-    },
+    options: EvalWithRetriesOptions,
 ): EvalWithRetriesResult {
     const {
         commission,
@@ -113,7 +127,7 @@ export function runEvalWithRetries(
         maxTotalEvalDays,
         plan,
         positionSizing,
-        retryAffordabilityCheck,
+        replay,
         rng,
         rrRatio,
         rungSizing,
@@ -143,6 +157,7 @@ export function runEvalWithRetries(
             maxEvalDays,
             plan,
             positionSizing,
+            replay,
             rng,
             rrRatio,
             rungSizing,
@@ -174,14 +189,9 @@ export function runEvalWithRetries(
             (attempt.days > 0 && daysElapsed < maxTotalEvalDays);
         if (isWithinAttemptCap && isWithinDayBudget) {
             const fee = plan.retryFee(discounts);
-            const isAffordable =
-                retryAffordabilityCheck === undefined ||
-                retryAffordabilityCheck(fee, daysElapsed);
-            if (isAffordable) {
-                resetFeesPaid += fee;
-                retryCharges.push({ dayOffset: daysElapsed, fee });
-                continue;
-            }
+            resetFeesPaid += fee;
+            retryCharges.push({ dayOffset: daysElapsed, fee });
+            continue;
         }
 
         return {

@@ -5,6 +5,7 @@ import {
     centsPart,
     compareText,
     dollarsPart,
+    hasUnreadablePersonalRules,
     usdCents,
     usdCentsToDollars,
 } from '~/lib/prop-accounts/core';
@@ -53,7 +54,8 @@ export class PayoutReadyOpenRiskRule extends AccountAlertRule {
         if (
             thresholdCents === null ||
             !isActive(monitored) ||
-            state?.kind !== AccountStateKind.Reconstructed
+            state?.kind !== AccountStateKind.Reconstructed ||
+            hasUnreadablePersonalRules(monitored.account)
         ) {
             return null;
         }

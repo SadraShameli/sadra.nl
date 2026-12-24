@@ -34,6 +34,7 @@ function warningOf(
         retainedCushion: 2750,
         retainedCushionBasis: RetainedCushionBasis.RulebookSize,
         startBasis: StartBasis.Fresh,
+        trials: 2000,
         ...overrides,
     });
 }
@@ -95,6 +96,7 @@ describe('the payout override warning names its monthly net as the credit-inclus
             retainedCushion: 2750,
             retainedCushionBasis: RetainedCushionBasis.RulebookSize,
             startBasis: StartBasis.Fresh,
+            trials: 2000,
         });
 
         expect(text).toContain('credit-inclusive monthly net');
@@ -109,6 +111,7 @@ describe('the payout override warning names its monthly net as the credit-inclus
         const text = warningOf({
             overrideBustProbability: 0.4,
             overrideMonthlyNet: 5000,
+            trials: 2000,
         });
 
         expect(text).not.toContain('underperforms');
@@ -120,6 +123,7 @@ describe('the payout override warning names its monthly net as the credit-inclus
         const text = warningOf({
             overrideBustProbability: 0.1,
             overrideMonthlyNet: 5000,
+            trials: 2000,
         });
 
         expect(text).not.toContain('underperforms');

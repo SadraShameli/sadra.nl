@@ -1,0 +1,236 @@
+import { act, type ReactElement } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { AnalyticsDashboard } from '~/app/[locale]/(app)/lifting/_components/AnalyticsDashboard';
+import { ExerciseProgress } from '~/app/[locale]/(app)/lifting/_components/ExerciseProgress';
+import { GoalsView } from '~/app/[locale]/(app)/lifting/_components/GoalsView';
+import { TodayHero } from '~/app/[locale]/(app)/lifting/_components/TodayHero';
+import { HistoryPanel } from '~/app/[locale]/(app)/trade-checklist/_components/HistoryPanel';
+import { JournalView } from '~/app/[locale]/(app)/trade-checklist/_components/JournalView';
+import { DatePicker, DateRangePicker } from '~/components/ui/date-picker';
+
+import { assessment } from './trade-checklist/assessmentFixture';
+
+const LATE_EVENING = new Date('2026-12-22T03:30:00Z');
+const NOW = new Date('2026-12-24T02:00:00Z');
+const LOCAL_DAY = '21 Dec 2026';
+const SERVER_DAY = '22 Dec 2026';
+
+const harness = vi.hoisted(() => ({
+    lateEvening: new Date('2026-12-22T03:30:00Z'),
+    loaded: (data: unknown) => ({
+        query: () => ({ data, isError: false, isLoading: false }),
+    }),
+    mutation: {
+        mutation: () => ({ isPending: false, mutate: vi.fn() }),
+    },
+}));
+
+vi.mock('~/lib/trading/actions', () => ({}));
+vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ replace: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+}));
+vi.mock('~/app/[locale]/(app)/lifting/_components/TrendChart', () => ({
+    TrendChart: ({ data }: { data: { date: string }[] }) => (
+        <output>{data.map(({ date }) => date).join(', ')}</output>
+    ),
+}));
+vi.mock('~/trpc/react', async () => {
+    const { trpcDoubleReact } = await import('../../stubs/trpcDouble');
+    const { lateEvening, loaded, mutation } = harness;
+    const record = {
+        achievedAt: lateEvening,
+        exerciseId: 'bench',
+        exerciseName: 'Barbell bench press',
+        id: 'record',
+        kind: 'e1rm',
+        reps: 5,
+        weightKg: 100,
+    };
+    return trpcDoubleReact({
+        procedures: {
+            lifting: {
+                analytics: {
+                    consistency: loaded({ sessions: [], weekStart: 'mon' }),
+                    e1rmTrend: loaded([{ e1rm: 110, startedAt: lateEvening }]),
+                    frequencyHeatmap: loaded([
+                        { startedAt: lateEvening, tonnageKg: 1000 },
+                    ]),
+                    prTimeline: loaded([record]),
+                    summaryHero: loaded({
+                        lastWorkout: null,
+                        recentPrs: [record],
+                        sessions: [],
+                        weekStart: 'mon',
+                    }),
+                    volumePerMuscle: loaded({
+                        setsPerMuscle: {},
+                        tonnageKg: 0,
+                    }),
+                },
+                goal: {
+                    create: mutation,
+                    delete: mutation,
+                    list: loaded([
+                        {
+                            achievedAt: lateEvening,
+                            createdAt: lateEvening,
+                            exerciseId: null,
+                            exerciseName: null,
+                            exerciseSlug: null,
+                            id: 'achieved',
+                            kind: 'bodyweight',
+                            status: 'achieved',
+                            targetDate: null,
+                            targetValue: 80,
+                        },
+                        {
+                            achievedAt: null,
+                            createdAt: lateEvening,
+                            exerciseId: null,
+                            exerciseName: null,
+                            exerciseSlug: null,
+                            id: 'active',
+                            kind: 'bodyweight',
+                            status: 'active',
+                            targetDate: '2026-12-24',
+                            targetValue: 80,
+                        },
+                    ]),
+                    markAchieved: mutation,
+                    update: mutation,
+                },
+                settings: {
+                    get: loaded({ unitWeight: 'kg', weekStart: 'mon' }),
+                },
+                workout: { getActive: loaded(null), start: mutation },
+            },
+            queryClient: () => ({}),
+        },
+    });
+});
+
+const ROW = assessment({ createdAt: LATE_EVENING });
+
+const PAGES: readonly [string, () => ReactElement][] = [
+    [
+        'lifting analytics',
+        () => (
+            <AnalyticsDashboard
+                range={{ from: new Date('2026-12-01T12:00:00Z'), to: NOW }}
+            />
+        ),
+    ],
+    ['lifting goals', () => <GoalsView />],
+    ['recent records', () => <TodayHero />],
+    [
+        'exercise progress',
+        () => (
+            <ExerciseProgress
+                initialTrend={{ exerciseId: 'bench', from: NOW, to: NOW }}
+            />
+        ),
+    ],
+    [
+        'recent assessments',
+        () => (
+            <HistoryPanel
+                history={[ROW]}
+                isDeletePending={false}
+                onDelete={vi.fn()}
+                onDeleteAll={vi.fn()}
+                onSelect={vi.fn()}
+            />
+        ),
+    ],
+    ['the journal', () => <JournalView history={[ROW]} plans={[]} />],
+    [
+        'a date field that starts today',
+        () => <DatePicker onChange={vi.fn()} value={new Date()} />,
+    ],
+    [
+        'a date range field',
+        () => (
+            <DateRangePicker
+                onChange={vi.fn()}
+                value={{ from: LATE_EVENING, to: LATE_EVENING }}
+            />
+        ),
+    ],
+];
+
+describe('server-rendered pages in another time zone and language', () => {
+    let container: HTMLDivElement;
+    let root: null | Root = null;
+    let reported: unknown[];
+
+    function hydrateInNewYork(render: () => ReactElement) {
+        vi.stubEnv('TZ', 'UTC');
+        container.innerHTML = renderToString(render());
+        vi.stubEnv('TZ', 'America/New_York');
+        act(() => {
+            root = hydrateRoot(container, render(), {
+                onRecoverableError: (error) => {
+                    reported.push(error);
+                },
+            });
+        });
+    }
+
+    beforeEach(() => {
+        reported = [];
+        vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+        vi.useFakeTimers({ now: NOW, toFake: ['Date'] });
+        vi.spyOn(console, 'error').mockImplementation((...details) => {
+            reported.push(details);
+        });
+        container = document.createElement('div');
+        document.body.append(container);
+    });
+
+    afterEach(() => {
+        act(() => {
+            root?.unmount();
+        });
+        root = null;
+        document.body.replaceChildren();
+        vi.restoreAllMocks();
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+    });
+
+    it.each(PAGES)('hydrates %s without a mismatch', (_name, render) => {
+        hydrateInNewYork(render);
+        expect(reported).toEqual([]);
+        expect(container.getHTML()).not.toContain(SERVER_DAY);
+    });
+
+    it('shows the day of the reader once the page runs in the browser', () => {
+        hydrateInNewYork(() => (
+            <ExerciseProgress
+                initialTrend={{ exerciseId: 'bench', from: NOW, to: NOW }}
+            />
+        ));
+        expect(container.querySelector('output')?.textContent).toBe(LOCAL_DAY);
+        expect(container.querySelector('tbody')?.textContent).toContain(
+            LOCAL_DAY,
+        );
+    });
+
+    it('writes the calendar days the same way in every browser language', () => {
+        const spoken = vi
+            .spyOn(Date.prototype, 'toLocaleDateString')
+            .mockReturnValueOnce('12/1/2026')
+            .mockReturnValue('1-12-2026');
+        hydrateInNewYork(() => <GoalsView />);
+        expect(spoken).not.toHaveBeenCalled();
+        expect(
+            container.querySelector('button[data-day="2026-12-23"]'),
+        ).not.toBeNull();
+    });
+});

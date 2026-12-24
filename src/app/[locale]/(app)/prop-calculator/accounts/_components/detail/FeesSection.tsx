@@ -153,7 +153,11 @@ export function FeesSection({
                                 return (
                                     <div className="text-muted-foreground">
                                         {priceCheck.listCents === null ? (
-                                            <MissingValue />
+                                            <MissingValue
+                                                reason={t(
+                                                    'ledgerRecords.fees.listPriceUnknown',
+                                                )}
+                                            />
                                         ) : (
                                             usdCentsText(
                                                 format,
@@ -173,7 +177,11 @@ export function FeesSection({
                                 return (
                                     <>
                                         {priceCheck.differenceCents === null ? (
-                                            <MissingValue />
+                                            <MissingValue
+                                                reason={t(
+                                                    'ledgerRecords.fees.listPriceUnknown',
+                                                )}
+                                            />
                                         ) : (
                                             usdCentsText(
                                                 format,
@@ -238,6 +246,7 @@ export function FeesSection({
             )}
             {canRecord && (
                 <AddRecordButton
+                    isDisabled={query.error !== null}
                     label={t('ledgerRecords.fees.add')}
                     onAdd={dialog.startAdding}
                 />

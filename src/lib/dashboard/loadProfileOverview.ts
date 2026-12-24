@@ -25,6 +25,10 @@ import {
 } from '~/lib/prop-accounts/server';
 import { dateKey } from '~/lib/trading/analytics';
 import { loadActiveTradingPlan } from '~/lib/trading/loadActiveTradingPlan';
+import {
+    readExecutionDeviations,
+    readOpenPrepChecks,
+} from '~/lib/trading/readStoredRecords';
 import { PREP_CHECK_KEYS } from '~/lib/trading/types';
 import {
     dailyPreparations,
@@ -153,7 +157,8 @@ async function loadAssessments(
         .orderBy(desc(tradeAssessments.createdAt));
     return rows.map((row) => ({
         ...row,
-        executionDeviations: row.executionDeviations ?? [],
+        executionDeviations:
+            readExecutionDeviations(row.executionDeviations) ?? [],
     }));
 }
 
@@ -264,9 +269,7 @@ async function loadPrep(
     if (plan === undefined) return null;
     return {
         date,
-        openChecks: PREP_CHECK_KEYS.filter(
-            (key) => preparation?.checks[key] !== true,
-        ),
+        openChecks: readOpenPrepChecks(preparation?.checks),
         planName: plan.name,
         totalChecks: PREP_CHECK_KEYS.length,
     };

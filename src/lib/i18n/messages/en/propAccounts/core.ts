@@ -79,6 +79,10 @@ export const storedAccountMessages = {
     noPlanToResolve: 'This ledger-only account has no plan to resolve',
     ownerRepair:
         'Ask the site owner to repair the stored data, which loses nothing',
+    unknownPersonalCushion:
+        'the rulebook cushion is used where the saved limits of an account cannot be read, so the withdrawable may be too high',
+    unreadablePersonalRules:
+        'Its saved caps and limits cannot be read, so it is not sized: the size could break a limit you set.',
 } as const;
 
 export const violationSourceMessages = {

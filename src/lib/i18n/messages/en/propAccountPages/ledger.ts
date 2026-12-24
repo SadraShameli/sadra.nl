@@ -54,6 +54,7 @@ export const ledgerPageMessages = {
         firm: 'Firm',
         loadFailed: 'The payout lag could not be loaded',
         loading: 'Loading payout lag',
+        noDates: 'No payout of this firm has both dates yet.',
         noSession: 'Your session could not be read.',
         requestToApproval: 'Request to approval',
         requestToPaid: 'Request to paid',
@@ -67,6 +68,8 @@ export const ledgerPageMessages = {
         basis: 'Basis',
         chooseBasis: 'Choose gross or net',
         chooseFirm: 'Choose a firm',
+        comparisonWaits:
+            'The comparison appears once your accounts and payouts load.',
         deleted: 'Statement deleted',
         deleteDescription: 'This permanently removes the statement.',
         deleteTitle: 'Delete this statement?',

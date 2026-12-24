@@ -9,7 +9,7 @@ export function ValueOrMissing({
     reason,
     value,
 }: {
-    readonly reason?: ReactNode;
+    readonly reason: ReactNode;
     readonly value: null | string;
 }) {
     const { notApplicable } = useLocaleFormat();

@@ -53,7 +53,7 @@ export const dutchLiftingPagesMessages: Translated<
         metaDescription: 'Trainingssjablonen om snel te starten.',
         title: 'Routines',
     },
-    section: 'Krachttraining',
+    section: 'De krachttraining',
     today: {
         lead: 'Trainingen bijhouden zonder gedoe.',
         metaDescription:

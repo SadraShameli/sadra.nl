@@ -5,6 +5,7 @@ export const sensorHubErrorMessages = {
     locationNotFound: 'Location not found',
     rangeTooLong:
         'The date range is too long for {granularity, select, day {day} hour {hour} month {month} raw {raw} other {week}} granularity',
+    sensorNotOnDevice: 'Sensor id {id} is not set up for {device}',
     unitExists: 'Unit "{unit}" already exists',
     unitInUse:
         'Unit "{unit}" is used by {count, plural, one {# sensor} other {# sensors}}',

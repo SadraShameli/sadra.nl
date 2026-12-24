@@ -112,7 +112,7 @@ describe('rebuyLagDays adds empty slot time to the monthly-net denominator', () 
         );
     });
 
-    it('(c) the lag changes only the two monthly nets', () => {
+    it('(c) the lag changes only the two monthly nets and the slot days behind them', () => {
         const base = simulate(toyInputs());
         const withLag = simulate(toyInputs({ rebuyLagDays: 4 }));
 
@@ -120,12 +120,14 @@ describe('rebuyLagDays adds empty slot time to the monthly-net denominator', () 
             estimates: baseEstimates,
             expectedMonthlyNet: baseMonthlyNet,
             expectedMonthlyRealizedNet: baseMonthlyRealizedNet,
+            slotDayValues: baseSlotDays,
             ...baseRest
         } = base;
         const {
             estimates: lagEstimates,
             expectedMonthlyNet: lagMonthlyNet,
             expectedMonthlyRealizedNet: lagMonthlyRealizedNet,
+            slotDayValues: lagSlotDays,
             ...lagRest
         } = withLag;
         expect(lagRest).toStrictEqual(baseRest);
@@ -135,6 +137,7 @@ describe('rebuyLagDays adds empty slot time to the monthly-net denominator', () 
             expectedMonthlyRealizedNet:
                 baseEstimates.expectedMonthlyRealizedNet,
         }).toStrictEqual(baseEstimates);
+        expect(lagSlotDays).toStrictEqual(baseSlotDays.map((days) => days + 4));
         expect(lagMonthlyNet).not.toBe(baseMonthlyNet);
         expect(lagMonthlyRealizedNet).not.toBe(baseMonthlyRealizedNet);
     });

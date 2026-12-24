@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 
 import { LabelWithInfo } from '~/components/LabelWithInfo';
+import { LoadNotice } from '~/components/LoadedContent';
 import {
     Select,
     SelectContent,
@@ -28,8 +29,9 @@ export function CounterpartNameSelect({
     value: unknown;
 }) {
     const t = useTranslations('accounting.connections.counterpart');
+    const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
-    const { accounting } = useActiveCredentials();
+    const { accounting, connections } = useActiveCredentials();
     const credentialId = accounting?.id ?? '';
     const rulesQ = useQuery(
         api.accounting.rules.list.queryOptions(
@@ -57,6 +59,8 @@ export function CounterpartNameSelect({
     return (
         <div className="flex flex-col gap-2">
             <LabelWithInfo info={t('info')} label={label} />
+            <LoadNotice noun={loads('connections')} query={connections} />
+            <LoadNotice noun={loads('rules')} query={rulesQ} />
             <Select
                 onValueChange={(v) =>
                     onChange(v === SENTINEL_NONE ? undefined : v)

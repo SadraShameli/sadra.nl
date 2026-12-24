@@ -7,11 +7,16 @@ import {
 import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type AccountPersonalPolicy,
+    type AccountReadIssue,
     type AccountStage,
     type AccountStateEntry,
+    AccountStateKind,
+    type AccountStateResult,
+    AccountStateUnavailableKind,
     type AccountStatus,
     accountSubstateOf,
     type FirmPayoutCount,
+    hasUnreadablePersonalRules,
     optionalDollars,
     paidPayoutsSinceLastLiveAccountFor,
     type PayoutReadinessAccountOverride,
@@ -86,6 +91,7 @@ interface PersonalLimitOptions {
 }
 
 interface ReadinessBoardAccount extends ReadinessOverrideAccount {
+    readonly readIssues: readonly AccountReadIssue[];
     readonly status: AccountStatus;
 }
 
@@ -131,6 +137,13 @@ export function accountFromStateRequestOf(input: {
               input.personalRules,
               input.personalMaxRiskPerTrade,
           );
+}
+
+export function accountPersonalPolicyOf(
+    personalRules: unknown,
+): AccountPersonalPolicy {
+    const rules = readPersonalRulesOrNull(personalRules);
+    return personalPolicyOverridesOf(rules, personalMaxRiskOf(rules));
 }
 
 export function buildSizingAdvisor(
@@ -238,6 +251,11 @@ export function planRulesFingerprintCheckOf(account: {
           };
 }
 
+const UNREADABLE_PERSONAL_RULES_STATE: AccountStateResult = {
+    kind: AccountStateKind.Unavailable,
+    reason: { kind: AccountStateUnavailableKind.UnreadablePersonalRules },
+};
+
 export function readinessBoardInputsOf(
     accounts: readonly ReadinessBoardAccount[],
     states: readonly AccountStateEntry[],
@@ -248,9 +266,22 @@ export function readinessBoardInputsOf(
             .filter((account) => accountSubstateOf(account.status) !== null)
             .map((account) => account.id),
     );
+    const unreadableIds = new Set(
+        accounts
+            .filter((account) => hasUnreadablePersonalRules(account))
+            .map((account) => account.id),
+    );
     return {
         overrides: readinessOverridesOf(accounts, firmCounts),
-        states: states.filter((entry) => !suspendedIds.has(entry.accountId)),
+        states: states
+            .filter((entry) => !suspendedIds.has(entry.accountId))
+            .map((entry) =>
+                unreadableIds.has(entry.accountId) &&
+                entry.state.kind === AccountStateKind.Reconstructed &&
+                entry.state.latest.reconstructed.kind !== TradingPhase.Eval
+                    ? { ...entry, state: UNREADABLE_PERSONAL_RULES_STATE }
+                    : entry,
+            ),
     };
 }
 
@@ -260,11 +291,7 @@ export function readinessOverridesOf(
 ): ReadonlyMap<string, MemberPersonalOverride> {
     return new Map(
         accounts.map((account) => {
-            const rules = readPersonalRulesOrNull(account.personalRules);
-            const policy = personalPolicyOverridesOf(
-                rules,
-                personalMaxRiskOf(rules),
-            );
+            const policy = accountPersonalPolicyOf(account.personalRules);
             return [
                 account.id,
                 {

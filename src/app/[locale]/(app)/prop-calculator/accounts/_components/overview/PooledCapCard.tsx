@@ -26,6 +26,7 @@ export const PooledCapCard = memo(function PooledCapCard({
     readonly model: PooledCapCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     return (
         <OverviewPanel
             info={
@@ -76,6 +77,7 @@ export const PooledCapCard = memo(function PooledCapCard({
                                 align: DataTableAlign.End,
                                 header: t('caps.poolFreeSlots'),
                                 id: PooledCapCardColumn.PoolFreeSlots,
+                                missingReason: toolsT('missingReason.planCap'),
                                 textOf: (row) => row.poolFreeSlots,
                             },
                             {

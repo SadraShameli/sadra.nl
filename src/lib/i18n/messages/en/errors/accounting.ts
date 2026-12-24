@@ -2,8 +2,12 @@ export const accountingErrorMessages = {
     accountingUnreachable:
         'Credential "{label}" cannot reach an accounting backend',
     amountRangeReversed: 'Minimum amount must not exceed maximum amount',
-    bookingLocked:
-        'Cannot edit booking "{txnId}" on a run with status "{status, select, failed {failed} partial {partial} planned {planned} posted {posted} posting {posting} other {{status}}}"',
+    bookingLock: {
+        posted: 'This booking is already posted, so an edit here would not reach the accounting backend. Change it there.',
+        posting: 'This run is being posted right now.',
+        uncertain:
+            'This booking may already be posted, so an edit here might not reach the accounting backend. Send the run again first.',
+    },
     bookingNotUpdated: 'Could not update booking',
     credentialKindUnknown: 'Unknown credential kind "{kind}"',
     credentialNotFound: 'Credential not found',
@@ -35,12 +39,56 @@ export const accountingErrorMessages = {
         'This accounting provider does not expose ledger movements.',
     ledgersReachable:
         '{count, plural, one {# ledger} other {# ledgers}} reachable',
+    metaFieldRequired:
+        '{field, select, moneybirdAdministration {Administration} wiseProfile {Profile} other {{field}}} is required',
     moneybirdAdministrationMissing:
         'MoneybirdClient requires an administrationId',
     moneybirdFailed: 'Moneybird API error (status={status}): {reason}',
     optionsNotLoaded: 'Could not load options',
     payerMissing:
         'Plane.com CSV has no payer: pick which firm paid this export',
+    posting: {
+        contactFailed: 'its contact could not be found or added ({reason})',
+        extraPayments:
+            'invoice {invoiceId} has {count} payments; remove the extra ones there first',
+        knownReference:
+            'a mutation there already has this payment reference: this booking is probably posted and its description was changed; check it there',
+        knownReferenceStart:
+            'a mutation there already has this payment reference: either this booking is probably posted and its description was changed, or another booking has the same first {length} characters in its id and this one has to be entered by hand; check it there',
+        lateSecond:
+            '2 mutations carry transaction id {txnId} ({ids}); remove the extra one there first',
+        lookupFailed: 'it could not be looked up first ({reason})',
+        lookupUnfinished:
+            '{reason} while the books at {label} were still being looked through (if this happens every time, they are too large to post from here)',
+        mayStillArrive:
+            'it was not found there, but an attempt less than {settleMinutes} minutes ago may still arrive; try again in {minutes} min',
+        notFinished: 'Not finished at {label}: {reason}.',
+        notListedYet: 'the list does not show it yet',
+        notSent: 'Not sent to {label}: {reason}.',
+        otherInvoiceType:
+            'invoice {invoiceId} carries transaction id {txnId} but is of the other type; check it there first',
+        paymentNotListedYet:
+            'invoice {invoiceId} was paid, but the list does not show the payment yet',
+        paymentUnconfirmed:
+            'invoice {invoiceId} is there without a confirmed payment: {reason}',
+        recheckFailed:
+            'invoice {invoiceId} is there, but it could not be checked for a late second one ({reason})',
+        requestLimit:
+            'the request limit was reached; try again in {minutes} min',
+        sameAmountAndLedger:
+            'Possible duplicate: mutation {externalId} on {date} has the same amount and ledger',
+        searchTooWide:
+            'the search for {text} returned {count} or more mutations',
+        sentByAnotherRun:
+            'Another run sent this booking a moment ago, so it may be posted.',
+        severalMutations:
+            '{count} mutations carry transaction id {txnId} ({ids}); remove the extra ones there first',
+        timeLimit: 'the time limit of one run was reached',
+        tooManyToCheck:
+            '{count} mutations fall in {start} to {end}, which is more than can be checked for duplicates',
+        unconfirmed:
+            '{label} did not confirm this booking, so it may be there: {reason}. Send the run again in {minutes} minutes; it is looked up by its id first.',
+    },
     profilesReachable:
         '{count, plural, one {# profile} other {# profiles}} reachable',
     providerMissing: 'No accounting provider registered',
@@ -57,8 +105,15 @@ export const accountingErrorMessages = {
     ruleDateRangeReversed: 'Date-from must not be after date-to',
     ruleNotCreated: 'Could not create rule',
     rulePatternInvalid: 'Match is not a valid regular expression',
+    rulePatternSlow:
+        'Match repeats a group that can match in more than one way, such as (a+)+ or (a|b)+, which can stall an import. Repeat a character class such as [ab]+ instead, or remove the repetition.',
+    runChanged: 'The run changed while you were editing. Try again.',
+    runInterrupted:
+        'This run was interrupted while posting, so its bookings may be posted. Continue the run first.',
     runLog: {
-        alreadyPosting: 'This run is already being posted.',
+        allPosted: 'Every booking of this run was already posted.',
+        alreadyPosting:
+            'This run or another run is being posted right now. Try again when it is finished.',
         apiFetchFailed: '{label} API fetch failed: {reason}',
         apiFetchStarted: 'Fetching {label} transactions via API…',
         apiReturned:
@@ -84,6 +139,10 @@ export const accountingErrorMessages = {
         fxSkipped: 'No bookable transactions in range; skipping FX fetch.',
         nothingToPost: 'No bookings to post.',
         noTransactions: 'No transactions found.',
+        notRecorded:
+            'Posted to {label} as {externalId}, but not recorded here. The run stays locked and can be continued after 15 minutes; the booking is looked up by its id first.',
+        notSentYet:
+            '{count} booking(s) were not sent yet, because {reason}. Send the run again to continue.',
         otherConnection:
             'This run was planned for a different accounting connection. Plan a new run for the active connection.',
         possibleDuplicate:
@@ -96,6 +155,7 @@ export const accountingErrorMessages = {
         ratesFetchStarted:
             'Fetching ECB rates {start} → {end} for {currencies}',
         runNotFound: 'Run {runId} not found.',
+        runStopped: 'the run stopped',
         transactionsCollected: 'Total transactions: {total}',
         transactionsDeduplicated:
             'Total transactions: {total} ({duplicates, plural, one {# duplicate payout} other {# duplicate payouts}} skipped)',

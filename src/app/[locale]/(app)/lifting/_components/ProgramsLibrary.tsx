@@ -19,8 +19,10 @@ import {
 import { useTranslations } from 'next-intl';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { z } from 'zod';
 
 import { FilterToolbar } from '~/components/FilterToolbar';
+import { LoadNotice } from '~/components/LoadedContent';
 import { TitledCardSkeleton } from '~/components/PageSkeleton';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import {
@@ -32,6 +34,7 @@ import {
     type RowSelectAction,
 } from '~/components/RowActionsMenu';
 import { StatStrip } from '~/components/StatStrip';
+import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
@@ -42,6 +45,7 @@ import { SEARCH_FIELD_CLASS } from '~/components/ui/filter-control';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Input } from '~/components/ui/input';
 import { Progress } from '~/components/ui/progress';
+import { Skeleton } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { Link } from '~/lib/i18n/navigation';
 import { type Translator } from '~/lib/i18n/Translator';
@@ -64,6 +68,9 @@ type OwnedProgram =
 type ProgramReference = OfficialProgram;
 
 const SORT_VALUES = ['name', 'days', 'length'] as const;
+
+const storedWeekSchema = z.object({ days: z.array(z.unknown()) });
+const storedScheduleSchema = z.object({ weeks: z.array(storedWeekSchema) });
 
 const DAYS_FILTER_VALUES = ['all', '3', '4', '5', '6'] as const;
 
@@ -154,37 +161,42 @@ export function ProgramsLibrary({
     const isFiltersActive =
         search.length > 0 || category !== 'all' || days !== 'all';
 
+    const isMineUnavailable = mine.isError && mine.data === undefined;
     const totalEnrollments = mine.data?.enrollments.length ?? 0;
     const ownedCount = mine.data?.owned.length ?? 0;
     const officialCount = official.data.length;
 
     return (
         <div className="flex flex-col gap-6">
-            <StatStrip
-                isLoading={mine.isLoading}
-                items={[
-                    {
-                        id: 'active',
-                        label: t('shared.active'),
-                        value: activeEnrollments.length.toString(),
-                    },
-                    {
-                        id: 'enrollments',
-                        label: t('programs.enrollments'),
-                        value: totalEnrollments.toString(),
-                    },
-                    {
-                        id: 'custom',
-                        label: t('shared.custom'),
-                        value: ownedCount.toString(),
-                    },
-                    {
-                        id: 'available',
-                        label: t('programs.available'),
-                        value: officialCount.toString(),
-                    },
-                ]}
-            />
+            <LoadNotice noun={t('nouns.programs')} query={mine} />
+            <LoadNotice noun={t('nouns.officialPrograms')} query={official} />
+            {!isMineUnavailable && (
+                <StatStrip
+                    isLoading={mine.isLoading}
+                    items={[
+                        {
+                            id: 'active',
+                            label: t('shared.active'),
+                            value: activeEnrollments.length.toString(),
+                        },
+                        {
+                            id: 'enrollments',
+                            label: t('programs.enrollments'),
+                            value: totalEnrollments.toString(),
+                        },
+                        {
+                            id: 'custom',
+                            label: t('shared.custom'),
+                            value: ownedCount.toString(),
+                        },
+                        {
+                            id: 'available',
+                            label: t('programs.available'),
+                            value: officialCount.toString(),
+                        },
+                    ]}
+                />
+            )}
 
             {mine.isLoading ? (
                 <TitledCardSkeleton title={t('shared.active')} />
@@ -396,17 +408,15 @@ function ActiveEnrollmentCard({
         }),
     );
 
-    const totalDays =
-        program?.schedule.weeks.reduce(
-            (accumulator, w) => accumulator + w.days.length,
-            0,
-        ) ?? 0;
-    const completedDays = program
-        ? program.schedule.weeks
-              .slice(0, enrollment.currentWeek - 1)
-              .reduce((accumulator, w) => accumulator + w.days.length, 0) +
-          (enrollment.currentDay - 1)
-        : 0;
+    const weeks =
+        storedScheduleSchema.safeParse(program?.schedule).data?.weeks ?? null;
+    const dayCounts = weeks?.map((week) => week.days.length) ?? [];
+    const totalDays = sumOf(dayCounts);
+    const completedDays =
+        weeks === null
+            ? 0
+            : sumOf(dayCounts.slice(0, enrollment.currentWeek - 1)) +
+              (enrollment.currentDay - 1);
     const pct = totalDays > 0 ? (completedDays / totalDays) * 100 : 0;
 
     const isCompleted = enrollment.status === USER_PROGRAM_STATUS.COMPLETED;
@@ -457,19 +467,26 @@ function ActiveEnrollmentCard({
                     </div>
                 </div>
 
-                <div className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
-                        <span>{t('programs.progress')}</span>
-                        <span>
-                            {t('programs.progressDetail', {
-                                completed: completedDays,
-                                percent: Math.round(pct),
-                                total: totalDays,
-                            })}
-                        </span>
+                {program !== undefined && weeks === null ? (
+                    <StatusRow
+                        title={t('programs.scheduleUnreadable')}
+                        tone={StatusTone.Warn}
+                    />
+                ) : (
+                    <div className="flex flex-col gap-1.5">
+                        <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+                            <span>{t('programs.progress')}</span>
+                            <span>
+                                {t('programs.progressDetail', {
+                                    completed: completedDays,
+                                    percent: Math.round(pct),
+                                    total: totalDays,
+                                })}
+                            </span>
+                        </div>
+                        <Progress value={pct} />
                     </div>
-                    <Progress value={pct} />
-                </div>
+                )}
 
                 <Button
                     aria-expanded={previewOpen}
@@ -497,6 +514,15 @@ function ActiveEnrollmentCard({
                             <p className="text-xs text-muted-foreground">
                                 {t('programs.completedNote')}
                             </p>
+                        ) : nextDay.data === undefined ? (
+                            nextDay.isError ? (
+                                <LoadNotice
+                                    noun={t('nouns.upcomingSession')}
+                                    query={nextDay}
+                                />
+                            ) : (
+                                <Skeleton className="h-4 w-48" />
+                            )
                         ) : upcomingDay === null ? (
                             <p className="text-xs text-muted-foreground">
                                 {t('programs.restDayNote')}
@@ -830,6 +856,10 @@ function ProgramTitle({
             {program.name}
         </Link>
     );
+}
+
+function sumOf(counts: readonly number[]): number {
+    return counts.reduce((total, count) => total + count, 0);
 }
 
 function unenrollAction(

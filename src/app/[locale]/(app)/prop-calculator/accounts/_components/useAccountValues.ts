@@ -45,7 +45,6 @@ import {
     type FromStateDetailRequests,
     fromStateDetailRequestsOf,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { measuredRebuyLagFromStats } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/measuredRebuyLag';
 import { previousAccountOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
 import {
     type EngineSlot,
@@ -76,9 +75,11 @@ import {
     type FirmPayoutCount,
     firmPayoutCountOrNull,
     firmPayoutCounts,
+    hasUnreadablePersonalRules,
     isActiveAccount,
     isLedgerOnlyAccount,
     latestTwoSnapshots,
+    measuredRebuyLagFromStats,
     type ModeledAccountRow,
     paidPayoutsSinceLastLiveAccountFor,
     payoutReadinessBoardOf,
@@ -98,7 +99,6 @@ import {
     TradingPhase,
 } from '~/lib/prop-calculator';
 import {
-    AccountAction,
     DEFAULT_RULEBOOK,
     type MeasuredRebuyLag,
     type ReconstructedAccount,
@@ -505,6 +505,15 @@ function modeledPrepared(
             accountStateUnavailableText(accountsText, row, state.state.reason),
         );
     }
+    if (hasUnreadablePersonalRules(row)) {
+        return unavailablePrepared(
+            text,
+            engineText,
+            accountId,
+            NextActionSourceKind.NotModeled,
+            accountsText.t('storedAccount.unreadablePersonalRules'),
+        );
+    }
     const { latest, plan } = state.state;
     const planSerial = serializePlanId(plan.id);
     const measuredRebuyLag = measuredRebuyLagFromStats(
@@ -539,11 +548,7 @@ function modeledPrepared(
         return {
             accountId,
             input: {
-                action: {
-                    action: AccountAction.NotModeled,
-                    reason: text.t('values.suspendedNotValued'),
-                    text: text.t('values.suspendedAction'),
-                },
+                action,
                 kind: AccountValueInputKind.NotValued,
                 reason: text.t('values.suspendedNotValued'),
             },
@@ -889,6 +894,7 @@ function unavailableActionKind(
     switch (reason.kind) {
         case AccountStateUnavailableKind.FirmCountUnknown:
         case AccountStateUnavailableKind.LedgerOnly:
+        case AccountStateUnavailableKind.UnreadablePersonalRules:
         case AccountStateUnavailableKind.UnresolvedPlan: {
             return NextActionSourceKind.NotModeled;
         }

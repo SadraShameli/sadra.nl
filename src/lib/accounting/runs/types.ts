@@ -27,7 +27,9 @@ export interface RunFailure {
 
 export interface RunOutcome extends Partial<RunFailure> {
     externalId?: ExternalId;
+    mayBePosted?: true;
     status: 'failed' | 'posted';
+    uncertainAt?: string;
 }
 
 export type RunSortKey = (typeof RUN_SORT_KEYS)[number];

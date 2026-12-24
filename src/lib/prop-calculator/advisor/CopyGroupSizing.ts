@@ -17,11 +17,13 @@ import {
 } from '~/lib/prop-calculator/core';
 
 import { createDocumentedRule } from './createDocumentedRule';
+import { dailyPlanCard } from './DailyPlanCard';
 import { documentedRung } from './DocumentedRule';
 import {
     type CappedAmount,
     type DailyProfitCap,
     DailyProfitCapKind,
+    type DayStopReason,
     type DocumentedRung,
     type DocumentedSizing,
     type SizingConstraint,
@@ -57,8 +59,8 @@ export enum CopyGroupSizingRejectionKind {
     BelowOneContractAtStop = 'below-one-contract-at-stop',
     LiveNotModeled = 'live-not-modeled',
     MixedStage = 'mixed-stage',
-    NoCushionRoom = 'no-cushion-room',
     NoMembers = 'no-members',
+    NoRungToday = 'no-rung-today',
 }
 
 export enum CopyGroupSizingResultKind {
@@ -136,13 +138,13 @@ export type CopyGroupSizingRejection =
           readonly stages: readonly SizingStage[];
       }
     | {
-          readonly kind: CopyGroupSizingRejectionKind.NoCushionRoom;
-          readonly memberIds: readonly string[];
+          readonly kind: CopyGroupSizingRejectionKind.NoMembers;
           readonly message: string;
       }
     | {
-          readonly kind: CopyGroupSizingRejectionKind.NoMembers;
+          readonly kind: CopyGroupSizingRejectionKind.NoRungToday;
           readonly message: string;
+          readonly stops: readonly CopyGroupMemberStop[];
       };
 
 export type CopyGroupSizingResult =
@@ -161,6 +163,11 @@ export type CopyGroupSizingResult =
           readonly kind: CopyGroupSizingResultKind.Rejected;
           readonly rejection: CopyGroupSizingRejection;
       };
+
+interface CopyGroupMemberStop {
+    readonly memberId: string;
+    readonly reason: DayStopReason;
+}
 
 const CENT_TOLERANCE = 0.005;
 
@@ -264,14 +271,18 @@ export function copyGroupSizing(
     if (emptyEntries.length > 0) {
         const isStopBound = (entry: (typeof entries)[number]): boolean =>
             isBoundByPlaceableMinimum(entry.context, stage, rulebook);
-        const noCushionRoomMemberIds = emptyEntries
+        const rule = createDocumentedRule(stage, rulebook);
+        const stops = emptyEntries
             .filter((entry) => !isStopBound(entry))
-            .map((entry) => entry.member.id);
-        if (noCushionRoomMemberIds.length > 0) {
+            .map((entry) => ({
+                memberId: entry.member.id,
+                reason: dailyPlanCard(rule, entry.context).stopReason,
+            }));
+        if (stops.length > 0) {
             return rejected({
-                kind: CopyGroupSizingRejectionKind.NoCushionRoom,
-                memberIds: noCushionRoomMemberIds,
-                message: errorText('propEngine.copyGroup.noCushionRoom'),
+                kind: CopyGroupSizingRejectionKind.NoRungToday,
+                message: errorText('propEngine.copyGroup.noRungToday'),
+                stops,
             });
         }
         return rejected({

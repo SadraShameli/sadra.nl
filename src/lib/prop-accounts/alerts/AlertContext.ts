@@ -186,6 +186,7 @@ export interface AlertInputs {
 export type AlertPayoutRow = Pick<
     PropPayoutRow,
     | 'accountId'
+    | 'approvedOn'
     | 'grossCents'
     | 'netCents'
     | 'paidOn'

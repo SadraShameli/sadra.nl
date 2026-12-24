@@ -231,6 +231,7 @@ export default function FunnelWhatIfSection() {
                                 label: t('funnel.payoutMultiple'),
                                 value: (
                                     <ValueOrMissing
+                                        reason={t('missingReason.whatIf')}
                                         value={
                                             outcome.result.payoutMultiple
                                                 .value === null

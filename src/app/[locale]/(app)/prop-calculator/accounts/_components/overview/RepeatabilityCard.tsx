@@ -8,7 +8,7 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type RepeatabilityCardModel } from './overviewModel';
-import { InfoStack, OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
+import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
 
 type RepeatabilityStatsRow = NonNullable<RepeatabilityCardModel['overall']>;
@@ -30,14 +30,7 @@ export const RepeatabilityCard = memo(function RepeatabilityCard({
     }
     return (
         <OverviewPanel
-            info={
-                <InfoStack>
-                    <p>{model.basisNote}</p>
-                    {model.perSlotTargetNote !== null && (
-                        <p>{model.perSlotTargetNote}</p>
-                    )}
-                </InfoStack>
-            }
+            info={model.basisNote}
             section={OverviewSectionId.Repeatability}
         >
             <div className="grid gap-6 md:grid-cols-2">

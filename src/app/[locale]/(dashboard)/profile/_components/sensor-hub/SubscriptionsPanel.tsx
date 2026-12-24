@@ -15,12 +15,12 @@ import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 
-import { LoadedContent } from '~/app/[locale]/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
     sortByText,
 } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
+import { LoadedContent } from '~/components/LoadedContent';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { useLocaleFormat } from '~/lib/i18n/useText';

@@ -1,21 +1,36 @@
-import { Locale } from '~/lib/i18n/Locale';
-import { textIn } from '~/lib/i18n/textIn';
 import {
+    type Answers,
     type AssessmentResult,
-    type StoredAssessmentResult,
+    type TimeWindow,
 } from '~/lib/schemas/trading';
+import {
+    type ExecutionDeviation,
+    type TradeAssessmentRow,
+} from '~/lib/trading/types';
 
-import { mapAssessmentTexts, readAssessmentText } from './AssessmentText';
+export interface PartialAssessmentDetails {
+    readonly answers: { readonly [K in keyof Answers]: Answers[K] | null };
+    readonly executionDeviations: ExecutionDeviation[] | null;
+    readonly hasUnreadableDetails: true;
+    readonly planSnapshot: { readonly windows: TimeWindow[] };
+    readonly result: Pick<
+        AssessmentResult,
+        'redFlags' | 'strengths' | 'weaknesses'
+    > & {
+        readonly componentScores: Partial<AssessmentResult['componentScores']>;
+    };
+}
 
-export function storedAssessmentResult(
-    result: AssessmentResult,
-): StoredAssessmentResult {
-    const english = textIn(Locale.English, 'tradeChecklist');
-    const messages = new Map<string, string>();
-    const written = mapAssessmentTexts(result, (reason) => {
-        const sentence = readAssessmentText(english, reason);
-        if (sentence !== reason) messages.set(sentence, reason);
-        return sentence;
-    });
-    return { ...written, messages: Object.fromEntries(messages) };
+export type StoredAssessment = PartialAssessment | TradeAssessmentRow;
+
+type PartialAssessment = Omit<
+    TradeAssessmentRow,
+    keyof PartialAssessmentDetails
+> &
+    PartialAssessmentDetails;
+
+export function hasUnreadableDetails<Details extends object>(
+    details: Details,
+): details is Extract<Details, PartialAssessmentDetails> {
+    return 'hasUnreadableDetails' in details;
 }

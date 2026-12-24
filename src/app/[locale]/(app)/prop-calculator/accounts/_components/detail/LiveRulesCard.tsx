@@ -23,7 +23,7 @@ export function LiveRulesCard({ view }: { readonly view: LiveRulesCardView }) {
                     label: t('state.live.drawdown'),
                     value:
                         view.drawdown === null ? (
-                            <MissingValue />
+                            <MissingValue reason={t('state.live.noRule')} />
                         ) : (
                             t('state.live.drawdownValue', {
                                 amount: format.currency(view.drawdown.amount),
@@ -38,7 +38,7 @@ export function LiveRulesCard({ view }: { readonly view: LiveRulesCardView }) {
                     label: t('state.live.dailyLossLimit'),
                     value:
                         view.dailyLossLimit === null ? (
-                            <MissingValue />
+                            <MissingValue reason={t('state.live.noRule')} />
                         ) : (
                             format.currency(view.dailyLossLimit)
                         ),
@@ -113,5 +113,9 @@ function contractLimitLabel(
             ? null
             : t('state.live.micros', { count: String(limit.micros) }),
     ].filter((part) => part !== null);
-    return parts.length === 0 ? <MissingValue /> : parts.join(' / ');
+    return parts.length === 0 ? (
+        <MissingValue reason={t('state.live.noRule')} />
+    ) : (
+        parts.join(' / ')
+    );
 }

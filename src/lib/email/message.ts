@@ -2,7 +2,11 @@ import type { ReactElement } from 'react';
 
 import { render } from 'react-email';
 
+import type { EmailKind } from '~/lib/email/EmailKind';
+
 export abstract class EmailMessage {
+    abstract readonly kind: EmailKind;
+    readonly replyTo: null | string = null;
     abstract readonly subject: string;
     abstract readonly to: string;
 

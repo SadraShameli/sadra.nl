@@ -19,6 +19,7 @@ export const dutchLiftingExercisesMessages: Translated<
     prsEmptyDescription:
         'Log een paar sets van deze oefening en je PR’s verschijnen hier.',
     search: 'Oefeningen zoeken',
+    searchForOthers: 'Zoek om de andere te vinden.',
     source: 'Bron',
     total: 'Totaal',
     trendEmptyDescription:

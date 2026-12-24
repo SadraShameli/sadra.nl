@@ -17,6 +17,7 @@ export const accountDetailAdvicePanelMessages = {
         column: {
             continuation: 'Continuation value (with credit)',
             contracts: 'Contracts',
+            creditFree: 'Net of duration charge (without credit)',
             netOfDurationCharge: 'Net of duration charge',
             note: 'Note',
             rank: 'Rank',

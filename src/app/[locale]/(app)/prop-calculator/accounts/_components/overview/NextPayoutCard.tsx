@@ -2,6 +2,7 @@ import { CalendarClock } from 'lucide-react';
 import { memo } from 'react';
 
 import { SimulationFailureNotice } from '~/app/[locale]/(app)/prop-calculator/_components/SimulationFailureNotice';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { EnterBalancesButton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/EnterBalancesButton';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import {
@@ -44,6 +45,7 @@ export const NextPayoutCard = memo(function NextPayoutCard({
     readonly model: NextPayoutCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     if (model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
@@ -64,7 +66,7 @@ export const NextPayoutCard = memo(function NextPayoutCard({
             section={OverviewSectionId.NextPayout}
         >
             <DataTable
-                columns={nextPayoutColumns(t)}
+                columns={nextPayoutColumns(t, toolsT)}
                 data={[...model.rows]}
                 isSortable={false}
                 pageSize={null}
@@ -124,6 +126,7 @@ function cellsOf(
 
 function nextPayoutColumns(
     t: OverviewText['t'],
+    toolsT: ToolsText['t'],
 ): DataTableColumn<NextPayoutCardRow>[] {
     return [
         {
@@ -139,7 +142,10 @@ function nextPayoutColumns(
         },
         {
             cell: ({ row }) => (
-                <FigureText text={cellsOf(t, row.original).creditFree} />
+                <FigureText
+                    reason={toolsT('missingReason.engine')}
+                    text={cellsOf(t, row.original).creditFree}
+                />
             ),
             header: t('fromState.valueCreditFree'),
             id: NextPayoutColumn.CreditFree,
@@ -147,7 +153,10 @@ function nextPayoutColumns(
         },
         {
             cell: ({ row }) => (
-                <FigureText text={cellsOf(t, row.original).creditInclusive} />
+                <FigureText
+                    reason={toolsT('missingReason.engine')}
+                    text={cellsOf(t, row.original).creditInclusive}
+                />
             ),
             header: t('fromState.valueWithCredit'),
             id: NextPayoutColumn.CreditInclusive,
@@ -155,7 +164,10 @@ function nextPayoutColumns(
         },
         {
             cell: ({ row }) => (
-                <FigureText text={cellsOf(t, row.original).time} />
+                <FigureText
+                    reason={toolsT('missingReason.engine')}
+                    text={cellsOf(t, row.original).time}
+                />
             ),
             header: t('fromState.expectedTime'),
             id: NextPayoutColumn.Time,
@@ -163,7 +175,10 @@ function nextPayoutColumns(
         },
         {
             cell: ({ row }) => (
-                <FigureText text={cellsOf(t, row.original).lost} />
+                <FigureText
+                    reason={toolsT('missingReason.accountLostChance')}
+                    text={cellsOf(t, row.original).lost}
+                />
             ),
             header: t('fromState.accountLostFirst'),
             id: NextPayoutColumn.Lost,

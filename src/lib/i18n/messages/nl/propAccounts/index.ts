@@ -28,6 +28,7 @@ import {
     dutchDayLossMessages,
     dutchLiveTransferMessages,
     dutchMetricNoteMessages,
+    dutchSampleNoteMessages,
     dutchScaleGateMessages,
 } from './metrics';
 import { dutchNextSlotMessages } from './planning';
@@ -71,6 +72,7 @@ export const dutchPropAccountsMessages: Translated<
     roundStatus: dutchRoundStatusMessages,
     ruleViolationKind: dutchRuleViolationKindMessages,
     sampleLevel: dutchSampleLevelMessages,
+    sampleNote: dutchSampleNoteMessages,
     scaleGate: dutchScaleGateMessages,
     snapshotField: dutchSnapshotFieldMessages,
     snapshotHint: dutchSnapshotHintMessages,

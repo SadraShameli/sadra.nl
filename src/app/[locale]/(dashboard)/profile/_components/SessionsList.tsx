@@ -6,8 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-import { LoadedContent } from '~/app/[locale]/(dashboard)/profile/_components/LoadedContent';
 import { sortByText } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
+import { LoadedContent } from '~/components/LoadedContent';
 import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { Badge } from '~/components/ui/badge';

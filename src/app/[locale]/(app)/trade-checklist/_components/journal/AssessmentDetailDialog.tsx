@@ -1,9 +1,9 @@
 'use client';
 
 import { Check, X } from 'lucide-react';
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 
-import type { TradeAssessmentRow } from '~/lib/trading/types';
+import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
 import { recommendationLabel } from '~/app/[locale]/(app)/trade-checklist/_components/AssessmentBadges';
 import {
@@ -11,13 +11,17 @@ import {
     ComponentScoresNotScored,
     hasScoredComponents,
 } from '~/app/[locale]/(app)/trade-checklist/_components/ComponentScores';
+import { OutcomeDialog } from '~/app/[locale]/(app)/trade-checklist/_components/OutcomeDialog';
 import { ReasonList } from '~/app/[locale]/(app)/trade-checklist/_components/ReasonListPanel';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import {
     Dialog,
     DialogContent,
     DialogDescription,
+    DialogFooter,
     DialogHeader,
     DialogTitle,
 } from '~/components/ui/dialog';
@@ -25,11 +29,12 @@ import { ScrollArea } from '~/components/ui/scroll-area';
 import { Separator } from '~/components/ui/separator';
 import { useText } from '~/lib/i18n/useText';
 import { weightCategories } from '~/lib/trading/defaults';
+import { hasUnreadableDetails } from '~/lib/trading/storedAssessment';
 import { cn } from '~/lib/utilities';
 
 interface AssessmentDetailDialogProperties {
     onClose: () => void;
-    row: null | TradeAssessmentRow;
+    row: null | StoredAssessment;
 }
 
 interface DialogSection {
@@ -43,12 +48,16 @@ export function AssessmentDetailDialog({
     row,
 }: AssessmentDetailDialogProperties) {
     const { format, t } = useText('tradeChecklist');
+    const [isOutcomeOpen, setIsOutcomeOpen] = useState(false);
+
     if (!row) return null;
 
     const { answers, result } = row;
     const windowLabel = row.planSnapshot.windows.find(
-        (w) => w.id === answers.context.windowId,
+        (w) => w.id === answers.context?.windowId,
     )?.label;
+    const isPartial = hasUnreadableDetails(row);
+    const isScored = hasScoredComponents(result.componentScores);
     const deviations = row.executionDeviations ?? [];
     const hasExecution =
         row.actualRiskTaken !== null ||
@@ -128,23 +137,32 @@ export function AssessmentDetailDialog({
                   },
               ]
             : []),
-        {
-            content: hasScoredComponents(result.componentScores) ? (
-                <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
-                    {weightCategories({ t }).map((category) => (
-                        <ComponentScoreMeter
-                            key={category.key}
-                            label={category.label}
-                            score={result.componentScores[category.key]}
-                        />
-                    ))}
-                </div>
-            ) : (
-                <ComponentScoresNotScored />
-            ),
-            key: 'components',
-            title: t('journal.componentScores'),
-        },
+        ...(isPartial && !isScored
+            ? []
+            : [
+                  {
+                      content: isScored ? (
+                          <div className="grid gap-x-6 gap-y-3 md:grid-cols-2">
+                              {weightCategories({ t }).map(({ key, label }) => {
+                                  const score = result.componentScores[key];
+                                  return (
+                                      score && (
+                                          <ComponentScoreMeter
+                                              key={key}
+                                              label={label}
+                                              score={score}
+                                          />
+                                      )
+                                  );
+                              })}
+                          </div>
+                      ) : (
+                          <ComponentScoresNotScored />
+                      ),
+                      key: 'components',
+                      title: t('journal.componentScores'),
+                  },
+              ]),
         ...reasonSection('red-flags', t('journal.redFlags'), result.redFlags),
         ...reasonSection('strengths', t('journal.strengths'), result.strengths),
         ...reasonSection(
@@ -152,7 +170,7 @@ export function AssessmentDetailDialog({
             t('journal.weaknesses'),
             result.weaknesses,
         ),
-        ...(answers.finals.notes
+        ...(answers.finals?.notes
             ? [
                   {
                       content: (
@@ -188,13 +206,18 @@ export function AssessmentDetailDialog({
                     <DialogDescription className="text-xs">
                         {format.dateTime(row.createdAt)}
                         {windowLabel && ` · ${windowLabel}`}
-                        {' · '}
-                        {t(
-                            `labels.accountTypes.${answers.context.accountType}`,
-                        )}
+                        {answers.context &&
+                            ` · ${t(`labels.accountTypes.${answers.context.accountType}`)}`}
                     </DialogDescription>
                 </DialogHeader>
 
+                {isPartial && (
+                    <StatusRow
+                        detail={t('journal.partialDetail')}
+                        title={t('journal.partialTitle')}
+                        tone={StatusTone.Warn}
+                    />
+                )}
                 <ScrollArea className="max-h-[70vh]">
                     <div className="flex flex-col gap-4 pr-3">
                         {sections.map((section, index) => (
@@ -210,6 +233,24 @@ export function AssessmentDetailDialog({
                         ))}
                     </div>
                 </ScrollArea>
+                <DialogFooter>
+                    <Button
+                        onClick={() => setIsOutcomeOpen(true)}
+                        type="button"
+                    >
+                        {t(
+                            row.outcome === null
+                                ? 'report.recordOutcome'
+                                : 'journal.editOutcome',
+                        )}
+                    </Button>
+                </DialogFooter>
+                <OutcomeDialog
+                    assessmentId={row.id}
+                    onOpenChange={setIsOutcomeOpen}
+                    open={isOutcomeOpen}
+                    saved={row}
+                />
             </DialogContent>
         </Dialog>
     );

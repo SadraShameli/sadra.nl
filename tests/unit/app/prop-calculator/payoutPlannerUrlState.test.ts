@@ -21,6 +21,7 @@ import {
 } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
+    NO_PERSONAL_CAPS,
     type RulebookParameters,
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
@@ -43,6 +44,9 @@ function queryKeys(query: string | URLSearchParams): string[] {
 function richState(): PayoutPlannerUrlState {
     return {
         balance: dollars(62_500),
+        balanceAtLastPayout: dollars(60_000),
+        cycleBestDayProfit: dollars(900),
+        firstFundedTradeOn: '2026-02-01',
         floorAtLastPayout: dollars(51_000),
         lastPayoutOn: '2026-04-01',
         payoutsTaken: 2,
@@ -51,6 +55,26 @@ function richState(): PayoutPlannerUrlState {
         qualifyingDaysSinceLastPayout: 4,
         requestSize: dollars(1500),
         stage: SizingStage.Funded,
+        stored: {
+            cumulativePayout: dollars(1200),
+            dashboardFloor: dollars(51_500),
+            fundedResetsUsed: 0,
+            highestEodBalance: dollars(64_000),
+            highestIntradayBalance: null,
+            paidPayoutsSinceLastLiveAccount: 2,
+            pendingPayoutCounts: {
+                otherAccountsPendingPayoutCount: 0,
+                pendingPayoutCount: 0,
+            },
+            policy: {
+                payoutRequestOverride: null,
+                personalCaps: NO_PERSONAL_CAPS,
+                personalDll: null,
+                retainedCushionRequest: dollars(3000),
+            },
+            snapshotOn: '2026-04-02',
+            tradingDays: 12,
+        },
     };
 }
 
@@ -78,6 +102,24 @@ describe('encodePayoutPlannerUrlState and decodePayoutPlannerUrlState', () => {
         expect(roundTrip(defaultPayoutPlannerUrlState())).toEqual(
             defaultPayoutPlannerUrlState(),
         );
+    });
+
+    it('still opens a link from before the balance at the last payout existed', () => {
+        const parameters = new URLSearchParams(
+            encodePayoutPlannerUrlState(richState()),
+        );
+        parameters.delete('ppa');
+        parameters.delete('ppd');
+        parameters.delete('ppt');
+        parameters.delete('ppx');
+
+        expect(decodePayoutPlannerUrlState(parameters)).toEqual({
+            ...richState(),
+            balanceAtLastPayout: null,
+            cycleBestDayProfit: null,
+            firstFundedTradeOn: null,
+            stored: null,
+        });
     });
 
     it('decodes an empty query to the default state', () => {

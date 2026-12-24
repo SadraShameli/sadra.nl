@@ -23,6 +23,11 @@ export type NoiseComparison =
       }
     | { readonly sharedSeed: false };
 
+export interface PairedRatioRun {
+    readonly denominators: readonly number[];
+    readonly numerators: readonly number[];
+}
+
 export interface UncertainValue {
     readonly standardError: null | number;
     readonly value: number;
@@ -155,6 +160,21 @@ export function noiseVerdict(
         : NoiseVerdict.BeyondNoise;
 }
 
+export function pairedDifferenceStandardError(
+    a: readonly number[],
+    b: readonly number[],
+): null | number {
+    if (a.length !== b.length || a.length < 2) return null;
+    let sum = 0;
+    let squaredSum = 0;
+    for (const [index, value] of a.entries()) {
+        const difference = value - (b[index] ?? 0);
+        sum += difference;
+        squaredSum += difference * difference;
+    }
+    return meanStandardError(sum, squaredSum, a.length);
+}
+
 export function percentile(xs: readonly number[], p: number): number {
     if (xs.length === 0) return 0;
     const sorted = xs.toSorted((a, b) => a - b);
@@ -195,34 +215,16 @@ export function ratioEstimate(
     numerators: readonly number[],
     denominators: readonly number[],
 ): Estimate {
-    const n = numerators.length;
-    if (denominators.length !== n) {
-        throw new RangeError(
-            `ratioEstimate needs one denominator per numerator, got ${n} numerators and ${denominators.length} denominators`,
-        );
-    }
-    if (n === 0) {
-        throw new RangeError('ratioEstimate needs at least one pair');
-    }
-    let numeratorSum = 0;
-    let denominatorSum = 0;
-    for (const [index, numerator] of numerators.entries()) {
-        numeratorSum += numerator;
-        denominatorSum += denominators[index] ?? 0;
-    }
-    if (denominatorSum === 0) {
-        throw new RangeError(
-            'ratioEstimate needs denominators that do not sum to 0',
-        );
-    }
-    const ratio = numeratorSum / denominatorSum;
+    const { meanDenominator, ratio, residuals } = ratioResiduals({
+        denominators,
+        numerators,
+    });
+    const n = residuals.length;
     if (n < 2) return { standardError: 0, value: ratio };
-    let squaredResiduals = 0;
-    for (const [index, numerator] of numerators.entries()) {
-        const residual = numerator - ratio * (denominators[index] ?? 0);
-        squaredResiduals += residual * residual;
-    }
-    const meanDenominator = denominatorSum / n;
+    const squaredResiduals = residuals.reduce(
+        (sum, residual) => sum + residual * residual,
+        0,
+    );
     const residualVariance = squaredResiduals / (n - 1);
     return {
         standardError: Math.abs(
@@ -230,6 +232,11 @@ export function ratioEstimate(
         ),
         value: ratio,
     };
+}
+
+export function ratioInfluences(run: PairedRatioRun): readonly number[] {
+    const { meanDenominator, residuals } = ratioResiduals(run);
+    return residuals.map((residual) => residual / meanDenominator);
 }
 
 export function standardDeviation(array: readonly number[]): number {
@@ -285,6 +292,42 @@ function independentGapStandardError(
     const first = validStandardError(a);
     const second = validStandardError(b);
     return first === null || second === null ? null : Math.hypot(first, second);
+}
+
+function ratioResiduals({ denominators, numerators }: PairedRatioRun): {
+    readonly meanDenominator: number;
+    readonly ratio: number;
+    readonly residuals: readonly number[];
+} {
+    const n = numerators.length;
+    if (denominators.length !== n) {
+        throw new RangeError(
+            `ratioEstimate needs one denominator per numerator, got ${n} numerators and ${denominators.length} denominators`,
+        );
+    }
+    if (n === 0) {
+        throw new RangeError('ratioEstimate needs at least one pair');
+    }
+    let numeratorSum = 0;
+    let denominatorSum = 0;
+    for (const [index, numerator] of numerators.entries()) {
+        numeratorSum += numerator;
+        denominatorSum += denominators[index] ?? 0;
+    }
+    if (denominatorSum === 0) {
+        throw new RangeError(
+            'ratioEstimate needs denominators that do not sum to 0',
+        );
+    }
+    const ratio = numeratorSum / denominatorSum;
+    return {
+        meanDenominator: denominatorSum / n,
+        ratio,
+        residuals: numerators.map(
+            (numerator, index) =>
+                numerator - ratio * (denominators[index] ?? 0),
+        ),
+    };
 }
 
 function validStandardError(standardError: null | number): null | number {

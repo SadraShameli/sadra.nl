@@ -12,7 +12,6 @@ import {
     describeStopRule,
     formatCurrencyWithSe,
     formatNumberWithSe,
-    formatPercentWithSe,
     monteCarloArguments,
     planArguments,
     planResolver,
@@ -24,7 +23,13 @@ import {
     readPositiveNumber,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+    formatSimulatedShareWithError,
+} from '~/lib/format';
+import { localIsoDate } from '~/lib/localDate';
 import {
     type AccountStage,
     describeLifecycleRejection,
@@ -32,7 +37,6 @@ import {
     isAccountDate,
     offeredPlanOptIns,
     PlanOptIn,
-    todayIsoDate,
     validateStageForPlan,
 } from '~/lib/prop-accounts/core';
 import {
@@ -593,7 +597,7 @@ export function adviceReportLines(
 
 export function coverageMatrixLines(firmId: FirmId | undefined): string[] {
     const firms = firmId === undefined ? ALL_FIRMS : [requireFirm(firmId)];
-    const today = todayIsoDate(new Date());
+    const today = localIsoDate(new Date());
     return firms.flatMap((firm) => [
         `-- ${firm.id} --`,
         ...rankablePlans(firm.plans, true).flatMap((plan) =>
@@ -903,7 +907,7 @@ export function readAdviseInputs(arguments_: AdviseArguments): AdviseInputs {
         sims: trials,
         snapshotAsOf: snapshot.asOf,
         substate: arguments_.suspended ? AccountSubstate.Suspended : null,
-        today: todayIsoDate(new Date()),
+        today: localIsoDate(new Date()),
         trials,
     };
 
@@ -1380,7 +1384,7 @@ function ladderSearchLines(
     return [
         summary,
         ...gridLines,
-        `  fastest-to-funded ladder (eval-stage proxy for MonthlyNet under the documented maximum eval risk) [${winner.ladder.join(', ')}]: days to funded ${formatNumberWithSe(winner.expectedDaysToFunded, winner.expectedDaysToFundedStandardError, 1)}, pass rate ${formatPercentWithSe(winner.passRate, winner.passRateStandardError)}, cost/funded ${formatCurrencyWithSe(winner.costPerFunded, winner.costPerFundedStandardError)}`,
+        `  fastest-to-funded ladder (eval-stage proxy for MonthlyNet under the documented maximum eval risk) [${winner.ladder.join(', ')}]: days to funded ${formatNumberWithSe(winner.expectedDaysToFunded, winner.expectedDaysToFundedStandardError, 1)}, pass rate ${formatSimulatedShareWithError(winner.passRate, winner.passRateStandardError, winner.trials)}, cost/funded ${formatCurrencyWithSe(winner.costPerFunded, winner.costPerFundedStandardError)}`,
     ];
 }
 
@@ -1400,7 +1404,10 @@ function nextPayoutProjectionLine(projection: NextPayoutProjection): string {
     const probabilityText =
         projection.accountLostBeforeFirstPayoutProbability === null
             ? 'n/a'
-            : formatPercent(projection.accountLostBeforeFirstPayoutProbability);
+            : formatSimulatedShare(
+                  projection.accountLostBeforeFirstPayoutProbability,
+                  projection.trials,
+              );
     return `${timing}, account lost before first payout ${probabilityText}, ${evidence}`;
 }
 
@@ -1414,6 +1421,9 @@ function nextPayoutTimingText(projection: NextPayoutProjection): string {
         }
         case NextPayoutTimingKind.InDays: {
             return `${timing.calendarDays.value.toFixed(1)} calendar days ${ENGINE_TEXT.t('advisor.nextPayout.amongPaying')}`;
+        }
+        case NextPayoutTimingKind.NeedsNewSnapshot: {
+            return ENGINE_TEXT.t('advisor.nextPayout.payoutAfterSnapshot');
         }
         case NextPayoutTimingKind.NoTrialPaid: {
             return ENGINE_TEXT.t(
@@ -1452,7 +1462,9 @@ function payoutBlockReasonLines(reason: PayoutBlockReason): string[] {
             return [`payout: not eligible (${reason.gate})`];
         }
         case PayoutBlockReasonKind.PayoutPending: {
-            return ['payout: not eligible (a payout is already pending)'];
+            return [
+                `payout: not eligible (${ENGINE_TEXT.t('advisor.nextPayout.payoutAfterSnapshot')})`,
+            ];
         }
         case PayoutBlockReasonKind.WouldTriggerLive: {
             return [
@@ -1517,7 +1529,7 @@ function payoutSizeSweepLines(sweep: PayoutSizeSweepResult): string[] {
 }
 
 function payoutSweepRowFigures(row: PayoutSizeSweepRow): string {
-    const bust = `bust rate ${formatPercentWithSe(row.out.fundedBustProbability, row.out.estimates.fundedBustProbability.standardError)}`;
+    const bust = `bust rate ${formatSimulatedShareWithError(row.out.fundedBustProbability, row.out.estimates.fundedBustProbability.standardError, row.out.netValues.length)}`;
     if (row.kind === StartBasis.Fresh) {
         const { estimates, expectedMonthlyNet, expectedMonthlyRealizedNet } =
             row.out;
@@ -1652,7 +1664,7 @@ function readSnapshotDraft(
     const draft: Record<string, unknown> = {
         asOf:
             arguments_['snapshot-date'] === undefined
-                ? todayIsoDate(new Date())
+                ? localIsoDate(new Date())
                 : readDate(arguments_['snapshot-date'], 'snapshot-date'),
         dashboardConvention: z
             .enum(DashboardBalanceConvention)

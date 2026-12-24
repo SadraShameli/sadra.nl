@@ -31,9 +31,17 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
+import {
+    PurchaseOutlookKind,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
 
 import { withMessages } from '../../../../stubs/withMessages';
 import { typeInto } from '../../../components/formDialog';
+import {
+    TEST_ASSUMPTIONS,
+    TEST_ASSUMPTIONS_TEXT,
+} from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 import { infoText } from '../infoPopover';
 
 interface FakeQuery {
@@ -558,6 +566,32 @@ describe('RoundsView', () => {
         expect(container.querySelector('.animate-pulse')).toBeNull();
     });
 
+    it.each([
+        'account.list',
+        'externalFirm.list',
+        'round.list',
+        'rulebook.get',
+    ])(
+        'keeps the page and says it may be out of date when refreshing %s fails',
+        (name) => {
+            harness.queries.set(name, {
+                ...answer([]),
+                ...harness.queries.get(name),
+                error: { message: 'refresh down' },
+                isError: true,
+            });
+            render();
+            expect(container.textContent).toContain(
+                'The rounds data could not be refreshed',
+            );
+            expect(container.textContent).toContain('Your rounds');
+            const add = [...container.querySelectorAll('button')].find(
+                (button) => button.textContent === 'Add round',
+            );
+            expect(add?.disabled).toBe(true);
+        },
+    );
+
     it('warns when the external firms could not be loaded, without blocking the rest of the page', () => {
         harness.queries.set('externalFirm.list', failed('firms down'));
         render();
@@ -683,6 +717,9 @@ describe('RoundsView', () => {
         harness.queries.set('payout.list', answer([paidPayout]));
         render();
 
+        expect(container.textContent).not.toContain(
+            'Do not set a budget on these figures',
+        );
         expect(container.textContent).toContain('Next round');
         expect(container.textContent).toContain('Q1 push');
         const instance = toolsWorkerBox.instances[0];
@@ -707,6 +744,10 @@ describe('RoundsView', () => {
 
         expect(container.textContent).toContain('thresholds not set');
         expect(container.textContent).toContain('Recommended');
+        expect(container.textContent).toContain(
+            'open evaluations and funded accounts together stay within 3',
+        );
+        expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
     });
 
     it('prices the "Next round" request at the measured rebuy lag and states it on the card (PT-111, F-76)', () => {
@@ -955,8 +996,7 @@ describe('RoundsView', () => {
         expect(table.textContent).toContain(FIRST_FIRM.displayName);
         expect(table.textContent).toContain('0.50x');
         expect(table.textContent).toContain('2.00x');
-        expect(table.textContent).toContain('50.0% (95% CI ');
-        expect(table.textContent).toContain('n = 2)');
+        expect(table.textContent).toContain('n = 2, too few for a rate');
         expect(table.textContent).toContain('Low sample');
     });
 
@@ -1007,7 +1047,7 @@ describe('RoundsView', () => {
         expect(cells.slice(0, 3)).toEqual([FIRST_FIRM.displayName, '2', '1']);
         expect(cells).toContain('2.00x');
         expect(cells).not.toContain('0.00x');
-        expect(table.textContent).toContain('n = 1)');
+        expect(table.textContent).toContain('n = 1, too few for a rate');
         expect(infoText(container, 'Rounds by firm')).toContain(
             'Multiples and share positive use closed rounds only',
         );
@@ -1076,6 +1116,14 @@ describe('RoundsView', () => {
 
 function fakeTimelineResult(cashEnd: number) {
     return {
+        assumptions: TEST_ASSUMPTIONS,
+        buyingPolicy: {
+            accountLimit: 3,
+            isDefaultLimit: true,
+            liveTransferHazard: null,
+            purchase: { kind: PurchaseOutlookKind.Covered },
+            waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
+        },
         cardsBoughtP50: 1,
         cashP10: [100, cashEnd],
         cashP50: [100, cashEnd],

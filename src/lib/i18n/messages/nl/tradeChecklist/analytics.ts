@@ -58,6 +58,10 @@ export const dutchTradeChecklistAnalyticsMessages: Translated<
     outcomesWithR: '{outcomes}, {withR, number} met R',
     sampleSize: 'n={count, number}',
     tradesGraded: 'Beoordeelde trades',
+    unreadableDetail:
+        'Hun resultaten tellen gewoon mee. Waar een detail ontbreekt, staat de beoordeling niet in de grafieken voor macrovensters, onderdelen en afwijkingen.',
+    unreadableTitle:
+        'De opgeslagen details van {count, plural, one {# beoordeling} other {# beoordelingen}} zijn niet volledig te lezen',
     windowsEmptyDescription:
         'Neem trades binnen macrovensters en leg de resultaten vast om de prestaties per venster te zien.',
     windowsEmptyTitle: 'Nog geen resultaten per venster',

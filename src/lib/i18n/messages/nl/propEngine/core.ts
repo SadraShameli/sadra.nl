@@ -35,6 +35,10 @@ export const dutchPropEngineCoreMessages: Translated<
     payoutDayGate: {
         calendar:
             '{days} kalenderdagen vanaf de eerste trade, opnieuw vanaf elke payout',
+        calendarOfCycle:
+            '{days} kalenderdagen vanaf de eerste trade, en opnieuw vanaf de eerste trade na elke payout',
+        calendarOfCyclePerCycle:
+            '{days} kalenderdagen vanaf de eerste trade, daarna {perCycle} vanaf de eerste trade na elke payout',
         calendarPerCycle:
             '{days} kalenderdagen vanaf de eerste trade, daarna {perCycle} vanaf elke payout',
         qualifying: '{days} kwalificerende dagen',
@@ -45,6 +49,7 @@ export const dutchPropEngineCoreMessages: Translated<
         'call-up-only': 'alleen op uitnodiging',
         discontinued: 'niet meer te koop',
         purchasable: 'te koop',
+        'sale-unconfirmed': 'verkoop niet bevestigd',
     },
     roiBasis: {
         'annualised-on-cost': 'Jaarlijkse ROI op kosten',

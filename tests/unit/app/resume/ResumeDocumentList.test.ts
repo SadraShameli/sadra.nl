@@ -14,6 +14,7 @@ const WHOLE_DOCUMENT = { standard: StandardRowAction.Delete };
 
 const ENGLISH: ResumeDocumentVersion = {
     id: 'cv-en',
+    isReadable: true,
     locale: Locale.English,
     subtitle: null,
     title: 'Software Engineer',

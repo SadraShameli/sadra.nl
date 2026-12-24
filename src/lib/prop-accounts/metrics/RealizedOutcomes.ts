@@ -13,7 +13,12 @@ import {
     isHorizonMaturedCohort,
     observedPaidCountWithinHorizon,
 } from './FundedPayoutDistribution';
-import { type CopyGroupKey, independentSamples } from './IndependentSamples';
+import {
+    type CopyGroupKey,
+    copyKeyOf,
+    independentSamples,
+    independentValues,
+} from './IndependentSamples';
 import {
     evalAttemptTally,
     finalState,
@@ -281,11 +286,7 @@ function sampleOf(
     entry: LedgerAccount,
     outcome: DecidedOutcome,
 ): DecidedSample {
-    return {
-        copyGroupId: entry.row.copyGroupId,
-        outcome,
-        purchasedOn: entry.row.purchasedOn,
-    };
+    return { ...copyKeyOf(entry), outcome };
 }
 
 function sessionsToFundedOf(
@@ -300,7 +301,13 @@ function sessionsToFundedOf(
             pass === undefined ||
             !isTransitionDateKnown(pass.provenance)
             ? []
-            : weekdaysInRange(dayNumberOf(start), dayNumberOf(pass.on) + 1);
+            : {
+                  ...copyKeyOf(entry),
+                  value: weekdaysInRange(
+                      dayNumberOf(start),
+                      dayNumberOf(pass.on) + 1,
+                  ),
+              };
     });
-    return sampledMean(sessions);
+    return sampledMean(independentValues(sessions));
 }

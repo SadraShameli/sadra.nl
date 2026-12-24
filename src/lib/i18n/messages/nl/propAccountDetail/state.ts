@@ -80,6 +80,7 @@ export const dutchAccountDetailStateMessages: Translated<
         minimumPayout: 'Minimale payout-aanvraag',
         minis: '{count} mini’s',
         no: 'nee',
+        noRule: 'Voor de livefase van dit plan is zo’n regel niet gedocumenteerd.',
         notModeled: 'Voor dit plan is geen livefase gemodelleerd',
         pending: 'Voer een livesaldo in om de liveregels te zien',
         requiresLock: 'Lock vereist voor opname',
@@ -104,7 +105,22 @@ export const dutchAccountDetailStateMessages: Translated<
             'stage-change':
                 'Het account is sinds de vorige snapshot van fase veranderd, dus de verandering is niet te vergelijken.',
         },
-        since: '{profit} sinds de vorige snapshot{pace, select, none {} other { ({pace} per handelsdag over {days})}}{payouts, select, none {} other {, inclusief {payouts} aan uitbetaalde payouts}}.',
+        since: '{profit} sinds de vorige snapshot{pace, select, none {} other { ({pace} per handelsdag over {days})}}{payouts, select, none {} other {, inclusief {payouts} aan payouts die van het saldo zijn afgehaald}}.',
+    },
+    planPayout: {
+        button: 'Een payout plannen voor dit account',
+        refusal: {
+            'early-withdrawal':
+                'De payoutplanner kan dit account niet overnemen, omdat hij de eenmalige vroege opname die je hebt gekozen niet kent.',
+            'funded-reset':
+                'De payoutplanner kan dit account niet overnemen, omdat hij de funded reset die je hebt gekozen niet kent.',
+            'not-funded':
+                'De payoutplanner neemt alleen een funded account over dat niet live is.',
+            'payout-after-snapshot':
+                'De payoutplanner kan dit account overnemen na een nieuwe snapshot, omdat er na de laatste een payout van het account is gegaan.',
+            'unreadable-rules':
+                'De payoutplanner kan dit account niet overnemen, omdat de persoonlijke regels niet konden worden gelezen en je eigen cushion en limieten zouden ontbreken.',
+        },
     },
     planRules: {
         all: '{count, plural, one {Alle {count, number} planregels} other {Alle {count, number} planregels}}',

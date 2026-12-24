@@ -15,6 +15,7 @@ import { Input } from '~/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
+import { projectionAssumptionsText } from '~/lib/prop-calculator/portfolioTimeline';
 import { median } from '~/lib/prop-calculator/stats';
 
 import { cashFlowRoiOnSpend } from './cashFlowRoi';
@@ -72,6 +73,7 @@ export default function CashFlowPanel({
 }: CashFlowPanelProperties) {
     const { format, t } = useText('propTools');
     const pagesText = useText('propToolPages');
+    const engineText = useText('propEngine');
     const {
         commissionPerRoundTrip,
         dayStop,
@@ -274,7 +276,10 @@ export default function CashFlowPanel({
                             caption: t('cashFlow.netNegativeCaption'),
                             id: 'p-final-net-negative',
                             label: t('cashFlow.netNegative'),
-                            value: format.percent(pFinalNetNegative),
+                            value: format.simulatedShare(
+                                pFinalNetNegative,
+                                result?.trials ?? null,
+                            ),
                         },
                         {
                             caption: t('cashFlow.p90Caption'),
@@ -306,7 +311,10 @@ export default function CashFlowPanel({
                             caption: t('cashFlow.everBreakEvenCaption'),
                             id: 'p-ever-break-even',
                             label: t('cashFlow.everBreakEven'),
-                            value: format.percent(pEverBreakEven),
+                            value: format.simulatedShare(
+                                pEverBreakEven,
+                                result?.trials ?? null,
+                            ),
                         },
                         {
                             caption: t('cashFlow.roiOnSpendCaption'),
@@ -325,6 +333,12 @@ export default function CashFlowPanel({
 
             {result ? (
                 <>
+                    <p className="text-xs text-muted-foreground">
+                        {projectionAssumptionsText(
+                            engineText,
+                            result.assumptions,
+                        )}
+                    </p>
                     <NearViewport fallback={<ChartSkeleton />} margin={240}>
                         <CashFlowBandChartView result={result} />
                     </NearViewport>

@@ -45,6 +45,7 @@ const ROW: EvSwingRowView = {
 };
 
 const CANDIDATES: RiskCandidatesView = {
+    creditNote: null,
     isRanked: true,
     label: 'one-step comparison, documented sizing afterwards',
     liveTransferNotes: [],
@@ -52,6 +53,7 @@ const CANDIDATES: RiskCandidatesView = {
         {
             continuation: { standardError: 6, value: 1500 },
             contractsText: '2 contracts',
+            creditFreeNetOfDurationCharge: 1480,
             isDocumented: false,
             isEngineOptimum: true,
             monthlyNetCharge: 20,
@@ -68,6 +70,7 @@ const CANDIDATES: RiskCandidatesView = {
         {
             continuation: { standardError: 6, value: 1100 },
             contractsText: null,
+            creditFreeNetOfDurationCharge: 1080,
             isDocumented: true,
             isEngineOptimum: false,
             monthlyNetCharge: 20,
@@ -87,6 +90,7 @@ const CANDIDATES: RiskCandidatesView = {
 
 const EVAL_CANDIDATES: RiskCandidatesView = {
     ...CANDIDATES,
+    creditNote: null,
     isRanked: false,
     rows: CANDIDATES.rows.toReversed(),
     sizingNote: 'Eval sizing is the maximum allowed risk under a daily cap.',

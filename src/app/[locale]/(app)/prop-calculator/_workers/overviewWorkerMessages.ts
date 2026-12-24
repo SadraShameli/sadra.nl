@@ -924,6 +924,7 @@ function nextPayoutOf(
     }
     const result = runEngineOptimum(account.plan, {
         base: toSimInputs(account.plan, spec),
+        pendingPayouts: account.pendingPayouts ?? 0,
         policy: spec.enginePolicy,
         source: AdviceSource.NextPayoutProjection,
         start,

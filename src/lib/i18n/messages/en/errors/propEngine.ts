@@ -16,9 +16,9 @@ export const propEngineErrorMessages = {
             'Every member of a simulated copy group must be in one stage before it can be simulated; group simulation needs one stage.',
         mixedStageSizing:
             'Every member of a copy group must be in one stage before it can be sized; group sizing needs one stage.',
-        noCushionRoom:
-            'A copy group cannot be sized while a member has no cushion room left.',
         noMembers: 'A copy group needs at least one member to be sized.',
+        noRungToday:
+            'A copy group cannot be sized while a member has no rung left to trade today.',
     },
     copySplit: {
         belowOneContract:
@@ -63,6 +63,8 @@ export const propEngineErrorMessages = {
             'An EOD-trailing drawdown needs the highest EOD balance to reconstruct the threshold',
         highestIntraday:
             'An intraday-trailing drawdown needs the highest intraday balance to reconstruct the threshold',
+        newSnapshot:
+            'A payout is newer than the last snapshot and the snapshot has no highest EOD balance, so the floor after the payout is unknown; enter a new snapshot',
     },
     rulebook: {
         dailyCapMultiple:

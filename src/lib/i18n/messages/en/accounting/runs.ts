@@ -21,11 +21,14 @@ export const runMessages = {
         title: 'Runs',
         total: 'Total',
         unknowns: 'Unknowns',
+        unreadableTotals: 'The stored totals of this run could not be read.',
     },
     detail: {
         bookings: 'Bookings',
         bookingsDescription:
             '{count, plural, one {# booking} other {# bookings}} in this run. Edits are saved as you make them.',
+        interruptedDetail: 'Continue it below to post what is missing.',
+        interruptedTitle: 'This run stopped while it was posting',
         skipped: 'Skipped',
         summary:
             'Created {created} · transactions since {since} · target <target></target>',
@@ -69,6 +72,11 @@ export const runMessages = {
         title: 'Progress',
     },
     push: {
+        continue: 'Continue',
+        continueDescription:
+            'Every booking is looked up at {target} first; only the missing ones are sent. A booking whose reference or description was changed there is not recognised.',
+        continuePosting: 'Continue posting to {target}',
+        continueTitle: 'Continue this run?',
         done: 'Posted {posted, plural, one {# mutation} other {# mutations}}.',
         failed: 'Failed',
         failedCount: '{count} failed',

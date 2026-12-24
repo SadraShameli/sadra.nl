@@ -1177,7 +1177,8 @@ function canWithdrawWhileUnlocked(
     switch (plan.payoutFloorEffect) {
         case PayoutFloorEffect.LockAtPlanFloor:
         case PayoutFloorEffect.MoveToLockedFloor:
-        case PayoutFloorEffect.ReleaseFloor: {
+        case PayoutFloorEffect.ReleaseFloor:
+        case PayoutFloorEffect.RestartTrail: {
             return false;
         }
         case PayoutFloorEffect.None: {
@@ -1609,6 +1610,7 @@ function dayGateKeyRadix(plan: Plan): number {
             plan.minDaysAfterPassForPayout,
     );
     switch (plan.payoutDayGateBasis) {
+        case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle:
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
             return sessionDaysForCalendarDays(requiredDaysCap) + 2;
         }
@@ -3838,6 +3840,7 @@ export function computeFundedStateValue(
 
 export function isFundedDpEligible(plan: Plan): boolean {
     return (
+        plan.payoutFloorEffect !== PayoutFloorEffect.RestartTrail &&
         isDrawdownDpEligible(plan.fundedDrawdown.kind) &&
         !hasPeakShareDependency(
             describeDailyLossLimit(plan.fundedDailyLossLimit),

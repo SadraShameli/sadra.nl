@@ -349,6 +349,13 @@ function adviceActionOf(
                 text.t('values.nextAction.stopForToday'),
             );
         }
+        case AccountAction.Suspended: {
+            return actionView(
+                text,
+                action,
+                text.t('values.suspendedNotValued'),
+            );
+        }
     }
 }
 
@@ -528,20 +535,28 @@ function nextPayoutDisclosureOf(
         lost === null
             ? null
             : t('values.nextPayout.lost', {
-                  share: estimatePercent(format, {
-                      standardError:
-                          projection.accountLostBeforeFirstPayoutStandardError,
-                      value: lost,
-                  }),
+                  share: estimatePercent(
+                      format,
+                      {
+                          standardError:
+                              projection.accountLostBeforeFirstPayoutStandardError,
+                          value: lost,
+                      },
+                      projection.trials,
+                  ),
               }),
         breach === null
             ? null
             : t('values.nextPayout.breach', {
-                  share: estimatePercent(format, {
-                      standardError:
-                          projection.firstPayoutCausedBreachStandardError,
-                      value: breach,
-                  }),
+                  share: estimatePercent(
+                      format,
+                      {
+                          standardError:
+                              projection.firstPayoutCausedBreachStandardError,
+                          value: breach,
+                      },
+                      projection.payingTrials,
+                  ),
               }),
         payingShare < 1 ? t('values.nextPayout.averaged') : null,
         t('values.nextPayout.soonRule', {
@@ -758,6 +773,13 @@ function readyNextPayoutOf(
                     ),
                     payingShare,
                 },
+            );
+        }
+        case NextPayoutTimingKind.NeedsNewSnapshot: {
+            return nextPayoutView(
+                NextPayoutKind.NoPayout,
+                engineText.t('advisor.nextPayout.payoutAfterSnapshot'),
+                { payingShare: null },
             );
         }
         case NextPayoutTimingKind.NoTrialPaid: {

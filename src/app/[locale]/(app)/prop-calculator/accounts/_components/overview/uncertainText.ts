@@ -13,12 +13,15 @@ export function estimateCurrency(
 }
 
 export function estimatePercent(
-    { percent }: LocaleFormat,
+    { simulatedShareWithError }: LocaleFormat,
     estimate: UncertainValue,
+    trials: number,
 ): string {
-    return estimate.standardError === null
-        ? percent(estimate.value)
-        : `${percent(estimate.value)} (SE ${percent(estimate.standardError)})`;
+    return simulatedShareWithError(
+        estimate.value,
+        estimate.standardError,
+        trials,
+    );
 }
 
 export function formatTrials(

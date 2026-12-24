@@ -53,6 +53,20 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         placeholder: 'Kies grootboekrekening…',
         search: 'Grootboekrekeningen zoeken…',
     },
+    loads: {
+        bankAccounts: 'de bankrekeningen',
+        connections: 'je koppelingen',
+        filters: 'de filters voor inkomsten en uitgaven',
+        latestBooking: 'de datum van je laatste boeking',
+        ledgerMovements: 'de grootboekmutaties',
+        ledgers: 'de grootboekrekeningen',
+        mutationHistory: 'de mutatiegeschiedenis',
+        postedBookings: 'wat er al is geboekt',
+        rulePreview: 'het voorbeeld van de regel',
+        rules: 'de boekingsregels',
+        run: 'deze run',
+        vatCodes: 'de btw-codes',
+    },
     metadata: {
         index: 'Boekhoudimport',
         page: '{page} · Boekhoudimport',
@@ -68,6 +82,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         [MutationKind.MoneySent]: 'Geld uitgegeven',
         [MutationKind.Other]: 'Overige mutatie',
     },
+    runInterrupted: 'Onderbroken, misschien geboekt',
     runStatus: {
         failed: 'Mislukt',
         partial: 'Deels geboekt',
@@ -75,7 +90,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
         posted: 'Geboekt',
         posting: 'Wordt geboekt',
     },
-    section: 'Boekhouding',
+    section: 'De boekhouding',
     vatCodes: {
         [VatCode.AfstVerk]: 'Afstandsverkopen',
         [VatCode.Afw]: 'Afwijkend',

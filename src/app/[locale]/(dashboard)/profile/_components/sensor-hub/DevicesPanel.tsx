@@ -9,7 +9,6 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { idSelectKey } from '~/app/[locale]/(dashboard)/profile/_components/idSelectKey';
-import { LoadedContent } from '~/app/[locale]/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -22,6 +21,11 @@ import {
     FormSelectField,
     FormTextField,
 } from '~/components/FormFields';
+import {
+    LoadedContent,
+    type LoadedQuery,
+    LoadNotice,
+} from '~/components/LoadedContent';
 import {
     deleteRowAction,
     editRowAction,
@@ -112,6 +116,7 @@ export function DevicesPanel() {
     );
     const issue = useMutation(
         api.device.issueToken.mutationOptions({
+            gcTime: 0,
             onError: (error) => toast.error(error.message),
             onSuccess: async () => {
                 await queryClient.invalidateQueries(
@@ -134,6 +139,10 @@ export function DevicesPanel() {
 
     const [newOpen, setNewOpen] = useState(false);
     const [editing, setEditing] = useState<DeviceRow | null>(null);
+    const forgetToken = () => {
+        setIssuedToken(null);
+        issue.reset();
+    };
     const [managingSensorsFor, setManagingSensorsFor] = useState<null | number>(
         null,
     );
@@ -285,6 +294,11 @@ export function DevicesPanel() {
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction label={t('devices.new')} />
                 <LoadedContent noun={t('devices.noun')} query={devices}>
+                    <LoadNotice
+                        className="mb-3"
+                        noun={t('locations.noun')}
+                        query={locations}
+                    />
                     {!devices.isLoading && allRows.length === 0 ? (
                         <ProfileCollectionEmpty
                             description={t('devices.emptyDescription')}
@@ -322,6 +336,7 @@ export function DevicesPanel() {
                     <DeviceDialog
                         initial={null}
                         locations={locOptions}
+                        locationsQuery={locations}
                         onClose={() => setNewOpen(false)}
                         onSubmit={(v) =>
                             create.mutate(v, {
@@ -341,6 +356,7 @@ export function DevicesPanel() {
                     <DeviceDialog
                         initial={editing}
                         locations={locOptions}
+                        locationsQuery={locations}
                         onClose={() => setEditing(null)}
                         onSubmit={(v) =>
                             update.mutate(
@@ -372,13 +388,13 @@ export function DevicesPanel() {
             </Dialog>
 
             <Dialog
-                onOpenChange={(o) => !o && setIssuedToken(null)}
+                onOpenChange={(o) => !o && forgetToken()}
                 open={issuedToken !== null}
             >
                 {issuedToken && (
                     <IssuedTokenDialog
                         deviceName={issuedToken.deviceName}
-                        onClose={() => setIssuedToken(null)}
+                        onClose={forgetToken}
                         token={issuedToken.token}
                     />
                 )}
@@ -390,17 +406,20 @@ export function DevicesPanel() {
 function DeviceDialog({
     initial,
     locations,
+    locationsQuery,
     onClose,
     onSubmit,
     pending,
 }: {
     initial: DeviceRow | null;
     locations: readonly LocationOption[];
+    locationsQuery: LoadedQuery;
     onClose: () => void;
     onSubmit: (v: DeviceCreateInput) => void;
     pending: boolean;
 }) {
     const t = useTranslations('sensorHub.devices');
+    const hub = useTranslations('sensorHub');
     const form = useForm<DeviceCreateInput>({
         defaultValues: {
             device_id: initial?.device_id ?? 0,
@@ -433,6 +452,7 @@ function DeviceDialog({
                     name="device_id"
                 />
             )}
+            <LoadNotice noun={hub('locations.noun')} query={locationsQuery} />
             <FormSelectField
                 control={form.control}
                 keyOf={idSelectKey}
@@ -512,6 +532,7 @@ function ManageSensorsDialog({
     onClose: () => void;
 }) {
     const t = useTranslations('sensorHub.devices');
+    const hub = useTranslations('sensorHub');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const allSensors = useQuery(api.sensor.listAdmin.queryOptions());
@@ -524,7 +545,7 @@ function ManageSensorsDialog({
         ),
     );
 
-    const [selected, setSelected] = useState<Set<number>>(new Set());
+    const [selected, setSelected] = useState<null | Set<number>>(null);
     useEffect(() => {
         if (
             deviceQuery.data &&
@@ -555,6 +576,7 @@ function ManageSensorsDialog({
 
     const toggle = (id: number) => {
         setSelected((previous) => {
+            if (previous === null) return null;
             const next = new Set(previous);
             if (next.has(id)) next.delete(id);
             else next.add(id);
@@ -573,11 +595,15 @@ function ManageSensorsDialog({
                     })}
                 </DialogTitle>
             </DialogHeader>
+            <LoadNotice noun={hub('sensors.noun')} query={allSensors} />
+            <LoadNotice noun={t('noun')} query={devices} />
+            <LoadNotice noun={t('ownSensorsNoun')} query={deviceQuery} />
             <div className="grid max-h-80 gap-2 overflow-y-auto py-2 md:grid-cols-2">
                 {(allSensors.data ?? []).map((s) => (
                     <CheckboxCard
-                        checked={selected.has(s.id)}
+                        checked={selected?.has(s.id) ?? false}
                         description={s.unit}
+                        disabled={selected === null}
                         id={`sensor-${s.id}`}
                         key={s.id}
                         label={s.name}
@@ -609,8 +635,9 @@ function ManageSensorsDialog({
                     {t('cancel')}
                 </Button>
                 <Button
-                    disabled={save.isPending}
+                    disabled={save.isPending || selected === null}
                     onClick={() =>
+                        selected !== null &&
                         save.mutate({
                             deviceId,
                             sensorIds: [...selected],

@@ -9,6 +9,7 @@ import {
     ObjectiveNotes,
     ObjectiveSelect,
 } from '~/app/[locale]/(app)/prop-calculator/_components/ObjectiveChip';
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import { NextSlotSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
@@ -32,6 +33,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -205,7 +207,7 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
         ],
     );
 
-    const failed = [
+    const required = [
         accountsQuery,
         eventsQuery,
         feesQuery,
@@ -213,20 +215,22 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
         transfersQuery,
         engagementsQuery,
         rulebookQuery,
-    ].find((query) => query.isError && query.data === undefined);
+    ];
+    const failed = required.find(
+        (query) => query.isError && query.data === undefined,
+    );
     if (failed?.error) {
-        return (
-            <QueryErrorNotice
-                message={failed.error.message}
-                title={t('loadFailed')}
-            />
-        );
+        return <QueryErrorNotice query={failed} title={t('loadFailed')} />;
     }
     if (model === null) {
         return <NextSlotSkeleton />;
     }
     return (
         <div className="flex flex-col gap-8">
+            <StaleDataNotice
+                queries={[...required, edgeQuery]}
+                subject="next slot data"
+            />
             {edgeQuery.isError && edgeQuery.data === undefined && (
                 <JournalErrorNotice message={edgeQuery.error.message} />
             )}
@@ -280,6 +284,7 @@ export function NextSlotView({ userId }: { readonly userId: string }) {
 
 function listedColumnsOf(
     t: NextSlotText['t'],
+    toolsT: ToolsText['t'],
     groups: readonly NextSlotListedFirmGroup[],
 ): DataTableColumn<ListedLineRow>[] {
     const plans = groups.flatMap((group) => group.plans);
@@ -296,7 +301,10 @@ function listedColumnsOf(
             ? [
                   {
                       cell: listedPlanCell((row) => (
-                          <FigureText text={row.documentedNet} />
+                          <FigureText
+                              reason={toolsT('missingReason.nextSlotNet')}
+                              text={row.documentedNet}
+                          />
                       )),
                       header: t('columns.documented-net'),
                       id: ListedColumn.DocumentedNet,
@@ -349,6 +357,7 @@ function ListedSection({
     readonly title: string;
 }) {
     const { t } = useText('propAccountPages.nextSlot');
+    const { t: toolsT } = useText('propTools');
     if (groups.length === 0) return null;
     const isComputing = groups.some((group) =>
         group.plans.some((row) => isPendingFigure(row.documentedNet)),
@@ -361,7 +370,7 @@ function ListedSection({
             title={title}
         >
             <DataTable
-                columns={listedColumnsOf(t, groups)}
+                columns={listedColumnsOf(t, toolsT, groups)}
                 data={listedLinesOf(groups)}
                 isSortable={false}
                 labelledBy={`next-slot-${id}`}
@@ -412,41 +421,68 @@ function rankedFigure(
     t: NextSlotText['t'],
     id: RankedColumn,
     textOf: (row: NextSlotRankedViewRow) => string,
-    isMuted = false,
+    options: {
+        readonly isMuted?: boolean;
+        readonly missingReason?: string;
+    } = {},
 ): FigureColumn<NextSlotRankedViewRow> {
     return {
         align: DataTableAlign.End,
-        className: isMuted ? 'text-muted-foreground' : undefined,
+        className: options.isMuted ? 'text-muted-foreground' : undefined,
         header: t(`columns.${id}`),
         id,
+        missingReason: options.missingReason,
         textOf,
     };
 }
 
 function rankedFigureColumns(
     t: NextSlotText['t'],
+    toolsT: ToolsText['t'],
 ): readonly FigureColumn<NextSlotRankedViewRow>[] {
     return [
         rankedFigure(t, RankedColumn.DocumentedNet, (row) => row.documentedNet),
-        rankedFigure(t, RankedColumn.CreditFree, (row) => row.creditFree, true),
+        rankedFigure(t, RankedColumn.CreditFree, (row) => row.creditFree, {
+            isMuted: true,
+        }),
         rankedFigure(t, RankedColumn.Request, (row) => row.request),
-        rankedFigure(t, RankedColumn.OptimumNet, (row) => row.optimumNet),
+        rankedFigure(t, RankedColumn.OptimumNet, (row) => row.optimumNet, {
+            missingReason: toolsT('missingReason.nextSlotOptimum'),
+        }),
         rankedFigure(
             t,
             RankedColumn.OptimumRequest,
             (row) => row.optimumRequest,
+            {
+                missingReason: toolsT('missingReason.nextSlotOptimum'),
+            },
         ),
-        rankedFigure(t, RankedColumn.OptimumBust, (row) => row.optimumBust),
+        rankedFigure(t, RankedColumn.OptimumBust, (row) => row.optimumBust, {
+            missingReason: toolsT('missingReason.nextSlotOptimum'),
+        }),
         rankedFigure(
             t,
             RankedColumn.DocumentedRank,
             (row) => row.documentedRank,
         ),
-        rankedFigure(t, RankedColumn.OptimumRank, (row) => row.optimumRank),
+        rankedFigure(t, RankedColumn.OptimumRank, (row) => row.optimumRank, {
+            missingReason: toolsT('missingReason.nextSlotOptimum'),
+        }),
         rankedFigure(t, RankedColumn.CycleNet, (row) => row.cycleNet),
-        rankedFigure(t, RankedColumn.NoPayout, (row) => row.noPayout),
-        rankedFigure(t, RankedColumn.BatchLoss, (row) => row.batchLoss),
-        rankedFigure(t, RankedColumn.PerScreenHour, (row) => row.perScreenHour),
+        rankedFigure(t, RankedColumn.NoPayout, (row) => row.noPayout, {
+            missingReason: toolsT('missingReason.engine'),
+        }),
+        rankedFigure(t, RankedColumn.BatchLoss, (row) => row.batchLoss, {
+            missingReason: toolsT('missingReason.nextSlotBatchLoss'),
+        }),
+        rankedFigure(
+            t,
+            RankedColumn.PerScreenHour,
+            (row) => row.perScreenHour,
+            {
+                missingReason: toolsT('missingReason.nextSlotScreenHour'),
+            },
+        ),
         rankedFigure(t, RankedColumn.FreeSlots, (row) => row.freeSlots),
         rankedFigure(t, RankedColumn.Allocatable, (row) => row.allocatable),
     ];
@@ -542,6 +578,7 @@ function RankedTable({
     readonly pickedObjective: null | SizingObjective;
 }) {
     const { t } = useText('propAccountPages.nextSlot');
+    const { t: toolsT } = useText('propTools');
     return (
         <>
             <FilterToolbar label={t('controls.label')}>
@@ -592,7 +629,10 @@ function RankedTable({
                 <DataTable
                     columns={[
                         ...rankedLeadColumns(t),
-                        ...figureColumns(rankedFigureColumns(t), model.ranked),
+                        ...figureColumns(
+                            rankedFigureColumns(t, toolsT),
+                            model.ranked,
+                        ),
                     ]}
                     data={[...model.ranked]}
                     isSortable={false}

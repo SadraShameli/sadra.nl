@@ -8,6 +8,8 @@ import {
     findFirm,
     minimumPayoutRequest,
     PayoutGate,
+    type PayoutInputsRead,
+    payoutInputsRead,
     type Plan,
     TradingPhase,
 } from '~/lib/prop-calculator';
@@ -39,10 +41,12 @@ import {
     payoutPath,
     type PayoutPathStep,
     PayoutPathStepUnit,
+    type PayoutReadiness,
     payoutReadiness,
     PayoutReadinessKind,
     type PayoutWait,
     PayoutWaitBasis,
+    pendingPayoutCountsOf,
     pricedCumulativeTriggerAssumptionOf,
     type ReconstructedFundedOrEvalAccount,
     type RetainedCushionBasis,
@@ -61,15 +65,25 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
+import { type PayoutPlannerStoredAccount } from './payoutPlannerStoredAccount';
+
 const TERMINAL_GATES: ReadonlySet<PayoutGate> = new Set([
     PayoutGate.AccountConcluded,
     PayoutGate.LadderExhausted,
     PayoutGate.LifetimeDollarCapReached,
 ]);
 
+export enum PayoutPlannerMissingInput {
+    BalanceAtLastPayout = 'balance-at-last-payout',
+    CycleBestDayProfit = 'cycle-best-day-profit',
+    FirstFundedTradeOn = 'first-funded-trade-on',
+    LastPayoutOn = 'last-payout-on',
+}
+
 export enum PayoutPlannerResultKind {
     Blocked = 'blocked',
     Implausible = 'implausible',
+    NeedsInput = 'needs-input',
     Ready = 'ready',
     Unreadable = 'unreadable',
 }
@@ -77,6 +91,9 @@ export enum PayoutPlannerResultKind {
 export interface PayoutPlannerAccountInput {
     readonly asOf: string;
     readonly balance: Dollars;
+    readonly balanceAtLastPayout: Dollars | null;
+    readonly cycleBestDayProfit: Dollars | null;
+    readonly firstFundedTradeOn: null | string;
     readonly floorAtLastPayout: Dollars | null;
     readonly lastPayoutOn: null | string;
     readonly payoutsTaken: number;
@@ -85,6 +102,7 @@ export interface PayoutPlannerAccountInput {
     readonly qualifyingDaysSinceLastPayout: number;
     readonly requestSize: Dollars;
     readonly rulebook: RulebookParameters;
+    readonly stored: null | PayoutPlannerStoredAccount;
 }
 
 export interface PayoutPlannerBlockedResult {
@@ -107,6 +125,11 @@ export interface PayoutPlannerFundedAccount {
 export interface PayoutPlannerImplausibleResult {
     readonly issues: readonly SnapshotPlausibilityIssue[];
     readonly kind: PayoutPlannerResultKind.Implausible;
+}
+
+export interface PayoutPlannerNeedsInputResult {
+    readonly kind: PayoutPlannerResultKind.NeedsInput;
+    readonly missing: readonly PayoutPlannerMissingInput[];
 }
 
 export interface PayoutPlannerOutlook {
@@ -137,6 +160,7 @@ export interface PayoutPlannerReadyResult {
 export type PayoutPlannerResult =
     | PayoutPlannerBlockedResult
     | PayoutPlannerImplausibleResult
+    | PayoutPlannerNeedsInputResult
     | PayoutPlannerReadyResult
     | PayoutPlannerUnreadableResult;
 
@@ -166,7 +190,7 @@ export function payoutBlockReasonText(
             return t(`payoutGate.blocked.${reason.gate}`);
         }
         case PayoutBlockReasonKind.PayoutPending: {
-            return t('payoutGate.payoutPending');
+            return engineText.t('advisor.nextPayout.payoutAfterSnapshot');
         }
         case PayoutBlockReasonKind.WouldTriggerLive: {
             return t('payoutGate.wouldTriggerLive', {
@@ -184,6 +208,13 @@ export function payoutFirmMinimumMessage(
         minimum: format.wholeOrCentsCurrency(notice.minimumRequestAmount),
         requested: format.wholeOrCentsCurrency(notice.requestedAmount),
     });
+}
+
+export function payoutMissingInputText(
+    { t }: ToolPagesText,
+    missing: PayoutPlannerMissingInput,
+): string {
+    return t(`payoutPlanner.missingInput.${missing}`);
 }
 
 export function payoutPathStepText(
@@ -332,19 +363,28 @@ export function planPayoutReadiness(
     const liveTrigger = liveTriggerLimitsFor(
         findFirm(input.plan.id.firm)?.accountPolicy,
         input.plan,
-        null,
+        input.stored?.paidPayoutsSinceLastLiveAccount ?? null,
     );
     const liveTriggerNote =
         liveTrigger.coverage === LiveTriggerCoverage.NotChecked
             ? text.t('payoutPlanner.readiness.liveTriggersNotChecked')
             : null;
     const readiness = payoutReadiness(input.plan, state, fundedTracker, {
-        ...NO_PENDING_PAYOUT_COUNTS,
+        ...pendingPayoutCountsOf(account),
         liveTrigger,
         minRetainedCushion: retainedCushion.amount,
         payoutRequestSize: input.requestSize,
-        statePendingPayoutsNetted: true,
+        pendingPayouts: 0,
     });
+
+    const missing = missingInputsOf(
+        input,
+        readiness,
+        state.balance - fundedTracker.lastPayoutBalance,
+    );
+    if (missing.length > 0) {
+        return { kind: PayoutPlannerResultKind.NeedsInput, missing };
+    }
 
     const notice = firmMinimumNotice(
         input.requestSize,
@@ -414,8 +454,8 @@ export function reconstructPayoutPlannerAccount(
     const account = AccountReconstruction.rebuild(
         snapshot,
         input.plan,
-        null,
-        NO_PENDING_PAYOUT_COUNTS,
+        input.stored?.policy.personalCaps.maxRiskPerTrade ?? null,
+        input.stored?.pendingPayoutCounts ?? NO_PENDING_PAYOUT_COUNTS,
         input.rulebook.live.cushionPercent,
     );
     if (
@@ -432,7 +472,8 @@ export function reconstructPayoutPlannerAccount(
         ...NO_PENDING_PAYOUT_COUNTS,
         pendingPayouts: dollars(0),
         personalRequestOverride: null,
-        personalRetainedCushion: null,
+        personalRetainedCushion:
+            input.stored?.policy.retainedCushionRequest ?? null,
         plan: input.plan,
         stage: SizingStage.Funded,
         state: account.state,
@@ -453,28 +494,89 @@ export function simStayCeilingText(
     });
 }
 
+function blockingGateOf(
+    readiness: PayoutReadiness,
+): null | PayoutGate | undefined {
+    if (readiness.kind === PayoutReadinessKind.Eligible) return null;
+    return readiness.reason.kind === PayoutBlockReasonKind.Gate
+        ? readiness.reason.gate
+        : undefined;
+}
+
+function missingInputsOf(
+    input: PayoutPlannerAccountInput,
+    readiness: PayoutReadiness,
+    cycleProfit: number,
+): readonly PayoutPlannerMissingInput[] {
+    const gate = blockingGateOf(readiness);
+    if (gate === undefined || (gate !== null && TERMINAL_GATES.has(gate))) {
+        return [];
+    }
+    const read = payoutInputsRead(input.plan, input.payoutsTaken);
+    const needsBalance =
+        read.lastPayoutBalance && input.balanceAtLastPayout === null;
+    const needsBestDay =
+        read.cycleBestDayProfit &&
+        input.cycleBestDayProfit === null &&
+        (needsBalance ||
+            (gate === PayoutGate.FundedConsistency && cycleProfit > 0));
+    const isDateOpen =
+        needsBalance || needsBestDay || gate === PayoutGate.DayGateNotMet;
+    const needed: readonly (readonly [PayoutPlannerMissingInput, boolean])[] = [
+        [PayoutPlannerMissingInput.BalanceAtLastPayout, needsBalance],
+        [PayoutPlannerMissingInput.CycleBestDayProfit, needsBestDay],
+        [
+            PayoutPlannerMissingInput.FirstFundedTradeOn,
+            isDateOpen &&
+                read.firstFundedTradeOn &&
+                input.firstFundedTradeOn === null,
+        ],
+        [
+            PayoutPlannerMissingInput.LastPayoutOn,
+            isDateOpen && read.lastPayoutOn && input.lastPayoutOn === null,
+        ],
+    ];
+    return needed.flatMap(([missing, isNeeded]) => (isNeeded ? [missing] : []));
+}
+
 function payoutPlannerSnapshotOf(
     input: PayoutPlannerAccountInput,
 ): AccountSnapshotInput {
+    const read: PayoutInputsRead = payoutInputsRead(
+        input.plan,
+        input.payoutsTaken,
+    );
+    const hasStoredCycle = input.stored !== null && input.payoutsTaken > 0;
     return {
-        asOf: input.asOf,
+        asOf: input.stored?.snapshotOn ?? input.asOf,
         balance: input.balance,
+        balanceAtLastPayout:
+            hasStoredCycle || read.lastPayoutBalance
+                ? (input.balanceAtLastPayout ?? undefined)
+                : undefined,
+        cycleBestDayProfit:
+            input.stored !== null || read.cycleBestDayProfit
+                ? (input.cycleBestDayProfit ?? undefined)
+                : undefined,
         dashboardConvention: DashboardBalanceConvention.Nominal,
+        firstFundedTradeOn: read.firstFundedTradeOn
+            ? (input.firstFundedTradeOn ?? undefined)
+            : undefined,
         floorAtLastPayout: input.floorAtLastPayout ?? undefined,
         lastPayoutOn: input.lastPayoutOn ?? undefined,
         payoutsTaken: input.payoutsTaken,
         qualifyingDaysSinceLastPayout: input.qualifyingDaysSinceLastPayout,
         stage: SizingStage.Funded,
-        ...peakFieldsFor(input.plan, input.peak, input.balance),
+        ...(input.stored === null
+            ? peakFieldsFor(input.plan, input.peak ?? input.balance)
+            : storedFieldsOf(input.plan, input.peak, input.stored)),
     };
 }
 
 function peakFieldsFor(
     plan: Plan,
-    peak: Dollars | null,
-    balance: Dollars,
+    effectivePeak: Dollars | undefined,
 ): Pick<AccountSnapshotInput, 'highestEodBalance' | 'highestIntradayBalance'> {
-    const effectivePeak = peak ?? balance;
     switch (plan.fundedDrawdown.kind) {
         case DrawdownKind.EodTrailing: {
             return { highestEodBalance: effectivePeak };
@@ -510,6 +612,22 @@ function simStayCeilingOf(plan: Plan): null | SimStayCeiling {
               fetchedOn: verified.source.fetchedOn,
               sourceUrl: verified.source.url,
           };
+}
+
+function storedFieldsOf(
+    plan: Plan,
+    peak: Dollars | null,
+    stored: PayoutPlannerStoredAccount,
+): Partial<AccountSnapshotInput> {
+    return {
+        cumulativePayout: stored.cumulativePayout ?? undefined,
+        dashboardFloor: stored.dashboardFloor ?? undefined,
+        fundedResetsUsed: stored.fundedResetsUsed ?? undefined,
+        highestEodBalance: stored.highestEodBalance ?? undefined,
+        highestIntradayBalance: stored.highestIntradayBalance ?? undefined,
+        tradingDays: stored.tradingDays ?? undefined,
+        ...peakFieldsFor(plan, peak ?? undefined),
+    };
 }
 
 function unmeasuredWaitFor(reason: PayoutBlockReason): null | PayoutWait {

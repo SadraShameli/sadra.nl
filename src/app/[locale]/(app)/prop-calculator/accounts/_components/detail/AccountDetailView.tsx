@@ -42,6 +42,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     ErrorNoticeTitle,
+    FirmListNotice,
     QueryErrorNotice,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { periodTerminated } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/sentenceText';
@@ -51,6 +52,7 @@ import { InfoNote } from '~/components/InfoNote';
 import { NearViewport } from '~/components/NearViewport';
 import { PageHeader } from '~/components/PageHeader';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
@@ -70,6 +72,7 @@ import {
     AccountTracking,
     bustDiagnosisOfAttempt,
     type ExternalFirmName,
+    hasUnreadablePersonalRules,
     isActiveAccount,
     isModeledAccount,
     latestTwoSnapshots,
@@ -84,9 +87,10 @@ import {
     upgradeChangeText,
     usdCentsText,
 } from '~/lib/prop-accounts';
-import { type Plan } from '~/lib/prop-calculator';
+import { type Plan, TradingPhase } from '~/lib/prop-calculator';
 import {
     type MeasuredRebuyLag,
+    pendingPayoutCountsOf,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 import {
@@ -128,6 +132,7 @@ import { LiveTransitionPreviewCard } from './LiveTransitionPreviewCard';
 import { NextPayoutSection } from './NextPayoutSection';
 import { PayoutsSection } from './PayoutsSection';
 import { PerformanceCard } from './PerformanceCard';
+import { PlanPayoutLink } from './PlanPayoutLink';
 import { LedgerOnlyPlanSummary, PlanRulesSummary } from './PlanRulesSummary';
 import { SimulateAccountLink } from './SimulateAccountLink';
 import { snapshotSeries } from './snapshotSeries';
@@ -417,7 +422,7 @@ export function AccountDetailView({
             <AccountDetailSkeleton />
         ) : (
             <QueryErrorNotice
-                message={accountQuery.error.message}
+                query={accountQuery}
                 title={ErrorNoticeTitle.Account}
                 titleAs="h2"
             />
@@ -445,16 +450,16 @@ export function AccountDetailView({
             />
             {accountQuery.error !== null && (
                 <StatusRow
+                    actions={<RetryFailedLoads />}
                     detail={accountQuery.error.message}
                     title={t('state.refreshFailed')}
                     tone={StatusTone.Warn}
                 />
             )}
-            {externalFirmsQuery.isError && account.externalFirmId !== null && (
-                <QueryErrorNotice
+            {account.externalFirmId !== null && (
+                <FirmListNotice
                     consequence={t('state.unlistedFirm')}
-                    message={externalFirmsQuery.error.message}
-                    title={ErrorNoticeTitle.Firms}
+                    query={externalFirmsQuery}
                 />
             )}
             {isReadOnly && (
@@ -759,7 +764,9 @@ function AccountStateSection({
     snapshotsQuery,
     today,
 }: {
-    readonly account: ModeledAccountRow<SnapshotAccountRow>;
+    readonly account: ModeledAccountRow<
+        Pick<StoredAccount, 'personalRules' | 'readIssues'> & SnapshotAccountRow
+    >;
     readonly eventsQuery: ListQuery<AccountEventRow>;
     readonly firmPayoutCount: FirmPayoutCountOutcome;
     readonly firmPayoutCountAt: (asOf: string) => FirmPayoutCountOutcome;
@@ -827,7 +834,13 @@ function AccountStateSection({
                       payouts,
                   )
                 : null;
-        return { liveRules, performance, state };
+        return {
+            liveRules,
+            paidPayoutsSinceLastLiveAccount:
+                firmPayoutCount.count.paidPayoutsSinceLastLiveAccount,
+            performance,
+            state,
+        };
     }, [
         account,
         events,
@@ -855,6 +868,7 @@ function AccountStateSection({
     const firmCountFailure = firmPayoutCount.kind ===
         FirmPayoutCountKind.Failed && (
         <QueryErrorNotice
+            canRetry
             consequence={t('state.firmCountConsequence')}
             message={firmPayoutCount.message}
             title={ErrorNoticeTitle.FirmPayoutCount}
@@ -864,6 +878,7 @@ function AccountStateSection({
     const rulebookFailure = rulebook === undefined &&
         rulebookError !== null && (
             <QueryErrorNotice
+                canRetry
                 consequence={t('state.rulebookConsequence')}
                 message={rulebookError}
                 title={ErrorNoticeTitle.Rulebook}
@@ -917,6 +932,19 @@ function AccountStateSection({
                             rulebook={rulebook}
                             rulebookError={rulebookError}
                         />
+                        {view.state.account.kind === TradingPhase.Funded ? (
+                            <PlanPayoutLink
+                                account={account}
+                                paidPayoutsSinceLastLiveAccount={
+                                    view.paidPayoutsSinceLastLiveAccount
+                                }
+                                pendingPayoutCounts={pendingPayoutCountsOf(
+                                    view.state.account,
+                                )}
+                                plan={plan}
+                                snapshot={view.state.input}
+                            />
+                        ) : null}
                     </div>
                     <div className="flex flex-col gap-2">
                         <PanelSubheading>
@@ -927,21 +955,23 @@ function AccountStateSection({
                             plan={plan}
                         />
                     </div>
-                    <div className="flex flex-col gap-2">
-                        <PanelSubheading>
-                            {t('state.section.simulate')}
-                        </PanelSubheading>
-                        <SimulateAccountLink
-                            measuredRebuyLag={measuredRebuyLag}
-                            personalMaxRiskPerTrade={reconstructedMaxRiskOf(
-                                view.state.account,
-                            )}
-                            plan={plan}
-                            rulebook={rulebook}
-                            rulebookError={rulebookError}
-                            stage={view.state.input.stage}
-                        />
-                    </div>
+                    {!hasUnreadablePersonalRules(account) && (
+                        <div className="flex flex-col gap-2">
+                            <PanelSubheading>
+                                {t('state.section.simulate')}
+                            </PanelSubheading>
+                            <SimulateAccountLink
+                                measuredRebuyLag={measuredRebuyLag}
+                                personalMaxRiskPerTrade={reconstructedMaxRiskOf(
+                                    view.state.account,
+                                )}
+                                plan={plan}
+                                rulebook={rulebook}
+                                rulebookError={rulebookError}
+                                stage={view.state.input.stage}
+                            />
+                        </div>
+                    )}
                 </>
             )}
         </div>

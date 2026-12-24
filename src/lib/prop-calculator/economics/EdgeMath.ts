@@ -26,6 +26,7 @@ export enum EconomicsReason {
     NoPayoutChance = 'no-payout-chance',
     NoPositiveEdge = 'no-positive-edge',
     ThresholdNotSet = 'threshold-not-set',
+    TooFewAttempts = 'too-few-attempts',
     Unreachable = 'unreachable',
     UnsupportedRatio = 'unsupported-ratio',
     WalkGridTooLarge = 'walk-grid-too-large',
@@ -73,6 +74,7 @@ export function economicsReasonText(
         case EconomicsReason.NoPayoutChance:
         case EconomicsReason.NoPositiveEdge:
         case EconomicsReason.ThresholdNotSet:
+        case EconomicsReason.TooFewAttempts:
         case EconomicsReason.Unreachable:
         case EconomicsReason.ZeroAttemptCost: {
             return t(`economics.reason.${reason}`);

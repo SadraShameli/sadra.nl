@@ -22,6 +22,13 @@ export const profilePlansMessages = {
     newTitle: 'New trading plan',
     plan: 'Plan',
     reorder: 'Reorder {name}',
+    requestFailures: {
+        activate: 'The plan could not be activated.',
+        create: 'The plan could not be created.',
+        delete: 'The plan could not be deleted.',
+        duplicate: 'The plan could not be duplicated.',
+        reorder: 'The new order of the plans could not be saved.',
+    },
     status: 'Status',
     successes: {
         plan_activated: 'Active plan switched.',

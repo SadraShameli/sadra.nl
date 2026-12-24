@@ -9,11 +9,14 @@ import { OverviewSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/
 import { AccountsTableWithValues } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsTable';
 import {
     ErrorNoticeTitle,
+    FirmListNotice,
+    LoadFailuresNotice,
     QueryErrorNotice,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { useAccountValuesWithEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/useAccountValues';
 import { InfoNote } from '~/components/InfoNote';
 import { type PageTab, UrlPageTabs } from '~/components/PageTabs';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -161,13 +164,19 @@ export function OverviewView({ userId }: { readonly userId: string }) {
     );
     return (
         <div className="flex flex-col gap-8">
-            <LoadFailures issues={load.failures} />
+            <LoadFailures
+                firmsError={
+                    externalFirms === undefined
+                        ? (externalFirmsQuery.error?.message ?? null)
+                        : null
+                }
+                issues={load.failures}
+            />
             <StaleLoads issues={load.stale} />
-            {externalFirmsQuery.isError && (
-                <QueryErrorNotice
+            {externalFirms !== undefined && (
+                <FirmListNotice
                     consequence={t('view.externalFirmsConsequence')}
-                    message={externalFirmsQuery.error.message}
-                    title={ErrorNoticeTitle.Firms}
+                    query={externalFirmsQuery}
                 />
             )}
             {load.accounts.status === OverviewSectionStatus.Pending && (
@@ -282,29 +291,43 @@ function LedgerGapSections({
 }
 
 function LoadFailures({
+    firmsError,
     issues,
 }: {
+    readonly firmsError: null | string;
     readonly issues: readonly PortfolioLoadIssue[];
 }) {
     const text = useText('propOverview');
-    if (issues.length === 0) return null;
+    const hasRulebook = issues.some(
+        (issue) => issue.source === PortfolioSource.Rulebook,
+    );
     return (
-        <div className="flex flex-col gap-3">
-            {issues.map((issue) => (
-                <QueryErrorNotice
-                    actions={
-                        issue.source === PortfolioSource.Rulebook ? (
-                            <div className="mt-2">
-                                <RulebookRepairLink />
-                            </div>
-                        ) : undefined
-                    }
-                    key={issue.source}
-                    message={issue.error}
-                    title={loadFailureTitle(text, issue)}
-                />
-            ))}
-        </div>
+        <LoadFailuresNotice
+            actions={
+                hasRulebook ? (
+                    <div className="mt-2">
+                        <RulebookRepairLink />
+                    </div>
+                ) : undefined
+            }
+            failures={[
+                ...issues.map((issue) => ({
+                    message: issue.error,
+                    title: loadFailureTitle(text, issue),
+                })),
+                ...(firmsError === null
+                    ? []
+                    : [
+                          {
+                              consequence: text.t(
+                                  'view.externalFirmsConsequence',
+                              ),
+                              message: firmsError,
+                              title: ErrorNoticeTitle.Firms,
+                          },
+                      ]),
+            ]}
+        />
     );
 }
 
@@ -711,9 +734,12 @@ function StaleLoads({
             {issues.map((issue) => (
                 <StatusRow
                     actions={
-                        issue.source === PortfolioSource.Rulebook ? (
-                            <RulebookRepairLink />
-                        ) : undefined
+                        <>
+                            {issue.source === PortfolioSource.Rulebook && (
+                                <RulebookRepairLink />
+                            )}
+                            <RetryFailedLoads />
+                        </>
                     }
                     detail={staleLoadNoticeOf(text, issue).message}
                     key={issue.source}

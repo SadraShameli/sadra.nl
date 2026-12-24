@@ -29,6 +29,10 @@ export const propEngineCoreMessages = {
     payoutDayGate: {
         calendar:
             '{days} calendar days from first trade, restarting at each payout',
+        calendarOfCycle:
+            '{days} calendar days from first trade, and again from the first trade after each payout',
+        calendarOfCyclePerCycle:
+            '{days} calendar days from first trade, then {perCycle} from the first trade after each payout',
         calendarPerCycle:
             '{days} calendar days from first trade, then {perCycle} from each payout',
         qualifying: '{days} qualifying days',
@@ -39,6 +43,7 @@ export const propEngineCoreMessages = {
         'call-up-only': 'call-up only',
         discontinued: 'no longer sold',
         purchasable: 'purchasable',
+        'sale-unconfirmed': 'sale not confirmed',
     },
     roiBasis: {
         'annualised-on-cost': 'Annual ROI on fees',

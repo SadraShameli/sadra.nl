@@ -1,14 +1,17 @@
 import type { ReactElement } from 'react';
 
-import { Button, Heading, Text } from 'react-email';
+import { Heading, Text } from 'react-email';
 
 import { EmailLink, emailLinkLifetimeText } from '~/lib/auth/EmailLink';
+import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
+import { EmailButton } from '~/lib/email/templates/EmailButton';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { SITE_NAME } from '~/lib/site/siteName';
 
 export class EmailChangeConfirmationEmail extends EmailMessage {
+    readonly kind = EmailKind.EmailChange;
     readonly subject: string;
     readonly to: string;
 
@@ -61,12 +64,7 @@ function EmailChangeConfirmationTemplate({
                     newEmail,
                 })}
             </Text>
-            <Button
-                className="block rounded-full selected-pill px-6 py-3 text-center text-sm font-semibold no-underline"
-                href={url}
-            >
-                {t('emailChange.button')}
-            </Button>
+            <EmailButton href={url}>{t('emailChange.button')}</EmailButton>
             <Text className="mt-5 mb-0 text-xs text-ink-muted">
                 {t('emailChange.ignore')}
             </Text>

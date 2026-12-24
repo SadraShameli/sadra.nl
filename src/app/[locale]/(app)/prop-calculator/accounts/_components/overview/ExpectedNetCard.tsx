@@ -1,6 +1,7 @@
 import { Sigma } from 'lucide-react';
 import { memo } from 'react';
 
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import {
     type FigureColumn,
     figureColumns,
@@ -35,6 +36,7 @@ type ExpectedNetRow = ExpectedNetCardModel['rows'][number];
 
 function expectedNetFigureColumns(
     t: OverviewText['t'],
+    toolsT: ToolsText['t'],
 ): readonly FigureColumn<ExpectedNetRow>[] {
     return [
         {
@@ -47,6 +49,7 @@ function expectedNetFigureColumns(
             align: DataTableAlign.End,
             header: t('expectedNet.documentedNet'),
             id: ExpectedNetCardColumn.DocumentedPolicyMonthlyNetCreditFree,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.documented.creditFree,
         },
         {
@@ -54,24 +57,28 @@ function expectedNetFigureColumns(
             className: 'text-muted-foreground',
             header: t('expectedNet.documentedInclusive'),
             id: ExpectedNetCardColumn.DocumentedPolicyCreditInclusive,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.documented.creditInclusive,
         },
         {
             align: DataTableAlign.End,
             header: t('expectedNet.documentedRequest'),
             id: ExpectedNetCardColumn.DocumentedRequest,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.documented.requestSize,
         },
         {
             align: DataTableAlign.End,
             header: t('expectedNet.documentedTimesSlots'),
             id: ExpectedNetCardColumn.DocumentedTimesSlots,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.documented.totalCreditFree,
         },
         {
             align: DataTableAlign.End,
             header: t('expectedNet.optimumNet'),
             id: ExpectedNetCardColumn.PayoutSizeOptimumMonthlyNetCreditFree,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.optimum.creditFree,
         },
         {
@@ -79,30 +86,35 @@ function expectedNetFigureColumns(
             className: 'text-muted-foreground',
             header: t('expectedNet.optimumInclusive'),
             id: ExpectedNetCardColumn.PayoutSizeOptimumCreditInclusive,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.optimum.creditInclusive,
         },
         {
             align: DataTableAlign.End,
             header: t('expectedNet.optimumRequest'),
             id: ExpectedNetCardColumn.OptimumRequest,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.optimum.requestSize,
         },
         {
             align: DataTableAlign.End,
             header: t('expectedNet.optimumTimesSlots'),
             id: ExpectedNetCardColumn.OptimumTimesSlots,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.optimum.totalCreditFree,
         },
         {
             align: DataTableAlign.End,
             header: t('expectedNet.rankDocumented'),
             id: ExpectedNetCardColumn.RankDocumented,
+            missingReason: toolsT('missingReason.ranked'),
             textOf: (row) => row.rankDocumented,
         },
         {
             align: DataTableAlign.End,
             header: t('expectedNet.rankOptimum'),
             id: ExpectedNetCardColumn.RankOptimum,
+            missingReason: toolsT('missingReason.ranked'),
             textOf: (row) => row.rankOptimum,
         },
     ];
@@ -114,6 +126,7 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
     readonly model: ExpectedNetCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     if (model.rows.length === 0) {
         return (
             <ModelStatusPanel
@@ -152,7 +165,10 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
                         id: ExpectedNetCardColumn.Plan,
                         meta: { isRowHeader: true },
                     },
-                    ...figureColumns(expectedNetFigureColumns(t), model.rows),
+                    ...figureColumns(
+                        expectedNetFigureColumns(t, toolsT),
+                        model.rows,
+                    ),
                 ]}
                 data={[...model.rows]}
                 isSortable={false}

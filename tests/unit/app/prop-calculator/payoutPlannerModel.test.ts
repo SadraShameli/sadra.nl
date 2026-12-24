@@ -6,6 +6,7 @@ import {
     payoutPathStepText,
     type PayoutPlannerAccountInput,
     type PayoutPlannerImplausibleResult,
+    type PayoutPlannerNeedsInputResult,
     PayoutPlannerResultKind,
     type PayoutPlannerUnreadableResult,
     payoutWaitText,
@@ -55,13 +56,19 @@ import {
 import { ENGINE_TEXT, englishOf } from '../../../stubs/engineText';
 import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 
+const UNPLANNED_KINDS: ReadonlySet<PayoutPlannerResultKind> = new Set([
+    PayoutPlannerResultKind.Implausible,
+    PayoutPlannerResultKind.NeedsInput,
+    PayoutPlannerResultKind.Unreadable,
+]);
+
 function isUnplanned(
     result: ReturnType<typeof planPayoutReadiness>,
-): result is PayoutPlannerImplausibleResult | PayoutPlannerUnreadableResult {
-    return (
-        result.kind === PayoutPlannerResultKind.Implausible ||
-        result.kind === PayoutPlannerResultKind.Unreadable
-    );
+): result is
+    | PayoutPlannerImplausibleResult
+    | PayoutPlannerNeedsInputResult
+    | PayoutPlannerUnreadableResult {
+    return UNPLANNED_KINDS.has(result.kind);
 }
 
 function lowerFundedThresholdTo(threshold: number) {
@@ -165,6 +172,9 @@ function baseInput(
     return {
         asOf: '2026-06-01',
         balance: dollars(plan.accountSize + 15_000),
+        balanceAtLastPayout: null,
+        cycleBestDayProfit: null,
+        firstFundedTradeOn: null,
         floorAtLastPayout: null,
         lastPayoutOn: null,
         payoutsTaken: 0,
@@ -173,6 +183,7 @@ function baseInput(
         qualifyingDaysSinceLastPayout: 10,
         requestSize: dollars(750),
         rulebook: DEFAULT_RULEBOOK,
+        stored: null,
         ...overrides,
     };
 }
@@ -330,7 +341,10 @@ describe('planPayoutReadiness: firm minimum above the request (MFF Pro $1,000)',
         const result = planPayoutReadiness(
             TOOL_PAGES_TEXT,
             ENGINE_TEXT,
-            baseInput(MFF_PRO_50K, { requestSize: dollars(500) }),
+            baseInput(MFF_PRO_50K, {
+                firstFundedTradeOn: '2026-01-02',
+                requestSize: dollars(500),
+            }),
         );
         const notice = isUnplanned(result) ? null : result.firmMinimumNotice;
         expect(notice).not.toBeNull();
@@ -346,7 +360,10 @@ describe('planPayoutReadiness: firm minimum above the request (MFF Pro $1,000)',
         const result = planPayoutReadiness(
             TOOL_PAGES_TEXT,
             ENGINE_TEXT,
-            baseInput(MFF_PRO_50K, { requestSize: dollars(1500) }),
+            baseInput(MFF_PRO_50K, {
+                firstFundedTradeOn: '2026-01-02',
+                requestSize: dollars(1500),
+            }),
         );
         const notice = isUnplanned(result) ? null : result.firmMinimumNotice;
         expect(notice).toBeNull();

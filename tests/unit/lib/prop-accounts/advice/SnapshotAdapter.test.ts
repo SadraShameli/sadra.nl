@@ -23,10 +23,12 @@ import {
 } from '~/lib/prop-accounts/core';
 import { SnapshotField } from '~/lib/prop-accounts/snapshots';
 import {
+    ALL_FIRMS,
     evalStartStateIssue,
     findFirm,
     FirmId,
     MffuVariant,
+    TopStepVariant,
     TradingPhase,
 } from '~/lib/prop-calculator';
 import {
@@ -39,6 +41,7 @@ import {
     NO_PENDING_PAYOUT_COUNTS,
     PENDING_PAYOUT_COUNTS_NOT_CHECKED,
     PendingPayoutCountsStatus,
+    SizingStage,
 } from '~/lib/prop-calculator/advisor';
 
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
@@ -121,6 +124,7 @@ function inputFrom(
 
 function requestedAt(day: string): SnapshotPayoutRow {
     return {
+        approvedOn: null,
         grossCents: usdCents(50_000),
         netCents: null,
         paidOn: null,
@@ -256,6 +260,7 @@ describe('snapshotInputFrom: a pure row-to-domain mapping', () => {
     it('sums paid payouts when the snapshot has no cumulative total, flagging gross-only cash', () => {
         const payouts: SnapshotPayoutRow[] = [
             {
+                approvedOn: null,
                 grossCents: usdCents(50_000),
                 netCents: usdCents(40_000),
                 paidOn: '2026-01-15',
@@ -263,6 +268,7 @@ describe('snapshotInputFrom: a pure row-to-domain mapping', () => {
                 status: PayoutStatus.Paid,
             },
             {
+                approvedOn: null,
                 grossCents: usdCents(30_000),
                 netCents: null,
                 paidOn: '2026-01-25',
@@ -270,6 +276,7 @@ describe('snapshotInputFrom: a pure row-to-domain mapping', () => {
                 status: PayoutStatus.Paid,
             },
             {
+                approvedOn: null,
                 grossCents: usdCents(20_000),
                 netCents: null,
                 paidOn: null,
@@ -379,6 +386,7 @@ describe('snapshotInputFrom: a pure row-to-domain mapping', () => {
     it('sums Requested payouts dated after the snapshot as-of as pending, ignoring ones dated before', () => {
         const payouts: SnapshotPayoutRow[] = [
             {
+                approvedOn: null,
                 grossCents: usdCents(50_000),
                 netCents: null,
                 paidOn: null,
@@ -386,6 +394,7 @@ describe('snapshotInputFrom: a pure row-to-domain mapping', () => {
                 status: PayoutStatus.Requested,
             },
             {
+                approvedOn: null,
                 grossCents: usdCents(20_000),
                 netCents: null,
                 paidOn: null,
@@ -396,15 +405,15 @@ describe('snapshotInputFrom: a pure row-to-domain mapping', () => {
         const { input } = inputFrom(
             NOT_INSTANT_FUNDED,
             accountRow(),
-            null,
+            SNAPSHOT_ON_FEB_1,
             [],
             payouts,
-            '2026-02-01',
+            '2026-02-10',
         );
         expect(input.pendingPayouts).toBe(500);
     });
 
-    it('counts every own Requested payout dated up to today as a pending request, not one per account, and nets only the ones after the snapshot as-of (PT-36i)', () => {
+    it('counts every own Requested payout dated up to today as a pending request, not one per account, and nets only the ones between the snapshot and today (PT-36i)', () => {
         const { input, pendingPayoutCounts } = inputFrom(
             NOT_INSTANT_FUNDED,
             accountRow(),
@@ -419,7 +428,7 @@ describe('snapshotInputFrom: a pure row-to-domain mapping', () => {
             '2026-02-10',
         );
         expect(pendingPayoutCounts.pendingPayoutCount).toBe(3);
-        expect(input.pendingPayouts).toBe(1500);
+        expect(input.pendingPayouts).toBe(1000);
     });
 
     it('counts a still-unpaid request dated before or on the snapshot as-of toward the firm payout count (PT-36i)', () => {
@@ -807,7 +816,7 @@ describe('snapshotInputFrom: a request the balance may not show is counted and d
             FUNDED_SNAPSHOT,
             [],
             payouts,
-            '2026-02-01',
+            '2026-02-10',
         );
         return AccountReconstruction.rebuild(
             input,
@@ -836,10 +845,90 @@ describe('snapshotInputFrom: a request the balance may not show is counted and d
                 requestedAt('2026-02-05'),
                 { ...requestedAt('2026-01-25'), status: PayoutStatus.Paid },
             ],
-            '2026-02-01',
+            '2026-02-10',
         );
         expect(input.requestedPayoutsAssumedInBalance).toBe(2);
         expect(input.pendingPayouts).toBe(500);
+    });
+
+    it('counts a payout debited on the snapshot date itself also once it is paid', () => {
+        const paid = {
+            ...requestedAt('2026-01-28'),
+            status: PayoutStatus.Paid,
+        };
+        const countOf = (approvedOn: null | string) =>
+            inputFrom(
+                NOT_INSTANT_FUNDED,
+                accountRow(),
+                SNAPSHOT_ON_FEB_1,
+                [],
+                [{ ...paid, approvedOn }],
+                '2026-02-10',
+            ).input.requestedPayoutsAssumedInBalance;
+        expect(countOf('2026-02-01')).toBe(1);
+        expect(countOf('2026-01-31')).toBe(0);
+        expect(countOf(null)).toBe(0);
+    });
+
+    it('keeps payouts newer than the snapshot out of its own payout count and cash, and hands their number over', () => {
+        const paidOn = (date: string) => ({
+            ...requestedAt(date),
+            paidOn: date,
+            status: PayoutStatus.Paid,
+        });
+        const { input } = inputFrom(
+            NOT_INSTANT_FUNDED,
+            accountRow(),
+            { ...FUNDED_SNAPSHOT, payoutsTaken: null },
+            [],
+            [
+                paidOn('2026-01-20'),
+                paidOn('2026-02-03'),
+                requestedAt('2026-02-05'),
+            ],
+            '2026-02-10',
+        );
+        expect(input.payoutsTaken).toBe(1);
+        expect(input.cumulativePayout).toBe(500);
+        expect(input.pendingPayouts).toBe(1000);
+        expect(input.pendingPayoutsTaken).toBe(2);
+    });
+
+    it('rebuilds the floor of the snapshot itself before a newer paid payout raises it', () => {
+        const topStep = ALL_FIRMS.flatMap((firm) => firm.plans).find(
+            (plan) =>
+                plan.id.firm === FirmId.TopStep &&
+                plan.id.variant === TopStepVariant.StandardStandard,
+        );
+        if (topStep === undefined) throw new Error('no TopStep plan');
+        const { input, pendingPayoutCounts } = inputFrom(
+            topStep,
+            accountRow(),
+            {
+                ...FUNDED_SNAPSHOT,
+                balanceCents: usdCents(5_150_000),
+                highestEodBalanceCents: usdCents(5_150_000),
+                payoutsTaken: null,
+            },
+            [],
+            [
+                {
+                    ...requestedAt('2026-02-02'),
+                    paidOn: '2026-02-04',
+                    status: PayoutStatus.Paid,
+                },
+            ],
+            '2026-02-10',
+        );
+        const account = AccountReconstruction.rebuild(
+            { ...input, stage: SizingStage.Funded },
+            topStep,
+            null,
+            pendingPayoutCounts,
+            DEFAULT_RULEBOOK.live.cushionPercent,
+        );
+        expect(account.atSnapshot?.state?.threshold).toBe(49_500);
+        expect(account.state?.threshold).toBe(50_000);
     });
 
     it('counts none when no request is dated on or before the snapshot', () => {
@@ -885,5 +974,11 @@ describe('snapshotInputFrom: a request the balance may not show is counted and d
         ).toContain(
             'A payout request dated on or before the snapshot is assumed to be in the balance',
         );
+        expect(
+            assumptionText(ENGINE_TEXT, {
+                bias: AssumptionBias.Optimistic,
+                kind: AssumptionKind.PendingPayoutAssumedInBalance,
+            }),
+        ).toContain('a payout taken off on the snapshot date itself');
     });
 });

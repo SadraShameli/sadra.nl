@@ -3,15 +3,9 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StatusCode, StatusScreen } from '~/components/StatusScreen';
-import { siteTools } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
-import { navigationLabel } from '../app/navigationLabel';
-
-const QUICK_LINKS = [
-    ['Home', routes.home],
-    ...siteTools.map((tool) => [navigationLabel(tool.titleKey), tool.href]),
-];
+const HOME_LINK = 'Back to home';
 
 describe('StatusScreen', () => {
     let container: HTMLDivElement;
@@ -22,16 +16,13 @@ describe('StatusScreen', () => {
             root.render(
                 <StatusScreen
                     code={code}
+                    heading={{ before: 'Page', emphasis: 'not found.' }}
                     lead="Lead"
+                    object={<span data-testid="object" />}
                     retry={retry}
-                    title="Title"
                 />,
             );
         });
-    }
-
-    function mark(): null | string | undefined {
-        return container.querySelector('[data-slot="empty-icon"]')?.textContent;
     }
 
     function actionLabels(): (null | string)[] {
@@ -56,30 +47,29 @@ describe('StatusScreen', () => {
     });
 
     it.each([StatusCode.NotFound, StatusCode.ServerError])(
-        'shows %s as the mark above one heading and the same quick links',
+        'names error %s next to one heading, its object and only the way home',
         (code) => {
             render(code);
 
-            expect(mark()).toBe(String(code));
-            expect(container.querySelectorAll('h1')).toHaveLength(1);
+            const headings = container.querySelectorAll('h1');
+            expect(headings).toHaveLength(1);
+            expect(headings[0]?.textContent).toBe('Page not found.');
+            expect(container.textContent).toContain(`Error ${code}`);
             expect(
-                [...container.querySelectorAll('a')].map((link) => [
-                    link.textContent,
-                    link.getAttribute('href'),
-                ]),
-            ).toEqual(QUICK_LINKS);
-            expect(container.querySelector('button')).toBeNull();
+                container.querySelector('[data-testid="object"]'),
+            ).not.toBeNull();
+            expect(actionLabels()).toEqual([HOME_LINK]);
+            expect(container.querySelector('a')?.getAttribute('href')).toBe(
+                routes.home,
+            );
         },
     );
 
-    it('puts Try again in front of the quick links when the screen can retry', () => {
+    it('puts Try again in front of the way home when the screen can retry', () => {
         const retry = vi.fn();
         render(StatusCode.ServerError, retry);
 
-        expect(actionLabels()).toEqual([
-            'Try again',
-            ...QUICK_LINKS.map(([label]) => label),
-        ]);
+        expect(actionLabels()).toEqual(['Try again', HOME_LINK]);
         act(() => {
             container.querySelector('button')?.click();
         });

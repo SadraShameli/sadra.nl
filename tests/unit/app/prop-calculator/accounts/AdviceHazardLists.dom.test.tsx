@@ -24,6 +24,7 @@ const UNCERTAIN = { standardError: 5, value: 1000 };
 
 function candidatesView(notes: readonly string[]): RiskCandidatesView {
     return {
+        creditNote: null,
         isRanked: false,
         label: 'Value of one trade at each candidate risk',
         liveTransferNotes: notes,
@@ -31,6 +32,7 @@ function candidatesView(notes: readonly string[]): RiskCandidatesView {
             {
                 continuation: UNCERTAIN,
                 contractsText: null,
+                creditFreeNetOfDurationCharge: 900,
                 isDocumented: true,
                 isEngineOptimum: false,
                 monthlyNetCharge: 0,

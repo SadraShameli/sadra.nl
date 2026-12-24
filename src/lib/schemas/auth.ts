@@ -1,33 +1,65 @@
 import { z } from 'zod';
 
+import { EMAIL_CODE_LENGTH } from '~/lib/auth/EmailLink';
+import { PASSWORD_LENGTH } from '~/lib/auth/passwordLength';
 import { ROLE_VALUES } from '~/lib/auth/roles';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { callbackUrlSchema } from '~/lib/site/privateRoutes';
-
-const PASSWORD_MIN_LENGTH = 12;
 
 export const roleSchema = z.enum(ROLE_VALUES);
 
 export const emailSchema = z.email().max(256).toLowerCase();
 
+export enum PasswordRuleName {
+    Digit = 'digit',
+    Length = 'length',
+    Lowercase = 'lowercase',
+    Uppercase = 'uppercase',
+}
+
+interface PasswordRule {
+    readonly error: string;
+    readonly isMet: (password: string) => boolean;
+    readonly name: PasswordRuleName;
+}
+
+export const PASSWORD_RULES: readonly PasswordRule[] = [
+    {
+        error: errorText('auth.passwordTooShort', { min: PASSWORD_LENGTH.min }),
+        isMet: (password) => password.length >= PASSWORD_LENGTH.min,
+        name: PasswordRuleName.Length,
+    },
+    {
+        error: errorText('auth.passwordLowercase'),
+        isMet: (password) => /[a-z]/.test(password),
+        name: PasswordRuleName.Lowercase,
+    },
+    {
+        error: errorText('auth.passwordUppercase'),
+        isMet: (password) => /[A-Z]/.test(password),
+        name: PasswordRuleName.Uppercase,
+    },
+    {
+        error: errorText('auth.passwordDigit'),
+        isMet: (password) => /\d/.test(password),
+        name: PasswordRuleName.Digit,
+    },
+];
+
 export const passwordSchema = z
     .string()
-    .min(
-        PASSWORD_MIN_LENGTH,
-        errorText('auth.passwordTooShort', { min: PASSWORD_MIN_LENGTH }),
-    )
-    .max(256)
-    .refine((p) => /[a-z]/.test(p), {
-        error: errorText('auth.passwordLowercase'),
+    .max(PASSWORD_LENGTH.max)
+    .superRefine((password, context) => {
+        for (const rule of PASSWORD_RULES) {
+            if (!rule.isMet(password)) {
+                context.addIssue({ code: 'custom', message: rule.error });
+            }
+        }
     })
-    .refine((p) => /[A-Z]/.test(p), {
-        error: errorText('auth.passwordUppercase'),
-    })
-    .refine((p) => /\d/.test(p), { error: errorText('auth.passwordDigit') })
     .refine(
-        async (p) => {
+        async (password) => {
             const { default: zxcvbn } = await import('zxcvbn');
-            return zxcvbn(p).score >= 2;
+            return zxcvbn(password).score >= 2;
         },
         { error: errorText('auth.passwordWeak') },
     );
@@ -70,12 +102,16 @@ export const forgotPasswordInputSchema = z.object({
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordInputSchema>;
 
-export const magicLinkInputSchema = z.object({
-    callbackUrl: optionalCallbackUrlSchema,
-    email: emailSchema,
+export const emailCodeInputSchema = z.object({
+    code: z
+        .string()
+        .regex(
+            new RegExp(String.raw`^\d{${EMAIL_CODE_LENGTH}}$`, 'u'),
+            errorText('auth.codeIncomplete', { digits: EMAIL_CODE_LENGTH }),
+        ),
 });
 
-export type MagicLinkInput = z.infer<typeof magicLinkInputSchema>;
+export type EmailCodeInput = z.infer<typeof emailCodeInputSchema>;
 
 export const resetPasswordInputSchema = z
     .object({

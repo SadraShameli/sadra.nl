@@ -101,7 +101,12 @@ export const liftingProgramRouter = createTRPCRouter({
                     status,
                     updatedAt: new Date(),
                 })
-                .where(eq(liftingUserProgram.id, input.id));
+                .where(
+                    and(
+                        eq(liftingUserProgram.id, input.id),
+                        eq(liftingUserProgram.userId, ctx.userId),
+                    ),
+                );
             return { currentDay: nextDay, currentWeek: nextWeek, status };
         }),
 

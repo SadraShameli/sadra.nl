@@ -1,14 +1,18 @@
 import type { ReactElement } from 'react';
 
-import { Button, Heading, Text } from 'react-email';
+import { Heading, Text } from 'react-email';
 
 import { EmailLink, emailLinkLifetimeText } from '~/lib/auth/EmailLink';
+import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
+import { EmailButton } from '~/lib/email/templates/EmailButton';
+import { EmailCode } from '~/lib/email/templates/EmailCode';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { SITE_NAME } from '~/lib/site/siteName';
 
 export class MagicLinkEmail extends EmailMessage {
+    readonly kind = EmailKind.MagicLink;
     readonly subject: string;
     readonly to: string;
 
@@ -16,6 +20,7 @@ export class MagicLinkEmail extends EmailMessage {
         private readonly text: TextContext<'email'>,
         to: string,
         private readonly url: string,
+        private readonly code: string,
     ) {
         super();
         this.subject = text.t('magicLink.subject', { site: SITE_NAME });
@@ -23,14 +28,22 @@ export class MagicLinkEmail extends EmailMessage {
     }
 
     protected content(): ReactElement {
-        return <MagicLinkTemplate text={this.text} url={this.url} />;
+        return (
+            <MagicLinkTemplate
+                code={this.code}
+                text={this.text}
+                url={this.url}
+            />
+        );
     }
 }
 
 function MagicLinkTemplate({
+    code,
     text,
     url,
 }: {
+    code: string;
     text: TextContext<'email'>;
     url: string;
 }) {
@@ -48,12 +61,12 @@ function MagicLinkTemplate({
                     lifetime: emailLinkLifetimeText(format, EmailLink.SignIn),
                 })}
             </Text>
-            <Button
-                className="block rounded-full selected-pill px-6 py-3 text-center text-sm font-semibold no-underline"
-                href={url}
-            >
-                {t('magicLink.button')}
-            </Button>
+            <EmailButton href={url}>{t('magicLink.button')}</EmailButton>
+            <EmailCode
+                code={code}
+                prompt={t('magicLink.codePrompt')}
+                text={text}
+            />
             <Text className="mt-5 mb-0 text-xs text-ink-muted">
                 {t('layout.ignore')}
             </Text>

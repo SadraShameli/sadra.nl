@@ -1,12 +1,12 @@
 import { useTranslations } from 'next-intl';
 
+import { BlockableLink } from '~/components/NavigationBlocker';
 import {
     Item,
     ItemContent,
     ItemDescription,
     ItemTitle,
 } from '~/components/ui/item';
-import { Link } from '~/lib/i18n/navigation';
 
 import { NavLinkList } from './NavLinkList';
 import { type NavProduct } from './siteNavigation';
@@ -21,12 +21,12 @@ export function NavProductCard({ product }: { readonly product: NavProduct }) {
         >
             <ItemContent className="gap-1.5">
                 <ItemTitle>
-                    <Link
+                    <BlockableLink
                         className="font-serif text-lg/tight text-ink focus-camel transition-colors hover:text-camel max-md:text-base/tight max-md:after:absolute max-md:after:inset-0"
                         href={product.href}
                     >
                         {t(product.labelKey)}
-                    </Link>
+                    </BlockableLink>
                 </ItemTitle>
                 <ItemDescription className="line-clamp-3 text-ink-muted max-md:text-xs">
                     {t(product.descriptionKey)}

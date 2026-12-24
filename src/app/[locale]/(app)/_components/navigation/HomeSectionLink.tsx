@@ -2,7 +2,7 @@
 
 import { type ReactNode } from 'react';
 
-import { Link } from '~/lib/i18n/navigation';
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { homeSectionHref, type HomeSectionId } from '~/lib/site/homeSections';
 
 import { clickedLink, returnToSection } from './sectionClick';
@@ -17,7 +17,7 @@ export function HomeSectionLink({
     readonly section: HomeSectionId;
 }) {
     return (
-        <Link
+        <BlockableLink
             className={className}
             href={homeSectionHref(section)}
             onClick={(event) => {
@@ -26,6 +26,6 @@ export function HomeSectionLink({
             }}
         >
             {children}
-        </Link>
+        </BlockableLink>
     );
 }

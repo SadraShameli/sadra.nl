@@ -72,6 +72,8 @@ export const dutchRecordSchemaErrorMessages: Translated<
     reasonMissing: 'een gepauzeerde of gestopte firm heeft een reden nodig',
     reasonWhileActive:
         'een actieve firm heeft geen reden voor een pauze of stop',
+    reviewEntryBeforeReview:
+        'een invoer van de review kan geen datum van voor de review hebben',
     scenarioInvalid: 'Dit scenario kan niet worden opgeslagen: {problems}.',
     scenarioNameTwice:
         'elke scenarionaam mag maar één keer in een import staan',

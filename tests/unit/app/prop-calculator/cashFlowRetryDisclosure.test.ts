@@ -16,10 +16,12 @@ const rebuyOnlyPlans = ALL_FIRMS.flatMap((firm) =>
 );
 
 describe('N-12 (WP35): the re-buy-only plans the retry copy names are the plans the engine forces onto the re-buy path', () => {
-    it('include Apex, Vest and only the Builder and Rapid plans at MFF', () => {
+    it('include Apex, Vest, Growth Gauntlet and only the Builder, Rapid and Signature plans at MFF', () => {
         expect(
             new Set(rebuyOnlyPlans.map((plan) => plan.firmId)),
-        ).toStrictEqual(new Set([FirmId.Apex, FirmId.Mffu, FirmId.Vest]));
+        ).toStrictEqual(
+            new Set([FirmId.Apex, FirmId.Mffu, FirmId.Tradeify, FirmId.Vest]),
+        );
         for (const firm of ALL_FIRMS) {
             if (firm.id !== FirmId.Vest && firm.id !== FirmId.Apex) continue;
             expect(
@@ -30,7 +32,12 @@ describe('N-12 (WP35): the re-buy-only plans the retry copy names are the plans 
             (plan) => plan.firmId === FirmId.Mffu,
         );
         expect(new Set(mffRebuyOnly.map((plan) => plan.label))).toStrictEqual(
-            new Set(['$50K · Builder', '$50K · Rapid']),
+            new Set([
+                '$10K · Signature',
+                '$20K · Signature',
+                '$50K · Builder',
+                '$50K · Rapid',
+            ]),
         );
     });
 });
@@ -47,12 +54,12 @@ describe('N-12 (WP35): the Cash Flow popover discloses how the timeline bills bu
         );
     });
 
-    it('says each retry fee is booked on the day the failed attempt ends and the rest of the eval spend is spread over the eval days', () => {
+    it('says each retry fee is booked on the day the failed attempt ends and every other fee on the day it falls due', () => {
         expect(text).toContain(
             'each retry fee is booked on the day its failed attempt ends',
         );
         expect(text).toContain(
-            "the first eval fee, the subscription months and the activation are spread evenly over the card's eval days",
+            'the first eval fee and subscription month are booked at the purchase, each later month when it renews and the activation on the day of the pass',
         );
     });
 

@@ -47,6 +47,7 @@ export const ExposureCard = memo(function ExposureCard({
     readonly model: ExposureCardModel;
 }) {
     const { format, t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     if (
         model.accounts.length === 0 &&
         model.groups.length === 0 &&
@@ -102,7 +103,10 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                         {
                             cell: ({ row }) => (
-                                <FigureText text={row.original.maxDailyLoss} />
+                                <FigureText
+                                    reason={row.original.reason ?? undefined}
+                                    text={row.original.maxDailyLoss}
+                                />
                             ),
                             header: t('columns.maxDailyLoss'),
                             id: AccountExposureColumn.MaximumDailyLoss,
@@ -110,7 +114,10 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                         {
                             cell: ({ row }) => (
-                                <FigureText text={row.original.cushion} />
+                                <FigureText
+                                    reason={row.original.reason ?? undefined}
+                                    text={row.original.cushion}
+                                />
                             ),
                             header: t('columns.cushion'),
                             id: AccountExposureColumn.Cushion,
@@ -119,6 +126,10 @@ export const ExposureCard = memo(function ExposureCard({
                         {
                             cell: ({ row }) => (
                                 <FigureText
+                                    reason={
+                                        row.original.reason ??
+                                        toolsT('missingReason.atRiskShare')
+                                    }
                                     text={row.original.shareOfCushionAtRisk}
                                 />
                             ),
@@ -128,7 +139,10 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                         {
                             cell: ({ row }) => (
-                                <FigureText text={row.original.basis} />
+                                <FigureText
+                                    reason={row.original.reason ?? undefined}
+                                    text={row.original.basis}
+                                />
                             ),
                             header: t('exposure.basisHeader'),
                             id: AccountExposureColumn.Basis,

@@ -102,6 +102,7 @@ import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFuture
 import { TopStep } from '~/lib/prop-calculator/firms/topstep/TopStep';
 import { TakeProfitTrader } from '~/lib/prop-calculator/firms/tpt/TakeProfitTrader';
 
+import { withSeptemberRules } from '../../lib/prop-calculator/fixtures/septemberRules';
 import { SPACED_DOUBLE_HYPHEN } from '../../proseDashes';
 import { cheapDpSolverConfig } from './cheapDpSolverConfig';
 import { capturedExitCode, resetExitCode, restoreExitCode } from './exitCode';
@@ -290,9 +291,10 @@ describe('fundedConsistencyGridNote (N-65)', () => {
             variant: FtmoFuturesVariant.Growth,
         });
         if (!plan) throw new Error('FTMO Futures Growth 50K plan not found');
-        expect(plan.fundedConsistencyRule()).toBeNull();
+        const evalOnly = withSeptemberRules(plan);
+        expect(evalOnly.fundedConsistencyRule()).toBeNull();
         const grid = cushionGridOf({ fineTop: 6, tailTop: 30 });
-        expect(fundedConsistencyGridNote(plan, grid)).toBeNull();
+        expect(fundedConsistencyGridNote(evalOnly, grid)).toBeNull();
         expect(
             fundedConsistencyGridNote(topStepNoFeeStandardPlan(), grid),
         ).toBeNull();
@@ -1858,7 +1860,7 @@ describe('optimize dp empirical summary (D2)', () => {
 
 describe('optimize dp eval pass cross-check line (N-89)', () => {
     it('prints the eval DP pass estimate beside the simulator per-attempt pass rate and the signed gap in points', () => {
-        const line = evalPassCrossCheckLine(0.612, 0.6);
+        const line = evalPassCrossCheckLine(0.612, 0.6, 1000);
 
         expect(line).toContain('eval pass per attempt');
         expect(line).toContain('61.2%');
@@ -1868,7 +1870,7 @@ describe('optimize dp eval pass cross-check line (N-89)', () => {
     });
 
     it('prints a positive gap when the simulator passes more often than the DP estimates', () => {
-        expect(evalPassCrossCheckLine(0.4, 0.45)).toContain(
+        expect(evalPassCrossCheckLine(0.4, 0.45, 1000)).toContain(
             'simulator minus DP: 5.0 points',
         );
     });

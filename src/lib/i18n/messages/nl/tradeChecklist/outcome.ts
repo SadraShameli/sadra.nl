@@ -14,5 +14,7 @@ export const dutchTradeChecklistOutcomeMessages: Translated<
     followedAsWritten: 'Het plan gevolgd zoals het er staat',
     notesPlaceholder: 'Wat er gebeurde, wat werkte en wat je wilt onthouden.',
     save: 'Resultaat opslaan',
+    saveFailed:
+        'Het resultaat kon niet worden opgeslagen. Je wijzigingen staan er nog.',
     title: 'Resultaat van de trade vastleggen',
 };

@@ -24,6 +24,11 @@ import { type PositionSizingConfig } from '~/lib/prop-calculator/core/PositionSi
 import { type ReplacementInputs } from '~/lib/prop-calculator/core/Replacement';
 import { type Roi } from '~/lib/prop-calculator/core/Roi';
 import { type TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
+import {
+    type ReplayCursor,
+    type ReplayTally,
+    type TradeReplay,
+} from '~/lib/prop-calculator/replay';
 import { type Rng } from '~/lib/prop-calculator/rng';
 import {
     type Estimate,
@@ -89,6 +94,7 @@ export interface EvalAttemptOptions {
     maxEvalDays: number;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -174,19 +180,26 @@ export interface FromStateSimEstimates extends Omit<
 }
 
 export interface FromStateSimInputs extends SimInputs {
+    isPairedByTrial?: boolean;
     start: SimStart;
 }
 
 export interface FromStateSimOutputs extends Omit<
     SimOutputs,
     | 'costBreakdown'
+    | 'creditInclusiveNetValues'
     | 'estimates'
     | 'expectedMonthlyNet'
     | 'expectedMonthlyRealizedNet'
+    | 'slotDayValues'
 > {
     estimates: FromStateSimEstimates;
+    freshCreditInclusiveNetValues: number[];
+    freshSlotDayValues: number[];
+    fromStateCashValues: number[];
     fromStateExpectedCash: number;
     fromStateExpectedRealizedCash: number;
+    fromStateMeanRemainingDays: number;
     fromStateWindowDays: number;
 }
 
@@ -202,6 +215,7 @@ export interface FundedDayStepOptions {
     intradayPathStepsPerR?: number;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -237,6 +251,7 @@ export interface FundedHorizonOptions {
     payoutRequestSize: Dollars | undefined;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -350,12 +365,21 @@ export interface MultiAccountResult {
     perAccountFundedSurvival: number;
     perAccountPass: number;
     pHitDDLimit: number;
+    trials: number;
 }
 
 export interface PortfolioSimInputs extends SimInputs {
     accounts: number;
     correlation: CorrelationMode;
     groups: number;
+}
+
+export interface ReplaySimInputs extends SimInputs {
+    isPairedByTrial?: boolean;
+    recordLostDays?: (trial: number, days: readonly number[]) => void;
+    replay?: TradeReplay;
+    replayStream?: number;
+    replayTally?: ReplayTally;
 }
 
 export interface SimEstimates {
@@ -425,6 +449,7 @@ export interface SimOutputs {
     costPerAttempt: number;
     costPerDrawdownDollar: number;
     costPerFundedAccount: number;
+    creditInclusiveNetValues: number[];
     daysToPassP5: number;
     daysToPassP25: number;
     daysToPassP50: number;
@@ -463,6 +488,7 @@ export interface SimOutputs {
     finalBalanceP95: number;
     finalBalances: number[];
     fundedBustProbability: number;
+    fundedBustValues: number[];
     fundedPayoutCountDistribution: number[];
     fundedPayoutValues: number[];
     fundedSurvivalProbability: number;
@@ -482,6 +508,7 @@ export interface SimOutputs {
     risk10LossesPercent: number;
     roiOnCost: Roi;
     sampleEquityCurves: number[][];
+    slotDayValues: number[];
     timeoutProbability: number;
     tradesPerSuccessfulAttempt: number;
 }
@@ -505,6 +532,7 @@ export interface TrialOptions {
     payoutRequestSize: Dollars | undefined;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;
@@ -566,6 +594,7 @@ interface DayRunCommonOptions {
     intradayPathStepsPerR?: number;
     plan: Plan;
     positionSizing: null | PositionSizingConfig;
+    replay?: ReplayCursor;
     rng: Rng;
     rrRatio: number;
     rungSizing: RungSizing;

@@ -32,12 +32,14 @@ vi.mock('next/link', () => ({
 const RESUME_NAME = 'sadra-shameli';
 const ENGLISH: ResumeDocumentVersion = {
     id: 'letter-en',
+    isReadable: true,
     locale: Locale.English,
     subtitle: null,
     title: 'Trading roles',
 };
 const DUTCH: ResumeDocumentVersion = {
     id: 'letter-nl',
+    isReadable: true,
     locale: Locale.Dutch,
     subtitle: null,
     title: 'Backendfuncties',

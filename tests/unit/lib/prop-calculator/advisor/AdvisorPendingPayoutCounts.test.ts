@@ -154,7 +154,7 @@ function payoutReadinessNettedWithoutCounts() {
     const options = {
         liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
         minRetainedCushion: 0,
-        statePendingPayoutsNetted: true,
+        pendingPayouts: 0,
     } as const;
     // @ts-expect-error the pending payout counts are required when the state is netted
     return payoutReadiness(plan, state, tracker, options);
@@ -230,7 +230,7 @@ describe('the advisor payout rule counts several own requests like the board (PT
             fundedAccount(plan, 1, {
                 otherAccountsPendingPayoutCount: 0,
                 pendingPayoutCount: 2,
-                pendingPayouts: 1000,
+                pendingPayouts: 0,
             }),
             {
                 accountPolicy: PER_ACCOUNT_FOUR,
@@ -253,7 +253,7 @@ describe('the advisor payout rule counts several own requests like the board (PT
             minRetainedCushion: 0,
             otherAccountsPendingPayoutCount: 0,
             pendingPayoutCount: 2,
-            statePendingPayoutsNetted: true,
+            pendingPayouts: 0,
         });
         expect(board.kind).toBe(PayoutReadinessKind.Blocked);
         if (board.kind !== PayoutReadinessKind.Blocked) return;
@@ -284,7 +284,7 @@ describe('the advisor payout rule counts several own requests like the board (PT
             fundedAccount(plan, 1, {
                 otherAccountsPendingPayoutCount: 0,
                 pendingPayoutCount: 1,
-                pendingPayouts: 500,
+                pendingPayouts: 0,
             }),
             {
                 accountPolicy: PER_ACCOUNT_FOUR,
@@ -299,7 +299,7 @@ describe('the advisor payout rule counts several own requests like the board (PT
             fundedAccount(plan, 0, {
                 otherAccountsPendingPayoutCount: 1,
                 pendingPayoutCount: 2,
-                pendingPayouts: 900,
+                pendingPayouts: 0,
             }),
             {
                 accountPolicy: FIRM_TOTAL_FIVE,
@@ -349,14 +349,14 @@ describe('FundedPayoutRuleContext carries the pending payout counts (PT-36m, F-1
         expect(decision.kind).toBe(PayoutRequestDecisionKind.NotEligible);
     });
 
-    it('does not turn pending dollars into one request when the context counts none', () => {
+    it('blocks on pending dollars alone, because they left after the snapshot, without counting them as a request', () => {
         const decision = rule.decide(
             contextFor({
                 pendingPayoutCount: 0,
                 pendingPayouts: dollars(500),
             }),
         );
-        expect(decision.kind).toBe(PayoutRequestDecisionKind.Request);
+        expect(decision.kind).toBe(PayoutRequestDecisionKind.NotEligible);
     });
 
     it('rejects a context without the counts, a fractional count and a negative count', () => {
@@ -499,7 +499,7 @@ describe('an unreadable firm paid count ignores requests in flight for the firm-
             fundedAccount(plan, 0, {
                 otherAccountsPendingPayoutCount: 9,
                 pendingPayoutCount: 3,
-                pendingPayouts: 900,
+                pendingPayouts: 0,
             }),
             {
                 accountPolicy: FIRM_TOTAL_FIVE,
@@ -514,7 +514,7 @@ describe('an unreadable firm paid count ignores requests in flight for the firm-
             fundedAccount(plan, 1, {
                 otherAccountsPendingPayoutCount: 0,
                 pendingPayoutCount: 2,
-                pendingPayouts: 900,
+                pendingPayouts: 0,
             }),
             {
                 accountPolicy: PER_ACCOUNT_FOUR,

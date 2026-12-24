@@ -10,6 +10,12 @@ import { STICKY_ACTION_BAR_PROPS } from '~/app/[locale]/(app)/_components/Scroll
 import { RulebookSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { ruleSourceListText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/ruleSourceText';
+import {
+    BlockableLink,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { SwitchCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -34,12 +40,16 @@ import {
 } from '~/components/ui/select';
 import { WarningNote } from '~/components/WarningNote';
 import { errorMessage } from '~/lib/errorMessage';
-import { Link } from '~/lib/i18n/navigation';
 import { TypedNumberShape, writeTypedNumber } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import { usdCents, usdCentsText } from '~/lib/prop-accounts';
 import { recordedAtLiveText } from '~/lib/prop-accounts/firms';
-import { DayStopRuleKind, FirmId, fraction } from '~/lib/prop-calculator';
+import {
+    DayStopRuleKind,
+    type FirmId,
+    fraction,
+    LISTED_FIRM_IDS,
+} from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
     documentedRuleLabel,
@@ -127,10 +137,18 @@ export function RulebookView({
     if (rulebookQuery.data !== undefined) {
         if (isOverwriting) setIsOverwriting(false);
         return (
-            <RulebookForm
-                stored={rulebookQuery.data}
-                tradingPlan={tradingPlan}
-            />
+            <>
+                <StaleDataNotice
+                    className="mb-6"
+                    queries={[rulebookQuery]}
+                    subject="rulebook"
+                />
+                <RulebookForm
+                    isOutdated={rulebookQuery.isError}
+                    stored={rulebookQuery.data}
+                    tradingPlan={tradingPlan}
+                />
+            </>
         );
     }
     if (
@@ -538,11 +556,13 @@ function FundedCard({ control }: { control: Control<RulebookFormValues> }) {
 function HazardField({
     control,
     firmId,
+    isOutdated,
     measured,
     unavailableText,
 }: {
     control: Control<RulebookFormValues>;
     firmId: FirmId;
+    isOutdated: boolean;
     measured: MeasuredHazard | undefined;
     unavailableText: string | undefined;
 }) {
@@ -558,6 +578,7 @@ function HazardField({
                     return (
                         <MeasuredHazardNote
                             firmName={copy.label}
+                            isOutdated={isOutdated}
                             measured={measured}
                             setText={setText}
                         />
@@ -609,12 +630,12 @@ function ImportCard({
                 <p className="text-muted-foreground">
                     {t.rich('import.missing', {
                         link: (chunks) => (
-                            <Link
+                            <BlockableLink
                                 className="underline"
                                 href={routes.profile.tradingPlans}
                             >
                                 {chunks}
-                            </Link>
+                            </BlockableLink>
                         ),
                     })}
                 </p>
@@ -796,7 +817,8 @@ function LiveTransferCard({
     control: Control<RulebookFormValues>;
 }) {
     const { t } = useText('propAccountPages.rulebook');
-    const { failed, measured, pending, unavailable } = useMeasuredHazards();
+    const { failed, measured, pending, refreshFailed, unavailable } =
+        useMeasuredHazards();
     return (
         <SectionCard
             info={<p>{t('hazard.info')}</p>}
@@ -805,14 +827,25 @@ function LiveTransferCard({
         >
             {failed && (
                 <QueryErrorNotice
+                    canRetry
                     className="md:col-span-2"
                     message={t('hazard.unavailable')}
                 />
             )}
-            {Object.values(FirmId).map((firmId) => (
+            {refreshFailed && (
+                <StatusRow
+                    actions={<RetryFailedLoads />}
+                    className="md:col-span-2"
+                    detail={t('hazard.outdatedDetail')}
+                    title={t('hazard.outdatedTitle')}
+                    tone={StatusTone.Warn}
+                />
+            )}
+            {LISTED_FIRM_IDS.map((firmId) => (
                 <HazardField
                     control={control}
                     firmId={firmId}
+                    isOutdated={refreshFailed}
                     key={firmId}
                     measured={measured[firmId]}
                     unavailableText={unavailable[firmId]?.text}
@@ -824,10 +857,12 @@ function LiveTransferCard({
 
 function MeasuredHazardNote({
     firmName,
+    isOutdated,
     measured,
     setText,
 }: {
     firmName: string;
+    isOutdated: boolean;
     measured: MeasuredHazard;
     setText: (text: string) => void;
 }) {
@@ -858,6 +893,7 @@ function MeasuredHazardNote({
                         firm: firmName,
                         rate: format.exact(Number(suggestedText)),
                     })}
+                    disabled={isOutdated}
                     onClick={() => {
                         setText(suggestedText);
                     }}
@@ -887,7 +923,11 @@ function OverwriteRulebook({
                 title={t('overwrite.title')}
                 tone={StatusTone.Warn}
             />
-            <RulebookForm stored={DEFAULT_RULEBOOK} tradingPlan={tradingPlan} />
+            <RulebookForm
+                isOutdated={false}
+                stored={DEFAULT_RULEBOOK}
+                tradingPlan={tradingPlan}
+            />
         </div>
     );
 }
@@ -1088,9 +1128,11 @@ function rulebookEdgePlausibilityNote(
 }
 
 function RulebookForm({
+    isOutdated,
     stored,
     tradingPlan,
 }: {
+    isOutdated: boolean;
     stored: StoredRulebook;
     tradingPlan: TradingPlanSource;
 }) {
@@ -1105,6 +1147,7 @@ function RulebookForm({
         defaultValues: rulebookToFormValues(stored),
         resolver: zodResolver(rulebookFormSchema, undefined, { raw: true }),
     });
+    useBlockNavigationWhile(form.formState.isDirty);
     const values = useWatch({ control: form.control });
     const current = rulebookFormSchema.safeParse(values);
     const parsed = current.success ? current.data : null;
@@ -1183,7 +1226,7 @@ function RulebookForm({
                 className="sticky bottom-0 z-10 flex flex-wrap items-center gap-2 border-t border-border bg-background/95 py-3 backdrop-blur-sm"
                 {...STICKY_ACTION_BAR_PROPS}
             >
-                <Button disabled={isSaving} type="submit">
+                <Button disabled={isSaving || isOutdated} type="submit">
                     {t('actions.save')}
                 </Button>
                 <Button
@@ -1216,7 +1259,9 @@ function RulebookForm({
 
 function RulebookLoadError({ message }: { readonly message: string }) {
     const { t } = useText('propAccountPages.rulebook');
-    return <QueryErrorNotice message={message} title={t('loadFailed')} />;
+    return (
+        <QueryErrorNotice canRetry message={message} title={t('loadFailed')} />
+    );
 }
 
 function SamplesCard({ control }: { control: Control<RulebookFormValues> }) {

@@ -1,6 +1,7 @@
 import { Calculator } from 'lucide-react';
 import { memo } from 'react';
 
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import {
     type FigureColumn,
     figureColumns,
@@ -45,6 +46,7 @@ const MODELED_CLASS = 'text-muted-foreground';
 
 function attemptEconomicsColumns(
     t: OverviewText['t'],
+    toolsT: ToolsText['t'],
 ): readonly FigureColumn<AttemptEconomicsRow>[] {
     return [
         {
@@ -63,54 +65,63 @@ function attemptEconomicsColumns(
             align: DataTableAlign.End,
             header: t('columns.attemptCost'),
             id: AttemptEconomicsCardColumn.AttemptCost,
+            missingReason: toolsT('missingReason.attemptCost'),
             textOf: (row) => row.attemptCost,
         },
         {
             align: DataTableAlign.End,
             header: t('columns.passRate'),
             id: AttemptEconomicsCardColumn.PassRate,
+            missingReason: toolsT('missingReason.attemptCost'),
             textOf: (row) => row.passRate,
         },
         {
             align: DataTableAlign.End,
             header: t('columns.payoutRate'),
             id: AttemptEconomicsCardColumn.PayoutRate,
+            missingReason: toolsT('missingReason.fundedDecided'),
             textOf: (row) => row.payoutRate,
         },
         {
             align: DataTableAlign.End,
             header: t('attempts.payoutsPerPaidFunded'),
             id: AttemptEconomicsCardColumn.PayoutsPerPaidFunded,
+            missingReason: toolsT('missingReason.averagePayout'),
             textOf: (row) => row.payoutsPerPaidFunded,
         },
         {
             align: DataTableAlign.End,
             header: t('attempts.averagePayout'),
             id: AttemptEconomicsCardColumn.AveragePayout,
+            missingReason: toolsT('missingReason.averagePayout'),
             textOf: (row) => row.averagePayout,
         },
         {
             align: DataTableAlign.End,
             header: t('attempts.fundedValue'),
             id: AttemptEconomicsCardColumn.FundedValue,
+            missingReason: toolsT('missingReason.fundedDecided'),
             textOf: (row) => row.fundedValue,
         },
         {
             align: DataTableAlign.End,
             header: t('attempts.fundedValueToCost'),
             id: AttemptEconomicsCardColumn.FundedValueAttemptCost,
+            missingReason: toolsT('missingReason.attemptValue'),
             textOf: (row) => row.fundedValueToAttemptCost,
         },
         {
             align: DataTableAlign.End,
             header: t('attempts.breakevenPassRate'),
             id: AttemptEconomicsCardColumn.BreakevenPassRate,
+            missingReason: toolsT('missingReason.attemptValue'),
             textOf: (row) => row.breakevenPassRate,
         },
         {
             align: DataTableAlign.End,
             header: t('attempts.realizedEv'),
             id: AttemptEconomicsCardColumn.RealizedEVPerAttempt,
+            missingReason: toolsT('missingReason.attemptCost'),
             textOf: (row) => row.realizedEvPerAttempt,
         },
         {
@@ -118,6 +129,7 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('attempts.modeledEv'),
             id: AttemptEconomicsCardColumn.ModeledEVPerAttempt,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.modeledEvPerAttempt,
         },
         {
@@ -125,6 +137,7 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('columns.modeledPassRate'),
             id: AttemptEconomicsCardColumn.ModeledPassRate,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.modeledPassRate,
         },
         {
@@ -132,6 +145,7 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('attempts.modeledPayoutRate'),
             id: AttemptEconomicsCardColumn.ModeledPayoutRate,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.modeledPayoutRate,
         },
         {
@@ -139,6 +153,7 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('attempts.modeledPayoutsPerPaidFunded'),
             id: AttemptEconomicsCardColumn.ModeledPayoutsPerPaidFunded,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.modeledPayoutsPerPaidFunded,
         },
         {
@@ -146,12 +161,14 @@ function attemptEconomicsColumns(
             className: MODELED_CLASS,
             header: t('attempts.modeledFundedValue'),
             id: AttemptEconomicsCardColumn.ModeledFundedValue,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.modeledFundedValue,
         },
         {
             align: DataTableAlign.End,
             header: t('attempts.marginHeader'),
             id: AttemptEconomicsCardColumn.MarginAboveBreakeven,
+            missingReason: toolsT('missingReason.attemptValue'),
             textOf: (row) => row.marginAboveBreakeven,
         },
     ];
@@ -163,6 +180,7 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
     readonly model: AttemptEconomicsCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     if (model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
@@ -196,7 +214,10 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
             section={OverviewSectionId.AttemptEconomics}
         >
             <DataTable
-                columns={figureColumns(attemptEconomicsColumns(t), model.rows)}
+                columns={figureColumns(
+                    attemptEconomicsColumns(t, toolsT),
+                    model.rows,
+                )}
                 data={[...model.rows]}
                 isSortable={false}
                 pageSize={null}

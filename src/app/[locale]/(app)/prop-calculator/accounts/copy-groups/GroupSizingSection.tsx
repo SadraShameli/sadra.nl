@@ -10,7 +10,6 @@ import {
     type RungTableRow,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/RungTable';
 import { type CopyGroupRow } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
-import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { ruleSourceListText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/ruleSourceText';
 import { InfoNote } from '~/components/InfoNote';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
@@ -44,11 +43,10 @@ export enum GroupSizingViewKind {
 }
 
 export type GroupSizingView =
-    | { readonly kind: GroupSizingViewKind.Failed; readonly message: string }
+    | { readonly kind: GroupSizingViewKind.Failed }
     | { readonly kind: GroupSizingViewKind.Pending }
     | {
           readonly kind: GroupSizingViewKind.Ready;
-          readonly refreshFailure?: null | string;
           readonly section: CopyGroupSizingSection;
       };
 
@@ -68,33 +66,21 @@ export function GroupSizingSection({
         );
     }
     if (sizing.kind === GroupSizingViewKind.Failed) {
-        return (
-            <QueryErrorNotice
-                message={sizing.message}
-                title={t('sizing.failed')}
-            />
-        );
+        return <InfoNote>{t('sizing.appearsOnceLoaded')}</InfoNote>;
     }
-    return (
-        <ReadyGroupSizing
-            refreshFailure={sizing.refreshFailure ?? null}
-            row={row}
-            section={sizing.section}
-        />
-    );
+    return <ReadyGroupSizing row={row} section={sizing.section} />;
 }
 
 function ReadyGroupSizing({
-    refreshFailure,
     row,
     section,
 }: {
-    readonly refreshFailure: null | string;
     readonly row: CopyGroupRow;
     readonly section: CopyGroupSizingSection;
 }) {
     const text = useText('propAccountPages.copyGroups');
     const { format, t } = text;
+    const accountsText = useText('propAccounts');
     const toolText = useText('propToolPages');
     const engineText = useText('propEngine');
     const [instrument, setInstrument] = useState(DEFAULT_ENTRY_INSTRUMENT);
@@ -110,8 +96,15 @@ function ReadyGroupSizing({
                   }),
         [engineText, section, instrument, stopPoints, text],
     );
-    const { asOf, exposure, result, simulation, staleMembers, unsizedMembers } =
-        sized;
+    const {
+        asOf,
+        exposure,
+        result,
+        simulation,
+        staleMembers,
+        unreadableMembers,
+        unsizedMembers,
+    } = sized;
     const isFundedGroup =
         sized.inputs.members.length > 0 &&
         sized.inputs.members.every(
@@ -123,16 +116,33 @@ function ReadyGroupSizing({
         format.conjunctionList(memberIds.map(labelOf));
     const memberLine =
         result.kind === CopyGroupSizingResultKind.Rejected
-            ? rejectionMemberLineOf(text, result.rejection, namesOf)
+            ? rejectionMemberLineOf(
+                  text,
+                  engineText,
+                  result.rejection,
+                  labelOf,
+                  namesOf,
+              )
             : null;
     const [firstRung] =
         result.kind === CopyGroupSizingResultKind.Sized
             ? result.sizing.rungs
             : [];
-    if (staleMembers.length > 0) {
+    if (staleMembers.length > 0 || unreadableMembers.length > 0) {
         return (
             <div className="flex flex-col gap-3">
-                <RefreshFailure message={refreshFailure} />
+                {unreadableMembers.map((member) => (
+                    <StatusRow
+                        detail={accountsText.t(
+                            'storedAccount.unreadablePersonalRules',
+                        )}
+                        key={member.memberId}
+                        title={t('sizing.unreadableTitle', {
+                            account: member.label,
+                        })}
+                        tone={StatusTone.Warn}
+                    />
+                ))}
                 {staleMembers.map((member) => (
                     <StatusRow
                         detail={t('sizing.enterBalance', {
@@ -212,7 +222,6 @@ function ReadyGroupSizing({
     }
     return (
         <div className="flex flex-col gap-4">
-            <RefreshFailure message={refreshFailure} />
             {result.kind === CopyGroupSizingResultKind.Rejected && (
                 <StatusRow
                     detail={memberLine ?? undefined}
@@ -220,13 +229,6 @@ function ReadyGroupSizing({
                     tone={StatusTone.Warn}
                 />
             )}
-            {result.kind === CopyGroupSizingResultKind.Sized &&
-                firstRung === undefined && (
-                    <StatusRow
-                        title={t('sizing.noGroupSize')}
-                        tone={StatusTone.Warn}
-                    />
-                )}
             {figures.length > 0 && (
                 <StatStrip
                     items={figures}
@@ -297,21 +299,11 @@ function ReadyGroupSizing({
     );
 }
 
-function RefreshFailure({ message }: { readonly message: null | string }) {
-    const { t } = useText('propAccountPages.copyGroups');
-    if (message === null) return null;
-    return (
-        <QueryErrorNotice
-            consequence={t('sizing.refreshConsequence')}
-            message={message}
-            title={t('sizing.refreshFailed')}
-        />
-    );
-}
-
 function rejectionMemberLineOf(
     { t }: CopyGroupsText,
+    engineText: EngineText,
     rejection: CopyGroupSizingRejection,
+    labelOf: (memberId: string) => string,
     namesOf: (memberIds: readonly string[]) => string,
 ): null | string {
     switch (rejection.kind) {
@@ -325,10 +317,17 @@ function rejectionMemberLineOf(
         case CopyGroupSizingRejectionKind.NoMembers: {
             return null;
         }
-        case CopyGroupSizingRejectionKind.NoCushionRoom: {
-            return t('sizing.noCushion', {
-                accounts: namesOf(rejection.memberIds),
-            });
+        case CopyGroupSizingRejectionKind.NoRungToday: {
+            return rejection.stops
+                .map(({ memberId, reason }) =>
+                    t('sizing.memberStop', {
+                        account: labelOf(memberId),
+                        reason: engineText.t(
+                            `advisor.sizing.dayStopReason.${reason}`,
+                        ),
+                    }),
+                )
+                .join(' ');
         }
     }
 }

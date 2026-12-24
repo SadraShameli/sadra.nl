@@ -6,6 +6,8 @@ export const accountDetailAdviceValueMessages = {
         'includes the end-of-horizon credit, net of the expected duration charge',
     contracts:
         '{count, plural, one {{count, number} contract} other {{count, number} contracts}}',
+    creditOrder:
+        'The order depends on the end-of-horizon credit: without the credit, {risk} would come first.',
     evalCandidatesNote:
         'Eval sizing is the maximum allowed risk under a daily cap, for speed to funded. This table values one trade at smaller sizes; it is not a smaller eval size to take.',
     limits: {

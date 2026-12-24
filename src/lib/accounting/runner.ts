@@ -15,17 +15,16 @@ import type {
     RunSummary,
 } from '~/lib/accounting/runs/types';
 
+import { BookingPoster } from '~/lib/accounting/BookingPoster';
 import {
     BookingAggregator,
     requiredCurrencies,
     requiredDateRange,
 } from '~/lib/accounting/core/aggregator';
+import { mapWithConcurrency } from '~/lib/accounting/core/concurrency';
 import { CrossSourceDeduplicator } from '~/lib/accounting/core/CrossSourceDeduplicator';
 import { IsoDate } from '~/lib/accounting/core/date';
-import {
-    englishErrorText,
-    explanationOf,
-} from '~/lib/accounting/core/ExplainedError';
+import { reasonOf } from '~/lib/accounting/core/ExplainedError';
 import { type ExternalId, type RunId, UserId } from '~/lib/accounting/core/ids';
 import { CurrencyConverter, Eur } from '~/lib/accounting/core/money';
 import { RetryPolicy } from '~/lib/accounting/core/retry-policy';
@@ -41,14 +40,19 @@ import {
     type ProviderSession,
 } from '~/lib/accounting/providers/provider';
 import { EcbRateProvider } from '~/lib/accounting/rates/ecb';
+import { failureOf } from '~/lib/accounting/runs/failureOf';
+import { PostingLease } from '~/lib/accounting/runs/PostingLease';
 import { accountingRunRepo } from '~/lib/accounting/runs/repo';
 import '~/lib/accounting/sources/index';
 import { SourceRegistry } from '~/lib/accounting/sources/source';
-import {
-    errorText,
-    type ErrorTextList,
-    errorTextList,
-} from '~/lib/i18n/ErrorText';
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
+import { captureError } from '~/lib/observability/logger';
+
+interface PostResult {
+    readonly isRecorded: boolean;
+    readonly outcome: RunOutcome;
+    readonly txnId: string;
+}
 
 export type {
     DecryptedCredential,
@@ -56,6 +60,8 @@ export type {
     PlanInput,
     PushInput,
 } from '~/lib/accounting/runner-types';
+
+const BOOKINGS_AT_ONCE = 4;
 
 const todayIso = (): ISODate => IsoDate.today();
 
@@ -246,7 +252,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         return;
     }
 
-    if (unpostedBookings(run).length === 0) {
+    if (run.status !== 'posting' && unpostedBookings(run).length === 0) {
         yield {
             kind: 'log',
             level: 'warn',
@@ -285,6 +291,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         return;
     }
 
+    const lease = new PostingLease();
     const claimed = await accountingRunRepo.claimForPosting(
         input.runId,
         userId,
@@ -299,6 +306,16 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         return;
     }
     const bookingsToPost = unpostedBookings(claimed);
+    if (bookingsToPost.length === 0) {
+        await accountingRunRepo.finishPosting(input.runId, userId, {});
+        yield {
+            kind: 'log',
+            level: 'info',
+            message: errorText('accounting.runLog.allPosted'),
+        };
+        yield { kind: 'done' };
+        return;
+    }
 
     const postStart = Date.now();
     yield {
@@ -322,144 +339,130 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
             label: descriptor.label,
             reason: reasonOf(error),
         });
-        await accountingRunRepo.setStatus(
-            input.runId,
-            userId,
-            'failed',
-            failureOf(message),
-        );
-        yield {
-            kind: 'log',
-            level: 'error',
-            message,
-        };
+        await didFinishRun(lease, input.runId, userId, [], failureOf(message));
+        yield { kind: 'log', level: 'error', message };
         yield { kind: 'done' };
         return;
     }
     try {
-        let guard: ExistingMutationGuard;
-        try {
-            guard = await ExistingMutationGuard.load(
+        const poster = new BookingPoster(
+            session,
+            new ExistingMutationGuard(
                 session,
-                bookingsToPost,
+                claimed.bookings,
                 postedExternalIds(claimed),
-            );
-        } catch (error) {
-            const message = errorText(
-                'accounting.runLog.duplicateCheckFailed',
-                {
-                    label: descriptor.label,
-                    reason: reasonOf(error),
-                },
-            );
-            await accountingRunRepo.setStatus(
-                input.runId,
-                userId,
-                'planned',
-                failureOf(message),
-            );
-            yield { kind: 'log', level: 'error', message };
-            yield { kind: 'done' };
-            return;
-        }
-        const outcomes = await Promise.all(
-            bookingsToPost.map(async (booking) => {
-                const duplicate = guard.findDuplicate(booking);
-                if (duplicate !== undefined) {
-                    const message = errorText(
-                        'accounting.runLog.possibleDuplicate',
-                        {
-                            date: duplicate.date,
-                            externalId: duplicate.externalId,
-                            label: descriptor.label,
-                        },
-                    );
-                    await accountingRunRepo.recordOutcome(
-                        input.runId,
-                        userId,
-                        booking.txnId,
-                        { ...failureOf(message), status: 'failed' },
-                    );
-                    return {
-                        error: message,
-                        kind: 'failed' as const,
-                        txnId: booking.txnId,
-                    };
-                }
-                try {
-                    const result = await RetryPolicy.default.execute(() =>
-                        session.postBooking(booking),
-                    );
-                    const outcome: RunOutcome = {
-                        externalId: result.externalId,
-                        status: 'posted',
-                    };
-                    await accountingRunRepo.recordOutcome(
-                        input.runId,
-                        userId,
-                        booking.txnId,
-                        outcome,
-                    );
-                    return {
-                        externalId: result.externalId,
-                        kind: 'posted' as const,
-                        txnId: booking.txnId,
-                    };
-                } catch (error) {
-                    const message = explanationOf(error);
-                    await accountingRunRepo.recordOutcome(
-                        input.runId,
-                        userId,
-                        booking.txnId,
-                        { ...failureOf(message), status: 'failed' },
-                    );
-                    return {
-                        error: message,
-                        kind: 'failed' as const,
-                        txnId: booking.txnId,
-                    };
-                }
-            }),
+            ),
+            lease,
+            claimed.outcomes,
+            descriptor.label,
         );
-        let done = 0;
-        for (const outcome of outcomes) {
-            yield outcome;
-            done += 1;
+        const attempts = await mapWithConcurrency(
+            bookingsToPost,
+            BOOKINGS_AT_ONCE,
+            async (booking): Promise<null | PostResult> => {
+                const outcome = await poster.post(booking);
+                if (outcome === null) return null;
+                const isRecorded = await didRecordOutcome(
+                    input.runId,
+                    userId,
+                    booking.txnId,
+                    outcome,
+                );
+                return { isRecorded, outcome, txnId: booking.txnId };
+            },
+        );
+        const results = attempts.filter((result) => result !== null);
+        const waiting = attempts.length - results.length;
+        const pause =
+            waiting === 0
+                ? null
+                : errorText('accounting.runLog.notSentYet', {
+                      count: String(waiting),
+                      reason: errorTextList(
+                          [
+                              poster.pausedBecause ??
+                                  errorText('accounting.runLog.runStopped'),
+                          ],
+                          '',
+                      ),
+                  });
+        const isFinished = await didFinishRun(
+            lease,
+            input.runId,
+            userId,
+            results,
+            pause === null ? null : failureOf(pause),
+        );
+        for (const [index, result] of results.entries()) {
+            yield postEvent(result, descriptor.label, isFinished);
             yield {
-                current: done,
+                current: index + 1,
                 kind: 'progress',
                 stage: 'post',
                 total: bookingsToPost.length,
             };
         }
+        if (pause !== null) {
+            yield { kind: 'log', level: 'warn', message: pause };
+        }
+        yield {
+            durationMs: Date.now() - postStart,
+            kind: 'stage',
+            stage: 'post',
+            status: 'finished',
+        };
+        yield { kind: 'done' };
     } finally {
         try {
             await session.close();
         } catch {}
     }
+}
 
-    const finalRun = await accountingRunRepo.get(input.runId, userId);
-    if (finalRun) {
-        const isAllPosted = finalRun.bookings.every(
-            (b) => finalRun.outcomes[b.txnId]?.status === 'posted',
+async function didFinishRun(
+    lease: PostingLease,
+    runId: RunId,
+    userId: UserId,
+    results: readonly PostResult[],
+    failure: null | RunFailure,
+): Promise<boolean> {
+    if (lease.isExpired) return false;
+    try {
+        await RetryPolicy.default.execute(() =>
+            accountingRunRepo.finishPosting(
+                runId,
+                userId,
+                Object.fromEntries(
+                    results.map(({ outcome, txnId }) => [txnId, outcome]),
+                ),
+                failure,
+            ),
         );
-        const isAnyPosted = finalRun.bookings.some(
-            (b) => finalRun.outcomes[b.txnId]?.status === 'posted',
-        );
-        await accountingRunRepo.setStatus(
-            input.runId,
-            userId,
-            isAllPosted ? 'posted' : isAnyPosted ? 'partial' : 'failed',
-        );
+        return true;
+    } catch (error) {
+        captureError(error, { fields: { runId }, tag: 'accounting.finish' });
+        return false;
     }
+}
 
-    yield {
-        durationMs: Date.now() - postStart,
-        kind: 'stage',
-        stage: 'post',
-        status: 'finished',
-    };
-    yield { kind: 'done' };
+async function didRecordOutcome(
+    runId: RunId,
+    userId: UserId,
+    txnId: string,
+    outcome: RunOutcome,
+): Promise<boolean> {
+    try {
+        await RetryPolicy.default.execute(() =>
+            accountingRunRepo.recordOutcome(runId, userId, txnId, outcome),
+        );
+        return true;
+    } catch (error) {
+        captureError(error, {
+            fields: { externalId: outcome.externalId, runId, txnId },
+            tag: 'accounting.outcome',
+        });
+        return false;
+    }
 }
 
 function emptyResult(): ConversionResult {
@@ -471,11 +474,6 @@ function emptyResult(): ConversionResult {
         skippedNoBank: 0,
         unknowns: [],
     };
-}
-
-function failureOf(message: string): RunFailure {
-    const error = englishErrorText(message);
-    return error === message ? { error } : { error, errorText: message };
 }
 
 async function fetchFromApiCredential(
@@ -607,8 +605,28 @@ function postedExternalIds(run: AccountingRun): Set<string> {
     );
 }
 
-function reasonOf(error: unknown): ErrorTextList {
-    return errorTextList([explanationOf(error)], '');
+function postEvent(
+    { isRecorded, outcome, txnId }: PostResult,
+    label: string,
+    isFinished: boolean,
+): ImportEvent {
+    if (!isRecorded && !isFinished && outcome.status === 'posted') {
+        return {
+            error: errorText('accounting.runLog.notRecorded', {
+                externalId: outcome.externalId ?? '',
+                label,
+            }),
+            kind: 'failed',
+            txnId,
+        };
+    }
+    return outcome.externalId === undefined
+        ? {
+              error: outcome.errorText ?? outcome.error ?? '',
+              kind: 'failed',
+              txnId,
+          }
+        : { externalId: outcome.externalId, kind: 'posted', txnId };
 }
 
 function toRunSummary(result: ConversionResult): RunSummary {

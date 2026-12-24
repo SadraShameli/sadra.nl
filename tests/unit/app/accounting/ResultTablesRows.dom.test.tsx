@@ -18,7 +18,12 @@ import {
     submitDialog,
     typeInto,
 } from '../../components/formDialog';
-import { chooseRowAction } from '../../components/rowActionsMenu';
+import {
+    chooseRowAction,
+    closeRowActions,
+    isRowActionDisabled,
+    openRowActions,
+} from '../../components/rowActionsMenu';
 
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../../stubs/trpcDouble');
@@ -29,6 +34,9 @@ vi.mock('~/trpc/react', async () => {
     return trpcDoubleReact({
         procedures: {
             accounting: {
+                ledgers: {
+                    list: { query: () => ({ data: [], isError: false }) },
+                },
                 rules: {
                     backtest: {
                         query: () => ({
@@ -213,5 +221,47 @@ describe('the run result rows', () => {
         expect(
             container.querySelector(':scope button[aria-label^="Actions for"]'),
         ).toBeNull();
+    });
+
+    it('keeps a locked booking from being edited and says why', () => {
+        const reason = 'This booking is already posted.';
+        act(() => {
+            root.render(
+                <BookingsTable
+                    bookingLocks={{ 'card-1': reason }}
+                    bookings={[
+                        BOOKING,
+                        {
+                            ...BOOKING,
+                            counterpartName: 'Topstep',
+                            txnId: 'card-2',
+                        },
+                    ]}
+                    credentialId="books"
+                    ledgerOptions={[SOFTWARE]}
+                    onEdit={vi.fn()}
+                    rules={[]}
+                />,
+            );
+        });
+        expect(
+            container.querySelectorAll(
+                `:scope [aria-label="${CSS.escape(reason)}"]`,
+            ),
+        ).toHaveLength(1);
+        openRowActions('Anthropic Ireland booking card-1');
+        expect(isRowActionDisabled('Edit')).toBe(true);
+        closeRowActions();
+        openRowActions('Topstep booking card-2');
+        expect(isRowActionDisabled('Edit')).toBe(false);
+        closeRowActions();
+        act(() => {
+            container
+                .querySelector<HTMLButtonElement>(
+                    ':scope tbody tr > td:first-child button',
+                )
+                ?.click();
+        });
+        expect(container.querySelector('tbody')?.textContent).toContain(reason);
     });
 });

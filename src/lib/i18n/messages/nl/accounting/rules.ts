@@ -68,6 +68,7 @@ export const dutchRuleMessages: Translated<typeof ruleMessages> = {
         match: 'Zoektekst',
         moveDown: 'Omlaag',
         moveUp: 'Omhoog',
+        needsFix: 'Aanpassing nodig',
         noMatches: 'Geen regels voldoen aan deze filters.',
         noMatchesTitle: 'Geen resultaten',
         search: 'Regels zoeken…',

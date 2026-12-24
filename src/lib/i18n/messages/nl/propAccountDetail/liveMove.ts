@@ -46,6 +46,8 @@ export const dutchAccountDetailLiveMoveMessages: Translated<
             'Voor dit plan is geen bedrag voor de overgang naar live gemodelleerd, dus er is niets te bekijken.',
         'separate-live-program':
             'De firm heeft voor dit plan een apart liveprogramma, dat niet is gemodelleerd.',
+        'size-not-modeled':
+            'De livevoorwaarden zijn alleen gemodelleerd voor de grootte van $\u{A0}50K, dus er is geen overgang om te bekijken.',
         'terminal-stage':
             'Dit plan is de laatste fase en heeft geen overgang naar live om te bekijken.',
     },

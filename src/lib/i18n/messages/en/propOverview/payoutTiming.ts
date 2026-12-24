@@ -6,7 +6,7 @@ export const propOverviewPayoutTimingMessages = {
     emptyTitle: 'No paid funded account to time yet',
     ended: '{count, plural, one {{count, number} funded account} other {{count, number} funded accounts}} ended without a payout, not in the mean',
     explanation:
-        'Days from funded to the first payout, against days between later payouts, per plan. Accounts that have not paid yet are left out of the first payout mean.',
+        'Days from funded to the first payout, against days between later payouts, per plan. Accounts in one copy group bought on the same day count as one sample, at their average. Accounts that have not paid yet are left out of the first payout mean.',
     noSample: 'No paid payout on this plan to measure yet.',
     sample: '{error, select, none {} other {SE {error}, }}n = {n}',
     tableLabel: 'Payout timing per plan',

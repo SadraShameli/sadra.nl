@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import { Heading, Text } from 'react-email';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import {
     ALL_FRACTION_DIGITS,
     NotificationEmail,
@@ -18,6 +19,7 @@ interface LoudnessAlertTemplateProperties {
 }
 
 export class LoudnessAlertEmail extends NotificationEmail {
+    readonly kind = EmailKind.LoudnessAlert;
     readonly subject: string;
     readonly to: string;
 

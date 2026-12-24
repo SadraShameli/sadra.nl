@@ -70,7 +70,12 @@ vi.mock('~/trpc/react', async () => {
                 listDeviceMappings: list,
                 update: mutation,
             },
-            sensorUnit: { list },
+            sensorUnit: {
+                create: mutation,
+                delete: mutation,
+                list,
+                update: mutation,
+            },
             user: {
                 notification: {
                     getMyPrefs: { query: query({}) },

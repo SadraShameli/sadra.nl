@@ -1,7 +1,9 @@
 import { milliseconds } from 'date-fns';
 import { z } from 'zod';
 
-import type { DeviceRow } from '~/lib/schemas/sensorRows';
+import type { DeviceRow, RecordingRow } from '~/lib/schemas/sensorRows';
+
+export const serialIdSchema = z.int32().positive();
 
 import { errorText } from '~/lib/i18n/ErrorText';
 
@@ -28,12 +30,43 @@ export const publicReadingColumns = {
     value: true,
 } as const;
 
+export const publicRecordingColumns = {
+    created_at: true,
+    device_id: true,
+    file_name: true,
+    id: true,
+    location_id: true,
+} as const;
+export type PublicRecording = Pick<
+    RecordingRow,
+    keyof typeof publicRecordingColumns
+>;
+
+export const publicLocationColumns = {
+    created_at: true,
+    id: true,
+    location_id: true,
+    location_name: true,
+    name: true,
+} as const;
+
+export const publicSensorColumns = {
+    created_at: true,
+    id: true,
+    name: true,
+    unit: true,
+} as const;
+
+export const RECORDINGS_PAGE_MAX_LIMIT = 500;
+const DEVICE_SENSORS_MAX = 32;
+
 export const READINGS_PAGE_DEFAULT_LIMIT = 100;
 export const READINGS_PAGE_MAX_LIMIT = 500;
 export const READINGS_SERIES_MAX_POINTS = 10_000;
+export const READINGS_SERIES_MIN_SENSOR_POINTS = 2500;
 
 export const readingsPageProperties = z.object({
-    cursor: z.number().int().positive().optional(),
+    cursor: serialIdSchema.optional(),
     limit: z
         .number()
         .int()
@@ -42,15 +75,34 @@ export const readingsPageProperties = z.object({
         .default(READINGS_PAGE_DEFAULT_LIMIT),
 });
 
+export interface ReadingsPeriod {
+    readonly count: number;
+    readonly unit: 'day' | 'hour' | 'month' | 'year';
+}
+
+export const recordingsPageProperties = z.object({
+    cursor: serialIdSchema.optional(),
+    limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(RECORDINGS_PAGE_MAX_LIMIT)
+        .default(RECORDINGS_PAGE_MAX_LIMIT),
+});
+
 export const sensorProperties = z.object({
-    id: z.number().int().positive(),
+    id: serialIdSchema,
 });
 
 export const locationProperties = z.object({
     date_from: z.date().optional(),
     date_to: z.date().optional(),
-    location_id: z.number().int().positive(),
+    location_id: serialIdSchema,
 });
+
+export const locationRecordingsProperties = recordingsPageProperties.extend(
+    locationProperties.shape,
+);
 
 export const granularitySchema = z.enum([
     'raw',
@@ -99,9 +151,9 @@ export const readingsQueryProperties = z
     .object({
         date_from: z.date().optional(),
         date_to: z.date().optional(),
-        device_id: z.number().int().positive().optional(),
+        device_id: serialIdSchema.optional(),
         granularity: granularitySchema.default('hour'),
-        location_id: z.number().int().positive(),
+        location_id: serialIdSchema,
     })
     .superRefine((value, context) => {
         if (
@@ -135,38 +187,48 @@ export const readingsQueryProperties = z
 
 export const locationReadingsProperties = readingsPageProperties.extend({
     location: locationProperties,
-    sensor_id: z.number().int().positive().optional(),
+    sensor_id: serialIdSchema.optional(),
 });
 
 export const deviceProperties = z.object({
-    device_id: z.number().int().positive(),
+    device_id: serialIdSchema,
 });
 
 export const deviceReadingsProperties = readingsPageProperties.extend({
     device: deviceProperties,
-    sensor_id: z.number().int().positive().optional(),
+    sensor_id: serialIdSchema.optional(),
 });
 
-export const deviceRecordingsProperties = z.object({
+export const deviceRecordingsProperties = recordingsPageProperties.extend({
     device: deviceProperties,
-    sensor_id: z.number().int().positive().optional(),
+    sensor_id: serialIdSchema.optional(),
 });
 
 export const readingProperties = z.object({
-    id: z.number().int().positive(),
+    id: serialIdSchema,
 });
 
+const sensorKeySchema = z
+    .string()
+    .regex(/^[1-9]\d*$/)
+    .refine((key) => serialIdSchema.safeParse(Number(key)).success, {
+        error: 'Sensor id out of range',
+    });
+
 export const readingCreateProperties = z.object({
-    device_id: z.number().int().positive(),
+    device_id: serialIdSchema,
     sensors: z
-        .record(z.string(), z.number())
+        .record(sensorKeySchema, z.float32())
         .refine((rec) => Object.keys(rec).length, {
             error: 'No sensor provided',
+        })
+        .refine((rec) => Object.keys(rec).length <= DEVICE_SENSORS_MAX, {
+            error: `More than ${DEVICE_SENSORS_MAX} sensors provided`,
         }),
 });
 
 export const recordingProperties = z.object({
-    id: z.number().int().positive(),
+    id: serialIdSchema,
 });
 
 export const recordingCreateProperties = z.object({

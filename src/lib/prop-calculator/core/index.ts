@@ -6,6 +6,12 @@ export {
     resetForNewDay,
 } from './AccountState';
 export {
+    type ActivationWindow,
+    ActivationWindowKind,
+    KEPT_PASS,
+    timedWindowOf,
+} from './ActivationWindow';
+export {
     ConsistencyBasis,
     ConsistencyBoundary,
     ConsistencyNonPositiveProfit,
@@ -119,7 +125,9 @@ export {
     activationFee,
     type CouponDiscounts,
     evalAttemptDays,
+    evalCheckoutPrice,
     type EvalPhaseBilling,
+    evalPhaseCharges,
     evalPhaseCost,
     type FeeSchedule,
     feesUntilPass,
@@ -136,7 +144,7 @@ export {
     subscriptionFee,
     totalFees,
 } from './FeeSchedule';
-export { FirmId, parseFirmId } from './FirmId';
+export { FirmId, LISTED_FIRM_IDS, parseFirmId } from './FirmId';
 export { FixedWinRateEdge } from './FixedWinRateEdge';
 export {
     type FundedDpModelGap,
@@ -164,7 +172,10 @@ export {
     PayoutDayGateBasis,
     type PayoutEvaluation,
     PayoutEvaluationKind,
-    payoutPoolProfit,
+    type PayoutInputsRead,
+    payoutInputsRead,
+    type PayoutProfitBases,
+    payoutProfitBases,
     payoutReferenceThreshold,
     perRequestCeiling,
     requiredDayGateDays,
@@ -238,15 +249,17 @@ export {
     daysInIsoMonth,
     ISO_DATE_LENGTH,
     IsoDateError,
+    isoDateInZone,
     isoDateOfDay,
     isoDaysBetween,
     isoMonthOf,
     isoYearOf,
     isWeekendDay,
     MS_PER_DAY,
-    todayIsoDate,
+    utcIsoDate,
     UtcWeekday,
     utcWeekdayOfDay,
+    weekdayAfter,
     weekdaysInRange,
 } from './lib/isoDate';
 export {
@@ -288,6 +301,7 @@ export {
     type LiveReserveProgress,
     type LiveSeedReserve,
     type LiveWinningDayPayoutGate,
+    NoLockRetainedCushionError,
     type ReserveLiveAccountState,
     ReserveLivePlan,
     type ReserveLivePlanInit,
@@ -373,7 +387,9 @@ export {
     ApexVariant,
     arePlanIdsEqual,
     E8FuturesVariant,
+    E8MarketsVariant,
     FtmoFuturesVariant,
+    FtmoVariant,
     FundedNextVariant,
     LucidVariant,
     MffuVariant,
@@ -420,6 +436,13 @@ export {
     type ReplacementInputs,
 } from './Replacement';
 export { annualisedRoiOnCost, type Roi, RoiBasis, totalRoiOnCost } from './Roi';
+export { roomDayPolicy, type RoomDayPolicyOptions } from './RoomDayPolicy';
+export {
+    NEW_YORK_FUTURES_RESET,
+    PRAGUE_MIDNIGHT_RESET,
+    type SessionReset,
+    sessionResetKey,
+} from './SessionReset';
 export {
     selectTier,
     TierBasis,

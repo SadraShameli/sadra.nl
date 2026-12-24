@@ -14,6 +14,7 @@ export const reviewPageMessages = {
     emptyAction: 'Add account',
     emptyDescription: 'The review covers active accounts on a modeled plan.',
     emptyTitle: 'No account to review',
+    fieldOnDate: '{field} on {date}',
     lastDecision: {
         accepted: '(accepted {accepted})',
         acceptedAndActual: '(accepted {accepted}, actual {actual})',
@@ -31,7 +32,7 @@ export const reviewPageMessages = {
         '{count, plural, =0 {Ledger-only accounts are not part of} one {{accounts} ledger-only account is left out of} other {{accounts} ledger-only accounts are left out of}} this review. They carry a balance only, so there is no plan to size a row against.',
     loadFailed: 'Could not load the weekly review',
     loadFailedDetail:
-        'The review needs your accounts, the stage each had on the review date, latest snapshots, latest decisions, violations and rulebook together. It is not shown from partial data, so no adherence rate or size change is built from missing records. Reload the page to try again.',
+        'The review needs your accounts, the stage each had on the review date, latest snapshots, latest decisions, events, payouts, violations and rulebook together. It is not shown from partial data, so no adherence rate or size change is built from missing records.',
     metaDescription:
         'Enter this week’s snapshot for every active account, with plausibility checks, the size change since last week, and accepted sizes into the decision log.',
     metaTitle: 'Weekly review',
@@ -57,20 +58,29 @@ export const reviewPageMessages = {
         '{count, plural, one {{accounts} account not updated: it is} other {{accounts} accounts not updated: they are}} left out of the snapshots and decisions of this review unless you enter a snapshot.',
     notUpdatedUnchanged:
         '{count, plural, one {{accounts} account not updated: it is} other {{accounts} accounts not updated: they are}} left out of the snapshots and decisions of this review unless you enter a snapshot or tick {option}.',
+    payout: {
+        newer: 'A payout is newer than the last balance, so that balance is no longer right. Enter the balance after the payout.',
+        sameDay:
+            'A payout is dated on the day of the last balance, so that balance may be from before the payout. Enter the balance after the payout.',
+        sameDayWarning:
+            'A payout has the same date as this balance: enter the balance after that payout.',
+    },
     ready: '{count, plural, one {{ready} of {total} account} other {{ready} of {total} accounts}} ready to record',
     recorded: '{count, plural, other {Recorded {snapshots} snapshots}}',
     recordUnchanged: 'Record as unchanged',
     refreshFailed: 'Could not refresh',
     refreshFailedDetail:
-        'Some data could not be reloaded, so what you see may be out of date. Your entries are kept. Reload the page to try again.',
+        'Some data could not be reloaded, so what you see may be out of date. Your entries are kept; submitting waits until it loads.',
     saveFailed: 'Could not save this review',
     sizing: {
         assumptions:
-            'Assumes no payout is pending and does not check the live triggers or plan rule changes.',
+            'Takes off every payout dated after the balance. Does not check the live triggers or plan rule changes.',
         assumptionsTitle: 'Sizing assumptions',
         change: '({amount} vs last week)',
         headline: 'Risk per trade under {rule}',
         notReady: {
+            'new-balance-needed':
+                'Enter the balance after the payout to size this account',
             'no-eval-advice': 'No eval advice on an instant-funded plan',
             'not-modeled': 'Complete the entry above to size it',
             'reconstruction-failed':
@@ -80,6 +90,8 @@ export const reviewPageMessages = {
     },
     skipped:
         '{count, plural, one {{accounts} account} other {{accounts} accounts}} skipped',
+    storedUnder:
+        'A payout came after the review date, so this entry is stored under {date}: enter the balance of that day.',
     submit: 'Submit this week’s review',
     title: 'Weekly review',
     unchangedSince: 'Unchanged since {date}',

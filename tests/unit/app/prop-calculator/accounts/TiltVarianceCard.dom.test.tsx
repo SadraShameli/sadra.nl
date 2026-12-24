@@ -21,6 +21,7 @@ function model(
                 violationCost: '$200.00',
             },
         ],
+        unpricedNote: null,
         ...overrides,
     };
 }
@@ -66,6 +67,15 @@ describe('TiltVarianceCard', () => {
         expect(container.textContent).toContain(
             '1 recorded violation belongs to no listed account and is not in this split.',
         );
+    });
+
+    it('states how many violations have no cost', () => {
+        const unpricedNote =
+            '1 violation has no recorded cost, so the violation cost and the net without violations leave it out.';
+        act(() => {
+            root.render(<TiltVarianceCard model={model({ unpricedNote })} />);
+        });
+        expect(container.textContent).toContain(unpricedNote);
     });
 
     it('prints no dropped note when every violation is in the split', () => {

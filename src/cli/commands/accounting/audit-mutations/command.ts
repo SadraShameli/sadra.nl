@@ -5,6 +5,10 @@ import type { LedgerResponse } from '~/lib/accounting/providers/eboekhouden/sche
 
 import { EboekhoudenCredentialResolver } from '~/cli/commands/accounting/EboekhoudenCredentialResolver';
 import { ui } from '~/cli/ui';
+import {
+    mapWithConcurrency,
+    paginate,
+} from '~/lib/accounting/core/concurrency';
 import { LedgerId } from '~/lib/accounting/core/ids';
 import {
     LedgersResource,
@@ -14,7 +18,6 @@ import { loadRuleSet } from '~/lib/accounting/rules/load';
 import { accountingBankAccount, db, endDb } from '~/server/db';
 
 import { auditMutations, buildVendorBreakdown } from './audit';
-import { mapWithConcurrency, paginate } from './concurrency';
 import { printBreakdown, printReport } from './report';
 
 const command = defineCommand({

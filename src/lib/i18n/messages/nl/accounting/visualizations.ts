@@ -74,15 +74,10 @@ export const dutchVisualizationMessages: Translated<
     },
     dashboard: {
         availableHistory: 'Beschikbare geschiedenis {range}',
-        connectionsFailed: 'De boekhoudkoppelingen konden niet worden geladen',
         emptyDescription:
             'De visualisaties verschijnen zodra deze koppeling mutaties heeft.',
         emptyTitle: 'Geen mutaties beschikbaar',
-        filtersFailed:
-            'De filters voor inkomsten en uitgaven konden niet worden geladen',
-        historyFailed: 'De mutatiegeschiedenis kon niet worden gelezen',
         historyTitle: 'Boekingsgeschiedenis',
-        ledgersFailed: 'De grootboekmutaties konden niet worden gelezen',
         ledgersLoading: 'Grootboekmutaties laden',
         ledgersTitle: 'Grootboekmutaties',
         ledgersUnavailable:
@@ -99,7 +94,6 @@ export const dutchVisualizationMessages: Translated<
             Returns: 'Rendement',
         },
         tabsLabel: 'Boekhoudvisualisaties',
-        tryAgain: 'Opnieuw proberen',
     },
     dates: {
         allTime: 'Hele geschiedenis',

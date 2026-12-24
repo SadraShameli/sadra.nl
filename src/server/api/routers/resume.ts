@@ -259,7 +259,12 @@ const coverLettersRouter = createTRPCRouter({
                 asc(resumeCoverLetter.createdAt),
                 asc(resumeCoverLetter.id),
             );
-        return groupTranslations(rows.map((row) => parsedCoverLetter(row)));
+        return groupTranslations(
+            rows.map((row) => ({
+                ...row,
+                body: coverLetterBodySchema.safeParse(row.body).data ?? null,
+            })),
+        );
     }),
     update: rootProcedure
         .input(coverLetterUpdateSchema)
@@ -382,7 +387,12 @@ const cvsRouter = createTRPCRouter({
             .from(resumeCv)
             .where(eq(resumeCv.userId, ctx.session.user.id))
             .orderBy(asc(resumeCv.createdAt), asc(resumeCv.id));
-        return groupTranslations(rows.map((row) => parsedCv(row)));
+        return groupTranslations(
+            rows.map((row) => ({
+                ...row,
+                document: cvDocumentSchema.safeParse(row.document).data ?? null,
+            })),
+        );
     }),
     update: rootProcedure
         .input(cvUpdateSchema)

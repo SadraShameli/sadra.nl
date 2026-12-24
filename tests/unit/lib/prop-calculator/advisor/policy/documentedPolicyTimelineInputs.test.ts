@@ -323,6 +323,28 @@ describe('documentedPolicyTimelineInputs (PT-48b, F-148)', () => {
         expect(applicableTimelineGaps(specOf({}, noise), apexEod)).toEqual([]);
     });
 
+    it.each([
+        ['the firm that has one', 0.3, apexEod, true],
+        ['another firm', 0.3, topStep, false],
+        ['a hazard of zero', 0, apexEod, false],
+    ])(
+        'says the live money is left out only for its own firm and above zero: %s',
+        (_name, hazard, plan, isListed) => {
+            const spec = specOf(
+                {},
+                {
+                    ...DEFAULT_RULEBOOK,
+                    liveTransfer: {
+                        hazardPerPaidPayoutByFirm: { [FirmId.Apex]: hazard },
+                    },
+                },
+            );
+            expect(applicableTimelineGaps(spec, plan)).toEqual(
+                isListed ? [DocumentedPolicyTimelineGap.LiveAccountMoney] : [],
+            );
+        },
+    );
+
     it('lists every applicable gap in the declared order', () => {
         stubConfirmedTrigger(FirmId.Apex);
         const { funded, strategy } = DEFAULT_RULEBOOK;
@@ -330,7 +352,7 @@ describe('documentedPolicyTimelineInputs (PT-48b, F-148)', () => {
             ...DEFAULT_RULEBOOK,
             funded: { ...funded, takeProfitCents: funded.riskCents * 3 },
             liveTransfer: {
-                hazardPerPaidPayoutByFirm: { [FirmId.Mffu]: 0.3 },
+                hazardPerPaidPayoutByFirm: { [FirmId.Apex]: 0.3 },
             },
             strategy: { ...strategy, rr: 1 },
         };

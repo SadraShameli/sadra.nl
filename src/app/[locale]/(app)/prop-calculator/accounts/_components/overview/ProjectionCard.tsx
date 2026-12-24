@@ -36,6 +36,7 @@ export const ProjectionCard = memo(function ProjectionCard({
     readonly model: ProjectionCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     if (model.rows.length === 0) {
         return (
             <ModelStatusPanel
@@ -89,47 +90,55 @@ export const ProjectionCard = memo(function ProjectionCard({
                             align: DataTableAlign.End,
                             header: t('projection.finalNetP10'),
                             id: ProjectionCardColumn.FinalNetP10,
+                            missingReason: toolsT('missingReason.projection'),
                             textOf: (row) => row.finalNet.p10,
                         },
                         {
                             align: DataTableAlign.End,
                             header: t('projection.finalNetMedian'),
                             id: ProjectionCardColumn.FinalNetMedian,
+                            missingReason: toolsT('missingReason.projection'),
                             textOf: (row) => row.finalNet.p50,
                         },
                         {
                             align: DataTableAlign.End,
                             header: t('projection.finalNetP90'),
                             id: ProjectionCardColumn.FinalNetP90,
+                            missingReason: toolsT('missingReason.projection'),
                             textOf: (row) => row.finalNet.p90,
                         },
                         {
                             align: DataTableAlign.End,
                             header: t('projection.medianSpend'),
                             id: ProjectionCardColumn.MedianSpend,
+                            missingReason: toolsT('missingReason.projection'),
                             textOf: (row) => row.finalSpendMedian,
                         },
                         {
                             align: DataTableAlign.End,
                             header: t('projection.medianPayouts'),
                             id: ProjectionCardColumn.MedianPayouts,
+                            missingReason: toolsT('missingReason.projection'),
                             textOf: (row) => row.finalPayoutMedian,
                         },
                         {
                             align: DataTableAlign.End,
                             header: t('projection.finalNegative'),
                             id: ProjectionCardColumn.ChanceTheFinalNetIsNegative,
+                            missingReason: toolsT('missingReason.projection'),
                             textOf: (row) => row.probabilityFinalNetNegative,
                         },
                         {
                             align: DataTableAlign.End,
                             header: t('projection.everPositive'),
                             id: ProjectionCardColumn.ChanceOfEverBeingCashPositive,
+                            missingReason: toolsT('missingReason.projection'),
                             textOf: (row) => row.probabilityEverPositive,
                         },
                         {
                             header: t('projection.breakEvenHeader'),
                             id: ProjectionCardColumn.BreakEvenMonth,
+                            missingReason: toolsT('missingReason.projection'),
                             textOf: (row) => row.breakEvenMonth,
                         },
                     ],
@@ -162,6 +171,11 @@ function ProjectionDetail({ row }: { readonly row: ProjectionRow }) {
                     <PanelSubheading>
                         {t('projection.chartTitle', { plan: row.plan })}
                     </PanelSubheading>
+                    {row.assumptions !== null && (
+                        <p className="text-xs text-muted-foreground">
+                            {row.assumptions}
+                        </p>
+                    )}
                     <CashFlowBandChartView result={row.result} />
                 </>
             )}

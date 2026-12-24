@@ -290,7 +290,7 @@ describe('payoutReadinessBoardOf: verified live-trigger limits (PT-36d)', () => 
                     reconstructedEntry('a1', plan, {
                         ...funded,
                         pendingPayoutCount: 1,
-                        pendingPayouts: 100,
+                        pendingPayouts: 0,
                     }),
                 ]),
         );

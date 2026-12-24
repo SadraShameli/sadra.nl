@@ -272,10 +272,15 @@ describe('Plan.lifetimeConclusion is the one lifetime-conclusion rule', () => {
             const isMffPro =
                 plan.id.firm === FirmId.Mffu &&
                 plan.id.variant === MffuVariant.Pro;
+            const isMffSignature =
+                plan.id.firm === FirmId.Mffu &&
+                plan.id.variant === MffuVariant.Signature;
             expect(plan.lifetimeConclusion).toStrictEqual({
                 dollarCapScope: isMffPro
                     ? LifetimeCapScope.PerUserAcrossVariant
-                    : null,
+                    : isMffSignature
+                      ? LifetimeCapScope.PerAccount
+                      : null,
                 maxLifetimePayoutDollars: plan.maxLifetimePayoutDollars,
                 maxLifetimePayouts: plan.maxLifetimePayouts,
                 payoutLadder: plan.payoutLadder,
@@ -625,6 +630,8 @@ describe('Plan.isBust: hard vs soft daily loss limit', () => {
             );
             expect(terminating).toStrictEqual([
                 'ftmo-futures-50000-pro',
+                'ftmo-futures-100000-pro',
+                'ftmo-futures-150000-pro',
                 'vest-50000-dd6-dll3-t10-95',
                 'vest-50000-dd8-dll3-t5-95',
                 'vest-50000-dd8-dll3-t10-80',

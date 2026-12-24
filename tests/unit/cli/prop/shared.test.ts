@@ -1099,6 +1099,32 @@ describe('edgePlausibilityNote (PT-54, F-V22)', () => {
         ).toStrictEqual([]);
     });
 
+    it('makes a funded note when only the funded trades per day differ (PT-94b)', () => {
+        const notes = tradingEdgeNotes({
+            fundedRrRatio: undefined,
+            fundedTradesPerDay: 2,
+            rrRatio: 1,
+            tradesPerDay: 3,
+            winrate: fraction(0.7),
+        });
+
+        expect(notes).toHaveLength(2);
+        expect(notes[0]).toContain('at 3 trades per day');
+        expect(notes[1]).toContain('at 2 trades per day');
+    });
+
+    it('makes one note when the funded phase trades the same as the evaluation', () => {
+        expect(
+            tradingEdgeNotes({
+                fundedRrRatio: 1,
+                fundedTradesPerDay: 3,
+                rrRatio: 1,
+                tradesPerDay: 3,
+                winrate: fraction(0.7),
+            }),
+        ).toHaveLength(1);
+    });
+
     it('paces the funded note with the funded trades per day', () => {
         const notes = tradingEdgeNotes({
             fundedRrRatio: 3,

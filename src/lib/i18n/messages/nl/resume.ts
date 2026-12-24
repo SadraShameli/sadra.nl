@@ -11,6 +11,7 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
         emptyTitle: 'Nog geen motivatiebrieven',
         new: 'Nieuwe brief',
         newTitle: 'Nieuwe motivatiebrief',
+        noun: 'motivatiebrieven',
         save: 'Brief opslaan',
         saved: 'Motivatiebrief opgeslagen',
         title: 'Motivatiebrieven',
@@ -21,6 +22,7 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
         edit: 'Bewerken',
         emptyTitle: 'Nog geen cv’s',
         new: 'Nieuw cv',
+        noun: 'cv’s',
         title: 'Curriculum vitae',
     },
     documentLanguage: 'Taal van het document',
@@ -55,6 +57,7 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
         loading: 'Laden…',
         missingVersion:
             'Nog geen versie in het {language}, je ziet de versie in het {shown}',
+        unreadable: 'De opgeslagen tekst kon niet worden gelezen',
         viewPdf: 'Pdf bekijken',
     },
     editor: {

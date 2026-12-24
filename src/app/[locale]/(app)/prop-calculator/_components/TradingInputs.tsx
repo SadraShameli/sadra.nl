@@ -137,6 +137,7 @@ interface TradingInputsProperties {
     onWinrateChange: (n: number) => void;
     payoutRequestSize: null | number;
     plan: Plan;
+    plausibilityThresholds: PlausibilityThresholds;
     resetDiscountPercent: number;
     retainedCushion: null | number;
     riskDollars: number;
@@ -223,6 +224,7 @@ export default function TradingInputs({
     onWinrateChange,
     payoutRequestSize,
     plan,
+    plausibilityThresholds,
     resetDiscountPercent,
     retainedCushion,
     riskDollars,
@@ -270,7 +272,7 @@ export default function TradingInputs({
         engineText,
         winrate,
         rrRatio,
-        DEFAULT_RULEBOOK.plausibility,
+        plausibilityThresholds,
         {
             compoundStartDollars,
             tradesPerDay: heldTradesPerDay ?? tradesPerDay,

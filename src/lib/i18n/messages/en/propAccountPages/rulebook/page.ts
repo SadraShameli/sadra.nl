@@ -46,6 +46,9 @@ export const rulebookViewMessages = {
         measuredWithRecorded:
             'Measured: {rate} per paid payout ({moved} sent live in {payouts} paid payouts, {recorded}), from your own ledger. History, not a firm rule.',
         notMeasured: 'Not measured: {reason}',
+        outdatedDetail:
+            'Your ledger could not be refreshed. The rates below come from the version loaded earlier, so they cannot be filled in until it loads again.',
+        outdatedTitle: 'The measured rates may be out of date',
         title: 'Live transfer (your assumption, not a firm rule)',
         unavailable:
             'Measured rates unavailable: your ledger could not be loaded, so no measured rate is suggested.',

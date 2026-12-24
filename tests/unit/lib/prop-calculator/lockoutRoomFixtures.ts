@@ -29,6 +29,8 @@ import {
     type SimOutputs,
 } from '~/lib/prop-calculator/simulator';
 
+import { withSeptemberRules } from './fixtures/septemberRules';
+
 export const NQ_STOP_POINTS = 20;
 export const FLAT_RISK = 800;
 const GRANULARITY_TRIALS = 2000;
@@ -83,7 +85,7 @@ export function halfCushionInWholeNqPolicy(): DayPolicy {
 export function planFor(id: PlanId): Plan {
     const plan = findFirm(id.firm)?.findPlan(id);
     if (!plan) throw new Error(`plan ${id.firm} not found`);
-    return plan;
+    return withSeptemberRules(plan);
 }
 
 export function stageDInputs(

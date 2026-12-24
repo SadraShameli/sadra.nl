@@ -104,8 +104,9 @@ export default function TakeProfitWhatIf() {
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        {format.percent(
+                                        {format.simulatedShare(
                                             row.attemptPassProbability,
+                                            row.trials,
                                         )}
                                     </span>
                                 ),

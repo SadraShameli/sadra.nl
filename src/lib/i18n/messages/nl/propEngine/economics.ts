@@ -62,6 +62,7 @@ export const dutchPropEngineEconomicsMessages: Translated<
         'no-payout-chance': 'de kans op een payout is nul',
         'no-positive-edge': 'het verwachte nettoresultaat is niet positief',
         'threshold-not-set': 'er is geen verliesdoel ingesteld',
+        'too-few-attempts': 'te weinig beëindigde pogingen om dit te meten',
         unreachable: 'het doel is met deze invoer niet haalbaar',
         'zero-attempt-cost':
             'de poging kost niets, dus er zijn geen kosten om mee te vergelijken',

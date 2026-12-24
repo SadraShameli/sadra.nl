@@ -138,7 +138,10 @@ function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
                     value:
                         out === null
                             ? null
-                            : format.percent(out.liveBustProbability),
+                            : format.simulatedShare(
+                                  out.liveBustProbability,
+                                  out.cumulativeWithdrawalsAtHorizon.length,
+                              ),
                 },
                 {
                     id: 'inactivity-closure',
@@ -146,8 +149,9 @@ function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
                     value:
                         out === null
                             ? null
-                            : format.percent(
+                            : format.simulatedShare(
                                   out.liveInactivityClosureProbability,
+                                  out.cumulativeWithdrawalsAtHorizon.length,
                               ),
                 },
                 {

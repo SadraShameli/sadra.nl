@@ -2,7 +2,7 @@
 
 **Firm website:** `https://lucidtrading.com`
 **Last Verified:** `2026-09-24`
-**Last Updated:** `2026-10-03`
+**Last Updated:** `2026-12-23`
 **Source:** see each plan's own file for plan-specific claims; Firm-Wide Rules below are drawn from `support.lucidtrading.com` articles (Maximum Number of Accounts, Inactivity Policy, Simulated Account Fees, Allowed Trading Times, Other Trading Activities, Prohibited: Hedging, Prohibited: Microscalping, Prohibited: High Frequency Trading, Restricted Countries, Trade with Integrity, Approved Products and Commissions, Payout Methods, Lucid Trading Supported Platforms, Accepted Payments Methods, Registering as a Business), fetched directly 2026-09-18 and again 2026-10-02, and from main-site legal pages fetched through the user's own browser on 2026-09-20 (see `SOURCES.md`); `lucidtrading.com` returns HTTP 403 to direct fetches.
 
 ## Overview
@@ -137,6 +137,19 @@ Every column is the 50K tier of its plan.
 | Max Funded Accounts               | 5 (shared pool, see Firm-Wide Rules)                                                                                                                                   | 5 (shared pool)                                                                                                                                  | 5 (shared pool)                                                                                                                                                                   | 5 (shared pool)                                                                                                                                         |
 
 Every row above traces back to the matching row in each plan's own file; where a plan's own file marks a cell "Unconfirmed," this table repeats "Unconfirmed" rather than a guessed value.
+
+## Read Again 2026-12-23
+
+Only the values below were read again; every other figure keeps the date of its own file, so **Last Verified** above does not move. Where this table and an older table differ, this one holds.
+
+| Value                               | Before             | Now                                                                              | Source                       | Status             |
+| ----------------------------------- | ------------------ | -------------------------------------------------------------------------------- | ---------------------------- | ------------------ |
+| LucidFlex evaluation consistency    | 50%                | 40% (50% is a paid add-on)                                                       | support 12945790             | verified           |
+| LucidFlex minimum days              | 0                  | 3                                                                                | support 12945790             | verified           |
+| LucidDaily evaluation consistency   | 50%                | 40% as standard; the evaluation page 15996664 still says 50%                     | support 16033858             | verified, conflict |
+| Payouts on LucidPro and LucidDirect | no limit           | 5, then moved live                                                               | support 16558826             | verified           |
+| LucidPro and LucidDaily on sale     | yes                | not confirmed: a search copy of the front page names Flex, Black and Direct only | lucidtrading.com             | unverified         |
+| Fees                                | 2026-09-23 figures | not re-read, kept                                                                | lucidtrading.com answers 403 | unverified         |
 
 ## Documentation Scope
 

@@ -5,6 +5,7 @@ import { NextIntlClientProvider, useTranslations } from 'next-intl';
 import { useSyncExternalStore } from 'react';
 
 import { MeshBackground } from '~/components/MeshBackground';
+import { Candle } from '~/components/objects';
 import {
     ErrorScreen,
     type SectionErrorProperties,
@@ -63,9 +64,13 @@ function GlobalErrorNotice({ error, retry }: SectionErrorProperties) {
                 <MeshBackground />
                 <ErrorScreen
                     error={error}
+                    heading={{
+                        before: t('globalHeading.before'),
+                        emphasis: t('globalHeading.emphasis'),
+                    }}
                     lead={t('globalLead')}
+                    object={Candle}
                     retry={retry}
-                    title={t('globalTitle')}
                 />
             </SiteThemeProvider>
         </>

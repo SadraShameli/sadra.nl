@@ -35,6 +35,7 @@ import {
     enginePolicySchema,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
+import { documentedLiveTransferHazard } from '~/lib/prop-calculator/advisor/policy';
 import {
     bankrollAttempts,
     bankrollLossRiskSummary,
@@ -43,6 +44,7 @@ import {
     compareCycles,
     type EconomicsEstimate,
     type EconomicsReason,
+    independentBatches,
     type Quantity,
 } from '~/lib/prop-calculator/economics';
 import {
@@ -68,6 +70,7 @@ export interface BankrollBudgetPricing {
     readonly batchNetNegativeReason: EconomicsReason | null;
     readonly batchNetNegativeStandardError: null | number;
     readonly noPayoutProbability: null | number;
+    readonly noPayoutTrials: null | number;
 }
 
 export type BankrollCalculatorInputs = Pick<
@@ -77,6 +80,7 @@ export type BankrollCalculatorInputs = Pick<
     | 'fundedHorizonDays'
     | 'idleDayProbability'
     | 'instrument'
+    | 'liveTransferHazard'
     | 'maxEvalDays'
     | 'payoutRequestSize'
     | 'plan'
@@ -128,6 +132,7 @@ export interface BankrollProjectionSummary {
     readonly multiple: null | number;
     readonly pathRuin: number;
     readonly pFinalNetNegative: number;
+    readonly trials: number;
 }
 
 export interface BankrollSetupSummary {
@@ -135,6 +140,7 @@ export interface BankrollSetupSummary {
     readonly attemptPaysProbability: EconomicsEstimate<Fraction0to1>;
     readonly minimumBudget: Quantity<BankrollMinimumBudget>;
     readonly status: BankrollSetupStatus;
+    readonly trials: number;
 }
 
 export function bankrollBudgetPricing(
@@ -150,6 +156,7 @@ export function bankrollBudgetPricing(
             batchNetNegativeReason: null,
             batchNetNegativeStandardError: null,
             noPayoutProbability: null,
+            noPayoutTrials: null,
         };
     }
     return {
@@ -159,6 +166,7 @@ export function bankrollBudgetPricing(
         batchNetNegativeStandardError:
             batch?.lossProbabilityStandardError ?? null,
         noPayoutProbability: bankrollNoPayout(out, attempts),
+        noPayoutTrials: independentBatches(out.netValues.length, attempts),
     };
 }
 
@@ -285,6 +293,7 @@ export function bankrollProjectionSummary(
         multiple: startCash > 0 ? endCash / startCash : null,
         pathRuin: result.pathRuin,
         pFinalNetNegative: result.pFinalNetNegative,
+        trials: result.trials,
     };
 }
 
@@ -312,6 +321,7 @@ export function bankrollSetupSummary(
         },
         minimumBudget: bankrollMinimumBudgetForThreshold(out, lossThreshold),
         status,
+        trials: out.netValues.length,
     };
 }
 
@@ -402,6 +412,10 @@ export function bankrollVariantFor(
             trials: inputs.trials,
             winrate: inputs.winrate,
         },
+        liveTransferHazard:
+            inputs.liveTransferHazard > 0
+                ? inputs.liveTransferHazard
+                : documentedLiveTransferHazard(rulebook, plan.id.firm),
         plan: planReferenceOf(plan),
         policy,
     };

@@ -61,13 +61,13 @@ export function ComponentScoresNotScored() {
 }
 
 export function hasScoredComponents(
-    scores: AssessmentResult['componentScores'],
+    scores: Partial<AssessmentResult['componentScores']>,
 ): boolean {
     return WEIGHT_CATEGORY_VALUES.some((category) =>
         isComponentScored(scores[category]),
     );
 }
 
-function isComponentScored(score: ComponentScore): boolean {
-    return score.max > 0;
+function isComponentScored(score: ComponentScore | undefined): boolean {
+    return score !== undefined && score.max > 0;
 }

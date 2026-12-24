@@ -40,6 +40,13 @@ import {
     BankrollLeverKind,
     EconomicsReason,
 } from '~/lib/prop-calculator/economics';
+import {
+    type BankrollTimelineResult,
+    PurchaseOutlookKind,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
+
+import { TEST_ASSUMPTIONS } from '../../lib/prop-calculator/fixtures/projectionAssumptions';
 
 const COPY_SPLIT_BASIS: CopySplitBasis = {
     evalStop: null,
@@ -338,8 +345,16 @@ function monthEndRows() {
     ];
 }
 
-function timelineResult() {
+function timelineResult(): BankrollTimelineResult {
     return {
+        assumptions: TEST_ASSUMPTIONS,
+        buyingPolicy: {
+            accountLimit: 3,
+            isDefaultLimit: true,
+            liveTransferHazard: null,
+            purchase: { kind: PurchaseOutlookKind.Covered },
+            waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
+        },
         cardsBoughtP50: 3,
         cashP10: [5000, 4800],
         cashP50: [5000, 5200],
@@ -355,6 +370,7 @@ function timelineResult() {
         payoutP50: [0, 0],
         payoutP90: [0, 0],
         pFinalNetNegative: fraction(0.1),
+        trials: 2000,
         withdrawnP10: [0, 0],
         withdrawnP50: [0, 0],
         withdrawnP90: [0, 0],
@@ -403,12 +419,14 @@ describe('toolsResultSchema (VD-24)', () => {
                         evPerAttemptStandardError: 5,
                         lossRisk: 0.1,
                         noPayoutProbability: 0.4,
+                        noPayoutTrials: 200,
                     },
                     {
                         evPerAttempt: 40,
                         evPerAttemptStandardError: 4,
                         lossRisk: 0.2,
                         noPayoutProbability: 0.5,
+                        noPayoutTrials: 200,
                     },
                 ],
                 runId: 4,
@@ -460,6 +478,7 @@ describe('toolsResultSchema (VD-24)', () => {
                         expectedNet: 250,
                         label: 'what-if: win rate derived from your stated point, differs from your fixed 1:2',
                         rrRatio: 1,
+                        trials: 2000,
                         winrate: 0.5486,
                     },
                 ],
@@ -714,6 +733,7 @@ describe('toolsResultSchema (VD-24)', () => {
                         expectedNet: 250,
                         label: 'what-if',
                         rrRatio: 1,
+                        trials: 2000,
                         winrate: 1.5,
                     },
                 ],

@@ -19,8 +19,8 @@ export const dutchPropEngineAdvisorPolicyMessages: Translated<
             'De portfoliotijdlijn heeft één reward-to-risk-verhouding voor zowel de eval als de funded fase; een funded rr die afwijkt van de strategie-rr in het regelboek wordt niet gevolgd, dus de tijdlijn gebruikt de strategie-rr ook voor de funded fase.',
         'intraday-path-steps-per-r':
             'De portfoliotijdlijn heeft geen invoer voor de fijnheid van de intraday path-walk, dus de padstappen uit het enginebeleid van een plan met intraday trailing drawdown worden hier niet gevolgd.',
-        'live-transfer-hazard':
-            'De portfoliotijdlijn rekent geen overgangskans naar live mee, dus een kans die in het regelboek is ingevuld wordt hier niet gevolgd; de waarderuns van het account rekenen die wel mee.',
+        'live-account-money':
+            'Nadat een uitbetaalde payout een account live zet, telt de portfoliotijdlijn niets van het live account mee en begint er een nieuwe evaluatie op die plek; de waarderuns van het account rekenen het live account mee waar het is gemodelleerd.',
         'rebuy-lag-days':
             'De portfoliotijdlijn heeft geen invoer voor de wachttijd bij opnieuw kopen, dus een gemeten wachttijd uit het enginebeleid wordt hier niet gevolgd.',
     },

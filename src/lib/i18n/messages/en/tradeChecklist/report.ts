@@ -26,6 +26,7 @@ export const tradeChecklistReportMessages = {
     save: 'Save assessment',
     saveAndRecord: 'Save & record outcome',
     saved: 'Saved',
+    saveFailed: 'The assessment could not be saved.',
     scorecard: 'Scorecard',
     shareOfRisk: '{share} of standard plan risk.',
     strengthsEmpty: 'No clear strengths identified.',

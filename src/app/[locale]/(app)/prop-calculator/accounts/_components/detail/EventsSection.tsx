@@ -3,6 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { History } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useId, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -19,6 +20,7 @@ import {
 import { accountEventKindLabel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { InfoNote } from '~/components/InfoNote';
+import { type LoadedQuery } from '~/components/LoadedContent';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { Button } from '~/components/ui/button';
@@ -189,8 +191,7 @@ export function EventsSection({
             {options.length > 0 && (
                 <EventForm
                     accountId={accountId}
-                    accounts={accountsQuery.data}
-                    accountsFailed={accountsQuery.isError}
+                    accountsQuery={accountsQuery}
                     key={options.map((option) => option.kind).join(',')}
                     onFailure={onFailure}
                     onRecorded={(kind, occurredOn) => {
@@ -220,16 +221,16 @@ export function EventsSection({
 
 function EventForm({
     accountId,
-    accounts,
-    accountsFailed,
+    accountsQuery,
     onFailure,
     onRecorded,
     options,
     preview,
 }: {
     readonly accountId: string;
-    readonly accounts: readonly AccountListAccount[] | undefined;
-    readonly accountsFailed: boolean;
+    readonly accountsQuery: LoadedQuery & {
+        readonly data: readonly AccountListAccount[] | undefined;
+    };
     readonly onFailure: (error: unknown) => void;
     readonly onRecorded: (kind: AccountEventKind, occurredOn: string) => void;
     readonly options: readonly EventOption[];
@@ -237,6 +238,7 @@ function EventForm({
 }) {
     const text = useText('propAccountDetail');
     const { t } = text;
+    const tCommon = useTranslations('common.actions');
     const accountsText = useText('propAccounts');
     type EventFormValues = z.input<typeof eventFormShape>;
     const api = useTRPC();
@@ -274,8 +276,10 @@ function EventForm({
     const isAwaitingConfirmation =
         shown?.requiresConfirmation === true && !isConfirmed;
     const isMovedLive = kind === AccountEventKind.MovedLive;
+    const accounts = accountsQuery.data;
     const isAwaitingAccounts =
-        isMovedLive && accounts === undefined && !accountsFailed;
+        isMovedLive && accounts === undefined && !accountsQuery.isError;
+    const isAccountListOutdated = isMovedLive && accountsQuery.isError;
     const exclusivity = useMemo(
         () =>
             isMovedLive && accounts !== undefined
@@ -303,6 +307,7 @@ function EventForm({
         if (
             isAwaitingConfirmation ||
             isAwaitingAccounts ||
+            isAccountListOutdated ||
             isAwaitingSuspensions ||
             !parsed.success
         ) {
@@ -516,11 +521,30 @@ function EventForm({
                     {t('ledgerRecords.events.affectedLoading')}
                 </InfoNote>
             )}
-            {isMovedLive && accountsFailed && (
+            {isAccountListOutdated && (
                 <QueryErrorNotice
+                    actions={
+                        <Button
+                            className="mt-2"
+                            onClick={() => void accountsQuery.refetch()}
+                            size="sm"
+                            type="button"
+                            variant="outline"
+                        >
+                            {tCommon('tryAgain')}
+                        </Button>
+                    }
                     className="md:col-span-2"
-                    message={t('ledgerRecords.events.affectedUnavailable')}
-                    title={t('ledgerRecords.events.affectedUnavailableTitle')}
+                    message={t(
+                        accounts === undefined
+                            ? 'ledgerRecords.events.affectedUnavailable'
+                            : 'ledgerRecords.events.affectedOutdated',
+                    )}
+                    title={t(
+                        accounts === undefined
+                            ? 'ledgerRecords.events.affectedUnavailableTitle'
+                            : 'ledgerRecords.events.affectedOutdatedTitle',
+                    )}
                 />
             )}
             {exclusivity !== null && (
@@ -569,6 +593,7 @@ function EventForm({
                         record.isPending ||
                         isAwaitingConfirmation ||
                         isAwaitingAccounts ||
+                        isAccountListOutdated ||
                         isAwaitingSuspensions
                     }
                     type="submit"

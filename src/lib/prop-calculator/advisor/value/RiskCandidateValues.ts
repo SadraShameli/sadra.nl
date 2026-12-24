@@ -54,6 +54,9 @@ export interface RiskCandidateRequest {
 
 export interface RiskCandidateRow {
     readonly continuationValue: UncertainValue;
+    readonly creditFreeContinuationValue: UncertainValue;
+    readonly creditFreeMonthlyNetCharge: number;
+    readonly creditFreeNetOfDurationCharge: number;
     readonly monthlyNetCharge: number;
     readonly netOfDurationCharge: number;
     readonly placement: RiskCandidatePlacement;
@@ -69,6 +72,11 @@ export interface RiskCandidateValuesResult {
     readonly kind: ValueResultKind.Candidates;
     readonly liveTransfer?: LiveTransferHazardAssumption;
     readonly rows: readonly RiskCandidateRow[];
+}
+
+interface DurationCharges {
+    readonly creditFree: number;
+    readonly creditInclusive: number;
 }
 
 export function continuationValue(
@@ -93,7 +101,7 @@ export function riskCandidateValues(
         spec.enginePolicy.stopPoints,
     );
     const maxContracts = maxContractsFor(account, positionSizing);
-    const monthlyNetCharge = monthlyNetChargeFor(account, spec);
+    const charges = durationChargesFor(account, spec);
 
     const rows = request.riskGrid.map((intendedRisk): RiskCandidateRow => {
         const placement = placementOf(
@@ -102,19 +110,24 @@ export function riskCandidateValues(
             maxContracts,
         );
         const swing = swingFor(account, spec, placement.placedRisk, request.rr);
-        const value = continuationValue(
+        const withCredit = continuationOf(
             swing.winProbability,
-            swing.afterWin.creditInclusive.value,
-            swing.afterLoss.creditInclusive.value,
+            swing.afterWin.creditInclusive,
+            swing.afterLoss.creditInclusive,
         );
-        const standardError = conservativeGapStandardError(
-            swing.afterWin.creditInclusive.standardError,
-            swing.afterLoss.creditInclusive.standardError,
+        const creditFree = continuationOf(
+            swing.winProbability,
+            swing.afterWin.creditFree,
+            swing.afterLoss.creditFree,
         );
         return {
-            continuationValue: { standardError, value },
-            monthlyNetCharge,
-            netOfDurationCharge: value - monthlyNetCharge,
+            continuationValue: withCredit,
+            creditFreeContinuationValue: creditFree,
+            creditFreeMonthlyNetCharge: charges.creditFree,
+            creditFreeNetOfDurationCharge:
+                creditFree.value - charges.creditFree,
+            monthlyNetCharge: charges.creditInclusive,
+            netOfDurationCharge: withCredit.value - charges.creditInclusive,
             placement,
             swing,
         };
@@ -139,6 +152,40 @@ export function riskCandidateValues(
     };
 }
 
+function continuationOf(
+    winProbability: number,
+    afterWin: UncertainValue,
+    afterLoss: UncertainValue,
+): UncertainValue {
+    return {
+        standardError: conservativeGapStandardError(
+            afterWin.standardError,
+            afterLoss.standardError,
+        ),
+        value: continuationValue(
+            winProbability,
+            afterWin.value,
+            afterLoss.value,
+        ),
+    };
+}
+
+function durationChargesFor(
+    account: ReconstructedFundedOrEvalAccount,
+    spec: DocumentedPolicySpec,
+): DurationCharges {
+    const freshOutputs = simulate(toSimInputs(account.plan, spec));
+    const tradesPerDay =
+        account.kind === TradingPhase.Funded
+            ? spec.rulebook.funded.tradesPerDayMax
+            : spec.rulebook.strategy.tradesPerDayMax;
+    const tradesPerMonth = TRADING_DAYS_PER_MONTH * tradesPerDay;
+    return {
+        creditFree: freshOutputs.expectedMonthlyRealizedNet / tradesPerMonth,
+        creditInclusive: freshOutputs.expectedMonthlyNet / tradesPerMonth,
+    };
+}
+
 function maxContractsFor(
     account: ReconstructedFundedOrEvalAccount,
     positionSizing: null | PositionSizingConfig,
@@ -151,20 +198,6 @@ function maxContractsFor(
               positionSizing.instrument.isMicro,
               account.plan.tierProfitContext(account.state),
           );
-}
-
-function monthlyNetChargeFor(
-    account: ReconstructedFundedOrEvalAccount,
-    spec: DocumentedPolicySpec,
-): number {
-    const freshOutputs = simulate(toSimInputs(account.plan, spec));
-    const tradesPerDay =
-        account.kind === TradingPhase.Funded
-            ? spec.rulebook.funded.tradesPerDayMax
-            : spec.rulebook.strategy.tradesPerDayMax;
-    return (
-        freshOutputs.expectedMonthlyNet / TRADING_DAYS_PER_MONTH / tradesPerDay
-    );
 }
 
 function placementOf(

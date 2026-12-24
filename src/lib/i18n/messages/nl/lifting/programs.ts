@@ -75,6 +75,7 @@ export const dutchLiftingProgramsMessages: Translated<
         supersetDetail: 'Superset, {detail}',
         topset: 'Topset op {top, number}% van 1RM, back-off op {backoff, number}%',
     },
+    scheduleUnreadable: 'Het schema van dit programma is niet te lezen',
     search: 'Programma’s zoeken',
     shape: '{days, number}× · {weeks, number}w',
     sort: 'Sorteren',

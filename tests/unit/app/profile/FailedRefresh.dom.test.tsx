@@ -225,19 +225,41 @@ const Sessions = () => <SessionsList userId="member" />;
 const LISTS: readonly {
     readonly List: ComponentType;
     readonly nouns: readonly string[];
+    readonly related?: readonly string[];
     readonly rows: readonly string[];
 }[] = [
-    { List: DevicesPanel, nouns: ['devices'], rows: ['Kitchen device'] },
+    {
+        List: DevicesPanel,
+        nouns: ['devices'],
+        related: ['locations'],
+        rows: ['Kitchen device'],
+    },
     { List: ExercisesManager, nouns: ['exercises'], rows: ['Garage press'] },
     { List: LocationsPanel, nouns: ['locations'], rows: ['Attic room'] },
     {
         List: ProgramsManager,
         nouns: ['enrollments', 'custom programs'],
+        related: ['the official programs'],
         rows: ['Week 2, day 1', '4 weeks, 3 days'],
     },
-    { List: ReadingsPanel, nouns: ['readings'], rows: ['4321'] },
-    { List: RecordingsPanel, nouns: ['recordings'], rows: ['attic.wav'] },
-    { List: SensorsPanel, nouns: ['sensors'], rows: ['Loudness'] },
+    {
+        List: ReadingsPanel,
+        nouns: ['readings'],
+        related: ['locations', 'devices', 'sensors'],
+        rows: ['4321'],
+    },
+    {
+        List: RecordingsPanel,
+        nouns: ['recordings'],
+        related: ['locations', 'devices'],
+        rows: ['attic.wav'],
+    },
+    {
+        List: SensorsPanel,
+        nouns: ['sensors'],
+        related: ['locations', 'devices', 'the sensors of each device'],
+        rows: ['Loudness'],
+    },
     { List: Sessions, nouns: ['active sessions'], rows: ['Work laptop'] },
     {
         List: SubscriptionsPanel,
@@ -286,15 +308,18 @@ describe('a profile list whose request failed', () => {
 
     it.each(LISTS)(
         'keeps the loaded $nouns.0 and says they are not refreshed',
-        ({ List, nouns, rows }) => {
+        ({ List, nouns, related = [], rows }) => {
             render(List);
             for (const row of rows) {
                 expect(container.querySelector('table')).not.toBeNull();
                 expect(container.textContent).toContain(row);
             }
-            expect(alertTexts()).toEqual(
-                nouns.map((noun) => `Could not refresh ${noun}.Try again`),
+            const expected = [...nouns, ...related].map(
+                (noun) => `Could not refresh ${noun}.Try again`,
             );
+            const texts = alertTexts();
+            expect(texts).toHaveLength(expected.length);
+            expect(new Set(texts)).toEqual(new Set(expected));
         },
     );
 

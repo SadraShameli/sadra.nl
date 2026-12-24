@@ -3,9 +3,12 @@ import 'server-only';
 import { z } from 'zod';
 
 import { bankrollOf } from '~/lib/prop-accounts/bankroll';
-import { todayIsoDate } from '~/lib/prop-accounts/core';
 import { PortfolioLedger } from '~/lib/prop-accounts/metrics';
-import { PropAccountRepo, PropQuotaGuard } from '~/lib/prop-accounts/server';
+import {
+    ownerIsoDate,
+    PropAccountRepo,
+    PropQuotaGuard,
+} from '~/lib/prop-accounts/server';
 import {
     okOutputSchema,
     propBankrollSummaryOutputSchema,
@@ -85,7 +88,7 @@ export const propBankrollRouter = createTRPCRouter({
                 payouts,
                 transfers,
             });
-            return bankrollOf(ledger, todayIsoDate(new Date()));
+            return bankrollOf(ledger, ownerIsoDate(new Date()));
         }),
 
     update: mutation

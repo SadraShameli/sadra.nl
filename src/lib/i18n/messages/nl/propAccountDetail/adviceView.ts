@@ -41,6 +41,8 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
             funded: 'Funded risico per trade, na elk verlies op volgorde',
         },
         stale: {
+            'newer-payout':
+                'Na deze oplossing is een payout ingevoerd of afgeschreven, dus de oplossing kan bij een hoger saldo horen.',
             'newer-snapshot':
                 'Er is een nieuwere snapshot van het saldo, dus deze oplossing hoort bij een eerdere stand.',
             'plan-rules-changed':
@@ -103,7 +105,7 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
     headline: '{rule}, per {date}',
     ladder: {
         certainPass:
-            'Elke gesimuleerde poging vanaf deze stand slaagde, dus de standaardfouten van de slagingskans en de kosten zijn 0; dat is de grens van de steekproef, geen zekerheid.',
+            'Elke gesimuleerde poging vanaf deze stand slaagde, dus de standaardfout van de kosten is 0; dat is de grens van de steekproef, geen zekerheid.',
         fastest:
             'Snelste ladder tot funded: {ladder}. Slagingspercentage {passRate}, {days} dagen tot funded, kosten per funded {cost}.',
         fastestFromState:

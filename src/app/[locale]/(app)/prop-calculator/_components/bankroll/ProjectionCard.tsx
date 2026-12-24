@@ -15,6 +15,11 @@ import { Separator } from '~/components/ui/separator';
 import { useText } from '~/lib/i18n/useText';
 import { fraction } from '~/lib/prop-calculator';
 import { type ProjectionMonthEnd } from '~/lib/prop-calculator/economics';
+import {
+    bankrollPolicyText,
+    nothingBoughtText,
+    projectionAssumptionsText,
+} from '~/lib/prop-calculator/portfolioTimeline';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -40,6 +45,7 @@ import {
     parseBankrollPositiveIntField,
     parseBankrollReinvestFractionField,
 } from './bankrollUrlState';
+import { PurchaseOutlookNote } from './PurchaseOutlookNote';
 import { useBankrollVariant } from './useBankrollVariant';
 import { useToolsRequest } from './useToolsRequest';
 
@@ -63,6 +69,8 @@ const MonthEndChart = dynamic(() => import('./MonthEndChart'), {
 
 export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
     const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
+    const engineText = useText('propEngine');
     const { format } = toolText;
     const { t } = useText('propToolPages.bankroll.projection');
     const { t: cycleText } = useText('propToolPages.bankroll.cycle');
@@ -108,6 +116,9 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
             ? worker.state.result
             : null;
 
+    const isNothingBought =
+        projection !== null &&
+        nothingBoughtText(engineText, projection.result.buyingPolicy) !== null;
     const cycle = bankrollCycleInput(state.cycleMultiple, state.cycleDays);
     const illustration =
         projection === null ||
@@ -254,31 +265,63 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                     />
                 ) : (
                     <>
-                        <StatStrip
-                            items={projectionItems(
-                                toolText,
-                                bankrollProjectionSummary(projection.result),
-                            )}
-                        />
-                        <MonthEndBands monthEnds={projection.monthEnds} />
-                        {illustration === undefined ||
-                        illustration === null ? null : (
-                            <p className="text-xs text-muted-foreground">
-                                {cycleText.rich('illustration', {
-                                    cycle: bankrollCycleDescription(
-                                        toolText,
-                                        illustration,
+                        {isNothingBought ? null : (
+                            <StatStrip
+                                items={projectionItems(
+                                    toolText,
+                                    bankrollProjectionSummary(
+                                        projection.result,
                                     ),
-                                    figure: () =>
-                                        illustration.quantity.value === null ? (
-                                            <MissingValue key="figure" />
-                                        ) : (
-                                            format.wholeOrCentsCurrency(
-                                                illustration.quantity.value,
-                                            )
-                                        ),
-                                })}
-                            </p>
+                                )}
+                            />
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                            {projectionAssumptionsText(
+                                engineText,
+                                projection.result.assumptions,
+                            )}
+                        </p>
+                        <PurchaseOutlookNote
+                            policy={projection.result.buyingPolicy}
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            {bankrollPolicyText(
+                                engineText,
+                                projection.result.buyingPolicy,
+                            )}
+                        </p>
+                        {isNothingBought ? null : (
+                            <>
+                                <MonthEndBands
+                                    monthEnds={projection.monthEnds}
+                                />
+                                {illustration === undefined ||
+                                illustration === null ? null : (
+                                    <p className="text-xs text-muted-foreground">
+                                        {cycleText.rich('illustration', {
+                                            cycle: bankrollCycleDescription(
+                                                toolText,
+                                                illustration,
+                                            ),
+                                            figure: () =>
+                                                illustration.quantity.value ===
+                                                null ? (
+                                                    <MissingValue
+                                                        key="figure"
+                                                        reason={toolsText.t(
+                                                            'missingReason.lossOutcome',
+                                                        )}
+                                                    />
+                                                ) : (
+                                                    format.wholeOrCentsCurrency(
+                                                        illustration.quantity
+                                                            .value,
+                                                    )
+                                                ),
+                                        })}
+                                    </p>
+                                )}
+                            </>
                         )}
                     </>
                 )
@@ -387,14 +430,14 @@ function projectionItems(
             id: 'path-ruin',
             label: t('bankroll.projection.pathRuin'),
             value: readyValue(summary, (ready) =>
-                format.percent(ready.pathRuin),
+                format.simulatedShare(ready.pathRuin, ready.trials),
             ),
         },
         {
             id: 'final-net-negative',
             label: t('bankroll.projection.finalNetNegative'),
             value: readyValue(summary, (ready) =>
-                format.percent(ready.pFinalNetNegative),
+                format.simulatedShare(ready.pFinalNetNegative, ready.trials),
             ),
         },
         {

@@ -37,6 +37,8 @@ import {
     type UncertainValue,
 } from '~/lib/prop-calculator/stats';
 
+import { withSeptemberRules } from '../fixtures/septemberRules';
+
 interface PinnedCase {
     digest: string;
     digestWithThreeCopies: string;
@@ -49,18 +51,21 @@ const ADDED_KEYS: ReadonlySet<string> = new Set([
     'attemptPassProbability',
     'attemptPaysProbability',
     'costPerAttempt',
+    'creditInclusiveNetValues',
     'estimates',
     'expectedLiveTransferCapitalReturned',
     'expectedLiveTransferCash',
     'expectedLiveTransferLiquidationPayout',
     'expectedLiveTransferTransitionCredit',
     'expectedNetPerAttempt',
+    'fundedBustValues',
     'fundedPayoutCountDistribution',
     'fundedPayoutValues',
     'liveTransferContinuation',
     'liveTransferProbability',
     'netValues',
     'payoutsPerFundedAccount',
+    'slotDayValues',
 ]);
 
 const CASES: readonly PinnedCase[] = [
@@ -188,7 +193,7 @@ function planFor(id: PlanId): Plan {
     if (!firm) throw new Error(`firm ${id.firm} not registered`);
     const plan = firm.findPlan(id);
     if (!plan) throw new Error(`plan not found for ${id.firm}`);
-    return plan;
+    return withSeptemberRules(plan);
 }
 
 function relativeGap(a: number, b: number): number {

@@ -1,24 +1,8 @@
-import pg from 'pg';
-
-import { databaseConnectionString, databaseTls } from './DatabaseConnection';
+import { maintenanceClient } from './maintenanceClient';
 
 const REQUIRED_EXTENSIONS = ['pg_trgm'] as const;
 
-function readDatabaseUrl(): string {
-    const url = process.env.DATABASE_URL;
-    if (!url) {
-        throw new Error(
-            'DATABASE_URL is required to bootstrap database extensions',
-        );
-    }
-    return url;
-}
-
-const databaseUrl = readDatabaseUrl();
-const client = new pg.Client({
-    connectionString: databaseConnectionString(databaseUrl),
-    ssl: databaseTls(databaseUrl),
-});
+const client = maintenanceClient(process.env.DATABASE_URL);
 
 await client.connect();
 try {

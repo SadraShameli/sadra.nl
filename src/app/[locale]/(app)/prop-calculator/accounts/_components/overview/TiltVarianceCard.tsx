@@ -87,6 +87,11 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                     rowId={(row) => row.key}
                 />
             )}
+            {model.unpricedNote !== null && (
+                <WarningNote className="text-xs">
+                    {model.unpricedNote}
+                </WarningNote>
+            )}
             {model.droppedNote !== null && (
                 <WarningNote className="text-xs">
                     {model.droppedNote}

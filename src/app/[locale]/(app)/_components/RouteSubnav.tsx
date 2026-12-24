@@ -11,6 +11,7 @@ import {
     type SubnavLink,
     subnavLinkAttributes,
 } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { BlockableLink } from '~/components/NavigationBlocker';
 import {
     NavigationMenu,
     NavigationMenuItem,
@@ -21,9 +22,10 @@ import {
     scrollStripFadeClass,
     useScrollStrip,
 } from '~/components/useScrollStrip';
-import { Link, usePathname } from '~/lib/i18n/navigation';
+import { usePathname } from '~/lib/i18n/navigation';
 import { cn } from '~/lib/utilities';
 
+import { PendingLinkLabel } from './PendingLinkLabel';
 import { useIntentPrefetch } from './useIntentPrefetch';
 
 const ACTIVE_ITEM_SELECTOR = '[aria-current="page"]';
@@ -136,13 +138,13 @@ function SubnavEntry({
                 asChild
                 className="aria-[current=page]:selected-option"
             >
-                <Link
+                <BlockableLink
                     href={subnavHref(item, query)}
                     {...intent}
                     prefetch={item.prefetch ?? intent.prefetch}
                 >
-                    {t(item.labelKey)}
-                </Link>
+                    <PendingLinkLabel>{t(item.labelKey)}</PendingLinkLabel>
+                </BlockableLink>
             </NavigationMenuLink>
         </NavigationMenuItem>
     );

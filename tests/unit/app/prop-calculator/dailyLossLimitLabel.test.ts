@@ -144,12 +144,56 @@ describe('web daily loss limit badge label for every registry plan (PT-31a pin)'
               null,
               null,
             ],
+            "ftmo-futures $100K · Growth": [
+              null,
+              "$2,000",
+            ],
+            "ftmo-futures $100K · Pro": [
+              "$1,500",
+              "$1,500",
+            ],
+            "ftmo-futures $150K · Growth": [
+              null,
+              "$3,000",
+            ],
+            "ftmo-futures $150K · Pro": [
+              "$2,000",
+              "$2,000",
+            ],
             "ftmo-futures $50K · Growth": [
               null,
               "$1,000",
             ],
             "ftmo-futures $50K · Pro": [
               "$1,000",
+              "$1,000",
+            ],
+            "fundednext $100K · Direct": [
+              null,
+              "$2,000",
+            ],
+            "fundednext $100K · Flex": [
+              null,
+              null,
+            ],
+            "fundednext $100K · Rapid Daily": [
+              "$1,250",
+              "$1,250",
+            ],
+            "fundednext $100K · Rapid Pro": [
+              null,
+              null,
+            ],
+            "fundednext $150K · Direct": [
+              null,
+              "$3,000",
+            ],
+            "fundednext $150K · Flex": [
+              null,
+              null,
+            ],
+            "fundednext $50K · Direct": [
+              null,
               "$1,000",
             ],
             "fundednext $50K · FNL:003 Instant": [
@@ -216,6 +260,14 @@ describe('web daily loss limit badge label for every registry plan (PT-31a pin)'
               null,
               null,
             ],
+            "mffu $10K · Signature": [
+              null,
+              null,
+            ],
+            "mffu $20K · Signature": [
+              null,
+              null,
+            ],
             "mffu $50K · Builder": [
               "$1,000",
               "$1,000",
@@ -275,6 +327,10 @@ describe('web daily loss limit badge label for every registry plan (PT-31a pin)'
             "tradeify $50K · Growth": [
               "$1,250",
               "$1,250 to $2,000",
+            ],
+            "tradeify $50K · Growth Gauntlet": [
+              "$1,250",
+              "$1,250",
             ],
             "tradeify $50K · Lightning Funded": [
               "$1,250 to $2,000",

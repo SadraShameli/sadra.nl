@@ -196,6 +196,7 @@ function fakeOutputs(monthlyNet: number, cycleNet: number): SimOutputs {
         expectedNet: cycleNet,
         fundedSurvivalProbability: 0.4,
         maxLosingStreakP95: 4,
+        netValues: Array.from({ length: 2000 }, () => cycleNet),
         roiOnCost: { value: 1.5 },
     } as unknown as SimOutputs;
 }

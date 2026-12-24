@@ -14,6 +14,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     AccountEventKind,
+    AccountReadIssueKind,
     AccountStage,
     AccountStatus,
     AccountTracking,
@@ -1149,6 +1150,31 @@ describe('account list and detail header lead with value and next action (PT-68)
         });
     });
 
+    it('builds no value request and no sizing next action while the personal rules cannot be read (PT-68b)', () => {
+        answerEverything(
+            [
+                {
+                    ...fundedAccount('alpha', 'Alpha'),
+                    personalRules: null,
+                    readIssues: [
+                        { kind: AccountReadIssueKind.CorruptPersonalRules },
+                    ],
+                },
+            ],
+            [snapshotOf('alpha', 52_000)],
+        );
+        const requested = captureRequests();
+        render(<AccountDetailValuesProbe accountId="alpha" userId={USER_ID} />);
+
+        expect(requested).toEqual([]);
+        expect(container.textContent).not.toContain(
+            'Trade at the documented rung',
+        );
+        expect(container.textContent).toContain(
+            'Its saved caps and limits cannot be read',
+        );
+    });
+
     describe('a suspended account is never sized on the detail page (PT-19i, F-118)', () => {
         const SUSPENDED_ACTION_TEXTS = [
             'Trade at the documented rung',
@@ -1177,6 +1203,30 @@ describe('account list and detail header lead with value and next action (PT-68)
             }
             expect(container.textContent).toContain(
                 'Suspended: no sizing until the account is Active again',
+            );
+        });
+
+        it('says a suspended live account is suspended, not that it is not modeled (PT-74b)', () => {
+            answerEverything(
+                [
+                    {
+                        ...fundedAccount('alpha', 'Alpha'),
+                        liveStartBalanceCents: usdCents(500_000),
+                        stage: AccountStage.Live,
+                        status: AccountStatus.Suspended,
+                    },
+                ],
+                [snapshotOf('alpha', 5000)],
+            );
+            render(
+                <AccountDetailValuesProbe accountId="alpha" userId={USER_ID} />,
+            );
+
+            expect(container.textContent).toContain(
+                'Suspended: no sizing until the account is Active again',
+            );
+            expect(container.textContent).not.toContain(
+                'Not modeled for this account',
             );
         });
 

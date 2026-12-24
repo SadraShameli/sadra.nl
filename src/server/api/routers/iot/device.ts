@@ -26,13 +26,16 @@ import {
     deviceRecordingsProperties,
     type PublicDevice,
     publicDeviceColumns,
+    type PublicRecording,
+    serialIdSchema,
 } from '~/server/api/types/zod';
-import { device, location, type recording } from '~/server/db/schemas/iot';
+import { device, location, recording } from '~/server/db/schemas/iot';
 import { generateDeviceToken } from '~/server/helpers/device-token';
 
+import { findPublicRecordings } from './recording';
 import { getSensor } from './sensor';
 
-const idInputSchema = z.object({ id: z.number().int().positive() });
+const idInputSchema = z.object({ id: serialIdSchema });
 
 async function getDevice(
     input: z.infer<typeof deviceProperties>,
@@ -157,34 +160,23 @@ export const deviceRouter = createTRPCRouter({
 
     getDeviceRecordings: publicProcedure
         .input(deviceRecordingsProperties)
-        .query(async ({ ctx, input }) => {
+        .query(async ({ ctx, input }): Promise<Result<PublicRecording[]>> => {
             const device = await getDevice(
                 { device_id: input.device.device_id },
                 ctx,
             );
 
             if (!device.data) {
-                return device;
+                return { error: device.error, status: device.status };
             }
 
-            const recordings = await ctx.db.query.recording.findMany({
-                columns: {
-                    created_at: true,
-                    device_id: true,
-                    file_name: true,
-                    id: true,
-                    location_id: true,
-                },
-                where: (recording) => {
-                    return device.data
-                        ? eq(recording.device_id, device.data.id)
-                        : undefined;
-                },
-            });
-
-            return { data: recordings } as Result<
-                (typeof recording.$inferSelect)[]
-            >;
+            return {
+                data: await findPublicRecordings(
+                    ctx,
+                    input,
+                    eq(recording.device_id, device.data.id),
+                ),
+            };
         }),
 
     getDevices: protectedProcedure.query(

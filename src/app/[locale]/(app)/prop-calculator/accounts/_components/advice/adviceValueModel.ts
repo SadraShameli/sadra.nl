@@ -181,6 +181,7 @@ export interface PayoutStakeView {
 export interface RiskCandidateRowView {
     readonly continuation: UncertainValue;
     readonly contractsText: null | string;
+    readonly creditFreeNetOfDurationCharge: number;
     readonly isDocumented: boolean;
     readonly isEngineOptimum: boolean;
     readonly monthlyNetCharge: number;
@@ -191,6 +192,7 @@ export interface RiskCandidateRowView {
 }
 
 export interface RiskCandidatesView {
+    readonly creditNote: null | string;
     readonly isRanked: boolean;
     readonly label: string;
     readonly liveTransferNotes: readonly string[];
@@ -560,6 +562,7 @@ export function riskCandidatesViewOf(
                 : text.t('adviceValue.contracts', {
                       count: row.placement.contracts,
                   }),
+        creditFreeNetOfDurationCharge: row.creditFreeNetOfDurationCharge,
         isDocumented:
             documentedRisk !== null && isDocumentedRow(row, documentedRisk),
         isEngineOptimum: position === 0,
@@ -576,6 +579,7 @@ export function riskCandidatesViewOf(
         riskDollars: row.placement.placedRisk,
     }));
     return {
+        creditNote: isRanked ? creditNoteOf(text, views) : null,
         isRanked,
         label,
         liveTransferNotes: [
@@ -763,6 +767,12 @@ function candidatesNetOfReplacementFee(
                         ...row.continuationValue,
                         value: row.continuationValue.value - charge,
                     },
+                    creditFreeContinuationValue: {
+                        ...row.creditFreeContinuationValue,
+                        value: row.creditFreeContinuationValue.value - charge,
+                    },
+                    creditFreeNetOfDurationCharge:
+                        row.creditFreeNetOfDurationCharge - charge,
                     netOfDurationCharge: row.netOfDurationCharge - charge,
                 };
             })
@@ -798,6 +808,20 @@ function candidatesSectionOf(
             context,
         ),
     };
+}
+
+function creditNoteOf(
+    { t }: AccountDetailText,
+    rows: readonly RiskCandidateRowView[],
+): null | string {
+    const [first] = rows;
+    const [creditFreeFirst] = rows.toSorted(
+        (a, b) =>
+            b.creditFreeNetOfDurationCharge - a.creditFreeNetOfDurationCharge,
+    );
+    return creditFreeFirst === undefined || creditFreeFirst === first
+        ? null
+        : t('adviceValue.creditOrder', { risk: creditFreeFirst.risk.text });
 }
 
 function documentedRewardMultipleOf(

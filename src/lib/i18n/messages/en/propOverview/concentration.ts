@@ -1,8 +1,9 @@
 export const propOverviewConcentrationMessages = {
-    basis: "A funded account counts as in profit when its account profit is above zero. Withdrawable is the room above the retained cushion{cushion, select, none {} other { of {cushion}, the larger of {rule} and the rulebook's retained cushion size,}} within the plan's payout request caps and after the floor a payout would set, never the horizon credit. It ignores payout eligibility (qualifying days, the minimum profit, the payout day gate, pending payouts and personal cushion or request entries) and uses each account's latest snapshot as is.",
+    basis: "A funded account counts as in profit when its account profit is above zero. Withdrawable is the room above the retained cushion{cushion, select, none {} other { of {cushion}, the larger of {rule} and the rulebook's retained cushion size, or an account's own larger personal retained cushion,}} within the plan's payout request caps and after the floor a payout would set, never the horizon credit. It ignores payout eligibility (qualifying days, the minimum profit, the payout day gate and personal request entries) and uses each account's latest snapshot, less the payouts taken out after it.",
     caveat: {
         both: '{firm}: {stale, plural, one {{stale, number} funded account has} other {{stale, number} funded accounts have}} a stale snapshot and {unreadable, plural, one {{unreadable, number} active account} other {{unreadable, number} active accounts}} could not be read from a snapshot, so its withdrawable may be out of date.',
         stale: '{firm}: {stale, plural, one {{stale, number} funded account has} other {{stale, number} funded accounts have}} a stale snapshot, so its withdrawable may be out of date.',
+        unknownCushion: '{firm}: {note}.',
         unreadable:
             '{firm}: {unreadable, plural, one {{unreadable, number} active account} other {{unreadable, number} active accounts}} could not be read from a snapshot, so its withdrawable may be out of date.',
     },

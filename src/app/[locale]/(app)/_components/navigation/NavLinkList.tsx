@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 
-import { Link } from '~/lib/i18n/navigation';
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { cn } from '~/lib/utilities';
 
 import { type NavLink } from './siteNavigation';
@@ -19,12 +19,12 @@ export function NavLinkList({
         >
             {links.map((link) => (
                 <li key={link.labelKey}>
-                    <Link
+                    <BlockableLink
                         className="-mx-2 block rounded-lg px-2 py-1.5 text-sm text-ink-nav focus-camel transition-colors hover:bg-surface-high hover:text-ink"
                         href={link.href}
                     >
                         {t(link.labelKey)}
-                    </Link>
+                    </BlockableLink>
                 </li>
             ))}
         </ul>

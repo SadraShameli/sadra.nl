@@ -1,16 +1,15 @@
 import { type Metadata } from 'next';
 
 import { CapsulePage } from '~/components/CapsulePage';
-import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { ScopedMessages } from '~/components/ScopedMessages';
-import { Card } from '~/components/ui/card';
 import { serverText } from '~/lib/i18n/serverText';
 import { siteContent } from '~/lib/site/content';
 import { buildPublicPageMetadata } from '~/lib/site/metadata';
 import { routes } from '~/lib/site/routes';
 
-import { ContactForm } from './ContactForm';
+import { ContactCard } from './ContactCard';
+import { SocialLinkButtons } from './SocialLinkButtons';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { format, t } = await serverText('site.contact');
@@ -29,16 +28,13 @@ export default async function ContactPage() {
     return (
         <PageTransition>
             <CapsulePage>
-                <PageHeader
-                    eyebrow={t('eyebrow')}
-                    lead={t('lead')}
-                    title={t('title')}
-                />
-                <Card className="p-6">
-                    <ScopedMessages namespaces={['site']}>
-                        <ContactForm />
-                    </ScopedMessages>
-                </Card>
+                <ScopedMessages namespaces={['site']}>
+                    <ContactCard />
+                </ScopedMessages>
+                <div className="contact-social">
+                    <span>{t('social')}</span>
+                    <SocialLinkButtons />
+                </div>
             </CapsulePage>
         </PageTransition>
     );

@@ -93,11 +93,11 @@ describe('ImportView error notices', () => {
         )?.textContent;
     }
 
-    function openTab(name: string) {
+    function openSnapshotsTab() {
         const tab = [
             ...container.querySelectorAll<HTMLElement>('[role="tab"]'),
-        ].find((candidate) => candidate.textContent === name);
-        if (tab === undefined) throw new Error(`no tab ${name}`);
+        ].find((candidate) => candidate.textContent === 'Snapshots');
+        if (tab === undefined) throw new Error('no Snapshots tab');
         act(() => {
             tab.dispatchEvent(
                 new MouseEvent('mousedown', { bubbles: true, button: 0 }),
@@ -163,6 +163,20 @@ describe('ImportView error notices', () => {
         );
     });
 
+    it('says the loaded firms and snapshots may be out of date when their refresh failed', () => {
+        harness.queries.set('propAccounts.account.list', answer([]));
+        harness.queries.set('propAccounts.externalFirm.list', failed([]));
+        harness.queries.set('propAccounts.snapshot.latestForAll', failed([]));
+        render();
+        expect(container.textContent).toContain(
+            'The firm list could not be refreshed',
+        );
+        openSnapshotsTab();
+        expect(container.textContent).toContain(
+            'The stored snapshots could not be refreshed',
+        );
+    });
+
     it('ends the stored snapshots failure with a full stop before saying the snapshot import is paused', () => {
         harness.queries.set('propAccounts.account.list', answer([]));
         harness.queries.set(
@@ -170,7 +184,7 @@ describe('ImportView error notices', () => {
             failed(undefined),
         );
         render();
-        openTab('Snapshots');
+        openSnapshotsTab();
         expect(
             container.querySelector('[role="alert"]')?.textContent,
         ).toContain('The stored snapshots could not be loaded');

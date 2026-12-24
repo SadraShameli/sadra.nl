@@ -140,6 +140,7 @@ export class LiveSizingAdvisor extends SizingAdvisor<LiveRuleContext> {
         return {
             livePlan: account.livePlan,
             paidPayoutsSinceLastLiveAccount: paidPayoutsSinceLastLiveAccount,
+            pendingPayouts: dollars(account.pendingPayouts ?? 0),
             personalRequestOverride: personalPayoutOverride,
             personalRetainedCushion: personalRetainedCushion,
             stage: SizingStage.Live,

@@ -1,6 +1,7 @@
 import { Music2, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { ListLimitNote } from '~/components/ListLimitNote';
 import { Button } from '~/components/ui/button';
 import { EmptyState } from '~/components/ui/empty-state';
 import { Input } from '~/components/ui/input';
@@ -8,6 +9,7 @@ import { ScrollArea } from '~/components/ui/scroll-area';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
+import { RECORDINGS_PAGE_MAX_LIMIT } from '~/lib/schemas/sensor';
 import { cn } from '~/lib/utilities';
 
 import type { RecordingSummary } from './types';
@@ -153,6 +155,12 @@ export function RecordingList({
                 ) : (
                     <EmptyState icon={Music2} title={t('emptyTitle')} />
                 )}
+                <ListLimitNote
+                    className="p-2"
+                    count={recordings?.length ?? 0}
+                    limit={RECORDINGS_PAGE_MAX_LIMIT}
+                    noun="recordings"
+                />
             </ScrollArea>
         </div>
     );

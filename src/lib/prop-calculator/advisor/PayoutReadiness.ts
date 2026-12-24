@@ -11,7 +11,8 @@ import {
     type PayoutEvaluation,
     PayoutEvaluationKind,
     PayoutGate,
-    payoutPoolProfit,
+    type PayoutProfitBases,
+    payoutProfitBases,
     payoutReferenceThreshold,
     PayoutRequestPolicy,
     perRequestCeiling,
@@ -24,9 +25,9 @@ import {
 import { type AccountPendingPayoutCounts } from './AccountSnapshotInput';
 import {
     LiveTriggerScope,
+    payoutAfterSnapshotReason,
     type PayoutBlockReason,
     payoutBlockReasonFromGate,
-    payoutPendingBlockReason,
     type PolicyCitation,
     wouldTriggerLiveBlockReason,
 } from './PayoutBlockReason';
@@ -90,16 +91,12 @@ export interface PayoutPathStep {
 
 export type PayoutReadiness = BlockedPayoutReadiness | EligiblePayoutReadiness;
 
-export type PayoutReadinessOptions =
-    | (AccountPendingPayoutCounts &
-          PayoutReadinessCommonOptions & {
-              readonly pendingPayouts: number;
-              readonly statePendingPayoutsNetted: false;
-          })
-    | (AccountPendingPayoutCounts &
-          PayoutReadinessCommonOptions & {
-              readonly statePendingPayoutsNetted?: true;
-          });
+export interface PayoutReadinessOptions extends AccountPendingPayoutCounts {
+    readonly liveTrigger: LiveTriggerCountLimit;
+    readonly minRetainedCushion: number;
+    readonly payoutRequestSize?: number | undefined;
+    readonly pendingPayouts: number;
+}
 
 export type PayoutWait =
     CalendarDaysWait | NoClosedFormWait | ProfitWait | QualifyingDaysWait;
@@ -122,12 +119,6 @@ interface DocumentedPayoutEvaluationInput {
     readonly tracker: FundedCycleTracker;
 }
 
-interface PayoutReadinessCommonOptions {
-    readonly liveTrigger: LiveTriggerCountLimit;
-    readonly minRetainedCushion: number;
-    readonly payoutRequestSize?: number | undefined;
-}
-
 export function dayGateProgressOf(
     plan: Plan,
     state: AccountState,
@@ -138,6 +129,7 @@ export function dayGateProgressOf(
 } {
     const required = requiredDayGateDays(plan, tracker);
     switch (plan.payoutDayGateBasis) {
+        case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOfCycle:
         case PayoutDayGateBasis.CalendarDaysSinceFirstTradeOrPayout: {
             const requiredSessionDays = sessionDaysForCalendarDays(required);
             const sessionDaysSinceAnchor = tracker.sessionDaysSinceAnchor ?? 0;
@@ -347,7 +339,7 @@ export function payoutPath(
         deniesIfUnaffordable: plan.payoutLadder?.deniesIfUnaffordable ?? false,
         ladderStep,
         payoutRequestSize: undefined,
-        poolLimit: poolProfitOf(plan, state, tracker),
+        poolLimit: profitBasesOf(plan, state, tracker).forRequest,
         profitShareCap,
         withdrawable,
     });
@@ -399,38 +391,28 @@ export function payoutReadiness(
     tracker: FundedCycleTracker,
     options: PayoutReadinessOptions,
 ): PayoutReadiness {
-    const netState =
-        options.statePendingPayoutsNetted === false &&
-        options.pendingPayouts > 0
-            ? { ...state, balance: state.balance - options.pendingPayouts }
-            : state;
+    const newerPayout = payoutAfterSnapshotReason(options.pendingPayouts);
+    if (newerPayout !== null) {
+        return {
+            kind: PayoutReadinessKind.Blocked,
+            reason: newerPayout,
+            wait: null,
+        };
+    }
     const requested = effectivePayoutRequest(
         plan,
         options.payoutRequestSize ?? DEFAULT_PAYOUT_REQUEST_SIZE,
     );
-    const evaluate = (evalState: AccountState) =>
-        evaluateDocumentedPayout({
-            minRetainedCushion: options.minRetainedCushion,
-            payoutRequestSize: requested,
-            plan,
-            state: evalState,
-            tracker,
-        });
     const { otherAccountsPendingPayoutCount, pendingPayoutCount } = options;
-    const evaluation = evaluate(netState);
+    const evaluation = evaluateDocumentedPayout({
+        minRetainedCushion: options.minRetainedCushion,
+        payoutRequestSize: requested,
+        plan,
+        state,
+        tracker,
+    });
     switch (evaluation.kind) {
         case PayoutEvaluationKind.Blocked: {
-            const isCausedByPendingPayout =
-                netState !== state &&
-                evaluate(state).kind === PayoutEvaluationKind.Eligible;
-            const wait = waitFor(plan, netState, tracker, evaluation.gate);
-            if (isCausedByPendingPayout) {
-                return {
-                    kind: PayoutReadinessKind.Blocked,
-                    reason: payoutPendingBlockReason(),
-                    wait,
-                };
-            }
             const liveTriggerReason = isCycleEndingGate(evaluation.gate)
                 ? null
                 : liveTriggerBlockReasonFor(
@@ -444,7 +426,7 @@ export function payoutReadiness(
                 reason:
                     liveTriggerReason ??
                     payoutBlockReasonFromGate(evaluation.gate),
-                wait,
+                wait: waitFor(plan, state, tracker, evaluation.gate),
             };
         }
         case PayoutEvaluationKind.Eligible: {
@@ -470,12 +452,12 @@ export function payoutReadiness(
     }
 }
 
-export function poolProfitOf(
+export function profitBasesOf(
     plan: Plan,
     state: AccountState,
     tracker: FundedCycleTracker,
-): number {
-    return payoutPoolProfit(
+): PayoutProfitBases {
+    return payoutProfitBases(
         plan,
         state,
         state.balance - tracker.lastPayoutBalance,
@@ -545,10 +527,10 @@ function profitWaitOf(
         tracker.payoutsIssued === 0
             ? plan.minPayoutProfit
             : (plan.minPayoutProfitPerCycle ?? dollars(0));
-    const pool = poolProfitOf(plan, state, tracker);
+    const { forMinimum } = profitBasesOf(plan, state, tracker);
     return {
         basis: PayoutWaitBasis.Profit,
-        profitStillNeeded: Math.max(0, required - pool),
+        profitStillNeeded: Math.max(0, required - forMinimum),
     };
 }
 

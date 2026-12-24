@@ -24,10 +24,11 @@ import {
 } from '~/lib/prop-calculator/core/Replacement';
 import { totalRoiOnCost } from '~/lib/prop-calculator/core/Roi';
 import { TradingPhase } from '~/lib/prop-calculator/core/TradingPhase';
-import { deriveSubSeed, mulberry32 } from '~/lib/prop-calculator/rng';
+import { deriveSubSeed, mulberry32, type Rng } from '~/lib/prop-calculator/rng';
 import {
     binomialStandardError,
     type Estimate,
+    mean,
     meanStandardError,
     percentile,
     ratioEstimate,
@@ -43,6 +44,7 @@ import {
     type LiveTransferSetup,
     resolveLiveTransferSetup,
 } from './LiveTransfer';
+import { assertReplaySupported } from './replayValidation';
 import { resolveCopyAccounts, SIM_DEFAULTS } from './SimDefaults';
 import { assertPayoutRequestPolicy, simStartIssue } from './simStartValidation';
 import { hasPassedEval, simulateTrial } from './trial';
@@ -56,6 +58,7 @@ import {
     type LiveTransferContinuationKind,
     type MultiAccountResult,
     type PortfolioSimInputs,
+    type ReplaySimInputs,
     type SimEstimates,
     type SimInputs,
     type SimOutputs,
@@ -96,8 +99,7 @@ export function fromStateCashSamples(
             realizedCash.push(r.net);
             continue;
         }
-        const fundedDaysElapsed = r.daysElapsed - r.evalDays;
-        const remainingDays = Math.max(0, windowDays - fundedDaysElapsed);
+        const remainingDays = remainingWindowDays(r, windowDays);
         cash.push(
             r.net +
                 (remainingDays * freshExpectedMonthlyNet) /
@@ -150,7 +152,7 @@ export function liveTransferValueAfterPayout(
     };
 }
 
-export function simulate(inputs: SimInputs): SimOutputs {
+export function simulate(inputs: ReplaySimInputs): SimOutputs {
     const {
         commissionPerRoundTrip = SIM_DEFAULTS.commissionPerRoundTrip,
         copyAccounts,
@@ -174,6 +176,7 @@ export function simulate(inputs: SimInputs): SimOutputs {
     assertPositiveSafeInteger(trials, 'trials');
     assertPositiveSafeInteger(maxEvalDays, 'maxEvalDays');
     assertPositiveSafeInteger(maxAttempts, 'maxAttempts');
+    assertReplaySupported(inputs);
     assertPayoutRequestPolicy(plan, payoutRequestPolicy, payoutRequestSize);
     const commission = dollars(commissionPerRoundTrip);
     const cushion = plan.resolveRetainedCushion(minRetainedCushion);
@@ -196,12 +199,19 @@ export function simulate(inputs: SimInputs): SimOutputs {
         accountMultiplier,
     );
     const positionSizing = resolvePositionSizing(instrument, stopPoints);
-    const rng = mulberry32(seed);
+    const rngOf = trialRngs(seed, inputs.isPairedByTrial === true);
 
     const trialResults: TrialResult[] = [];
     for (let index = 0; index < trials; index++) {
         const stride = Math.max(1, Math.floor(trials / SAMPLE_CURVE_COUNT));
         const isCaptureEquity = index % stride === 0;
+        const replay = inputs.replay?.cursor({
+            plan,
+            seed,
+            stream: inputs.replayStream,
+            tally: inputs.replayTally,
+            trial: index,
+        });
         trialResults.push(
             simulateTrial({
                 commission,
@@ -220,13 +230,15 @@ export function simulate(inputs: SimInputs): SimOutputs {
                 payoutRequestSize: requestSize,
                 plan,
                 positionSizing,
-                rng,
+                replay,
+                rng: rngOf(index),
                 rrRatio,
                 rungSizing,
                 shouldCaptureEquity: isCaptureEquity,
                 winrate,
             }),
         );
+        if (replay) inputs.recordLostDays?.(index, replay.lostOn);
     }
 
     return buildSimOutputs(
@@ -287,7 +299,7 @@ export function simulateFromState(
         fundedDayPolicy.ladder.length,
     );
     const positionSizing = resolvePositionSizing(instrument, stopPoints);
-    const rng = mulberry32(seed);
+    const rngOf = trialRngs(seed, inputs.isPairedByTrial === true);
     const trialStart = toTrialStart(plan, start, maxEvalDays);
     const purchaseDiscounts = plan.purchaseDiscounts(discounts, 1);
 
@@ -313,7 +325,7 @@ export function simulateFromState(
                 payoutRequestSize: requestSize,
                 plan,
                 positionSizing,
-                rng,
+                rng: rngOf(index),
                 rrRatio,
                 rungSizing,
                 shouldCaptureEquity: isCaptureEquity,
@@ -350,8 +362,10 @@ export function simulateFromState(
 
     const shared = withoutKeys(base, [
         'costBreakdown',
+        'creditInclusiveNetValues',
         'expectedMonthlyNet',
         'expectedMonthlyRealizedNet',
+        'slotDayValues',
     ]);
     const sharedEstimates = withoutKeys(base.estimates, [
         'expectedMonthlyNet',
@@ -365,8 +379,16 @@ export function simulateFromState(
             fromStateExpectedCash: cashEstimate,
             fromStateExpectedRealizedCash: realizedCashEstimate,
         },
+        freshCreditInclusiveNetValues: freshOutputs.creditInclusiveNetValues,
+        freshSlotDayValues: freshOutputs.slotDayValues,
+        fromStateCashValues: cash,
         fromStateExpectedCash: cashEstimate.value,
         fromStateExpectedRealizedCash: realizedCashEstimate.value,
+        fromStateMeanRemainingDays: mean(
+            trialResults.map((result) =>
+                remainingWindowDays(result, windowDays),
+            ),
+        ),
         fromStateWindowDays: windowDays,
     };
 }
@@ -592,6 +614,7 @@ export function simulatePortfolio(
         perAccountFundedSurvival,
         perAccountPass,
         pHitDDLimit: bustTrials / trials,
+        trials,
     };
 }
 
@@ -1007,6 +1030,7 @@ function buildSimOutputs(
         costPerAttempt: estimates.costPerAttempt.value,
         costPerDrawdownDollar,
         costPerFundedAccount,
+        creditInclusiveNetValues: creditInclusiveNets.map((net) => net * m),
         daysToPassP5: percentile(daysToPassArray, 5),
         daysToPassP25: percentile(daysToPassArray, 25),
         daysToPassP50: percentile(daysToPassArray, 50),
@@ -1052,6 +1076,9 @@ function buildSimOutputs(
         finalBalanceP95: percentile(finalBalances, 95),
         finalBalances,
         fundedBustProbability,
+        fundedBustValues: trialResults.map((r) =>
+            r.outcome === 'bust-funded' ? 1 : 0,
+        ),
         fundedPayoutCountDistribution,
         fundedPayoutValues: fundedPayoutValues.map((payout) => payout * m),
         fundedSurvivalProbability,
@@ -1071,6 +1098,7 @@ function buildSimOutputs(
         risk10LossesPercent: had10LossCount / trials,
         roiOnCost,
         sampleEquityCurves,
+        slotDayValues: monthlySlotDays,
         timeoutProbability: counts['timeout-eval'] / trials,
         tradesPerSuccessfulAttempt,
     };
@@ -1159,6 +1187,12 @@ function pooledLifetimeCapAcrossCopies(
     });
 }
 
+function remainingWindowDays(result: TrialResult, windowDays: number): number {
+    return result.isAliveAtHorizon || result.isTransferredLive
+        ? 0
+        : Math.max(0, windowDays - (result.daysElapsed - result.evalDays));
+}
+
 function resolvePooledLifetimeCap(plan: Plan): Dollars | null {
     const cap = plan.maxLifetimePayoutDollars;
     return cap !== null &&
@@ -1232,6 +1266,17 @@ function toTrialStart(
             };
         }
     }
+}
+
+function trialRngs(
+    seed: number,
+    isPairedByTrial: boolean,
+): (trial: number) => Rng {
+    if (isPairedByTrial) {
+        return (trial) => mulberry32(deriveSubSeed(seed, trial, 0));
+    }
+    const rng = mulberry32(seed);
+    return () => rng;
 }
 
 function trialSubscription(

@@ -64,6 +64,7 @@ export const ruleMessages = {
         match: 'Match',
         moveDown: 'Move down',
         moveUp: 'Move up',
+        needsFix: 'Needs a fix',
         noMatches: 'No rules match these filters.',
         noMatchesTitle: 'No matches',
         search: 'Search rules…',

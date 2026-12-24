@@ -371,6 +371,9 @@ function valuesFor(risk: number, overrides: Record<string, unknown> = {}) {
     };
     const candidateRow = (placedRisk: number, value: number) => ({
         continuationValue: { standardError: 5, value },
+        creditFreeContinuationValue: { standardError: 5, value: 0 },
+        creditFreeMonthlyNetCharge: 0,
+        creditFreeNetOfDurationCharge: value,
         monthlyNetCharge: 0,
         netOfDurationCharge: value,
         placement: { contracts: null, intendedRisk: placedRisk, placedRisk },

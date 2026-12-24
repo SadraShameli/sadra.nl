@@ -11,6 +11,8 @@ export const dutchAccountDetailAdviceValueMessages: Translated<
         'inclusief het credit aan het eind van de horizon, na aftrek van de verwachte kosten voor de duur',
     contracts:
         '{count, plural, one {{count, number} contract} other {{count, number} contracten}}',
+    creditOrder:
+        'De volgorde hangt af van het credit aan het eind van de horizon: zonder het credit zou {risk} bovenaan staan.',
     evalCandidatesNote:
         'Eval-sizing is het maximaal toegestane risico onder een daily profit cap, voor snelheid tot funded. Deze tabel waardeert één trade bij kleinere groottes; het is geen kleinere evalgrootte om te nemen.',
     limits: {

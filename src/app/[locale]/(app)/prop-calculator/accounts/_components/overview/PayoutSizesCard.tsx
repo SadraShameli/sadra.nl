@@ -4,6 +4,7 @@ import { HandCoins } from 'lucide-react';
 import { memo } from 'react';
 import { Bar, BarChart, XAxis, YAxis } from 'recharts';
 
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import { FigureText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
 import { hasFigure } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/figureValues';
 import { PanelSubheading } from '~/components/PanelSubheading';
@@ -195,6 +196,7 @@ function PayoutHistogram({ bins }: { readonly bins: readonly HistogramBin[] }) {
 
 function payoutSizeColumns(
     t: OverviewText['t'],
+    toolsT: ToolsText['t'],
     columnLabel: string,
     medianLabel: string | undefined,
 ): DataTableColumn<PayoutSizeRow>[] {
@@ -212,7 +214,12 @@ function payoutSizeColumns(
             meta: { align: DataTableAlign.End },
         },
         {
-            cell: ({ row }) => <FigureText text={row.original.mean} />,
+            cell: ({ row }) => (
+                <FigureText
+                    reason={toolsT('missingReason.payoutMean')}
+                    text={row.original.mean}
+                />
+            ),
             header: t('payoutSizes.meanPayout'),
             id: PayoutSizeColumn.Mean,
             meta: { align: DataTableAlign.End },
@@ -224,7 +231,10 @@ function payoutSizeColumns(
               ...columns,
               {
                   cell: ({ row }) => (
-                      <FigureText text={row.original.median ?? ''} />
+                      <FigureText
+                          reason={toolsT('missingReason.payoutMean')}
+                          text={row.original.median ?? ''}
+                      />
                   ),
                   header: medianLabel,
                   id: PayoutSizeColumn.Median,
@@ -245,12 +255,13 @@ function PayoutSizeTable({
     readonly title: string;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     if (rows.length === 0) return null;
     return (
         <div className="flex flex-col gap-2">
             <PanelSubheading>{title}</PanelSubheading>
             <DataTable
-                columns={payoutSizeColumns(t, columnLabel, medianLabel)}
+                columns={payoutSizeColumns(t, toolsT, columnLabel, medianLabel)}
                 data={[...rows]}
                 isSortable={false}
                 pageSize={null}

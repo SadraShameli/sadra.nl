@@ -52,6 +52,8 @@ export const recordSchemaErrorMessages = {
     rangeTooLong: 'the range spans more than {years} years',
     reasonMissing: 'a paused or retired firm needs a reason',
     reasonWhileActive: 'an active firm has no pause or retirement reason',
+    reviewEntryBeforeReview:
+        'a review entry cannot be dated before the review date',
     scenarioInvalid: 'This scenario cannot be saved: {problems}.',
     scenarioNameTwice: 'one import holds each scenario name only once',
     sentLiveAfterStatus:

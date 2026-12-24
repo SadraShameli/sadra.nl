@@ -173,6 +173,7 @@ describe('the live-trigger inputs are required (PT-36g)', () => {
             ...NO_PENDING_PAYOUT_COUNTS,
             liveTrigger: LIVE_TRIGGER_NOT_CHECKED,
             minRetainedCushion: 0,
+            pendingPayouts: 0,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
         expect(LIVE_TRIGGER_NOT_CHECKED.coverage).toBe(
@@ -197,8 +198,7 @@ describe('a pending payout counts toward the live trigger (PT-36g)', () => {
             minRetainedCushion: 0,
             otherAccountsPendingPayoutCount: 0,
             pendingPayoutCount: 1,
-            pendingPayouts: 100,
-            statePendingPayoutsNetted: false,
+            pendingPayouts: 0,
         });
         expect(readiness).toMatchObject({
             kind: PayoutReadinessKind.Blocked,
@@ -221,7 +221,6 @@ describe('a pending payout counts toward the live trigger (PT-36g)', () => {
             otherAccountsPendingPayoutCount: 0,
             pendingPayoutCount: 0,
             pendingPayouts: 0,
-            statePendingPayoutsNetted: false,
         });
         expect(readiness.kind).toBe(PayoutReadinessKind.Eligible);
     });
@@ -237,8 +236,7 @@ describe('a pending payout counts toward the live trigger (PT-36g)', () => {
             minRetainedCushion: 0,
             otherAccountsPendingPayoutCount: 0,
             pendingPayoutCount: 1,
-            pendingPayouts: 100,
-            statePendingPayoutsNetted: false,
+            pendingPayouts: 0,
         });
         expect(readiness).toMatchObject({
             kind: PayoutReadinessKind.Blocked,
@@ -259,7 +257,7 @@ describe('a pending payout counts toward the live trigger (PT-36g)', () => {
             contextFor(plan, state, trackerWith(state, 1), {
                 liveTriggerPerAccountCap: 3,
                 pendingPayoutCount: 1,
-                pendingPayouts: dollars(100),
+                pendingPayouts: dollars(0),
             }),
         );
         expect(decision).toMatchObject({

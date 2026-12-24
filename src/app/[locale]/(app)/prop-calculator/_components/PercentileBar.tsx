@@ -8,6 +8,7 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '~/components/ui/tooltip';
+import { useText } from '~/lib/i18n/useText';
 
 import { ValueOrMissing } from './ValueOrMissing';
 
@@ -36,6 +37,7 @@ export default function PercentileBar({
     p95,
     referenceLine,
 }: PercentileBarProperties) {
+    const { t } = useText('propTools');
     const rangeMin = Math.min(p5, referenceLine?.value ?? p5);
     const rangeMax = Math.max(p95, referenceLine?.value ?? p95);
     const span = Math.max(1, rangeMax - rangeMin);
@@ -99,31 +101,46 @@ export default function PercentileBar({
                         <div>
                             <div className="type-micro">P5</div>
                             <div className="text-foreground">
-                                <ValueOrMissing value={formatValue(p5)} />
+                                <ValueOrMissing
+                                    reason={t('missingReason.simulatedFinite')}
+                                    value={formatValue(p5)}
+                                />
                             </div>
                         </div>
                         <div>
                             <div className="type-micro">P25</div>
                             <div className="text-foreground">
-                                <ValueOrMissing value={formatValue(p25)} />
+                                <ValueOrMissing
+                                    reason={t('missingReason.simulatedFinite')}
+                                    value={formatValue(p25)}
+                                />
                             </div>
                         </div>
                         <div>
                             <div className="type-micro">P50</div>
                             <div className="font-semibold text-foreground">
-                                <ValueOrMissing value={formatValue(p50)} />
+                                <ValueOrMissing
+                                    reason={t('missingReason.simulatedFinite')}
+                                    value={formatValue(p50)}
+                                />
                             </div>
                         </div>
                         <div>
                             <div className="type-micro">P75</div>
                             <div className="text-foreground">
-                                <ValueOrMissing value={formatValue(p75)} />
+                                <ValueOrMissing
+                                    reason={t('missingReason.simulatedFinite')}
+                                    value={formatValue(p75)}
+                                />
                             </div>
                         </div>
                         <div>
                             <div className="type-micro">P95</div>
                             <div className="text-foreground">
-                                <ValueOrMissing value={formatValue(p95)} />
+                                <ValueOrMissing
+                                    reason={t('missingReason.simulatedFinite')}
+                                    value={formatValue(p95)}
+                                />
                             </div>
                         </div>
                     </div>

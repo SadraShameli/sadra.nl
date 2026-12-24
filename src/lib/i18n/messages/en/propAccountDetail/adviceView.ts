@@ -36,6 +36,8 @@ export const accountDetailAdviceViewMessages = {
             funded: 'Funded risk per trade, after each loss in order',
         },
         stale: {
+            'newer-payout':
+                'A payout was entered or taken off after this solve, so the solve may be for a higher balance.',
             'newer-snapshot':
                 'A newer balance snapshot exists, so this solve is for an earlier state.',
             'plan-rules-changed': "The plan's rules changed since this solve.",
@@ -94,7 +96,7 @@ export const accountDetailAdviceViewMessages = {
     headline: '{rule}, as of {date}',
     ladder: {
         certainPass:
-            'Every simulated attempt from this state passed, so the pass chance and cost standard errors read 0; that is the limit of the sample, not certainty.',
+            'Every simulated attempt from this state passed, so the cost standard error reads 0; that is the limit of the sample, not certainty.',
         fastest:
             'Fastest-to-funded ladder {ladder}. Pass rate {passRate}, {days} days to funded, cost per funded {cost}.',
         fastestFromState:

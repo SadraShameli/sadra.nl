@@ -44,6 +44,8 @@ import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFuture
 import { TopStep } from '~/lib/prop-calculator/firms/topstep/TopStep';
 import { simulate } from '~/lib/prop-calculator/simulator';
 
+import { withSeptemberRules } from '../fixtures/septemberRules';
+
 function bigLockedToyPlan(): Plan {
     return rapidEodPlan().withOverrides({
         accountSize: dollars(1_000_000),
@@ -153,7 +155,7 @@ function rapidEodPlan(): Plan {
         variant: MffuVariant.RapidEod,
     });
     if (!plan) throw new Error('MFF Rapid EOD 50K plan not found');
-    return plan;
+    return withSeptemberRules(plan);
 }
 
 function rapidPlan(): Plan {

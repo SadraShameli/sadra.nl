@@ -1,5 +1,6 @@
 export const commonMessages = {
     actions: {
+        backToHome: 'Back to home',
         cancel: 'Cancel',
         close: 'Close',
         delete: 'Delete',
@@ -31,6 +32,23 @@ export const commonMessages = {
         openCalendar: 'Open calendar',
         pickDate: 'Pick a date',
         pickRange: 'Pick a date range',
+    },
+    defaultedPlan: {
+        detail: 'The default {sections} are used instead. Check the plan and save it to repair it.',
+        sections: {
+            knockouts: 'knockout rules',
+            risk: 'risk settings',
+            setup: 'setup rules',
+            weights: 'scoring weights',
+            windows: 'time windows',
+        },
+        title: 'Part of the plan "{name}" could not be read',
+    },
+    discardChanges: {
+        confirm: 'Discard',
+        description: 'What you changed in this window is not saved.',
+        keepEditing: 'Keep editing',
+        title: 'Discard your changes?',
     },
     editor: {
         applyLink: 'Apply link',
@@ -65,10 +83,6 @@ export const commonMessages = {
         sent: {
             'account-deletion':
                 "We've sent you an account deletion link. Click it to continue. The link expires in {lifetime}.",
-            'sign-in':
-                "We've sent you a sign-in link. Click it to continue. The link expires in {lifetime}.",
-            verification:
-                "We've sent you a verification link. Click it to continue. The link expires in {lifetime}.",
         },
     },
     emptyState: {
@@ -76,14 +90,17 @@ export const commonMessages = {
         noMatchesHint: 'Try a different search or clear the filters.',
     },
     error: {
+        code: 'Error {code}',
+        globalHeading: { before: 'Something went', emphasis: 'wrong.' },
         globalLead:
             'The site hit an unexpected error. Your data is safe. Try again, and if it keeps happening, come back in a few minutes.',
         globalTitle: 'Something went wrong',
+        panelTitle: '{section} could not load.',
         propAccounts: 'Prop accounts',
         propCalculator: 'The prop calculator',
+        sectionHeading: { before: '{section} could', emphasis: 'not load.' },
         sectionLead:
-            'Something went wrong while loading {scope, select, page {this page} other {this section}}. Your data is safe. Try again, and if it keeps happening, reload the page or come back in a few minutes.',
-        sectionTitle: '{section} could not load',
+            'Something went wrong while loading {scope, select, panel {this section} other {this page}}. Your data is safe. Try again, and if it keeps happening, reload the page or come back in a few minutes.',
     },
     filePicker: {
         choose: 'Choose file',
@@ -100,9 +117,16 @@ export const commonMessages = {
         current: 'Language: {language}',
     },
     listLimit: {
+        assessments: 'Only the newest {limit} assessments are listed.',
+        customExercises: 'Only the first {limit} custom exercises are listed.',
+        exercises: 'Only the first {limit} exercises are listed.',
         readings: 'Only the newest {limit} readings are listed.',
         recordings: 'Only the newest {limit} recordings are listed.',
         workouts: 'Only the newest {limit} workouts are listed.',
+    },
+    loadNotice: {
+        loadFailed: 'Could not load {noun}.',
+        refreshFailed: 'Could not refresh {noun}.',
     },
     navigationBlocker: {
         confirm: 'Leave',
@@ -112,11 +136,20 @@ export const commonMessages = {
     notifications: {
         label: 'Notifications',
     },
+    objects: {
+        compass: { east: 'E', north: 'N', south: 'S', west: 'W' },
+        exampleEmail: 'you@example.com',
+        yourName: 'Your name',
+    },
     pagination: {
         label: 'pagination',
         morePages: 'More pages',
         next: 'Go to next page',
         previous: 'Go to previous page',
+    },
+    passwordField: {
+        hide: 'Hide password',
+        show: 'Show password',
     },
     refreshFailed: {
         account: 'The account could not be refreshed',
@@ -125,18 +158,27 @@ export const commonMessages = {
         accounts: 'The accounts could not be refreshed',
         'account totals': 'The account totals could not be refreshed',
         balances: 'The balances could not be refreshed',
+        'copy groups': 'The copy groups could not be refreshed',
+        'copy groups data': 'The copy groups data could not be refreshed',
         'deposits and withdrawals':
             'The deposits and withdrawals could not be refreshed',
         fees: 'The fees could not be refreshed',
+        'firm list': 'The firm list could not be refreshed',
+        'firms data': 'The firms data could not be refreshed',
         'firm statements': 'The firm statements could not be refreshed',
         'journal edge': 'The journal edge could not be refreshed',
         ledger: 'The ledger could not be refreshed',
         'ledger accounts': 'The ledger accounts could not be refreshed',
         mutations: 'The mutations could not be refreshed',
+        'next slot data': 'The next slot data could not be refreshed',
         payouts: 'The payouts could not be refreshed',
+        'realized figures': 'The realized figures could not be refreshed',
+        'rounds data': 'The rounds data could not be refreshed',
+        rulebook: 'The rulebook could not be refreshed',
         'rule violations': 'The rule violations could not be refreshed',
         runs: 'The runs could not be refreshed',
         'stored DP solves': 'The stored DP solves could not be refreshed',
+        'stored snapshots': 'The stored snapshots could not be refreshed',
         transactions: 'The transactions could not be refreshed',
     },
     rowActions: {

@@ -1,6 +1,6 @@
 export const importPageMessages = {
     accountsRefreshConsequence:
-        'Labels are checked against the list loaded earlier, which may be out of date. Reload the page before importing if you changed an account since then.',
+        'Labels are checked against the list loaded earlier, which may be out of date. Try again before importing if you changed an account since then.',
     accountsRefreshFailed: 'The account list could not be refreshed',
     button: {
         accounts:

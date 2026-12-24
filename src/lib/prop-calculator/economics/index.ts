@@ -59,6 +59,7 @@ export {
     type BankrollRiskFigures,
     bankrollRiskFigures,
     type BankrollRiskOutputs,
+    independentBatches,
 } from './BankrollRiskFigures';
 export {
     bankrollCompoundingIllustration,

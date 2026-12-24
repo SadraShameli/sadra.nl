@@ -16,8 +16,18 @@ import {
     BankrollLeverKind,
     BankrollLeverLabel,
 } from '~/lib/prop-calculator/economics';
+import {
+    PurchaseCostKind,
+    PurchaseLimitKind,
+    PurchaseOutlookKind,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
+import {
+    TEST_ASSUMPTIONS,
+    TEST_ASSUMPTIONS_TEXT,
+} from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 import { hasComputingIndicator } from '../computingIndicator';
 
 const currentState = vi.hoisted(() => ({
@@ -228,6 +238,19 @@ function succeedTwoStrategies(): void {
 
 function timelineResult(finalCashP50 = 7000) {
     return {
+        assumptions: TEST_ASSUMPTIONS,
+        buyingPolicy: {
+            accountLimit: 3,
+            isDefaultLimit: true,
+            liveTransferHazard: null,
+            purchase: {
+                budget: 650,
+                kind: PurchaseOutlookKind.AtRisk,
+                needed: 680,
+                windowDays: 7,
+            },
+            waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
+        },
         cardsBoughtP50: 2,
         cashP10: [5000, 4000],
         cashP50: [5000, finalCashP50],
@@ -431,10 +454,52 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         succeedProjection();
 
         expect(container.textContent).toContain('1.40x');
+        expect(container.textContent).toContain(
+            '$650 a month does not cover the $680 for the evaluation and activation within 7 days',
+        );
+        expect(container.textContent).toContain(TEST_ASSUMPTIONS_TEXT);
         expect(container.textContent).not.toContain(
             'deterministic illustration, not a forecast',
         );
         expect(container.textContent).not.toContain('2x every 21 trading days');
+    });
+
+    it('says in place of the figures that the budget buys nothing', () => {
+        act(() => {
+            root.render(<BankrollView />);
+        });
+        enterProjectionInputs();
+        const result = {
+            ...timelineResult(),
+            buyingPolicy: {
+                ...timelineResult().buyingPolicy,
+                purchase: {
+                    available: 100,
+                    cost: PurchaseCostKind.Evaluation,
+                    kind: PurchaseOutlookKind.Nothing,
+                    limit: PurchaseLimitKind.MonthlyBudget,
+                    needed: 209,
+                },
+            },
+        };
+        act(() => {
+            toolsWorkerBox.instances[1]?.setState({
+                phase: RealToolsWorkerPhase.Succeeded,
+                result: {
+                    kind: ToolsResponseKind.Projection,
+                    monthEnds: monthEndRows(),
+                    result,
+                    runId: 1,
+                },
+            });
+        });
+
+        expect(container.textContent).toContain(
+            'Nothing is bought: $100 a month does not cover the $209 evaluation.',
+        );
+        expect(container.textContent).not.toContain('Path ruin');
+        expect(container.textContent).not.toContain('1.40x');
+        expect(container.textContent).not.toContain('at each month end');
     });
 
     it('shows the closed-form figure of the entered cycle beside bands, with the multiple and days it assumed (PT-82 step 5)', () => {
@@ -485,6 +550,12 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         expect(table).not.toBeNull();
         const rows = [...(table?.querySelectorAll(':scope tbody tr') ?? [])];
         expect(rows).toHaveLength(3);
+        expect(container.textContent).not.toContain(
+            'Do not set a budget on these figures',
+        );
+        expect(container.textContent).toContain(
+            'open evaluations and funded accounts together stay within 3',
+        );
         expect(rows[0]?.textContent).toContain('1 (day 21)');
         expect(rows[0]?.textContent).toContain('$4,100');
         expect(rows[0]?.textContent).toContain('$5,300');
@@ -866,6 +937,19 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                         kind: ToolsResponseKind.TwoStrategies,
                         results: [
                             {
+                                assumptions: TEST_ASSUMPTIONS,
+                                buyingPolicy: {
+                                    accountLimit: 3,
+                                    isDefaultLimit: true,
+                                    liveTransferHazard: null,
+                                    purchase: {
+                                        kind: PurchaseOutlookKind.Covered,
+                                    },
+                                    waitingLimit: {
+                                        kind: WaitingLimitKind.Idle,
+                                        sessions: 5,
+                                    },
+                                },
                                 cardsBoughtP50: 2,
                                 cashP10: [5000, 4000],
                                 cashP50: [5000, 6000],
@@ -885,6 +969,19 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                                 withdrawnP90: [0, 0],
                             },
                             {
+                                assumptions: TEST_ASSUMPTIONS,
+                                buyingPolicy: {
+                                    accountLimit: 3,
+                                    isDefaultLimit: true,
+                                    liveTransferHazard: null,
+                                    purchase: {
+                                        kind: PurchaseOutlookKind.Covered,
+                                    },
+                                    waitingLimit: {
+                                        kind: WaitingLimitKind.Idle,
+                                        sessions: 5,
+                                    },
+                                },
                                 cardsBoughtP50: 3,
                                 cashP10: [5000, 4500],
                                 cashP50: [5000, 9000],
@@ -908,6 +1005,12 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                     },
                 });
             });
+            expect(container.textContent).toContain(
+                'open evaluations and funded accounts together stay within 3',
+            );
+            expect(
+                container.textContent.split(TEST_ASSUMPTIONS_TEXT),
+            ).toHaveLength(3);
 
             expect(container.textContent).toContain('1.20x');
             expect(container.textContent).toContain('1.80x');

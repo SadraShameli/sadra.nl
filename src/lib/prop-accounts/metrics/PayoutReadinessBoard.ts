@@ -173,7 +173,7 @@ function fundedRowOf(
     const ruleContext = fundedPayoutRuleContextOf({
         ...pendingPayoutCounts,
         liveTrigger: liveTriggerLimits,
-        pendingPayouts: pendingPayouts,
+        pendingPayouts,
         personalRequestOverride: null,
         personalRetainedCushion:
             override?.personalRetainedCushion == null
@@ -190,14 +190,12 @@ function fundedRowOf(
     const rawRequest =
         override?.personalRequestOverride ??
         rulebook.payout.requestCents / CENTS_PER_DOLLAR;
-    const grossPendingPayouts = pendingPayouts;
     const readiness = payoutReadiness(plan, ruleContext.state, tracker, {
         ...pendingPayoutCounts,
         liveTrigger: liveTriggerLimits,
         minRetainedCushion,
         payoutRequestSize: rawRequest,
-        pendingPayouts: grossPendingPayouts,
-        statePendingPayoutsNetted: false,
+        pendingPayouts,
     });
     switch (readiness.kind) {
         case PayoutReadinessKind.Blocked: {
@@ -208,7 +206,7 @@ function fundedRowOf(
                 pendingAmountCents:
                     readiness.reason.kind ===
                     PayoutBlockReasonKind.PayoutPending
-                        ? usdCentsFromDollars(grossPendingPayouts)
+                        ? usdCentsFromDollars(pendingPayouts)
                         : null,
                 reason: readiness.reason,
                 wait: readiness.wait,

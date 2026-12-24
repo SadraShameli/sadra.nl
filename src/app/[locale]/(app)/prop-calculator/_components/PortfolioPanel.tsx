@@ -31,6 +31,7 @@ import {
     withPlanOptIns,
 } from '~/lib/prop-calculator';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
+import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
 import { cn } from '~/lib/utilities';
 
 import { ComputationId } from './ComputationId';
@@ -380,7 +381,10 @@ export function portfolioRoiItem(
         ),
         value:
             roi === null ? null : (
-                <ValueOrMissing value={format.optionalPercent(roi.value)} />
+                <ValueOrMissing
+                    reason={t('missingReason.noCostRoi')}
+                    value={format.optionalPercent(roi.value)}
+                />
             ),
     };
 }
@@ -548,7 +552,13 @@ function PortfolioTable({
                 accessorFn: (r) => r.sim?.out.evalPassProbability ?? -1,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
-                        {(out) => format.percent(out.evalPassProbability)}
+                        {(out) =>
+                            shareOfTrialsText(
+                                format,
+                                out,
+                                out.evalPassProbability,
+                            )
+                        }
                     </ComputedCell>
                 ),
                 header: t('column.evalPass'),
@@ -558,7 +568,13 @@ function PortfolioTable({
                 accessorFn: (r) => r.sim?.out.fundedSurvivalProbability ?? -1,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
-                        {(out) => format.percent(out.fundedSurvivalProbability)}
+                        {(out) =>
+                            shareOfTrialsText(
+                                format,
+                                out,
+                                out.fundedSurvivalProbability,
+                            )
+                        }
                     </ComputedCell>
                 ),
                 header: t('column.fundedSurvive'),
@@ -570,6 +586,7 @@ function PortfolioTable({
                     <ComputedCell row={row.original}>
                         {(out) => (
                             <ValueOrMissing
+                                reason={t('missingReason.noPassDays')}
                                 value={format.days(out.daysToPassP50)}
                             />
                         )}

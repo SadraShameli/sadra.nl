@@ -20,6 +20,7 @@ import {
 import { ValueResultKind } from '~/lib/prop-calculator/advisor/value/ValueEstimate';
 import {
     type AccountState,
+    ApexVariant,
     FirmId,
     InstrumentSymbol,
     MffuVariant,
@@ -130,12 +131,48 @@ describe('riskCandidateValues (F-V17, PT-65a step 4)', () => {
                     row.swing.afterLoss.creditInclusive.value,
                 ),
             );
+            expect(row.creditFreeContinuationValue.value).toBeCloseTo(
+                continuationValue(
+                    row.swing.winProbability,
+                    row.swing.afterWin.creditFree.value,
+                    row.swing.afterLoss.creditFree.value,
+                ),
+            );
+            expect(row.creditFreeNetOfDurationCharge).toBeCloseTo(
+                row.creditFreeContinuationValue.value -
+                    row.creditFreeMonthlyNetCharge,
+            );
         }
         const sorted = outcome.rows.toSorted(
             (a, b) => b.netOfDurationCharge - a.netOfDurationCharge,
         );
         expect(outcome.rows.map((row) => row.placement.intendedRisk)).toEqual(
             sorted.map((row) => row.placement.intendedRisk),
+        );
+    });
+
+    it('keeps the horizon credit out of the credit-free charge and value (PT-65a)', () => {
+        const plan = findFirm(FirmId.Apex)?.findPlan({
+            accountSize: 50_000,
+            firm: FirmId.Apex,
+            variant: ApexVariant.Eod,
+        });
+        if (!plan) throw new Error('Apex EOD 50K plan not found');
+        const outcome = riskCandidateValues(
+            fundedAccount(plan, { balance: 53_000 }),
+            specFor(plan, { fundedHorizonDays: 30 }),
+            { riskGrid: [250], rr: 2 },
+        );
+        if (outcome.kind !== ValueResultKind.Candidates) {
+            throw new Error('expected a candidates result');
+        }
+        const [row] = outcome.rows;
+        if (!row) throw new Error('expected a row');
+        expect(row.creditFreeMonthlyNetCharge).toBeLessThan(
+            row.monthlyNetCharge,
+        );
+        expect(row.creditFreeContinuationValue.value).toBeLessThan(
+            row.continuationValue.value,
         );
     });
 

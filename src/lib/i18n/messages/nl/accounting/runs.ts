@@ -24,11 +24,16 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         title: 'Runs',
         total: 'Totaal',
         unknowns: 'Onbekend',
+        unreadableTotals:
+            'De opgeslagen totalen van deze run konden niet worden gelezen.',
     },
     detail: {
         bookings: 'Boekingen',
         bookingsDescription:
             '{count, plural, one {# boeking} other {# boekingen}} in deze run. Wijzigingen worden meteen opgeslagen.',
+        interruptedDetail:
+            'Ga hieronder verder om te boeken wat nog ontbreekt.',
+        interruptedTitle: 'Deze run is tijdens het boeken gestopt',
         skipped: 'Overgeslagen',
         summary:
             'Aangemaakt {created} · transacties vanaf {since} · doel <target></target>',
@@ -72,6 +77,11 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         title: 'Voortgang',
     },
     push: {
+        continue: 'Verdergaan',
+        continueDescription:
+            'Elke boeking wordt eerst opgezocht in {target}; alleen wat ontbreekt wordt verstuurd. Een boeking waarvan daar het kenmerk of de omschrijving is gewijzigd, wordt niet herkend.',
+        continuePosting: 'Verder boeken in {target}',
+        continueTitle: 'Verdergaan met deze run?',
         done: '{posted, plural, one {# mutatie} other {# mutaties}} geboekt.',
         failed: 'Mislukt',
         failedCount: '{count} mislukt',

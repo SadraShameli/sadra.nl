@@ -43,12 +43,21 @@ export const dutchRoundsPageMessages: Translated<typeof roundsPageMessages> = {
     metaDescription:
         'Verdeel aankopen in rondes met een optioneel budget en zie per ronde de uitgaven, payouts en gerealiseerde multiple.',
     metaTitle: 'Rondes',
+    missing: {
+        closedRound:
+            'Nog geen gesloten ronde bij deze firm heeft een multiple.',
+        cycle: 'De ronde heeft nog geen payout om de cyclus af te sluiten.',
+        endedAccount:
+            'Nog geen account met uitgaven van deze ronde is geëindigd.',
+        spend: 'In deze ronde is niets uitgegeven, dus er is geen multiple.',
+    },
     nextRound: {
         basis: 'Na het sluiten van {round} ({plan}), gemodelleerd met een winstpercentage van {winRate} en {rr}:1.',
         basisWithPassRate:
             'Na het sluiten van {round} ({plan}), gemodelleerd met een winstpercentage van {winRate} en {rr}:1 (je gerealiseerde slagingspercentage is {passRate} over {attempts}).',
         budget: 'Budget',
         computeFailed: 'De volgende ronde kon niet worden berekend',
+        endedAttempts: 'Je beëindigde pogingen op dit plan: {sample}.',
         leftOut:
             'Deze ronde heeft ook {count, plural, one {een lid waarvan niet is gecontroleerd of het plan overeenkomt} other {leden waarvan niet is gecontroleerd of het plan overeenkomt}}. De uitgaven en payouts daarvan zijn weggelaten: {accounts}.',
         medianMonthlyNet: 'Mediaan netto per maand (P50)',

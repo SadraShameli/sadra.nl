@@ -10,13 +10,24 @@ import type {
     ListMutationsOptions,
     OpenSessionOptions,
     PostBookingResult,
+    PostingAttempt,
     ProviderLedger,
     ProviderMutation,
     ProviderMutationHistory,
 } from '~/lib/accounting/providers/provider';
 
+import {
+    HeldBookingError,
+    lookedUp,
+    onlyMatch,
+} from '~/lib/accounting/core/BookingLookup';
 import { EUR_CODE } from '~/lib/accounting/core/currency';
+import { ExplainedError, reasonOf } from '~/lib/accounting/core/ExplainedError';
 import { MutationKind } from '~/lib/accounting/core/MutationKind';
+import {
+    isRefusedByProvider,
+    RateLimitError,
+} from '~/lib/accounting/core/provider-error';
 import { DateFilter } from '~/lib/accounting/providers/date-filter';
 import {
     invoicePayload,
@@ -42,6 +53,7 @@ import {
     ProviderRegistry,
     ProviderSessionBase,
 } from '~/lib/accounting/providers/provider';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 interface SourcedInvoice {
     readonly invoice: MoneybirdInvoice;
@@ -51,10 +63,12 @@ interface SourcedInvoice {
 export class MoneybirdSession extends ProviderSessionBase {
     private readonly contactResolver: MoneybirdContactResolver;
     private readonly externalSalesInvoices: ExternalSalesInvoicesResource;
+    private knownInvoices: null | Promise<SourcedInvoice[]> = null;
     private readonly ledgerAccounts: LedgerAccountsResource;
     private readonly purchaseInvoices: PurchaseInvoicesResource;
     private taxCodeCatalog: null | Promise<MoneybirdTaxCodeCatalog> = null;
     private readonly taxRates: TaxRatesResource;
+    private readonly unconfirmed = new Set<string>();
 
     constructor(client: MoneybirdClient) {
         super();
@@ -67,21 +81,104 @@ export class MoneybirdSession extends ProviderSessionBase {
         );
     }
 
-    private async invoicePostedFor(
+    private allInvoices({ txnId }: Booking): Promise<SourcedInvoice[]> {
+        if (this.unconfirmed.delete(txnId)) this.knownInvoices = null;
+        this.knownInvoices ??= lookedUp(() => this.invoicesWithin({}));
+        return this.knownInvoices;
+    }
+
+    private async createdInvoice(
         resource: InvoiceResourceBase,
         booking: Booking,
-    ): Promise<MoneybirdInvoice | null> {
-        const filter = InvoiceFilter.within({
-            from: booking.date,
-            to: booking.date,
-        });
-        const invoices = await this.everyPage((page) =>
-            resource.list(filter, page),
-        );
-        return (
-            invoices.find((invoice) => invoice.reference === booking.txnId) ??
-            null
-        );
+        attempt: PostingAttempt,
+    ): Promise<MoneybirdInvoice> {
+        await attempt.assertMayCreate();
+        const contactId = await this.contactFor(booking);
+        attempt.assertMaySend();
+        try {
+            return await resource.create(invoicePayload(booking, contactId));
+        } catch (error) {
+            this.unconfirmed.add(booking.txnId);
+            throw error;
+        }
+    }
+
+    private async contactFor(booking: Booking): Promise<string> {
+        try {
+            return await this.contactResolver.resolve(booking.counterpartName);
+        } catch (error) {
+            if (error instanceof RateLimitError) throw error;
+            throw new HeldBookingError(
+                errorText('accounting.posting.contactFailed', {
+                    reason: reasonOf(error),
+                }),
+                { cause: error },
+            );
+        }
+    }
+
+    private async pay(
+        resource: InvoiceResourceBase,
+        invoice: MoneybirdInvoice,
+        booking: Booking,
+        attempt: PostingAttempt,
+    ): Promise<null | string> {
+        let hasSent = false;
+        try {
+            attempt.assertMaySend();
+            hasSent = true;
+            return await resource.createPayment(
+                invoice.id,
+                paymentPayload(booking),
+            );
+        } catch (error) {
+            this.unconfirmed.add(booking.txnId);
+            const reason = errorText('accounting.posting.paymentUnconfirmed', {
+                invoiceId: invoice.id,
+                reason: reasonOf(error),
+            });
+            throw hasSent && !isRefusedByProvider(error)
+                ? new ExplainedError(reason, { cause: error })
+                : new HeldBookingError(reason, { cause: error, isThere: true });
+        }
+    }
+
+    private async recheck(
+        resource: InvoiceResourceBase,
+        { id }: MoneybirdInvoice,
+        booking: Booking,
+    ): Promise<MoneybirdInvoice> {
+        const { date } = booking;
+        const filter = InvoiceFilter.within({ from: date, to: date });
+        try {
+            const sameDay = await lookedUp(() =>
+                this.everyPage((page) => resource.list(filter, page)),
+            );
+            const listed = onlyMatch(
+                sameDay.filter(({ reference }) => reference === booking.txnId),
+                booking,
+                (invoice) => invoice.id,
+            );
+            if (listed?.id === id) return listed;
+            throw new HeldBookingError(
+                listed === null
+                    ? errorText('accounting.posting.notListedYet')
+                    : errorText('accounting.posting.lateSecond', {
+                          ids: `${listed.id}, ${id}`,
+                          txnId: booking.txnId,
+                      }),
+                { isThere: listed !== null },
+            );
+        } catch (error) {
+            if (error instanceof HeldBookingError && error.isThere) throw error;
+            throw new HeldBookingError(
+                errorText('accounting.posting.recheckFailed', {
+                    invoiceId: id,
+                    reason: reasonOf(error),
+                }),
+                { cause: error, isThere: true },
+            );
+        }
     }
 
     private everyPage<T>(
@@ -112,7 +209,7 @@ export class MoneybirdSession extends ProviderSessionBase {
                 invoice,
                 source: MutationSource.ExternalSalesInvoice,
             })),
-        ];
+        ].filter(({ invoice }) => isWithin(invoice.date, bounds));
     }
 
     private async mutationsWithin(
@@ -185,21 +282,38 @@ export class MoneybirdSession extends ProviderSessionBase {
             .slice(offset, offset + options.limit);
     }
 
-    async postBooking(booking: Booking): Promise<PostBookingResult> {
-        const resource = isPurchaseInvoice(booking)
+    async postBooking(
+        booking: Booking,
+        attempt: PostingAttempt,
+    ): Promise<PostBookingResult> {
+        const isPurchase = isPurchaseInvoice(booking);
+        const source = isPurchase
+            ? MutationSource.PurchaseInvoice
+            : MutationSource.ExternalSalesInvoice;
+        const resource = isPurchase
             ? this.purchaseInvoices
             : this.externalSalesInvoices;
-        const existing = await this.invoicePostedFor(resource, booking);
+        const existing = postedInvoice(
+            await this.allInvoices(booking),
+            booking,
+            source,
+        );
         const invoice =
-            existing ??
-            (await resource.create(
-                invoicePayload(
-                    booking,
-                    await this.contactResolver.resolve(booking.counterpartName),
-                ),
-            ));
-        if (!invoice.hasPayment) {
-            await resource.createPayment(invoice.id, paymentPayload(booking));
+            existing ?? (await this.createdInvoice(resource, booking, attempt));
+        if (existing === null && attempt.isResend) {
+            await this.recheck(resource, invoice, booking);
+        }
+        if (invoice.paymentIds.length === 0) {
+            const paymentId = await this.pay(
+                resource,
+                invoice,
+                booking,
+                attempt,
+            );
+            if (attempt.isResend) {
+                const paid = await this.recheck(resource, invoice, booking);
+                assertOnlyPayment(paid, paymentId);
+            }
         }
         return { externalId: invoice.id };
     }
@@ -242,6 +356,26 @@ function adaptInvoice({
         : null;
 }
 
+function assertOnlyPayment(
+    { id, paymentIds }: MoneybirdInvoice,
+    ownId: null | string,
+): void {
+    const isOwnListed = ownId === null || paymentIds.includes(ownId);
+    if (isOwnListed && paymentIds.length === 1) return;
+    const count = Math.max(2, paymentIds.length);
+    throw new HeldBookingError(
+        paymentIds.length === 0
+            ? errorText('accounting.posting.paymentNotListedYet', {
+                  invoiceId: id,
+              })
+            : errorText('accounting.posting.extraPayments', {
+                  count: String(count),
+                  invoiceId: id,
+              }),
+        { isThere: true },
+    );
+}
+
 function invoiceHeader(invoice: MoneybirdInvoice) {
     return {
         amount:
@@ -250,6 +384,45 @@ function invoiceHeader(invoice: MoneybirdInvoice) {
         externalId: invoice.id,
         ledgerId: invoice.details[0]?.ledgerAccountId ?? null,
     };
+}
+
+function isWithin(date: string, { from, to }: DateBounds): boolean {
+    return (
+        (from === undefined || date >= from) && (to === undefined || date <= to)
+    );
+}
+
+function postedInvoice(
+    invoices: readonly SourcedInvoice[],
+    booking: Booking,
+    source: MutationSource,
+): MoneybirdInvoice | null {
+    const existing = onlyMatch(
+        invoices.filter(({ invoice }) => invoice.reference === booking.txnId),
+        booking,
+        ({ invoice }) => invoice.id,
+    );
+    if (existing === null) return null;
+    const { invoice } = existing;
+    if (existing.source !== source) {
+        throw new HeldBookingError(
+            errorText('accounting.posting.otherInvoiceType', {
+                invoiceId: invoice.id,
+                txnId: booking.txnId,
+            }),
+            { isThere: true },
+        );
+    }
+    if (invoice.paymentIds.length > 1) {
+        throw new HeldBookingError(
+            errorText('accounting.posting.extraPayments', {
+                count: String(invoice.paymentIds.length),
+                invoiceId: invoice.id,
+            }),
+            { isThere: true },
+        );
+    }
+    return invoice;
 }
 
 export const moneybirdProvider: AccountingProvider = {

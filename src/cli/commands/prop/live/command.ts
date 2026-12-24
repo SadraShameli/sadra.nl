@@ -21,6 +21,7 @@ import {
     formatConjunctionList,
     formatCurrency,
     formatPercent,
+    formatSimulatedShare,
 } from '~/lib/format';
 import {
     dollars,
@@ -175,10 +176,19 @@ export function liveSummaryRows(
     out: LiveOutputs,
 ): [string, string][] {
     const rows: [string, string][] = [
-        ['bust probability', formatPercent(out.liveBustProbability)],
+        [
+            'bust probability',
+            formatSimulatedShare(
+                out.liveBustProbability,
+                out.cumulativeWithdrawalsAtHorizon.length,
+            ),
+        ],
         [
             'inactivity closure probability',
-            formatPercent(out.liveInactivityClosureProbability),
+            formatSimulatedShare(
+                out.liveInactivityClosureProbability,
+                out.cumulativeWithdrawalsAtHorizon.length,
+            ),
         ],
         ['median days to bust', out.medianDaysToBust.toFixed(1)],
         [

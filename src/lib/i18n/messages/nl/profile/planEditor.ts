@@ -23,6 +23,8 @@ export const dutchProfilePlanEditorMessages: Translated<
     reorderWindow: '{label} verplaatsen',
     requiredPdArrays: 'Vereiste PD arrays bij de SL',
     risk: 'Risico',
+    saveFailed:
+        'Het plan kon niet worden opgeslagen. Je wijzigingen staan er nog.',
     selectAll: 'Alles selecteren',
     setup: 'Eisen aan de setup',
     startTime: 'Starttijd',

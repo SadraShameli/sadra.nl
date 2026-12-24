@@ -3,10 +3,11 @@ import { z } from 'zod';
 import { errorText } from '~/lib/i18n/ErrorText';
 
 const MESSAGE_MIN = 10;
+const ONE_LINE = /^[^\p{Cc}\p{Zl}\p{Zp}]*$/u;
 
 export const contactInputSchema = z.object({
     email: z.email(errorText('contact.email')).max(256),
-    honeypot: z.string().max(0).optional(),
+    honeypot: z.string().optional(),
     message: z
         .string()
         .trim()
@@ -19,7 +20,8 @@ export const contactInputSchema = z.object({
         .string()
         .trim()
         .min(1, errorText('contact.nameRequired'))
-        .max(100, errorText('contact.nameTooLong')),
+        .max(100, errorText('contact.nameTooLong'))
+        .regex(ONE_LINE, errorText('contact.nameOneLine')),
 });
 
 export type ContactInput = z.infer<typeof contactInputSchema>;

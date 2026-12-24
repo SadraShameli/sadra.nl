@@ -286,15 +286,15 @@ describe('N-12: a card keeps retrying its eval at the retry fee past 25 failed a
         expect(card.evalCost).toBe(ONE_TIME_EVAL_FEE + 30 * CHEAP_RESET);
     });
 
-    it('the timeline books each of the 30 resets on the day its failed attempt ended and spreads only the $200 eval over the 310 eval days, so day 300 already shows all 30 resets paid', () => {
+    it('the timeline books each of the 30 resets on the day its failed attempt ended and the $200 eval at the purchase, so day 300 already shows the full $1,400', () => {
         const timeline = runLosingTimeline(oneTimeFeePlan(), 305);
 
         expect(timeline.cumulativeSpend[300]).toBeCloseTo(
-            30 * CHEAP_RESET + (ONE_TIME_EVAL_FEE * 300) / 310,
+            ONE_TIME_EVAL_FEE + 30 * CHEAP_RESET,
             9,
         );
         expect(timeline.cumulativeSpend[305]).toBeCloseTo(
-            30 * CHEAP_RESET + (ONE_TIME_EVAL_FEE * 305) / 310,
+            ONE_TIME_EVAL_FEE + 30 * CHEAP_RESET,
             9,
         );
     });
@@ -390,19 +390,16 @@ describe('N-12 (WP35): the card day budget is its own option, and maxFundedDays 
         ]);
     });
 
-    it('books each reset on the day it is paid: day 9 has only the spread eval fee, day 10 adds the first $40 reset, day 20 the second', () => {
+    it('books each reset on the day it is paid: day 9 has only the $200 eval fee, day 10 adds the first $40 reset, day 20 the second', () => {
         const timeline = runLosingTimeline(oneTimeFeePlan(), 30);
 
-        expect(timeline.cumulativeSpend[9]).toBeCloseTo(
-            (ONE_TIME_EVAL_FEE * 9) / 30,
-            9,
-        );
+        expect(timeline.cumulativeSpend[9]).toBeCloseTo(ONE_TIME_EVAL_FEE, 9);
         expect(timeline.cumulativeSpend[10]).toBeCloseTo(
-            (ONE_TIME_EVAL_FEE * 10) / 30 + CHEAP_RESET,
+            ONE_TIME_EVAL_FEE + CHEAP_RESET,
             9,
         );
         expect(timeline.cumulativeSpend[20]).toBeCloseTo(
-            (ONE_TIME_EVAL_FEE * 20) / 30 + 2 * CHEAP_RESET,
+            ONE_TIME_EVAL_FEE + 2 * CHEAP_RESET,
             9,
         );
         expect(timeline.cumulativeSpend[30]).toBeCloseTo(
@@ -415,6 +412,79 @@ describe('N-12 (WP35): the card day budget is its own option, and maxFundedDays 
         expect(() => runLosingTimeline(oneTimeFeePlan(0), 300)).toThrow(
             /used no trading days/,
         );
+    });
+});
+
+function totalOf(card: CardResult): number {
+    return card.evalCharges.reduce((sum, charge) => sum + charge.fee, 0);
+}
+
+describe('N-95: the dated charges of a card add up to its eval cost', () => {
+    it('dates the renewals of a reset chain every 21 days from the purchase', () => {
+        const card = runCard(
+            subscriptionPlan({ bustDay: 10, reset: 40 }),
+            mulberry32(1),
+            0,
+            50,
+        );
+
+        expect(card.evalCharges).toStrictEqual([
+            { dayOffset: 0, fee: EVAL_FEE + MONTHLY },
+            { dayOffset: 10, fee: 40 },
+            { dayOffset: 20, fee: 40 },
+            { dayOffset: 21, fee: MONTHLY },
+            { dayOffset: 30, fee: 40 },
+            { dayOffset: 40, fee: 40 },
+            { dayOffset: 42, fee: MONTHLY },
+        ]);
+        expect(totalOf(card)).toBe(card.evalCost);
+    });
+
+    it('dates the renewals of a re-buy from its own attempt', () => {
+        const card = runCard(
+            subscriptionPlan({
+                bustDay: 25,
+                reset: 1000,
+                retry: RetryKind.Rebuy,
+            }),
+            mulberry32(1),
+            0,
+            50,
+        );
+
+        expect(card.evalCharges).toStrictEqual([
+            { dayOffset: 0, fee: EVAL_FEE + MONTHLY },
+            { dayOffset: 21, fee: MONTHLY },
+            { dayOffset: 25, fee: EVAL_FEE + MONTHLY },
+            { dayOffset: 46, fee: MONTHLY },
+        ]);
+        expect(totalOf(card)).toBe(card.evalCost);
+    });
+
+    it('charges no renewal when the evaluation passes on its 21st day, and the activation on that day', () => {
+        const losing = Array.from({ length: 19 }, () => LOSING_DRAW);
+        const card = runCard(
+            subscriptionPlan({
+                activation: ACTIVATION,
+                bustDay: 30,
+                profitTarget: 100,
+                reset: 40,
+            }),
+            scriptedRng(
+                losing.map((draw, index) =>
+                    index % 3 === 0 ? WINNING_DRAW : draw,
+                ),
+                WINNING_DRAW,
+            ),
+            0.5,
+            60,
+        );
+
+        expect(card.evalCharges.at(-1)).toStrictEqual({
+            dayOffset: card.evalDays,
+            fee: ACTIVATION,
+        });
+        expect(totalOf(card)).toBe(card.evalCost);
     });
 });
 

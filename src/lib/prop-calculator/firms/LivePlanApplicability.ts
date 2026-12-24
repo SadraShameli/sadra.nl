@@ -77,6 +77,7 @@ export enum LiveNotModeledReason {
     LiveTermsUnpublished = 'live-terms-unpublished',
     NoStatedLivePath = 'no-stated-live-path',
     SeparateLiveProgram = 'separate-live-program',
+    SizeNotModeled = 'size-not-modeled',
     TerminalStage = 'terminal-stage',
 }
 
@@ -261,6 +262,9 @@ const FTMOFUTURES: VariantTable<FtmoFuturesVariant> = {
 };
 
 const FUNDEDNEXT: VariantTable<FundedNextVariant> = {
+    [FundedNextVariant.Direct]: notModeled(
+        LiveNotModeledReason.NoStatedLivePath,
+    ),
     [FundedNextVariant.Flex]: modeled({
         builder: buildFundedNextLivePlan,
         defaultCushionPercent: FUNDEDNEXT_LIVE_DEFAULT_CUSHION_PERCENT,
@@ -303,6 +307,9 @@ const MFFU: VariantTable<MffuVariant> = {
         isVerified: true,
         note: LiveApplicabilityNote.MffuRapidEodLiveContractLimitDisputed,
     }),
+    [MffuVariant.Signature]: notModeled(
+        LiveNotModeledReason.SeparateLiveProgram,
+    ),
 };
 
 const TOPSTEP: VariantTable<TopStepVariant> = {
@@ -328,6 +335,9 @@ const TPT: Readonly<Record<TptAccountSize, LivePlanApplicability>> = {
 
 const TRADEIFY: VariantTable<TradeifyVariant> = {
     [TradeifyVariant.Growth]: TRADEIFY_ELITE_LIVE,
+    [TradeifyVariant.GrowthGauntlet]: notModeled(
+        LiveNotModeledReason.NoStatedLivePath,
+    ),
     [TradeifyVariant.Lightning]: TRADEIFY_ELITE_LIVE,
     [TradeifyVariant.SelectDaily]: TRADEIFY_ELITE_LIVE,
     [TradeifyVariant.SelectFlex]: TRADEIFY_ELITE_LIVE,
@@ -366,7 +376,21 @@ export function isLiveModelApproximation(
     }
 }
 
+const LIVE_MODELED_ACCOUNT_SIZE = 50_000;
+
 export function livePlanApplicability(id: PlanId): LivePlanApplicability {
+    if (id.firm === FirmId.E8Markets) {
+        return notModeled(LiveNotModeledReason.NoStatedLivePath);
+    }
+    if (id.firm === FirmId.Ftmo) {
+        return notModeled(LiveNotModeledReason.FirmRunsNoLiveProgram);
+    }
+    if (
+        id.accountSize > LIVE_MODELED_ACCOUNT_SIZE &&
+        id.firm !== FirmId.FtmoFutures
+    ) {
+        return notModeled(LiveNotModeledReason.SizeNotModeled);
+    }
     switch (id.firm) {
         case FirmId.AlphaFutures: {
             return ALPHAFUTURES[id.variant];

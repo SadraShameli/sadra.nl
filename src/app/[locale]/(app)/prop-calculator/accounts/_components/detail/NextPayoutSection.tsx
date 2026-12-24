@@ -203,8 +203,14 @@ function ReadyNextPayout({
     const overviewText = useText('propOverview');
     const engineText = useText('propEngine');
     const pathLines = useMemo(
-        () => payoutPathLinesOf(toolText, account, requests.account.spec),
-        [account, requests, toolText],
+        () =>
+            payoutPathLinesOf(
+                toolText,
+                engineText,
+                account,
+                requests.account.spec,
+            ),
+        [account, engineText, requests, toolText],
     );
     const view = accountFromStateViewOf(
         overviewText,

@@ -2,7 +2,7 @@
 
 **Firm website:** <https://e8futures.com>
 **Last Verified:** 2026-09-19
-**Last Updated:** 2026-10-03
+**Last Updated:** 2026-12-23
 **Source:** see each plan's own file for plan-specific claims; the Firm-Wide Rules below are drawn from help-center articles on `helpfutures.e8markets.com` that explicitly state a firm-wide or cross-product scope. All help-center sources were fetched by the user from their own browser session (Cloudflare blocked every direct/automated fetch attempt this session) on 2026-09-18 and handed back as a combined JSON dump, then cleaned and split into one file per article. The 2026-09-23 product-lineup, pricing and discount checks come from `e8futures.com` pages and the product config embedded in them, fetched directly (HTTP 200). See SOURCES.md.
 
 ## Overview
@@ -179,6 +179,16 @@ Two discretionary powers sit alongside that list: "Before receiving a simulated 
 | Live Transition        | None: SimFi Performance is the final stage                                                                                  | None: SimFi Performance is the final stage                                                                                                                |
 
 Every row traces back to the matching row in each plan's own file; where a plan file marks a figure Unconfirmed or computed, this table repeats that status rather than asserting a cleaner-looking number.
+
+## Read Again 2026-12-23
+
+Only the values below were read again; every other figure keeps the date of its own file, so **Last Verified** above does not move. Where this table and an older table differ, this one holds.
+
+| Value                                   | Before                 | Now                                          | Source                         | Status     |
+| --------------------------------------- | ---------------------- | -------------------------------------------- | ------------------------------ | ---------- |
+| Signature 50K payout cap                | $1,250, $2,250, $3,250 | $1,250 on payouts 1 and 2, $2,000 on 3 and 4 | helpfutures 11940573           | verified   |
+| Payouts per account, Signature and Zero | 5                      | 4, then a free evaluation (not priced in)    | helpfutures 11755943, 15935817 | verified   |
+| Fees                                    | 2026-10-02 figures     | not re-read, kept                            | e8markets.com answers 403      | unverified |
 
 ## Documentation Scope
 

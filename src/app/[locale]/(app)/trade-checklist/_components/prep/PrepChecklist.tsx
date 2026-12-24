@@ -9,7 +9,9 @@ import { z } from 'zod';
 import type { DailyPreparationRow } from '~/lib/schemas/tradingRows';
 
 import { InfoNote } from '~/components/InfoNote';
+import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { reportActionFailure } from '~/components/reportActionFailure';
 import { SwitchCard } from '~/components/ToggleCard';
 import { Button } from '~/components/ui/button';
 import { Field, FieldLabel } from '~/components/ui/field';
@@ -57,6 +59,7 @@ export function PrepChecklist({
         defaultValues: { checks: initialChecks, notes: initialNotes },
         resolver: zodResolver(prepFormSchema),
     });
+    useBlockNavigationWhile(form.formState.isDirty);
     const formId = useId();
     const checks = useWatch({ control: form.control, name: 'checks' });
 
@@ -77,21 +80,30 @@ export function PrepChecklist({
 
     const save = form.handleSubmit((values) => {
         startTransition(async () => {
-            await savePrep({
-                checks: values.checks,
-                date,
-                notes: values.notes.trim() || null,
-                planId,
-            });
-            router.refresh();
+            try {
+                await savePrep({
+                    checks: values.checks,
+                    date,
+                    notes: values.notes.trim() || null,
+                    planId,
+                });
+                form.reset(values);
+                router.refresh();
+            } catch (error) {
+                reportActionFailure(error, t('prep.saveFailed'));
+            }
         });
     });
 
     const remove = () => {
         if (!existing) return;
         startTransition(async () => {
-            await deletePrep({ date });
-            router.refresh();
+            try {
+                await deletePrep({ date });
+                router.refresh();
+            } catch (error) {
+                reportActionFailure(error, t('prep.deleteFailed'));
+            }
         });
     };
 

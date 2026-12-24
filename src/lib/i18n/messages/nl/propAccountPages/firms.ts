@@ -35,6 +35,11 @@ export const dutchFirmsPageMessages: Translated<typeof firmsPageMessages> = {
     metaDescription:
         'Al je firms met hun status, hoe vaak ze je gemeten live zetten en of je klaar bent om op te schalen.',
     metaTitle: 'Firms',
+    missing: {
+        firstPurchase: 'Bij deze firm is nog geen account gekocht.',
+        lastActivity:
+            'Bij deze firm is nog geen activiteit met een datum vastgelegd.',
+    },
     rosterTitle: 'Je firms',
     scaleGate: {
         allMet: 'Aan alle voorwaarden om op te schalen is voldaan.',
@@ -58,6 +63,8 @@ export const dutchFirmsPageMessages: Translated<typeof firmsPageMessages> = {
     },
     statusesLoading:
         'Je firmstatussen worden nog geladen; opslaan kan pas als ze er zijn.',
+    statusesOutdated:
+        'Je firmstatussen kunnen verouderd zijn, dus opslaan is uitgeschakeld tot ze weer geladen zijn.',
     title: 'Firms',
     transferRate: {
         estimate: '{rate}, n = {sampleSize}',

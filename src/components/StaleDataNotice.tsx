@@ -1,5 +1,6 @@
 import { useTranslations } from 'next-intl';
 
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { type MessageKey } from '~/lib/i18n/Translator';
 
@@ -26,6 +27,7 @@ export function StaleDataNotice({
     if (!stale?.error) return null;
     return (
         <StatusRow
+            actions={<RetryFailedLoads />}
             className={className}
             detail={stale.error.message}
             title={t(subject)}

@@ -396,6 +396,16 @@ const ABOVE_REQUEST_PLANS = [
         label: '$50K \u{B7} Pro',
         minimum: 1000,
     },
+    ...[
+        { label: '$50K \u{B7} Direct', minimum: 800 },
+        { label: '$100K \u{B7} Direct', minimum: 1500 },
+        { label: '$150K \u{B7} Direct', minimum: 2000 },
+    ].map((direct) => ({
+        citation:
+            'src/lib/prop-calculator/firms/fundednext/FundedNext.ts (DIRECT_SIZES minPayoutRequest)',
+        firmId: FirmId.FundedNext,
+        ...direct,
+    })),
     {
         citation:
             'src/lib/prop-calculator/firms/alphafutures/AlphaFutures.ts:47 (ADVANCED_SIZES minPayoutRequest)',
@@ -577,7 +587,7 @@ describe('nextSlotAllocation payout request above the $500 request', () => {
         (ref) => effectivePayoutRequest(ref.plan, 500) > 500,
     );
 
-    it('pins today’s four plans whose minimum request exceeds $500, with the file each minimum comes from', () => {
+    it('pins today’s plans whose minimum request exceeds $500, with the file each minimum comes from', () => {
         expect(
             above.map((ref) => ({
                 firmId: ref.firm.id,

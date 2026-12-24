@@ -32,6 +32,7 @@ export const dutchTradeChecklistReportMessages: Translated<
     save: 'Beoordeling opslaan',
     saveAndRecord: 'Opslaan en resultaat vastleggen',
     saved: 'Opgeslagen',
+    saveFailed: 'De beoordeling kon niet worden opgeslagen.',
     scorecard: 'Scorekaart',
     shareOfRisk: '{share} van het standaardrisico in je plan.',
     strengthsEmpty: 'Geen duidelijke sterke punten gevonden.',

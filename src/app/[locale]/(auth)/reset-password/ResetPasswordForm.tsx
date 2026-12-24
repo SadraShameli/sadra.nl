@@ -2,110 +2,128 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useId, useState, useTransition } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
-import { Alert, AlertDescription } from '~/components/ui/alert';
-import { Button } from '~/components/ui/button';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
+import { AuthCard } from '~/app/[locale]/(auth)/_components/AuthCard';
+import { withCurrentCallbackUrl } from '~/app/[locale]/(auth)/_components/callbackLinks';
+import { PasswordRules } from '~/app/[locale]/(auth)/_components/PasswordRules';
+import { SubmitButton } from '~/app/[locale]/(auth)/_components/SubmitButton';
+import { useAuthAttempt } from '~/app/[locale]/(auth)/_components/useAuthAttempt';
+import { FormPasswordField } from '~/components/FormFields';
+import { ObjectCardNotice } from '~/components/ObjectCardNotice';
+import { CutKey } from '~/components/objects';
+import { useOnLeave } from '~/components/useOnLeave';
 import { authClient } from '~/lib/auth/client';
+import { PASSWORD_LENGTH } from '~/lib/auth/passwordLength';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
 import { useRouter } from '~/lib/i18n/navigation';
 import {
     type ResetPasswordInput,
     resetPasswordInputSchema,
 } from '~/lib/schemas/auth';
-import { routes, withQuery } from '~/lib/site/routes';
+import { routes } from '~/lib/site/routes';
 
-export function ResetPasswordForm({ token }: { token: string }) {
-    const router = useRouter();
+import { RequestNewLink } from './RequestNewLink';
+
+const INVALID_TOKEN_CODE = 'INVALID_TOKEN';
+
+export function ResetPasswordForm({
+    onExpired,
+    token,
+}: {
+    readonly onExpired: () => void;
+    readonly token: string | undefined;
+}) {
     const t = useTranslations('auth');
     const authErrorText = useAuthErrorText();
-    const [pending, startTransition] = useTransition();
-    const [topError, setTopError] = useState<null | string>(null);
+    const router = useRouter();
+    const attempt = useAuthAttempt();
     const form = useForm<ResetPasswordInput>({
-        defaultValues: { confirm: '', password: '', token },
+        defaultValues: { confirm: '', password: '', token: '' },
         mode: 'onTouched',
         resolver: zodResolver(resetPasswordInputSchema),
+        values:
+            token === undefined
+                ? undefined
+                : { confirm: '', password: '', token },
     });
-    const formId = useId();
+    const { control } = form;
+    const password = useWatch({ control, name: 'password' });
+    useOnLeave(() => {
+        form.reset();
+        attempt.reset();
+    });
 
-    const onSubmit = (data: ResetPasswordInput) => {
-        setTopError(null);
-        startTransition(async () => {
-            const result = await authClient.resetPassword({
+    const reset = (data: ResetPasswordInput) =>
+        attempt.run(async () => {
+            const { error } = await authClient.resetPassword({
                 newPassword: data.password,
                 token: data.token,
             });
-            if (result.error) {
-                setTopError(
-                    authErrorText(result.error, t('resetPassword.failed')),
-                );
-                return;
+            if (error?.code === INVALID_TOKEN_CODE) {
+                onExpired();
+                return null;
             }
-            router.push(withQuery(routes.auth.login, { success: 'reset' }));
+            if (error) {
+                return authErrorText(error, t('resetPassword.failed'));
+            }
+            router.push(
+                withCurrentCallbackUrl(routes.auth.login, { success: 'reset' }),
+            );
+            return null;
         });
-    };
 
     return (
-        <form
-            className={`app-auth__reset-form flex flex-col gap-3`}
-            method="post"
-            onSubmit={form.handleSubmit(onSubmit)}
+        <AuthCard
+            heading="resetPassword"
+            object={
+                <CutKey
+                    cuts={Math.min(PASSWORD_LENGTH.min, password.length)}
+                    refusals={attempt.refusals}
+                />
+            }
+            refusals={attempt.refusals}
         >
-            {topError && (
-                <Alert variant="destructive">
-                    <AlertDescription>{topError}</AlertDescription>
-                </Alert>
+            {token === undefined ? (
+                <>
+                    <p className="object-card__lead">
+                        {t('resetPassword.openFromEmail')}
+                    </p>
+                    <RequestNewLink />
+                </>
+            ) : (
+                <>
+                    {' '}
+                    <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
+                    <form
+                        className="app-auth__form"
+                        method="post"
+                        noValidate
+                        onSubmit={form.handleSubmit(reset, () =>
+                            attempt.refuse(null),
+                        )}
+                    >
+                        <FormPasswordField
+                            autoComplete="new-password"
+                            control={control}
+                            label={t('fields.newPassword')}
+                            name="password"
+                        />
+                        <PasswordRules password={password} />
+                        <FormPasswordField
+                            autoComplete="new-password"
+                            control={control}
+                            label={t('fields.confirmPassword')}
+                            name="confirm"
+                        />
+                        <SubmitButton
+                            isPending={attempt.isPending}
+                            label={t('resetPassword.submit')}
+                            pendingLabel={t('resetPassword.submitting')}
+                        />
+                    </form>
+                </>
             )}
-            <Controller
-                control={form.control}
-                name="password"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-password`}>
-                            {t('fields.newPassword')}
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="new-password"
-                            id={`${formId}-password`}
-                            placeholder="••••••••"
-                            type="password"
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={form.control}
-                name="confirm"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-confirm`}>
-                            {t('fields.confirmPassword')}
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="new-password"
-                            id={`${formId}-confirm`}
-                            placeholder="••••••••"
-                            type="password"
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Button className="mt-7 w-full" disabled={pending} type="submit">
-                {t(
-                    pending
-                        ? 'resetPassword.submitting'
-                        : 'resetPassword.submit',
-                )}
-            </Button>
-        </form>
+        </AuthCard>
     );
 }

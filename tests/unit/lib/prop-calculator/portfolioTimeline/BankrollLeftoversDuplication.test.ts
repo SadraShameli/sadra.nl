@@ -34,7 +34,7 @@ describe('bankroll leftovers duplication (PT-55b)', () => {
             'src/lib/prop-calculator/portfolioTimeline/accountTimeline.ts',
         );
         const bankrollText = textOf(
-            'src/lib/prop-calculator/portfolioTimeline/bankrollTimeline.ts',
+            'src/lib/prop-calculator/portfolioTimeline/BankrollTrial.ts',
         );
         const cursorText = textOf(
             'src/lib/prop-calculator/portfolioTimeline/DatedChargeCursor.ts',
@@ -45,12 +45,11 @@ describe('bankroll leftovers duplication (PT-55b)', () => {
             0,
         );
         expect(occurrences(cursorText, /class DatedChargeCursor/)).toBe(1);
-        expect(occurrences(cursorText, /class CardChargeCursor/)).toBe(1);
         expect(accountText).toMatch(
-            /import\s*{[^}]*CardChargeCursor[^}]*}\s*from\s*'\.\/DatedChargeCursor'/,
+            /import\s*{[^}]*DatedChargeCursor[^}]*}\s*from\s*'\.\/DatedChargeCursor'/,
         );
         expect(bankrollText).toMatch(
-            /import\s*{[^}]*CardChargeCursor[^}]*}\s*from\s*'\.\/DatedChargeCursor'/,
+            /import\s*{[^}]*DatedChargeCursor[^}]*}\s*from\s*'\.\/DatedChargeCursor'/,
         );
     });
 });

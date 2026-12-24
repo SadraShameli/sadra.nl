@@ -8,6 +8,7 @@ export enum RulebookSource {
     DefaultSessionPending = 'default-session-pending',
     DefaultSignedOut = 'default-signed-out',
     User = 'user',
+    UserOutdated = 'user-outdated',
 }
 
 export interface RulebookSourceInputs {
@@ -26,7 +27,7 @@ export interface RulebookSourceNoticeContent {
 export function copySplitFundedSourceOf(
     source: RulebookSource,
 ): CopySplitFundedSource {
-    return source === RulebookSource.User
+    return isUserRulebook(source)
         ? CopySplitFundedSource.UserRulebook
         : CopySplitFundedSource.DefaultRulebook;
 }
@@ -36,7 +37,7 @@ export function rulebookOwnerText(
     source: RulebookSource,
 ): string {
     return t(
-        source === RulebookSource.User
+        isUserRulebook(source)
             ? 'bankroll.rulebook.owner.user'
             : 'bankroll.rulebook.owner.default',
     );
@@ -48,7 +49,8 @@ export function rulebookSourceNotice(
 ): null | RulebookSourceNoticeContent {
     switch (source) {
         case RulebookSource.DefaultFailed:
-        case RulebookSource.DefaultSessionFailed: {
+        case RulebookSource.DefaultSessionFailed:
+        case RulebookSource.UserOutdated: {
             return {
                 isFailure: true,
                 text: t(`bankroll.rulebook.notice.${source}`),
@@ -76,8 +78,18 @@ export function rulebookSourceOf(inputs: RulebookSourceInputs): RulebookSource {
             ? RulebookSource.DefaultSessionFailed
             : RulebookSource.DefaultSignedOut;
     }
-    if (inputs.hasRulebook) return RulebookSource.User;
+    if (inputs.hasRulebook) {
+        return inputs.isFailed
+            ? RulebookSource.UserOutdated
+            : RulebookSource.User;
+    }
     return inputs.isFailed
         ? RulebookSource.DefaultFailed
         : RulebookSource.DefaultLoading;
+}
+
+function isUserRulebook(source: RulebookSource): boolean {
+    return (
+        source === RulebookSource.User || source === RulebookSource.UserOutdated
+    );
 }

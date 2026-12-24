@@ -2,6 +2,7 @@ export const liftingErrorMessages = {
     dateFormat: 'YYYY-MM-DD',
     enrollFailed: 'Could not enroll',
     enrollmentNotFound: 'Enrollment not found',
+    exerciseInUse: 'This exercise is used in a workout, so it stays.',
     exerciseNotAdded: 'Could not add exercise',
     exerciseNotCreated: 'Could not create exercise',
     exerciseNotFound: 'Exercise not found',
@@ -12,6 +13,7 @@ export const liftingErrorMessages = {
     programNotFound: 'Program not found',
     programWeekInvalid: 'Invalid program week',
     routineNotCreated: 'Could not create routine',
+    routineUnreadable: 'The exercises of this routine could not be read',
     scheduleDays:
         'A schedule week has more than the {days, number} days per week the program trains.',
     scheduleWeeks:

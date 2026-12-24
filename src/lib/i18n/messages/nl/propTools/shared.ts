@@ -97,6 +97,59 @@ export const dutchPropToolsSharedMessages: Translated<
             '{parameter, select, ds {De dagstopregel} dp {De eval-ladder} other {Het portfolio}} in deze link of dit opgeslagen scenario is geweigerd ({issue}), dus {parameter, select, ds {de getoonde dagstopregel} dp {de getoonde eval-ladder} other {het getoonde portfolio}} komt daar niet vandaan.',
     },
     missingReason: {
+        accountLostChance:
+            'Geen enkele simulatie kwam vanuit deze stand tot een payout, of een nieuwere payout vraagt eerst om een nieuwe snapshot.',
+        atRiskShare:
+            'De cushion van dit account is nul of lager, dus er is geen aandeel te geven.',
+        attemptCost:
+            'Er is nog geen poging afgelopen, dus er zijn geen kosten per poging.',
+        attemptValue:
+            'Hiervoor zijn een gemeten slagingspercentage, een beslist funded account en kosten per poging nodig.',
+        averagePayout: 'Er is nog geen beslist funded account uitbetaald.',
+        bankroll: 'Je bankroll is te klein voor een poging op dit plan.',
+        baselineRun: 'Er is geen basissimulatie om mee te vergelijken.',
+        batchInputs: 'Deze invoer geeft geen cijfer voor de batch.',
+        budgetAttempt: 'Dit budget is te klein voor één poging.',
+        bustSplit:
+            'Je overtredingen of beslissingenlogboek konden niet worden geladen, dus verloren accounts zijn niet uitgesplitst.',
+        contractCap: 'Hier geldt geen contractlimiet.',
+        copySplit:
+            'Deze verdeling kon niet worden geplaatst; de rij zegt waarom.',
+        copySplitDays:
+            'Geen enkele gesimuleerde poging slaagde, of deze verdeling kon niet worden geplaatst.',
+        copySplitFee:
+            'Deze verdeling heeft geen kosten, of kon niet worden geplaatst.',
+        drawdownDuration:
+            'Geen enkel gesimuleerd pad had een afgeronde drawdown om te meten.',
+        edge: 'De strategie heeft geen edge boven break-even, dus geen enkel aantal trades toont die aan.',
+        engine: 'De simulatie van dit plan gaf geen cijfer.',
+        feeEquivalent:
+            'De omrekening naar kosten vraagt kosten voor een nieuwe poging boven nul en een drawdown.',
+        firmPayoutDate: 'Deze firm heeft nog niet uitbetaald.',
+        firmSpend: 'Hier is niets uitgegeven, dus er is geen multiple.',
+        fundedCost: 'Er is nog geen account funded.',
+        fundedDecided: 'Er is nog geen funded account oud genoeg of gesloten.',
+        fundedSurvival: 'Er is nog geen account funded.',
+        growth: 'De maand ervoor heeft geen payouts om mee te vergelijken.',
+        impliedAttempts:
+            'Het plan heeft geen lijstprijs voor de evaluatie om de uitgaven door te delen.',
+        leverValue: 'Deze knop heeft geen eigen waarde.',
+        liveFloor:
+            'De ondergrens van dit live account is niet gemodelleerd, of een nieuwere payout heeft die verschoven.',
+        liveRiskUnits:
+            'Voor dit account is geen live risicobedrag gemodelleerd.',
+        lossOutcome: 'Deze invoer geeft geen cijfer.',
+        minimumBudget:
+            'Voor deze uitkomsten en deze drempel is geen budget te geven.',
+        minStop: 'Er geldt geen contractlimiet, dus elke stop past.',
+        monthSpend:
+            'In deze periode is niets uitgegeven, dus er is geen multiple.',
+        nextSlotBatchLoss:
+            'De bankroll is niet ingevuld of is te klein voor een poging op dit plan.',
+        nextSlotNet: 'Dit plan is niet gesimuleerd; de reden staat erbij.',
+        nextSlotOptimum:
+            'Voor dit plan is geen optimale payoutgrootte gevonden.',
+        nextSlotScreenHour: 'Voor dit plan is geen schermtijd bekend.',
         noCostRoi:
             'Er is niets uitgegeven, dus een rendement op kosten is niet te berekenen.',
         noEvalPhase: 'Direct funded plan: er is geen evalfase.',
@@ -109,6 +162,30 @@ export const dutchPropToolsSharedMessages: Translated<
         noScreenHour:
             'Het netto per maand is geen eindig getal, dus er is geen bedrag per schermuur.',
         noTrade: 'Er is geen enkele gesimuleerde trade genomen.',
+        payoutMean: 'Er zit geen payout in deze groep.',
+        planCap: 'De firm deelt geen limiet tussen plannen.',
+        planUnresolved: 'Het opgeslagen plan is niet meer te vinden.',
+        pricedAttempt: 'De poging kost niets, dus er is geen verhouding.',
+        projection: 'De projectie gaf geen cijfer voor deze rij.',
+        ranked: 'Dit plan staat niet in de rangschikking.',
+        rebuyLag: 'Op dit plan is nog geen vervanging gemeten.',
+        riskPerPass:
+            'Een direct funded plan heeft geen evaluatie, of geen enkele trade haalt die.',
+        roundEnded:
+            'Er is nog geen account van deze ronde met uitgaven afgelopen.',
+        sampleRange:
+            'Er zijn te weinig gesimuleerde accounts voor een bandbreedte.',
+        sessionsToFunded:
+            'Er is nog geen account met bekende datums geslaagd voor de evaluatie.',
+        simulatedFinite: 'Geen enkele simulatie geeft een eindig cijfer.',
+        sizedLeftover:
+            'De positie zit op de contractlimiet, dus er blijft niets over om te verdelen.',
+        sizedStop:
+            'Er is geen stopafstand die bij deze positiegrootte precies dit bedrag riskeert.',
+        target: 'Je hebt in je regelboek geen maandelijks payoutdoel of multiple ingesteld.',
+        whatIf: 'In dit voorbeeld wordt niets uitgegeven, dus er is geen multiple.',
+        withdrawableShare: 'Bij geen enkele firm is iets op te nemen.',
+        workspaceAlerts: 'De meldingen zijn nog niet berekend.',
     },
     noDataTitle: 'Nog geen gegevens',
     notEnforced: 'Niet toegepast',

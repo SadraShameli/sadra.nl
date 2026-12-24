@@ -6,7 +6,9 @@ import { ChevronRight, History } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
 
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { linkRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -56,6 +58,7 @@ export function RunsBrowser() {
         },
         [statusText],
     );
+    const loads = useTranslations('accounting.labels.loads');
     const formatDateTime = useDisplayDateTime();
     type RunRow = RouterOutputs['accounting']['runs']['list']['items'][number];
     const api = useTRPC();
@@ -143,7 +146,10 @@ export function RunsBrowser() {
             },
             labelledColumn<RunRow>({
                 cell: ({ row }) => (
-                    <RunStatusBadge status={row.original.status} />
+                    <RunStatusBadge
+                        isInterrupted={row.original.isInterrupted}
+                        status={row.original.status}
+                    />
                 ),
                 codeOf: (row) => row.status,
                 collator: format.collator,
@@ -172,10 +178,12 @@ export function RunsBrowser() {
                 id: 'accountingCredentialId',
             },
             {
-                accessorFn: (r) => r.summary.bookingsCount,
+                accessorFn: (r) => r.summary?.bookingsCount,
                 cell: ({ row }) => (
                     <span className="font-mono text-xs">
-                        {row.original.summary.bookingsCount}
+                        {row.original.summary?.bookingsCount ?? (
+                            <MissingValue reason={t('unreadableTotals')} />
+                        )}
                     </span>
                 ),
                 header: t('bookings'),
@@ -183,10 +191,14 @@ export function RunsBrowser() {
                 meta: { align: DataTableAlign.End },
             },
             {
-                accessorFn: (r) => r.summary.totalEur,
+                accessorFn: (r) => r.summary?.totalEur,
                 cell: ({ row }) => (
                     <span className="font-mono text-xs">
-                        {format.euros(row.original.summary.totalEur)}
+                        {row.original.summary === null ? (
+                            <MissingValue reason={t('unreadableTotals')} />
+                        ) : (
+                            format.euros(row.original.summary.totalEur)
+                        )}
                     </span>
                 ),
                 header: t('total'),
@@ -194,10 +206,12 @@ export function RunsBrowser() {
                 meta: { align: DataTableAlign.End },
             },
             {
-                accessorFn: (r) => r.summary.unknownsCount,
+                accessorFn: (r) => r.summary?.unknownsCount,
                 cell: ({ row }) => (
                     <span className="font-mono text-xs">
-                        {row.original.summary.unknownsCount}
+                        {row.original.summary?.unknownsCount ?? (
+                            <MissingValue reason={t('unreadableTotals')} />
+                        )}
                     </span>
                 ),
                 header: t('unknowns'),
@@ -228,9 +242,11 @@ export function RunsBrowser() {
 
     return (
         <ToolPanel title={t('title')}>
+            <LoadNotice noun={loads('connections')} query={credentialsQ} />
             <StaleDataNotice queries={[runsQ]} subject="runs" />
             {runsQ.error && runsQ.data === undefined ? (
                 <EmptyState
+                    action={<RetryFailedLoads />}
                     description={runsQ.error.message}
                     title={t('fetchFailed')}
                 />

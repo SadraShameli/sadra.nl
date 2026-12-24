@@ -30,7 +30,6 @@ export const bankrollMessages = {
         expectedSpend: 'Expected spend',
         info: "What each budget buys: whole attempts at the plan's attempt cost, priced on the same variant and seed as the cards above, every trial one attempt.",
         lossProbability: 'P(net < 0)',
-        lossWithError: '{probability} (SE {standardError})',
         netP10: 'Net P10',
         netP90: 'Net P90',
         notPriced: 'This budget was not priced.',
@@ -104,7 +103,7 @@ export const bankrollMessages = {
         bankrollP90: 'Bankroll P90',
         capacity: 'Capacity',
         capacityInfo:
-            "Optional. The most accounts you hold at once, capped at the plan's funded account limit.",
+            'Optional. The most accounts you hold at once, evaluations included. When empty, that is the number of funded accounts the plan allows. A higher number buys evaluations that may have to wait for a funded place.',
         cardsBought: 'Cards bought (median)',
         empty: 'Enter a starting bankroll and a horizon to project.',
         finalNetNegative: 'P(final net < 0)',
@@ -143,6 +142,8 @@ export const bankrollMessages = {
                 'Your sign-in could not be checked, so the default rulebook is used here.',
             'default-session-pending':
                 'Checking your sign-in: the default rulebook is used until it finishes.',
+            'user-outdated':
+                'Your rulebook could not be refreshed, so the version loaded earlier is used here.',
         },
         owner: { default: 'the default rulebook', user: 'your rulebook' },
     },
@@ -201,8 +202,9 @@ export const bankrollMessages = {
         noPayout: 'Realized P(no payout from {attempts} attempts)',
         noPositiveEdge:
             'Realized: no positive edge in your ended attempts, so no budget makes this safe.',
+        sampleNote: '{note}. No probability or budget is shown.',
         sampleSize: 'n = {count}',
-        source: "Based on {count} ended attempts, priced at this plan's attempt cost.",
+        source: "Based on {count} ended attempts (copied accounts count once), priced at this plan's attempt cost.",
     },
     strategy: {
         conflict: 'Strategy B: {warning}',

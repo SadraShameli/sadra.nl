@@ -22,10 +22,14 @@ import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
+import {
+    LoadFailuresNotice,
+    QueryErrorNotice,
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { InfoNote } from '~/components/InfoNote';
 import { CardSkeleton } from '~/components/PageSkeleton';
 import { RowActionKind, RowActionsMenu } from '~/components/RowActionsMenu';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -101,6 +105,7 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
                 : copyGroupRows(detailText, accountsText, groups, accounts),
         [accountsText, detailText, groups, accounts],
     );
+    const isOutdated = groupsQuery.isError || accountsQuery.isError;
     const sizingQueries = [
         eventsQuery,
         payoutsQuery,
@@ -109,9 +114,6 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
     ];
     const sizingFailure =
         sizingQueries.find((query) => query.isError && query.data === undefined)
-            ?.error.message ?? null;
-    const sizingRefreshFailure =
-        sizingQueries.find((query) => query.isError && query.data !== undefined)
             ?.error.message ?? null;
     const sizingSections = useMemo(() => {
         return sizingFailure === null &&
@@ -151,14 +153,13 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
     ]);
     const sizingViewFor = (groupId: string): GroupSizingView => {
         if (sizingFailure !== null) {
-            return { kind: GroupSizingViewKind.Failed, message: sizingFailure };
+            return { kind: GroupSizingViewKind.Failed };
         }
         const section = sizingSections?.get(groupId);
         return section === undefined
             ? { kind: GroupSizingViewKind.Pending }
             : {
                   kind: GroupSizingViewKind.Ready,
-                  refreshFailure: sizingRefreshFailure,
                   section,
               };
     };
@@ -171,19 +172,33 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
                 titleReference={headingReference}
             />
             <div className="flex flex-col gap-8">
-                <CreateGroupForm />
-                {groupsQuery.isError && groups === undefined && (
-                    <QueryErrorNotice
-                        message={groupsQuery.error.message}
-                        title={t('loadFailed')}
-                    />
-                )}
-                {accountsQuery.isError && accounts === undefined && (
-                    <QueryErrorNotice
-                        message={accountsQuery.error.message}
-                        title={t('accountsLoadFailed')}
-                    />
-                )}
+                <StaleDataNotice
+                    queries={[groupsQuery, accountsQuery, ...sizingQueries]}
+                    subject="copy groups data"
+                />
+                <CreateGroupForm isOutdated={isOutdated} />
+                <LoadFailuresNotice
+                    failures={[
+                        { query: groupsQuery, title: t('loadFailed') },
+                        {
+                            query: accountsQuery,
+                            title: t('accountsLoadFailed'),
+                        },
+                        {
+                            query:
+                                sizingQueries.find(
+                                    (query) =>
+                                        query.isError &&
+                                        query.data === undefined,
+                                ) ?? eventsQuery,
+                            title: t('sizing.failed'),
+                        },
+                    ].flatMap(({ query, title }) =>
+                        query.error !== null && query.data === undefined
+                            ? { message: query.error.message, title }
+                            : [],
+                    )}
+                />
                 {(groupsQuery.isPending || accountsQuery.isPending) && (
                     <div
                         aria-busy="true"
@@ -207,6 +222,7 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
                             overview.groups.map((row) => (
                                 <GroupSection
                                     candidates={overview.unassigned}
+                                    isOutdated={isOutdated}
                                     key={row.group.id}
                                     onDeleted={() => {
                                         headingReference.current?.focus();
@@ -269,7 +285,7 @@ function conflictExplanation(
     });
 }
 
-function CreateGroupForm() {
+function CreateGroupForm({ isOutdated }: { readonly isOutdated: boolean }) {
     const { t } = useText('propAccountPages.copyGroups');
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -322,7 +338,7 @@ function CreateGroupForm() {
                     value={name}
                 />
             </Field>
-            <Button disabled={create.isPending} type="submit">
+            <Button disabled={create.isPending || isOutdated} type="submit">
                 {t('create.submit')}
             </Button>
             {error !== null && (
@@ -335,9 +351,11 @@ function CreateGroupForm() {
 }
 
 function DeleteGroupDialog({
+    isOutdated,
     onDeleted,
     row,
 }: {
+    readonly isOutdated: boolean;
     readonly onDeleted: () => void;
     readonly row: CopyGroupRow;
 }) {
@@ -392,7 +410,7 @@ function DeleteGroupDialog({
         >
             <Button
                 aria-label={t('delete.button', { name: group.name })}
-                disabled={remove.isPending}
+                disabled={remove.isPending || isOutdated}
                 size="icon"
                 variant="ghost"
             >
@@ -404,11 +422,13 @@ function DeleteGroupDialog({
 
 function GroupSection({
     candidates,
+    isOutdated,
     onDeleted,
     row,
     sizing,
 }: {
     readonly candidates: readonly CopyGroupMember[];
+    readonly isOutdated: boolean;
     readonly onDeleted: () => void;
     readonly row: CopyGroupRow;
     readonly sizing: GroupSizingView;
@@ -506,7 +526,11 @@ function GroupSection({
                         >
                             <Pencil />
                         </Button>
-                        <DeleteGroupDialog onDeleted={onDeleted} row={row} />
+                        <DeleteGroupDialog
+                            isOutdated={isOutdated}
+                            onDeleted={onDeleted}
+                            row={row}
+                        />
                     </>
                 }
                 contentClassName="gap-4"
@@ -529,6 +553,7 @@ function GroupSection({
                 )}
                 {isRenaming && (
                     <RenameGroupForm
+                        isOutdated={isOutdated}
                         onClose={() => {
                             setIsRenaming(false);
                             renameReference.current?.focus();
@@ -559,7 +584,7 @@ function GroupSection({
                 )}
                 <MemberList
                     groupName={group.name}
-                    isPending={assign.isPending}
+                    isPending={assign.isPending || isOutdated}
                     members={row.members}
                     onRemove={remove}
                 />
@@ -576,7 +601,7 @@ function GroupSection({
                         </InfoNote>
                         <MemberList
                             groupName={group.name}
-                            isPending={assign.isPending}
+                            isPending={assign.isPending || isOutdated}
                             members={row.otherMembers}
                             onRemove={remove}
                         />
@@ -645,7 +670,7 @@ function GroupSection({
                             aria-label={t('members.addTo', {
                                 group: group.name,
                             })}
-                            disabled={assign.isPending}
+                            disabled={assign.isPending || isOutdated}
                             type="submit"
                             variant="outline"
                         >
@@ -751,9 +776,11 @@ function mixedStageAdvice(
 }
 
 function RenameGroupForm({
+    isOutdated,
     onClose,
     row,
 }: {
+    readonly isOutdated: boolean;
     readonly onClose: () => void;
     readonly row: CopyGroupRow;
 }) {
@@ -815,7 +842,7 @@ function RenameGroupForm({
                     value={name}
                 />
             </Field>
-            <Button disabled={update.isPending} type="submit">
+            <Button disabled={update.isPending || isOutdated} type="submit">
                 {t('rename.save')}
             </Button>
             <Button onClick={onClose} type="button" variant="ghost">

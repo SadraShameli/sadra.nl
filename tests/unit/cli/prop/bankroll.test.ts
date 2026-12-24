@@ -162,8 +162,8 @@ function rapidEodPlan() {
     return plan;
 }
 
-describe('prop bankroll group wires all six subcommands', () => {
-    it('lazily resolves batch, compare, curve, levers, project and risk', async () => {
+describe('prop bankroll group wires all eight subcommands', () => {
+    it('lazily resolves batch, compare, curve, export, farm, levers, project and risk', async () => {
         const subCommands = bankrollGroup.subCommands ?? {};
         const names = Object.keys(subCommands).toSorted((a, b) =>
             a.localeCompare(b),
@@ -172,6 +172,8 @@ describe('prop bankroll group wires all six subcommands', () => {
             'batch',
             'compare',
             'curve',
+            'export',
+            'farm',
             'levers',
             'project',
             'risk',
@@ -601,6 +603,9 @@ describe('prop bankroll compare', () => {
             SMALL_SIM,
         );
         expect(stdout).toContain(BankrollLeverLabel.ConflictsWithHardRule3);
+        expect(stdout).toContain('$250 risk a trade');
+        expect(stdout).toContain('$500 risk a trade');
+        expect(stdout).toContain('over 40 trading days.');
     });
 
     it('does not label the plain configured-risk row as a what-if when --risks is omitted', async () => {
@@ -1058,12 +1063,61 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
             THREE_MONTHS,
         );
         expect(stdout).toContain('month ends');
+        expect(stdout).toMatch(
+            /Assumes a \d+\.\d% win rate, [\d.]+:1 reward to risk, \$[\d,]+ risk a trade.* trades? a day, over 63 trading days\./,
+        );
         expect(stdout).toContain('bankroll P10');
         expect(
             stdout
                 .split('\n')
                 .filter((line) => /•\s+[123]\s+(21|42|63)\s/.test(line)),
         ).toHaveLength(3);
+    });
+
+    it('says that the budget buys nothing instead of printing figures', async () => {
+        const argv = [
+            '--firm',
+            'alphafutures',
+            '--variant',
+            'zero',
+            ...THREE_MONTHS.slice(SMALL_PLAN.length),
+            '--start',
+            '5000',
+            '--monthly-budget',
+            '100',
+        ];
+        const stdout = await plainRun(
+            projectCommand,
+            parseArgs<typeof projectArguments>(argv, projectArguments),
+            argv,
+        );
+        expect(stdout).toMatch(
+            /Nothing is bought: \$100 a month does not cover the \$[\d,]+ evaluation\./,
+        );
+        expect(stdout).not.toContain('P(final net < 0)');
+        expect(stdout).not.toContain('month ends');
+    });
+
+    it('names the month that cannot carry an Apex evaluation and its activation', async () => {
+        const argv = [
+            '--firm',
+            'apex',
+            '--variant',
+            'eod',
+            ...THREE_MONTHS.slice(SMALL_PLAN.length),
+            '--start',
+            '5000',
+            '--monthly-budget',
+            '650',
+        ];
+        const stdout = await plainRun(
+            projectCommand,
+            parseArgs<typeof projectArguments>(argv, projectArguments),
+            argv,
+        );
+        expect(stdout).toContain(
+            '$650 a month does not cover the $680 for the evaluation and activation within 7 days',
+        );
     });
 
     it('never spends more than the round budget and spends less than the same run without it', async () => {
@@ -1107,6 +1161,17 @@ describe('prop bankroll project month ends and round budget (PT-80)', () => {
 describe('prop bankroll compare per-cycle multiple, bands and round budget (PT-80)', () => {
     const COMPARE = [...SMALL_SIM, '--horizon-days', '40', '--risks', '250'];
 
+    function runCompare(extra: readonly string[]) {
+        return plainRun(
+            compareCommand,
+            parseArgs<typeof compareArguments>(
+                [...COMPARE, '--start', '5000', ...extra],
+                compareArguments,
+            ),
+            [...COMPARE, ...extra],
+        );
+    }
+
     it('prints each risk with its per-cycle multiple and P10 to P90 band', async () => {
         const stdout = await plainRun(
             compareCommand,
@@ -1144,6 +1209,25 @@ describe('prop bankroll compare per-cycle multiple, bands and round budget (PT-8
         );
         expect(stdout).toContain(
             'assumed: 5.00x every 60 days, 3.00x every 30 days',
+        );
+    });
+
+    it('says how it buys, and takes --capacity and --live-transfer-hazard', async () => {
+        expect(await runCompare([])).toContain(
+            'no capacity is set, so open evaluations and funded accounts together stay within 3',
+        );
+        const chosen = await runCompare([
+            '--capacity',
+            '7',
+            '--live-transfer-hazard',
+            '0.25',
+        ]);
+        expect(chosen).toContain(
+            'open evaluations and funded accounts together stay within 7, the capacity you set',
+        );
+        expect(chosen).toContain('25.0% chance to send the account live');
+        expect(await acceptedFlags(projectCommand)).toEqual(
+            expect.arrayContaining(['capacity', 'live-transfer-hazard']),
         );
     });
 

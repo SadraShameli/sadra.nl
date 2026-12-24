@@ -4,9 +4,11 @@ import { z, type ZodError } from 'zod';
 import {
     READINGS_PAGE_DEFAULT_LIMIT,
     READINGS_PAGE_MAX_LIMIT,
+    RECORDINGS_PAGE_MAX_LIMIT,
+    serialIdSchema,
 } from '~/lib/schemas/sensor';
 
-export const positiveIntIdSchema = z.coerce.number().int().positive();
+export const positiveIntIdSchema = z.coerce.number().pipe(serialIdSchema);
 
 export const idPathParameterSchema = z.object({
     id: positiveIntIdSchema,
@@ -27,14 +29,19 @@ export const readingsPageQuerySchema = z.object({
         .default(READINGS_PAGE_DEFAULT_LIMIT),
 });
 
+export const recordingsPageQuerySchema = z.object({
+    cursor: positiveIntIdSchema.optional(),
+    limit: z.coerce
+        .number()
+        .int()
+        .min(1)
+        .max(RECORDINGS_PAGE_MAX_LIMIT)
+        .default(RECORDINGS_PAGE_MAX_LIMIT),
+});
+
 export const MAX_RECORDING_BYTES = 25 * 1024 * 1024;
 
-export const recordingBlobSchema = z
-    .instanceof(Blob)
-    .refine((blob) => blob.size > 0, { error: 'Empty recording payload' })
-    .refine((blob) => blob.size <= MAX_RECORDING_BYTES, {
-        error: `Recording exceeds ${MAX_RECORDING_BYTES} byte limit`,
-    });
+export const MAX_READING_BYTES = 16 * 1024;
 
 export function parseRouteParameters<T extends z.ZodType>(
     schema: T,

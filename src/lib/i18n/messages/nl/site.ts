@@ -4,18 +4,29 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchSiteMessages: Translated<typeof siteMessages> = {
     contact: {
         email: 'E-mail',
-        eyebrow: 'Contact',
+        emailPlaceholder: 'jij@voorbeeld.nl',
+        heading: {
+            before: 'Neem',
+            emphasis: 'contact op.',
+        },
         lead: 'Stuur een berichtje voor een samenwerking, een vraag of gewoon om hallo te zeggen.',
         leaveEmpty: 'Laat dit leeg',
         message: 'Bericht',
+        messagePlaceholder: 'Waar gaat het over?',
         metaDescription:
             'Neem contact op met {name} over trading, tradingtools, ontwikkelprojecten of een samenwerking.',
         metaTitle: 'Contact',
         name: 'Naam',
+        namePlaceholder: 'Je naam',
         send: 'Versturen',
         sending: 'Versturen…',
         sent: 'Bedankt, ik reageer snel.',
-        title: 'Neem contact op',
+        sentHeading: {
+            before: 'Bericht',
+            emphasis: 'verstuurd.',
+        },
+        social: 'Of vind me op',
+        writeAnother: 'Nog een bericht schrijven',
     },
     footer: {
         body: 'Markten hebben openingstijden. Ik niet. Een vraag over een tool, een plek voor een Sensor Hub of gewoon iets te vertellen.',
@@ -135,40 +146,98 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             '{name} is futurestrader en software-engineer in Nederland. Ontdek zijn tradingtools, prop firm-calculators en persoonlijke projecten.',
         jobTitle: 'Trader, engineer',
     },
+    legalLabel: 'Juridisch',
     notFound: {
-        lead: 'De URL die je zoekt bestaat niet, is verplaatst of is hier nooit geweest.',
-        title: 'Deze pagina is tussen wal en schip geraakt.',
+        heading: {
+            before: 'Pagina',
+            emphasis: 'niet gevonden.',
+        },
+        lead: 'Dit adres bestaat niet of de pagina is verplaatst. Controleer het adres of ga terug naar de homepage.',
     },
     privacy: {
         collect: {
-            account:
-                '<strong>Accountgegevens:</strong> e-mailadres, weergavenaam en een gehasht wachtwoord als je een account met wachtwoord aanmaakt.',
-            analytics:
-                '<strong>Statistieken:</strong> samengevoegde, anonieme cijfers over paginaweergaven en prestaties via Vercel Analytics en Speed Insights.',
-            sensorHub:
-                '<strong>Sensor Hub:</strong> IoT-apparaten die aan je account zijn gekoppeld, sturen sensormetingen en geluidsopnames in.',
-            session:
-                '<strong>Sessiegegevens:</strong> een ondoorzichtig sessietoken, je IP-adres en je user-agent, gebruikt om je ingelogd te houden en om je actieve sessies te kunnen tonen, zodat jij ze kunt bekijken en intrekken.',
+            account: {
+                name: 'Accountgegevens',
+                text: 'E-mailadres, weergavenaam en een gehasht wachtwoord als je een account met wachtwoord aanmaakt.',
+            },
+            analytics: {
+                name: 'Statistieken',
+                text: 'Paginaweergaven en prestatiemetingen via Vercel Analytics en Speed Insights.',
+            },
+            contactMessages: {
+                name: 'Contactberichten',
+                text: 'De naam, het e-mailadres en het bericht die je via het contactformulier verstuurt, samen met je IP-adres. Ze bereiken ons per e-mail en worden niet in de database opgeslagen.',
+            },
+            errorReports: {
+                name: 'Foutmeldingen en logs',
+                text: 'Als er iets misgaat, gaat er een melding naar Sentry met de fout, de pagina, je browser en mogelijk je IP-adres en account-ID. Sentry krijgt ook de laadtijden van een steekproef van bezoeken. In onze serverlogs staan fouten, inlogmomenten en accountwijzigingen met je account-ID.',
+            },
+            lifting: {
+                name: 'Trainingslog',
+                text: 'De trainingen, routines, programma’s, records, doelen en lichaamsmetingen, zoals gewicht en vetpercentage, die je in de trainingstracker opslaat.',
+            },
+            oauth: {
+                name: 'Inloggen met Google en GitHub',
+                text: 'Als je een van deze gebruikt, bewaren we de naam, het e-mailadres, de link naar de profielfoto, de account-ID en de inlogtokens die we van ze krijgen.',
+            },
+            propAccounts: {
+                name: 'Prop-accounts',
+                text: 'De accounts bij prop firms, saldo’s, payouts, kosten, notities en scenario’s die je in de prop-calculator opslaat.',
+            },
+            requestLimits: {
+                name: 'Limieten op verzoeken',
+                text: 'Om misbruik tegen te gaan tellen we verzoeken per IP-adres, account, sessie of e-mailadres. Sessies en e-mailadressen worden als hash opgeslagen.',
+            },
+            sensorHub: {
+                name: 'Sensor Hub',
+                text: 'IoT-apparaten sturen sensormetingen en geluidsopnames in, waarvan sommige thuis zijn gemaakt. Deze zijn openbaar: iedereen kan de metingen bekijken en de opnames afspelen op deze site.',
+            },
+            session: {
+                name: 'Sessiegegevens',
+                text: 'Een ondoorzichtig sessietoken, je IP-adres en je user-agent, gebruikt om je ingelogd te houden en om je je actieve sessies te laten bekijken en intrekken.',
+            },
             title: 'Wat we verzamelen',
-            tradingJournal:
-                '<strong>Tradingjournal:</strong> de tradingplannen, beoordelingen en pre-marketchecklists die je maakt.',
+            tradingJournal: {
+                name: 'Tradingjournal',
+                text: 'De tradingplannen, beoordelingen en pre-marketchecklists die je maakt.',
+            },
         },
         contact: {
             body: 'Vragen over dit beleid: neem contact op via de <link>contactpagina</link>.',
             title: 'Contact',
         },
         dataLocation: {
-            body: 'De applicatie wordt gehost op Vercel. De database draait bij Aiven en wordt gehost in de EU.',
+            body: 'De applicatie wordt gehost op Vercel. De database draait bij Neon en wordt gehost in de EU (Frankfurt).',
             title: 'Locatie van de gegevens',
+        },
+        heading: {
+            before: 'Ons',
+            emphasis: 'privacybeleid.',
         },
         metaDescription: 'Hoe {site} met persoonsgegevens omgaat.',
         notCollected: {
-            body: 'Geen advertentietrackers die je over websites heen volgen. Geen fingerprinting. Geen verkoop van persoonsgegevens.',
+            body: 'Geen advertentietrackers die je over websites heen volgen. Geen eigen fingerprintingscripts. Geen verkoop van persoonsgegevens.',
             title: 'Wat we niet verzamelen',
         },
+        recipients: {
+            body: 'Vercel host de site en meet bezoeken, Neon host de database en Sentry ontvangt foutmeldingen. Lettermint verstuurt onze e-mails en Resend neemt het over als dat bij Lettermint mislukt. Google of GitHub is alleen betrokken als je daarmee inlogt.',
+            spotify:
+                'Op de homepage staat een Spotify-speler. Die wordt bij Spotify geladen als je ernaartoe scrolt, dus Spotify ziet je IP-adres en browser, ook als je niet op afspelen drukt.',
+            title: 'Wie gegevens ontvangt',
+        },
+        retention: {
+            body: 'Een sessie duurt 30 dagen en wordt verlengd zolang je de site gebruikt. Een inloglink werkt {signInLink}; links om je e-mailadres te bevestigen, je wachtwoord opnieuw in te stellen of je account te verwijderen werken {otherLinks}. Wat je in je account opslaat, blijft staan tot je het verwijdert.',
+            title: 'Hoelang het bewaard blijft',
+        },
         rights: {
-            body: 'Je kunt op elk moment een kopie van je gegevens of verwijdering ervan aanvragen door het adres op de contactpagina te mailen. Je account verwijderen kan ook vanaf je profielpagina; dat is definitief en verwijdert je sessies, plannen en tradebeoordelingen.',
+            body: 'Je kunt op elk moment via de contactpagina een kopie van je gegevens of de verwijdering ervan aanvragen. Je account verwijderen kan ook vanaf je profielpagina; dat is definitief en verwijdert je account, sessies, tradingjournal, prop-accounts en trainingslog.',
+            notRemoved:
+                'Al verstuurde e-mails, ongebruikte inloglinks, foutmeldingen, serverlogs en tellingen van verzoeken worden daarmee niet verwijderd.',
             title: 'Je rechten (AVG)',
+        },
+        storage: {
+            body: 'Als je inlogt, worden cookies geplaatst die je ingelogd houden en het inloggen zelf beveiligen. Een cookie onthoudt een jaar lang je taal. Je browser onthoudt ook je kleurthema, menu-indeling, recente tools en opgeslagen scenario’s. Tot je het tabblad sluit, bewaart hij je laatste berekening en het e-mailadres waarvoor je een link hebt aangevraagd.',
+            title: 'Cookies en browseropslag',
         },
         title: 'Privacybeleid',
         updated: 'Laatst bijgewerkt: {date}',
@@ -182,6 +251,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             body: 'De site wordt aangeboden “zoals deze is”, zonder garantie. Er wordt geen aansprakelijkheid aanvaard voor tradingverliezen, gemiste metingen of downtime.',
             title: 'Disclaimer',
         },
+        heading: { before: 'Onze', emphasis: 'voorwaarden.' },
         metaDescription: 'Gebruiksvoorwaarden van {site}.',
         personalUse: {
             body: '{site} is een persoonlijke site. De Trade-checklist en de Prop-calculator worden aangeboden als analysetools voor persoonlijk onderzoek; ze zijn geen financieel advies. Elke beslissing die je neemt op basis van de uitkomst van deze tools is je eigen beslissing.',

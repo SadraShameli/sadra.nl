@@ -6,9 +6,9 @@ export const propOverviewBoardsMessages = {
             live: 'Live',
         },
         disclosure:
-            'Accounts are ranked by cushion in risk units, nearest to the floor first; the risk unit is the documented funded risk, your personal max risk per trade when it is lower, the eval drawdown for an eval, or the live retained cushion.',
+            'Accounts are ranked inside their own stage by cushion in risk units, nearest to the floor first, because each stage has its own risk unit: the documented funded risk, your personal max risk per trade when it is lower, the eval drawdown for an eval, or the live retained cushion.',
         emptyDescription:
-            'The board ranks accounts by how close each balance is to its floor.',
+            'The board ranks the accounts of each stage by how close each balance is to its floor.',
         emptyTitle: 'Enter balances to see the cushion board',
         floor: 'Floor',
         rank: 'Rank',
@@ -28,9 +28,10 @@ export const propOverviewBoardsMessages = {
         liveTriggersNotChecked:
             "Live triggers not checked: this firm's rules for moving an account live are not all verified here, or its firm-wide payout count is unknown, so this payout may be one the firm moves live.",
         netAfterSplit: 'Net after split',
+        newerPayouts:
+            '{count, plural, one {A payout of {amount} was} other {{count, number, ::group-off} payouts of {amount} together were}} {outcome, select, paid {paid} paidOrRequested {paid or requested} other {requested}} after the last balance.',
         notFunded:
             '{count, plural, one {{count, number} account is not funded, so it has no payout readiness.} other {{count, number} accounts are not funded, so they have no payout readiness.}}',
-        pendingPayout: 'A payout of {amount} is pending.',
         ready: 'Ready now',
         requested: 'Rule-capped withdrawable at the request',
         status: 'Status',

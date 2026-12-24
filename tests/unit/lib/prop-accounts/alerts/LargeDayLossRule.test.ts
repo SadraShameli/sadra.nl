@@ -8,24 +8,32 @@ import {
     LargeDayLossRule,
 } from '~/lib/prop-accounts/alerts';
 import {
+    AccountReadIssueKind,
     AccountStage,
     AccountStatus,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     usdCents,
 } from '~/lib/prop-accounts/core';
 import { DayLossBasis } from '~/lib/prop-accounts/metrics';
-import { addIsoDays } from '~/lib/prop-calculator';
+import { addIsoDays, dollars, type Dollars } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 
+import { englishPart } from '../../../../stubs/accountsText';
 import {
     evalReconstructed,
     fundedReconstructed,
     mffProPlan,
     reconstructedEntry,
 } from '../reconstructionFixtures';
-import { accountFor, alertsOf, contextOf } from './alertFixtures';
+import {
+    accountFor,
+    alertsOf,
+    contextOf,
+    personalPoliciesFor,
+} from './alertFixtures';
 
 const rule = new LargeDayLossRule();
 
@@ -116,6 +124,45 @@ describe('LargeDayLossRule', () => {
             accountIds: [first.account.id],
             kind: AlertSubjectKind.Portfolio,
         });
+    });
+
+    it('prices the lost withdrawable above a larger personal cushion (PT-69)', () => {
+        const { account, entry } = fundedLoss();
+        const lossWith = (retainedCushionRequest: Dollars | null) =>
+            dayLossShareOfContext(
+                contextOf({
+                    accounts: [account],
+                    accountStates: [entry],
+                    personalPolicies: personalPoliciesFor(account, {
+                        retainedCushionRequest,
+                    }),
+                    rulebook: rulebookWithFraction(0.05),
+                }),
+            ).days[0]?.lossCents;
+        const standard = lossWith(null);
+        expect(standard).toBeGreaterThan(300_000);
+        expect(lossWith(dollars(1000))).toBe(standard);
+        expect(lossWith(dollars(18_000))).toBe(usdCents(190_000));
+    });
+
+    it('still warns, and says the rulebook cushion is used, when saved limits cannot be read', () => {
+        const { account, entry } = fundedLoss();
+        const [alert] = alertsOf(rule, {
+            accounts: [
+                {
+                    ...account,
+                    readIssues: [
+                        { kind: AccountReadIssueKind.CorruptPersonalRules },
+                    ],
+                },
+            ],
+            accountStates: [entry],
+            availableBankrollCents: usdCents(100_000),
+            rulebook: rulebookWithFraction(0.05),
+        });
+        expect(alert?.message).toContain(
+            englishPart(UNKNOWN_PERSONAL_CUSHION_NOTE),
+        );
     });
 
     it('is silent when the loss is below the fraction', () => {

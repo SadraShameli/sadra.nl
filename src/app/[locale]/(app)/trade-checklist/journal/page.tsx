@@ -1,7 +1,6 @@
 import { desc, eq } from 'drizzle-orm';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
-import { z } from 'zod';
 
 import { JournalView } from '~/app/[locale]/(app)/trade-checklist/_components/JournalView';
 import { TradeChecklistDataSkeleton } from '~/app/[locale]/(app)/trade-checklist/_components/TradeChecklistDataSkeleton';
@@ -9,10 +8,10 @@ import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
-import { tradeAssessmentRowSchema } from '~/lib/schemas/tradingRows';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
-import { shownPlanConfig, shownPlanName } from '~/lib/trading/planText';
+import { shownAssessment, shownPlanName } from '~/lib/trading/planText';
+import { readStoredAssessment } from '~/lib/trading/readStoredRecords';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments, tradingPlans } from '~/server/db';
 
@@ -69,13 +68,9 @@ async function TradeJournalContent() {
         id,
         name: shownPlanName(text, name),
     }));
-    const history = z
-        .array(tradeAssessmentRowSchema)
-        .parse(rawRows)
-        .map((row) => ({
-            ...row,
-            planSnapshot: shownPlanConfig(text, row.planSnapshot),
-        }));
+    const history = rawRows.map((row) =>
+        shownAssessment(text, readStoredAssessment(row)),
+    );
 
     return <JournalView history={history} plans={plans} />;
 }

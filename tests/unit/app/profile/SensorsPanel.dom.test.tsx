@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     cancelDialog,
+    dialogButton,
     dialogField,
     submitDialog,
     typeInto,
@@ -72,6 +73,14 @@ vi.mock('~/trpc/react', async () => {
 const { SensorsPanel } =
     await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/SensorsPanel');
 
+function newUnitField(): HTMLInputElement {
+    const field = document.querySelector<HTMLInputElement>(
+        ':scope [role="dialog"] form input',
+    );
+    if (field === null) throw new Error('no new unit field');
+    return field;
+}
+
 function settle(): Promise<void> {
     return new Promise((resolve) => {
         setTimeout(resolve, 0);
@@ -116,6 +125,17 @@ describe('SensorsPanel unit list', () => {
         typeInto(field, 'lx');
         await submitDialog('Save', settle);
         expect(harness.renamed).toEqual([{ id: UNIT_ID, value: 'lx' }]);
+    });
+
+    it('forgets a half typed unit once the dialog is closed', () => {
+        typeInto(newUnitField(), 'hPa');
+        act(() => dialogButton('Close').click());
+        act(() => {
+            [...container.querySelectorAll('button')]
+                .find((button) => button.textContent === 'Manage units')
+                ?.click();
+        });
+        expect(newUnitField().value).toBe('');
     });
 
     it('hands focus back to the unit menu when the rename dialog is cancelled', async () => {

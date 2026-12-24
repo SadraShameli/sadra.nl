@@ -4,7 +4,6 @@ import { useMotionValueEvent } from 'framer-motion';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 
-import { RevealWord } from '~/app/[locale]/(app)/_components/home/chapter/RevealWord';
 import { RevealState } from '~/app/[locale]/(app)/_components/home/chapter/useReveal';
 import { useTitleReveal } from '~/app/[locale]/(app)/_components/home/chapter/useTitleReveal';
 import {
@@ -14,6 +13,7 @@ import {
     useStage,
 } from '~/app/[locale]/(app)/_components/home/stage/useStage';
 import { useStageProgress } from '~/app/[locale]/(app)/_components/home/stage/useStageProgress';
+import { RevealWord } from '~/components/RevealWord';
 import { Toggle } from '~/components/ui/toggle';
 import { HeroMode, siteContent } from '~/lib/site/content';
 import { MarketStatus } from '~/lib/site/NyseBell';

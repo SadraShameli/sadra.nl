@@ -53,7 +53,6 @@ import {
     type AccountAlert,
     type AccountEventKind,
     type AccountExposure,
-    AccountReadIssueKind,
     accountsMessage,
     accountsPartText,
     AccountStage,
@@ -137,6 +136,7 @@ import {
     FunnelStage,
     type FunnelStageDiagnosis,
     type FunnelStageFigures,
+    hasUnreadablePersonalRules,
     heldPlanGroupsOf,
     isActiveAccount,
     isEndedStatus,
@@ -156,7 +156,8 @@ import {
     LiveProximityCountStatus,
     LiveProximityStatus,
     liveTransitionProximity,
-    measuredRebuyLagOfDefault,
+    measuredRebuyLagFromStats,
+    minRateSamples,
     type ModeledFundedCost,
     type MonthlyCash,
     monthlyCash,
@@ -175,11 +176,12 @@ import {
     type PayoutsByAccountSize,
     type PayoutsByFirm,
     type PayoutsByStage,
+    payoutsDebitedBetween,
     type PayoutSizeSnapshotBalance,
     type PayoutSizeStats,
     payoutSizeStats,
     type PayoutSizeStatsOptions,
-    type PayoutStatus,
+    PayoutStatus,
     payoutTiming,
     type PlanAttemptEconomics,
     planCapUsage,
@@ -225,7 +227,9 @@ import {
     summarizeCash,
     type TimelineEntry,
     TimelineEntryKind,
+    tooFewForRateText,
     trackedAccountOf,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     type UsdCents,
     usdCents,
     usdCentsFromDollars,
@@ -297,9 +301,14 @@ import {
     filledEvFormulaText,
     fundedProgressValue,
     fundedValueToAttemptCostLabel,
+    independentBatches,
 } from '~/lib/prop-calculator/economics';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
-import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
+import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
+import {
+    type PortfolioTimelineResult,
+    projectionAssumptionsText,
+} from '~/lib/prop-calculator/portfolioTimeline';
 import {
     type Estimate,
     type HistogramBin,
@@ -855,6 +864,7 @@ export interface ProjectionCardModel {
 
 export interface ProjectionRow {
     readonly accounts: string;
+    readonly assumptions: null | string;
     readonly breakEvenMonth: string;
     readonly finalNet: ProjectionFinalNet;
     readonly finalPayoutMedian: string;
@@ -890,7 +900,6 @@ export interface RepeatabilityCardModel {
     readonly basisNote: string;
     readonly overall: null | RepeatabilityStatsRow;
     readonly perSlot: null | RepeatabilityStatsRow;
-    readonly perSlotTargetNote: null | string;
 }
 
 export interface ReplacementCardModel {
@@ -958,6 +967,7 @@ export interface TiltVarianceCardModel {
     readonly disclosure: string;
     readonly droppedNote: null | string;
     readonly rows: readonly TiltVarianceCardRow[];
+    readonly unpricedNote: null | string;
 }
 
 export interface TimelineCardModel {
@@ -1516,7 +1526,7 @@ interface UnavailableAccountRow {
 interface UntestedFunnelGap {
     readonly key: string;
     readonly plan: string;
-    readonly stage: string;
+    readonly stageLabel: string;
 }
 
 interface ViolationKindRow {
@@ -1915,7 +1925,14 @@ export function buildOverview(
             userId,
             today,
         ),
-        concentration: concentrationFor(text, engineText, load, context, firms),
+        concentration: concentrationFor(
+            text,
+            accountsText,
+            engineText,
+            load,
+            context,
+            firms,
+        ),
         evSources: evSourcesFor(
             text,
             accountsText,
@@ -2072,6 +2089,7 @@ export function hubPortfolioOf(
                                     ledger,
                                     today,
                                     lossRiskThreshold,
+                                    inputs.rulebook.samples,
                                 ),
                   };
               });
@@ -2438,7 +2456,13 @@ function accountFromStateEntriesOf(
             continue;
         }
         const row = accounts.find((candidate) => candidate.id === accountId);
-        if (row === undefined || !isActiveAccount(row)) continue;
+        if (
+            row === undefined ||
+            !isActiveAccount(row) ||
+            hasUnreadablePersonalRules(row)
+        ) {
+            continue;
+        }
         const tracked = trackedAccountOf(accountStateAccountRowOf(row));
         if (!isModeledAccount(tracked)) continue;
         const accountSnapshots = snapshots
@@ -2470,9 +2494,7 @@ function accountFromStateEntriesOf(
                 firmCount,
             );
         const planSerial = serializePlanId(plan.id);
-        const measuredRebuyLag = measuredRebuyLagOfDefault(
-            rebuyLagDefault(stats, planSerial),
-        );
+        const measuredRebuyLag = measuredRebuyLagFromStats(stats, planSerial);
         const request = withPreviousAccount(
             accountFromStateRequestOf({
                 account: input,
@@ -2721,6 +2743,7 @@ function attemptEconomicsCard(
         rows: economics.perPlan.map((row) =>
             attemptEconomicsRow(
                 text,
+                accountsText,
                 engineText,
                 row,
                 names,
@@ -2733,13 +2756,21 @@ function attemptEconomicsCard(
 
 function attemptEconomicsRow(
     text: OverviewText,
+    accountsText: AccountsText,
     engineText: EngineText,
     row: PlanAttemptEconomics,
     names: PlanNames,
     sampleThresholds: SampleThresholds,
     modeled: EngineSlot<DocumentedRunFigures> | undefined,
 ): AttemptEconomicsRow {
-    const decomposition = row.decomposition?.value ?? null;
+    const isPassRateMeasured = isRateMeasured(
+        row.passRate,
+        SampleKind.EvalAttempts,
+        sampleThresholds,
+    );
+    const decomposition = isPassRateMeasured
+        ? (row.decomposition?.value ?? null)
+        : null;
     const fundedValueToCost =
         decomposition?.fundedValueToAttemptCost.value ?? null;
     return {
@@ -2769,6 +2800,7 @@ function attemptEconomicsRow(
                               decomposition.expectedNetPerAttempt,
                           ),
                       }),
+                      null,
                   ),
         fundedValue: formatSampledCents(text, row.fundedValue),
         fundedValueToAttemptCost:
@@ -2781,7 +2813,7 @@ function attemptEconomicsRow(
         key: row.planSerial,
         marginAboveBreakeven: marginAboveBreakevenLabel(
             text,
-            row.marginAboveBreakeven,
+            isPassRateMeasured ? row.marginAboveBreakeven : null,
         ),
         modeledEvPerAttempt: engineSlotText(text, modeled, (figures) =>
             estimateCurrency(text.format, figures.expectedNetPerAttempt),
@@ -2793,12 +2825,17 @@ function attemptEconomicsRow(
             ),
         ),
         modeledPassRate: engineSlotText(text, modeled, (figures) =>
-            estimatePercent(text.format, figures.attemptPassProbability),
+            estimatePercent(
+                text.format,
+                figures.attemptPassProbability,
+                figures.trials,
+            ),
         ),
         modeledPayoutRate: engineSlotText(text, modeled, (figures) =>
             estimatePercent(
                 text.format,
                 figures.anyPayoutGivenFundedProbability,
+                figures.trials,
             ),
         ),
         modeledPayoutsPerPaidFunded: engineSlotText(
@@ -2813,12 +2850,14 @@ function attemptEconomicsRow(
         ),
         passRate: formatSampledRate(
             text,
+            accountsText,
             row.passRate,
             SampleKind.EvalAttempts,
             sampleThresholds,
         ),
         payoutRate: formatSampledRate(
             text,
+            accountsText,
             row.payoutRate,
             SampleKind.FundedAccounts,
             sampleThresholds,
@@ -2882,6 +2921,7 @@ function averagePayoutOf(figures: DocumentedRunFigures): null | number {
 
 function bankrollCard(
     text: OverviewText,
+    accountsText: AccountsText,
     engineText: EngineText,
     ledger: PortfolioLedger,
     today: string,
@@ -2921,7 +2961,13 @@ function bankrollCard(
                           usdCents(bankroll.depositsCents),
                       ),
                   }),
-        lossRisk: bankrollLossRiskModelOf(text, engineText, realizedRisk),
+        lossRisk: bankrollLossRiskModelOf(
+            text,
+            accountsText,
+            engineText,
+            realizedRisk,
+            pooledAttemptCostCentsOf(ledger) !== null,
+        ),
         moneyWeightedReturn:
             bankroll.moneyWeightedReturn === null
                 ? text.format.notApplicable
@@ -2945,13 +2991,29 @@ function bankrollCard(
 
 function bankrollLossRiskModelOf(
     text: OverviewText,
+    accountsText: AccountsText,
     engineText: EngineText,
     risk: null | RealizedLossRisk,
+    hasAttempts: boolean,
 ): BankrollLossRiskModel {
+    if (!hasAttempts || risk?.sampleCount === 0) {
+        return {
+            kind: BankrollLossRiskKind.Unavailable,
+            reason: text.t('bankroll.lossRisk.noEndedAttempts'),
+        };
+    }
     if (risk === null) {
         return {
             kind: BankrollLossRiskKind.Unavailable,
             reason: text.t('bankroll.lossRisk.noAttemptCost'),
+        };
+    }
+    if (risk.sampleNote !== null) {
+        return {
+            kind: BankrollLossRiskKind.Unavailable,
+            reason: text.t('bankroll.lossRisk.sampleNote', {
+                note: accountsPartText(accountsText, risk.sampleNote.message),
+            }),
         };
     }
     const { batchLossProbability, minimumBudget } = risk;
@@ -2967,7 +3029,11 @@ function bankrollLossRiskModelOf(
         batchLoss:
             batchLossProbability === null
                 ? text.format.notApplicable
-                : estimatePercent(text.format, batchLossProbability),
+                : estimatePercent(
+                      text.format,
+                      batchLossProbability,
+                      independentBatches(risk.sampleCount, risk.attempts ?? 1),
+                  ),
         kind: BankrollLossRiskKind.Ready,
         minimumBudget:
             minimumBudget.value === null
@@ -2980,7 +3046,10 @@ function bankrollLossRiskModelOf(
         noPayout:
             risk.noPayoutProbability === null
                 ? text.format.notApplicable
-                : text.format.percent(risk.noPayoutProbability),
+                : text.format.simulatedShare(
+                      risk.noPayoutProbability,
+                      independentBatches(risk.sampleCount, risk.attempts ?? 1),
+                  ),
         sampleNote: text.t('bankroll.lossRisk.sample', {
             basis: risk.toFirstPayoutMeasured ? 'measured' : 'assumed',
             count: risk.sampleCount,
@@ -3015,14 +3084,14 @@ function biggestWeaknessLine(
     const [first] = analysis.rows;
     if (first === undefined) {
         const stages = analysis.untested
-            .map((gap) => `${gap.stage} (${gap.plan})`)
+            .map((gap) => `${gap.stageLabel} (${gap.plan})`)
             .join('; ');
         return stages === ''
             ? text.t('funnel.noWeakness')
             : text.t('funnel.noWeaknessUntested', { stages });
     }
     const samePlan = analysis.untested.filter((gap) => gap.key === first.key);
-    const stages = samePlan.map((gap) => gap.stage).join('; ');
+    const stages = samePlan.map((gap) => gap.stageLabel).join('; ');
     const largest = { gap: first.text, plan: first.plan };
     return stages === ''
         ? text.t('funnel.weakness.largest', largest)
@@ -3109,6 +3178,8 @@ function boardsFor(
             toolText,
             readiness,
             byId,
+            ledgerRows.payouts,
+            today,
         ),
     };
 }
@@ -3278,6 +3349,7 @@ function concentrationBasisDisclosure(
 
 function concentrationCard(
     text: OverviewText,
+    accountsText: AccountsText,
     engineText: EngineText,
     concentration: FirmProfitConcentration,
     rulebook: RulebookParameters,
@@ -3285,7 +3357,7 @@ function concentrationCard(
 ): ProfitConcentrationCardModel {
     return {
         caveats: concentration.firms.flatMap((firm) =>
-            concentrationCaveatOf(text, firm, firms),
+            concentrationCaveatOf(text, accountsText, firm, firms),
         ),
         disclosures: [
             concentrationBasisDisclosure(
@@ -3335,6 +3407,7 @@ function concentrationCard(
 
 function concentrationCaveatOf(
     text: OverviewText,
+    accountsText: AccountsText,
     firm: FirmConcentration,
     firms: FirmNames,
 ): readonly string[] {
@@ -3343,23 +3416,36 @@ function concentrationCaveatOf(
         stale: firm.staleAccounts,
         unreadable: firm.unreadableAccounts,
     };
-    if (firm.staleAccounts === 0) {
-        return firm.unreadableAccounts === 0
-            ? []
-            : [text.t('concentration.caveat.unreadable', values)];
-    }
+    const outdated =
+        firm.staleAccounts === 0
+            ? firm.unreadableAccounts === 0
+                ? null
+                : text.t('concentration.caveat.unreadable', values)
+            : text.t(
+                  firm.unreadableAccounts === 0
+                      ? 'concentration.caveat.stale'
+                      : 'concentration.caveat.both',
+                  values,
+              );
     return [
-        text.t(
-            firm.unreadableAccounts === 0
-                ? 'concentration.caveat.stale'
-                : 'concentration.caveat.both',
-            values,
-        ),
+        ...(outdated === null ? [] : [outdated]),
+        ...(firm.unknownPersonalCushions === 0
+            ? []
+            : [
+                  text.t('concentration.caveat.unknownCushion', {
+                      firm: values.firm,
+                      note: accountsPartText(
+                          accountsText,
+                          UNKNOWN_PERSONAL_CUSHION_NOTE,
+                      ),
+                  }),
+              ]),
     ];
 }
 
 function concentrationFor(
     text: OverviewText,
+    accountsText: AccountsText,
     engineText: EngineText,
     load: PortfolioLoad,
     context: AlertContext | null,
@@ -3384,6 +3470,7 @@ function concentrationFor(
                       kind: OverviewSectionStatus.Ready,
                       model: concentrationCard(
                           text,
+                          accountsText,
                           engineText,
                           firmProfitConcentrationOfContext(context),
                           load.alerts.rows.rulebook,
@@ -3620,9 +3707,7 @@ function cushionBoardCard(
 ): CushionBoardCardModel {
     return {
         disclosure: text.t('boards.cushion.disclosure'),
-        rows: board.rows.map((row, index) =>
-            cushionBoardRow(text, row, index, accounts),
-        ),
+        rows: board.rows.map((row) => cushionBoardRow(text, row, accounts)),
         unavailable: board.unavailable.map((row) =>
             unavailableAccountRow(
                 row.accountId,
@@ -3641,7 +3726,6 @@ function cushionBoardCard(
 function cushionBoardRow(
     text: OverviewText,
     row: CushionBoardEntry,
-    index: number,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
 ): CushionBoardRow {
     const { ratio } = row;
@@ -3652,7 +3736,7 @@ function cushionBoardRow(
         cushion: optionalCents(text, row.cushionCents),
         floor: optionalCents(text, row.floorCents),
         key: row.accountId,
-        rank: String(index + 1),
+        rank: String(row.rank),
         ratio:
             ratio.ratio === null || ratio.basisAmount === null
                 ? text.format.notApplicable
@@ -3934,6 +4018,7 @@ function evSourcesCard(
                     estimatePercent(
                         text.format,
                         figures.attemptPassProbability,
+                        figures.trials,
                     ),
                 ),
                 plan: policyNames.of(group.planSerial, group.optIns),
@@ -4795,16 +4880,22 @@ function formatSampledCount(
 
 function formatSampledRate(
     text: OverviewText,
+    accountsText: AccountsText,
     estimate: null | SampledEstimate,
     kind: SampleKind,
     thresholds: SampleThresholds,
 ): string {
-    const level = sampleAdequacy(kind, estimate?.n ?? 0, thresholds);
+    if (estimate === null) return text.format.notApplicable;
+    const level = sampleAdequacy(kind, estimate.n, thresholds);
     const levelText =
         level === null ? '' : `, ${text.t(`shared.sampleLevel.${level}`)}`;
-    return estimate === null
-        ? text.format.notApplicable
-        : `${formatSampledRateWithoutLevel(text, estimate)}${levelText}`;
+    return (
+        tooFewForRateText(
+            accountsText,
+            estimate.n,
+            minRateSamples(kind, thresholds),
+        ) ?? `${formatSampledRateWithoutLevel(text, estimate)}${levelText}`
+    );
 }
 
 function formatSampledRateWithoutLevel(
@@ -4844,6 +4935,17 @@ function formatSessions(
     });
 }
 
+function formatShareOfMonths(
+    text: OverviewText,
+    accountsText: AccountsText,
+    estimate: SampledEstimate,
+): string {
+    return (
+        tooFewForRateText(accountsText, estimate.n) ??
+        formatSampledRateWithoutLevel(text, estimate)
+    );
+}
+
 function fromStateEntriesFor(
     load: PortfolioLoad,
     userId: string,
@@ -4861,6 +4963,7 @@ function fundedPayoutsCard(
     names: PlanNames,
     today: string,
     engine: EngineView,
+    sampleThresholds: SampleThresholds,
 ): FundedPayoutsCardModel {
     const distribution = fundedPayoutDistribution(
         ledger,
@@ -4920,7 +5023,13 @@ function fundedPayoutsCard(
                     text,
                     row.realizedFundedValue,
                 ),
-                realizedProbabilities: row.probabilities,
+                realizedProbabilities: isRateMeasured(
+                    row.realizedFundedValue,
+                    SampleKind.FundedAccounts,
+                    sampleThresholds,
+                )
+                    ? row.probabilities
+                    : [],
             };
         }),
     };
@@ -4955,6 +5064,7 @@ function fundedValueFlagOf(
 
 function funnelCard(
     text: OverviewText,
+    accountsText: AccountsText,
     ledger: PortfolioLedger,
     firms: FirmNames,
     names: PlanNames,
@@ -4976,6 +5086,7 @@ function funnelCard(
         names,
         engine,
         today,
+        sampleThresholds,
     );
     const bustSplit =
         violations.status === OverviewSectionStatus.Ready &&
@@ -5023,6 +5134,7 @@ function funnelCard(
                 passed: stageCountText(text, row, FunnelCohortStage.Passed),
                 payoutRate: formatSampledRate(
                     text,
+                    accountsText,
                     payoutRate,
                     SampleKind.FundedAccounts,
                     sampleThresholds,
@@ -5144,6 +5256,7 @@ function funnelWeaknessesOf(
     names: PlanNames,
     engine: EngineView,
     today: string,
+    sampleThresholds: SampleThresholds,
 ): FunnelWeaknessAnalysis {
     const economics = realizedAttemptEconomics(
         ledger,
@@ -5152,7 +5265,21 @@ function funnelWeaknessesOf(
     );
     const found = economics.perPlan.flatMap((row): PlanFunnelFinding[] => {
         const slot = documentedSlotOf(engine, row.planSerial);
-        if (slot?.kind !== EngineSlotKind.Ready) return [];
+        if (
+            slot?.kind !== EngineSlotKind.Ready ||
+            !isRateMeasured(
+                row.passRate,
+                SampleKind.EvalAttempts,
+                sampleThresholds,
+            ) ||
+            !isRateMeasured(
+                row.payoutRate,
+                SampleKind.FundedAccounts,
+                sampleThresholds,
+            )
+        ) {
+            return [];
+        }
         const stageFigures = funnelStageFiguresOf(row, slot.figures);
         if (stageFigures === null) return [];
         const plan = names.of(row.planSerial);
@@ -5201,7 +5328,7 @@ function funnelWeaknessesOf(
                         ? {
                               key: row.planSerial,
                               plan,
-                              stage: text.t(
+                              stageLabel: text.t(
                                   `funnel.weaknessStage.${largest.stage}`,
                               ),
                           }
@@ -5299,9 +5426,7 @@ function heldPlanInputsOf(
         accounts: group.accounts.filter((entry) => isActiveAccount(entry.row))
             .length,
         firmId: group.firmId,
-        measuredRebuyLag: measuredRebuyLagOfDefault(
-            rebuyLagDefault(stats, group.planSerial),
-        ),
+        measuredRebuyLag: measuredRebuyLagFromStats(stats, group.planSerial),
         optIns: group.optIns,
         planSerial: group.planSerial,
     }));
@@ -5425,6 +5550,14 @@ function isLiveTriggerListChecked(
 
 function isNoSnapshot(reason: AccountStateUnavailableReason): boolean {
     return reason.kind === AccountStateUnavailableKind.NoSnapshot;
+}
+
+function isRateMeasured(
+    estimate: null | SampledEstimate,
+    kind: SampleKind,
+    thresholds: SampleThresholds,
+): boolean {
+    return estimate !== null && estimate.n >= minRateSamples(kind, thresholds);
 }
 
 function isStale(query: PortfolioQuery<unknown> | undefined): boolean {
@@ -5589,6 +5722,7 @@ function latestSnapshotBalanceOf(
         );
     if (latest?.dashboardFloorCents == null) return null;
     return {
+        asOf: latest.asOf,
         balanceCents: latest.balanceCents,
         dashboardFloorCents: latest.dashboardFloorCents,
     };
@@ -5643,6 +5777,7 @@ function ledgerCards(
         attemptThroughput: attemptThroughputCard(text, ledger, firms, today),
         bankroll: bankrollCard(
             text,
+            accountsText,
             engineText,
             ledger,
             today,
@@ -5670,9 +5805,17 @@ function ledgerCards(
             slots,
         ),
         firmReturns: firmReturnsCard(text, ledger, firms, sampleThresholds),
-        fundedPayouts: fundedPayoutsCard(text, ledger, names, today, engine),
+        fundedPayouts: fundedPayoutsCard(
+            text,
+            ledger,
+            names,
+            today,
+            engine,
+            sampleThresholds,
+        ),
         funnel: funnelCard(
             text,
+            accountsText,
             ledger,
             firms,
             names,
@@ -5699,7 +5842,14 @@ function ledgerCards(
             snapshots,
         ),
         notices: ledgerNotices(text, ledger, today, unreadableTagAccounts),
-        outcomes: outcomesCard(text, ledger, names, sampleThresholds, engine),
+        outcomes: outcomesCard(
+            text,
+            accountsText,
+            ledger,
+            names,
+            sampleThresholds,
+            engine,
+        ),
         payoutSizes: payoutSizesCard(
             text,
             accountsText,
@@ -5717,6 +5867,7 @@ function ledgerCards(
         pooledCaps: pooledCapCard(text, ledger, names, firms),
         repeatability: repeatabilityCard(
             text,
+            accountsText,
             statement,
             perSlot,
             statementTargets.monthlyPayoutTargetCents,
@@ -5789,9 +5940,7 @@ function ledgerNotices(
     const unresolved = ledger.unresolvedAccounts;
     const { ledgerOnlyAccounts } = ledger;
     const unreadable = ledger.accounts.filter((entry) =>
-        entry.row.readIssues.some(
-            (issue) => issue.kind === AccountReadIssueKind.CorruptPersonalRules,
-        ),
+        hasUnreadablePersonalRules(entry.row),
     );
     const undatedPaidPayouts = spendAndPayouts(ledger).undatedPaidPayouts;
     const perSlot = realizedNetPerSlot(ledger, today);
@@ -6248,6 +6397,24 @@ function netCashCentsFor(
     }
 }
 
+function newerPayoutsNoteOf(
+    text: OverviewText,
+    payouts: readonly LedgerPayoutRow[],
+    amountCents: UsdCents,
+): string {
+    const statuses = new Set(payouts.map((payout) => payout.status));
+    const outcome = statuses.has(PayoutStatus.Requested)
+        ? statuses.has(PayoutStatus.Paid)
+            ? 'paidOrRequested'
+            : 'requested'
+        : 'paid';
+    return text.t('boards.readiness.newerPayouts', {
+        amount: usdCentsText(text.format, amountCents),
+        count: Math.max(1, payouts.length),
+        outcome,
+    });
+}
+
 function nextPayoutFor(
     text: OverviewText,
     engineText: EngineText,
@@ -6377,6 +6544,7 @@ function optionalCount(text: OverviewText, value: null | number): string {
 
 function outcomesCard(
     text: OverviewText,
+    accountsText: AccountsText,
     ledger: PortfolioLedger,
     names: PlanNames,
     sampleThresholds: SampleThresholds,
@@ -6408,6 +6576,7 @@ function outcomesCard(
         rows: outcomes.perPlan.map((row) => ({
             fundedSurvival: formatSampledRate(
                 text,
+                accountsText,
                 row.fundedSurvival,
                 SampleKind.FundedAccounts,
                 sampleThresholds,
@@ -6428,6 +6597,7 @@ function outcomesCard(
                         rate: estimatePercent(
                             text.format,
                             figures.fundedSurvivalProbability,
+                            figures.trials,
                         ),
                     }),
             ),
@@ -6440,6 +6610,7 @@ function outcomesCard(
                           estimatePercent(
                               text.format,
                               figures.attemptPassProbability,
+                              figures.trials,
                           ),
                   ),
             modeledSessionsToFunded: row.instantFunded
@@ -6455,6 +6626,7 @@ function outcomesCard(
                 ? text.t('outcomes.instantFunded')
                 : formatSampledRate(
                       text,
+                      accountsText,
                       row.passRate,
                       SampleKind.EvalAttempts,
                       sampleThresholds,
@@ -7091,6 +7263,13 @@ function projectionRow(
         accounts: projectionFigureText(text, slot, (figures) =>
             projectionAccountsText(text, figures),
         ),
+        assumptions:
+            slot.kind === EngineSlotKind.Ready
+                ? projectionAssumptionsText(
+                      engineText,
+                      slot.figures.timeline.assumptions,
+                  )
+                : null,
         breakEvenMonth: projectionFigureText(text, slot, (figures) =>
             projectionBreakEvenText(text, figures.timeline),
         ),
@@ -7109,13 +7288,19 @@ function projectionRow(
                 : [],
         plan: names.of(request.planSerial, request.optIns),
         probabilityEverPositive: projectionFigureText(text, slot, (figures) =>
-            text.format.percent(figures.timeline.pEverCashflowPositive),
+            text.format.simulatedShare(
+                figures.timeline.pEverCashflowPositive,
+                figures.timeline.trials,
+            ),
         ),
         probabilityFinalNetNegative: projectionFigureText(
             text,
             slot,
             (figures) =>
-                text.format.percent(figures.timeline.pFinalNetNegative),
+                text.format.simulatedShare(
+                    figures.timeline.pFinalNetNegative,
+                    figures.timeline.trials,
+                ),
         ),
         result:
             slot.kind === EngineSlotKind.Ready ? slot.figures.timeline : null,
@@ -7133,9 +7318,13 @@ function readinessBoardCard(
     toolText: ToolPagesText,
     board: PayoutReadinessBoard,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
+    payouts: readonly LedgerPayoutRow[],
+    today: string,
 ): ReadinessBoardCardModel {
     const labelOf = (accountId: string): string =>
         accounts.get(accountId)?.label ?? accountId;
+    const debitDayOf = (accountId: string) =>
+        payoutDebitDayOf(accounts.get(accountId)?.firmId ?? null);
     const eligible = board.rows.filter(
         (row) => row.kind === PayoutReadinessRowKind.Eligible,
     );
@@ -7156,6 +7345,14 @@ function readinessBoardCard(
                 toolText,
                 row,
                 labelOf(row.accountId),
+                payoutsDebitedBetween(
+                    payouts.filter(
+                        (payout) => payout.accountId === row.accountId,
+                    ),
+                    row.asOf,
+                    today,
+                    debitDayOf(row.accountId),
+                ),
             ),
         ),
         unavailable: board.notApplicable.flatMap((row) =>
@@ -7184,6 +7381,7 @@ function readinessRow(
     toolText: ToolPagesText,
     row: PayoutReadinessBoard['rows'][number],
     account: string,
+    newerPayouts: readonly LedgerPayoutRow[],
 ): ReadinessRow {
     switch (row.kind) {
         case PayoutReadinessRowKind.Blocked: {
@@ -7195,12 +7393,11 @@ function readinessRow(
                 note:
                     row.pendingAmountCents === null
                         ? null
-                        : text.t('boards.readiness.pendingPayout', {
-                              amount: usdCentsText(
-                                  text.format,
-                                  row.pendingAmountCents,
-                              ),
-                          }),
+                        : newerPayoutsNoteOf(
+                              text,
+                              newerPayouts,
+                              row.pendingAmountCents,
+                          ),
                 requested: text.format.notApplicable,
                 status: text.t('boards.readiness.blocked'),
                 unlock:
@@ -7397,6 +7594,7 @@ function realizedLossRiskFor(
             PortfolioLedger.fromRows(userId, load.ledger.rows),
             today,
             load.bankrollParameters.lossRiskThreshold,
+            load.sampleThresholds,
         );
     } catch (error) {
         if (error instanceof IsoDateError) return null;
@@ -7408,6 +7606,7 @@ function realizedLossRiskOf(
     ledger: PortfolioLedger,
     today: string,
     lossRiskThreshold: null | number,
+    sampleThresholds: SampleThresholds,
 ): null | RealizedLossRisk {
     const attemptCostCents = pooledAttemptCostCentsOf(ledger);
     if (attemptCostCents === null || attemptCostCents <= 0) return null;
@@ -7418,6 +7617,7 @@ function realizedLossRiskOf(
         draws: REALIZED_LOSS_RISK_DRAWS,
         ledger,
         lossRiskThreshold,
+        sampleThresholds,
         seed: REALIZED_LOSS_RISK_SEED,
         toFirstPayoutFallbackDays: TO_FIRST_PAYOUT_FALLBACK_DAYS,
     });
@@ -8044,6 +8244,7 @@ function readyTiltVarianceCard(
             month: string;
             netCashCents: number;
             netWithoutViolationsCents: number;
+            unpricedViolations: number;
             violationCostCents: number;
         }
     >();
@@ -8057,6 +8258,8 @@ function readyTiltVarianceCard(
             netWithoutViolationsCents:
                 (existing?.netWithoutViolationsCents ?? 0) +
                 row.netWithoutViolationsCents,
+            unpricedViolations:
+                (existing?.unpricedViolations ?? 0) + row.unpricedViolations,
             violationCostCents:
                 (existing?.violationCostCents ?? 0) + row.violationCostCents,
         });
@@ -8081,16 +8284,30 @@ function readyTiltVarianceCard(
                     text.format,
                     usdCents(row.netWithoutViolationsCents),
                 ),
-                violationCost: usdCentsText(
-                    text.format,
-                    usdCents(row.violationCostCents),
-                ),
+                violationCost:
+                    row.unpricedViolations === 0
+                        ? usdCentsText(
+                              text.format,
+                              usdCents(row.violationCostCents),
+                          )
+                        : text.t('tilt.costWithUnpriced', {
+                              cost: usdCentsText(
+                                  text.format,
+                                  usdCents(row.violationCostCents),
+                              ),
+                              unpriced: String(row.unpricedViolations),
+                          }),
             })),
+        unpricedNote: unpricedViolationsNoteOf(
+            text,
+            split.rows.reduce((sum, row) => sum + row.unpricedViolations, 0),
+        ),
     };
 }
 
 function repeatabilityCard(
     text: OverviewText,
+    accountsText: AccountsText,
     statement: MonthlyStatement,
     slots: RealizedNetPerSlot,
     target: null | number,
@@ -8098,16 +8315,21 @@ function repeatabilityCard(
     const stats = repeatability(statement, slots, target);
     return {
         basisNote: text.t('repeatability.basis'),
-        overall: repeatabilityStatsRow(text, stats.overall),
-        perSlot: repeatabilityStatsRow(text, stats.perSlot),
-        perSlotTargetNote:
-            target === null ? null : text.t('repeatability.perSlotTarget'),
+        overall: repeatabilityStatsRow(
+            text,
+            accountsText,
+            stats.overall,
+            stats.overall?.shareAtOrAboveTarget ?? null,
+        ),
+        perSlot: repeatabilityStatsRow(text, accountsText, stats.perSlot, null),
     };
 }
 
 function repeatabilityStatsRow(
     text: OverviewText,
+    accountsText: AccountsText,
     stats: null | RepeatabilityStats,
+    shareAtOrAboveTarget: null | SampledEstimate,
 ): null | RepeatabilityStatsRow {
     return stats === null
         ? null
@@ -8116,14 +8338,16 @@ function repeatabilityStatsRow(
               count: String(stats.count),
               mean: usdCentsText(text.format, stats.mean),
               shareAtOrAboveTarget:
-                  stats.shareAtOrAboveTarget === null
+                  shareAtOrAboveTarget === null
                       ? null
-                      : formatSampledRateWithoutLevel(
+                      : formatShareOfMonths(
                             text,
-                            stats.shareAtOrAboveTarget,
+                            accountsText,
+                            shareAtOrAboveTarget,
                         ),
-              sharePositive: formatSampledRateWithoutLevel(
+              sharePositive: formatShareOfMonths(
                   text,
+                  accountsText,
                   stats.sharePositive,
               ),
               standardDeviation:
@@ -8315,6 +8539,7 @@ function tiltVarianceCard(
                 }),
                 droppedNote: null,
                 rows: [],
+                unpricedNote: null,
             };
         }
         case OverviewSectionStatus.Pending: {
@@ -8322,6 +8547,7 @@ function tiltVarianceCard(
                 disclosure: text.t('tilt.pending'),
                 droppedNote: null,
                 rows: [],
+                unpricedNote: null,
             };
         }
         case OverviewSectionStatus.Ready: {
@@ -8430,6 +8656,14 @@ function unmeasuredTriggerNote(
         ),
     );
     return sentences.length === 0 ? null : sentences.join(' ');
+}
+
+function unpricedViolationsNoteOf(
+    text: OverviewText,
+    count: number,
+): null | string {
+    if (count === 0) return null;
+    return text.t('tilt.unpriced', { count });
 }
 
 function unresolvedNote(

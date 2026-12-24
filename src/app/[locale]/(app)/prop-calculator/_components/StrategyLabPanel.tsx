@@ -320,15 +320,17 @@ export default function StrategyLabPanel({
                                               verdictScenario.accounts / 2,
                                           ),
                                       ),
-                                      percent: format.percent(
+                                      percent: format.simulatedShare(
                                           verdictResult.pAtLeastFundedSurvival
                                               .kHalf,
+                                          verdictResult.trials,
                                       ),
                                   })
                                 : t('lab.verdictWarning', {
-                                      percent: format.percent(
+                                      percent: format.simulatedShare(
                                           verdictResult.pAtLeastFundedSurvival
                                               .kHalf,
+                                          verdictResult.trials,
                                       ),
                                   })
                         }
@@ -419,7 +421,12 @@ function hazardColumns({
                     isComputing={row.original.isComputing}
                     value={row.original.result?.liveTransferProbability}
                 >
-                    {(v) => format.percent(v)}
+                    {(v) =>
+                        format.simulatedShare(
+                            v,
+                            row.original.result?.trials ?? null,
+                        )
+                    }
                 </ResultCell>
             ),
             header: t('lab.column.sentLive'),
@@ -702,7 +709,12 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.perAccountPass}
                     >
-                        {(v) => format.percent(v)}
+                        {(v) =>
+                            format.simulatedShare(
+                                v,
+                                row.original.result?.trials ?? null,
+                            )
+                        }
                     </ResultCell>
                 ),
                 header: t('lab.column.mcEvalPass'),
@@ -715,7 +727,12 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.perAccountFundedSurvival}
                     >
-                        {(v) => format.percent(v)}
+                        {(v) =>
+                            format.simulatedShare(
+                                v,
+                                row.original.result?.trials ?? null,
+                            )
+                        }
                     </ResultCell>
                 ),
                 header: t('lab.column.mcSurvive'),
@@ -735,7 +752,12 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.pAtLeast.k1}
                     >
-                        {(v) => format.percent(v)}
+                        {(v) =>
+                            format.simulatedShare(
+                                v,
+                                row.original.result?.trials ?? null,
+                            )
+                        }
                     </ResultCell>
                 ),
                 header: t('lab.column.atLeastOnePass'),
@@ -748,7 +770,12 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.pAtLeast.kHalf}
                     >
-                        {(v) => format.percent(v)}
+                        {(v) =>
+                            format.simulatedShare(
+                                v,
+                                row.original.result?.trials ?? null,
+                            )
+                        }
                     </ResultCell>
                 ),
                 header: t('lab.column.atLeastHalfPass'),
@@ -761,7 +788,12 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.pAtLeast.kAll}
                     >
-                        {(v) => format.percent(v)}
+                        {(v) =>
+                            format.simulatedShare(
+                                v,
+                                row.original.result?.trials ?? null,
+                            )
+                        }
                     </ResultCell>
                 ),
                 header: t('lab.column.allPass'),
@@ -774,7 +806,12 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.pAtLeastFundedSurvival.k1}
                     >
-                        {(v) => format.percent(v)}
+                        {(v) =>
+                            format.simulatedShare(
+                                v,
+                                row.original.result?.trials ?? null,
+                            )
+                        }
                     </ResultCell>
                 ),
                 header: t('lab.column.atLeastOneSurvive'),
@@ -789,7 +826,12 @@ function StrategyLabTable({
                             row.original.result?.pAtLeastFundedSurvival.kHalf
                         }
                     >
-                        {(v) => format.percent(v)}
+                        {(v) =>
+                            format.simulatedShare(
+                                v,
+                                row.original.result?.trials ?? null,
+                            )
+                        }
                     </ResultCell>
                 ),
                 header: t('lab.column.atLeastHalfSurvive'),
@@ -802,7 +844,12 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.pAtLeastFundedSurvival.kAll}
                     >
-                        {(v) => format.percent(v)}
+                        {(v) =>
+                            format.simulatedShare(
+                                v,
+                                row.original.result?.trials ?? null,
+                            )
+                        }
                     </ResultCell>
                 ),
                 header: t('lab.column.allSurvive'),
@@ -842,7 +889,12 @@ function StrategyLabTable({
                         isComputing={row.original.isComputing}
                         value={row.original.result?.pHitDDLimit}
                     >
-                        {(v) => format.percent(v)}
+                        {(v) =>
+                            format.simulatedShare(
+                                v,
+                                row.original.result?.trials ?? null,
+                            )
+                        }
                     </ResultCell>
                 ),
                 header: t('column.bust'),

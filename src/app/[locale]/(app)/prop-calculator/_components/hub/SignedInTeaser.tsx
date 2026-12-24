@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ArrowRight } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ValueOrMissing } from '~/app/[locale]/(app)/prop-calculator/_components/ValueOrMissing';
 import {
     ACCOUNT_LIST_INPUT,
@@ -18,6 +19,7 @@ import {
     type SetupChecklistCardModel,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { SetupChecklistCompact } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { Alert, AlertDescription } from '~/components/ui/alert';
@@ -30,7 +32,6 @@ import {
     type LedgerFeeRow,
     type LedgerPayoutRow,
     summarizeCash,
-    todayIsoDate,
     type UsdCents,
     usdCentsText,
 } from '~/lib/prop-accounts';
@@ -63,6 +64,7 @@ export default function SignedInTeaser({
 }) {
     const accountsText = useText('propAccounts');
     const overviewText = useText('propOverview');
+    const toolsText = useText('propTools');
     const { format, t, writeError } = useText('propToolPages.hub.accounts');
     const api = useTRPC();
     const accountsQuery = useQuery(
@@ -117,6 +119,7 @@ export default function SignedInTeaser({
     const rulebook = rulebookQuery.data;
     const snapshots = snapshotsQuery.data;
     const transfers = transfersQuery.data;
+    const today = useTodayIsoDate();
     const summary = useMemo(() => {
         if (
             accounts === undefined ||
@@ -151,7 +154,7 @@ export default function SignedInTeaser({
             payouts,
             rulebook,
             snapshots,
-            today: todayIsoDate(new Date()),
+            today,
             transfers,
             userId,
         });
@@ -168,6 +171,7 @@ export default function SignedInTeaser({
         payouts,
         rulebook,
         snapshots,
+        today,
         transfers,
         userId,
     ]);
@@ -181,6 +185,7 @@ export default function SignedInTeaser({
                             reason: writeError(failed.error.message),
                         })}
                     </AlertDescription>
+                    <RetryFailedLoads className="mt-2" />
                 </Alert>
             </TeaserFrame>
         );
@@ -239,6 +244,9 @@ export default function SignedInTeaser({
                         label: t('alerts'),
                         value: (
                             <ValueOrMissing
+                                reason={toolsText.t(
+                                    'missingReason.workspaceAlerts',
+                                )}
                                 value={
                                     summary.alertCount === null
                                         ? null
@@ -256,6 +264,7 @@ export default function SignedInTeaser({
                             reason: writeError(alertFailure.message),
                         })}
                     </AlertDescription>
+                    <RetryFailedLoads className="mt-2" />
                 </Alert>
             )}
             <GrossOnlyPayoutsNote count={summary.grossOnlyPayouts} />

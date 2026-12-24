@@ -21,9 +21,11 @@ export function useAuthErrorText(): AuthErrorTranslator {
     const t = useTranslations('errors.auth');
     return useCallback(
         ({ code, status }, fallback) => {
-            if (status === TOO_MANY_REQUESTS) return t('tooManyRequests');
             const known = authErrorCodeSchema.safeParse(code);
-            return known.success ? t(`codes.${known.data}`) : fallback;
+            if (known.success) return t(`codes.${known.data}`);
+            return status === TOO_MANY_REQUESTS
+                ? t('tooManyRequests')
+                : fallback;
         },
         [t],
     );

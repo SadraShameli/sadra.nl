@@ -16,6 +16,7 @@ export const dutchTradeChecklistPrepMessages: Translated<
     clearDay: 'Dag wissen',
     dayScore: '{date} · {score}',
     dayScoreLabel: '{date}: {score}',
+    deleteFailed: 'De voorbereiding kon niet worden verwijderd.',
     disciplineScore: 'Disciplinescore',
     hints: {
         accountRiskReset:
@@ -39,6 +40,11 @@ export const dutchTradeChecklistPrepMessages: Translated<
     prepFor: 'Voorbereiding voor {date}',
     readOnly: 'Een eerdere dag kun je alleen bekijken.',
     save: 'Voorbereiding opslaan',
+    saveFailed:
+        'De voorbereiding kon niet worden opgeslagen. Je wijzigingen staan er nog.',
     today: 'Voorbereiding van vandaag',
+    unreadableDetail:
+        'Een controle die niet te lezen is, staat als niet gedaan. De opgeslagen score blijft gelijk tot je opnieuw opslaat.',
+    unreadableTitle: 'Sommige controles van deze dag zijn niet te lezen',
     update: 'Voorbereiding bijwerken',
 };

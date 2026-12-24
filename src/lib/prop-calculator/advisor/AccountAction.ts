@@ -4,5 +4,6 @@ export enum AccountAction {
     RequestPayout = 'request-payout',
     Retire = 'retire',
     StopForToday = 'stop-for-today',
+    Suspended = 'suspended',
     Trade = 'trade',
 }

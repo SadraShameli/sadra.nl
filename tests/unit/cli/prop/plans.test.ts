@@ -186,7 +186,7 @@ describe('planRuleLines: payout caps (R1-44)', () => {
 
     it('shows the E8 Signature cap steps by payout number', () => {
         expect(linesFor(signatureE8)).toContain(
-            '    payout cap by payout: from payout 1, max $1,250 per request; from payout 3, max $2,250 per request; from payout 5, max $3,250 per request',
+            '    payout cap by payout: from payout 1, max $1,250 per request; from payout 3, max $2,000 per request',
         );
     });
 

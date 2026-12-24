@@ -178,6 +178,7 @@ const WINNER: LadderScore = {
     meanDaysOnPass: 6,
     passRate: 0.428,
     passRateStandardError: 0.011,
+    trials: 2000,
 };
 
 const FRESH_ATTEMPT = {
@@ -185,6 +186,7 @@ const FRESH_ATTEMPT = {
     meanDaysOnPass: 8,
     passRate: 0.31,
     passRateStandardError: 0.02,
+    trials: 2000,
 };
 
 function ladderRowOf(result: LadderScoredEngineOptimumResult, elapsedDays = 0) {

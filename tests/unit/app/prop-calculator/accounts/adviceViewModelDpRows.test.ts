@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
     DP_ADVICE_ROWS_SHOWN,
@@ -92,6 +92,18 @@ function record(
 }
 
 describe('dpAdviceRowViewsOf', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('dates a solve on the day it was for the trader, also after midnight', () => {
+        vi.stubEnv('TZ', 'Europe/Amsterdam');
+        const solvedAt = new Date('2026-10-02T22:30:00Z');
+        expect(onlyRow(record({ solvedAt })).provenanceText).toContain(
+            '3 Oct 2026',
+        );
+    });
+
     it('states that an unvalidated row is not validated and must not size an account, with the stored gate failure', () => {
         const row = onlyRow(record());
         expect(row.isValidated).toBe(false);

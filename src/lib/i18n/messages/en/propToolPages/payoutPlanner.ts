@@ -47,7 +47,6 @@ export const payoutGateMessages = {
         'nothing-withdrawable':
             'there is an amount withdrawable above the retained cushion',
     },
-    payoutPending: 'a payout request is already pending',
     step: {
         cleared: 'cleared: {gate}',
         count: '{gate}: {countText} {count, plural, one {more} other {mores}}',
@@ -75,11 +74,21 @@ export const payoutPlannerMessages = {
     fixField: 'Fix the highlighted field to see the readiness.',
     input: {
         balance: 'Balance ($)',
+        balanceAtLastPayout: 'Balance at the last payout ($)',
+        balanceAtLastPayoutInfo:
+            'The balance right after the last payout left the account. This plan counts the profit since then.',
         balanceInvalid: 'Enter a positive balance in dollars.',
+        cycleBestDay: 'Best day this payout cycle ($)',
+        cycleBestDayInfo:
+            'The profit of your best day since the last payout, or since the account was funded. This plan limits how much of the profit one day may be.',
+        cycleBestDayInvalid:
+            'Enter the profit of the best day in dollars, 0 or more.',
+        firstFundedTradeOn: 'First funded trade date',
         floor: 'Floor at the last payout ($, optional)',
         floorInvalid:
             'Enter a positive floor balance in dollars, or leave it blank.',
         lastPayoutOn: 'Last payout date (optional)',
+        lastPayoutOnNeeded: 'Last payout date',
         payoutsTaken: 'Payouts taken',
         payoutsTakenInvalid: 'Enter a whole number of payouts taken.',
         peak: 'Peak balance ($, optional)',
@@ -94,11 +103,23 @@ export const payoutPlannerMessages = {
             'Enter a positive requested payout size in dollars.',
         title: 'Account',
     },
+    missingInput: {
+        'balance-at-last-payout':
+            'Enter the balance at the last payout. This plan counts the profit since that payout, so without it there is no verdict and no size.',
+        'cycle-best-day-profit':
+            'Enter the best day of this payout cycle. This plan limits how much of the profit one day may be, so without it there is no verdict and no size.',
+        'first-funded-trade-on':
+            'Enter the date of the first funded trade. This plan counts the days to a payout from it, so without it there is no verdict and no size.',
+        'last-payout-on':
+            'Enter the date of the last payout. This plan counts the days to the next payout from it, so without it there is no verdict and no size.',
+    },
     outlook: {
         daysToPayout: 'Expected days to the next payout',
         daysToPayoutAmongPaying:
             'Expected days to the next payout {amongPaying}',
         inDays: '{days} days',
+        inputFirst:
+            'Fill in the field named under Readiness to see the path to payout.',
         lostBeforePayout: 'P(account lost before the next payout)',
         notApplicable: 'not applicable',
         pastPayoutsNotCounted:
@@ -146,6 +167,21 @@ export const payoutPlannerMessages = {
         requestNow: 'Request now: {amount}',
         title: 'Request now vs continue trading',
         titleWithCredit: 'Request now vs continue trading (credit-inclusive)',
+    },
+    stored: {
+        cumulativePayout: 'Payouts received',
+        cushion: 'Your retained cushion',
+        dailyLoss: 'Your daily loss limit',
+        dailyProfit: 'Your daily profit cap',
+        floor: 'Drawdown floor',
+        highestEod: 'Highest end-of-day balance',
+        highestIntraday: 'Highest intraday balance',
+        info: 'The planner uses these figures of your saved account next to the fields above.',
+        maxRisk: 'Your risk per trade cap',
+        maxTrades: 'Your trades a day cap',
+        remove: 'Use the fields only',
+        snapshot: 'Snapshot',
+        title: 'From your account',
     },
     sweep: {
         basis: 'Simulated from a fresh account at your rulebook strategy; it does not use the balance, peak or payouts taken entered above.',

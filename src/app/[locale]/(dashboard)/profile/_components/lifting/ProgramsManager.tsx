@@ -1,12 +1,12 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { parseISO } from 'date-fns';
 import { ExternalLink, LibraryBig, LogOut, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 
-import { LoadedContent } from '~/app/[locale]/(dashboard)/profile/_components/LoadedContent';
 import {
     LINKED_ROW_CLASS,
     MutedCell,
@@ -18,6 +18,7 @@ import {
     sortByText,
 } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
 import { DashboardActions, DashboardSection } from '~/components/dashboard';
+import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import {
     deleteRowAction,
     linkRowAction,
@@ -253,6 +254,11 @@ export function ProgramsManager() {
             </DashboardActions>
             <DashboardSection isDivided={false} title={t('enrollments.title')}>
                 <LoadedContent noun={t('enrollments.noun')} query={mine}>
+                    <LoadNotice
+                        className="mb-3"
+                        noun={t('officialNoun')}
+                        query={official}
+                    />
                     {!mine.isLoading && enrollments.length === 0 ? (
                         <ProfileCollectionEmpty
                             description={t('enrollments.emptyDescription')}
@@ -380,7 +386,7 @@ function toDate(raw: unknown): Date | null {
         return Number.isNaN(raw.getTime()) ? null : raw;
     }
     if (typeof raw === 'string' || typeof raw === 'number') {
-        const d = new Date(raw);
+        const d = typeof raw === 'string' ? parseISO(raw) : new Date(raw);
         return Number.isNaN(d.getTime()) ? null : d;
     }
     return null;

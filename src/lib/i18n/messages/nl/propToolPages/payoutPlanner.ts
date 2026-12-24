@@ -55,7 +55,6 @@ export const dutchPayoutGateMessages: Translated<typeof payoutGateMessages> = {
         'nothing-withdrawable':
             'er is een bedrag op te nemen boven de behouden cushion',
     },
-    payoutPending: 'er loopt al een payout-aanvraag',
     step: {
         cleared: 'voldaan: {gate}',
         count: '{gate}: nog {countText}{count, plural, one {} other {}}',
@@ -85,11 +84,21 @@ export const dutchPayoutPlannerMessages: Translated<
     fixField: 'Verbeter het gemarkeerde veld om de gereedheid te zien.',
     input: {
         balance: 'Saldo ($)',
+        balanceAtLastPayout: 'Saldo bij de laatste payout ($)',
+        balanceAtLastPayoutInfo:
+            'Het saldo direct nadat de laatste payout van het account af was. Dit plan telt de winst vanaf dat moment.',
         balanceInvalid: 'Vul een positief saldo in dollars in.',
+        cycleBestDay: 'Beste dag in deze payoutcyclus ($)',
+        cycleBestDayInfo:
+            'De winst van je beste dag sinds de laatste payout, of sinds het account funded werd. Dit plan begrenst welk deel van de winst uit één dag mag komen.',
+        cycleBestDayInvalid:
+            'Vul de winst van de beste dag in dollars in, 0 of meer.',
+        firstFundedTradeOn: 'Datum van de eerste funded trade',
         floor: 'Ondergrens bij de laatste payout ($, optioneel)',
         floorInvalid:
             'Vul een positieve ondergrens in dollars in, of laat het leeg.',
         lastPayoutOn: 'Datum van de laatste payout (optioneel)',
+        lastPayoutOnNeeded: 'Datum van de laatste payout',
         payoutsTaken: 'Payouts genomen',
         payoutsTakenInvalid: 'Vul een heel aantal genomen payouts in.',
         peak: 'Pieksaldo ($, optioneel)',
@@ -104,11 +113,23 @@ export const dutchPayoutPlannerMessages: Translated<
             'Vul een positief bedrag in dollars in voor de payout-aanvraag.',
         title: 'Account',
     },
+    missingInput: {
+        'balance-at-last-payout':
+            'Vul het saldo bij de laatste payout in. Dit plan telt de winst sinds die payout, dus zonder dat saldo is er geen oordeel en geen bedrag.',
+        'cycle-best-day-profit':
+            'Vul de beste dag van deze payoutcyclus in. Dit plan begrenst welk deel van de winst uit één dag mag komen, dus zonder die dag is er geen oordeel en geen bedrag.',
+        'first-funded-trade-on':
+            'Vul de datum van de eerste funded trade in. Dit plan telt de dagen tot een payout vanaf die datum, dus zonder die datum is er geen oordeel en geen bedrag.',
+        'last-payout-on':
+            'Vul de datum van de laatste payout in. Dit plan telt de dagen tot de volgende payout vanaf die datum, dus zonder die datum is er geen oordeel en geen bedrag.',
+    },
     outlook: {
         daysToPayout: 'Verwachte dagen tot de volgende payout',
         daysToPayoutAmongPaying:
             'Verwachte dagen tot de volgende payout {amongPaying}',
         inDays: '{days} dagen',
+        inputFirst:
+            'Vul het veld in dat onder Gereedheid staat om de route naar de payout te zien.',
         lostBeforePayout: 'P(account verloren vóór de volgende payout)',
         notApplicable: 'niet van toepassing',
         pastPayoutsNotCounted:
@@ -159,6 +180,21 @@ export const dutchPayoutPlannerMessages: Translated<
         requestNow: 'Nu aanvragen: {amount}',
         title: 'Nu aanvragen of doorhandelen',
         titleWithCredit: 'Nu aanvragen of doorhandelen (inclusief credit)',
+    },
+    stored: {
+        cumulativePayout: 'Ontvangen payouts',
+        cushion: 'Jouw behouden cushion',
+        dailyLoss: 'Jouw daily loss limit',
+        dailyProfit: 'Jouw maximale dagwinst',
+        floor: 'Drawdown-ondergrens',
+        highestEod: 'Hoogste saldo aan het einde van de dag',
+        highestIntraday: 'Hoogste saldo binnen de dag',
+        info: 'De planner gebruikt deze cijfers van je opgeslagen account naast de velden hierboven.',
+        maxRisk: 'Jouw maximale risico per trade',
+        maxTrades: 'Jouw maximale aantal trades per dag',
+        remove: 'Alleen de velden gebruiken',
+        snapshot: 'Snapshot',
+        title: 'Uit je account',
     },
     sweep: {
         basis: 'Gesimuleerd vanaf een vers account met de strategie uit je regelboek; het saldo, de piek en de genomen payouts die je hierboven hebt ingevuld, worden niet gebruikt.',

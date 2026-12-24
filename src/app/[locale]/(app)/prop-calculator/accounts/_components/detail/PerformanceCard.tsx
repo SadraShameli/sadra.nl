@@ -93,8 +93,10 @@ function PerformanceSummary({
                                       performance.profitPerTradingDay,
                                   ),
                         payouts:
-                            performance.payoutsPaidGross > 0
-                                ? format.currency(performance.payoutsPaidGross)
+                            performance.payoutsDebitedGross > 0
+                                ? format.currency(
+                                      performance.payoutsDebitedGross,
+                                  )
                                 : 'none',
                         profit: format.currency(
                             performance.profitSinceSnapshot,

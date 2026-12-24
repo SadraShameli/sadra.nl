@@ -1052,60 +1052,20 @@ describe('propAccounts.account', () => {
         },
     );
 
-    it('get keeps failing loud on corrupt personal rules, so the editor never shows unreadable caps as unset', async () => {
-        const { caller } = callerFor(
-            SIGNED_IN,
-            tableResponder({
-                [TABLES.account]: [
-                    accountRow({
-                        opt_ins: { takesFundedReset: 'yes' },
-                        personal_rules: { maxRiskPerTradeCents: 'lots' },
-                    }),
-                ],
-            }),
-        );
-        const shape = errorShapeOf(
-            await rejectionOf(caller.account.get({ id: IDS.account })),
-        );
-        expect(shape.data.code).toBe('PRECONDITION_FAILED');
-        expect(shape.message).toMatch(/stored account "Eval one"/);
-        expect(shape.data.propRejection).toEqual({
-            lifecycleRejection: null,
-            limit: null,
-            quota: null,
-            reason: PropStoredRecordRejection.InvalidStoredRecord,
-            record: PropRecord.Account,
-            recordId: IDS.account,
-        });
-    });
-
-    it('get fails loud on a row whose only problem is corrupt personal rules, though its plan resolves', async () => {
+    it('get returns an account with corrupt personal rules flagged read-only, with no rules instead of unset ones', async () => {
         const { row } = defined(UNREADABLE_CASES.find(isPersonalRulesCase));
         const { caller } = callerFor(
             SIGNED_IN,
             tableResponder({ [TABLES.account]: [row] }),
         );
-        const listed = await caller.account.list({});
-        const first = trackedAccountOf(defined(listed[0]));
-        expect(resolvePlanKey(first).kind).toBe(PlanKeyResolutionKind.Resolved);
-        const pending = caller.account.get({ id: String(row.id) });
-        const shape = errorShapeOf(await rejectionOf(pending));
-        expect(shape.data.code).toBe('PRECONDITION_FAILED');
-        expect(shape.message).toMatch(
-            /stored account "Corrupt personal rules"/,
+        const account = await caller.account.get({ id: String(row.id) });
+        expect(account.personalRules).toBeNull();
+        expect(account.readIssues).toEqual([
+            { kind: AccountReadIssueKind.CorruptPersonalRules },
+        ]);
+        expect(resolvePlanKey(trackedAccountOf(account)).kind).toBe(
+            PlanKeyResolutionKind.Resolved,
         );
-        expect(shape.message).toContain(
-            ACCOUNTS_TEXT.t('storedAccount.ownerRepair'),
-        );
-        expect(shape.message).not.toMatch(/add it again|new account/i);
-        expect(shape.data.propRejection).toEqual({
-            lifecycleRejection: null,
-            limit: null,
-            quota: null,
-            reason: PropStoredRecordRejection.InvalidStoredRecord,
-            record: PropRecord.Account,
-            recordId: row.id,
-        });
     });
 
     it('list flags a stored jsonb null in opt_ins as corrupt opt-ins, never as none taken', async () => {

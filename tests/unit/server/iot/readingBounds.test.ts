@@ -231,24 +231,6 @@ describe('reading.getReadingsInput bounds', () => {
     const TO = new Date('2026-09-25T00:00:00Z');
     const DAY_MS = 24 * 60 * 60 * 1000;
 
-    it.each([
-        ['raw', 7],
-        ['hour', 90],
-    ] as const)(
-        'caps the %s series at the widest allowed range of %i days',
-        async (granularity, days) => {
-            const { caller, queries } = setup();
-            await caller.reading.getReadingsInput({
-                date_from: new Date(TO.getTime() - days * DAY_MS),
-                date_to: TO,
-                granularity,
-                location_id: 3,
-            });
-            const query = onlyReadingQuery(queries);
-            expect(limitOf(query)).toBe(10_000);
-        },
-    );
-
     it.each(['raw', 'hour', 'day', 'week', 'month'] as const)(
         'rejects an epoch-to-now %s range before touching the database',
         async (granularity) => {

@@ -68,4 +68,12 @@ describe('accountingRunRepo.updateBooking', () => {
         expect(JSON.stringify(first?.params)).not.toContain('txn-b');
         expect(JSON.stringify(second?.params)).not.toContain('txn-a');
     });
+
+    it('leaves a booking that may already be posted alone', async () => {
+        await accountingRunRepo.updateBooking(RUN, USER, 'txn-a', {
+            taxCode: 'HIGH',
+        });
+
+        expect(updates().at(-1)?.text).toContain("->> 'mayBePosted'");
+    });
 });

@@ -40,12 +40,19 @@ export const roundsPageMessages = {
     metaDescription:
         'Group purchases into rounds with an optional budget, and see spend, payouts and realized multiple per round.',
     metaTitle: 'Rounds',
+    missing: {
+        closedRound: 'No closed round at this firm has a multiple yet.',
+        cycle: 'The round has no payout to close its cycle yet.',
+        endedAccount: 'No account of this round has ended with spend yet.',
+        spend: 'Nothing was spent in this round, so there is no multiple.',
+    },
     nextRound: {
         basis: 'After {round} closed ({plan}), modeled at {winRate} win rate and {rr}:1.',
         basisWithPassRate:
             'After {round} closed ({plan}), modeled at {winRate} win rate and {rr}:1 (your realized pass rate is {passRate} over {attempts}).',
         budget: 'Budget',
         computeFailed: 'The next round could not be computed',
+        endedAttempts: 'Your ended attempts on this plan: {sample}.',
         leftOut:
             'This round also has {count, plural, one {a member} other {members}} whose plan agreement was not checked, so its spend and payouts are left out: {accounts}.',
         medianMonthlyNet: 'Median monthly net (P50)',

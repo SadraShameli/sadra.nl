@@ -13,4 +13,5 @@ export const dutchLiftingRoutinesMessages: Translated<
     exerciseCount: '{count, plural, one {# oefening} other {# oefeningen}}',
     openHistory: 'Geschiedenis openen',
     start: 'Starten',
+    unreadable: 'De oefeningen van deze routine zijn niet te lezen',
 };

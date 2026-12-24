@@ -5,6 +5,7 @@ import {
     effectivePayoutRequest,
     type InstrumentSymbol,
     type LiveSimInputs,
+    NoLockRetainedCushionError,
     payoutRequestSizeSchema,
     type Plan,
     serializePlanId,
@@ -186,7 +187,8 @@ export function modeledLiveTool(
 function defaultRetainedCushionOf(plan: LiveSimInputs['plan']): Dollars | null {
     try {
         return plan.defaultRetainedCushion();
-    } catch {
-        return null;
+    } catch (error) {
+        if (error instanceof NoLockRetainedCushionError) return null;
+        throw error;
     }
 }

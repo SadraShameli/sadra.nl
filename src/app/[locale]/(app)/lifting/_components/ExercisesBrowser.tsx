@@ -4,6 +4,8 @@ import { ChevronRight, Dumbbell } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { labelColumn } from '~/app/[locale]/(app)/lifting/_components/shared/labelColumn';
+import { ListLimitNote } from '~/components/ListLimitNote';
+import { LoadNotice } from '~/components/LoadedContent';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -130,8 +132,13 @@ export function ExercisesBrowser() {
         [format, t],
     );
 
+    if (exercises.isError && exercises.data === undefined) {
+        return <LoadNotice noun={t('exercises.noun')} query={exercises} />;
+    }
+
     return (
         <div className="flex flex-col gap-6">
+            <LoadNotice noun={t('exercises.noun')} query={exercises} />
             <StatStrip
                 isLoading={exercises.isLoading}
                 items={[
@@ -173,13 +180,11 @@ export function ExercisesBrowser() {
                             <div className="flex flex-wrap items-center gap-2">
                                 <DataTableFacetSelect
                                     column={table.getColumn('primaryMuscle')}
-
                                     label={t('exercises.muscle')}
                                     placeholder={t('exercises.allMuscles')}
                                 />
                                 <DataTableFacetSelect
                                     column={table.getColumn('equipment')}
-
                                     label={t('exercises.equipment')}
                                     placeholder={t('exercises.allGear')}
                                 />
@@ -201,6 +206,12 @@ export function ExercisesBrowser() {
                     rowId={(r) => r.id}
                     search={{ onChange: setSearch, value: search }}
                     showFilter
+                />
+                <ListLimitNote
+                    count={allRows.length}
+                    hint={t('exercises.searchForOthers')}
+                    limit={INITIAL_EXERCISES.limit}
+                    noun="exercises"
                 />
             </ToolPanel>
         </div>

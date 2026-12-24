@@ -8,7 +8,6 @@ import { useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { LoadedContent } from '~/app/[locale]/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -18,6 +17,7 @@ import {
 } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
 import { FormDialog } from '~/components/FormDialog';
 import { FormNumberField, FormTextField } from '~/components/FormFields';
+import { LoadedContent } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,

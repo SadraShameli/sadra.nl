@@ -32,7 +32,6 @@ import {
     LifetimePayoutCapOverrideKind,
     NO_PLAN_OPT_INS,
     PayoutRequestPolicy,
-    PlanAvailability,
     PolicySourceKind,
     PolicyVerification,
     serializePlanId,
@@ -60,7 +59,7 @@ const TODAY = '2026-09-30';
 const SMALL_RUN = { maxEvalDays: 150, seed: 7, trials: 200 } as const;
 
 const UNSOLD_SERIALS = ALL_FIRMS.flatMap((firm) => firm.plans)
-    .filter((plan) => plan.availability !== PlanAvailability.Purchasable)
+    .filter((plan) => !plan.isPurchasable)
     .map((plan) => serializePlanId(plan.id));
 
 const RULEBOOK_REQUEST =
@@ -326,12 +325,19 @@ describe('nextSlotRequestsOf', () => {
         }
     });
 
-    it('runs every rankable plan whose minimum request is above $500 at its minimum, never at $500', () => {
-        const above = plans.filter(
+    const plansAboveRequest = plans
+        .filter(
             (ref) => effectivePayoutRequest(ref.plan, RULEBOOK_REQUEST) > 500,
-        );
-        expect(above.length).toBeGreaterThan(0);
-        for (const ref of above) {
+        )
+        .map((ref) => [`${ref.firm.id} ${ref.plan.label}`, ref] as const);
+
+    it('knows rankable plans whose minimum request is above $500', () => {
+        expect(plansAboveRequest.length).toBeGreaterThan(0);
+    });
+
+    it.each(plansAboveRequest)(
+        'runs %s at its minimum request, never at $500',
+        (_label, ref) => {
             const minimum = effectivePayoutRequest(ref.plan, RULEBOOK_REQUEST);
             const documented = requests.find(
                 (request) =>
@@ -356,8 +362,8 @@ describe('nextSlotRequestsOf', () => {
             ) {
                 expect(outcome.result.figures.payoutRequestSize).toBe(minimum);
             }
-        }
-    });
+        },
+    );
 
     it('carries a verified lifetime payout count trigger into the engine policy of a firm that has one', () => {
         const ref = plans[0];

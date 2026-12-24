@@ -14,6 +14,11 @@ import { toast } from 'sonner';
 import { z } from 'zod';
 
 import { DetailList } from '~/components/DetailList';
+import { LoadNotice } from '~/components/LoadedContent';
+import {
+    BlockableLink,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard, SwitchCard } from '~/components/ToggleCard';
@@ -41,6 +46,7 @@ import { errorMessage } from '~/lib/errorMessage';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
+import { localIsoDate } from '~/lib/localDate';
 import {
     AccountStage,
     accountStageLabel,
@@ -59,7 +65,6 @@ import {
     RoundStatus,
     SnapshotField,
     type SnapshotFieldRule,
-    todayIsoDate,
     trackedAccountOf,
     type TrackedAccountRow,
     type UsdCents,
@@ -119,7 +124,11 @@ import {
     ExternalFirmPicker,
 } from './ExternalFirmPicker';
 import { PersonalRulesFields } from './PersonalRulesFields';
-import { ErrorNoticeTitle, QueryErrorNotice } from './QueryErrorNotice';
+import {
+    ErrorNoticeTitle,
+    FirmListNotice,
+    QueryErrorNotice,
+} from './QueryErrorNotice';
 import { RequirementLabel } from './RequirementLabel';
 import {
     emptySnapshotFormValues,
@@ -139,7 +148,6 @@ import {
 } from './snapshotFieldRules';
 import { SnapshotFields } from './SnapshotFields';
 import { type SnapshotPlausibilityContext } from './snapshotPlausibilityIssues';
-import { useUnsavedChangesGuard } from './useUnsavedChangesGuard';
 
 type AccountDraft = z.output<typeof accountCreateSchema>;
 
@@ -363,14 +371,14 @@ export function AccountCreator({
         plan === null ? [] : accountStageOptions(accountsText, plan);
     return (
         <>
-            {externalFirms.error !== null && (
-                <QueryErrorNotice
-                    className="mb-6"
-                    consequence={t('form.firmsConsequence')}
-                    message={externalFirms.error.message}
-                    title={ErrorNoticeTitle.Firms}
-                />
-            )}
+            <FirmListNotice
+                className="mb-6"
+                consequence={t('form.firmsConsequence')}
+                query={{
+                    data: externalFirms.firms,
+                    error: externalFirms.error,
+                }}
+            />
             <AccountForm
                 defaults={{
                     ...selection,
@@ -388,7 +396,7 @@ export function AccountCreator({
                     overrideRoundBudget: false,
                     personalRules: EMPTY_PERSONAL_RULES_TEXT,
                     planLabel: '',
-                    purchasedOn: todayIsoDate(new Date()),
+                    purchasedOn: localIsoDate(new Date()),
                     replacesAccountId: NONE,
                     roundId: NONE,
                     stage: stage?.stage ?? AccountStage.Funded,
@@ -423,7 +431,7 @@ export function AccountEditor({ id }: { id: string }) {
     if (accountQuery.data === undefined) {
         return (
             <QueryErrorNotice
-                message={accountQuery.error.message}
+                query={accountQuery}
                 title={ErrorNoticeTitle.Account}
                 titleAs="h2"
             />
@@ -446,7 +454,7 @@ export function AccountEditor({ id }: { id: string }) {
     ) {
         return (
             <QueryErrorNotice
-                message={externalFirms.error.message}
+                query={externalFirms}
                 title={ErrorNoticeTitle.Firms}
                 titleAs="h2"
             />
@@ -504,6 +512,9 @@ export function AccountEditor({ id }: { id: string }) {
                         : storedLedgerOnlyDefaults(account)
                 }
                 externalFirms={storedFirms}
+                isOutdated={
+                    accountQuery.isError || externalFirms.error !== null
+                }
                 onCreateExternalFirm={externalFirms.create}
                 stored={account}
             />
@@ -514,11 +525,13 @@ export function AccountEditor({ id }: { id: string }) {
 function AccountForm({
     defaults,
     externalFirms,
+    isOutdated = false,
     onCreateExternalFirm,
     stored,
 }: {
     defaults: AccountFormValues;
     externalFirms: readonly ExternalFirmName[];
+    isOutdated?: boolean;
     onCreateExternalFirm: CreateExternalFirm | null;
     stored: null | StoredAccount;
 }) {
@@ -571,7 +584,7 @@ function AccountForm({
         (account) => account.id !== stored?.id,
     );
     const submit = useAccountFormSubmit({ form, plan, stored });
-    const confirmLeave = useUnsavedChangesGuard(form.formState.isDirty);
+    useBlockNavigationWhile(form.formState.isDirty);
 
     return (
         <form
@@ -579,6 +592,9 @@ function AccountForm({
             noValidate
             onSubmit={submit.onSubmit}
         >
+            <LoadNotice noun={t('form.noun.accounts')} query={accountsQuery} />
+            <LoadNotice noun={t('form.noun.copyGroups')} query={groupsQuery} />
+            <LoadNotice noun={t('form.noun.rounds')} query={roundsQuery} />
             <PlanCard
                 externalFirms={externalFirms}
                 form={form}
@@ -613,7 +629,7 @@ function AccountForm({
             {isCreate && <InitialSnapshotCard submit={submit} />}
 
             <div className="flex flex-wrap items-center gap-2">
-                <Button disabled={submit.isSaving} type="submit">
+                <Button disabled={submit.isSaving || isOutdated} type="submit">
                     {t(isCreate ? 'form.create' : 'form.save')}
                 </Button>
                 <Button asChild type="button" variant="ghost">
@@ -625,7 +641,6 @@ function AccountForm({
                                       stored.id,
                                   )
                         }
-                        onNavigate={confirmLeave}
                     >
                         {t('form.cancel')}
                     </Link>
@@ -1591,9 +1606,9 @@ function ReadOnlyAccount({
                     }}
                 />
                 <Button asChild variant="ghost">
-                    <Link href={routes.propCalculator.accounts.index}>
+                    <BlockableLink href={routes.propCalculator.accounts.index}>
                         {t('form.backToAccounts')}
-                    </Link>
+                    </BlockableLink>
                 </Button>
             </div>
         </div>
@@ -1741,6 +1756,11 @@ function storedDetailDefaults(
     | 'planSerial'
     | 'tracking'
 > {
+    if (account.personalRules === null) {
+        throw new Error(
+            `account ${account.id} has unreadable personal rules and cannot be edited`,
+        );
+    }
     return {
         copyGroupId: account.copyGroupId ?? NONE,
         dashboardConvention: account.dashboardConvention,
@@ -1850,7 +1870,7 @@ function useAccountFormSubmit({
     );
     const [includeSnapshot, setIncludeSnapshot] = useState(true);
     const [snapshotValues, setSnapshotValues] = useState<SnapshotFormValues>(
-        () => emptySnapshotFormValues(todayIsoDate(new Date())),
+        () => emptySnapshotFormValues(localIsoDate(new Date())),
     );
     const [isSnapshotChecked, setIsSnapshotChecked] = useState(false);
     const isLedgerOnlySnapshot =

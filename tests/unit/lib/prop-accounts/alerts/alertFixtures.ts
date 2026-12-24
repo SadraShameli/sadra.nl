@@ -116,10 +116,11 @@ export function paidPayout(
 ): AlertPayoutRow {
     return {
         accountId: account.id,
+        approvedOn: null,
         grossCents: usdCents(50_000),
         netCents: usdCents(45_000),
         paidOn: '2026-09-10',
-        requestedOn: '2026-09-08',
+        requestedOn: overrides.paidOn ?? '2026-09-08',
         status: PayoutStatus.Paid,
         ...overrides,
     };

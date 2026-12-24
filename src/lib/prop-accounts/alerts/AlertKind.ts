@@ -2,6 +2,7 @@ import { type AccountsText } from '~/lib/prop-accounts/core';
 
 export enum AlertKind {
     BankrollLossRiskAboveThreshold = 'bankroll-loss-risk-above-threshold',
+    BankrollLossRiskNotChecked = 'bankroll-loss-risk-not-checked',
     CalendarInactivity = 'calendar-inactivity',
     CapacityExceeded = 'capacity-exceeded',
     ConcentratedFirmProfit = 'concentrated-firm-profit',

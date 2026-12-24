@@ -1,6 +1,5 @@
 import * as Sentry from '@sentry/nextjs';
 import { initTRPC, TRPCError } from '@trpc/server';
-import { and, eq, isNull } from 'drizzle-orm';
 import superjson from 'superjson';
 import { z, ZodError } from 'zod';
 
@@ -8,12 +7,18 @@ import { isAdminOrAbove, isRoot, resolveRole } from '~/lib/auth/roles';
 import { auth, type Session } from '~/lib/auth/server';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
-import { issueListText } from '~/lib/i18n/issueListText';
+import { DEFAULT_LOCALE } from '~/lib/i18n/Locale';
 import { localeFromHeaders } from '~/lib/i18n/requestLocale';
+import { withoutSecrets } from '~/lib/observability/Redaction';
 import { isPropRejectionSource } from '~/lib/schemas/propAccountOutputs';
+import {
+    callerMessageOf,
+    INTERNAL_ERROR_MESSAGE,
+    isStorageFailure,
+    isUnexpectedFailure,
+} from '~/server/api/callerError';
+import { authenticateDevice } from '~/server/api/deviceAuthentication';
 import { db } from '~/server/db';
-import { device } from '~/server/db/schemas/iot';
-import { hashDeviceToken } from '~/server/helpers/device-token';
 
 export const createTRPCContext = async ({
     headers,
@@ -30,15 +35,29 @@ export const createTRPCContext = async ({
 
 export type ContextType = Awaited<ReturnType<typeof createTRPCContext>>;
 
+function isRootSession(context: ContextType | undefined): boolean {
+    const user = context?.session?.user;
+    return user !== undefined && isRoot(resolveRole(user.email, user.role));
+}
+
 const t = initTRPC.context<typeof createTRPCContext>().create({
     errorFormatter({ ctx, error, shape }) {
-        const translate = errorTextIn(
-            localeFromHeaders(ctx?.headers ?? new Headers()),
-        );
+        const locale = localeFromHeaders(ctx?.headers ?? new Headers());
+        const translate = errorTextIn(locale);
+        const isHidden =
+            isStorageFailure(error) ||
+            (isUnexpectedFailure(error) && !isRootSession(ctx));
+        const message = isUnexpectedFailure(error)
+            ? translate(shape.message)
+            : callerMessageOf(error, translate, locale === DEFAULT_LOCALE);
         return {
             ...shape,
             data: {
                 ...shape.data,
+                ...(shape.data.stack !== undefined && {
+                    stack: withoutSecrets(shape.data.stack),
+                }),
+                ...(isHidden && { stack: undefined }),
                 ...(isPropRejectionSource(error.cause) && {
                     propRejection: error.cause.propRejection,
                 }),
@@ -47,11 +66,9 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
                         ? z.treeifyError(error.cause)
                         : null,
             },
-            message:
-                error.cause instanceof ZodError &&
-                error.cause.message === shape.message
-                    ? issueListText(error.cause, translate)
-                    : translate(shape.message),
+            message: isHidden
+                ? translate(INTERNAL_ERROR_MESSAGE)
+                : withoutSecrets(message),
         };
     },
     transformer: superjson,
@@ -141,47 +158,10 @@ export const rootProcedure = protectedProcedure.use(({ ctx, next }) => {
 });
 
 export const deviceProcedure = tracedProcedure.use(async ({ ctx, next }) => {
-    const header =
-        ctx.headers.get('authorization') ??
-        ctx.headers.get('Authorization') ??
-        '';
-    const match = /^Bearer\s+(.+)$/i.exec(header.trim());
-    if (!match?.[1]) {
-        throw new TRPCError({
-            code: 'UNAUTHORIZED',
-            message: 'Missing device bearer token',
-        });
-    }
-    const tokenHash = await hashDeviceToken(match[1].trim());
-
-    const [row] = await ctx.db
-        .select({
-            device_id: device.device_id,
-            id: device.id,
-            location_id: device.location_id,
-            loudness_threshold: device.loudness_threshold,
-            name: device.name,
-        })
-        .from(device)
-        .where(
-            and(
-                eq(device.token_hash, tokenHash),
-                isNull(device.token_revoked_at),
-            ),
-        )
-        .limit(1);
-
-    if (!row) {
-        throw new TRPCError({
-            code: 'UNAUTHORIZED',
-            message: 'Invalid or revoked device token',
-        });
-    }
-
     return next({
         ctx: {
             ...ctx,
-            device: row,
+            device: await authenticateDevice(ctx),
         },
     });
 });

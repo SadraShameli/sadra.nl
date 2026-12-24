@@ -1,6 +1,7 @@
 import { createElement, type ReactElement } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
 import { EVENT_TYPES } from '~/lib/notify/types';
 
@@ -31,6 +32,7 @@ vi.mock('~/server/db', async () => {
 });
 
 class AlertEmail extends EmailMessage {
+    readonly kind = EmailKind.LoudnessAlert;
     readonly subject = 'Alert';
 
     constructor(readonly to: string) {

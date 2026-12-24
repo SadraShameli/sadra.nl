@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
     buildLiveToolModel,
@@ -12,10 +12,12 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_components/live/liveToolModel';
 import {
     ALL_FIRMS,
+    buildApexLivePlan,
     effectivePayoutRequest,
     FirmId,
     InstrumentSymbol,
     type LivePlan,
+    NoLockRetainedCushionError,
     type Plan,
     TRADING_DAYS_PER_YEAR,
 } from '~/lib/prop-calculator';
@@ -252,7 +254,7 @@ describe('buildLiveToolModel', () => {
         );
         const throwingPlan = {
             defaultRetainedCushion: () => {
-                throw new Error(
+                throw new NoLockRetainedCushionError(
                     'the one-drawdown default retained cushion can never be withdrawn from a trailing drawdown with no lock',
                 );
             },
@@ -270,6 +272,25 @@ describe('buildLiveToolModel', () => {
             refusal: LiveToolRefusal.Cushion,
             status: LiveToolStatus.Refused,
         });
+    });
+});
+
+describe('modeledLiveTool', () => {
+    it('passes on an error that is not the missing lock (PT-31)', () => {
+        const plan = planFor(
+            (candidate) => candidate.id.firm === FirmId.Apex,
+            'an Apex plan',
+        );
+        const brokenPlan = buildApexLivePlan();
+        vi.spyOn(brokenPlan, 'defaultRetainedCushion').mockImplementation(
+            () => {
+                throw new TypeError('broken plan data');
+            },
+        );
+
+        expect(() =>
+            modeledLiveTool(brokenPlan, inputsFor(plan), DEFAULT_RULEBOOK, []),
+        ).toThrow('broken plan data');
     });
 });
 

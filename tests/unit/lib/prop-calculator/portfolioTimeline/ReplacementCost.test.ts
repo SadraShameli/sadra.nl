@@ -18,6 +18,8 @@ import {
 } from '~/lib/prop-calculator/portfolioTimeline';
 import { mulberry32 } from '~/lib/prop-calculator/rng';
 
+import { withSeptemberRules } from '../fixtures/septemberRules';
+
 function apexWithFees(oneTimeEval: number, reset: number) {
     const base = findFirm(FirmId.Apex)?.findPlan({
         accountSize: 50_000,
@@ -76,11 +78,12 @@ describe('N-12: the cash-flow timeline applies the bundle discount to the first 
             variant: TradeifyVariant.Growth,
         });
         if (!plan) throw new Error('Tradeify Growth plan not found');
+        const fiveAccountPlan = withSeptemberRules(plan);
         const inputs = {
             dayBudget: 40,
             dayStop: { kind: DayStopRuleKind.None },
             maxEvalDays: 30,
-            plan,
+            plan: fiveAccountPlan,
             riskPerTrade: 250,
             rrRatio: 2,
             seed: 1,

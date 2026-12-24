@@ -22,6 +22,7 @@ export function PurchaseCohortsView({
     readonly rows: readonly PurchaseCohortRow[];
 }) {
     const { format, t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     if (rows.length === 0) {
         return (
             <EmptyState
@@ -60,7 +61,10 @@ export function PurchaseCohortsView({
                 },
                 {
                     cell: ({ row }) => (
-                        <FigureText text={row.original.realizedMultiple} />
+                        <FigureText
+                            reason={toolsT('missingReason.roundEnded')}
+                            text={row.original.realizedMultiple}
+                        />
                     ),
                     header: t('statement.cohorts.realizedMultiple'),
                     id: PurchaseCohortsViewColumn.RealizedMultipleEnded,
@@ -68,7 +72,10 @@ export function PurchaseCohortsView({
                 },
                 {
                     cell: ({ row }) => (
-                        <FigureText text={row.original.toDateMultiple} />
+                        <FigureText
+                            reason={toolsT('missingReason.monthSpend')}
+                            text={row.original.toDateMultiple}
+                        />
                     ),
                     header: t('statement.cohorts.toDate'),
                     id: PurchaseCohortsViewColumn.ToDateMultiple,

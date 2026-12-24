@@ -1,23 +1,31 @@
 import 'server-only';
 
 import { explanationOf } from '~/lib/accounting/core/ExplainedError';
+import { captureError } from '~/lib/observability/logger';
 
 export function asSseResponse<T>(source: AsyncIterable<T>): Response {
     const encoder = new TextEncoder();
+    const listener = new AbortController();
     const stream = new ReadableStream<Uint8Array>({
+        cancel() {
+            listener.abort();
+        },
         async start(controller) {
             try {
                 for await (const event of source) {
+                    if (listener.signal.aborted) continue;
                     const payload = `data: ${JSON.stringify(event)}\n\n`;
                     controller.enqueue(encoder.encode(payload));
                 }
             } catch (error) {
+                captureError(error, { tag: 'accounting.stream' });
+                if (listener.signal.aborted) return;
                 const payload = `event: error\ndata: ${JSON.stringify({
                     message: explanationOf(error),
                 })}\n\n`;
                 controller.enqueue(encoder.encode(payload));
             } finally {
-                controller.close();
+                if (!listener.signal.aborted) controller.close();
             }
         },
     });

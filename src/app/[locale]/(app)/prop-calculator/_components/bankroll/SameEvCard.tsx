@@ -12,6 +12,7 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { useText } from '~/lib/i18n/useText';
 import { type Dollars } from '~/lib/prop-calculator';
+import { LOSS_RISK_DRAWS } from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField } from './BankrollField';
@@ -118,6 +119,7 @@ function StrategyOutcome({
     readonly label: string;
     readonly outcome: null | SameEvOutcome;
 }) {
+    const toolsText = useText('propTools');
     const { format, t } = useText('propToolPages.bankroll');
     return (
         <div className="flex flex-col gap-3">
@@ -139,9 +141,16 @@ function StrategyOutcome({
                         label: t('sameEv.noPayout'),
                         value: readyValue(outcome, (ready) =>
                             ready.noPayoutProbability === null ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={toolsText.t(
+                                        'missingReason.lossOutcome',
+                                    )}
+                                />
                             ) : (
-                                format.percent(ready.noPayoutProbability)
+                                format.simulatedShare(
+                                    ready.noPayoutProbability,
+                                    ready.noPayoutTrials,
+                                )
                             ),
                         ),
                     },
@@ -150,9 +159,16 @@ function StrategyOutcome({
                         label: t('sameEv.lossRisk'),
                         value: readyValue(outcome, (ready) =>
                             ready.lossRisk === null ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={toolsText.t(
+                                        'missingReason.lossOutcome',
+                                    )}
+                                />
                             ) : (
-                                format.percent(ready.lossRisk)
+                                format.simulatedShare(
+                                    ready.lossRisk,
+                                    LOSS_RISK_DRAWS,
+                                )
                             ),
                         ),
                     },

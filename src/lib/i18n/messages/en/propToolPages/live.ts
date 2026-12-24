@@ -23,6 +23,7 @@ export const liveMessages = {
             'This plan has no stated path to a live account.',
         'separate-live-program':
             "This plan's live account runs on a separate program that this tool does not model.",
+        'size-not-modeled': 'Live terms are modeled for the $50K size only.',
         'terminal-stage':
             'This plan is a terminal stage, so there is no further live account.',
     },

@@ -1,18 +1,29 @@
 export const siteMessages = {
     contact: {
         email: 'Email',
-        eyebrow: 'Contact',
+        emailPlaceholder: 'you@example.com',
+        heading: {
+            before: 'Get in',
+            emphasis: 'touch.',
+        },
         lead: 'Drop a line for collaborations, questions or just a hello.',
         leaveEmpty: 'Leave this empty',
         message: 'Message',
+        messagePlaceholder: 'What is it about?',
         metaDescription:
             'Contact {name} about trading, trading tools, development projects or a collaboration.',
         metaTitle: 'Contact',
         name: 'Name',
+        namePlaceholder: 'Your name',
         send: 'Send',
         sending: 'Sending…',
         sent: "Thanks, I'll reply soon.",
-        title: 'Get in touch',
+        sentHeading: {
+            before: 'Message',
+            emphasis: 'sent.',
+        },
+        social: 'Or find me on',
+        writeAnother: 'Write another message',
     },
     footer: {
         body: 'Markets keep hours. I don’t. A question about a tool, a spot for a Sensor Hub, or just something to say.',
@@ -132,40 +143,98 @@ export const siteMessages = {
             '{name} is a futures trader and software engineer in the Netherlands. Explore his trading tools, prop firm calculators and personal projects.',
         jobTitle: 'Trader, engineer',
     },
+    legalLabel: 'Legal',
     notFound: {
-        lead: "The URL you're looking for doesn't exist, has been moved, or was never here.",
-        title: 'This page slipped through the cracks.',
+        heading: {
+            before: 'Page',
+            emphasis: 'not found.',
+        },
+        lead: "This address doesn't exist, or the page has moved. Check the address, or go back to the home page.",
     },
     privacy: {
         collect: {
-            account:
-                '<strong>Account data:</strong> email address, display name, and a hashed password if you sign up with credentials.',
-            analytics:
-                '<strong>Analytics:</strong> aggregated, anonymous page-view and performance metrics via Vercel Analytics and Speed Insights.',
-            sensorHub:
-                '<strong>Sensor Hub:</strong> IoT devices linked to your account submit sensor readings and audio recordings.',
-            session:
-                '<strong>Session data:</strong> an opaque session token, your IP address and user-agent, used to keep you signed in and to let you see and revoke your active sessions.',
+            account: {
+                name: 'Account data',
+                text: 'Email address, display name, and a hashed password if you sign up with credentials.',
+            },
+            analytics: {
+                name: 'Analytics',
+                text: 'Page views and performance measurements via Vercel Analytics and Speed Insights.',
+            },
+            contactMessages: {
+                name: 'Contact messages',
+                text: 'The name, email address and message you send through the contact form, together with your IP address. They reach us by email and are not saved in the database.',
+            },
+            errorReports: {
+                name: 'Error reports and logs',
+                text: 'When something breaks, a report goes to Sentry with the error, the page, your browser, and possibly your IP address and account ID. Sentry also gets timings of a sample of visits. Our server logs note errors, sign-ins and account changes with your account ID.',
+            },
+            lifting: {
+                name: 'Lifting log',
+                text: 'The workouts, routines, programs, records, goals and body measurements, such as weight and body fat, you save in the lifting tracker.',
+            },
+            oauth: {
+                name: 'Google and GitHub sign-in',
+                text: 'If you use one of these, we store the name, email address, profile picture link, account ID and sign-in tokens they give us.',
+            },
+            propAccounts: {
+                name: 'Prop accounts',
+                text: 'The prop firm accounts, balances, payouts, fees, notes and scenarios you save in the prop calculator.',
+            },
+            requestLimits: {
+                name: 'Request limits',
+                text: 'To stop abuse, we count requests per IP address, account, session or email address. Sessions and email addresses are stored as a hash.',
+            },
+            sensorHub: {
+                name: 'Sensor Hub',
+                text: 'IoT devices submit sensor readings and audio recordings, some of them made at home. These are public: anyone can view the readings and play the recordings on this site.',
+            },
+            session: {
+                name: 'Session data',
+                text: 'An opaque session token, your IP address and user-agent, used to keep you signed in and to let you see and revoke your active sessions.',
+            },
             title: 'What we collect',
-            tradingJournal:
-                '<strong>Trading journal:</strong> the trade plans, assessments and pre-market checklists you create.',
+            tradingJournal: {
+                name: 'Trading journal',
+                text: 'The trade plans, assessments and pre-market checklists you create.',
+            },
         },
         contact: {
             body: 'Questions about this policy: reach out via the <link>contact page</link>.',
             title: 'Contact',
         },
         dataLocation: {
-            body: 'The application is hosted on Vercel. The database is provisioned on Aiven, hosted in the EU.',
+            body: 'The application is hosted on Vercel. The database is provisioned on Neon, hosted in the EU (Frankfurt).',
             title: 'Data location',
+        },
+        heading: {
+            before: 'Privacy',
+            emphasis: 'policy.',
         },
         metaDescription: 'How {site} handles personal data.',
         notCollected: {
-            body: 'No cross-site advertising trackers. No fingerprinting. No sale of personal data.',
+            body: 'No cross-site advertising trackers. No fingerprinting scripts of our own. No sale of personal data.',
             title: "What we don't collect",
         },
+        recipients: {
+            body: 'Vercel hosts the site and measures visits, Neon hosts the database, and Sentry receives error reports. Lettermint sends our emails, and Resend takes over when Lettermint fails. Google or GitHub is involved only if you sign in with it.',
+            spotify:
+                "The homepage has a Spotify player. It loads from Spotify when you scroll towards it, so Spotify sees your IP address and browser even if you don't press play.",
+            title: 'Who receives data',
+        },
+        retention: {
+            body: 'A session lasts 30 days and is extended while you use the site. A sign-in link works for {signInLink}; links to verify your email, reset your password or delete your account work for {otherLinks}. What you save in your account stays until you delete it.',
+            title: 'How long it lasts',
+        },
         rights: {
-            body: 'You can request a copy of your data or its deletion at any time by emailing the address on the contact page. Account deletion is also available from your profile page; that action is permanent and removes your sessions, plans and trade assessments.',
+            body: 'You can request a copy of your data or its deletion at any time through the contact page. Account deletion is also available from your profile page; that action is permanent and removes your account, sessions, trading journal, prop accounts and lifting log.',
+            notRemoved:
+                'Emails already sent, unused sign-in links, error reports, server logs and request counts are not removed by it.',
             title: 'Your rights (GDPR)',
+        },
+        storage: {
+            body: 'Signing in sets cookies that keep you signed in and protect the sign-in itself. A cookie remembers your language for a year. Your browser also remembers your colour theme, menu layout, recent tools and saved scenarios. Until you close the tab, it keeps your last calculation and the email address you asked a link for.',
+            title: 'Cookies and browser storage',
         },
         title: 'Privacy policy',
         updated: 'Last updated: {date}',
@@ -179,6 +248,7 @@ export const siteMessages = {
             body: 'The site is provided “as is” without warranty. No liability is accepted for trading losses, missed readings, or downtime.',
             title: 'Disclaimer',
         },
+        heading: { before: 'Terms of', emphasis: 'use.' },
         metaDescription: 'Terms of use for {site}.',
         personalUse: {
             body: '{site} is a personal site. The Trade Checklist and Prop Calculator are offered as analytical tools for personal research; they are not financial advice. Any decision you make from the output of these tools is your own.',

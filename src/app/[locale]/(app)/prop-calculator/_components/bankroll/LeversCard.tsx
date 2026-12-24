@@ -18,6 +18,7 @@ import { type Dollars } from '~/lib/prop-calculator';
 import {
     BankrollLeverKind,
     BankrollLeverLabel,
+    LOSS_RISK_DRAWS,
 } from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
@@ -202,6 +203,7 @@ function LeversTable({
     readonly isLoading: boolean;
     readonly rows: readonly BankrollLeverRowSummary[];
 }) {
+    const toolsText = useText('propTools');
     const { format, t } = useText('propToolPages.bankroll.levers');
     return (
         <DataTable
@@ -216,6 +218,7 @@ function LeversTable({
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             <ValueOrMissing
+                                reason={toolsText.t('missingReason.leverValue')}
                                 value={formatLeverValue(
                                     format,
                                     row.kind,
@@ -264,7 +267,11 @@ function LeversTable({
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {row.deltaAttemptPaysProbability === undefined ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={toolsText.t(
+                                        'missingReason.lossOutcome',
+                                    )}
+                                />
                             ) : (
                                 format.delta(
                                     row.deltaAttemptPaysProbability,
@@ -281,9 +288,16 @@ function LeversTable({
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {row.lossRisk === null ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={toolsText.t(
+                                        'missingReason.lossOutcome',
+                                    )}
+                                />
                             ) : (
-                                format.percent(row.lossRisk)
+                                format.simulatedShare(
+                                    row.lossRisk,
+                                    LOSS_RISK_DRAWS,
+                                )
                             )}
                         </span>
                     ),
@@ -294,7 +308,11 @@ function LeversTable({
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {row.deltaLossProbability === null ? (
-                                <MissingValue />
+                                <MissingValue
+                                    reason={toolsText.t(
+                                        'missingReason.lossOutcome',
+                                    )}
+                                />
                             ) : (
                                 format.delta(
                                     row.deltaLossProbability,

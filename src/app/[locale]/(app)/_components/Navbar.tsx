@@ -4,6 +4,7 @@ import { House, Menu, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, Suspense, useRef, useState } from 'react';
 
+import { BlockableLink } from '~/components/NavigationBlocker';
 import {
     Accordion,
     AccordionItem,
@@ -23,7 +24,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '~/components/ui/popover';
-import { Link, usePathname } from '~/lib/i18n/navigation';
+import { usePathname } from '~/lib/i18n/navigation';
 import { siteContent } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
@@ -185,7 +186,7 @@ function NavbarView({
                                     size="icon-tap"
                                     variant="capsule"
                                 >
-                                    <Link
+                                    <BlockableLink
                                         aria-current={
                                             activeItem === HomeNavTarget.Top
                                                 ? 'location'
@@ -197,7 +198,7 @@ function NavbarView({
                                         onClick={() => pin(HomeNavTarget.Top)}
                                     >
                                         <House aria-hidden strokeWidth={1.6} />
-                                    </Link>
+                                    </BlockableLink>
                                 </Button>
                                 {accountMenu}
                                 <PopoverTrigger asChild>

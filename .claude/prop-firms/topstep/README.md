@@ -2,7 +2,7 @@
 
 **Firm website:** `https://www.topstep.com`
 **Last Verified:** `2026-10-02`
-**Last Updated:** `2026-10-02`
+**Last Updated:** `2026-12-23`
 **Source:** see each plan's own file for plan-specific claims; the Firm-Wide Rules below quote the help-center articles and the Terms of Use named in each bullet.
 
 ## Overview
@@ -75,6 +75,17 @@ Rules that looked firm-wide but are NOT included above, because at least one pla
 | Live Transition      | Discretionary Risk-Team call-up, no fixed trigger → `live.md`                                                                                                                                                                                                         | Same                                                | Not stated: the article describes no onward transition to the LFA except Topstep reaching out if its LFA policy or live market access changes for the jurisdiction; see `pro-account.md` |
 
 Every cell above traces back to the matching row in that plan's own file. Where a plan's own file marks a value "Unconfirmed," this table repeats that status rather than guessing.
+
+## Read Again 2026-12-23
+
+Only the values below were read again; every other figure keeps the date of its own file, so **Last Verified** above does not move. Where this table and an older table differ, this one holds.
+
+| Value                              | Before             | Now                                                                    | Source           | Status   |
+| ---------------------------------- | ------------------ | ---------------------------------------------------------------------- | ---------------- | -------- |
+| Plans, fees, drawdown, payout caps | as modeled         | unchanged                                                              | help.topstep.com | verified |
+| Bots on a server                   | not noted          | forbidden: orders must come from the trader's own device               | help 11187768    | verified |
+| Combines a month                   | no limit           | 20 with a daily loss limit, 5 without, from 2026-12-16 (not modeled)   | help 10370307    | verified |
+| Call to live                       | cannot be declined | from 2026-12-17 a final cash payout may be taken instead (not modeled) | help 13747178    | verified |
 
 ## Documentation Scope
 

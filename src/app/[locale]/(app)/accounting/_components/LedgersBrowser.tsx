@@ -6,6 +6,8 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useMemo } from 'react';
 import { z } from 'zod';
 
+import { LoadNotice } from '~/components/LoadedContent';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -33,9 +35,14 @@ export function LedgersBrowser() {
         },
         [categoryText],
     );
+    const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
-    const { accounting, isLoading: isCredentialsLoading } =
-        useActiveCredentials();
+    const {
+        accounting,
+        connections,
+        isError: isConnectionsFailed,
+        isLoading: isCredentialsLoading,
+    } = useActiveCredentials();
     const credentialId = accounting?.id ?? '';
 
     const ledgersQ = useQuery(
@@ -103,16 +110,20 @@ export function LedgersBrowser() {
     return (
         <ToolPanel
             description={
-                <ActiveConnectionNote
-                    credential={accounting}
-                    role={CredentialRole.Accounting}
-                />
+                isConnectionsFailed ? undefined : (
+                    <ActiveConnectionNote
+                        credential={accounting}
+                        role={CredentialRole.Accounting}
+                    />
+                )
             }
             title={t('title')}
         >
+            <LoadNotice noun={loads('connections')} query={connections} />
             <StaleDataNotice queries={[ledgersQ]} subject="ledger accounts" />
             {ledgersQ.error && ledgersQ.data === undefined ? (
                 <EmptyState
+                    action={<RetryFailedLoads />}
                     description={ledgersQ.error.message}
                     title={t('fetchFailed')}
                 />
@@ -150,7 +161,9 @@ export function LedgersBrowser() {
                     />
                 )
             ) : (
-                <NoConnectionState role={CredentialRole.Accounting} />
+                !isConnectionsFailed && (
+                    <NoConnectionState role={CredentialRole.Accounting} />
+                )
             )}
         </ToolPanel>
     );

@@ -61,6 +61,7 @@ export const bookingMessages = {
         details: 'Details',
         detailsOf: 'Details of the {counterpart} booking',
         directionColumn: 'Dir',
+        editing: 'Editing',
         emptyDescription: 'No bookings produced from this run.',
         emptyTitle: 'Nothing to post',
         filter: 'Filter bookings…',

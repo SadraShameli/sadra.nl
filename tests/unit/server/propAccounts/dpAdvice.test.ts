@@ -41,6 +41,7 @@ import {
     IDS,
     insertsInto,
     ledgerOnlyAccountRow,
+    payoutRow,
     SIGNED_IN,
     snapshotRow,
     tableResponder,
@@ -275,6 +276,32 @@ describe('propAccounts.dpAdvice.listForAccount', () => {
             { snapshot_id: IDS.snapshot },
             { [TABLES.snapshot]: [snapshotRow({ id: NEWER_SNAPSHOT_ID })] },
             DpAdviceStalenessReason.NewerSnapshot,
+        ],
+        [
+            'a payout taken off after the solve',
+            { solved_at: '2026-09-21T10:00:00Z' },
+            {
+                [TABLES.payout]: [
+                    payoutRow({
+                        approved_on: '2026-09-22',
+                        requested_on: '2026-09-22',
+                    }),
+                ],
+            },
+            DpAdviceStalenessReason.NewerPayout,
+        ],
+        [
+            'a payout entered after the solve and newer than the balance',
+            { solved_at: '2026-09-22T10:00:00Z' },
+            {
+                [TABLES.payout]: [
+                    payoutRow({
+                        approved_on: '2026-09-21',
+                        updated_at: '2026-09-22T12:00:00Z',
+                    }),
+                ],
+            },
+            DpAdviceStalenessReason.NewerPayout,
         ],
         [
             'a different solver version',

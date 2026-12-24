@@ -7,6 +7,8 @@ import {
     warmFirmsRegistryCache,
 } from '~/lib/prop-calculator/core/FundedStateValue';
 
+import { withSeptemberRules } from '../fixtures/septemberRules';
+
 const COARSE_GRID_TAIL_OFF = {
     actionStepMultiple: 0.5,
     cushionStepMultiple: 1,
@@ -44,7 +46,7 @@ async function plan50k(firmId: FirmId, label: string): Promise<Plan> {
             candidate.accountSize === 50_000 && candidate.label === label,
     );
     if (!plan) throw new Error(`${firmId} ${label} not in the registry`);
-    return plan.withOverrides({});
+    return withSeptemberRules(plan).withOverrides({});
 }
 
 describe('the best-day overflow bucket leaves the value of real consistency plans alone where no day passes the cap (WP58e, N-90; PT-T1b re-pin: the five plans are solved at a coarse grid, action step 0.5 and cushion step 1 drawdown, one trade a day, one payout regime and a 6 day horizon, instead of the fast grid of action step 0.125, cushion step 0.25, two trades a day, six regimes and a 60 day horizon, whose runs took 80 to 390 s each; each value is the pre-overflow solver on the new inputs and each state count the overflow solver on them, which is the pre-overflow count of 3,192, 1,710, 1,710, 19,152 and 39,680 plus one best-day bucket per level)', () => {

@@ -8,4 +8,5 @@ export const liftingRoutinesMessages = {
     exerciseCount: '{count, plural, one {# exercise} other {# exercises}}',
     openHistory: 'Open history',
     start: 'Start',
+    unreadable: 'The exercises of this routine could not be read',
 } as const;

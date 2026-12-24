@@ -14,6 +14,7 @@ export const liftingExercisesMessages = {
     prsEmptyDescription:
         'Log some sets of this exercise and your PRs will show up here.',
     search: 'Search exercises',
+    searchForOthers: 'Search to find the others.',
     source: 'Source',
     total: 'Total',
     trendEmptyDescription:

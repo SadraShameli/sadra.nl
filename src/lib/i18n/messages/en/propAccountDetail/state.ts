@@ -74,6 +74,7 @@ export const accountDetailStateMessages = {
         minimumPayout: 'Minimum payout request',
         minis: '{count} minis',
         no: 'no',
+        noRule: 'No such rule is documented for the live stage of this plan.',
         notModeled: 'No live stage is modeled for this plan',
         pending: 'Enter a live balance to see the live rules',
         requiresLock: 'Requires lock for withdrawal',
@@ -98,7 +99,22 @@ export const accountDetailStateMessages = {
             'stage-change':
                 'The account changed stage since the previous snapshot, so the change is not comparable.',
         },
-        since: '{profit} since the previous snapshot{pace, select, none {} other { ({pace} per trading day over {days})}}{payouts, select, none {} other {, including {payouts} in paid payouts}}.',
+        since: '{profit} since the previous snapshot{pace, select, none {} other { ({pace} per trading day over {days})}}{payouts, select, none {} other {, including {payouts} in payouts taken out of the balance}}.',
+    },
+    planPayout: {
+        button: 'Plan a payout for this account',
+        refusal: {
+            'early-withdrawal':
+                'The payout planner cannot take over this account, because it does not know the one-time early withdrawal you chose.',
+            'funded-reset':
+                'The payout planner cannot take over this account, because it does not know the funded reset you chose.',
+            'not-funded':
+                'The payout planner only takes over a funded account that is not live.',
+            'payout-after-snapshot':
+                'The payout planner can take over this account after a new snapshot, because a payout left after the last one.',
+            'unreadable-rules':
+                'The payout planner cannot take over this account, because its personal rules could not be read and your own cushion and limits would be missing.',
+        },
     },
     planRules: {
         all: '{count, plural, one {All {count, number} plan rules} other {All {count, number} plan rules}}',

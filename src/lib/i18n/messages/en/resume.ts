@@ -8,6 +8,7 @@ export const resumeMessages = {
         emptyTitle: 'No cover letters yet',
         new: 'New letter',
         newTitle: 'New cover letter',
+        noun: 'cover letters',
         save: 'Save letter',
         saved: 'Cover letter saved',
         title: 'Cover letters',
@@ -18,6 +19,7 @@ export const resumeMessages = {
         edit: 'Edit',
         emptyTitle: 'No CVs yet',
         new: 'New CV',
+        noun: 'CVs',
         title: 'Curriculum vitae',
     },
     documentLanguage: 'Document language',
@@ -50,6 +52,7 @@ export const resumeMessages = {
         language: 'Language',
         loading: 'Loading…',
         missingVersion: 'No {language} version yet, showing {shown}',
+        unreadable: 'The stored text could not be read',
         viewPdf: 'View PDF',
     },
     editor: {

@@ -363,6 +363,7 @@ export default function StrategyAnalysis({
                             label: t('strategyAnalysis.tradesPerPass'),
                             value: (
                                 <ValueOrMissing
+                                    reason={t('missingReason.noPass')}
                                     value={
                                         breakdown.tradesPerPass > 0
                                             ? t(
@@ -557,6 +558,9 @@ export default function StrategyAnalysis({
                                     label: t('strategyAnalysis.edgeLeverage'),
                                     value: (
                                         <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.pricedAttempt',
+                                            )}
                                             value={
                                                 edgeLeverage === null
                                                     ? null
@@ -570,6 +574,9 @@ export default function StrategyAnalysis({
                                     label: t('strategyAnalysis.netRToPass'),
                                     value: (
                                         <ValueOrMissing
+                                            reason={t(
+                                                'missingReason.riskPerPass',
+                                            )}
                                             value={
                                                 netRToPass === null
                                                     ? null
@@ -784,6 +791,7 @@ function zScoreItems(
             label: t('strategyAnalysis.minTrades'),
             value: (
                 <ValueOrMissing
+                    reason={t('missingReason.edge')}
                     value={minTrades === null ? null : String(minTrades)}
                 />
             ),

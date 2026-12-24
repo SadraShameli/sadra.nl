@@ -17,6 +17,7 @@ import { nl } from 'react-day-picker/locale/nl';
 
 import { Button, buttonVariants } from '~/components/ui/button';
 import { Locale } from '~/lib/i18n/Locale';
+import { localIsoDate } from '~/lib/localDate';
 import { cn } from '~/lib/utilities';
 
 const DAY_PICKER_LOCALES = { [Locale.Dutch]: nl, [Locale.English]: enUS };
@@ -218,7 +219,7 @@ function CalendarDayButton({
                 defaultClassNames.day,
                 className,
             )}
-            data-day={day.date.toLocaleDateString()}
+            data-day={localIsoDate(day.date)}
             data-range-end={modifiers.range_end}
             data-range-middle={modifiers.range_middle}
             data-range-start={modifiers.range_start}

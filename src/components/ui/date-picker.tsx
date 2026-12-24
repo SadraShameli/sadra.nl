@@ -12,6 +12,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '~/components/ui/popover';
+import { useIsClient } from '~/components/useIsClient';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
@@ -66,6 +67,7 @@ export function DatePicker({
                 ? { after: maxDate }
                 : undefined;
     const { format, t } = useText('common');
+    const isClient = useIsClient();
     const [isOpen, setIsOpen] = React.useState(false);
     return (
         <Popover onOpenChange={setIsOpen} open={isOpen}>
@@ -86,7 +88,7 @@ export function DatePicker({
                 >
                     <CalendarIcon className="size-4 text-muted-foreground" />
                     {value ? (
-                        format.date(value)
+                        isClient && format.date(value)
                     ) : (
                         <span>{placeholder ?? t('datePicker.pickDate')}</span>
                     )}
@@ -122,11 +124,7 @@ export function DateRangePicker({
     value,
 }: DateRangePickerProperties) {
     const { format, t } = useText('common');
-    const label = formatRange(
-        format,
-        value,
-        placeholder ?? t('datePicker.pickRange'),
-    );
+    const isClient = useIsClient();
     const disabledMatcher =
         minDate && maxDate
             ? [{ before: minDate }, { after: maxDate }]
@@ -152,7 +150,11 @@ export function DateRangePicker({
                     variant={null}
                 >
                     <CalendarIcon className="size-4 text-muted-foreground" />
-                    {label}
+                    {value?.from ? (
+                        isClient && formatRange(format, value.from, value.to)
+                    ) : (
+                        <span>{placeholder ?? t('datePicker.pickRange')}</span>
+                    )}
                 </Button>
             </PopoverTrigger>
             <PopoverContent align={align} className="w-auto p-0">
@@ -178,11 +180,8 @@ export function DateRangePicker({
 
 function formatRange(
     format: LocaleFormat,
-    range: DateRange | undefined,
-    placeholder: string,
-): React.ReactNode {
-    if (!range?.from) return <span>{placeholder}</span>;
-    return range.to
-        ? format.dateRange(range.from, range.to)
-        : format.date(range.from);
+    from: Date,
+    to: Date | undefined,
+): string {
+    return to ? format.dateRange(from, to) : format.date(from);
 }

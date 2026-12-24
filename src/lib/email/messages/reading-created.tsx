@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 
 import { Heading, Text } from 'react-email';
 
+import { EmailKind } from '~/lib/email/EmailKind';
 import {
     ALL_FRACTION_DIGITS,
     NotificationEmail,
@@ -23,6 +24,7 @@ interface SensorReading {
 }
 
 export class ReadingCreatedEmail extends NotificationEmail {
+    readonly kind = EmailKind.ReadingCreated;
     readonly subject: string;
     readonly to: string;
 

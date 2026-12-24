@@ -85,22 +85,15 @@ describe('account conclusion', () => {
         }
     });
 
-    it(
-        'closes a capped-ladder plan on an explicit lifetime payout cap instead of the ladder (synthetic, since no real Lucid plan combines a capsAtLastStep ladder with a real ' +
-            'maxLifetimePayouts any more: LucidPro used to be exactly this shape until its own maxLifetimePayouts=5 was found to be an unconfirmed carryover from LucidFlex and removed)',
-        () => {
-            const cappedAtFive = lucidPlan(LucidVariant.Pro).withOverrides({
-                maxLifetimePayouts: 5,
-            });
-            expect(cappedAtFive.payoutLadder?.capsAtLastStep).toBe(true);
-            expect(cappedAtFive.isAccountConcluded(4)).toBe(false);
-            expect(cappedAtFive.isAccountConcluded(5)).toBe(true);
-        },
-    );
+    it("closes LucidPro on its lifetime payout cap instead of the ladder: Lucid's new live structure (article 16558826, read 2026-12-23) moves a trader live after payout 5", () => {
+        const cappedAtFive = lucidPlan(LucidVariant.Pro);
+        expect(cappedAtFive.payoutLadder?.capsAtLastStep).toBe(true);
+        expect(cappedAtFive.isAccountConcluded(4)).toBe(false);
+        expect(cappedAtFive.isAccountConcluded(5)).toBe(true);
+    });
 
     it('never closes a capped-ladder plan with no lifetime cap', () => {
         for (const plan of [
-            lucidPlan(LucidVariant.Pro),
             tradeifyPlan(TradeifyVariant.Growth),
             tradeifyPlan(TradeifyVariant.Lightning),
         ]) {

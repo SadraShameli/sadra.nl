@@ -88,6 +88,7 @@ export const StatementCard = memo(function StatementCard({
 
 function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
     const text = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     const { format, t } = text;
     return (
         <DataTable
@@ -145,7 +146,10 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                 },
                 {
                     cell: ({ row }) => (
-                        <FigureText text={row.original.multiple} />
+                        <FigureText
+                            reason={toolsT('missingReason.monthSpend')}
+                            text={row.original.multiple}
+                        />
                     ),
                     header: t('columns.multiple'),
                     id: StatementCardColumn.Multiple,
@@ -154,6 +158,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                 {
                     cell: ({ row }) => (
                         <FigureText
+                            reason={toolsT('missingReason.monthSpend')}
                             text={row.original.trailingThreeMonthMultiple}
                         />
                     ),
@@ -163,7 +168,10 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                 },
                 {
                     cell: ({ row }) => (
-                        <FigureText text={row.original.payoutGrowth} />
+                        <FigureText
+                            reason={toolsT('missingReason.growth')}
+                            text={row.original.payoutGrowth}
+                        />
                     ),
                     header: t('statement.growth'),
                     id: StatementCardColumn.Growth,
@@ -172,6 +180,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
                 {
                     cell: ({ row }) => (
                         <FigureText
+                            reason={toolsT('missingReason.target')}
                             text={meetsTargetLabel(
                                 text,
                                 row.original.meetsPayoutTarget,

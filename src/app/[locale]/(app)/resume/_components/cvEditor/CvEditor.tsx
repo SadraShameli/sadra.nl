@@ -6,8 +6,12 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import {
+    BlockableLink,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
-import { Link, useRouter } from '~/lib/i18n/navigation';
+import { useRouter } from '~/lib/i18n/navigation';
 import { type CvLanguageOption } from '~/lib/resume';
 import { schemaResolver } from '~/lib/schemaResolver';
 import { type CvInput, cvInputSchema, RESUME_NAME } from '~/lib/schemas/resume';
@@ -33,6 +37,7 @@ export function CvEditor({
         defaultValues: initial,
         resolver: schemaResolver(cvInputSchema),
     });
+    useBlockNavigationWhile(form.formState.isDirty);
     const refreshList = () =>
         queryClient.invalidateQueries(api.resume.cvs.list.pathFilter());
     const creationMutation = useMutation(
@@ -102,7 +107,9 @@ export function CvEditor({
                 )}
                 <div className="ms-auto flex items-center gap-2">
                     <Button asChild type="button" variant="outline">
-                        <Link href={routes.resume.index}>{t('back')}</Link>
+                        <BlockableLink href={routes.resume.index}>
+                            {t('back')}
+                        </BlockableLink>
                     </Button>
                     <Button disabled={isPending} type="submit">
                         {t(isPending ? 'saving' : 'save')}

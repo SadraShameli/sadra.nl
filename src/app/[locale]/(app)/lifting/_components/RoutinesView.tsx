@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { RoutinesViewSkeleton } from '~/app/[locale]/(app)/lifting/_components/LiftingSkeletons';
+import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { deleteRowAction, RowActionsMenu } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
@@ -25,6 +26,9 @@ export function RoutinesView() {
     if (routines.isLoading) {
         return <RoutinesViewSkeleton />;
     }
+    if (routines.isError && routines.data === undefined) {
+        return <LoadNotice noun={t('nouns.routines')} query={routines} />;
+    }
     return !routines.data || routines.data.length === 0 ? (
         <EmptyStatePanel
             action={
@@ -40,7 +44,9 @@ export function RoutinesView() {
             title={t('routines.emptyTitle')}
         />
     ) : (
-        <RoutinesList routines={routines.data} />
+        <LoadedContent noun={t('nouns.routines')} query={routines}>
+            <RoutinesList routines={routines.data} />
+        </LoadedContent>
     );
 }
 
@@ -96,14 +102,20 @@ function RoutinesList({ routines }: { routines: readonly Routine[] }) {
                                     label={r.name}
                                 />
                             }
-                            description={t('routines.exerciseCount', {
-                                count: r.blocks.length,
-                            })}
+                            description={
+                                r.blocks === null
+                                    ? t('routines.unreadable')
+                                    : t('routines.exerciseCount', {
+                                          count: r.blocks.length,
+                                      })
+                            }
                             title={r.name}
                         >
                             <Button
                                 className="w-full gap-2"
-                                disabled={startWorkout.isPending}
+                                disabled={
+                                    startWorkout.isPending || r.blocks === null
+                                }
                                 onClick={() =>
                                     startWorkout.mutate({ routineId: r.id })
                                 }

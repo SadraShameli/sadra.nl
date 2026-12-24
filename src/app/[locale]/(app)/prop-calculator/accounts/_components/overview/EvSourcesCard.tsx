@@ -1,6 +1,7 @@
 import { Sigma } from 'lucide-react';
 import { memo } from 'react';
 
+import { type ToolsText } from '~/app/[locale]/(app)/prop-calculator/_components/ToolsText';
 import {
     type FigureColumn,
     figureColumns,
@@ -36,6 +37,7 @@ type EvSourcePlanRow = EvSourcesCardModel['plans'][number];
 
 function evPlanColumns(
     t: OverviewText['t'],
+    toolsT: ToolsText['t'],
 ): readonly FigureColumn<EvSourcePlanRow>[] {
     return [
         {
@@ -48,30 +50,35 @@ function evPlanColumns(
             align: DataTableAlign.End,
             header: t('columns.attemptCost'),
             id: ConversionEvColumn.AttemptCost,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.attemptCost,
         },
         {
             align: DataTableAlign.End,
             header: t('columns.passRate'),
             id: ConversionEvColumn.PassRate,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.passRate,
         },
         {
             align: DataTableAlign.End,
             header: t('evSources.freshFundedValue'),
             id: ConversionEvColumn.ValueOfAFreshFundedAccount,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.freshFundedValue,
         },
         {
             align: DataTableAlign.End,
             header: t('evSources.conversionModeled'),
             id: ConversionEvColumn.ConversionEVPerAttemptModeled,
+            missingReason: toolsT('missingReason.engine'),
             textOf: (row) => row.modeledConversionEv,
         },
         {
             align: DataTableAlign.End,
             header: t('evSources.conversionRealized'),
             id: ConversionEvColumn.ConversionEVPerAttemptRealized,
+            missingReason: toolsT('missingReason.attemptCost'),
             textOf: (row) => row.realizedConversionEv,
         },
     ];
@@ -83,7 +90,8 @@ export const EvSourcesCard = memo(function EvSourcesCard({
     readonly model: EvSourcesCardModel;
 }) {
     const { t } = useText('propOverview');
-    const planColumns = figureColumns(evPlanColumns(t), model.plans);
+    const { t: toolsT } = useText('propTools');
+    const planColumns = figureColumns(evPlanColumns(t, toolsT), model.plans);
     const hasPlanFigures = planColumns.some(
         (column) => column.id !== ConversionEvColumn.Plan,
     );
@@ -147,7 +155,10 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                         },
                         {
                             cell: ({ row: { original: row } }) => (
-                                <FigureText text={row.valueNow} />
+                                <FigureText
+                                    reason={toolsT('missingReason.engine')}
+                                    text={row.valueNow}
+                                />
                             ),
                             header: t('evSources.valueFromState'),
                             id: FundedProgressColumn.ValueFromItsOwnState,
@@ -155,7 +166,10 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                         },
                         {
                             cell: ({ row: { original: row } }) => (
-                                <FigureText text={row.freshFundedValue} />
+                                <FigureText
+                                    reason={toolsT('missingReason.engine')}
+                                    text={row.freshFundedValue}
+                                />
                             ),
                             header: t('evSources.freshFundedValue'),
                             id: FundedProgressColumn.ValueOfAFreshFundedAccount,
@@ -163,7 +177,10 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                         },
                         {
                             cell: ({ row: { original: row } }) => (
-                                <FigureText text={row.heldInFundedProgress} />
+                                <FigureText
+                                    reason={toolsT('missingReason.engine')}
+                                    text={row.heldInFundedProgress}
+                                />
                             ),
                             header: t('evSources.held', {
                                 label: model.heldLabel,

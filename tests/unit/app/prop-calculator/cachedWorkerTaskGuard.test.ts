@@ -22,7 +22,7 @@ const ACCOUNT_ADVICE_HOOK = path.join(
     'useAccountAdvice.ts',
 );
 const DETAIL_ROOT = path.join('accounts', '_components', 'detail');
-const RENDER_TIME_TODAY = /todayIsoDate\(new Date\(\)\)/;
+const RENDER_TIME_TODAY = /(?:utc|local)IsoDate\(new Date\(\)\)/;
 const TODAY_HOOK_USERS = [
     path.join('accounts', '_components', 'advice', 'AdvicePanel.tsx'),
     path.join(DETAIL_ROOT, 'AccountDetailView.tsx'),
@@ -31,6 +31,8 @@ const TODAY_HOOK_USERS = [
     path.join(DETAIL_ROOT, 'LedgerOnlySnapshotForm.tsx'),
     path.join(DETAIL_ROOT, 'PayoutsSection.tsx'),
     path.join(DETAIL_ROOT, 'ViolationsSection.tsx'),
+    path.join('accounts', 'rounds', 'RoundsView.tsx'),
+    path.join('accounts', 'rulebook', 'useMeasuredHazards.ts'),
 ];
 const PLANNER_VIEW = path.join(
     '(tools)',
@@ -127,5 +129,19 @@ describe('one midnight-aware today on the account pages', () => {
                     /MS_PER_DAY\s*-/.test(sourceOf(relative)),
             );
         expect(offenders).toEqual([]);
+    });
+});
+
+describe('today is the date where the user is, not the UTC date', () => {
+    it.each([
+        'src/app/(app)/prop-calculator',
+        'src/cli/commands/prop',
+        'src/server/api/routers/propAccounts',
+        'src/lib/prop-accounts/server',
+    ])('%s never reads the UTC date', (folder) => {
+        const readers = sourceFiles(path.resolve(folder)).filter((file) =>
+            /\b(?:today|utc)IsoDate\(/.test(readFileSync(file, 'utf8')),
+        );
+        expect(readers).toEqual([]);
     });
 });

@@ -13,6 +13,7 @@ const RUN = vi.hoisted(() => ({
     accountingCredentialId: null,
     createdAt: new Date('2026-10-01T09:30:00Z'),
     id: '00000000-0000-4000-8000-0000000000aa',
+    isInterrupted: false,
     startDate: '2026-09-01',
     status: 'completed',
     summary: { bookingsCount: 3, totalEur: 42, unknownsCount: 0 },
@@ -102,4 +103,12 @@ it('renders a stable UTC timestamp and action label before hydration', () => {
     const html = renderToString(<RunsBrowser />);
     expect(html).toContain('2026-10-01 09:30 UTC');
     expect(html).toContain('run created 2026-10-01 09:30 UTC');
+});
+
+it('names an interrupted run in the list', () => {
+    const { isInterrupted, status } = RUN;
+    Object.assign(RUN, { isInterrupted: true, status: 'posting' });
+    const html = renderToString(<RunsBrowser />);
+    Object.assign(RUN, { isInterrupted, status });
+    expect(html).toContain('Interrupted, may be posted');
 });

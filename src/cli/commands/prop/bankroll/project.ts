@@ -1,7 +1,18 @@
 import { defineCommand } from 'citty';
 
+import { ENGINE_TEXT } from '~/cli/commands/prop/engineText';
 import { failureText } from '~/cli/commands/prop/engineText';
 import {
+    readReplayRun,
+    readTradeStreams,
+    replayArguments,
+    replayHeaderLines,
+    replayStreamArguments,
+    replayTallyLines,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
+    liveTransferHazardArgument,
     planArguments,
     planResolver,
     printEdgePlausibilityNotes,
@@ -11,13 +22,21 @@ import {
     TradingInputs,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+} from '~/lib/format';
 import {
     bankrollCompoundingIllustration,
     projectionMonthEnds,
 } from '~/lib/prop-calculator/economics';
 import {
+    bankrollPolicyText,
     type BankrollTimelineResult,
+    nothingBoughtText,
+    projectionAssumptionsText,
+    purchaseOutlookText,
     simulateBankrollTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
@@ -31,6 +50,9 @@ import {
 export const projectArguments = {
     ...planArguments,
     ...tradingArguments,
+    ...replayArguments,
+    ...replayStreamArguments,
+    ...liveTransferHazardArgument,
     ...bankrollProjectArguments,
 };
 
@@ -44,7 +66,12 @@ const command = defineCommand({
     run(context) {
         try {
             const plan = planResolver.resolveOne(context.args);
-            const inputs = TradingInputs.parse(context.args);
+            const run = readReplayRun(
+                context.args,
+                context.rawArgs,
+                readTradeStreams(context.args, context.rawArgs),
+            );
+            const inputs = withReplay(TradingInputs.parse(context.args), run);
             const project = readBankrollProjectInputs(context.args);
 
             const timelineInputs = toBankrollTimelineInputs(
@@ -68,23 +95,38 @@ const command = defineCommand({
             ui.muted(
                 `  start ${formatCurrency(project.start)} | reinvest ${formatPercent(project.reinvest)} | horizon ${project.horizonDays} days | payout lag ${project.payoutLagDays} days | round budget ${project.roundBudget === null ? 'none' : formatCurrency(project.roundBudget)} | ${project.trials} trials\n`,
             );
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
-            );
-
-            const table = new TablePrinter([
-                { align: 'left', label: '', width: 22 },
-                { label: '', width: 0 },
-            ]);
-            for (const row of projectSummaryRows(out)) {
-                table.printRow(row);
+            if (run === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            } else {
+                for (const line of replayHeaderLines(run)) ui.muted(line);
             }
+
+            const outlook = purchaseOutlookText(ENGINE_TEXT, out.buyingPolicy);
+            const isNothingBought =
+                nothingBoughtText(ENGINE_TEXT, out.buyingPolicy) !== null;
+            if (!isNothingBought) printSummary(out);
+            if (outlook !== null) ui.warn(outlook);
+            ui.muted(
+                `  ${projectionAssumptionsText(ENGINE_TEXT, out.assumptions)}`,
+            );
+            ui.muted(`  ${bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy)}`);
+            if (timelineInputs.replayTally !== undefined) {
+                for (const line of replayTallyLines(
+                    timelineInputs.replayTally,
+                )) {
+                    ui.muted(line);
+                }
+            }
+
+            if (isNothingBought) return;
 
             ui.muted('\n  month ends (spend and payouts are P50 per month):');
             const monthTable = new TablePrinter([
@@ -172,8 +214,11 @@ export function projectSummaryRows(
             'multiple (P50 cash / start)',
             multipleLabel(out.cashP50[0] ?? 0, out.cashP50[lastIndex] ?? 0),
         ],
-        ['path ruin', formatPercent(out.pathRuin)],
-        ['P(final net < 0)', formatPercent(out.pFinalNetNegative)],
+        ['path ruin', formatSimulatedShare(out.pathRuin, out.trials)],
+        [
+            'P(final net < 0)',
+            formatSimulatedShare(out.pFinalNetNegative, out.trials),
+        ],
         [
             'measured cycle days',
             out.measuredCycleDays === null
@@ -185,4 +230,14 @@ export function projectSummaryRows(
 
 function multipleLabel(start: number, end: number): string {
     return start <= 0 ? 'n/a' : `${(end / start).toFixed(2)}x`;
+}
+
+function printSummary(out: BankrollTimelineResult): void {
+    const table = new TablePrinter([
+        { align: 'left', label: '', width: 22 },
+        { label: '', width: 0 },
+    ]);
+    for (const row of projectSummaryRows(out)) {
+        table.printRow(row);
+    }
 }

@@ -14,6 +14,5 @@ export const dutchProfileShellMessages: Translated<
     switchToDay: 'Naar de dagmodus',
     switchToNight: 'Naar de nachtmodus',
     toggleSidebar: 'Zijbalk tonen of verbergen',
-    unnamed: 'Naamloos',
     viewSite: 'Naar site',
 };

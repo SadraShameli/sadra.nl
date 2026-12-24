@@ -3,7 +3,7 @@ import { localeFormat } from '~/lib/i18n/LocaleFormat';
 
 const ENGLISH = localeFormat(Locale.English);
 
-export type { DeltaKind } from '~/lib/i18n/LocaleFormat';
+export { type DeltaKind, simulatedShareError } from '~/lib/i18n/LocaleFormat';
 
 export const NOT_APPLICABLE = ENGLISH.notApplicable;
 
@@ -27,6 +27,8 @@ export const {
     percent: formatPercent,
     r: formatR,
     ratio: formatRatio,
+    simulatedShare: formatSimulatedShare,
+    simulatedShareWithError: formatSimulatedShareWithError,
     streak: formatStreak,
     time: formatDisplayTime,
     timeWithSeconds: formatDisplayTimeWithSeconds,

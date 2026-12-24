@@ -6,6 +6,8 @@ What's left here is account-level policy the engine genuinely does not model at 
 
 Re-verify before spending money; these change often.
 
+**Read again 2026-12-23.** What moved is in the section `Read Again 2026-12-23` of each firm's README under `.claude/prop-firms/`, with old value, new value, source and status. The account policy that matters most for a bot: Tradeify gives a resident of the Netherlands one funded account at a time and forbids running the same bot at another firm; MFFU Rapid without a daily loss limit allows 3 funded accounts, not 5; Topstep forbids orders from a server; replacing blown accounts on purpose (account rolling) is banned by name at FTMO, FTMO Futures, both FundedNexts, Alpha Futures, E8 Futures and Topstep.
+
 ## Contents
 
 - [MyFundedFutures](#myfundedfutures)

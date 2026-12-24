@@ -10,12 +10,12 @@ import { AccountingDataSkeleton } from '~/app/[locale]/(app)/accounting/_compone
 import { NoConnectionState } from '~/app/[locale]/(app)/accounting/_components/NoConnectionState';
 import { useActiveCredentials } from '~/app/[locale]/(app)/accounting/_components/useActiveCredentials';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
+import { LoadErrorNotice, LoadNotice } from '~/components/LoadedContent';
 import {
     type StaleCheckQuery,
     StaleDataNotice,
 } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
-import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
 import { EmptyState } from '~/components/ui/empty-state';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
@@ -89,11 +89,12 @@ const PANEL_CLASS =
     'mt-0 min-h-svh [overflow-anchor:none] motion-reduce:data-[state=active]:animate-none';
 
 export function AccountingVisualizations() {
-    const t = useTranslations('accounting.visualizations.dashboard');
-    const { accounting, isError, isLoading, retry } = useActiveCredentials();
+    const loads = useTranslations('accounting.labels.loads');
+    const { accounting, connections, isError, isLoading } =
+        useActiveCredentials();
     if (isLoading) return <AccountingDataSkeleton />;
     if (isError)
-        return <ReadError action={retry} title={t('connectionsFailed')} />;
+        return <LoadNotice noun={loads('connections')} query={connections} />;
     if (accounting === undefined)
         return <NoConnectionState role={CredentialRole.Accounting} />;
 
@@ -111,6 +112,7 @@ function ConnectedVisualizations({
     readonly credentialId: string;
 }) {
     const t = useTranslations('accounting.visualizations.dashboard');
+    const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
     const queryClient = useQueryClient();
     const historyQuery = useQuery(
@@ -127,7 +129,12 @@ function ConnectedVisualizations({
         );
     };
     if (historyQuery.data === undefined)
-        return <ReadError action={refresh} title={t('historyFailed')} />;
+        return (
+            <LoadErrorNotice
+                noun={loads('mutationHistory')}
+                onRetry={refresh}
+            />
+        );
 
     const history = historyQuery.data;
     const first = history.activity[0]?.date;
@@ -179,16 +186,17 @@ function LedgerVisualizations({
     readonly view: LedgerView | null;
 }) {
     const t = useTranslations('accounting.visualizations.dashboard');
+    const loads = useTranslations('accounting.labels.loads');
     const missing = (returns ? [movements, lifetime] : [movements]).filter(
         (query) => query.isError && query.data === undefined,
     );
     if (missing.length > 0) {
         return (
-            <ReadError
-                action={() => {
+            <LoadErrorNotice
+                noun={loads('ledgerMovements')}
+                onRetry={() => {
                     for (const query of missing) void query.refetch();
                 }}
-                title={t('ledgersFailed')}
             />
         );
     }
@@ -215,11 +223,11 @@ function LedgerVisualizations({
     }
 
     const flowFallback = lifetime.isError ? (
-        <ReadError
-            action={() => {
+        <LoadErrorNotice
+            noun={loads('filters')}
+            onRetry={() => {
                 void lifetime.refetch();
             }}
-            title={t('filtersFailed')}
         />
     ) : (
         <AccountingDataSkeleton />
@@ -236,32 +244,6 @@ function LedgerVisualizations({
             ledgers={history.ledgerNames}
             view={view}
         />
-    );
-}
-
-function ReadError({
-    action,
-    title,
-}: {
-    readonly action: () => void;
-    readonly title: string;
-}) {
-    const t = useTranslations('accounting.visualizations.dashboard');
-    return (
-        <Alert variant="destructive">
-            <AlertTitle>{title}</AlertTitle>
-            <AlertDescription>
-                <Button
-                    className="mt-2"
-                    onClick={action}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                >
-                    {t('tryAgain')}
-                </Button>
-            </AlertDescription>
-        </Alert>
     );
 }
 

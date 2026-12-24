@@ -1,13 +1,12 @@
 import '~/styles/styles.css';
 
-import { Analytics } from '@vercel/analytics/next';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import { type Metadata, type Viewport } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getMessages } from 'next-intl/server';
 
 import { INITIAL_HEADER_HEIGHT } from '~/app/[locale]/(app)/_components/headerHeight';
 import { MeshBackground } from '~/components/MeshBackground';
+import { SiteAnalytics } from '~/components/SiteAnalytics';
 import { SiteThemeProvider } from '~/components/SiteThemeProvider';
 import { Toaster } from '~/components/ui/sonner';
 import { ZodLocale } from '~/components/ZodLocale';
@@ -84,8 +83,7 @@ export default async function RootLayout({
                         <Toaster position="bottom-center" />
                     </NextIntlClientProvider>
                 </SiteThemeProvider>
-                <Analytics />
-                <SpeedInsights />
+                <SiteAnalytics />
             </body>
         </html>
     );

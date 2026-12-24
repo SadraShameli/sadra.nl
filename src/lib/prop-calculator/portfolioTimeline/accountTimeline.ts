@@ -16,7 +16,7 @@ import {
     simInputsSizingIssue,
 } from '~/lib/prop-calculator/simulator';
 
-import { CardChargeCursor } from './DatedChargeCursor';
+import { DatedChargeCursor } from './DatedChargeCursor';
 import { runEvalToFundedCycle } from './fundedCycle';
 import {
     drawFromPayoutBudget,
@@ -31,6 +31,24 @@ import {
 
 const MAX_CARDS_PER_TIMELINE = 2000;
 
+export function phaseDayPolicy(
+    inputs: Omit<AccountTimelineInputs, 'rng'>,
+    phase: TradingPhase,
+    stopRule: DayStopRule,
+): DayPolicy {
+    const declared = declaredDayPolicy(inputs, phase);
+    if (declared === undefined) {
+        return flatDayPolicy(
+            inputs.riskPerTrade,
+            inputs.tradesPerDay,
+            stopRule,
+            policySizingOf(phase),
+        );
+    }
+    assertDeclaredSizingMatchesPhase(inputs, declared, phase);
+    return declared;
+}
+
 export function runAccountTimeline(
     inputs: AccountTimelineInputs,
     sharedPayoutBudget?: SharedPayoutBudget,
@@ -42,6 +60,7 @@ export function runAccountTimeline(
         idleDayProbability,
         initialPurchaseDiscounts = discounts,
         instrument,
+        liveTransfer,
         maxEvalDays,
         minRetainedCushion,
         payoutRequestPolicy,
@@ -103,6 +122,7 @@ export function runAccountTimeline(
             evalDayPolicy,
             fundedDayPolicy,
             idleDayProbability,
+            liveTransfer,
             maxEvalDays,
             maxFundedDays: remainingDays,
             minRetainedCushion: cushion,
@@ -123,16 +143,10 @@ export function runAccountTimeline(
         }
 
         const spendBeforeCard = spendSoFar;
-        const evalRetrySpendTotal = card.evalRetryCharges.reduce(
-            (sum, charge) => sum + charge.fee,
-            0,
-        );
-        const cardCharges = new CardChargeCursor({
-            evalDays: card.evalDays,
-            evalRetryCharges: card.evalRetryCharges,
-            fundedResetCharges: card.fundedResetCharges,
-            spreadEvalCost: card.evalCost - evalRetrySpendTotal,
-        });
+        const cardCharges = new DatedChargeCursor([
+            ...card.evalCharges,
+            ...card.fundedResetCharges,
+        ]);
         let payoutIndex = 0;
 
         for (
@@ -170,7 +184,7 @@ export function runAccountTimeline(
 }
 
 function declaredDayPolicy(
-    inputs: AccountTimelineInputs,
+    inputs: Omit<AccountTimelineInputs, 'rng'>,
     phase: TradingPhase,
 ): DayPolicy | undefined {
     switch (phase) {
@@ -181,24 +195,6 @@ function declaredDayPolicy(
             return inputs.fundedDayPolicy;
         }
     }
-}
-
-function phaseDayPolicy(
-    inputs: AccountTimelineInputs,
-    phase: TradingPhase,
-    stopRule: DayStopRule,
-): DayPolicy {
-    const declared = declaredDayPolicy(inputs, phase);
-    if (declared === undefined) {
-        return flatDayPolicy(
-            inputs.riskPerTrade,
-            inputs.tradesPerDay,
-            stopRule,
-            policySizingOf(phase),
-        );
-    }
-    assertDeclaredSizingMatchesPhase(inputs, declared, phase);
-    return declared;
 }
 
 function resolvePayoutBudget(

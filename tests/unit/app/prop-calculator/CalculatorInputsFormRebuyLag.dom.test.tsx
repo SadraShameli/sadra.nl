@@ -14,7 +14,9 @@ const harness = vi.hoisted(() => {
         setRebuyLagDays: (value: number) => {
             typed.push(value);
         },
+        thresholds: [] as unknown[],
         typed,
+        userThresholds: { maxProfitFactor: 1.23 },
     };
 });
 
@@ -39,7 +41,25 @@ vi.mock(
 vi.mock(
     '~/app/[locale]/(app)/prop-calculator/_components/TradingInputs',
     () => ({
-        default: ({ children }: { children?: ReactNode }) => children,
+        default: ({
+            children,
+            plausibilityThresholds,
+        }: {
+            children?: ReactNode;
+            plausibilityThresholds?: unknown;
+        }) => {
+            harness.thresholds.push(plausibilityThresholds);
+            return children;
+        },
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/useToolRulebook',
+    () => ({
+        useToolRulebook: () => ({
+            rulebook: { plausibility: harness.userThresholds },
+        }),
     }),
 );
 
@@ -93,6 +113,10 @@ describe('CalculatorInputsForm rebuy lag field (PT-111, F-76)', () => {
         if (input === null) throw new Error('no rebuy lag input');
         return input;
     }
+
+    it('hands the plausibility thresholds of the user to the trading inputs (PT-86b)', () => {
+        expect(harness.thresholds.at(-1)).toBe(harness.userThresholds);
+    });
 
     it('shows a labelled field beside the funded horizon holding the state value', () => {
         const label = container.querySelector('label[for="rebuy-lag-days"]');

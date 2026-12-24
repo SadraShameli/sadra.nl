@@ -72,5 +72,6 @@ function labScenarioResult(expectedMonthlyNet = 100): LabScenarioResult {
         pHitDDLimit: 0.3,
         theoreticalPassProb: fraction(0.45),
         theoreticalPassReason: undefined,
+        trials: 2000,
     };
 }

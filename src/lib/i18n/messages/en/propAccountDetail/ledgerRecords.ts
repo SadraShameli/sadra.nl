@@ -3,8 +3,11 @@ export const accountDetailLedgerRecordsMessages = {
     events: {
         affectedLoading:
             "Loading your other accounts. What the firm's rules do to your other accounts when this one goes live is shown once they are loaded; recording waits until then.",
+        affectedOutdated:
+            'Your other accounts could not be refreshed, so the list below may be out of date. Recording waits until they load again.',
+        affectedOutdatedTitle: 'Other accounts may be out of date',
         affectedUnavailable:
-            "Your other accounts could not be loaded, so what the firm's rules do to them is not shown. Recording this event is refused if the firm's policy suspends another of your accounts; reload to see which.",
+            "Your other accounts could not be loaded, so what the firm's rules do to them is not shown. Recording waits until they load.",
         affectedUnavailableTitle: 'Other accounts not loaded',
         bustCause: 'Bust cause',
         change: '{field}: {from} to {to}',
@@ -57,6 +60,7 @@ export const accountDetailLedgerRecordsMessages = {
         empty: 'No fees recorded yet',
         feeKind: 'Fee kind',
         listPrice: 'List price',
+        listPriceUnknown: 'No list price is known for this fee on this plan.',
         recorded: 'Fee recorded',
         row: 'the {kind} paid on {date}',
         save: 'Save fee',
@@ -105,6 +109,7 @@ export const accountDetailLedgerRecordsMessages = {
         forcedRecovery:
             "{kind}; the documented ladder's step up after a loss is not a violation",
         linkedDecision: 'Linked decision',
+        linkedDecisions: 'the linked decisions',
         logTitle: 'Log a violation',
         noDecision: 'No linked decision',
         recorded: 'Violation recorded',

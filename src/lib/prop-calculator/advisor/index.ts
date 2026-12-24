@@ -323,6 +323,7 @@ export {
     liveTriggerCountText,
     type LiveTriggerInfo,
     LiveTriggerScope,
+    payoutAfterSnapshotReason,
     type PayoutBlockReason,
     payoutBlockReasonFromGate,
     PayoutBlockReasonKind,

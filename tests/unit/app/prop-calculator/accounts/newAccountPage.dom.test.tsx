@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import NewPropAccountPage from '~/app/[locale]/(app)/prop-calculator/accounts/new/page';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import {
     ALL_FIRMS,
     NO_PLAN_OPT_INS,
@@ -31,6 +32,7 @@ vi.mock('next/navigation', () => ({
         throw new Error(`unexpected redirect to ${href}`);
     },
     usePathname: () => '/prop-calculator/accounts/new',
+    useRouter: () => ({ push: vi.fn() }),
 }));
 
 vi.mock('~/trpc/server', () => {
@@ -84,7 +86,9 @@ describe('new account page prefill', () => {
             }),
         );
         act(() => {
-            root.render(page);
+            root.render(
+                <NavigationBlockerProvider>{page}</NavigationBlockerProvider>,
+            );
         });
     }
 

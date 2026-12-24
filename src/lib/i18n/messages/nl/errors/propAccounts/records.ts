@@ -84,4 +84,8 @@ export const dutchStoredRecordErrorMessages: Translated<
         'Verwijder dit item ({record}) en voer het opnieuw in, of neem contact op met de site-eigenaar',
     remedyRulebook:
         'Sla een geldig regelboek op of zet het terug naar de standaardwaarden',
+    unreadable:
+        'Opgeslagen gegevens van het type {record} zijn ongeldig. {remedy}',
+    unreadableLabeled:
+        'Opgeslagen gegevens van het type {record} ("{label}") zijn ongeldig. {remedy}',
 };

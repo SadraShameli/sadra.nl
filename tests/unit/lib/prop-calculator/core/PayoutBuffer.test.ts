@@ -128,10 +128,10 @@ describe('FundedNext Rapid Daily buffer', () => {
         expect(laterCyclePayout(52_350)?.debited).toBe(250);
     });
 
-    it('caps a large withdrawal at the documented $1,200 per cycle', () => {
+    it('caps a large first withdrawal at the documented $1,000', () => {
         const payout = requestPayout(56_000);
-        expect(payout?.debited).toBe(1200);
-        expect(payout?.traderReceives).toBe(1080);
+        expect(payout?.debited).toBe(1000);
+        expect(payout?.traderReceives).toBe(900);
     });
 
     it('binds on the buffer rather than the drawdown threshold, on a later cycle', () => {

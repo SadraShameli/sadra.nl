@@ -14,13 +14,17 @@ import {
     publicProcedure,
 } from '~/server/api/trpc';
 import { type Result } from '~/server/api/types/types';
-import { sensorProperties } from '~/server/api/types/zod';
+import {
+    publicSensorColumns,
+    sensorProperties,
+    serialIdSchema,
+} from '~/server/api/types/zod';
 import { sensor, sensorsToDevices } from '~/server/db/schemas/iot';
 
-const idInputSchema = z.object({ id: z.number().int().positive() });
+const idInputSchema = z.object({ id: serialIdSchema });
 const deviceSensorsInputSchema = z.object({
-    deviceId: z.number().int().positive(),
-    sensorIds: z.array(z.number().int().positive()),
+    deviceId: serialIdSchema,
+    sensorIds: z.array(serialIdSchema),
 });
 
 export async function getSensor(
@@ -28,6 +32,7 @@ export async function getSensor(
     context: ContextType,
 ): Promise<Result<typeof sensor.$inferSelect>> {
     const result = await context.db.query.sensor.findFirst({
+        columns: publicSensorColumns,
         where: (sensor, { eq }) => eq(sensor.id, input.id),
     });
 
@@ -58,7 +63,9 @@ async function assertUnitExists(
 async function getSensors(
     context: ContextType,
 ): Promise<Result<(typeof sensor.$inferSelect)[]>> {
-    const sensors = await context.db.query.sensor.findMany();
+    const sensors = await context.db.query.sensor.findMany({
+        columns: publicSensorColumns,
+    });
     return { data: sensors };
 }
 

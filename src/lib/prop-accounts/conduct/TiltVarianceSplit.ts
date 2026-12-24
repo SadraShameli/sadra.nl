@@ -31,6 +31,7 @@ export interface TiltVarianceRow {
     readonly month: string;
     readonly netCashCents: number;
     readonly netWithoutViolationsCents: number;
+    readonly unpricedViolations: number;
     readonly violationCostCents: number;
 }
 
@@ -68,6 +69,7 @@ export function tiltVarianceSplitOf(
         cashByBucket.set(bucketKey(bucket.accountId, bucket.month), bucket);
     }
     const costByBucket = new Map<string, number>();
+    const unpricedByBucket = new Map<string, number>();
     const violationOnlyBuckets = new Map<string, ViolationBucket>();
     let droppedViolations = 0;
     for (const violation of input.violations) {
@@ -85,7 +87,10 @@ export function tiltVarianceSplitOf(
                 month,
             });
         }
-        if (violation.costCents === null) continue;
+        if (violation.costCents === null) {
+            unpricedByBucket.set(key, (unpricedByBucket.get(key) ?? 0) + 1);
+            continue;
+        }
         costByBucket.set(
             key,
             (costByBucket.get(key) ?? 0) + violation.costCents,
@@ -108,6 +113,7 @@ export function tiltVarianceSplitOf(
                 month: bucket.month,
                 netCashCents,
                 netWithoutViolationsCents: netCashCents + violationCostCents,
+                unpricedViolations: unpricedByBucket.get(key) ?? 0,
                 violationCostCents,
             };
         }),

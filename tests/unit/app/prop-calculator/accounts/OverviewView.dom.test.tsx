@@ -830,6 +830,75 @@ describe('OverviewView', () => {
         expect(repeatabilitySection?.textContent).not.toBe('');
     });
 
+    it.each([
+        {
+            name: 'one open evaluation',
+            payoutDates: [],
+            stage: AccountStage.Eval,
+        },
+        {
+            name: 'a funded account without a payout',
+            payoutDates: [],
+            stage: AccountStage.Funded,
+        },
+        {
+            name: 'a funded account paid once',
+            payoutDates: ['2026-07-10'],
+            stage: AccountStage.Funded,
+        },
+    ])(
+        'gives every dash its reason on every tab for $name',
+        ({ payoutDates, stage }) => {
+            const alpha = overviewAccount('alpha', {
+                fundedOn: stage === AccountStage.Funded ? '2026-06-20' : null,
+                purchasedOn: '2026-06-01',
+                stage,
+            });
+            answerEverything([alpha]);
+            harness.queries.set(
+                'payout.list',
+                answer(
+                    payoutDates.map(
+                        (paidOn) =>
+                            ({
+                                accountId: alpha.id,
+                                approvedOn: null,
+                                grossCents: usdCents(20_000),
+                                id: `payout-${paidOn}`,
+                                netCents: usdCents(20_000),
+                                paidOn,
+                                requestedOn: paidOn,
+                                status: PayoutStatus.Paid,
+                                userId: USER_ID,
+                            }) satisfies LedgerPayoutRow,
+                    ),
+                ),
+            );
+            render();
+            let dashes = 0;
+            for (const tab of Object.values(OverviewTab)) {
+                openOverviewTab(container, tab);
+                const missing = [
+                    ...container.querySelectorAll(
+                        ':scope [role="tabpanel"] .sr-only',
+                    ),
+                ].filter((node) => node.textContent === 'Not available');
+                dashes += missing.length;
+                expect(
+                    missing
+                        .filter(
+                            (node) =>
+                                node.parentElement?.querySelector(
+                                    ':scope button',
+                                ) === null,
+                        )
+                        .map((node) => node.closest('tr')?.textContent),
+                ).toEqual([]);
+            }
+            expect(dashes).toBeGreaterThan(0);
+        },
+    );
+
     it('shows injected capital once, the reinvested payouts and the grown-from sentence on the bankroll card (F-V3)', () => {
         const alpha = overviewAccount('alpha', {
             fundedOn: '2026-09-05',
@@ -876,10 +945,10 @@ describe('OverviewView', () => {
             'Injected capital',
             'Reinvested payouts',
             'Withdrawals',
-            'Realized P(an attempt pays)',
-            'Realized P(net below zero) at 1 attempt',
-            'Realized P(no payout)',
         ]);
+        expect(bankroll?.textContent).toContain(
+            '1 ended attempt (copied accounts count once) is too few to tell',
+        );
         expect(
             labels.filter((label) => label === 'Injected capital'),
         ).toHaveLength(1);
@@ -919,7 +988,9 @@ describe('OverviewView', () => {
         expect(repeatability?.textContent).toContain(
             'Per funded slot per month (measured accounts only)',
         );
-        expect(repeatability?.textContent).toMatch(/95% CI .* to .*, n = \d/);
+        expect(repeatability?.textContent).toMatch(
+            /95% CI .* to .*, n = \d|n = \d, too few for a rate/,
+        );
         expect(repeatability?.textContent).not.toContain('NaN');
     });
 
@@ -1245,6 +1316,22 @@ describe('OverviewView', () => {
             'Failed to fetch. The figures below use the last loaded latest balances.',
         );
         expect(headingsByTab()).toEqual(expectedHeadingsByTab());
+    });
+
+    it('says the firm list is out of date, not missing, when only its refresh failed', () => {
+        answerEverything([overviewAccount('alpha')]);
+        harness.queries.set('externalFirm.list', {
+            ...answer([]),
+            error: new Error('Failed to fetch'),
+            isError: true,
+        });
+        render();
+        expect(container.textContent).toContain(
+            'The firm list could not be refreshed',
+        );
+        expect(container.textContent).not.toContain(
+            'Your firms could not be loaded',
+        );
     });
 
     it('warns instead of silently naming firms of your own unlisted when the firm list fails to load', () => {

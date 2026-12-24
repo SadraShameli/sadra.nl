@@ -24,6 +24,7 @@ export const dutchAccountDetailRiskCheckMessages: Translated<
     notRun: 'De risicocheck kon niet worden uitgevoerd voor dit account.',
     placement: 'De gedocumenteerde rung is {reason}.',
     recordedRisk: 'Vastgelegd werkelijk risico {risk}',
+    recordedViolations: 'de vastgelegde overtredingen',
     verdict: {
         aboveRung: '{excess} boven de gedocumenteerde rung van {rung}.',
         aboveStoppedPlan:

@@ -43,6 +43,7 @@ interface SnapshotFieldsEntry {
     readonly idPrefix?: string;
     readonly isReadOnly?: boolean;
     readonly issues: readonly SnapshotFieldIssue[];
+    readonly labelOf?: (field: SnapshotField) => string;
     readonly onChange: (field: SnapshotField, value: string) => void;
     readonly values: SnapshotFormValues;
 }
@@ -71,6 +72,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
         idPrefix,
         isReadOnly = false,
         issues,
+        labelOf = (field) => snapshotFieldLabel(accountsText, field),
         onChange,
         values,
     } = properties;
@@ -142,10 +144,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                         <div className="flex items-center gap-1.5">
                             <FieldLabel htmlFor={id}>
                                 <RequirementLabel
-                                    label={snapshotFieldLabel(
-                                        accountsText,
-                                        rule.field,
-                                    )}
+                                    label={labelOf(rule.field)}
                                     requirement={requirementText(
                                         text,
                                         rule.requirement,
@@ -158,12 +157,7 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                                 />
                             </FieldLabel>
                             {popoverHint !== null && (
-                                <InfoPopover
-                                    title={snapshotFieldLabel(
-                                        accountsText,
-                                        rule.field,
-                                    )}
-                                >
+                                <InfoPopover title={labelOf(rule.field)}>
                                     {popoverHint}
                                 </InfoPopover>
                             )}

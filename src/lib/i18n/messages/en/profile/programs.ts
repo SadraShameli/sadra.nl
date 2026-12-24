@@ -19,6 +19,7 @@ export const profileProgramsMessages = {
     frequency: 'Frequency',
     name: 'Name',
     noun: 'custom programs',
+    officialNoun: 'the official programs',
     open: 'Open',
     position: 'Position',
     positionAt: 'Week {week}, day {day}',

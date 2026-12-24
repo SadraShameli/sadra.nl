@@ -104,7 +104,10 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                     },
                     {
                         cell: ({ row }) => (
-                            <FigureText text={row.original.requested} />
+                            <FigureText
+                                reason={row.original.reason ?? undefined}
+                                text={row.original.requested}
+                            />
                         ),
                         header: t('boards.readiness.requested'),
                         id: ReadinessBoardCardColumn.RuleCappedWithdrawableAtTheRequest,
@@ -112,7 +115,10 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                     },
                     {
                         cell: ({ row }) => (
-                            <FigureText text={row.original.netAfterSplit} />
+                            <FigureText
+                                reason={row.original.reason ?? undefined}
+                                text={row.original.netAfterSplit}
+                            />
                         ),
                         header: t('boards.readiness.netAfterSplit'),
                         id: ReadinessBoardCardColumn.NetAfterSplit,
@@ -121,7 +127,10 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                     {
                         cell: ({ row }) => (
                             <>
-                                <FigureText text={row.original.unlock} />
+                                <FigureText
+                                    reason={row.original.reason ?? undefined}
+                                    text={row.original.unlock}
+                                />
                                 {row.original.note !== null && (
                                     <span className="block text-xs text-muted-foreground">
                                         {row.original.note}

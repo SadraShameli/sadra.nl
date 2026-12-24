@@ -58,6 +58,11 @@ export const accountDetailFormMessages = {
         label: 'Live start balance ($)',
     },
     loading: 'Loading the account',
+    noun: {
+        accounts: 'your accounts',
+        copyGroups: 'your copy groups',
+        rounds: 'your rounds',
+    },
     payoutNotice: {
         belowMinimum:
             'The firm minimum {minimum} is above your {override}, so every request uses the firm minimum instead.',

@@ -6,6 +6,17 @@ import { DEFAULT_PLAN_NAME, DEFAULT_WINDOWS } from './defaults';
 
 type PlanText = Pick<TextContext<'tradeChecklist'>, 't'>;
 
+type PlanWindows = Readonly<Pick<TradingPlanConfig, 'windows'>>;
+
+export function shownAssessment<
+    Assessment extends { readonly planSnapshot: PlanWindows },
+>(text: PlanText, assessment: Assessment): Assessment {
+    return {
+        ...assessment,
+        planSnapshot: shownPlanConfig(text, assessment.planSnapshot),
+    };
+}
+
 export function shownPlan<
     Plan extends { readonly config: TradingPlanConfig; readonly name: string },
 >(text: PlanText, plan: Plan): Plan {
@@ -16,10 +27,10 @@ export function shownPlan<
     };
 }
 
-export function shownPlanConfig(
+export function shownPlanConfig<Config extends PlanWindows>(
     text: PlanText,
-    config: TradingPlanConfig,
-): TradingPlanConfig {
+    config: Config,
+): Config {
     return { ...config, windows: shownWindows(text, config.windows) };
 }
 

@@ -122,29 +122,23 @@ describe('E8 Futures Signature 50K', () => {
         expect(funded?.maxBestDayShare).toBe(0.35);
     });
 
-    it('the payout cap steps up by payout count (1250 / 2250 / 3250), not a flat first-tier value', () => {
+    it('the payout cap steps up by payout count (1250 / 2000), not a flat first-tier value', () => {
         const state = plan.initialState();
         expect(plan.resolvedPayoutCap(state, 0).requestCap).toBe(1250);
         expect(plan.resolvedPayoutCap(state, 1).requestCap).toBe(1250);
-        expect(plan.resolvedPayoutCap(state, 2).requestCap).toBe(2250);
-        expect(plan.resolvedPayoutCap(state, 3).requestCap).toBe(2250);
-        expect(plan.resolvedPayoutCap(state, 4).requestCap).toBe(3250);
-        expect(plan.resolvedPayoutCap(state, 40).requestCap).toBe(3250);
+        expect(plan.resolvedPayoutCap(state, 2).requestCap).toBe(2000);
+        expect(plan.resolvedPayoutCap(state, 3).requestCap).toBe(2000);
     });
 
     it('closes both the evaluation and funded account after 7 consecutive days without a trade (live-verified 2026-09-13 against helpfutures.e8markets.com)', () => {
         expect(plan.maxConsecutiveIdleDays).toBe(7);
     });
 
-    it(
-        'concludes the funded cycle after 5 lifetime payouts, not indefinitely at the flat $3,250 tier ' +
-            "(live-verified 2026-09-14 against helpfutures.e8markets.com's 'Payout caps and buffers for E8 Signature Futures explained')",
-        () => {
-            expect(plan.maxLifetimePayouts).toBe(5);
-            expect(plan.isAccountConcluded(4)).toBe(false);
-            expect(plan.isAccountConcluded(5)).toBe(true);
-        },
-    );
+    it('concludes the funded cycle after 4 payouts (helpfutures.e8markets.com article 11755943, read 2026-12-23)', () => {
+        expect(plan.maxLifetimePayouts).toBe(4);
+        expect(plan.isAccountConcluded(3)).toBe(false);
+        expect(plan.isAccountConcluded(4)).toBe(true);
+    });
 
     it("caps contracts by the $40,000 margin allowance: 4 minis at $10,000 and 40 micros at $1,000, eval and funded (pasted 2026-09-23 from helpfutures.e8markets.com's 'Max. available Contract Sizes')", () => {
         expect(plan.contractLimits?.evalMinis).toBe(4);

@@ -8,6 +8,7 @@ import { dutchLiftingGoalsMessages } from './goals';
 import { dutchLiftingHistoryMessages } from './history';
 import { dutchLiftingLabelsMessages } from './labels';
 import { dutchLiftingLogMessages } from './log';
+import { dutchLiftingNounsMessages } from './nouns';
 import { dutchLiftingPagesMessages } from './pages';
 import { dutchLiftingProgramsMessages } from './programs';
 import { dutchLiftingRoutinesMessages } from './routines';
@@ -23,6 +24,7 @@ export const dutchLiftingMessages: Translated<typeof liftingMessages> = {
     history: dutchLiftingHistoryMessages,
     labels: dutchLiftingLabelsMessages,
     log: dutchLiftingLogMessages,
+    nouns: dutchLiftingNounsMessages,
     pages: dutchLiftingPagesMessages,
     programs: dutchLiftingProgramsMessages,
     routines: dutchLiftingRoutinesMessages,

@@ -7,6 +7,8 @@ import {
     initialFor,
 } from '~/app/[locale]/(app)/prop-calculator/_components/computationCache';
 import { ComputationId } from '~/app/[locale]/(app)/prop-calculator/_components/ComputationId';
+import { planPayoutReadiness } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { storedAccountText } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
 import { decodePayoutPlannerUrlState } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
 import { ComputationCacheContext } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
 import {
@@ -48,6 +50,7 @@ import {
     DEFAULT_RULEBOOK,
     liveTransferAssumptionLines,
     liveTransferAssumptionOf,
+    NO_PERSONAL_CAPS,
     PayoutSizeSweepObjective,
     type PayoutSizeSweepOptimum,
     PayoutSizeSweepResultKind,
@@ -114,6 +117,11 @@ const sessionState = vi.hoisted((): { current: SessionState } => ({
 const rulebookQueryState = vi.hoisted((): { current: RulebookQueryState } => ({
     current: { data: undefined, isError: false },
 }));
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel',
+    { spy: true },
+);
 
 vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(searchState.query),
@@ -211,7 +219,9 @@ const FIRM_MINIMUM_QUERY = [
 const FUNDED_CONSISTENCY_QUERY = [
     `${PayoutPlannerUrlParameter.QualifyingDays}=5`,
     `${PayoutPlannerUrlParameter.Balance}=52000`,
+    `${PayoutPlannerUrlParameter.CycleBestDayProfit}=1500`,
 ].join('&');
+const BEST_DAY_QUERY = `${PayoutPlannerUrlParameter.CycleBestDayProfit}=20`;
 const SIGNED_IN: SessionState = {
     data: { user: { id: 'user-1' } },
     error: null,
@@ -590,9 +600,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
     });
 
     function renderSweepOptimum(patch: {
-        documentedStandardError: null | number;
+        documentedStandardError?: number;
         documentedValue: number;
-        winnerStandardError: null | number;
+        isDocumentedWithinNoise?: boolean;
+        winnerStandardError?: number;
         winnerValue: number;
     }) {
         render(<PayoutPlannerView />);
@@ -604,16 +615,23 @@ describe('PayoutPlannerView (PT-31e)', () => {
         const rows = BASE_OPTIMUM.rows.map((row) =>
             row.requestSize === documented.requestSize
                 ? rowWithMonthlyNet(row, {
-                      standardError: patch.documentedStandardError,
+                      standardError: patch.documentedStandardError ?? 100,
                       value: patch.documentedValue,
                   })
                 : row,
         );
         const winner = rowWithMonthlyNet(other, {
-            standardError: patch.winnerStandardError,
+            standardError: patch.winnerStandardError ?? 100,
             value: patch.winnerValue,
         });
-        finish('sweep', sweepResult({ rows, winner }));
+        finish(
+            'sweep',
+            sweepResult({
+                isDocumentedWithinNoise: patch.isDocumentedWithinNoise,
+                rows,
+                winner,
+            }),
+        );
         return sectionText('Payout-size sweep');
     }
 
@@ -657,6 +675,21 @@ describe('PayoutPlannerView (PT-31e)', () => {
             ).toBeGreaterThan(0);
         });
 
+        it('moves to the next day in a page left open past midnight (PT-34e)', () => {
+            vi.setSystemTime(new Date('2026-09-26T12:00:00Z'));
+            render(<PayoutPlannerView />);
+            expect(vi.mocked(planPayoutReadiness).mock.lastCall?.[2].asOf).toBe(
+                '2026-09-26',
+            );
+            vi.setSystemTime(new Date('2026-09-27T00:00:01Z'));
+            act(() => {
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            expect(vi.mocked(planPayoutReadiness).mock.lastCall?.[2].asOf).toBe(
+                '2026-09-27',
+            );
+        });
+
         it('replaces the readiness and the path to payout with the fix-the-field text for an invalid balance', () => {
             render(<PayoutPlannerView />);
 
@@ -675,6 +708,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
         });
 
         it('restores the result once the invalid field is corrected', () => {
+            searchState.query = BEST_DAY_QUERY;
             render(<PayoutPlannerView />);
 
             typeInto('payout-planner-balance', '0');
@@ -918,6 +952,100 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(readiness).not.toContain(
                 'no further profit or time reaches this payout',
             );
+        });
+    });
+
+    describe('balance at the last payout', () => {
+        const FIELD = '#payout-planner-balance-at-last-payout';
+        const NEEDED = 'Enter the balance at the last payout';
+        const LATER_PAYOUT_QUERY = [
+            `${PayoutPlannerUrlParameter.Plan}=tradeify-50000-select-flex`,
+            `${PayoutPlannerUrlParameter.QualifyingDays}=10`,
+            `${PayoutPlannerUrlParameter.Balance}=57000`,
+            `${PayoutPlannerUrlParameter.Peak}=57000`,
+        ].join('&');
+
+        it('shows the field from the first payout taken on and asks for it without a verdict or a size', () => {
+            searchState.query = LATER_PAYOUT_QUERY;
+            render(<PayoutPlannerView />);
+            expect(container.querySelector(FIELD)).toBeNull();
+            expect(sectionText('Readiness')).toContain('Payout request');
+
+            typeInto('payout-planner-payouts-taken', '1');
+
+            expect(container.querySelector(FIELD)).not.toBeNull();
+            const readiness = sectionText('Readiness');
+            expect(readiness).toContain(NEEDED);
+            expect(readiness).not.toContain('Payout request');
+            expect(readiness).not.toContain('minimum payout profit');
+            expect(readiness).not.toContain('Maximum withdrawable');
+            expect(
+                sectionOf('Path to payout').querySelectorAll('li'),
+            ).toHaveLength(0);
+            expect(sectionText('Path to payout')).toContain(
+                'Fill in the field named under Readiness',
+            );
+        });
+
+        it('gives the verdict once the balance is entered and passes it to the simulation', () => {
+            searchState.query = `${LATER_PAYOUT_QUERY}&${PayoutPlannerUrlParameter.Payouts}=1`;
+            render(<PayoutPlannerView />);
+
+            typeInto('payout-planner-balance-at-last-payout', '56000');
+            settle();
+
+            expect(sectionText('Readiness')).toContain('Payout request');
+            expect(lastOutlookRequest().balanceAtLastPayout).toBe(56_000);
+        });
+
+        it('names what it took over from the account and lets go of it on request', () => {
+            const stored = storedAccountText({
+                cumulativePayout: null,
+                dashboardFloor: dollars(56_000),
+                fundedResetsUsed: null,
+                highestEodBalance: null,
+                highestIntradayBalance: null,
+                paidPayoutsSinceLastLiveAccount: 0,
+                pendingPayoutCounts: {
+                    otherAccountsPendingPayoutCount: 0,
+                    pendingPayoutCount: 0,
+                },
+                policy: {
+                    payoutRequestOverride: null,
+                    personalCaps: NO_PERSONAL_CAPS,
+                    personalDll: null,
+                    retainedCushionRequest: dollars(4000),
+                },
+                snapshotOn: '2026-12-10',
+                tradingDays: null,
+            });
+            searchState.query = `${LATER_PAYOUT_QUERY}&${PayoutPlannerUrlParameter.StoredAccount}=${encodeURIComponent(stored)}`;
+            render(<PayoutPlannerView />);
+
+            expect(sectionText('Account')).toContain('Drawdown floor$56,000');
+            expect(sectionText('Account')).toContain(
+                'Your retained cushion$4,000',
+            );
+            expect(sectionText('Readiness')).not.toContain('Payout request');
+
+            const remove = [...container.querySelectorAll('button')].find(
+                (button) => button.textContent === 'Use the fields only',
+            );
+            act(() => remove?.click());
+
+            expect(sectionText('Account')).not.toContain('Drawdown floor');
+            expect(sectionText('Readiness')).toContain('Payout request');
+        });
+
+        it('forgets a wrong entry once the field is gone', () => {
+            searchState.query = `${LATER_PAYOUT_QUERY}&${PayoutPlannerUrlParameter.Payouts}=1`;
+            render(<PayoutPlannerView />);
+            typeInto('payout-planner-balance-at-last-payout', '0');
+            expect(sectionText('Readiness')).toContain(FIX_FIELD_TEXT);
+
+            typeInto('payout-planner-payouts-taken', '0');
+
+            expect(sectionText('Readiness')).toContain('Payout request');
         });
     });
 
@@ -1266,6 +1394,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                     retainedCushion: 2000,
                     retainedCushionBasis: RetainedCushionBasis.RulebookSize,
                     startBasis: StartBasis.Fresh,
+                    trials: 2000,
                 }),
             );
 
@@ -1426,11 +1555,10 @@ describe('PayoutPlannerView (PT-31e)', () => {
         const WITHIN_NOISE_TEXT =
             'The engine optimum is within simulation noise of the documented size: treat the two as the same size.';
 
-        it('says a winner within the combined standard errors of the documented size is the same size', () => {
+        it('says a winner within the noise of the documented size is the same size', () => {
             const text = renderSweepOptimum({
-                documentedStandardError: 100,
                 documentedValue: 1000,
-                winnerStandardError: 100,
+                isDocumentedWithinNoise: true,
                 winnerValue: 1050,
             });
 
@@ -1439,9 +1567,8 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
         it('says no such thing when the winner leads by more than the noise', () => {
             const text = renderSweepOptimum({
-                documentedStandardError: 100,
                 documentedValue: 1000,
-                winnerStandardError: 100,
+                isDocumentedWithinNoise: false,
                 winnerValue: 5000,
             });
 
@@ -1449,11 +1576,9 @@ describe('PayoutPlannerView (PT-31e)', () => {
             expect(text).not.toContain('within simulation noise');
         });
 
-        it('makes no noise claim when a standard error is unknown', () => {
+        it('makes no noise claim when the two sizes were not compared', () => {
             const text = renderSweepOptimum({
-                documentedStandardError: null,
                 documentedValue: 1000,
-                winnerStandardError: 100,
                 winnerValue: 1050,
             });
 
@@ -1647,6 +1772,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
     describe('request debounce', () => {
         it('starts one run per pause, not one per keystroke', () => {
+            searchState.query = BEST_DAY_QUERY;
             render(<PayoutPlannerView />);
             const sweepRuns = fakeWorker.sweepRequests.length;
             const outlookRuns = fakeWorker.outlookRequests.length;
@@ -1665,6 +1791,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
         });
 
         it('shows a skeleton, not the previous result, while the new request waits', () => {
+            searchState.query = BEST_DAY_QUERY;
             render(<PayoutPlannerView />);
             finish('outlook', outlookResult());
 
@@ -1790,7 +1917,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
         });
 
         it('keeps a private cache when no provider is mounted, so a rerender does not rerun the workers', () => {
-            searchState.query = `${PayoutPlannerUrlParameter.Balance}=51000`;
+            searchState.query = `${PayoutPlannerUrlParameter.Balance}=51000&${BEST_DAY_QUERY}`;
             render(<PayoutPlannerView />);
             finish('sweep', sweepResult());
             finish('outlook', outlookResult());
@@ -2303,6 +2430,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 retainedCushion: 2000,
                 retainedCushionBasis: RetainedCushionBasis.RulebookSize,
                 startBasis: StartBasis.Fresh,
+                trials: 2000,
             };
 
             finish('sweep', sweepResultWithOverride(0.6, warning));

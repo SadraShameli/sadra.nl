@@ -9,16 +9,18 @@ import {
     type SubnavLink,
     type SubnavPage,
 } from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { TABS_LIST_CLASS, TABS_TRIGGER_CLASS } from '~/components/ui/tabs';
 import { useIsClient } from '~/components/useIsClient';
 import {
     scrollStripFadeClass,
     useScrollStrip,
 } from '~/components/useScrollStrip';
-import { Link, usePathname } from '~/lib/i18n/navigation';
+import { usePathname } from '~/lib/i18n/navigation';
 import { sameOriginRoute } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
+import { PendingLinkLabel } from './PendingLinkLabel';
 import { useIntentPrefetch } from './useIntentPrefetch';
 
 const ACTIVE_PAGE_SELECTOR = '[aria-current="page"]';
@@ -48,7 +50,7 @@ function PageTab({
     const intent = useIntentPrefetch();
     const t = useTranslations('navigation');
     return (
-        <Link
+        <BlockableLink
             aria-current={page.href === pathname ? 'page' : undefined}
             className={cn(
                 TABS_TRIGGER_CLASS,
@@ -60,8 +62,8 @@ function PageTab({
             {...intent}
             prefetch={page.prefetch ?? intent.prefetch}
         >
-            {t(page.labelKey)}
-        </Link>
+            <PendingLinkLabel>{t(page.labelKey)}</PendingLinkLabel>
+        </BlockableLink>
     );
 }
 

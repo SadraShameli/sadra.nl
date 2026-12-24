@@ -17,21 +17,27 @@ import { type Result } from '~/server/api/types/types';
 import {
     locationProperties,
     locationReadingsProperties,
+    locationRecordingsProperties,
     type PublicDevice,
     publicDeviceColumns,
+    publicLocationColumns,
     publicReadingColumns,
+    type PublicRecording,
+    serialIdSchema,
 } from '~/server/api/types/zod';
-import { location, reading, type recording } from '~/server/db/schemas/iot';
+import { location, reading, recording } from '~/server/db/schemas/iot';
 
+import { findPublicRecordings } from './recording';
 import { getSensor } from './sensor';
 
-const idInputSchema = z.object({ id: z.number().int().positive() });
+const idInputSchema = z.object({ id: serialIdSchema });
 
 async function getLocation(
     input: z.infer<typeof locationProperties>,
     context: ContextType,
 ): Promise<Result<typeof location.$inferSelect>> {
     const result = await context.db.query.location.findFirst({
+        columns: publicLocationColumns,
         where: (location) => eq(location.location_id, input.location_id),
     });
 
@@ -136,38 +142,32 @@ export const locationRouter = createTRPCRouter({
         }),
 
     getLocationRecordings: publicProcedure
-        .input(locationProperties)
-        .query(async ({ ctx, input }) => {
+        .input(locationRecordingsProperties)
+        .query(async ({ ctx, input }): Promise<Result<PublicRecording[]>> => {
             const location = await getLocation(
                 { location_id: input.location_id },
                 ctx,
             );
 
             if (!location.data) {
-                return location;
+                return { error: location.error, status: location.status };
             }
 
-            const recordings = await ctx.db.query.recording.findMany({
-                columns: {
-                    created_at: true,
-                    device_id: true,
-                    file_name: true,
-                    id: true,
-                    location_id: true,
-                },
-                where: (recording) =>
-                    location.data
-                        ? eq(recording.location_id, location.data.id)
-                        : undefined,
-            });
-
-            return { data: recordings } as Result<
-                (typeof recording.$inferSelect)[]
-            >;
+            return {
+                data: await findPublicRecordings(
+                    ctx,
+                    input,
+                    eq(recording.location_id, location.data.id),
+                ),
+            };
         }),
 
     getLocations: publicProcedure.query(async ({ ctx }) => {
-        return { data: await ctx.db.query.location.findMany() };
+        return {
+            data: await ctx.db.query.location.findMany({
+                columns: publicLocationColumns,
+            }),
+        };
     }),
 
     getLocationsWithReading: publicProcedure.query(async ({ ctx }) => {
@@ -187,7 +187,13 @@ export const locationRouter = createTRPCRouter({
             latestReadingDate.getTime() - period * 60 * 60 * 1000,
         );
         const rows = await ctx.db
-            .select({ location })
+            .select({
+                created_at: location.created_at,
+                id: location.id,
+                location_id: location.location_id,
+                location_name: location.location_name,
+                name: location.name,
+            })
             .from(location)
             .innerJoin(
                 reading,
@@ -198,9 +204,8 @@ export const locationRouter = createTRPCRouter({
             )
             .groupBy(location.id)
             .orderBy(location.id);
-        const locations = rows.map((result) => result.location);
 
-        return { data: locations };
+        return { data: rows };
     }),
 
     listAdmin: adminProcedure.query(async ({ ctx }) => {

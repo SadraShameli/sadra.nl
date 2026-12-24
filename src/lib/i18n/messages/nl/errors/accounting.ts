@@ -8,8 +8,12 @@ export const dutchAccountingErrorMessages: Translated<
         'Koppeling "{label}" kan geen boekhoudpakket bereiken',
     amountRangeReversed:
         'Het minimumbedrag mag niet hoger zijn dan het maximumbedrag',
-    bookingLocked:
-        'Boeking "{txnId}" kan niet worden bewerkt in een run met status "{status, select, failed {mislukt} partial {deels geboekt} planned {gepland} posted {geboekt} posting {wordt geboekt} other {{status}}}"',
+    bookingLock: {
+        posted: 'Deze boeking is al geboekt, dus een wijziging hier komt niet in het boekhoudpakket terecht. Pas de boeking daar aan.',
+        posting: 'Deze run wordt nu geboekt.',
+        uncertain:
+            'Deze boeking is misschien al geboekt, dus een wijziging hier komt mogelijk niet in het boekhoudpakket terecht. Verstuur eerst de run opnieuw.',
+    },
     bookingNotUpdated: 'De boeking kon niet worden bijgewerkt',
     credentialKindUnknown: 'Onbekend type koppeling "{kind}"',
     credentialNotFound: 'Koppeling niet gevonden',
@@ -43,12 +47,56 @@ export const dutchAccountingErrorMessages: Translated<
         'Dit boekhoudpakket geeft geen grootboekmutaties door.',
     ledgersReachable:
         '{count, plural, one {# grootboekrekening} other {# grootboekrekeningen}} bereikbaar',
+    metaFieldRequired:
+        '{field, select, moneybirdAdministration {Administratie} wiseProfile {Profiel} other {{field}}} is verplicht',
     moneybirdAdministrationMissing:
         'Voor Moneybird is een administrationId nodig',
     moneybirdFailed: 'Moneybird gaf een fout (status {status}): {reason}',
     optionsNotLoaded: 'De opties konden niet worden geladen',
     payerMissing:
         'De CSV van Plane.com heeft geen betaler: kies welke firm deze export heeft betaald',
+    posting: {
+        contactFailed:
+            'het contact kon niet worden gevonden of toegevoegd ({reason})',
+        extraPayments:
+            'factuur {invoiceId} heeft {count} betalingen; verwijder daar eerst de dubbele',
+        knownReference:
+            'een mutatie daar heeft dit betalingskenmerk al: deze boeking is waarschijnlijk geboekt en de omschrijving is gewijzigd; controleer het daar',
+        knownReferenceStart:
+            'een mutatie daar heeft dit betalingskenmerk al: ofwel deze boeking is waarschijnlijk geboekt en de omschrijving is gewijzigd, ofwel een andere boeking heeft dezelfde eerste {length} tekens in de id en moet je deze met de hand invoeren; controleer het daar',
+        lateSecond:
+            '2 mutaties hebben transactie-id {txnId} ({ids}); verwijder daar eerst de dubbele',
+        lookupFailed: 'de boeking kon niet eerst worden opgezocht ({reason})',
+        lookupUnfinished:
+            '{reason} terwijl de boekhouding in {label} nog werd doorzocht (als dit elke keer gebeurt, is die te groot om van hieruit te boeken)',
+        mayStillArrive:
+            'de boeking is daar niet gevonden, maar een poging van minder dan {settleMinutes} minuten geleden kan nog aankomen; probeer het over {minutes} min opnieuw',
+        notFinished: 'Niet afgerond in {label}: {reason}.',
+        notListedYet: 'de lijst toont de factuur nog niet',
+        notSent: 'Niet verstuurd naar {label}: {reason}.',
+        otherInvoiceType:
+            'factuur {invoiceId} heeft transactie-id {txnId}, maar is van het andere type; controleer die daar eerst',
+        paymentNotListedYet:
+            'factuur {invoiceId} is betaald, maar de lijst toont de betaling nog niet',
+        paymentUnconfirmed:
+            'factuur {invoiceId} staat daar zonder bevestigde betaling: {reason}',
+        recheckFailed:
+            'factuur {invoiceId} staat daar, maar er kon niet worden gecontroleerd of er later nog een tweede is aangekomen ({reason})',
+        requestLimit:
+            'de limiet voor verzoeken is bereikt; probeer het over {minutes} min opnieuw',
+        sameAmountAndLedger:
+            'Mogelijk dubbel: mutatie {externalId} op {date} heeft hetzelfde bedrag en dezelfde grootboekrekening',
+        searchTooWide: 'zoeken naar {text} gaf {count} of meer mutaties terug',
+        sentByAnotherRun:
+            'Een andere run heeft deze boeking zojuist verstuurd, dus die is misschien geboekt.',
+        severalMutations:
+            '{count} mutaties hebben transactie-id {txnId} ({ids}); verwijder daar eerst de dubbele',
+        timeLimit: 'de tijdslimiet van één run is bereikt',
+        tooManyToCheck:
+            'er vallen {count} mutaties tussen {start} en {end}, en dat zijn er te veel om op dubbele boekingen te controleren',
+        unconfirmed:
+            '{label} heeft deze boeking niet bevestigd, dus die staat er misschien al: {reason}. Verstuur de run over {minutes} minuten opnieuw; de boeking wordt eerst op id opgezocht.',
+    },
     profilesReachable:
         '{count, plural, one {# profiel} other {# profielen}} bereikbaar',
     providerMissing: 'Er is geen boekhoudpakket geregistreerd',
@@ -65,8 +113,16 @@ export const dutchAccountingErrorMessages: Translated<
     ruleDateRangeReversed: 'De begindatum mag niet na de einddatum liggen',
     ruleNotCreated: 'De regel kon niet worden aangemaakt',
     rulePatternInvalid: 'De zoektekst is geen geldige reguliere expressie',
+    rulePatternSlow:
+        'De zoektekst herhaalt een groep die op meer dan één manier kan passen, zoals (a+)+ of (a|b)+, en dat kan een import laten vastlopen. Herhaal in plaats daarvan een tekenklasse zoals [ab]+, of haal de herhaling weg.',
+    runChanged:
+        'De run is gewijzigd terwijl je aan het bewerken was. Probeer het opnieuw.',
+    runInterrupted:
+        'Deze run is onderbroken tijdens het boeken, dus de boekingen zijn misschien geboekt. Ga eerst verder met de run.',
     runLog: {
-        alreadyPosting: 'Deze run wordt al geboekt.',
+        allPosted: 'Elke boeking van deze run was al geboekt.',
+        alreadyPosting:
+            'Deze run of een andere run wordt nu geboekt. Probeer het opnieuw als die klaar is.',
         apiFetchFailed: '{label}-API ophalen mislukt: {reason}',
         apiFetchStarted: 'Transacties van {label} ophalen via de API…',
         apiReturned:
@@ -93,6 +149,10 @@ export const dutchAccountingErrorMessages: Translated<
             'Geen boekbare transacties in de periode; wisselkoersen niet opgehaald.',
         nothingToPost: 'Geen boekingen om te boeken.',
         noTransactions: 'Geen transacties gevonden.',
+        notRecorded:
+            'Geboekt in {label} als {externalId}, maar hier niet vastgelegd. De run blijft vergrendeld en je kunt er na 15 minuten mee verder; de boeking wordt eerst op id opgezocht.',
+        notSentYet:
+            '{count} boeking(en) nog niet verstuurd, want {reason}. Verstuur de run opnieuw om verder te gaan.',
         otherConnection:
             'Deze run is gepland voor een andere boekhoudkoppeling. Plan een nieuwe run voor de actieve koppeling.',
         possibleDuplicate:
@@ -105,6 +165,7 @@ export const dutchAccountingErrorMessages: Translated<
         ratesFetchStarted:
             'ECB-koersen ophalen {start} → {end} voor {currencies}',
         runNotFound: 'Run {runId} niet gevonden.',
+        runStopped: 'de run is gestopt',
         transactionsCollected: 'Totaal transacties: {total}',
         transactionsDeduplicated:
             'Totaal transacties: {total} ({duplicates, plural, one {# dubbele payout} other {# dubbele payouts}} overgeslagen)',

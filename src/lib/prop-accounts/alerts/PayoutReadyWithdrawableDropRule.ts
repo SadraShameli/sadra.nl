@@ -3,11 +3,14 @@ import {
     accountsMessage,
     centsPart,
     compareText,
+    hasUnreadablePersonalRules,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     type UsdCents,
     usdCents,
     usdCentsFromDollars,
 } from '~/lib/prop-accounts/core';
 import {
+    accountAtSnapshot,
     AccountStateKind,
     fundedRetainedCushionDollarsOf,
     fundedWithdrawableDollarsOf,
@@ -21,7 +24,6 @@ import { CENTS_PER_DOLLAR, TradingPhase } from '~/lib/prop-calculator';
 import {
     type AccountPendingPayoutCounts,
     fundedRetainedCushionResolution,
-    grossStateOf,
     type LiveTriggerLimits,
     payoutReadiness,
     PayoutReadinessKind,
@@ -120,7 +122,7 @@ export class PayoutReadyWithdrawableDropRule extends AccountAlertRule {
         );
         if (previousCents <= 0) return null;
         const latestCents = usdCentsFromDollars(
-            fundedWithdrawableDollarsOf(rulebook, latest),
+            fundedWithdrawableDollarsOf(rulebook, accountAtSnapshot(latest)),
         );
         const loss = lossBetween({
             latest,
@@ -135,14 +137,16 @@ export class PayoutReadyWithdrawableDropRule extends AccountAlertRule {
         if (loss === null || loss.lostCents / previousCents <= lossFraction) {
             return null;
         }
+        const cushion = hasUnreadablePersonalRules(monitored.account)
+            ? UNKNOWN_PERSONAL_CUSHION_NOTE
+            : personalCushionPart(
+                  fundedRetainedCushionResolution(
+                      context.rulebook,
+                      policy.retainedCushionRequest ?? 0,
+                  ),
+              );
         const values = {
-            cushion:
-                personalCushionPart(
-                    fundedRetainedCushionResolution(
-                        context.rulebook,
-                        policy.retainedCushionRequest ?? 0,
-                    ),
-                ) ?? 'none',
+            cushion: cushion ?? 'none',
             lost: centsPart(loss.lostCents),
             paid: loss.paidCents > 0 ? centsPart(loss.paidCents) : 'none',
             previous: centsPart(previousCents),
@@ -187,7 +191,7 @@ function lossAcrossIncomparable(
             return {
                 isReset: true,
                 lostCents: fundedWithdrawableLostToResetCents({
-                    payoutsPaidGrossCents: paidCents,
+                    payoutsDebitedGrossCents: paidCents,
                     previous: inputs.previous,
                     rulebook: inputs.rulebook,
                 }),
@@ -215,12 +219,12 @@ function lossBetween(inputs: WithdrawableLossInputs): null | WithdrawableLoss {
     if (performance.kind === PerformanceComparabilityKind.NotComparable) {
         return lossAcrossIncomparable(performance.reason, inputs);
     }
-    const paidCents = usdCentsFromDollars(performance.payoutsPaidGross);
+    const paidCents = usdCentsFromDollars(performance.payoutsDebitedGross);
     return {
         isReset: false,
         lostCents: fundedWithdrawableLossCents({
             latestWithdrawableCents: inputs.latestCents,
-            payoutsPaidGrossCents: paidCents,
+            payoutsDebitedGrossCents: paidCents,
             previous: inputs.previous,
             profitSinceSnapshotDollars: performance.profitSinceSnapshot,
             rulebook: inputs.rulebook,
@@ -239,7 +243,7 @@ function paidGrossBeforeReset(inputs: WithdrawableLossInputs): UsdCents {
         inputs.monitored.payouts,
     );
     return withoutResetGate.kind === PerformanceComparabilityKind.Comparable
-        ? usdCentsFromDollars(withoutResetGate.payoutsPaidGross)
+        ? usdCentsFromDollars(withoutResetGate.payoutsDebitedGross)
         : usdCents(0);
 }
 
@@ -255,18 +259,16 @@ function wasPayoutEligible(
         account,
     );
     const rawRequest = rulebook.payout.requestCents / CENTS_PER_DOLLAR;
-    const pendingPayouts = account.pendingPayouts ?? 0;
     const readiness = payoutReadiness(
         account.plan,
-        grossStateOf(account.state, pendingPayouts),
+        account.state,
         account.fundedTracker,
         {
             ...pendingPayoutCounts,
             liveTrigger,
             minRetainedCushion,
             payoutRequestSize: rawRequest,
-            pendingPayouts,
-            statePendingPayoutsNetted: false,
+            pendingPayouts: account.pendingPayouts ?? 0,
         },
     );
     return readiness.kind === PayoutReadinessKind.Eligible;

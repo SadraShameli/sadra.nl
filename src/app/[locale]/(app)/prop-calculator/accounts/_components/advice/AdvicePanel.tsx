@@ -43,6 +43,7 @@ import { type Messages } from '~/lib/i18n/messages';
 import { useText } from '~/lib/i18n/useText';
 import {
     type AccountStage,
+    hasUnreadablePersonalRules,
     isEndedStatus,
     isModeledAccount,
     latestTwoSnapshots,
@@ -51,6 +52,7 @@ import {
     trackedAccountOf,
     usdCentsFromDollars,
 } from '~/lib/prop-accounts';
+import { type AccountsText } from '~/lib/prop-accounts/core';
 import {
     type InstrumentSymbol,
     type Plan,
@@ -191,6 +193,7 @@ const POSITION_SIZING_DEBOUNCE_MS = 500;
 
 export function AdvicePanel({ id }: { readonly id: string }) {
     const text = useText('propAccountDetail');
+    const accountsText = useText('propAccounts');
     const { t } = text;
     const api = useTRPC();
     const session = useSession();
@@ -337,6 +340,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
     const firmCountFailureAlert =
         firmPayoutCount.kind === FirmPayoutCountKind.Failed ? (
             <QueryErrorNotice
+                canRetry
                 consequence={t('advicePanel.firmCountConsequence')}
                 message={firmPayoutCount.message}
                 title={ErrorNoticeTitle.FirmPayoutCount}
@@ -347,7 +351,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
         () =>
             userId === undefined
                 ? { kind: BuiltKind.Loading as const }
-                : buildAdvisorInput(text, {
+                : buildAdvisorInput(text, accountsText, {
                       account,
                       events: eventsQuery.data,
                       firmPayoutCount,
@@ -363,6 +367,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
         [
             account,
             accountsListQuery.data,
+            accountsText,
             eventsQuery.data,
             firmPayoutCount,
             ledgerEventsQuery.data,
@@ -389,7 +394,8 @@ export function AdvicePanel({ id }: { readonly id: string }) {
             />
         ) : (
             <QueryErrorNotice
-                message={session.error.message}
+                onRetry={() => void session.refetch()}
+                query={session}
                 title={t('advicePanel.sessionFailed')}
             />
         );
@@ -416,10 +422,9 @@ export function AdvicePanel({ id }: { readonly id: string }) {
             <div className="flex flex-col gap-2">
                 {blockingQueries.map(({ label, query }) => (
                     <QueryErrorNotice
+                        canRetry={false}
                         key={label}
-                        message={
-                            query.error?.message ?? t('shared.requestFailed')
-                        }
+                        query={query}
                         title={t(`records.loadFailed.${label}`)}
                     />
                 ))}
@@ -564,6 +569,7 @@ function advisorBuildOf(
 
 function buildAdvisorInput(
     { t }: AccountDetailText,
+    accountsText: AccountsText,
     args: {
         readonly account: AccountRow | undefined;
         readonly events: readonly EventRow[] | undefined;
@@ -611,6 +617,12 @@ function buildAdvisorInput(
         return {
             kind: BuiltKind.NotModeled,
             reason: t('advicePanel.notModeled.unresolvedPlan'),
+        };
+    }
+    if (hasUnreadablePersonalRules(account)) {
+        return {
+            kind: BuiltKind.NotModeled,
+            reason: accountsText.t('storedAccount.unreadablePersonalRules'),
         };
     }
     if (
@@ -1039,6 +1051,7 @@ function ComputedAdvice({
                 </PanelSubheading>
                 {decisionsError !== null && (
                     <QueryErrorNotice
+                        canRetry
                         message={decisionsError}
                         title={t('records.decisionLogFailed')}
                     />

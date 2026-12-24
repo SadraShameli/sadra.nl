@@ -67,4 +67,6 @@ export const storedRecordErrorMessages = {
     remedyReenter:
         'Remove the {record} and enter it again, or contact the site owner',
     remedyRulebook: 'Save a valid rulebook or reset it to the defaults',
+    unreadable: 'Your stored {record} is not valid. {remedy}',
+    unreadableLabeled: 'Your stored {record} "{label}" is not valid. {remedy}',
 } as const;

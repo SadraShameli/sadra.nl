@@ -9,7 +9,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
-import { LoadedContent } from '~/app/[locale]/(dashboard)/profile/_components/LoadedContent';
 import {
     LINKED_ROW_CLASS,
     MutedCell,
@@ -22,6 +21,7 @@ import {
 import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { ListLimitNote } from '~/components/ListLimitNote';
+import { LoadedContent } from '~/components/LoadedContent';
 import {
     deleteRowAction,
     editRowAction,

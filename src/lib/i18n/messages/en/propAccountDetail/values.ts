@@ -57,7 +57,6 @@ export const accountDetailValuesMessages = {
     },
     portfolioUnavailable:
         'Expected payouts and next actions are unavailable because your accounts, ledger or rulebook could not be loaded.',
-    suspendedAction: 'Suspended: no sizing until the account is Active again',
     suspendedNotValued: 'A suspended account is neither sized nor valued.',
     unavailable: {
         'ledger-only':

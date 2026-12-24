@@ -42,8 +42,8 @@ function testPlan() {
     });
 }
 
-describe('runAccountTimeline: card cost is attributed across the days it is actually incurred, not front-loaded on day 1', () => {
-    it("spreads a card's evalCost proportionally across its eval days instead of booking it all on the card's first day", () => {
+describe('runAccountTimeline: card cost is booked on the days it is paid', () => {
+    it('books the first subscription month in full at the purchase, not spread over the eval days', () => {
         const plan = testPlan();
 
         const result = runAccountTimeline({
@@ -59,15 +59,7 @@ describe('runAccountTimeline: card cost is attributed across the days it is actu
         });
 
         expect(at(result.cumulativeSpend, 10)).toBe(100);
-        expect(at(result.cumulativeSpend, 1)).toBeCloseTo(100 / 10, 5);
-        expect(at(result.cumulativeSpend, 5)).toBeCloseTo((100 * 5) / 10, 5);
-        expect(at(result.cumulativeSpend, 1)).toBeLessThan(
-            at(result.cumulativeSpend, 10),
-        );
-        for (let day = 2; day <= 10; day++) {
-            expect(at(result.cumulativeSpend, day)).toBeGreaterThanOrEqual(
-                at(result.cumulativeSpend, day - 1),
-            );
-        }
+        expect(at(result.cumulativeSpend, 1)).toBe(100);
+        expect(at(result.cumulativeSpend, 5)).toBe(100);
     });
 });

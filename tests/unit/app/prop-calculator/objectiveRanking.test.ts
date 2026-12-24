@@ -179,6 +179,7 @@ function ladderScore(
         meanDaysOnPass: 9,
         passRate,
         passRateStandardError: 0.01,
+        trials: 2000,
     };
 }
 
@@ -601,6 +602,7 @@ describe('bankrollRiskFigures: P(no payout) and the loss risk when a bankroll is
         expect(bankrollRiskFigures(run, dollars(1), 3)).toStrictEqual({
             lossProbability: null,
             noPayoutProbability: null,
+            noPayoutTrials: null,
         });
     });
 });

@@ -14,6 +14,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
 import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
 import { FormDialog } from '~/components/FormDialog';
+import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import {
     deleteRowAction,
@@ -366,6 +367,10 @@ export function ViolationsSection({
     return (
         <>
             <ListQueryStatus query={query} subject="rule violations" />
+            <LoadNotice
+                noun={t('ledgerRecords.violations.linkedDecisions')}
+                query={decisionsQuery}
+            />
             {rows?.length === 0 && (
                 <EmptyState
                     icon={ShieldCheck}
@@ -493,6 +498,7 @@ export function ViolationsSection({
             )}
             {canRecord && (
                 <AddRecordButton
+                    isDisabled={query.error !== null}
                     label={t('ledgerRecords.violations.add')}
                     onAdd={dialog.startAdding}
                 />

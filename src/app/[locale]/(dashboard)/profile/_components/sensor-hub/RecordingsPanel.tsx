@@ -9,7 +9,6 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { idSelectKey } from '~/app/[locale]/(dashboard)/profile/_components/idSelectKey';
-import { LoadedContent } from '~/app/[locale]/(dashboard)/profile/_components/LoadedContent';
 import {
     MutedCell,
     PrimaryCell,
@@ -25,6 +24,11 @@ import {
     FormTextField,
 } from '~/components/FormFields';
 import { ListLimitNote } from '~/components/ListLimitNote';
+import {
+    LoadedContent,
+    type LoadedQuery,
+    LoadNotice,
+} from '~/components/LoadedContent';
 import {
     deleteRowAction,
     downloadRowAction,
@@ -223,6 +227,16 @@ export function RecordingsPanel() {
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction label={t('recordings.new')} />
                 <LoadedContent noun={t('recordings.noun')} query={recordings}>
+                    <LoadNotice
+                        className="mb-3"
+                        noun={t('locations.noun')}
+                        query={locations}
+                    />
+                    <LoadNotice
+                        className="mb-3"
+                        noun={t('devices.noun')}
+                        query={devices}
+                    />
                     {!recordings.isLoading &&
                     !scope.isActive &&
                     rows.length === 0 ? (
@@ -286,6 +300,7 @@ export function RecordingsPanel() {
                             label: d.name,
                             value: d.id,
                         }))}
+                        devicesQuery={devices}
                         onClose={() => setNewOpen(false)}
                         onSubmit={(v) =>
                             recordingCreateMutation.mutate(v, {
@@ -320,16 +335,19 @@ export function RecordingsPanel() {
 
 function NewRecordingDialog({
     devices,
+    devicesQuery,
     onClose,
     onSubmit,
     pending,
 }: {
     devices: FormSelectOption<number>[];
+    devicesQuery: LoadedQuery;
     onClose: () => void;
     onSubmit: (v: RecordingCreateAdminInput) => void;
     pending: boolean;
 }) {
     const t = useTranslations('sensorHub.recordings');
+    const hub = useTranslations('sensorHub');
     const [reading, setReading] = useState(false);
 
     const form = useForm<RecordingCreateAdminInput>({
@@ -352,7 +370,10 @@ function NewRecordingDialog({
             return;
         }
         setReading(true);
-        form.setValue('fileName', file.name, { shouldValidate: true });
+        form.setValue('fileName', file.name, {
+            shouldDirty: true,
+            shouldValidate: true,
+        });
         const fileReader = new FileReader();
         fileReader.addEventListener('load', () => {
             const dataUrl =
@@ -361,7 +382,7 @@ function NewRecordingDialog({
             form.setValue(
                 'fileBase64',
                 comma === -1 ? '' : dataUrl.slice(comma + 1),
-                { shouldValidate: true },
+                { shouldDirty: true, shouldValidate: true },
             );
             setReading(false);
         });
@@ -384,6 +405,7 @@ function NewRecordingDialog({
             submitLabel={t('create')}
             title={t('new')}
         >
+            <LoadNotice noun={hub('devices.noun')} query={devicesQuery} />
             <FormSelectField
                 control={form.control}
                 keyOf={idSelectKey}

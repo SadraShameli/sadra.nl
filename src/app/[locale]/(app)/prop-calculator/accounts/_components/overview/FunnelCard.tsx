@@ -41,6 +41,7 @@ export const FunnelCard = memo(function FunnelCard({
     readonly model: FunnelCardModel;
 }) {
     const { t } = useText('propOverview');
+    const { t: toolsT } = useText('propTools');
     return (
         <OverviewPanel
             info={infoLinesOf(model.disclosures)}
@@ -96,24 +97,36 @@ export const FunnelCard = memo(function FunnelCard({
                                 align: DataTableAlign.End,
                                 header: t('funnel.structuralBusts'),
                                 id: FunnelByFirmColumn.StructuralBusts,
+                                missingReason: toolsT(
+                                    'missingReason.bustSplit',
+                                ),
                                 textOf: (row) => row.structuralBusts,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('funnel.withinPlanBusts'),
                                 id: FunnelByFirmColumn.WithinPlanBusts,
+                                missingReason: toolsT(
+                                    'missingReason.bustSplit',
+                                ),
                                 textOf: (row) => row.withinPlanBusts,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('funnel.unknownBusts'),
                                 id: FunnelByFirmColumn.UnknownBusts,
+                                missingReason: toolsT(
+                                    'missingReason.bustSplit',
+                                ),
                                 textOf: (row) => row.unknownBusts,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('columns.payoutRate'),
                                 id: FunnelByFirmColumn.PayoutRate,
+                                missingReason: toolsT(
+                                    'missingReason.fundedDecided',
+                                ),
                                 textOf: (row) => row.payoutRate,
                             },
                             {

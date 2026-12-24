@@ -38,6 +38,7 @@ import { TopStep } from '~/lib/prop-calculator/firms/topstep/TopStep';
 import { Tradeify } from '~/lib/prop-calculator/firms/tradeify/Tradeify';
 
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { withSeptemberRules } from '../fixtures/septemberRules';
 
 const mffu = new MyFundedFutures();
 const apex = new ApexTraderFunding();
@@ -473,7 +474,7 @@ function lucidPlan(variant: LucidVariant) {
         variant,
     });
     if (!found) throw new Error(`lucid ${variant} missing`);
-    return found;
+    return withSeptemberRules(found);
 }
 
 describe('closeoutCredit per-request ceiling', () => {

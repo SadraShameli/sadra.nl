@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import {
     CorrelationMode,
+    dollars,
     dollarsSchema,
     FirmId,
     fraction,
@@ -56,6 +57,14 @@ import {
 import {
     type BankrollPolicy,
     type BankrollTimelineResult,
+    type PhaseAssumptions,
+    type ProjectionAssumptions,
+    PurchaseCostKind,
+    PurchaseLimitKind,
+    type PurchaseOutlook,
+    PurchaseOutlookKind,
+    type WaitingLimit,
+    WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 import { dayStopRuleSchema } from '~/lib/schemas/url';
@@ -115,6 +124,7 @@ export interface BankrollPlanReference {
 
 export interface BankrollPlanVariantInputs {
     readonly base: BankrollBaseInputs;
+    readonly liveTransferHazard?: number | undefined;
     readonly plan: BankrollPlanReference;
     readonly policy: EnginePolicy;
 }
@@ -254,6 +264,7 @@ export interface SameEvOutcome {
     readonly evPerAttemptStandardError: null | number;
     readonly lossRisk: null | number;
     readonly noPayoutProbability: null | number;
+    readonly noPayoutTrials: null | number;
 }
 
 export interface SameEvToolsRequest {
@@ -294,6 +305,7 @@ export interface TakeProfitRowSummary {
     readonly expectedNet: number;
     readonly label: string;
     readonly rrRatio: number;
+    readonly trials: number;
     readonly winrate: number;
 }
 
@@ -488,6 +500,7 @@ const bankrollPlanReferenceSchema = z.object({
 
 const bankrollPlanVariantInputsSchema = z.object({
     base: bankrollBaseInputsSchema,
+    liveTransferHazard: fractionSchema.optional(),
     plan: bankrollPlanReferenceSchema,
     policy: enginePolicySchema,
 }) satisfies z.ZodType<BankrollPlanVariantInputs>;
@@ -672,6 +685,7 @@ const labResultFields = {
     perAccountFundedSurvival: finiteNumberSchema,
     perAccountPass: finiteNumberSchema,
     pHitDDLimit: finiteNumberSchema,
+    trials: positiveIntSchema,
 };
 
 const labScenarioResultSchema = z.union([
@@ -820,7 +834,58 @@ const toolsRequestSchema = z.discriminatedUnion('kind', [
     }),
 ]) satisfies z.ZodType<ToolsWorkerRequest>;
 
+const waitingLimitSchema = z.discriminatedUnion('kind', [
+    z.object({
+        kind: z.enum([WaitingLimitKind.Activation, WaitingLimitKind.Idle]),
+        sessions: positiveIntSchema,
+    }),
+    z.object({
+        days: positiveIntSchema,
+        kind: z.literal(WaitingLimitKind.AtLeast),
+        sessions: positiveIntSchema,
+    }),
+    z.object({ kind: z.literal(WaitingLimitKind.Kept) }),
+]) satisfies z.ZodType<WaitingLimit>;
+
+const purchaseOutlookSchema = z.discriminatedUnion('kind', [
+    z.object({
+        budget: positiveNumberSchema.transform(dollars),
+        kind: z.literal(PurchaseOutlookKind.AtRisk),
+        needed: positiveNumberSchema.transform(dollars),
+        windowDays: positiveIntSchema,
+    }),
+    z.object({ kind: z.literal(PurchaseOutlookKind.Covered) }),
+    z.object({
+        available: finiteNumberSchema.nonnegative().transform(dollars),
+        cost: z.enum(PurchaseCostKind),
+        kind: z.literal(PurchaseOutlookKind.Nothing),
+        limit: z.enum(PurchaseLimitKind),
+        needed: positiveNumberSchema.transform(dollars),
+    }),
+]) satisfies z.ZodType<PurchaseOutlook>;
+
+const phaseAssumptionsSchema = z.object({
+    rewardRisk: positiveNumberSchema,
+    risks: z.array(finiteNumberSchema).nullable(),
+    tradesPerDay: z.number().int().nonnegative(),
+}) satisfies z.ZodType<PhaseAssumptions>;
+
+const projectionAssumptionsSchema = z.object({
+    evaluation: phaseAssumptionsSchema.nullable(),
+    funded: phaseAssumptionsSchema,
+    horizonDays: positiveIntSchema,
+    winrate: fractionSchema.nullable(),
+}) satisfies z.ZodType<ProjectionAssumptions>;
+
 const bankrollTimelineResultSchema = z.object({
+    assumptions: projectionAssumptionsSchema,
+    buyingPolicy: z.object({
+        accountLimit: positiveIntSchema,
+        isDefaultLimit: z.boolean(),
+        liveTransferHazard: fractionSchema.transform(fraction).nullable(),
+        purchase: purchaseOutlookSchema,
+        waitingLimit: waitingLimitSchema.nullable(),
+    }),
     cardsBoughtP50: finiteNumberSchema,
     cashP10: z.array(finiteNumberSchema),
     cashP50: z.array(finiteNumberSchema),
@@ -836,6 +901,7 @@ const bankrollTimelineResultSchema = z.object({
     payoutP50: z.array(finiteNumberSchema),
     payoutP90: z.array(finiteNumberSchema),
     pFinalNetNegative: fractionSchema.transform(fraction),
+    trials: positiveIntSchema,
     withdrawnP10: z.array(finiteNumberSchema),
     withdrawnP50: z.array(finiteNumberSchema),
     withdrawnP90: z.array(finiteNumberSchema),
@@ -890,6 +956,7 @@ const takeProfitRowSummarySchema = z.object({
     expectedNet: finiteNumberSchema,
     label: z.string(),
     rrRatio: positiveNumberSchema,
+    trials: positiveIntSchema,
     winrate: fractionSchema,
 }) satisfies z.ZodType<TakeProfitRowSummary>;
 
@@ -898,6 +965,7 @@ const sameEvOutcomeSchema = z.object({
     evPerAttemptStandardError: nullableFiniteNumberSchema,
     lossRisk: z.union([fractionSchema, z.null()]),
     noPayoutProbability: nullableFiniteNumberSchema,
+    noPayoutTrials: z.union([positiveIntSchema, z.null()]),
 }) satisfies z.ZodType<SameEvOutcome>;
 
 const toolsResultSchema = z.discriminatedUnion('kind', [

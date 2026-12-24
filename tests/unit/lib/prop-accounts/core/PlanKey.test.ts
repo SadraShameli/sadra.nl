@@ -24,7 +24,8 @@ import {
 } from '~/lib/prop-accounts';
 import {
     ALL_FIRMS,
-    FirmId,
+    type FirmId,
+    LISTED_FIRM_IDS,
     NO_PLAN_OPT_INS,
     type Plan,
     serializePlanId,
@@ -556,7 +557,7 @@ describe('StoredFirmId', () => {
     });
 
     it('finds the firm of every modeled firm id and nothing for a removed one', () => {
-        for (const firmId of Object.values(FirmId)) {
+        for (const firmId of LISTED_FIRM_IDS) {
             expect(findStoredFirm(firmId)?.id).toBe(firmId);
         }
         for (const removed of ['gone-firm', '', 'constructor', 'APEX']) {

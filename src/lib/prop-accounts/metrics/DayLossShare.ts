@@ -5,6 +5,7 @@ import {
     centsPart,
     compareText,
     sumUsdCents,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     type UsdCents,
     usdCents,
     usdCentsFromDollars,
@@ -25,6 +26,7 @@ import { AccountStateKind, type AccountStateResult } from './AccountStates';
 import { fundedWithdrawableDollarsOf } from './FirmProfitConcentration';
 import { fundedWithdrawableLossCents } from './FundedWithdrawableLoss';
 import {
+    accountAtSnapshot,
     PerformanceComparabilityKind,
     type PerformanceEventRow,
     PerformanceIncomparabilityReason,
@@ -60,13 +62,16 @@ export interface DayLoss {
 export interface DayLossAccount {
     readonly accountId: string;
     readonly events: readonly PerformanceEventRow[];
+    readonly isPersonalCushionUnknown?: boolean;
     readonly paidPayouts: readonly PerformancePayoutRow[];
+    readonly personalRulebook: RulebookParameters;
     readonly state: AccountStateResult;
 }
 
 export interface DayLossEntry {
     readonly accountId: string;
     readonly basis: DayLossBasis;
+    readonly isPersonalCushionUnknown?: true;
     readonly lossCents: UsdCents;
 }
 
@@ -82,7 +87,6 @@ export interface DayLossShareInputs {
     readonly accounts: readonly DayLossAccount[];
     readonly availableBankrollCents: null | UsdCents;
     readonly evalValueLossDollars?: ReadonlyMap<string, number>;
-    readonly rulebook: RulebookParameters;
 }
 
 export interface DayLossUnmeasured {
@@ -117,6 +121,9 @@ export function dayLossBasisNotes(day: DayLoss): readonly AccountsPart[] {
     return [
         ...(bases.has(DayLossBasis.FundedWithdrawable)
             ? [accountsMessage('dayLoss.fundedWithdrawableNote')]
+            : []),
+        ...(day.entries.some((entry) => entry.isPersonalCushionUnknown)
+            ? [UNKNOWN_PERSONAL_CUSHION_NOTE]
             : []),
         ...(bases.has(DayLossBasis.EvalFeeHeuristic)
             ? [accountsMessage('dayLoss.evalFeeHeuristicNote')]
@@ -253,7 +260,10 @@ function accountLossOf(
         previousAccount?.kind === TradingPhase.Funded
     ) {
         const after = usdCentsFromDollars(
-            fundedWithdrawableDollarsOf(inputs.rulebook, reconstructed),
+            fundedWithdrawableDollarsOf(
+                account.personalRulebook,
+                accountAtSnapshot(reconstructed),
+            ),
         );
         return lossOf(
             account.accountId,
@@ -261,13 +271,14 @@ function accountLossOf(
             DayLossBasis.FundedWithdrawable,
             fundedWithdrawableLossCents({
                 latestWithdrawableCents: after,
-                payoutsPaidGrossCents: usdCentsFromDollars(
-                    performance.payoutsPaidGross,
+                payoutsDebitedGrossCents: usdCentsFromDollars(
+                    performance.payoutsDebitedGross,
                 ),
-                previous: previousAccount,
+                previous: accountAtSnapshot(previousAccount),
                 profitSinceSnapshotDollars: performance.profitSinceSnapshot,
-                rulebook: inputs.rulebook,
+                rulebook: account.personalRulebook,
             }),
+            account.isPersonalCushionUnknown === true,
         );
     }
     if (reconstructed.kind !== TradingPhase.Eval) return { kind: 'none' };
@@ -314,11 +325,19 @@ function lossOf(
     date: string,
     basis: DayLossBasis,
     lossCents: number,
+    isPersonalCushionUnknown = false,
 ): AccountLoss {
     return lossCents > 0
         ? {
               date,
-              entry: { accountId, basis, lossCents: usdCents(lossCents) },
+              entry: {
+                  accountId,
+                  basis,
+                  ...(isPersonalCushionUnknown && {
+                      isPersonalCushionUnknown,
+                  }),
+                  lossCents: usdCents(lossCents),
+              },
               kind: 'loss',
           }
         : { kind: 'none' };

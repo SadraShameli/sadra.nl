@@ -262,7 +262,7 @@ function rowView(
             row.netPerFeeDollar === null
                 ? null
                 : format.fixed(row.netPerFeeDollar, 2),
-        passRate: format.percent(row.passRate),
+        passRate: format.simulatedShare(row.passRate, row.trials),
         refusal: null,
         splitCount: row.splitCount,
         totalFees: format.currency(row.totalFees),

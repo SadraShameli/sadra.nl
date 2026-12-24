@@ -7,6 +7,7 @@ import type { CredentialMetaField } from '~/lib/accounting/credentials/index';
 
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { SwitchCard } from '~/components/ToggleCard';
+import { FieldError } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { MetaFieldType } from '~/lib/accounting/credentials/index';
 
@@ -15,6 +16,7 @@ import { SelectFieldInput } from './SelectFieldInput';
 interface Properties {
     credentialId?: string;
     credentialKind: string;
+    error?: string;
     field: CredentialMetaField;
     meta: Record<string, unknown>;
     onChange: (value?: boolean | number | string) => void;
@@ -25,6 +27,7 @@ interface Properties {
 export function MetaFieldInput({
     credentialId,
     credentialKind,
+    error,
     field,
     meta,
     onChange,
@@ -41,6 +44,7 @@ export function MetaFieldInput({
             <SelectFieldInput
                 credentialId={credentialId}
                 credentialKind={credentialKind}
+                error={error}
                 field={field}
                 meta={meta}
                 onChange={onChange}
@@ -72,6 +76,7 @@ export function MetaFieldInput({
         <div className="flex flex-col gap-2">
             <LabelWithInfo htmlFor={fieldId} info={description} label={label} />
             <Input
+                aria-invalid={error !== undefined}
                 id={fieldId}
                 onChange={(event) => {
                     const raw = event.target.value;
@@ -92,6 +97,7 @@ export function MetaFieldInput({
                 type={field.type === MetaFieldType.Number ? 'number' : 'text'}
                 value={stringValue}
             />
+            <FieldError>{error}</FieldError>
         </div>
     );
 }

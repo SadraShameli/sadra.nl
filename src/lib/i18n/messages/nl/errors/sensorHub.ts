@@ -10,6 +10,7 @@ export const dutchSensorHubErrorMessages: Translated<
     locationNotFound: 'Locatie niet gevonden',
     rangeTooLong:
         'De periode is te lang voor metingen {granularity, select, day {per dag} hour {per uur} month {per maand} raw {in ruwe vorm} other {per week}}',
+    sensorNotOnDevice: 'Sensor-id {id} is niet ingesteld voor {device}',
     unitExists: 'Eenheid "{unit}" bestaat al',
     unitInUse:
         'Eenheid "{unit}" wordt gebruikt door {count, plural, one {# sensor} other {# sensoren}}',

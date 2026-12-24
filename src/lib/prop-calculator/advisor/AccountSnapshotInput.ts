@@ -40,6 +40,7 @@ export interface AccountSnapshotInput {
     readonly liveStartBalance?: Dollars | undefined;
     readonly payoutsTaken?: number | undefined;
     readonly pendingPayouts?: Dollars | undefined;
+    readonly pendingPayoutsTaken?: number | undefined;
     readonly purchasedOn?: string | undefined;
     readonly qualifyingDaysSinceLastPayout?: number | undefined;
     readonly requestedPayoutsAssumedInBalance?: number | undefined;
@@ -93,6 +94,7 @@ export const accountSnapshotInputSchema = z.strictObject({
     liveStartBalance: nonNegativeDollarsSchema.optional(),
     payoutsTaken: countSchema.optional(),
     pendingPayouts: nonNegativeDollarsSchema.optional(),
+    pendingPayoutsTaken: countSchema.optional(),
     purchasedOn: isoDateSchema.optional(),
     qualifyingDaysSinceLastPayout: countSchema.optional(),
     requestedPayoutsAssumedInBalance: countSchema.optional(),

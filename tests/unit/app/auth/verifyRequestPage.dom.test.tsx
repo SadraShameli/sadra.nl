@@ -1,29 +1,51 @@
-import { renderToReadableStream } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { savePendingEmail } from '~/app/[locale]/(auth)/_components/pendingEmail';
 import VerifyRequestPage from '~/app/[locale]/(auth)/verify-request/page';
 import { EmailLink } from '~/lib/auth/EmailLink';
 
-async function pageHtml(link: EmailLink): Promise<string> {
-    const stream = await renderToReadableStream(
-        <VerifyRequestPage searchParams={Promise.resolve({ link })} />,
-    );
-    await stream.allReady;
-    return new Response(stream).text();
-}
+import { render, unmountAll } from './authScreen';
+
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: vi.fn() }),
+    useSearchParams: () => new URLSearchParams(),
+}));
+
+beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+});
+
+afterEach(async () => {
+    await unmountAll();
+    sessionStorage.clear();
+    vi.unstubAllGlobals();
+});
 
 describe('verify request page', () => {
-    it('names the verification link and its one-hour lifetime after signup', async () => {
-        const html = await pageHtml(EmailLink.Verification);
-        expect(html).toContain('a verification link');
-        expect(html).toContain('expires in 1 hour');
-        expect(html).not.toContain('24 hours');
-    });
-
-    it('names the sign-in link and its five-minute lifetime after a magic link request', async () => {
-        const html = await pageHtml(EmailLink.SignIn);
-        expect(html).toContain('a sign-in link');
-        expect(html).toContain('expires in 5 minutes');
-        expect(html).not.toContain('24 hours');
-    });
+    it.each([
+        {
+            left: /^(?:60:00|59:59)$/u,
+            link: EmailLink.Verification,
+            text: 'a verification link',
+        },
+        {
+            left: /^(?:05:00|04:59)$/u,
+            link: EmailLink.SignIn,
+            text: 'a sign-in link',
+        },
+    ] as const)(
+        'names $text and counts down its lifetime',
+        async ({ left, link, text }) => {
+            savePendingEmail({
+                email: 'owner@example.com',
+                link,
+                sentAt: Date.now(),
+            });
+            await render(
+                <VerifyRequestPage searchParams={Promise.resolve({ link })} />,
+            );
+            expect(document.body.textContent).toContain(text);
+            expect(document.querySelector('time')?.textContent).toMatch(left);
+        },
+    );
 });

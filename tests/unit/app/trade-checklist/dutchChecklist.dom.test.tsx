@@ -3,12 +3,17 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { AnalysisReport } from '~/app/[locale]/(app)/trade-checklist/_components/AnalysisReport';
 import { WizardStepper } from '~/app/[locale]/(app)/trade-checklist/_components/WizardStepper';
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
+import { outcomeTally } from '~/lib/trading/analytics';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 
 import { withMessages } from '../../../stubs/withMessages';
 import { assessment } from './assessmentFixture';
 
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
+}));
 vi.mock('~/lib/trading/actions', () => ({
     recordAssessmentOutcome: vi.fn(),
     saveAssessment: vi.fn(),
@@ -29,6 +34,7 @@ describe('the trade checklist in Dutch', () => {
                     Locale.Dutch,
                     <AnalysisReport
                         answers={row.answers}
+                        comparable={outcomeTally([])}
                         history={[]}
                         onRestart={vi.fn()}
                         onSaved={vi.fn()}
@@ -56,19 +62,21 @@ describe('the trade checklist in Dutch', () => {
             renderToStaticMarkup(
                 withMessages(
                     Locale.Dutch,
-                    <WizardStepper
-                        onSubmit={vi.fn()}
-                        plan={{
-                            config: DEFAULT_PLAN,
-                            createdAt: new Date('2026-10-01T00:00:00Z'),
-                            id: 'plan',
-                            isActive: true,
-                            name: 'Plan',
-                            sortOrder: 0,
-                            updatedAt: new Date('2026-10-01T00:00:00Z'),
-                            userId: 'user',
-                        }}
-                    />,
+                    <NavigationBlockerProvider>
+                        <WizardStepper
+                            onSubmit={vi.fn()}
+                            plan={{
+                                config: DEFAULT_PLAN,
+                                createdAt: new Date('2026-10-01T00:00:00Z'),
+                                id: 'plan',
+                                isActive: true,
+                                name: 'Plan',
+                                sortOrder: 0,
+                                updatedAt: new Date('2026-10-01T00:00:00Z'),
+                                userId: 'user',
+                            }}
+                        />
+                    </NavigationBlockerProvider>,
                 ),
             ),
         );

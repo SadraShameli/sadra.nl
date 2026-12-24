@@ -62,7 +62,7 @@ describe('feePrefillCents', () => {
         expect(feePrefillCents(APEX_EOD_50K, FeeKind.FundedReset)).toBeNull();
     });
 
-    it('prefills Alpha Futures 50K Standard from its plan file (AlphaFutures.ts STANDARD_SIZES: monthlyFee 129, resetFee 109, qualifiedResetFee 599; no eval or activation fee, so a rebuy is a new subscription month)', () => {
+    it('prefills Alpha Futures 50K Standard from its plan file (AlphaFutures.ts STANDARD_SIZES: monthlyFee 149, resetFee 129, qualifiedResetFee 599; no eval or activation fee, so a rebuy is a new subscription month)', () => {
         expect(
             feePrefillCents(ALPHA_STANDARD_50K, FeeKind.EvalPurchase),
         ).toBeNull();
@@ -70,10 +70,10 @@ describe('feePrefillCents', () => {
             feePrefillCents(ALPHA_STANDARD_50K, FeeKind.Activation),
         ).toBeNull();
         expect(feePrefillCents(ALPHA_STANDARD_50K, FeeKind.Subscription)).toBe(
-            usdCents(12_900),
+            usdCents(14_900),
         );
         expect(feePrefillCents(ALPHA_STANDARD_50K, FeeKind.Reset)).toBe(
-            usdCents(10_900),
+            usdCents(12_900),
         );
         expect(feePrefillCents(ALPHA_STANDARD_50K, FeeKind.Rebuy)).toBeNull();
         expect(feePrefillCents(ALPHA_STANDARD_50K, FeeKind.FundedReset)).toBe(

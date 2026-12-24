@@ -43,6 +43,9 @@ export function accountStateUnavailableText(
                 `accountState.reconstruction.${reason.reason}`,
             );
         }
+        case AccountStateUnavailableKind.UnreadablePersonalRules: {
+            return accountsText.t('accountState.unreadablePersonalRules');
+        }
         case AccountStateUnavailableKind.UnresolvedPlan: {
             return account === undefined
                 ? accountsText.t('accountState.unresolvedPlan')
@@ -76,4 +79,15 @@ export function exposureUnavailableText(
             );
         }
     }
+}
+
+export function missingCushionReason(
+    { t }: AccountsText,
+    pendingPayouts: number | undefined,
+): string {
+    return t(
+        (pendingPayouts ?? 0) > 0
+            ? 'accountState.noCushionAfterPayout'
+            : 'accountState.noDashboardFloor',
+    );
 }

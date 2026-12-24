@@ -157,7 +157,7 @@ export function EdgeView() {
             <StaleDataNotice queries={[summaryQuery]} subject="journal edge" />
             {summaryQuery.isError && summaryQuery.data === undefined && (
                 <QueryErrorNotice
-                    message={summaryQuery.error.message}
+                    query={summaryQuery}
                     title={t('loadFailed')}
                 />
             )}

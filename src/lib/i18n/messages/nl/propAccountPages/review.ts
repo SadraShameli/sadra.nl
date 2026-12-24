@@ -19,6 +19,7 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
     emptyDescription:
         'De review omvat actieve accounts met een gemodelleerd plan.',
     emptyTitle: 'Geen account om te reviewen',
+    fieldOnDate: '{field} op {date}',
     lastDecision: {
         accepted: '(geaccepteerd {accepted})',
         acceptedAndActual: '(geaccepteerd {accepted}, werkelijk {actual})',
@@ -36,7 +37,7 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
         '{count, plural, =0 {Kasboekaccounts horen niet bij} one {{accounts} kasboekaccount valt buiten} other {{accounts} kasboekaccounts vallen buiten}} deze review. Ze hebben alleen een saldo, dus er is geen plan om sizing op te baseren.',
     loadFailed: 'De weekreview kon niet worden geladen',
     loadFailedDetail:
-        'De review heeft je accounts, hun fase op de reviewdatum, de laatste snapshots, de laatste beslissingen, de overtredingen en je regelboek samen nodig. Bij onvolledige gegevens wordt de review niet getoond, zodat geen nalevingspercentage of omvangwijziging op ontbrekende gegevens berust. Herlaad de pagina om het opnieuw te proberen.',
+        'De review heeft je accounts, hun fase op de reviewdatum, de laatste snapshots, de laatste beslissingen, de gebeurtenissen, de payouts, de overtredingen en je regelboek samen nodig. Bij onvolledige gegevens wordt de review niet getoond, zodat geen nalevingspercentage of omvangwijziging op ontbrekende gegevens berust.',
     metaDescription:
         'Voer voor elk actief account de snapshot van deze week in, met controles op aannemelijkheid, de verandering in sizing sinds vorige week en geaccepteerde sizing in het beslissingenlog.',
     metaTitle: 'Weekreview',
@@ -62,21 +63,30 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
         '{count, plural, one {{accounts} account niet bijgewerkt: het telt niet mee} other {{accounts} accounts niet bijgewerkt: ze tellen niet mee}} in de snapshots en beslissingen van deze review, tenzij je een snapshot invoert.',
     notUpdatedUnchanged:
         '{count, plural, one {{accounts} account niet bijgewerkt: het telt niet mee} other {{accounts} accounts niet bijgewerkt: ze tellen niet mee}} in de snapshots en beslissingen van deze review, tenzij je een snapshot invoert of {option} aanvinkt.',
+    payout: {
+        newer: 'Er is een payout van na het laatste saldo, dus dat saldo klopt niet meer. Voer het saldo na de payout in.',
+        sameDay:
+            'Er is een payout op de dag van het laatste saldo, dus dat saldo kan van voor de payout zijn. Voer het saldo na de payout in.',
+        sameDayWarning:
+            'Er is een payout op dezelfde datum als dit saldo: voer het saldo na die payout in.',
+    },
     ready: '{count, plural, one {{ready} van {total} account} other {{ready} van {total} accounts}} klaar om vast te leggen',
     recorded:
         '{count, plural, one {{snapshots} snapshot vastgelegd} other {{snapshots} snapshots vastgelegd}}',
     recordUnchanged: 'Ongewijzigd vastleggen',
     refreshFailed: 'Vernieuwen is niet gelukt',
     refreshFailedDetail:
-        'Sommige gegevens konden niet opnieuw worden geladen, dus wat je ziet kan verouderd zijn. Je invoer blijft bewaard. Herlaad de pagina om het opnieuw te proberen.',
+        'Sommige gegevens konden niet opnieuw worden geladen, dus wat je ziet kan verouderd zijn. Je invoer blijft bewaard; indienen kan pas weer als alles is geladen.',
     saveFailed: 'Deze review kon niet worden opgeslagen',
     sizing: {
         assumptions:
-            'Gaat ervan uit dat er geen payout openstaat en controleert de live-triggers en gewijzigde planregels niet.',
+            'Trekt elke payout met een datum na het saldo ervan af. Controleert de live-triggers en gewijzigde planregels niet.',
         assumptionsTitle: 'Aannames bij de sizing',
         change: '({amount} t.o.v. vorige week)',
         headline: 'Risico per trade volgens {rule}',
         notReady: {
+            'new-balance-needed':
+                'Voer het saldo na de payout in om de sizing van dit account te bepalen',
             'no-eval-advice':
                 'Geen evaladvies bij een plan dat direct funded is',
             'not-modeled':
@@ -88,6 +98,8 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
     },
     skipped:
         '{count, plural, one {{accounts} account} other {{accounts} accounts}} overgeslagen',
+    storedUnder:
+        'Er kwam een payout na de reviewdatum, dus deze invoer wordt opgeslagen onder {date}: voer het saldo van die dag in.',
     submit: 'Review van deze week indienen',
     title: 'Weekreview',
     unchangedSince: 'Ongewijzigd sinds {date}',

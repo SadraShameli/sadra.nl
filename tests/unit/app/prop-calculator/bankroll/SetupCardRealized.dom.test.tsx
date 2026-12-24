@@ -6,6 +6,7 @@ import { type BankrollUrlState } from '~/app/[locale]/(app)/prop-calculator/_com
 import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { AccountEventKind, FeeKind } from '~/lib/prop-accounts/core';
 import { dollars, fraction } from '~/lib/prop-calculator';
+import { type RulebookParameters } from '~/lib/prop-calculator/advisor';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
 import {
@@ -23,6 +24,7 @@ interface Harness {
         list: { query: (input: unknown) => QueryResult };
     };
     queries: Record<ListKey, QueryResult>;
+    rulebook: RulebookParameters | undefined;
     spies: Record<ListKey, (input: unknown) => void>;
     userId: null | string;
 }
@@ -57,6 +59,7 @@ const harness = vi.hoisted((): Harness => {
             fee: EMPTY_QUERY,
             payout: EMPTY_QUERY,
         },
+        rulebook: undefined,
         spies: {
             account: vi.fn(),
             event: vi.fn(),
@@ -93,7 +96,7 @@ vi.mock('~/trpc/react', async () => {
                 fee: harness.list('fee'),
                 payout: harness.list('payout'),
                 rulebook: {
-                    get: { query: () => ({ data: undefined }) },
+                    get: { query: () => ({ data: harness.rulebook }) },
                 },
             },
         },
@@ -205,6 +208,7 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.userId = 'user-a';
+        harness.rulebook = undefined;
         vi.mocked(harness.spies.account).mockClear();
         vi.mocked(harness.spies.event).mockClear();
         vi.mocked(harness.spies.fee).mockClear();
@@ -265,6 +269,15 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         expect(valueOf('Realized minimum budget')).toBe('Threshold not set');
     });
 
+    it('shows no figure for a batch of 0 attempts while the budget is empty', () => {
+        render(stateOf({}));
+        expect(container.textContent).toContain('Realized P(attempt pays)');
+        expect(container.textContent).not.toContain('from 0 attempts');
+        expect(container.textContent).not.toContain('Realized P(no payout');
+        expect(container.textContent).not.toContain('Realized P(batch net');
+        expect(container.textContent).not.toContain('100.000%');
+    });
+
     it('says there are no ended attempts instead of a figure for an empty ledger', () => {
         harness.queries = {
             account: ready([]),
@@ -278,6 +291,67 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         expect(container.textContent).not.toContain('Realized P(batch');
     });
 
+    it.each(
+        [1, 2, 4, 5, 20].flatMap((count) => [
+            {
+                count,
+                shown: count < 5 ? 'too few to tell' : 'attempts lost money',
+                winners: 0,
+            },
+            {
+                count,
+                shown:
+                    count < 5
+                        ? 'too few to tell'
+                        : 'the risk of a loss cannot be estimated',
+                winners: count,
+            },
+            {
+                count,
+                shown: count < 5 ? 'too few to tell' : null,
+                winners: Math.ceil(count / 2),
+            },
+        ]),
+    )(
+        'follows the one sample rule for $winners winners of $count attempts',
+        ({ count, shown, winners }) => {
+            const accounts = Array.from({ length: count }, () =>
+                account(INSTANT_PLAN, { purchasedOn: '2026-01-01' }),
+            );
+            harness.queries = {
+                account: ready(accounts),
+                event: ready(
+                    accounts.map((owner) =>
+                        event(owner, AccountEventKind.Purchased, '2026-01-01'),
+                    ),
+                ),
+                fee: ready(
+                    accounts.map((owner) =>
+                        fee(owner, FeeKind.EvalPurchase, 10_000, '2026-01-01'),
+                    ),
+                ),
+                payout: ready(
+                    accounts.slice(0, winners).map((owner) =>
+                        payout(owner, 40_000, {
+                            netCents: 40_000,
+                            paidOn: '2026-01-11',
+                        }),
+                    ),
+                ),
+            };
+            render(stateOf({ budget: dollars(400) }));
+            const text = container.textContent;
+            expect(text.includes('Realized P(batch net < 0)')).toBe(
+                shown === null,
+            );
+            expect(text.includes('Realized minimum budget')).toBe(
+                shown === null,
+            );
+            expect(text).not.toContain('no budget makes this safe');
+            if (shown !== null) expect(text).toContain(shown);
+        },
+    );
+
     it('shows nothing realized when signed out and reads no list', () => {
         harness.userId = null;
         render(stateOf({ budget: dollars(400) }));
@@ -285,6 +359,23 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         expect(container.textContent).not.toContain('ended attempts');
         expect(harness.spies.account).not.toHaveBeenCalled();
         expect(harness.spies.payout).not.toHaveBeenCalled();
+    });
+
+    it('keeps the realized figures and says so when a list could not be refreshed', () => {
+        harness.queries = {
+            ...harness.queries,
+            payout: {
+                ...harness.queries.payout,
+                error: new Error('boom'),
+                isError: true,
+            },
+        };
+        render(stateOf({ budget: dollars(400) }));
+        expect(container.textContent).toContain('6 ended attempts');
+        expect(container.textContent).toContain(
+            'The realized figures could not be refreshed',
+        );
+        expect(container.textContent).toContain('boom');
     });
 
     it('says so when a list fails to load', () => {
@@ -299,7 +390,7 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         render(stateOf({ budget: dollars(400) }));
         const alert = container.querySelector('[role="alert"]');
         expect(alert?.textContent).toBe(
-            'Your realized figures could not be loaded.',
+            'Your realized figures could not be loaded.Try again',
         );
         expect(container.textContent).not.toContain('Realized P(attempt pays)');
     });

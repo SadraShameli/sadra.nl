@@ -19,8 +19,12 @@ export const dutchPropOverviewBankrollMessages: Translated<
             'Het minimumbudget wordt niet getoond: {reason}.{action, select, setThreshold { Stel in het regelboek een drempel voor het verliesrisico in.} other {}}',
         noAttemptCost:
             'Er zijn nog geen kosten per poging vastgelegd, dus het gerealiseerde verliesrisico kan niet worden berekend.',
+        noEndedAttempts:
+            'Gerealiseerd verliesrisico: nog geen beëindigde pogingen.',
         noPayout: 'Gerealiseerde P(geen payout)',
-        sample: 'Gemeten over {count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}} die binnen {days} dagen na funding {count, plural, one {is} other {zijn}} afgerond ({basis, select, measured {gemeten} other {aangenomen}}).',
+        sample: 'Gemeten over {count, plural, one {{count, number, ::group-off} poging} other {{count, number, ::group-off} pogingen}} (gekopieerde accounts tellen één keer) die binnen {days} dagen na funding {count, plural, one {is} other {zijn}} afgerond ({basis, select, measured {gemeten} other {aangenomen}}).',
+        sampleNote:
+            'Gerealiseerd verliesrisico: {note}. Er wordt geen kans of budget getoond.',
         title: 'Gerealiseerd verliesrisico',
     },
     moneyWeightedReturn: 'Geldgewogen rendement: {value}',

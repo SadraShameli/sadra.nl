@@ -19,6 +19,7 @@ export enum AccountsPartKind {
     Joined = 'joined',
     Message = 'message',
     Percent = 'percent',
+    SimulatedShare = 'simulated-share',
     WeekdayDate = 'weekday-date',
     WholeDollars = 'whole-dollars',
 }
@@ -47,6 +48,11 @@ export type AccountsPart =
     | {
           readonly fraction: number;
           readonly kind: AccountsPartKind.Percent;
+      }
+    | {
+          readonly fraction: number;
+          readonly kind: AccountsPartKind.SimulatedShare;
+          readonly trials: null | number;
       }
     | {
           readonly kind: AccountsPartKind.Conjunction;
@@ -116,6 +122,9 @@ export function accountsPartText(
         case AccountsPartKind.Percent: {
             return text.format.percent(part.fraction);
         }
+        case AccountsPartKind.SimulatedShare: {
+            return text.format.simulatedShare(part.fraction, part.trials);
+        }
         case AccountsPartKind.WeekdayDate: {
             return text.format.weekdayDate(part.date);
         }
@@ -163,6 +172,13 @@ export function joinedParts(
 
 export function percentPart(fraction: number): AccountsPart {
     return { fraction, kind: AccountsPartKind.Percent };
+}
+
+export function simulatedSharePart(
+    fraction: number,
+    trials: null | number,
+): AccountsPart {
+    return { fraction, kind: AccountsPartKind.SimulatedShare, trials };
 }
 
 export function weekdayDatePart(date: string): AccountsPart {

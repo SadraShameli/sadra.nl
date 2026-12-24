@@ -2,12 +2,14 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ChevronDown } from 'lucide-react';
-import { useId, useState, useTransition } from 'react';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useEffect, useId, useState, useTransition } from 'react';
+import { Controller, useForm, useFormState, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
 import type { TradeAssessmentRow } from '~/lib/trading/types';
 
+import { EditDialogContent } from '~/components/EditDialogContent';
+import { reportActionFailure } from '~/components/reportActionFailure';
 import { SwitchCard } from '~/components/ToggleCard';
 import { Button } from '~/components/ui/button';
 import {
@@ -17,7 +19,6 @@ import {
 } from '~/components/ui/collapsible';
 import {
     Dialog,
-    DialogContent,
     DialogDescription,
     DialogFooter,
     DialogHeader,
@@ -77,14 +78,18 @@ export function OutcomeDialog({
     saved: null | SavedOutcome;
 }) {
     const { t } = useText('tradeChecklist');
+    const [edit, setEdit] = useState({ isDirty: false, isSaving: false });
     return (
         <Dialog onOpenChange={onOpenChange} open={open}>
-            <DialogContent
+            <EditDialogContent
                 className={cn(
                     'app-trade-checklist__outcome-dialog',
                     'max-h-[90vh] overflow-y-auto sm:max-w-md',
                 )}
                 data-state={open ? 'open' : 'closed'}
+                isDirty={edit.isDirty}
+                isSaving={edit.isSaving}
+                onDiscard={() => onOpenChange(false)}
             >
                 <DialogHeader>
                     <DialogTitle>{t('outcome.title')}</DialogTitle>
@@ -96,10 +101,11 @@ export function OutcomeDialog({
                 <OutcomeForm
                     assessmentId={assessmentId}
                     key={assessmentId}
+                    onEditChange={setEdit}
                     onOpenChange={onOpenChange}
                     saved={saved}
                 />
-            </DialogContent>
+            </EditDialogContent>
         </Dialog>
     );
 }
@@ -115,10 +121,12 @@ function hasExecutionDetails(saved: null | SavedOutcome): boolean {
 
 function OutcomeForm({
     assessmentId,
+    onEditChange,
     onOpenChange,
     saved,
 }: {
     assessmentId: string;
+    onEditChange: (edit: { isDirty: boolean; isSaving: boolean }) => void;
     onOpenChange: (isOpen: boolean) => void;
     saved: null | SavedOutcome;
 }) {
@@ -134,6 +142,11 @@ function OutcomeForm({
         resolver: zodResolver(outcomeFormSchema),
     });
     const formId = useId();
+    const { isDirty } = useFormState({ control: form.control });
+    useEffect(() => {
+        onEditChange({ isDirty, isSaving: pending });
+        return () => onEditChange({ isDirty: false, isSaving: false });
+    }, [isDirty, onEditChange, pending]);
 
     const deviations = useWatch({ control: form.control, name: 'deviations' });
 
@@ -143,18 +156,22 @@ function OutcomeForm({
         const isExecTouched =
             risk !== null || values.deviations.length > 0 || executionOpen;
         startTransition(async () => {
-            await recordAssessmentOutcome({
-                actualRiskTaken: risk,
-                executionDeviations:
-                    values.deviations.length > 0 ? values.deviations : null,
-                followedPlan: isExecTouched ? values.followedPlan : null,
-                id: assessmentId,
-                notes: values.notes.trim() || null,
-                outcome: values.outcome,
-                outcomeR: r,
-            });
-            onOpenChange(false);
-            router.refresh();
+            try {
+                await recordAssessmentOutcome({
+                    actualRiskTaken: risk,
+                    executionDeviations:
+                        values.deviations.length > 0 ? values.deviations : null,
+                    followedPlan: isExecTouched ? values.followedPlan : null,
+                    id: assessmentId,
+                    notes: values.notes.trim() || null,
+                    outcome: values.outcome,
+                    outcomeR: r,
+                });
+                onOpenChange(false);
+                router.refresh();
+            } catch (error) {
+                reportActionFailure(error, t('outcome.saveFailed'));
+            }
         });
     });
 

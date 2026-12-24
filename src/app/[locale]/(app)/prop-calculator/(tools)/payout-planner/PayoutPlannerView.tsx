@@ -14,6 +14,7 @@ import {
 import {
     payoutBlockReasonText,
     payoutFirmMinimumMessage,
+    payoutMissingInputText,
     payoutPathStepText,
     type PayoutPlannerAccountInput,
     type PayoutPlannerBlockedResult,
@@ -22,6 +23,10 @@ import {
     planPayoutReadiness,
     simStayCeilingText,
 } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import {
+    type PayoutPlannerStoredAccount,
+    storedAccountRows,
+} from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
 import {
     decodePayoutPlannerUrlState,
     encodePayoutPlannerUrlState,
@@ -41,6 +46,7 @@ import {
     useCachedWorkerTask,
 } from '~/app/[locale]/(app)/prop-calculator/_components/useCachedWorkerTask';
 import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
 import {
     ToolRulebookStatus,
     useToolRulebook,
@@ -49,6 +55,7 @@ import {
     WorkerTaskPhase,
     type WorkerTaskState,
 } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+import { withPersonalPolicy } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     payoutOutlookCacheKey,
     type PayoutOutlookRequest,
@@ -60,6 +67,7 @@ import {
 import { payoutStakeViewOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import { type AssumptionView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import { AssumptionsList } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AssumptionsList';
+import { DetailList } from '~/components/DetailList';
 import { InfoNote } from '~/components/InfoNote';
 import { InputsBesideResults } from '~/components/InputsBesideResults';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
@@ -69,21 +77,25 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import { DataTable } from '~/components/ui/data-table';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
 import { Input } from '~/components/ui/input';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
-import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import {
+    type LocaleFormat,
+    simulatedShareError,
+} from '~/lib/i18n/LocaleFormat';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
     ALL_FIRMS,
     CENTS_PER_DOLLAR,
     DrawdownKind,
     effectivePayoutRequest,
+    payoutInputsRead,
     type Plan,
     serializePlanId,
-    todayIsoDate,
 } from '~/lib/prop-calculator';
 import {
     type Assumption,
@@ -112,7 +124,8 @@ import {
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
-import { noiseVerdict, NoiseVerdict } from '~/lib/prop-calculator/stats';
+import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
+import { noiseVerdict } from '~/lib/prop-calculator/stats';
 import { PayoutPlannerUrlParameter } from '~/lib/schemas/payoutPlannerUrlParameter';
 
 const INPUTS_HEADING_ID = 'payout-planner-inputs-heading';
@@ -202,11 +215,14 @@ export function PayoutPlannerView() {
             ),
         );
     }
-    const asOf = todayIsoDate(new Date());
+    const asOf = useTodayIsoDate();
 
     const policy = useMemo(
-        () => (rulebook === null ? null : policyFor(state.plan, rulebook)),
-        [state.plan, rulebook],
+        () =>
+            rulebook === null
+                ? null
+                : policyFor(state.plan, rulebook, state.stored),
+        [state.plan, state.stored, rulebook],
     );
     const result = useMemo(
         () =>
@@ -275,7 +291,13 @@ export function PayoutPlannerView() {
 
     const change = (patch: Partial<PayoutPlannerUrlState>) => {
         if (patch.requestSize !== undefined) setIsRequestTyped(true);
-        setTypedState((current) => ({ ...current, ...patch }));
+        const next = {
+            ...typedState,
+            ...patch,
+            ...(patch.plan !== undefined && { stored: null }),
+        };
+        setTypedState(next);
+        setInvalidFields((current) => readFieldsOf(current, next));
     };
 
     return (
@@ -435,6 +457,9 @@ function accountInputFor(
     return {
         asOf,
         balance: state.balance,
+        balanceAtLastPayout: state.balanceAtLastPayout,
+        cycleBestDayProfit: state.cycleBestDayProfit,
+        firstFundedTradeOn: state.firstFundedTradeOn,
         floorAtLastPayout: state.floorAtLastPayout,
         lastPayoutOn: state.lastPayoutOn,
         payoutsTaken: state.payoutsTaken,
@@ -443,6 +468,7 @@ function accountInputFor(
         qualifyingDaysSinceLastPayout: state.qualifyingDaysSinceLastPayout,
         requestSize: state.requestSize,
         rulebook,
+        stored: state.stored,
     };
 }
 
@@ -544,6 +570,7 @@ function isNotModeled(
 function isPeakAssumed(state: PayoutPlannerUrlState): boolean {
     return (
         state.peak === null &&
+        state.stored === null &&
         state.plan.fundedDrawdown.kind !== DrawdownKind.Static
     );
 }
@@ -554,25 +581,6 @@ function isPlanned(
     return (
         result.kind === PayoutPlannerResultKind.Blocked ||
         result.kind === PayoutPlannerResultKind.Ready
-    );
-}
-
-function isWithinSimulationNoise(
-    a: PayoutSizeSweepRow,
-    b: PayoutSizeSweepRow,
-): boolean {
-    const seA = creditInclusiveStandardErrorOf(a);
-    const seB = creditInclusiveStandardErrorOf(b);
-    return (
-        noiseVerdict(
-            { standardError: seA, value: creditInclusiveOf(a) },
-            { standardError: seB, value: creditInclusiveOf(b) },
-            {
-                differenceStandardError:
-                    seA === null || seB === null ? null : Math.max(seA, seB),
-                sharedSeed: true,
-            },
-        ) === NoiseVerdict.WithinNoise
     );
 }
 
@@ -611,6 +619,9 @@ function nextPayoutDaysText(
             const { standardError, value } = timing.calendarDays;
             return `${t('payoutPlanner.outlook.inDays', { days: format.fixed(value, 1) })}${standardErrorText(standardError, (error) => format.fixed(error, 1))}`;
         }
+        case NextPayoutTimingKind.NeedsNewSnapshot: {
+            return engineText.t('advisor.nextPayout.payoutAfterSnapshot');
+        }
         case NextPayoutTimingKind.NoTrialPaid: {
             return engineText.t('advisor.nextPayout.noTrialPaid');
         }
@@ -626,7 +637,10 @@ function outlookRequestFor(
     return {
         asOf,
         balance: state.balance,
+        balanceAtLastPayout: state.balanceAtLastPayout,
+        cycleBestDayProfit: state.cycleBestDayProfit,
         firmId: state.plan.id.firm,
+        firstFundedTradeOn: state.firstFundedTradeOn,
         floorAtLastPayout: state.floorAtLastPayout,
         isEligible,
         lastPayoutOn: state.lastPayoutOn,
@@ -636,6 +650,7 @@ function outlookRequestFor(
         qualifyingDaysSinceLastPayout: state.qualifyingDaysSinceLastPayout,
         requestSize: state.requestSize,
         spec,
+        stored: state.stored,
     };
 }
 
@@ -758,6 +773,7 @@ function PayoutPlannerDollarField<T extends number>({
     allowEmpty = false,
     field,
     id,
+    info,
     invalidText,
     label,
     onValid,
@@ -768,6 +784,7 @@ function PayoutPlannerDollarField<T extends number>({
     allowEmpty?: boolean;
     field: PayoutPlannerUrlParameter;
     id: string;
+    info?: string;
     invalidText: string;
     label: string;
     onValid: (value: null | T) => void;
@@ -783,7 +800,7 @@ function PayoutPlannerDollarField<T extends number>({
     const hintId = `${id}-hint`;
     return (
         <Field data-invalid={isInvalid}>
-            <FieldLabel htmlFor={id}>{label}</FieldLabel>
+            <LabelWithInfo htmlFor={id} info={info} label={label} />
             <Input
                 aria-describedby={isInvalid ? hintId : undefined}
                 aria-invalid={isInvalid}
@@ -825,6 +842,7 @@ function PayoutPlannerInputs({
     const firm = ALL_FIRMS.find((candidate) =>
         candidate.plans.includes(state.plan),
     );
+    const read = payoutInputsRead(state.plan, state.payoutsTaken);
     return (
         <div className="flex flex-col gap-4">
             {firm === undefined ? null : (
@@ -904,6 +922,55 @@ function PayoutPlannerInputs({
                     value={state.qualifyingDaysSinceLastPayout}
                 />
             </div>
+            {read.firstFundedTradeOn ? (
+                <Field>
+                    <FieldLabel htmlFor="payout-planner-first-funded-trade-on">
+                        {t('firstFundedTradeOn')}
+                    </FieldLabel>
+                    <IsoDatePicker
+                        id="payout-planner-first-funded-trade-on"
+                        onChange={(isoDate) => {
+                            onChange({
+                                firstFundedTradeOn:
+                                    parsePayoutPlannerDate(isoDate),
+                            });
+                        }}
+                        value={state.firstFundedTradeOn}
+                    />
+                </Field>
+            ) : null}
+            {read.lastPayoutBalance ? (
+                <PayoutPlannerDollarField
+                    allowEmpty
+                    field={PayoutPlannerUrlParameter.BalanceAtLastPayout}
+                    id="payout-planner-balance-at-last-payout"
+                    info={t('balanceAtLastPayoutInfo')}
+                    invalidText={t('balanceInvalid')}
+                    label={t('balanceAtLastPayout')}
+                    onValid={(balanceAtLastPayout) => {
+                        onChange({ balanceAtLastPayout });
+                    }}
+                    onValidityChange={onValidityChange}
+                    parse={parsePayoutPlannerBalance}
+                    value={state.balanceAtLastPayout}
+                />
+            ) : null}
+            {read.cycleBestDayProfit ? (
+                <PayoutPlannerDollarField
+                    allowEmpty
+                    field={PayoutPlannerUrlParameter.CycleBestDayProfit}
+                    id="payout-planner-cycle-best-day"
+                    info={t('cycleBestDayInfo')}
+                    invalidText={t('cycleBestDayInvalid')}
+                    label={t('cycleBestDay')}
+                    onValid={(cycleBestDayProfit) => {
+                        onChange({ cycleBestDayProfit });
+                    }}
+                    onValidityChange={onValidityChange}
+                    parse={parsePayoutPlannerOptionalDollars}
+                    value={state.cycleBestDayProfit}
+                />
+            ) : null}
             <PayoutPlannerDollarField
                 allowEmpty
                 field={PayoutPlannerUrlParameter.FloorAtLastPayout}
@@ -919,7 +986,11 @@ function PayoutPlannerInputs({
             />
             <Field>
                 <FieldLabel htmlFor="payout-planner-last-payout-on">
-                    {t('lastPayoutOn')}
+                    {t(
+                        read.lastPayoutOn
+                            ? 'lastPayoutOnNeeded'
+                            : 'lastPayoutOn',
+                    )}
                 </FieldLabel>
                 <IsoDatePicker
                     id="payout-planner-last-payout-on"
@@ -931,6 +1002,14 @@ function PayoutPlannerInputs({
                     value={state.lastPayoutOn}
                 />
             </Field>
+            {state.stored === null ? null : (
+                <StoredAccountFacts
+                    onRemove={() => {
+                        onChange({ stored: null });
+                    }}
+                    stored={state.stored}
+                />
+            )}
         </div>
     );
 }
@@ -959,11 +1038,14 @@ function PayoutPlannerOutlookOffThread({
     const lostProbabilityText =
         projection.accountLostBeforeFirstPayoutProbability === null
             ? t('payoutPlanner.outlook.notApplicable')
-            : format.percent(
+            : format.simulatedShare(
                   projection.accountLostBeforeFirstPayoutProbability,
+                  projection.trials,
               );
     const lostStandardErrorText = standardErrorText(
-        projection.accountLostBeforeFirstPayoutStandardError,
+        projection.accountLostBeforeFirstPayoutStandardError === 0
+            ? null
+            : projection.accountLostBeforeFirstPayoutStandardError,
         format.percent,
     );
     return (
@@ -1018,7 +1100,13 @@ function PayoutPlannerOutlookSection({
     const text = useText('propToolPages');
     if (!isPlanned(result)) {
         return (
-            <InfoNote>{text.t('payoutPlanner.outlook.snapshotFirst')}</InfoNote>
+            <InfoNote>
+                {text.t(
+                    result.kind === PayoutPlannerResultKind.NeedsInput
+                        ? 'payoutPlanner.outlook.inputFirst'
+                        : 'payoutPlanner.outlook.snapshotFirst',
+                )}
+            </InfoNote>
         );
     }
     return (
@@ -1095,6 +1183,19 @@ function PayoutPlannerReadinessSummary({
                         <StatusRow
                             key={issue.field}
                             title={writeError(issue.message)}
+                            tone={StatusTone.Warn}
+                        />
+                    ))}
+                </div>
+            );
+        }
+        case PayoutPlannerResultKind.NeedsInput: {
+            return (
+                <div className="flex flex-col gap-2">
+                    {result.missing.map((missing) => (
+                        <StatusRow
+                            key={missing}
+                            title={payoutMissingInputText(text, missing)}
                             tone={StatusTone.Warn}
                         />
                     ))}
@@ -1447,10 +1548,17 @@ function PayoutSweepOutcome({
                     {
                         cell: ({ row: { original: row } }) => (
                             <span className="tabular-nums">
-                                {format.percent(row.out.fundedBustProbability)}
+                                {shareOfTrialsText(
+                                    format,
+                                    row.out,
+                                    row.out.fundedBustProbability,
+                                )}
                                 {standardErrorText(
-                                    row.out.estimates.fundedBustProbability
-                                        .standardError,
+                                    simulatedShareError(
+                                        row.out.fundedBustProbability,
+                                        row.out.estimates.fundedBustProbability
+                                            .standardError,
+                                    ),
                                     format.percent,
                                 )}
                             </span>
@@ -1467,7 +1575,9 @@ function PayoutSweepOutcome({
                                       row: { original: PayoutSizeSweepRow };
                                   }) => (
                                       <span className="tabular-nums">
-                                          {format.percent(
+                                          {shareOfTrialsText(
+                                              format,
+                                              row.out,
                                               row.out.liveTransferProbability,
                                           )}
                                       </span>
@@ -1555,24 +1665,50 @@ function PersonalPayoutOverrideNote({
     );
 }
 
-function policyFor(plan: Plan, rulebook: RulebookParameters): PayoutPolicy {
+function policyFor(
+    plan: Plan,
+    rulebook: RulebookParameters,
+    stored: PayoutPlannerUrlState['stored'],
+): PayoutPolicy {
     const { assumptions, policy } = buildEnginePolicy({
         fundedHorizonDays: DEFAULT_FUNDED_HORIZON_DAYS,
         plan,
         rulebook,
     });
-    return {
-        assumptions,
-        spec: {
-            enginePolicy: policy,
-            rulebook,
-            run: {
-                maxEvalDays: DEFAULT_MAX_EVAL_DAYS,
-                seed: SWEEP_SEED,
-                trials: SWEEP_TRIALS,
-            },
+    const spec: DocumentedPolicySpec = {
+        enginePolicy: policy,
+        rulebook,
+        run: {
+            maxEvalDays: DEFAULT_MAX_EVAL_DAYS,
+            seed: SWEEP_SEED,
+            trials: SWEEP_TRIALS,
         },
     };
+    return {
+        assumptions,
+        spec:
+            stored === null
+                ? spec
+                : withPersonalPolicy(spec, {
+                      ...stored.policy,
+                      payoutRequestOverride: null,
+                  }),
+    };
+}
+
+function readFieldsOf(
+    fields: ReadonlySet<PayoutPlannerUrlParameter>,
+    { payoutsTaken, plan }: PayoutPlannerUrlState,
+): ReadonlySet<PayoutPlannerUrlParameter> {
+    const read = payoutInputsRead(plan, payoutsTaken);
+    const hidden = new Set<PayoutPlannerUrlParameter>();
+    if (!read.lastPayoutBalance) {
+        hidden.add(PayoutPlannerUrlParameter.BalanceAtLastPayout);
+    }
+    if (!read.cycleBestDayProfit) {
+        hidden.add(PayoutPlannerUrlParameter.CycleBestDayProfit);
+    }
+    return fields.isDisjointFrom(hidden) ? fields : fields.difference(hidden);
 }
 
 function RulebookStatusNotice({ isFailed }: { isFailed: boolean }) {
@@ -1591,6 +1727,38 @@ function standardErrorText(
     format: (value: number) => string,
 ): string {
     return standardError === null ? '' : ` (±${format(standardError)})`;
+}
+
+function StoredAccountFacts({
+    onRemove,
+    stored,
+}: {
+    onRemove: () => void;
+    stored: PayoutPlannerStoredAccount;
+}) {
+    const text = useText('propToolPages');
+    const { t } = text;
+    return (
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
+            <PanelSubheading info={t('payoutPlanner.stored.info')}>
+                {t('payoutPlanner.stored.title')}
+            </PanelSubheading>
+            <DetailList
+                items={storedAccountRows(text, stored)}
+                label={t('payoutPlanner.stored.title')}
+            />
+            <div>
+                <Button
+                    onClick={onRemove}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                >
+                    {t('payoutPlanner.stored.remove')}
+                </Button>
+            </div>
+        </div>
+    );
 }
 
 function sweepOptimumNotes(
@@ -1626,8 +1794,14 @@ function sweepOptimumNotes(
         {
             id: 'optimum',
             text: t('payoutPlanner.sweep.optimum', {
-                bust: format.percent(winner.out.fundedBustProbability),
-                documentedBust: format.percent(
+                bust: shareOfTrialsText(
+                    format,
+                    winner.out,
+                    winner.out.fundedBustProbability,
+                ),
+                documentedBust: shareOfTrialsText(
+                    format,
+                    documented.out,
                     documented.out.fundedBustProbability,
                 ),
                 documentedNet: creditInclusiveFigureText(format, documented),
@@ -1639,7 +1813,7 @@ function sweepOptimumNotes(
             }),
         },
     ];
-    if (isWithinSimulationNoise(winner, documented)) {
+    if (optimum.isDocumentedWithinNoise === true) {
         notes.push({
             id: 'within-noise',
             text: t('payoutPlanner.sweep.withinNoise'),

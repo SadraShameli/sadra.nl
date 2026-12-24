@@ -80,6 +80,34 @@ describe('the prop calculator tools in Dutch', () => {
         expect(text).not.toContain('Monthly net');
     });
 
+    it('writes a chance no trial reached as a Dutch bound, never as 0%', () => {
+        const inputs = buildSimInputs({
+            ...defaultCalculatorState(),
+            trials: 200,
+            winrate: 0.02,
+        });
+        const result = simulate(inputs);
+        expect(result.evalPassProbability).toBe(0);
+        act(() => {
+            root.render(
+                withMessages(
+                    Locale.Dutch,
+                    <ResultsPanel
+                        isPending={false}
+                        onPin={vi.fn()}
+                        onUnpin={vi.fn()}
+                        pinned={null}
+                        plan={inputs.plan}
+                        result={result}
+                    />,
+                ),
+            );
+        });
+        expect(container.textContent).toContain('Eval geslaagdonder 1,5%');
+        expect(container.textContent).toContain('boven 98,5% verloren');
+        expect(container.textContent).not.toMatch(/(?<![-−\d])(?:0|100),0%/u);
+    });
+
     it('writes the ladder note in both languages without grouping its counts', () => {
         const run = { laddersScored: 1234, unscorableCount: 12 };
         expect(describeUnscorableLadderRun(DUTCH_TOOLS_TEXT, run)).toBe(

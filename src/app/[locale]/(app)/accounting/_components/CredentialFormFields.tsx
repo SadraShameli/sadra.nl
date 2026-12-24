@@ -1,11 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { type FieldErrors } from 'react-hook-form';
 import { z } from 'zod';
 
 import type { CredentialDescriptor } from '~/lib/accounting/credentials/index';
 
 import { LabelWithInfo } from '~/components/LabelWithInfo';
+import { FieldError } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
 import {
@@ -19,10 +21,17 @@ import { CredentialKind } from '~/lib/accounting/credentials/registry';
 
 import { MetaFieldInput } from './MetaFieldInput';
 
+interface CredentialErrorFields {
+    label?: string;
+    meta?: Record<string, unknown>;
+    secret?: string;
+}
+
 interface Properties {
     credentialId?: string;
     descriptor: CredentialDescriptor;
     descriptors?: readonly CredentialDescriptor[];
+    errors?: FieldErrors<CredentialErrorFields>;
     kindEditable?: boolean;
     label: string;
     meta: Record<string, unknown>;
@@ -38,6 +47,7 @@ export function CredentialFormFields({
     credentialId,
     descriptor,
     descriptors,
+    errors,
     kindEditable,
     label,
     meta,
@@ -97,12 +107,14 @@ export function CredentialFormFields({
             <div className="flex flex-col gap-2">
                 <Label htmlFor="cred-label">{t('label')}</Label>
                 <Input
+                    aria-invalid={errors?.label !== undefined}
                     id="cred-label"
                     onChange={(event) => onLabelChange(event.target.value)}
                     placeholder={t('labelPlaceholder')}
                     required
                     value={label}
                 />
+                <FieldError errors={[errors?.label]} />
             </div>
 
             {descriptor.secret && (
@@ -111,6 +123,7 @@ export function CredentialFormFields({
                         {credentialText(descriptor.secret.labelKey)}
                     </Label>
                     <Input
+                        aria-invalid={errors?.secret !== undefined}
                         autoComplete="new-password"
                         id="cred-secret"
                         minLength={
@@ -124,6 +137,7 @@ export function CredentialFormFields({
                         type="password"
                         value={secret}
                     />
+                    <FieldError errors={[errors?.secret]} />
                 </div>
             )}
 
@@ -131,6 +145,7 @@ export function CredentialFormFields({
                 <MetaFieldInput
                     credentialId={credentialId}
                     credentialKind={descriptor.id}
+                    error={errors?.meta?.[field.key]?.message}
                     field={field}
                     key={field.key}
                     meta={meta}

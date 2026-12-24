@@ -6,6 +6,7 @@ import { HubAccountsTeaser } from '~/app/[locale]/(app)/prop-calculator/_compone
 import { type AccountListAccount } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountStatesForRows,
+    hubPortfolioOf,
     type OverviewSnapshotRow,
     portfolioAlerts,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
@@ -106,6 +107,11 @@ const harness = vi.hoisted(() => {
         },
     };
 });
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel',
+    { spy: true },
+);
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () =>
@@ -406,6 +412,37 @@ describe('HubAccountsTeaser', () => {
                 listed.some((alert) => alert.kind === AlertKind.LargeDayLoss),
             ).toBe(true);
             expect(statValue('Alerts')).toBe(String(listed.length));
+        });
+
+        it.each([
+            ['account.list', 'Your account totals could not be loaded'],
+            ['event.list', 'The alert count could not be checked'],
+        ])('offers another try when %s fails', async (list, text) => {
+            harness.queries.set(list, {
+                data: undefined,
+                error: { message: 'down' },
+                isError: true,
+            });
+            await render();
+            expect(container.textContent).toContain(text);
+            const retry = [...container.querySelectorAll('button')].find(
+                (button) => button.textContent === 'Try again',
+            );
+            expect(retry?.disabled).toBe(false);
+        });
+
+        it('moves to the next day in a page left open past midnight (PT-34e)', async () => {
+            await render();
+            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[2].today).toBe(
+                TODAY,
+            );
+            vi.setSystemTime(new Date('2026-09-27T00:00:01Z'));
+            act(() => {
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[2].today).toBe(
+                '2026-09-27',
+            );
         });
 
         it('shows spend, payouts received, net and active accounts from the ledger rows', async () => {

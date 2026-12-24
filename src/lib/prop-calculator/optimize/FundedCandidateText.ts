@@ -79,7 +79,7 @@ export function fundedRowCells(
         format.currency(out.expectedHorizonCredit),
         format.currency(out.expectedMonthlyNet),
         format.currency(out.expectedMonthlyRealizedNet),
-        format.percent(out.fundedBustProbability),
+        format.simulatedShare(out.fundedBustProbability, trials),
         `${survivorCount(out, trials)}/${trials}`,
     ];
 }

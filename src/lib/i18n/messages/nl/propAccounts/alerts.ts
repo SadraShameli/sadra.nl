@@ -8,6 +8,8 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAlertKindMessages: Translated<typeof alertKindMessages> = {
     'bankroll-loss-risk-above-threshold':
         'Verliesrisico van je bankroll boven de drempel',
+    'bankroll-loss-risk-not-checked':
+        'Verliesrisico van je bankroll nog niet te controleren',
     'calendar-inactivity': 'Inactiviteit in kalenderdagen',
     'capacity-exceeded': 'Dagelijkse accountcapaciteit overschreden',
     'concentrated-firm-profit': 'Winst geconcentreerd bij één firm',
@@ -44,8 +46,16 @@ export const dutchAlertKindMessages: Translated<typeof alertKindMessages> = {
 };
 
 export const dutchAlertMessages: Translated<typeof alertMessages> = {
-    bankrollLossRisk:
-        'Je gerealiseerde P(netto batch < 0) is {risk} bij de {attempts} pogingen die je beschikbare bankroll koopt (n={sample}), boven je drempel van {threshold}',
+    bankrollLossRisk: {
+        aboveThreshold:
+            'Je gerealiseerde P(netto batch < 0) is {risk} bij de {attempts} pogingen die je beschikbare bankroll koopt (n={sample}, gekopieerde accounts tellen één keer), boven je drempel van {threshold}',
+        allLost:
+            '{note}, dus van geen enkele bankroll is aan te tonen dat die binnen je drempel van {threshold} voor het verliesrisico blijft',
+        noPositiveEdge:
+            'Je gerealiseerde nettoresultaat is {net} per poging (n={sample}, gekopieerde accounts tellen één keer), dus er is geen positieve edge: van meer pogingen wordt geen winst verwacht en er is geen minimale bankroll te geven voor je drempel van {threshold} voor het verliesrisico',
+        notChecked:
+            '{note}; je drempel van {threshold} voor het verliesrisico kan nog niet worden gecontroleerd',
+    },
     calendarInactivity: {
         idleDays:
             '{idleDays} inactieve kalenderdagen sinds de laatste trade op {lastTradedOn}, van de geverifieerde inactiviteitslimiet van {limit} dagen (citaat: "{quote}")',
@@ -59,6 +69,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
     concentratedFirmProfit: {
         caveat: 'Het opneembare bedrag kan verouderd zijn: {caveats}.',
         firm: '{firm}: {accounts, plural, one {{accounts, number} funded account staat} other {{accounts, number} funded accounts staan}} op winst met {withdrawable} opneembaar{share, select, none {} other { ({share} van alles wat je bij je firms kunt opnemen)}}; {recentCount} uitbetaald in de laatste {recentDays} dagen ({recentAmount}), {sinceCount} uitbetaald {since, select, never {in totaal (er is geen overgang naar live vastgelegd voor deze firm)} other {sinds de laatste overgang naar live op {since}}} ({sinceAmount}).',
+        note: 'Let op: {note}.',
         publishesNoThreshold:
             'De firm publiceert geen drempel om accounts live te zetten, dus deze limiet is van jezelf.',
         publishesTrigger:
@@ -171,7 +182,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
             'het gedocumenteerde plan is voor vandaag gestopt',
         documentedRung: 'gedocumenteerde rung {rung}',
         message:
-            'Er is een payout beschikbaar op dit account en het {basis, select, accepted {geaccepteerde} other {vastgelegde}} risico van {risk} ligt {excess} boven {rung}; een payout aanvragen verandert de gedocumenteerde rung niet',
+            'Er is een payout beschikbaar op dit account en het {basis, select, accepted {geaccepteerde} other {vastgelegde}} risico van {risk} ligt {excess} boven {rung}; een payout aanvragen verandert de gedocumenteerde rung niet (berekend als de eerste trade van de dag, omdat een beslissing geen eerdere winsten of verliezen vastlegt)',
         overDocumented: 'de gedocumenteerde rung van {rung}',
         overDocumentedStopped:
             'de gedocumenteerde rung (het gedocumenteerde plan is voor vandaag gestopt)',
@@ -180,8 +191,8 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
             'je persoonlijke limieten (die hebben het plan voor vandaag gestopt; {documented})',
     },
     payoutReadyWithdrawableDrop: {
-        fell: 'Het opneembare bedrag is gedaald van {previous} naar {latest} sinds het account voor het laatst payoutklaar was{paid, select, none {} other {, waarvan {lost} verloren met traden na de {paid} die tussendoor is uitbetaald}}{cushion, select, none {} other { ({cushion})}}',
-        reset: 'Het account is gereset nadat het payoutklaar was, waardoor {lost} van de {previous} die opneembaar was verloren ging{paid, select, none {} other { na de {paid} die tussendoor is uitbetaald}}{cushion, select, none {} other { ({cushion})}}',
+        fell: 'Het opneembare bedrag is gedaald van {previous} naar {latest} sinds het account voor het laatst payoutklaar was{paid, select, none {} other {, waarvan {lost} verloren met traden na de {paid} die tussendoor is opgenomen}}{cushion, select, none {} other { ({cushion})}}',
+        reset: 'Het account is gereset nadat het payoutklaar was, waardoor {lost} van de {previous} die opneembaar was verloren ging{paid, select, none {} other { na de {paid} die tussendoor is opgenomen}}{cushion, select, none {} other { ({cushion})}}',
     },
     planRulesChanged:
         'De planregels van "{account}" zijn gewijzigd sinds dit account is gekocht; bekijk de planpagina en controleer het sizingadvies opnieuw',

@@ -7,6 +7,13 @@ import {
     failureText,
 } from '~/cli/commands/prop/engineText';
 import {
+    readReplayRun,
+    replayArguments,
+    replayHeaderLines,
+    replayTallyLines,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
     formatDaysToPass,
     groupByAvailabilityLabel,
     hasEvalPass,
@@ -33,12 +40,18 @@ import {
     tradingEdgeNotes,
     TradingInputs,
 } from '~/cli/commands/prop/shared';
+import {
+    printSizingPolicies,
+    readRoomShares,
+    roomShareArguments,
+} from '~/cli/commands/prop/sizingPolicies';
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
     formatFiniteCurrency,
     formatOptionalPercent,
     formatPercent,
+    formatSimulatedShare,
     NOT_APPLICABLE,
 } from '~/lib/format';
 import {
@@ -48,6 +61,7 @@ import {
     findFirm,
     FirmId,
     type Plan,
+    PlanAvailability,
     points,
     type SimInputs,
     type SimOutputs,
@@ -77,12 +91,19 @@ import {
     type BatchLossPricing,
     BatchLossStatus,
     hasPositiveEvPerAttempt,
+    independentBatches,
+    LOSS_RISK_DRAWS,
     netPerScreenHour,
     noPayoutProbabilityFromDistribution,
     priceBatchLoss,
     rankRuinFirst,
     type RuinFirstFallback,
 } from '~/lib/prop-calculator/economics';
+import { type ReplayTally } from '~/lib/prop-calculator/replay';
+import {
+    shareOfFundedText,
+    shareOfTrialsText,
+} from '~/lib/prop-calculator/simulator';
 
 export enum CompareSortKey {
     Cost = 'cost',
@@ -151,6 +172,8 @@ const command = defineCommand({
         ...includeCallUpArgument,
         ...screenTimeArguments,
         ...objectiveArgument,
+        ...replayArguments,
+        ...roomShareArguments,
         bankroll: {
             description:
                 'Bankroll in account currency: adds P(no payout, bankroll) and P(batch < 0) columns priced at the attempts it affords, and is needed by --objective ruin-first',
@@ -190,7 +213,9 @@ const command = defineCommand({
                 context.args,
                 context.args['include-callup'],
             );
-            const inputs = TradingInputs.parse(context.args);
+            const run = readReplayRun(context.args, context.rawArgs);
+            const roomShares = readRoomShares(context.args, run !== null);
+            const inputs = withReplay(TradingInputs.parse(context.args), run);
             const ranking = resolveCompareRanking(context.args);
             const { sort } = ranking;
             const screenTime = readScreenTime(context.args);
@@ -244,34 +269,56 @@ const command = defineCommand({
             const rows = top === null ? ranked.rows : ranked.rows.slice(0, top);
 
             ui.heading(
-                `${plans.length} plan(s) · ${(inputs.winrate * 100).toFixed(0)}% WR · 1:${inputs.rrRatio} · ${inputs.fundedHorizonDays} funded days · sorted by ${sort}`,
+                `${plans.length} plan(s) · ${run === null ? `${(inputs.winrate * 100).toFixed(0)}% WR · 1:${inputs.rrRatio}` : 'trade replay'} · ${inputs.fundedHorizonDays} funded days · sorted by ${sort}`,
             );
+            if (run !== null) {
+                for (const line of replayHeaderLines(run)) ui.muted(line);
+            }
             ui.muted(`  ${compareRankingHeadingLine(ranking)}`);
             for (const { plan, simInputs } of rows) {
                 for (const line of pricedTriggerLines(simInputs, plan.label)) {
                     ui.muted(line);
                 }
             }
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
-            );
+            if (run === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            }
             const table = new TablePrinter(
                 compareColumns(
                     inputs.copyAccounts,
                     screenTime,
                     bankroll !== null,
+                    run !== null,
                 ),
             );
             table.printHeader();
-            for (const { figures, out, plan } of rows) {
-                table.printRow(compareRow(plan, out, screenTime, figures));
+            for (const { figures, out, plan, simInputs } of rows) {
+                table.printRow(
+                    compareRow(
+                        plan,
+                        out,
+                        screenTime,
+                        figures,
+                        simInputs.replayTally,
+                    ),
+                );
             }
+            for (const { plan, simInputs } of rows) {
+                const tally = simInputs.replayTally;
+                if (tally === undefined) continue;
+                ui.muted(plan.label);
+                for (const line of replayTallyLines(tally)) ui.muted(line);
+            }
+
+            if (roomShares !== null) printSizingPolicies(rows, roomShares);
 
             const basisLine = describeColumnBasis(inputs.copyAccounts);
             if (basisLine !== null) ui.muted(basisLine);
@@ -294,6 +341,11 @@ const command = defineCommand({
 
             const excludedLine = describeExcludedPlans(excluded);
             if (excludedLine !== null) ui.muted(excludedLine);
+
+            const unconfirmedLine = describeUnconfirmedSales(
+                rows.map(({ plan }) => plan),
+            );
+            if (unconfirmedLine !== null) ui.warn(unconfirmedLine);
 
             const best = rows[0];
             if (best) {
@@ -337,6 +389,7 @@ export function compareColumns(
     copyAccounts: number,
     screenTime: null | ScreenTime = null,
     hasBankroll = false,
+    hasReplay = false,
 ): TableColumn[] {
     const totalled = (label: string, width: number): TableColumn => {
         const text = copyAccounts > 1 ? `${label} x${copyAccounts}` : label;
@@ -353,6 +406,7 @@ export function compareColumns(
         totalled('payout', 9),
         totalled('monthly', 9),
         totalled('cycle net', 9),
+        ...(hasReplay ? [{ label: 'signals taken', width: 13 }] : []),
         { label: 'ROI', width: 7 },
         { label: 'bustF', width: 7 },
         { label: 'P(no payout)', width: 12 },
@@ -389,11 +443,12 @@ export function compareRow(
     out: SimOutputs,
     screenTime: null | ScreenTime = null,
     bankroll: BankrollRiskFigures | null = null,
+    tally?: ReplayTally,
 ): string[] {
     return [
         plan.id.firm,
         plan.label,
-        ...compareRowCells(out, screenTime, bankroll),
+        ...compareRowCells(out, screenTime, bankroll, tally),
     ];
 }
 
@@ -401,18 +456,24 @@ export function compareRowCells(
     out: SimOutputs,
     screenTime: null | ScreenTime = null,
     bankroll: BankrollRiskFigures | null = null,
+    tally?: ReplayTally,
 ): string[] {
     const cells = [
-        formatPercent(out.evalPassProbability),
-        formatPercent(out.fundedSurvivalProbability),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability),
+        shareOfTrialsText(
+            ENGINE_TEXT.format,
+            out,
+            out.fundedSurvivalProbability,
+        ),
         formatDaysToPass(out, out.daysToPassP50, 0),
         formatFiniteCurrency(out.costPerFundedAccount),
         formatCurrency(out.expectedTotalCost),
         formatCurrency(out.expectedGrossPayout),
         formatCurrency(out.expectedMonthlyNet),
         formatCurrency(out.expectedNet),
+        ...(tally === undefined ? [] : [formatPercent(tally.shares().taken)]),
         formatOptionalPercent(out.roiOnCost.value),
-        formatPercent(out.fundedBustProbability),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.fundedBustProbability),
         formatNoPayoutProbability(out),
     ];
     if (screenTime !== null) {
@@ -420,8 +481,14 @@ export function compareRowCells(
     }
     if (bankroll !== null) {
         cells.push(
-            formatOptionalProbability(bankroll.noPayoutProbability),
-            formatOptionalProbability(bankroll.lossProbability),
+            formatOptionalProbability(
+                bankroll.noPayoutProbability,
+                bankroll.noPayoutTrials,
+            ),
+            formatOptionalProbability(
+                bankroll.lossProbability,
+                LOSS_RISK_DRAWS,
+            ),
         );
     }
     return cells;
@@ -458,6 +525,19 @@ export function describeExcludedPlans(
         );
     }
     return `excluded ${parts.join('; ')} (pass --include-callup to rank them)`;
+}
+
+export function describeUnconfirmedSales(
+    plans: readonly Plan[],
+): null | string {
+    const labels = plans
+        .filter(
+            (plan) => plan.availability === PlanAvailability.SaleUnconfirmed,
+        )
+        .map((plan) => plan.label);
+    return labels.length === 0
+        ? null
+        : `ranked, but whether the firm still sells them is not confirmed: ${labels.join(', ')}. Check the checkout first`;
 }
 
 export function nonPositiveEvPlanLines(
@@ -573,7 +653,7 @@ export function splitTableRow(
                   placement.placedRiskPerAccount * row.splitCount,
                   2,
               ),
-        formatPercent(row.passRate),
+        formatSimulatedShare(row.passRate, row.trials),
         formatDaysToPass(
             { evalPassProbability: row.passRate },
             row.daysToPassP50,
@@ -639,6 +719,10 @@ export function bankrollFiguresOf(
             attempts === null || attempts < 1
                 ? null
                 : bankrollNoPayout(out, attempts),
+        noPayoutTrials:
+            attempts === null || attempts < 1
+                ? null
+                : independentBatches(out.netValues.length, attempts),
     };
 }
 
@@ -726,16 +810,26 @@ function compareRows(
 }
 
 function formatNoPayoutProbability(
-    out: Pick<SimOutputs, 'fundedPayoutCountDistribution'>,
+    out: Pick<
+        SimOutputs,
+        'fundedPayoutCountDistribution' | 'fundedPayoutValues'
+    >,
 ): string {
     const value = noPayoutProbabilityFromDistribution(
         out.fundedPayoutCountDistribution,
     );
-    return value === null ? NOT_APPLICABLE : formatPercent(value);
+    return value === null
+        ? NOT_APPLICABLE
+        : shareOfFundedText(ENGINE_TEXT.format, out, value);
 }
 
-function formatOptionalProbability(value: null | number): string {
-    return value === null ? NOT_APPLICABLE : formatPercent(value);
+function formatOptionalProbability(
+    value: null | number,
+    trials: null | number,
+): string {
+    return value === null
+        ? NOT_APPLICABLE
+        : formatSimulatedShare(value, trials);
 }
 
 function formatScreenHour(

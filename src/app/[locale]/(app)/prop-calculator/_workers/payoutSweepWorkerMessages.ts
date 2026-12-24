@@ -1,4 +1,5 @@
 import { type PayoutPlannerOutlook } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { type PayoutPlannerStoredAccount } from '~/app/[locale]/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
 import { findFirm, type FirmId, type Plan } from '~/lib/prop-calculator';
 import {
     type DocumentedPolicySpec,
@@ -10,7 +11,10 @@ import { stableJson } from '~/lib/stableJson';
 export interface PayoutOutlookRequest {
     readonly asOf: string;
     readonly balance: number;
+    readonly balanceAtLastPayout: null | number;
+    readonly cycleBestDayProfit: null | number;
     readonly firmId: FirmId;
+    readonly firstFundedTradeOn: null | string;
     readonly floorAtLastPayout: null | number;
     readonly isEligible: boolean;
     readonly lastPayoutOn: null | string;
@@ -20,6 +24,7 @@ export interface PayoutOutlookRequest {
     readonly qualifyingDaysSinceLastPayout: number;
     readonly requestSize: number;
     readonly spec: DocumentedPolicySpec;
+    readonly stored: null | PayoutPlannerStoredAccount;
 }
 
 export type PayoutOutlookResult = PayoutPlannerOutlook;
@@ -37,7 +42,10 @@ export function payoutOutlookCacheKey(request: PayoutOutlookRequest): string {
     return stableJson({
         asOf: request.asOf,
         balance: request.balance,
+        balanceAtLastPayout: request.balanceAtLastPayout,
+        cycleBestDayProfit: request.cycleBestDayProfit,
         firmId: request.firmId,
+        firstFundedTradeOn: request.firstFundedTradeOn,
         floorAtLastPayout: request.floorAtLastPayout,
         isEligible: request.isEligible,
         lastPayoutOn: request.lastPayoutOn,
@@ -49,6 +57,8 @@ export function payoutOutlookCacheKey(request: PayoutOutlookRequest): string {
         requestSize: request.requestSize,
         rulebook: request.spec.rulebook,
         run: request.spec.run,
+        start: request.spec.start ?? null,
+        stored: request.stored,
     });
 }
 

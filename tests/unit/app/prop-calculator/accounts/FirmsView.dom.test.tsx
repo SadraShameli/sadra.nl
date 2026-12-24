@@ -4,6 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { firmsModelOf } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/firmsModel';
 import { FirmsView } from '~/app/[locale]/(app)/prop-calculator/accounts/firms/FirmsView';
 import {
     AccountStage,
@@ -79,6 +80,10 @@ const harness = vi.hoisted(() => {
         },
         set,
     };
+});
+
+vi.mock('~/app/[locale]/(app)/prop-calculator/accounts/firms/firmsModel', {
+    spy: true,
 });
 
 vi.mock('next/navigation', () => ({
@@ -324,6 +329,18 @@ describe('FirmsView', () => {
         expect(row.textContent).toContain('1');
     });
 
+    it('moves to the next day in a page left open past midnight (PT-34e)', () => {
+        render();
+        expect(vi.mocked(firmsModelOf).mock.lastCall?.[0].asOf).toBe(TODAY);
+        vi.setSystemTime(new Date('2026-09-27T00:00:01Z'));
+        act(() => {
+            document.dispatchEvent(new Event('visibilitychange'));
+        });
+        expect(vi.mocked(firmsModelOf).mock.lastCall?.[0].asOf).toBe(
+            '2026-09-27',
+        );
+    });
+
     it('names the unmet scale-gate condition, or that thresholds are not set', () => {
         render();
         expect(container.textContent).toContain('Scale gate');
@@ -369,6 +386,43 @@ describe('FirmsView', () => {
         render();
         expect(container.textContent).toContain('accounts down');
         expect(container.querySelector('.animate-pulse')).toBeNull();
+    });
+
+    it.each(['account.list', 'externalFirm.list', 'rulebook.get'])(
+        'keeps the roster and says it may be out of date when refreshing %s fails',
+        (name) => {
+            harness.queries.set(
+                'account.list',
+                answer([account(ALPHA_ID, 'Alpha')]),
+            );
+            harness.queries.set(name, {
+                ...answer([]),
+                ...harness.queries.get(name),
+                error: { message: 'refresh down' },
+                isError: true,
+            });
+            render();
+            expect(container.textContent).toContain(
+                'The firms data could not be refreshed',
+            );
+            expect(container.textContent).toContain(FIRST_FIRM.displayName);
+        },
+    );
+
+    it('does not save a status over firm statuses that could not be refreshed', async () => {
+        harness.queries.set(
+            'account.list',
+            answer([account(ALPHA_ID, 'Alpha')]),
+        );
+        harness.queries.set('firmEngagement.list', {
+            ...answer([]),
+            error: { message: 'refresh down' },
+            isError: true,
+        });
+        render();
+        openFirmForm();
+        await submitFirmForm();
+        expect(harness.set).not.toHaveBeenCalled();
     });
 
     it('warns when the firm status could not be loaded, without blocking the roster', () => {

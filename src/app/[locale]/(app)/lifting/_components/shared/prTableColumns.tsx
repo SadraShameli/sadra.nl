@@ -1,5 +1,6 @@
 import { labelColumn } from '~/app/[locale]/(app)/lifting/_components/shared/labelColumn';
 import { prKindLabel } from '~/app/[locale]/(app)/lifting/_components/shared/prKindLabel';
+import { DisplayDate } from '~/components/DisplayDate';
 import { Badge } from '~/components/ui/badge';
 import {
     DataTableAlign,
@@ -11,14 +12,16 @@ import { type UnitWeight } from '~/lib/lifting/types';
 import { type RouterOutputs } from '~/trpc/react';
 
 type PrTableRow = RouterOutputs['lifting']['analytics']['prTimeline'][number];
+type RecentPrRow =
+    RouterOutputs['lifting']['analytics']['summaryHero']['recentPrs'][number];
 
-export function prTableColumns(
+export function prTableColumns<Row extends PrTableRow>(
     { format, t }: TextContext<'lifting'>,
     unitWeight: UnitWeight,
-): DataTableColumn<PrTableRow>[] {
+): DataTableColumn<Row>[] {
     return [
         {
-            ...labelColumn(format, (pr: PrTableRow) => prKindLabel(t, pr.kind)),
+            ...labelColumn(format, (pr: Row) => prKindLabel(t, pr.kind)),
             cell: ({ row }) => (
                 <Badge>{prKindLabel(t, row.original.kind)}</Badge>
             ),
@@ -44,11 +47,21 @@ export function prTableColumns(
             accessorKey: 'achievedAt',
             cell: ({ row }) => (
                 <span className="text-muted-foreground tabular-nums">
-                    {format.date(row.original.achievedAt)}
+                    <DisplayDate value={row.original.achievedAt} />
                 </span>
             ),
             header: t('shared.date'),
             meta: { align: DataTableAlign.End },
         },
+    ];
+}
+
+export function recentPrTableColumns(
+    text: TextContext<'lifting'>,
+    unitWeight: UnitWeight,
+): DataTableColumn<RecentPrRow>[] {
+    return [
+        { accessorKey: 'exerciseName', header: text.t('shared.exercise') },
+        ...prTableColumns<RecentPrRow>(text, unitWeight),
     ];
 }

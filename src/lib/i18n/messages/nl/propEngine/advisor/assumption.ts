@@ -55,9 +55,9 @@ export const dutchPropEngineAdvisorAssumptionMessages: Translated<
         'peak-replaced-by-dashboard-floor':
             'Er is geen hoogste saldo ingevuld, dus de ingevulde ondergrens van het dashboard vervangt de gereconstrueerde ondergrens en er is aangenomen dat de drawdown nog niet vastzit.',
         'pending-payout-assumed-in-balance':
-            'Een payout-aanvraag met een datum op of voor de snapshot is verondersteld in het saldo te zitten, dus die wordt niet nog eens afgetrokken, en een aanvraag die de firm nog niet heeft afgeschreven zou overschatten hoe klaar het account is.',
+            'Een payout-aanvraag met een datum op of voor de snapshot is verondersteld in het saldo te zitten, dus die wordt niet nog eens afgetrokken, en een aanvraag die de firm nog niet heeft afgeschreven zou overschatten hoe klaar het account is. Hetzelfde geldt voor een payout die op de datum van de snapshot zelf is afgeschreven.',
         'pending-payout-deducted':
-            'Een openstaande payout-aanvraag is van het saldo afgetrokken.',
+            'Een payout die het account na de snapshot heeft verlaten, is van het saldo afgetrokken.',
         'percent-candidates-left-out':
             'Kandidaten met een percentage van de cushion zijn weggelaten zonder stopafstand.',
         'position-sizing-unspecified':

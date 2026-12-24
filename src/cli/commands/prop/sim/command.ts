@@ -2,13 +2,24 @@ import { defineCommand } from 'citty';
 
 import { ENGINE_TEXT, failureText } from '~/cli/commands/prop/engineText';
 import {
+    onSignalsTaken,
+    readReplayRun,
+    readTradeStreams,
+    replayAccountsArgument,
+    replayArguments,
+    replayHeaderLines,
+    replayStreamArguments,
+    replayTallyLines,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
     bankrollArguments,
     type BankrollInputs,
     compoundStartArgument,
     describeStopRule,
     formatCurrencyWithSe,
     formatDaysToPass,
-    formatPercentWithSe,
+    formatNumberWithSe,
     liveTransferHazardArgument,
     liveTransferRunLines,
     pathGranularityComparisonArgument,
@@ -19,6 +30,7 @@ import {
     printEdgePlausibilityNotes,
     readBankrollInputs,
     readCompoundStart,
+    readPositiveInteger,
     type TableColumn,
     TablePrinter,
     tradingArguments,
@@ -26,18 +38,26 @@ import {
     TradingInputs,
     unrestatedLines,
 } from '~/cli/commands/prop/shared';
+import {
+    printSizingPolicies,
+    readRoomShares,
+    roomShareArguments,
+} from '~/cli/commands/prop/sizingPolicies';
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
     formatFiniteCurrency,
     formatOptionalPercent,
     formatPercent,
+    formatSimulatedShare,
+    formatSimulatedShareWithError,
 } from '~/lib/format';
 import {
     dollars,
     type Dollars,
     type Fraction0to1,
     type Plan,
+    type ReplaySimInputs,
     type SimOutputs,
     simulate,
 } from '~/lib/prop-calculator';
@@ -54,13 +74,21 @@ import {
     evalPace,
     expectancyPerTradeR,
     filledEvFormulaText,
+    independentBatches,
+    LOSS_RISK_DRAWS,
     LossSampleUnit,
     MAX_LOSS_TARGET_CAP,
     paidFundedPayoutStatsOf,
     requiredR,
     type RunAttemptEconomics,
 } from '~/lib/prop-calculator/economics';
-import { liveTransferContinuationNotes } from '~/lib/prop-calculator/simulator';
+import {
+    liveTransferContinuationNotes,
+    type ReplayGroupOutputs,
+    shareOfFundedText,
+    shareOfTrialsText,
+    simulateReplayGroup,
+} from '~/lib/prop-calculator/simulator';
 
 export interface GranularityRow {
     out: SimOutputs;
@@ -85,6 +113,10 @@ export const simArguments = {
     ...bankrollArguments,
     ...compoundStartArgument,
     ...liveTransferHazardArgument,
+    ...replayArguments,
+    ...replayStreamArguments,
+    ...replayAccountsArgument,
+    ...roomShareArguments,
 };
 
 const command = defineCommand({
@@ -98,7 +130,20 @@ const command = defineCommand({
         let spinner: ReturnType<typeof ui.spinner> | undefined;
         try {
             const plan = planResolver.resolveOne(context.args);
-            const inputs = TradingInputs.parse(context.args);
+            const run = readReplayRun(
+                context.args,
+                context.rawArgs,
+                readTradeStreams(context.args, context.rawArgs),
+            );
+            const accounts = readPositiveInteger(
+                context.args.accounts,
+                'accounts',
+            );
+            if (run === null && accounts > 1) {
+                throw new TypeError('--accounts needs --trades');
+            }
+            const roomShares = readRoomShares(context.args, run !== null);
+            const inputs = withReplay(TradingInputs.parse(context.args), run);
             const bankroll = readBankrollInputs(context.args);
             const compoundStartDollars = readCompoundStart(
                 context.args['compound-start'],
@@ -131,30 +176,44 @@ const command = defineCommand({
             ]) {
                 ui.muted(line);
             }
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    compoundStartDollars,
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
-            );
+            if (run === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        compoundStartDollars,
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            } else if (simInputs.replayTally !== undefined) {
+                for (const line of replayTallyLines(simInputs.replayTally)) {
+                    ui.muted(line);
+                }
+            }
 
             const table = new TablePrinter([
                 { align: 'left', label: '', width: 22 },
                 { label: '', width: 0 },
             ]);
-            for (const row of simSummaryRows(out)) {
-                table.printRow(row);
-            }
-            for (const row of simEconomicsRows(out, inputs, plan)) {
-                table.printRow(row);
-            }
+            const rows = onSignalsTaken(
+                [
+                    ...simSummaryRows(out),
+                    ...simEconomicsRows(out, inputs, plan),
+                ],
+                simInputs.replayTally,
+            );
+            for (const row of rows) table.printRow(row);
             for (const row of simBankrollRows(out, inputs, bankroll)) {
                 table.printRow(row);
             }
+
+            if (roomShares !== null) {
+                printSizingPolicies([{ out, plan, simInputs }], roomShares);
+            }
+
+            if (accounts > 1) printReplayGroup(simInputs, accounts);
 
             const granularityRows = granularityComparison(inputs, plan, out);
             if (granularityRows.length > 0) {
@@ -205,10 +264,14 @@ export function granularityTableRow({
 }: GranularityRow): readonly string[] {
     return [
         String(stepsPerR),
-        formatPercent(out.evalPassProbability),
-        formatPercent(out.fundedSurvivalProbability),
-        formatPercent(out.bustProbability),
-        formatPercent(out.fundedBustProbability),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability),
+        shareOfTrialsText(
+            ENGINE_TEXT.format,
+            out,
+            out.fundedSurvivalProbability,
+        ),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.bustProbability),
+        shareOfTrialsText(ENGINE_TEXT.format, out, out.fundedBustProbability),
         formatCurrency(out.expectedMonthlyNet),
     ];
 }
@@ -218,6 +281,18 @@ export function simHeaderLines(
     plan?: Plan,
 ): readonly [risk: string, run: string] {
     const fundedRisk = inputs.fundedRiskPerTrade ?? inputs.riskPerTrade;
+    if (inputs.replayRun !== undefined) {
+        const evalRisk = inputs.ladder
+            ? `ladder [${inputs.ladder.join(', ')}]`
+            : `flat $${inputs.riskPerTrade}`;
+        return [
+            `  eval risk ${evalRisk} stop ${describeStopRule(inputs.dayStop)} | funded flat $${fundedRisk}, whole contracts from the stop of each trade | commission $${inputs.commissionPerRoundTrip} a contract`,
+            [
+                ...replayHeaderLines(inputs.replayRun),
+                `  max attempts ${inputs.maxAttempts} | seed ${inputs.seed} | ${inputs.fundedHorizonDays} funded days`,
+            ].join('\n'),
+        ];
+    }
     const fundedRr = inputs.fundedRrRatio ?? inputs.rrRatio;
     const fundedTpd = inputs.fundedTradesPerDay ?? inputs.tradesPerDay;
     const evalRisk = inputs.ladder
@@ -288,16 +363,18 @@ export function simEconomicsRows(
         ],
         [
             'eval pass per attempt',
-            formatPercentWithSe(
+            formatSimulatedShareWithError(
                 out.attemptPassProbability,
                 out.estimates.attemptPassProbability.standardError,
+                out.netValues.length,
             ),
         ],
         [
             'P(payout | funded)',
-            formatPercentWithSe(
+            formatSimulatedShareWithError(
                 out.anyPayoutGivenFundedProbability,
                 out.estimates.anyPayoutGivenFundedProbability.standardError,
+                out.fundedPayoutValues.length,
             ),
         ],
         [
@@ -312,10 +389,7 @@ export function simEconomicsRows(
                 ? NO_PAID_FUNDED_ACCOUNT
                 : `${formatCurrency(averagePayout)} ${fundedTrials}`,
         ],
-        [
-            'P(k payouts | funded)',
-            payoutDistributionLine(out.fundedPayoutCountDistribution),
-        ],
+        ['P(k payouts | funded)', payoutDistributionLine(out)],
         [
             fundedValueLabel(inputs.fundedHorizonDays),
             economicsText(({ fundedValue }) =>
@@ -341,6 +415,7 @@ export function simEconomicsRows(
                         economics.expectedNetPerAttempt.value,
                         economics.expectedNetPerAttempt.standardError,
                     ),
+                    out.netValues.length,
                 ),
             ),
         ],
@@ -366,9 +441,10 @@ export function simEconomicsRows(
         ...evalPaceRows(out, inputs, plan),
         [
             'attempt pays (any payout)',
-            formatPercentWithSe(
+            formatSimulatedShareWithError(
                 out.attemptPaysProbability,
                 out.estimates.attemptPaysProbability.standardError,
+                out.netValues.length,
             ),
         ],
     ];
@@ -390,12 +466,42 @@ export function simSummaryRows(out: SimOutputs): readonly SummaryRow[] {
               ]
             : [];
     return [
-        ['eval pass', formatPercent(out.evalPassProbability)],
-        ['funded survive', formatPercent(out.fundedSurvivalProbability)],
-        ['bust in eval', formatPercent(out.bustProbability)],
-        ['bust when funded', formatPercent(out.fundedBustProbability)],
-        ['inactivity closure', formatPercent(out.inactivityClosureProbability)],
-        ['timeout', formatPercent(out.timeoutProbability)],
+        [
+            'eval pass',
+            shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability),
+        ],
+        [
+            'funded survive',
+            shareOfTrialsText(
+                ENGINE_TEXT.format,
+                out,
+                out.fundedSurvivalProbability,
+            ),
+        ],
+        [
+            'bust in eval',
+            shareOfTrialsText(ENGINE_TEXT.format, out, out.bustProbability),
+        ],
+        [
+            'bust when funded',
+            shareOfTrialsText(
+                ENGINE_TEXT.format,
+                out,
+                out.fundedBustProbability,
+            ),
+        ],
+        [
+            'inactivity closure',
+            shareOfTrialsText(
+                ENGINE_TEXT.format,
+                out,
+                out.inactivityClosureProbability,
+            ),
+        ],
+        [
+            'timeout',
+            shareOfTrialsText(ENGINE_TEXT.format, out, out.timeoutProbability),
+        ],
         ['days to pass (p50)', formatDaysToPass(out, out.daysToPassP50, 1)],
         ['days to pass (p95)', formatDaysToPass(out, out.daysToPassP95, 1)],
         ['expected attempts', out.expectedAttempts.toFixed(2)],
@@ -459,6 +565,10 @@ function bankrollAffordabilityRows(
                 ? invalidInput
                 : formatNoPayout(
                       bankrollNoPayout(out, attemptsAffordableCount),
+                      independentBatches(
+                          out.netValues.length,
+                          attemptsAffordableCount,
+                      ),
                   ),
         ],
     ];
@@ -469,6 +579,7 @@ function evalPaceRows(
     inputs: TradingInputs,
     plan: Plan,
 ): readonly SummaryRow[] {
+    if (inputs.replayRun !== undefined) return [];
     if (plan.isInstantFunded) {
         return [
             ['net R to pass', NO_EVAL_INSTANT_FUNDED],
@@ -517,7 +628,7 @@ function formatBatchLoss(risk: BankrollRisk): string {
         return formatQuantityReason(EconomicsReason.InvalidInput);
     }
     const { standardError, value } = risk.lossProbability;
-    return formatPercentWithSe(value, standardError);
+    return formatSimulatedShareWithError(value, standardError, LOSS_RISK_DRAWS);
 }
 
 function formatMinimumBudget(
@@ -541,10 +652,10 @@ function formatMinimumBudget(
         : formatQuantityReason(minimumBudget.reason);
 }
 
-function formatNoPayout(probability: null | number): string {
+function formatNoPayout(probability: null | number, trials: number): string {
     return probability === null
         ? formatQuantityReason(EconomicsReason.InvalidInput)
-        : `${formatPercent(probability, 3)} (ignores payout size)`;
+        : `${formatSimulatedShare(probability, trials, 3)} (ignores payout size)`;
 }
 
 function formatQuantityReason(reason: EconomicsReason): string {
@@ -553,6 +664,45 @@ function formatQuantityReason(reason: EconomicsReason): string {
 
 function fundedValueLabel(fundedHorizonDays: number): string {
     return `funded value (engine, ${fundedHorizonDays} funded days, credit-free)`;
+}
+
+function groupRows(
+    group: ReplayGroupOutputs,
+    trials: number,
+): readonly SummaryRow[] {
+    const { expectedMostLostInOneDay: mostLost, expectedNet } = group;
+    return [
+        [
+            'net together',
+            formatCurrencyWithSe(expectedNet.value, expectedNet.standardError),
+        ],
+        [
+            'net together P10 / P50 / P90',
+            [group.netP10, group.netP50, group.netP90]
+                .map((net) => formatCurrency(net))
+                .join(' / '),
+        ],
+        [
+            'P(net together < 0)',
+            formatSimulatedShareWithError(
+                group.pNetNegative.value,
+                group.pNetNegative.standardError,
+                trials,
+            ),
+        ],
+        [
+            'most accounts lost on one day (mean)',
+            formatNumberWithSe(mostLost.value, mostLost.standardError),
+        ],
+        [
+            'P(all accounts lost on one day)',
+            formatSimulatedShareWithError(
+                group.pAllLostOnOneDay.value,
+                group.pAllLostOnOneDay.standardError,
+                trials,
+            ),
+        ],
+    ];
 }
 
 function minimumBudgetRows(
@@ -584,15 +734,50 @@ function minimumBudgetRows(
     return rows;
 }
 
-function payoutDistributionLine(distribution: readonly number[]): string {
+function payoutDistributionLine(
+    out: Pick<
+        SimOutputs,
+        'fundedPayoutCountDistribution' | 'fundedPayoutValues'
+    >,
+): string {
+    const distribution = out.fundedPayoutCountDistribution;
     return distribution.length === 0
         ? 'n/a (no trial reached funded)'
         : distribution
               .map(
                   (probability, index) =>
-                      `${index === distribution.length - 1 ? '10+' : String(index)}: ${formatPercent(probability)}`,
+                      `${index === distribution.length - 1 ? '10+' : String(index)}: ${shareOfFundedText(ENGINE_TEXT.format, out, probability)}`,
               )
               .join(' | ');
+}
+
+function printReplayGroup(inputs: ReplaySimInputs, accounts: number): void {
+    const group = simulateReplayGroup(inputs, accounts);
+    ui.heading(`${accounts} accounts on the same dates`);
+    const table = new TablePrinter([
+        { align: 'left', label: 'account', width: 8 },
+        { label: 'eval pass', width: 10 },
+        { label: 'bust when funded', width: 17 },
+        { label: 'net', width: 12 },
+        { label: 'monthly net', width: 12 },
+        { label: 'signals taken', width: 14 },
+    ]);
+    table.printHeader();
+    for (const { out, stream, tally } of group.members) {
+        table.printRow([
+            String(stream + 1),
+            shareOfTrialsText(ENGINE_TEXT.format, out, out.evalPassProbability),
+            shareOfTrialsText(
+                ENGINE_TEXT.format,
+                out,
+                out.fundedBustProbability,
+            ),
+            formatCurrency(out.expectedNet),
+            formatCurrency(out.expectedMonthlyNet),
+            formatPercent(tally.shares().taken),
+        ]);
+    }
+    for (const row of groupRows(group, inputs.trials)) ui.note(row.join('  '));
 }
 
 function unitWord(unit: LossSampleUnit, count: number): string {

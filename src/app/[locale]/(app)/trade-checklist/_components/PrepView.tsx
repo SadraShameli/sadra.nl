@@ -5,6 +5,8 @@ import { useMemo, useState } from 'react';
 import type { DailyPreparationRow } from '~/lib/schemas/tradingRows';
 import type { PrepChecks } from '~/lib/trading/types';
 
+import { useAskBeforeLosingChanges } from '~/components/NavigationBlocker';
+import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
@@ -36,6 +38,8 @@ export function PrepView({ activePlanId, history, today }: PrepViewProperties) {
     );
     const [selectedDate, setSelectedDate] = useState<string>(today);
 
+    const askBeforeLosing = useAskBeforeLosingChanges();
+
     const selectedRow = useMemo(
         () => history.find((h) => h.date === selectedDate) ?? null,
         [history, selectedDate],
@@ -61,6 +65,13 @@ export function PrepView({ activePlanId, history, today }: PrepViewProperties) {
                           })
                 }
             >
+                {selectedRow?.hasUnreadableChecks === true && (
+                    <StatusRow
+                        detail={t('prep.unreadableDetail')}
+                        title={t('prep.unreadableTitle')}
+                        tone={StatusTone.Warn}
+                    />
+                )}
                 <PrepChecklist
                     date={selectedDate}
                     existing={selectedRow}
@@ -75,7 +86,10 @@ export function PrepView({ activePlanId, history, today }: PrepViewProperties) {
             <ToolPanel title={t('prep.last30Days')}>
                 <PrepHistoryStrip
                     history={history}
-                    onSelect={setSelectedDate}
+                    onSelect={(date) => {
+                        if (date === selectedDate) return;
+                        askBeforeLosing(() => setSelectedDate(date));
+                    }}
                     selectedDate={selectedDate}
                     today={today}
                     todayRow={todayRow}

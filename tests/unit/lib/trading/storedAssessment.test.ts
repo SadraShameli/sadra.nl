@@ -8,7 +8,7 @@ import {
     assessmentText,
     readAssessmentText,
 } from '~/lib/trading/AssessmentText';
-import { storedAssessmentResult } from '~/lib/trading/storedAssessment';
+import { storedAssessmentResult } from '~/lib/trading/writeStoredAssessment';
 
 const OLD_WEAKNESS = 'No defined draw on liquidity.';
 

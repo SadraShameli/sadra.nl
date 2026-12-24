@@ -15,6 +15,7 @@ export default function AttemptEconomicsCard({
     model,
 }: AttemptEconomicsCardProperties) {
     const engineText = useText('propEngine');
+    const toolsText = useText('propTools');
     const { t } = useText('propToolPages.economics');
     return (
         <Card
@@ -31,7 +32,14 @@ export default function AttemptEconomicsCard({
                                 id: row.id,
                                 info: row.infoText,
                                 label: row.label,
-                                value: <ValueOrMissing value={row.valueText} />,
+                                value: (
+                                    <ValueOrMissing
+                                        reason={toolsText.t(
+                                            'missingReason.simulatedFinite',
+                                        )}
+                                        value={row.valueText}
+                                    />
+                                ),
                             }))}
                         />
                         <p className="mt-1 text-xs wrap-break-word text-muted-foreground">

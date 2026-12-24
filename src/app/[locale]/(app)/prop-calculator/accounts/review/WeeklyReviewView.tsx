@@ -22,6 +22,10 @@ import { STICKY_ACTION_BAR_PROPS } from '~/app/[locale]/(app)/_components/Scroll
 import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
 import { WeeklyReviewSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { ViolationForm } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/ViolationsSection';
+import {
+    EVENT_LIST_INPUT,
+    LEDGER_LIST_INPUT,
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { QueryErrorNotice } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import {
     emptySnapshotFormValues,
@@ -35,6 +39,7 @@ import {
     SnapshotHintDisplay,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/SnapshotFields';
 import { InfoNote } from '~/components/InfoNote';
+import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -44,6 +49,7 @@ import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { FieldError } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
+import { WarningNote } from '~/components/WarningNote';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -59,8 +65,10 @@ import {
     usdCentsText,
     usdCentsToText,
 } from '~/lib/prop-accounts';
+import { type AccountsText } from '~/lib/prop-accounts/core';
 import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
 import { type DecisionAdherence } from '~/lib/prop-accounts/metrics';
+import { snapshotFieldLabel } from '~/lib/prop-accounts/snapshots';
 import { type Plan } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
@@ -70,6 +78,7 @@ import {
     buildWeeklyReview,
     DecisionAdherenceKind,
     planOf,
+    reviewEntryDateOf,
     reviewSubmitPayload,
     ViolationOfferKind,
     violationsFromOf,
@@ -118,6 +127,12 @@ export function WeeklyReviewView() {
     );
     const decisionsQuery = useQuery(
         api.propAccounts.decision.latestForAll.queryOptions(),
+    );
+    const eventsQuery = useQuery(
+        api.propAccounts.event.list.queryOptions(EVENT_LIST_INPUT),
+    );
+    const payoutsQuery = useQuery(
+        api.propAccounts.payout.list.queryOptions(LEDGER_LIST_INPUT),
     );
     const rulebookQuery = useQuery(
         api.propAccounts.rulebook.get.queryOptions(),
@@ -223,17 +238,46 @@ export function WeeklyReviewView() {
             reviewAsOf === null ? skipToken : { asOf: reviewAsOf },
         ),
     );
+    const payouts = payoutsQuery.data;
+    const datedTodayIds = useMemo(
+        () =>
+            reviewAsOf === null || payouts === undefined || reviewAsOf === today
+                ? EMPTY_IDS
+                : new Set(
+                      accounts
+                          .filter(
+                              (account) =>
+                                  reviewEntryDateOf(account, reviewAsOf, {
+                                      payouts,
+                                      today,
+                                  }) === today,
+                          )
+                          .map((account) => account.id),
+                  ),
+        [accounts, payouts, reviewAsOf, today],
+    );
+    const stagesTodayQuery = useQuery(
+        api.propAccounts.review.stagesOn.queryOptions(
+            datedTodayIds.size === 0 ? skipToken : { asOf: today },
+        ),
+    );
     const stagesOnAsOf = useMemo(
         () =>
             new Map(
-                (stagesQuery.data ?? EMPTY_STAGES).map(
-                    (entry): [string, AccountStage] => [
-                        entry.accountId,
-                        entry.stage,
-                    ],
-                ),
+                [
+                    ...(stagesQuery.data ?? EMPTY_STAGES).filter(
+                        (entry) => !datedTodayIds.has(entry.accountId),
+                    ),
+                    ...(datedTodayIds.size === 0
+                        ? EMPTY_STAGES
+                        : (stagesTodayQuery.data ?? EMPTY_STAGES)
+                    ).filter((entry) => datedTodayIds.has(entry.accountId)),
+                ].map((entry): [string, AccountStage] => [
+                    entry.accountId,
+                    entry.stage,
+                ]),
             ),
-        [stagesQuery.data],
+        [datedTodayIds, stagesQuery.data, stagesTodayQuery.data],
     );
     const violationsFrom = useMemo(
         () =>
@@ -300,17 +344,27 @@ export function WeeklyReviewView() {
         valuesByAccount,
     ]);
 
+    const events = eventsQuery.data;
     const hasEveryStage = plansById.keys().every((id) => stagesOnAsOf.has(id));
 
     const result = useMemo(() => {
-        if (rulebook === undefined || !hasEveryStage) return null;
+        if (
+            rulebook === undefined ||
+            events === undefined ||
+            payouts === undefined ||
+            !hasEveryStage
+        ) {
+            return null;
+        }
         return buildWeeklyReview(text, accountsText, engineText, {
             accounts,
             confirmedUnchanged,
             drafts,
+            events,
             invalidEntries,
             latestDecisions,
             latestSnapshots,
+            payouts,
             rulebook,
             stagesOnAsOf,
             today,
@@ -323,10 +377,12 @@ export function WeeklyReviewView() {
         accounts,
         confirmedUnchanged,
         drafts,
+        events,
         hasEveryStage,
         invalidEntries,
         latestDecisions,
         latestSnapshots,
+        payouts,
         rulebook,
         stagesOnAsOf,
         today,
@@ -337,8 +393,11 @@ export function WeeklyReviewView() {
         accountsQuery,
         snapshotsQuery,
         decisionsQuery,
+        eventsQuery,
+        payoutsQuery,
         rulebookQuery,
         stagesQuery,
+        stagesTodayQuery,
         violationsQuery,
     ];
     const hasUnloadedError = queries.some(
@@ -348,6 +407,7 @@ export function WeeklyReviewView() {
     if (hasUnloadedError) {
         return (
             <QueryErrorNotice
+                canRetry
                 message={t('loadFailedDetail')}
                 title={t('loadFailed')}
             />
@@ -359,6 +419,8 @@ export function WeeklyReviewView() {
         accountsQuery.isPending ||
         snapshotsQuery.isPending ||
         decisionsQuery.isPending ||
+        eventsQuery.isPending ||
+        payoutsQuery.isPending ||
         rulebookQuery.isPending ||
         stagesQuery.isPending ||
         violationsQuery.isPending
@@ -387,7 +449,7 @@ export function WeeklyReviewView() {
             ? values
             : formValuesFromDraft(
                   values,
-                  row.draft,
+                  row.prefill,
                   snapshotFieldRules(plan, row.stageOnAsOf),
               );
     };
@@ -475,6 +537,7 @@ export function WeeklyReviewView() {
         <div className="flex flex-col gap-6">
             {hasRefreshError && (
                 <StatusRow
+                    actions={<RetryFailedLoads />}
                     detail={t('refreshFailedDetail')}
                     title={t('refreshFailed')}
                     tone={StatusTone.Warn}
@@ -589,6 +652,15 @@ export function WeeklyReviewView() {
                                         idPrefix={row.accountId}
                                         isReadOnly={isAlreadyRecorded}
                                         issues={row.parseIssues}
+                                        labelOf={(field) =>
+                                            entryFieldLabelOf(
+                                                text,
+                                                accountsText,
+                                                field,
+                                                row.asOf,
+                                                result.asOf,
+                                            )
+                                        }
                                         onChange={(field, value) => {
                                             onFieldChange(
                                                 row.accountId,
@@ -603,6 +675,9 @@ export function WeeklyReviewView() {
                                     {row.entryKind ===
                                         WeeklyReviewEntryKind.Unchanged && (
                                         <UnchangedControl
+                                            blockReason={
+                                                row.unchangedBlockReason
+                                            }
                                             isBlocked={row.isBlocked}
                                             isConfirmed={confirmedUnchanged.has(
                                                 row.accountId,
@@ -628,9 +703,16 @@ export function WeeklyReviewView() {
                                         WeeklyReviewEntryKind.AlreadyRecorded && (
                                         <p className="text-sm text-muted-foreground">
                                             {t('alreadyRecorded', {
-                                                date: format.date(result.asOf),
+                                                date: format.date(row.asOf),
                                             })}
                                         </p>
+                                    )}
+                                    {isBalanceOfToday(row, result.asOf) && (
+                                        <InfoNote>
+                                            {t('storedUnder', {
+                                                date: format.date(row.asOf),
+                                            })}
+                                        </InfoNote>
                                     )}
                                     <MissingFieldsLine
                                         isEntered={valuesByAccount.has(
@@ -741,7 +823,9 @@ export function WeeklyReviewView() {
                 {...STICKY_ACTION_BAR_PROPS}
             >
                 <Button
-                    disabled={isSubmitting || submission.isPending}
+                    disabled={
+                        isSubmitting || submission.isPending || hasRefreshError
+                    }
                     onClick={() => {
                         void submit();
                     }}
@@ -830,6 +914,19 @@ function AdherenceSummary({
     );
 }
 
+function entryFieldLabelOf(
+    { format, t }: WeeklyReviewText,
+    accountsText: AccountsText,
+    field: SnapshotField,
+    entryDate: string,
+    reviewAsOf: string,
+): string {
+    const label = snapshotFieldLabel(accountsText, field);
+    return entryDate !== reviewAsOf && field === SnapshotField.Balance
+        ? t('fieldOnDate', { date: format.date(entryDate), field: label })
+        : label;
+}
+
 function errorTextOf(t: WeeklyReviewText['t'], error: unknown): string {
     return error instanceof Error ? error.message : t('saveFailed');
 }
@@ -853,6 +950,16 @@ function formValuesFromDraft(
             value === null ? '' : fieldTextOf(rule.input, value);
     }
     return values;
+}
+
+function isBalanceOfToday(
+    row: WeeklyReviewAccountRow,
+    reviewAsOf: string,
+): boolean {
+    return (
+        row.entryKind !== WeeklyReviewEntryKind.AlreadyRecorded &&
+        row.asOf !== reviewAsOf
+    );
 }
 
 function LastDecisionLine({
@@ -1031,12 +1138,14 @@ function SizingSummary({
 }
 
 function UnchangedControl({
+    blockReason,
     isBlocked,
     isConfirmed,
     onToggle,
     rowId,
     since,
 }: {
+    readonly blockReason: null | string;
     readonly isBlocked: boolean;
     readonly isConfirmed: boolean;
     readonly onToggle: (isChecked: boolean) => void;
@@ -1051,7 +1160,8 @@ function UnchangedControl({
                     {t('unchangedSince', { date: format.date(since) })}
                 </p>
             )}
-            {!isBlocked && (
+            {blockReason !== null && <WarningNote>{blockReason}</WarningNote>}
+            {!isBlocked && blockReason === null && (
                 <CheckboxCard
                     checked={isConfirmed}
                     id={`unchanged-${rowId}`}
@@ -1067,12 +1177,15 @@ function weeklyReviewAccountOf(account: {
     readonly accountSize: number;
     readonly dashboardConvention: WeeklyReviewAccountInput['dashboardConvention'];
     readonly firmId: null | string;
+    readonly firstFundedTradeOn: null | string;
+    readonly fundedOn: null | string;
     readonly id: string;
     readonly label: string;
     readonly liveStartBalanceCents: null | number;
     readonly optIns: WeeklyReviewAccountInput['optIns'];
     readonly personalRules: WeeklyReviewAccountInput['personalRules'];
     readonly planSerial: null | string;
+    readonly purchasedOn: string;
     readonly readIssues: WeeklyReviewAccountInput['readIssues'];
     readonly stage: WeeklyReviewAccountInput['stage'];
     readonly status: WeeklyReviewAccountInput['status'];
@@ -1083,12 +1196,15 @@ function weeklyReviewAccountOf(account: {
             accountSize: account.accountSize,
             dashboardConvention: account.dashboardConvention,
             firmId: account.firmId,
+            firstFundedTradeOn: account.firstFundedTradeOn,
+            fundedOn: account.fundedOn,
             id: account.id,
             label: account.label,
             liveStartBalanceCents: account.liveStartBalanceCents,
             optIns: account.optIns,
             personalRules: account.personalRules,
             planSerial: account.planSerial,
+            purchasedOn: account.purchasedOn,
             readIssues: account.readIssues,
             stage: account.stage,
             status: account.status,

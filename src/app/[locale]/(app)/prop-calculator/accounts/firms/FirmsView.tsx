@@ -10,6 +10,7 @@ import { z } from 'zod';
 
 import type { propFirmEngagementOutputSchema } from '~/lib/schemas/propRecordOutputs';
 
+import { useTodayIsoDate } from '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import { FirmsSkeleton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
@@ -31,6 +32,7 @@ import { sentenceOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_compo
 import { FormDialog } from '~/components/FormDialog';
 import { MissingValue } from '~/components/MissingValue';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
@@ -49,6 +51,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
+import { localIsoDate } from '~/lib/localDate';
 import {
     type ExternalFirmName,
     type FirmColumns,
@@ -61,9 +64,10 @@ import {
     FirmKeyKind,
     firmKeyLabel,
     PortfolioLedger,
-    todayIsoDate,
+    tooFewForRateText,
 } from '~/lib/prop-accounts';
 import { type ScaleGate, ScaleGateStatus } from '~/lib/prop-accounts/bankroll';
+import { type AccountsText } from '~/lib/prop-accounts/core';
 import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
 import { ALL_JOURNAL_DAYS } from '~/lib/prop-accounts/edge';
 import {
@@ -106,6 +110,7 @@ const firmStatusFormShape = z.object({
 export function FirmsView() {
     const { format, t } = useText('propAccountPages.firms');
     const accountsText = useText('propAccounts');
+    const today = useTodayIsoDate();
     const api = useTRPC();
     const session = useSession();
     const accountsQuery = useQuery(
@@ -135,11 +140,9 @@ export function FirmsView() {
 
     const externalFirms = externalFirmsQuery.data ?? EMPTY_EXTERNAL_FIRMS;
     const engagements = engagementsQuery.data ?? EMPTY_ENGAGEMENTS;
-    const areEngagementsUnavailable =
-        engagementsQuery.isError && engagementsQuery.data === undefined;
     const areEngagementsLoading = engagementsQuery.isPending;
     const canEditEngagement =
-        !areEngagementsUnavailable && !areEngagementsLoading;
+        !engagementsQuery.isError && !areEngagementsLoading;
     const rulebook = rulebookQuery.data ?? DEFAULT_RULEBOOK;
     const trades = edgeQuery.data?.summary.sampleSize ?? 0;
     const isScaleGateLoading = rulebookQuery.isPending || edgeQuery.isPending;
@@ -163,7 +166,7 @@ export function FirmsView() {
             payouts: payoutsQuery.data,
         });
         return firmsModelOf({
-            asOf: todayIsoDate(new Date()),
+            asOf: today,
             ledger,
             thresholds: rulebook.samples,
             trades,
@@ -176,6 +179,7 @@ export function FirmsView() {
         payoutsQuery.data,
         rulebook,
         session.data?.user.id,
+        today,
         trades,
     ]);
 
@@ -187,18 +191,32 @@ export function FirmsView() {
             payoutsQuery,
         ].find((query) => query.isError);
         if (failed?.error) {
-            return (
-                <QueryErrorNotice
-                    message={failed.error.message}
-                    title={t('loadFailed')}
-                />
-            );
+            return <QueryErrorNotice query={failed} title={t('loadFailed')} />;
         }
         return <FirmsSkeleton />;
     }
 
     return (
         <div className="flex flex-col gap-6">
+            <StaleDataNotice
+                queries={[
+                    accountsQuery,
+                    eventsQuery,
+                    feesQuery,
+                    payoutsQuery,
+                    externalFirmsQuery,
+                    engagementsQuery,
+                    rulebookQuery,
+                    edgeQuery,
+                ]}
+                subject="firms data"
+            />
+            {engagementsQuery.isError &&
+                engagementsQuery.data !== undefined && (
+                    <p className="text-xs text-muted-foreground">
+                        {t('statusesOutdated')}
+                    </p>
+                )}
             {externalFirmsQuery.isError &&
                 externalFirmsQuery.data === undefined && (
                     <UnlistedFirmsErrorNotice
@@ -285,7 +303,9 @@ export function FirmsView() {
                             {
                                 cell: ({ row: { original: entry } }) =>
                                     entry.firstPurchaseOn === null ? (
-                                        <MissingValue />
+                                        <MissingValue
+                                            reason={t('missing.firstPurchase')}
+                                        />
                                     ) : (
                                         format.date(entry.firstPurchaseOn)
                                     ),
@@ -295,7 +315,9 @@ export function FirmsView() {
                             {
                                 cell: ({ row: { original: entry } }) =>
                                     entry.lastActivityOn === null ? (
-                                        <MissingValue />
+                                        <MissingValue
+                                            reason={t('missing.lastActivity')}
+                                        />
                                     ) : (
                                         format.date(entry.lastActivityOn)
                                     ),
@@ -431,7 +453,7 @@ function FirmStatusForm({
             sinceOn:
                 existingEngagement?.sinceOn ??
                 entry.firstPurchaseOn ??
-                todayIsoDate(new Date()),
+                localIsoDate(new Date()),
             status: existingEngagement?.status ?? FirmEngagementStatus.Active,
         },
         resolver: zodResolver(schema, undefined, { raw: true }),
@@ -630,8 +652,11 @@ function firmStatusSchema(firmKey: FirmKey, existingNote: null | string) {
 
 function formatRate(
     { format, t }: TextContext<'propAccountPages.firms'>,
+    accountsText: AccountsText,
     estimate: SampledEstimate,
 ): string {
+    const tooFew = tooFewForRateText(accountsText, estimate.n);
+    if (tooFew !== null) return tooFew;
     const rate = format.percent(estimate.value);
     const sampleSize = String(estimate.n);
     return estimate.interval === null
@@ -745,7 +770,7 @@ function TransferRateLine({
     const text = useText('propAccountPages.firms');
     if (estimate !== null)
         return text.t(`transferRate.${basis}`, {
-            estimate: formatRate(text, estimate),
+            estimate: formatRate(text, accountsText, estimate),
         });
     return (
         <MissingValue

@@ -2,6 +2,7 @@ import { type authErrorMessages } from '~/lib/i18n/messages/en/errors/auth';
 import { type Translated } from '~/lib/i18n/messages/Translated';
 
 export const dutchAuthErrorMessages: Translated<typeof authErrorMessages> = {
+    codeIncomplete: 'Vul alle {digits, number} cijfers in',
     codes: {
         ACCOUNT_NOT_FOUND: 'Account niet gevonden',
         BANNED_USER:
@@ -22,6 +23,8 @@ export const dutchAuthErrorMessages: Translated<typeof authErrorMessages> = {
         SESSION_EXPIRED: 'Sessie verlopen. Log opnieuw in om dit te doen.',
         SESSION_NOT_FRESH: 'Je bent te lang geleden ingelogd. Log opnieuw in.',
         TOKEN_EXPIRED: 'Token verlopen',
+        TOO_MANY_CODES:
+            'Te veel codes geprobeerd. Gebruik de link in de e-mail.',
         USER_ALREADY_EXISTS: 'Deze gebruiker bestaat al.',
         USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
             'Deze gebruiker bestaat al. Gebruik een ander e-mailadres.',

@@ -62,6 +62,7 @@ describe('postPayoutThreshold: one post-payout floor for the funded tracker and 
                 [PayoutFloorEffect.MoveToLockedFloor]: LOCKED_FLOOR,
                 [PayoutFloorEffect.None]: 49_000,
                 [PayoutFloorEffect.ReleaseFloor]: START,
+                [PayoutFloorEffect.RestartTrail]: START - 2000,
             } satisfies Record<PayoutFloorEffect, number>,
             threshold: 49_000,
             title: 'an unlocked floor below the lock level',
@@ -72,6 +73,7 @@ describe('postPayoutThreshold: one post-payout floor for the funded tracker and 
                 [PayoutFloorEffect.MoveToLockedFloor]: LOCKED_FLOOR,
                 [PayoutFloorEffect.None]: 51_000,
                 [PayoutFloorEffect.ReleaseFloor]: START,
+                [PayoutFloorEffect.RestartTrail]: START - 2000,
             } satisfies Record<PayoutFloorEffect, number>,
             threshold: 51_000,
             title: 'an unlocked floor above the lock level',
@@ -142,7 +144,8 @@ describe('postPayoutThreshold: one post-payout floor for the funded tracker and 
                     expected,
                 );
                 expect(state.thresholdLocked, effect).toBe(
-                    effect !== PayoutFloorEffect.None,
+                    effect !== PayoutFloorEffect.None &&
+                        effect !== PayoutFloorEffect.RestartTrail,
                 );
             }
         }

@@ -19,6 +19,14 @@ const group = defineCommand({
             const commandModule = await import('./curve');
             return commandModule.default;
         },
+        export: async () => {
+            const commandModule = await import('./farm/exportPolicy');
+            return commandModule.default;
+        },
+        farm: async () => {
+            const commandModule = await import('./farm/command');
+            return commandModule.default;
+        },
         levers: async () => {
             const commandModule = await import('./levers');
             return commandModule.default;

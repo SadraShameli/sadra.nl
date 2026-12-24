@@ -1,11 +1,13 @@
+import { TRPCError } from '@trpc/server';
 import { format } from 'date-fns';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, lt, type SQL } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { RecordingCreatedEmail } from '~/lib/email';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { scheduleFanOut } from '~/lib/notify';
 import { recordingRenameSchema } from '~/lib/schemas/sensor-hub';
+import { DEVICE_MISMATCH_MESSAGE } from '~/server/api/deviceAuthentication';
 import {
     adminProcedure,
     type ContextType,
@@ -13,43 +15,57 @@ import {
     deviceProcedure,
     publicProcedure,
 } from '~/server/api/trpc';
-import { type Result } from '~/server/api/types/types';
 import {
+    type PublicRecording,
+    publicRecordingColumns,
     recordingCreateProperties,
     recordingProperties,
+    recordingsPageProperties,
+    serialIdSchema,
 } from '~/server/api/types/zod';
 import { location, recording } from '~/server/db/schemas/iot';
-import { applyAudioFilters } from '~/server/helpers/audio';
+import { applyAudioFilters, WavFormatError } from '~/server/helpers/audio';
 
-const idInputSchema = z.object({ id: z.number().int().positive() });
+const idInputSchema = z.object({ id: serialIdSchema });
 const recordingAdminInputSchema = z.object({
-    deviceId: z.number().int().positive(),
+    deviceId: serialIdSchema,
     fileBase64: z.string().min(1).max(50_000_000),
     fileName: z.string().min(1).max(256).optional(),
 });
 const recordingListAdminInputSchema = z
     .object({
-        device_id: z.number().int().positive().optional(),
+        device_id: serialIdSchema.optional(),
         limit: z.number().int().min(1).max(200).default(100),
-        location_id: z.number().int().positive().optional(),
+        location_id: serialIdSchema.optional(),
         offset: z.number().int().nonnegative().default(0),
     })
     .optional();
 
-async function getRecording(
-    input: z.infer<typeof recordingProperties>,
+export async function findPublicRecordings(
     context: ContextType,
-): Promise<Result<typeof recording.$inferSelect>> {
-    const result = await context.db.query.recording.findFirst({
-        where: (recording) => eq(recording.id, input.id),
+    page: z.infer<typeof recordingsPageProperties>,
+    scope?: SQL,
+): Promise<PublicRecording[]> {
+    return await context.db.query.recording.findMany({
+        columns: publicRecordingColumns,
+        limit: page.limit,
+        orderBy: (recording) => desc(recording.id),
+        where: (recording) =>
+            and(scope, page.cursor ? lt(recording.id, page.cursor) : undefined),
     });
+}
 
-    return result
-        ? { data: result }
-        : {
-              error: `Recording id ${input.id} not found`,
-              status: 404,
-          };
+function filterAudio(file: Buffer): ReturnType<typeof applyAudioFilters> {
+    try {
+        return applyAudioFilters(file);
+    } catch (error) {
+        if (!(error instanceof WavFormatError)) throw error;
+        throw new TRPCError({
+            cause: error,
+            code: 'BAD_REQUEST',
+            message: error.message,
+        });
+    }
 }
 
 function getRecordingFileName(date: Date) {
@@ -73,17 +89,16 @@ async function getRecordingNoFile(
     });
 }
 
-async function getRecordingsNoFile(context: ContextType) {
+async function getRecordingsNoFile(
+    page: z.infer<typeof recordingsPageProperties>,
+    context: ContextType,
+) {
     return await context.db.query.recording.findMany({
-        columns: {
-            created_at: true,
-            device_id: true,
-            duration_seconds: true,
-            file_name: true,
-            id: true,
-            location_id: true,
-        },
+        columns: { ...publicRecordingColumns, duration_seconds: true },
+        limit: page.limit,
         orderBy: (recording) => desc(recording.id),
+        where: (recording) =>
+            page.cursor ? lt(recording.id, page.cursor) : undefined,
     });
 }
 
@@ -96,15 +111,19 @@ export const recordingsRouter = createTRPCRouter({
                 where: (d) => eq(d.id, input.deviceId),
             });
             if (!development)
-                throw new Error(
-                    errorText('sensorHub.deviceNotFoundById', {
+                throw new TRPCError({
+                    code: 'NOT_FOUND',
+                    message: errorText('sensorHub.deviceNotFoundById', {
                         id: String(input.deviceId),
                     }),
-                );
+                });
             const buffer = Buffer.from(input.fileBase64, 'base64');
-            const { durationSeconds } = applyAudioFilters(buffer);
+            const { durationSeconds } = filterAudio(buffer);
             if (durationSeconds === null) {
-                throw new Error(errorText('sensorHub.wavUnreadable'));
+                throw new TRPCError({
+                    code: 'BAD_REQUEST',
+                    message: errorText('sensorHub.wavUnreadable'),
+                });
             }
             const fileName = input.fileName ?? getRecordingFileName(new Date());
             const [row] = await ctx.db
@@ -125,12 +144,12 @@ export const recordingsRouter = createTRPCRouter({
         .mutation(async ({ ctx, input }) => {
             if (input.device.device_id !== ctx.device.device_id) {
                 return {
-                    error: 'Token does not match the device in the payload',
+                    error: DEVICE_MISMATCH_MESSAGE,
                     status: 403,
                 };
             }
 
-            const { buffer: file, durationSeconds } = applyAudioFilters(
+            const { buffer: file, durationSeconds } = filterAudio(
                 input.recording,
             );
             const fileName = getRecordingFileName(new Date());
@@ -172,34 +191,23 @@ export const recordingsRouter = createTRPCRouter({
             return { ok: true };
         }),
 
-    getRecording: publicProcedure
-        .input(recordingProperties)
-        .query(async ({ ctx, input }) => {
-            return await getRecording(input, ctx);
-        }),
-
     getRecordingNoFile: publicProcedure
         .input(recordingProperties)
         .query(async ({ ctx, input }) => {
             return await getRecordingNoFile(input, ctx);
         }),
 
-    getRecordings: publicProcedure.query(async ({ ctx }) => {
-        const recordings = await ctx.db.query.recording.findMany({
-            columns: {
-                created_at: true,
-                device_id: true,
-                file_name: true,
-                id: true,
-                location_id: true,
-            },
-        });
-        return { data: recordings };
-    }),
+    getRecordings: publicProcedure
+        .input(recordingsPageProperties.prefault({}))
+        .query(async ({ ctx, input }) => {
+            return { data: await findPublicRecordings(ctx, input) };
+        }),
 
-    getRecordingsNoFile: publicProcedure.query(async ({ ctx }) => {
-        return await getRecordingsNoFile(ctx);
-    }),
+    getRecordingsNoFile: publicProcedure
+        .input(recordingsPageProperties.prefault({}))
+        .query(async ({ ctx, input }) => {
+            return await getRecordingsNoFile(input, ctx);
+        }),
 
     listAdmin: adminProcedure
         .input(recordingListAdminInputSchema)

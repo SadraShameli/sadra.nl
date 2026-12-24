@@ -27,9 +27,10 @@ export function assessmentLabel(
         readonly createdAt: Date | string;
         readonly grade: string;
     },
+    displayDateTime: (value: Date | string) => string = format.dateTime,
 ): string {
     return t('labels.assessment', {
-        date: format.dateTime(createdAt),
+        date: displayDateTime(createdAt),
         grade,
     });
 }

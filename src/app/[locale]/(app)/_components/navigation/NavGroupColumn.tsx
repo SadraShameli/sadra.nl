@@ -1,6 +1,6 @@
 import { useTranslations } from 'next-intl';
 
-import { Link } from '~/lib/i18n/navigation';
+import { BlockableLink } from '~/components/NavigationBlocker';
 
 import { NavLinkList } from './NavLinkList';
 import { type NavGroup } from './siteNavigation';
@@ -14,12 +14,12 @@ export function NavGroupColumn({ group }: { readonly group: NavGroup }) {
                     {t(group.labelKey)}
                 </span>
             ) : (
-                <Link
+                <BlockableLink
                     className="w-fit type-eyebrow text-camel focus-camel transition-colors hover:text-ink"
                     href={group.href}
                 >
                     {t(group.labelKey)}
-                </Link>
+                </BlockableLink>
             )}
             {group.links.length === 0 ? null : (
                 <NavLinkList links={group.links} />

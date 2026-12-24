@@ -8,8 +8,11 @@ export const dutchAccountDetailLedgerRecordsMessages: Translated<
     events: {
         affectedLoading:
             'Je andere accounts laden. Wat de regels van de firm met je andere accounts doen als dit account live gaat, wordt getoond zodra ze zijn geladen; vastleggen kan pas daarna.',
+        affectedOutdated:
+            'Je andere accounts konden niet worden vernieuwd, dus de lijst hieronder kan verouderd zijn. Vastleggen kan pas als ze weer zijn geladen.',
+        affectedOutdatedTitle: 'Andere accounts zijn mogelijk verouderd',
         affectedUnavailable:
-            'Je andere accounts konden niet worden geladen, dus wat de regels van de firm ermee doen wordt niet getoond. Vastleggen van deze gebeurtenis wordt geweigerd als het beleid van de firm een ander account van je opschort; herlaad om te zien welk.',
+            'Je andere accounts konden niet worden geladen, dus wat de regels van de firm ermee doen wordt niet getoond. Vastleggen kan pas als ze zijn geladen.',
         affectedUnavailableTitle: 'Andere accounts niet geladen',
         bustCause: 'Oorzaak van het verlies',
         change: '{field}: {from} naar {to}',
@@ -63,6 +66,8 @@ export const dutchAccountDetailLedgerRecordsMessages: Translated<
         empty: 'Nog geen kosten vastgelegd',
         feeKind: 'Soort kosten',
         listPrice: 'Lijstprijs',
+        listPriceUnknown:
+            'Voor deze kosten is bij dit plan geen lijstprijs bekend.',
         recorded: 'Kosten vastgelegd',
         row: 'de kosten ({kind}) betaald op {date}',
         save: 'Kosten opslaan',
@@ -111,6 +116,7 @@ export const dutchAccountDetailLedgerRecordsMessages: Translated<
         forcedRecovery:
             '{kind}; de stap omhoog van de gedocumenteerde ladder na een verlies is geen overtreding',
         linkedDecision: 'Gekoppelde beslissing',
+        linkedDecisions: 'de gekoppelde beslissingen',
         logTitle: 'Een overtreding vastleggen',
         noDecision: 'Geen gekoppelde beslissing',
         recorded: 'Overtreding vastgelegd',

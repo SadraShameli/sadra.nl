@@ -3,6 +3,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import {
+    NavigationBlockerProvider,
+    useBlockNavigationWhile,
+} from '~/components/NavigationBlocker';
 import { useSignOut } from '~/lib/auth/useSignOut';
 import { routes } from '~/lib/site/routes';
 
@@ -26,6 +30,8 @@ vi.mock('~/lib/auth/client', () => ({
     authClient: { signOut: auth.signOut },
 }));
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
 const SCENARIO_LIST_KEY = [
     ['propAccounts', 'scenario', 'list'],
     { type: 'query' },
@@ -36,6 +42,18 @@ const ACCOUNT_LIST_KEY = [
 ] as const;
 
 const mounted: Mounted[] = [];
+
+async function answerLeaveDialog(label: string): Promise<void> {
+    const dialog = document.querySelector('[role="alertdialog"]');
+    const button = [...(dialog?.querySelectorAll('button') ?? [])].find(
+        (candidate) => candidate.textContent === label,
+    );
+    if (button === undefined) throw new TypeError(`no ${label} button`);
+    await act(async () => {
+        button.click();
+        await settle();
+    });
+}
 
 function cachedQueryCount(client: QueryClient): number {
     return client.getQueryCache().getAll().length;
@@ -52,7 +70,21 @@ async function clickSignOut(): Promise<void> {
     });
 }
 
-async function renderWith(client: QueryClient): Promise<void> {
+function Editor({ isUnsaved }: { readonly isUnsaved: boolean }) {
+    useBlockNavigationWhile(isUnsaved);
+    return null;
+}
+
+function isUnloadPrevented(): boolean {
+    const event = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+}
+
+async function renderWith(
+    client: QueryClient,
+    isUnsaved = false,
+): Promise<void> {
     const container = document.createElement('div');
     document.body.append(container);
     const root = createRoot(container);
@@ -60,7 +92,10 @@ async function renderWith(client: QueryClient): Promise<void> {
     await act(async () => {
         root.render(
             <QueryClientProvider client={client}>
-                <SignOutButton />
+                <NavigationBlockerProvider>
+                    <SignOutButton />
+                    <Editor isUnsaved={isUnsaved} />
+                </NavigationBlockerProvider>
             </QueryClientProvider>,
         );
         await settle();
@@ -107,6 +142,36 @@ afterEach(async () => {
 });
 
 describe('useSignOut', () => {
+    it('asks before it throws unsaved changes away', async () => {
+        const assign = stubLocationAssign();
+        await renderWith(seededClient(), true);
+        await clickSignOut();
+        expect(auth.signOut).not.toHaveBeenCalled();
+        await answerLeaveDialog('Cancel');
+        expect(auth.signOut).not.toHaveBeenCalled();
+        expect(isUnloadPrevented()).toBe(true);
+
+        await clickSignOut();
+        assign.mockImplementationOnce(() => {
+            expect(isUnloadPrevented()).toBe(false);
+        });
+        await answerLeaveDialog('Leave');
+        expect(auth.signOut).toHaveBeenCalledOnce();
+        expect(assign).toHaveBeenCalledExactlyOnceWith(routes.home);
+    });
+
+    it('guards the unsaved changes again when signing out fails', async () => {
+        const assign = stubLocationAssign();
+        auth.signOut.mockResolvedValueOnce({
+            error: { message: 'Unavailable' },
+        });
+        await renderWith(seededClient(), true);
+        await clickSignOut();
+        await answerLeaveDialog('Leave');
+        expect(assign).not.toHaveBeenCalled();
+        expect(isUnloadPrevented()).toBe(true);
+    });
+
     it('does not pretend a rejected sign out succeeded', async () => {
         const client = seededClient();
         const assign = stubLocationAssign();

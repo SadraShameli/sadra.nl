@@ -3,6 +3,12 @@ import { z } from 'zod';
 
 import { ENGINE_TEXT, failureText } from '~/cli/commands/prop/engineText';
 import {
+    readReplayRun,
+    replayArguments,
+    replayHeaderLines,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
     type EdgeModelArguments,
     edgeModelArguments,
     liveTransferHazardArgument,
@@ -39,6 +45,7 @@ import {
     PayoutRequestPolicy,
     type Plan,
     type PositionSizingConfig,
+    type ReplaySimInputs,
     resolvePositionSizing,
     type SimInputs,
     simulate,
@@ -78,7 +85,10 @@ import {
     runFundedCandidateSweep,
     sortFundedResults,
 } from '~/lib/prop-calculator/optimize';
-import { liveTransferContinuationNotes } from '~/lib/prop-calculator/simulator';
+import {
+    liveTransferContinuationNotes,
+    shareOfTrialsText,
+} from '~/lib/prop-calculator/simulator';
 
 export interface FundedCandidateArguments {
     flat: string;
@@ -117,6 +127,7 @@ const command = defineCommand({
         ...payoutRequestPolicyArgument,
         ...objectiveArgument,
         ...liveTransferHazardArgument,
+        ...replayArguments,
         flat: {
             default: DEFAULT_FUNDED_FLAT_CANDIDATES.join(','),
             description:
@@ -153,17 +164,23 @@ const command = defineCommand({
         let spinner: ReturnType<typeof ui.spinner> | undefined;
         try {
             const plan = planResolver.resolveOne(context.args);
-            const inputs = TradingInputs.parse(context.args);
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
+            const replayRun = readReplayRun(context.args, context.rawArgs);
+            const inputs = withReplay(
+                TradingInputs.parse(context.args),
+                replayRun,
             );
-            const base: SimInputs = {
+            if (replayRun === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            }
+            const base: ReplaySimInputs = {
                 ...inputs.toSimInputs(plan),
                 payoutRequestPolicy: z
                     .enum(PayoutRequestPolicy)
@@ -213,6 +230,9 @@ const command = defineCommand({
                 base,
                 rows[0]?.out.liveTransferContinuation,
             );
+            if (replayRun !== null) {
+                for (const line of replayHeaderLines(replayRun)) ui.muted(line);
+            }
             for (const note of fundedSizingNotes(
                 context.args,
                 build,
@@ -235,7 +255,10 @@ const command = defineCommand({
                 ),
             );
             const table = new TablePrinter(
-                fundedRowHeaders(ENGINE_TEXT).map((label, index) => ({
+                (replayRun === null
+                    ? fundedRowHeaders(ENGINE_TEXT)
+                    : [...fundedRowHeaders(ENGINE_TEXT), 'signals taken']
+                ).map((label, index) => ({
                     ...(index === 0 && { align: 'left' as const }),
                     label,
                     width:
@@ -247,8 +270,9 @@ const command = defineCommand({
             );
             table.printHeader();
             for (const row of rows) {
-                table.printRow(
-                    fundedRowCells(
+                const { replayTally } = row;
+                table.printRow([
+                    ...fundedRowCells(
                         ENGINE_TEXT,
                         fundedCandidateLabelText(
                             ENGINE_TEXT,
@@ -257,7 +281,10 @@ const command = defineCommand({
                         row.out,
                         inputs.trials,
                     ),
-                );
+                    ...(replayTally === undefined
+                        ? []
+                        : [formatPercent(replayTally.shares().taken)]),
+                ]);
             }
         } catch (error) {
             spinner?.fail();
@@ -525,7 +552,11 @@ function takeProfitRowCells(row: TakeProfitWhatIfRow): string[] {
     return [
         `1:${row.rrRatio}`,
         formatPercent(row.winrate),
-        formatPercent(row.out.attemptPassProbability),
+        shareOfTrialsText(
+            ENGINE_TEXT.format,
+            row.out,
+            row.out.attemptPassProbability,
+        ),
         row.out.daysToPassP50.toFixed(1),
         formatCurrency(row.out.expectedNet),
         formatCurrency(row.out.expectedMonthlyNet),

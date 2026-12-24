@@ -12,7 +12,11 @@ export type FirmOpenItem = MessageKey<'propEngine.describe.firmOpenItem'>;
 const FIRM_DATA_PROVENANCE: Readonly<Record<FirmId, FirmDataProvenanceEntry>> =
     {
         [FirmId.AlphaFutures]: {
-            openItems: ['alphaScalingDailyLossLimit', 'alphaAdvancedMaxLoss'],
+            openItems: [
+                'alphaSplitSources',
+                'alphaScalingDailyLossLimit',
+                'alphaAdvancedMaxLoss',
+            ],
             source: '.claude/prop-firms/alphafutures/README.md',
             verifiedOn: '2026-09-26',
         },
@@ -22,27 +26,54 @@ const FIRM_DATA_PROVENANCE: Readonly<Record<FirmId, FirmDataProvenanceEntry>> =
             verifiedOn: '2026-09-23',
         },
         [FirmId.E8Futures]: {
-            openItems: ['e8ScalingAfterLosingDay', 'e8ResetFee'],
+            openItems: [
+                'e8FeesNotReread',
+                'e8ScalingAfterLosingDay',
+                'e8ResetFee',
+            ],
             source: '.claude/prop-firms/e8futures/README.md',
             verifiedOn: '2026-09-19',
         },
+        [FirmId.E8Markets]: {
+            openItems: ['e8MarketsDailyLimitHour'],
+            source: '.claude/prop-firms/e8markets/README.md',
+            verifiedOn: '2026-12-23',
+        },
+        [FirmId.Ftmo]: {
+            openItems: ['ftmoCapitalLimit', 'ftmoEuroFees'],
+            source: '.claude/prop-firms/ftmo/README.md',
+            verifiedOn: '2026-12-23',
+        },
         [FirmId.FtmoFutures]: {
-            openItems: ['ftmoConfiguratorLogin', 'ftmoSimFundedTerms'],
+            openItems: [
+                'ftmoQualifyingDays',
+                'ftmoConfiguratorLogin',
+                'ftmoSimFundedTerms',
+            ],
             source: '.claude/prop-firms/ftmo-futures/README.md',
             verifiedOn: '2026-10-02',
         },
         [FirmId.FundedNext]: {
-            openItems: ['fundedNextInstantWait', 'fundedNextResetFee'],
+            openItems: [
+                'fundedNextFlexPayoutBase',
+                'fundedNextRapidProAddOn',
+                'fundedNextInstantWait',
+                'fundedNextResetFee',
+            ],
             source: '.claude/prop-firms/fundednext/README.md',
             verifiedOn: '2026-10-02',
         },
         [FirmId.Lucid]: {
-            openItems: ['lucidTraderAgreement', 'lucidPagesBlocked'],
+            openItems: [
+                'lucidSaleUnconfirmed',
+                'lucidTraderAgreement',
+                'lucidPagesBlocked',
+            ],
             source: '.claude/prop-firms/lucid/README.md',
             verifiedOn: '2026-09-24',
         },
         [FirmId.Mffu]: {
-            openItems: ['mffuTraderAgreement'],
+            openItems: ['mffuRapidEodListPrice', 'mffuTraderAgreement'],
             source: '.claude/prop-firms/mffu/README.md',
             verifiedOn: '2026-10-02',
         },
@@ -62,6 +93,8 @@ const FIRM_DATA_PROVENANCE: Readonly<Record<FirmId, FirmDataProvenanceEntry>> =
         },
         [FirmId.Tradeify]: {
             openItems: [
+                'tradeifyKeptPass',
+                'tradeifyResidentLimit',
                 'tradeifySelectResetFee',
                 'tradeifyLightningPayoutBasis',
                 'tradeifyLightningConsistency',

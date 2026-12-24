@@ -1,5 +1,3 @@
-@plugin '@tailwindcss/typography';
-
 @custom-variant dark (&:where(.dark, .dark *));
 
 @custom-variant wide-stage {
@@ -102,6 +100,15 @@
     --color-metal-lo: var(--metal-lo);
     --color-metal-edge: var(--metal-edge);
     --color-metal-sheen: var(--metal-sheen);
+    --color-object-brass-light: var(--object-brass-light);
+    --color-object-leather-dark: var(--object-leather-dark);
+    --color-object-paper-ink: var(--object-paper-ink);
+    --color-object-paper-line: var(--object-paper-line);
+    --color-object-engraving: var(--object-engraving);
+    --color-object-keyhole: var(--object-keyhole);
+    --color-object-drum: var(--object-drum);
+    --color-object-digit: var(--object-digit);
+    --color-object-glint: var(--object-glint);
 
     --font-sans: var(--font-sans);
     --font-mono: var(--font-mono);

@@ -2,7 +2,7 @@
 
 **Firm website:** `https://ftmo.com/en/futures/` (purchase and login at `https://futures.ftmo.com/en/`)
 **Last Verified:** `2026-10-02`
-**Last Updated:** `2026-10-03`
+**Last Updated:** `2026-12-23`
 **Source:** see each plan's own file; firm-wide claims below are cross-checked against every plan file's own table, and where a rule comes from a firm-wide FAQ that no plan file restates, that is said explicitly (see Firm-Wide Rules).
 
 ## Overview
@@ -103,6 +103,16 @@ Rules that looked firm-wide but are deliberately NOT listed as such: the Daily L
 | Live Transition               | Invitation-only, at FTMO's discretion → `live.md`                                                                                          | Invitation-only, at FTMO's discretion → `live.md`                                                                                 |
 
 Every cell above traces back to the matching row in that plan's own file. Where a plan's own file marks a value "Unconfirmed," this table repeats that status rather than guessing.
+
+## Read Again 2026-12-23
+
+Only the values below were read again; every other figure keeps the date of its own file, so **Last Verified** above does not move. Where this table and an older table differ, this one holds.
+
+| Value                                    | Before                                     | Now                                                                                                                                                                                                                                      | Source                       | Status   |
+| ---------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | -------- |
+| Sim-funded consistency, per payout cycle | none                                       | 40% Growth, 50% Pro                                                                                                                                                                                                                      | trading-objectives-and-rules | verified |
+| Qualifying days before a payout          | 4 of $150 (Growth), 5 of $200 (Pro) at 50K | OPEN: not on the rules page, front page says 'No Qualifying Days'; its data still holds 4 of $150, $300, $450 and 5 of $200, $300, $500 beside a flag no_payout_eligibility set to true. The engine keeps the days, the stricter reading | ftmo.com/en/futures/         | conflict |
+| 100K and 150K sizes                      | not modeled                                | modeled, every value from the rules page                                                                                                                                                                                                 | trading-objectives-and-rules | verified |
 
 ## Documentation Scope
 

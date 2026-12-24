@@ -23,11 +23,12 @@ export function filledEvFormulaText(
         | 'passProbability'
     >,
     resultText: string,
+    trials: null | number,
 ): string {
     const figures = {
         attemptCost: format.currency(economics.attemptCost),
         fundedValue: format.currency(economics.fundedValue),
-        pass: format.percent(economics.passProbability),
+        pass: format.simulatedShare(economics.passProbability, trials),
         result: resultText,
     };
     return economics.liveTransferCashPerAttempt === 0

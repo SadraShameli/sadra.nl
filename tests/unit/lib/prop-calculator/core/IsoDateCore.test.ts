@@ -21,7 +21,7 @@ const MOVED_HELPERS = [
     'isoMonthOf',
     'isWeekendDay',
     'MS_PER_DAY',
-    'todayIsoDate',
+    'utcIsoDate',
     'UtcWeekday',
     'utcWeekdayOfDay',
     'weekdaysInRange',
@@ -44,6 +44,9 @@ describe('the pure ISO-date helpers live in the prop-calculator core (PT-01d)', 
         expect(isoDaysBetween('2026-09-01', '2026-09-26')).toBe(25);
         const monday = dayNumberOf('2026-09-07');
         expect(weekdaysInRange(monday, monday + 14)).toBe(10);
+        const friday = monday + 4;
+        expect(calculatorCore.weekdayAfter(friday, 1)).toBe(monday + 7);
+        expect(calculatorCore.weekdayAfter(monday, 12)).toBe(monday + 16);
         expect(() => dayNumberOf('2026-02-30')).toThrow(
             calculatorCore.IsoDateError,
         );

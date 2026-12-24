@@ -66,6 +66,11 @@ export const dutchAccountDetailFormMessages: Translated<
         label: 'Live-startsaldo ($)',
     },
     loading: 'Account laden',
+    noun: {
+        accounts: 'je accounts',
+        copyGroups: 'je copy groups',
+        rounds: 'je rondes',
+    },
     payoutNotice: {
         belowMinimum:
             'Het minimum van de firm van {minimum} ligt boven jouw {override}, dus elke aanvraag gebruikt het minimum van de firm.',

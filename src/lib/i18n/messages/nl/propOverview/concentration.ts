@@ -4,10 +4,11 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchPropOverviewConcentrationMessages: Translated<
     typeof propOverviewConcentrationMessages
 > = {
-    basis: 'Een funded account telt als op winst als de winst op het account boven nul ligt. Opneembaar is de ruimte boven de behouden cushion{cushion, select, none {} other { van {cushion}, het hoogste van {rule} en de behouden cushion in het regelboek,}} binnen de limieten van het plan voor een payout-aanvraag en na de ondergrens die een payout zou zetten, nooit het horizoncredit. Er wordt niet gekeken of een payout is toegestaan (kwalificerende dagen, de minimale winst, de dageneis voor de payout, openstaande payouts en je persoonlijke cushion of aanvraag) en de laatste snapshot van elk account wordt gebruikt zoals die is.',
+    basis: 'Een funded account telt als op winst als de winst op het account boven nul ligt. Opneembaar is de ruimte boven de behouden cushion{cushion, select, none {} other { van {cushion}, het hoogste van {rule} en de behouden cushion in het regelboek, of de grotere persoonlijke behouden cushion van een account zelf,}} binnen de limieten van het plan voor een payout-aanvraag en na de ondergrens die een payout zou zetten, nooit het horizoncredit. Er wordt niet gekeken of een payout is toegestaan (kwalificerende dagen, de minimale winst, de dageneis voor de payout en je persoonlijke aanvraag) en de laatste snapshot van elk account wordt gebruikt, min de payouts die er daarna af zijn gegaan.',
     caveat: {
         both: '{firm}: {stale, plural, one {{stale, number} funded account heeft} other {{stale, number} funded accounts hebben}} een verouderde snapshot en {unreadable, plural, one {{unreadable, number} actief account kon} other {{unreadable, number} actieve accounts konden}} niet uit een snapshot worden gelezen, dus het opneembare bedrag kan verouderd zijn.',
         stale: '{firm}: {stale, plural, one {{stale, number} funded account heeft} other {{stale, number} funded accounts hebben}} een verouderde snapshot, dus het opneembare bedrag kan verouderd zijn.',
+        unknownCushion: '{firm}: {note}.',
         unreadable:
             '{firm}: {unreadable, plural, one {{unreadable, number} actief account kon} other {{unreadable, number} actieve accounts konden}} niet uit een snapshot worden gelezen, dus het opneembare bedrag kan verouderd zijn.',
     },

@@ -68,14 +68,10 @@ export const visualizationMessages = {
     },
     dashboard: {
         availableHistory: 'Available history {range}',
-        connectionsFailed: 'Could not load accounting connections',
         emptyDescription:
             'Visualizations will appear once this connection has mutations.',
         emptyTitle: 'No mutations available',
-        filtersFailed: 'Could not load the income and spending filters',
-        historyFailed: 'Could not read mutation history',
         historyTitle: 'Booking history',
-        ledgersFailed: 'Could not read ledger movements',
         ledgersLoading: 'Loading ledger movements',
         ledgersTitle: 'Ledger movements',
         ledgersUnavailable:
@@ -92,7 +88,6 @@ export const visualizationMessages = {
             Returns: 'Returns',
         },
         tabsLabel: 'Accounting visualizations',
-        tryAgain: 'Try again',
     },
     dates: {
         allTime: 'All time',

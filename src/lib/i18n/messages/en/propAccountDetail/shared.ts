@@ -5,6 +5,7 @@ export const accountDetailSharedMessages = {
         'request-payout': 'Request payout',
         retire: 'Retire this account',
         'stop-for-today': 'Stop for today',
+        suspended: 'Suspended: no sizing until the account is Active again',
         trade: 'Trade at the documented rung',
     },
     accountStatus: {
@@ -30,6 +31,11 @@ export const accountDetailSharedMessages = {
         },
         rulebookConsequence:
             'This page uses the default thresholds instead of yours until it loads.',
+        someFailed: {
+            item: '{title}: {reason}',
+            title: 'Some of your data could not be loaded',
+            titleWithReason: 'Some of your data could not be loaded: {reason}',
+        },
         title: {
             account: 'The account could not be loaded',
             accounts: 'The accounts could not be loaded',
@@ -70,5 +76,4 @@ export const accountDetailSharedMessages = {
         snapshotHistory: 'Snapshot history',
         yourRounds: 'Your rounds',
     },
-    unsavedChanges: 'You have unsaved changes. Leave this page and lose them?',
 } as const;

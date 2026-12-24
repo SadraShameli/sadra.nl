@@ -4,9 +4,11 @@ import {
     type AccountsPart,
     bothParts,
     centsPart,
+    hasUnreadablePersonalRules,
     joinedParts,
     modeledFirmName,
     percentPart,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     usdCents,
 } from '~/lib/prop-accounts/core';
 import {
@@ -29,6 +31,8 @@ import {
     isActive,
     isModeledMonitored,
     type MonitoredAccount,
+    personalPolicyIn,
+    personalRulebookOf,
     type ResolvedFirmAccount,
     resolvedFirmAccountsOf,
 } from './AlertContext';
@@ -119,9 +123,16 @@ export function firmProfitConcentrationOfContext(
                 accountId: monitored.account.id,
                 firmId: monitored.planKey.firmId,
                 isActive: isActive(monitored),
+                isPersonalCushionUnknown: hasUnreadablePersonalRules(
+                    monitored.account,
+                ),
                 isStale: isStaleSnapshot(monitored, context),
                 movedLiveOn: monitored.movedLiveOn,
                 paidPayouts: monitored.payouts,
+                personalRulebook: personalRulebookOf(
+                    context.rulebook,
+                    personalPolicyIn(context, monitored.account.id),
+                ),
                 state: monitored.accountState ?? {
                     kind: AccountStateKind.Unavailable,
                     reason: { kind: AccountStateUnavailableKind.NoSnapshot },
@@ -154,13 +165,22 @@ function caveatsOf(firm: FirmConcentration): readonly AccountsPart[] {
                   ),
               ]),
     ];
-    return caveats.length === 0
-        ? []
-        : [
-              accountsMessage('alerts.concentratedFirmProfit.caveat', {
-                  caveats: bothParts(caveats),
-              }),
-          ];
+    return [
+        ...(caveats.length === 0
+            ? []
+            : [
+                  accountsMessage('alerts.concentratedFirmProfit.caveat', {
+                      caveats: bothParts(caveats),
+                  }),
+              ]),
+        ...(firm.unknownPersonalCushions === 0
+            ? []
+            : [
+                  accountsMessage('alerts.concentratedFirmProfit.note', {
+                      note: UNKNOWN_PERSONAL_CUSHION_NOTE,
+                  }),
+              ]),
+    ];
 }
 
 function isConfirmed(source: FirmPolicySource | undefined): boolean {

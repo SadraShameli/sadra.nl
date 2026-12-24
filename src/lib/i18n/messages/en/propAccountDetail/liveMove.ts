@@ -41,6 +41,8 @@ export const accountDetailLiveMoveMessages = {
             'No live transition quantity is modeled for this plan, so there is nothing to preview.',
         'separate-live-program':
             'The firm runs a separate live program for this plan, which is not modeled.',
+        'size-not-modeled':
+            'Live terms are modeled for the $50K size only, so there is no transition to preview.',
         'terminal-stage':
             'This plan is the last stage and has no live transition to preview.',
     },

@@ -79,6 +79,7 @@ import { useSession } from '~/lib/auth/client';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
+import { localIsoDate } from '~/lib/localDate';
 import {
     BankrollTransferKind,
     bankrollTransferKindLabel,
@@ -99,7 +100,6 @@ import {
     reportedPayoutBasisLabel,
     type SampledEstimate,
     summarizeCash,
-    todayIsoDate,
     usdCents,
     usdCentsText,
     usdCentsToText,
@@ -256,7 +256,9 @@ export function LedgerView() {
         if (failure !== undefined) {
             return (
                 <QueryErrorNotice
+                    canRetry
                     message={failure}
+                    onRetry={() => void session.refetch()}
                     title={t('payoutLag.loadFailed')}
                 />
             );
@@ -273,7 +275,9 @@ export function LedgerView() {
         if (userId === undefined) {
             return (
                 <QueryErrorNotice
+                    canRetry
                     message={t('payoutLag.noSession')}
+                    onRetry={() => void session.refetch()}
                     title={t('payoutLag.loadFailed')}
                 />
             );
@@ -286,12 +290,7 @@ export function LedgerView() {
             (query) => query.isError && query.data === undefined,
         );
         if (failed?.error) {
-            return (
-                <QueryErrorNotice
-                    message={failed.error.message}
-                    title={t('loadFailed')}
-                />
-            );
+            return <QueryErrorNotice query={failed} title={t('loadFailed')} />;
         }
         if (
             accountsQuery.isPending ||
@@ -329,7 +328,7 @@ export function LedgerView() {
                         }
                         onClick={() => {
                             if (externalFirms === undefined) return;
-                            const today = todayIsoDate(new Date());
+                            const today = localIsoDate(new Date());
                             downloadCsv(
                                 ledgerCsv(visible, externalFirms),
                                 ledgerCsvFileName(today),
@@ -351,7 +350,7 @@ export function LedgerView() {
                 {externalFirmsQuery.isError && externalFirms === undefined && (
                     <QueryErrorNotice
                         consequence={t('export.paused')}
-                        message={externalFirmsQuery.error.message}
+                        query={externalFirmsQuery}
                         title={ErrorNoticeTitle.Firms}
                     />
                 )}
@@ -534,6 +533,7 @@ function DepositsWithdrawalsSection() {
                     />
                 )}
                 <AddRecordButton
+                    isDisabled={transfersQuery.isError}
                     label={t('transfer.add')}
                     onAdd={dialog.startAdding}
                 />
@@ -585,7 +585,7 @@ function editingStatementValues(row: StatementRow): StatementFormValues {
 
 function emptyStatementValues(): StatementFormValues {
     return {
-        asOf: todayIsoDate(new Date()),
+        asOf: localIsoDate(new Date()),
         basis: UNSET_SELECT_VALUE,
         firmValue: '',
         note: '',
@@ -598,7 +598,7 @@ function emptyTransferValues(): TransferFormValues {
         amountCents: '',
         kind: BankrollTransferKind.Deposit,
         note: '',
-        occurredOn: todayIsoDate(new Date()),
+        occurredOn: localIsoDate(new Date()),
     };
 }
 
@@ -699,8 +699,19 @@ function FirmReconciliationSection({
                 title={t('statement.title')}
                 titleId="prop-reconciliation-heading"
             >
-                <ListQueryStatus query={accountsQuery} subject="accounts" />
-                <ListQueryStatus query={payoutsQuery} subject="payouts" />
+                {!accountsQuery.isError && (
+                    <ListQueryStatus query={accountsQuery} subject="accounts" />
+                )}
+                {!payoutsQuery.isError && (
+                    <ListQueryStatus query={payoutsQuery} subject="payouts" />
+                )}
+                {[accountsQuery, payoutsQuery].some(
+                    (query) => query.isError && query.data === undefined,
+                ) && (
+                    <p className="m-0 text-sm text-muted-foreground">
+                        {t('statement.comparisonWaits')}
+                    </p>
+                )}
                 <ListQueryStatus
                     query={statementsQuery}
                     subject="firm statements"
@@ -839,6 +850,7 @@ function FirmReconciliationSection({
                     />
                 )}
                 <AddRecordButton
+                    isDisabled={statementsQuery.isError}
                     label={t('statement.add')}
                     onAdd={dialog.startAdding}
                 />
@@ -1116,6 +1128,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                         cell: ({ row }) => (
                             <FigureText
                                 className="tabular-nums"
+                                reason={t('payoutLag.noDates')}
                                 text={row.original.requestToApproval}
                             />
                         ),
@@ -1126,6 +1139,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                         cell: ({ row }) => (
                             <FigureText
                                 className="tabular-nums"
+                                reason={t('payoutLag.noDates')}
                                 text={row.original.requestToPaid}
                             />
                         ),

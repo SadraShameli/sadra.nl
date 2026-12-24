@@ -14,8 +14,11 @@ export const propOverviewBankrollMessages = {
             'The minimum budget is not shown: {reason}.{action, select, setThreshold { Set a loss-risk threshold in the rulebook.} other {}}',
         noAttemptCost:
             'No attempt cost is recorded yet, so the realized loss risk cannot be computed.',
+        noEndedAttempts: 'Realized loss risk: no ended attempts yet.',
         noPayout: 'Realized P(no payout)',
-        sample: 'Measured from {count, plural, one {{count, number, ::group-off} attempt} other {{count, number, ::group-off} attempts}} decided within {days} days of funding ({basis, select, measured {measured} other {assumed}}).',
+        sample: 'Measured from {count, plural, one {{count, number, ::group-off} attempt} other {{count, number, ::group-off} attempts}} (copied accounts count once) decided within {days} days of funding ({basis, select, measured {measured} other {assumed}}).',
+        sampleNote:
+            'Realized loss risk: {note}. No probability or budget is shown.',
         title: 'Realized loss risk',
     },
     moneyWeightedReturn: 'Money-weighted return: {value}',

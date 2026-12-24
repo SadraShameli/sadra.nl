@@ -7,6 +7,8 @@ export const dutchLiftingErrorMessages: Translated<
     dateFormat: 'JJJJ-MM-DD',
     enrollFailed: 'Inschrijven is niet gelukt',
     enrollmentNotFound: 'Inschrijving niet gevonden',
+    exerciseInUse:
+        'Deze oefening wordt gebruikt in een training en blijft dus staan.',
     exerciseNotAdded: 'Oefening toevoegen is niet gelukt',
     exerciseNotCreated: 'Oefening aanmaken is niet gelukt',
     exerciseNotFound: 'Oefening niet gevonden',
@@ -17,6 +19,7 @@ export const dutchLiftingErrorMessages: Translated<
     programNotFound: 'Programma niet gevonden',
     programWeekInvalid: 'Ongeldige programmaweek',
     routineNotCreated: 'Routine aanmaken is niet gelukt',
+    routineUnreadable: 'De oefeningen van deze routine zijn niet te lezen',
     scheduleDays:
         'Een week in het schema heeft meer dan de {days, number} dagen per week die het programma traint.',
     scheduleWeeks:

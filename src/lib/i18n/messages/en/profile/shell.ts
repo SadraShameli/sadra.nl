@@ -9,6 +9,5 @@ export const profileShellMessages = {
     switchToDay: 'Switch to Day',
     switchToNight: 'Switch to Night',
     toggleSidebar: 'Toggle sidebar',
-    unnamed: 'Unnamed',
     viewSite: 'View site',
 } as const;

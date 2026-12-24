@@ -69,6 +69,7 @@ export const liftingProgramsMessages = {
         supersetDetail: 'Superset, {detail}',
         topset: 'Top set at {top, number}% of 1RM, back-off at {backoff, number}%',
     },
+    scheduleUnreadable: 'The schedule of this program could not be read',
     search: 'Search programs',
     shape: '{days, number}× · {weeks, number}w',
     sort: 'Sort',

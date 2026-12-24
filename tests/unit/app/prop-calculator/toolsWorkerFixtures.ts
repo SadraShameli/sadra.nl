@@ -9,6 +9,12 @@ import {
     LifetimePayoutCapBasis,
     RebuyLagBasis,
 } from '~/lib/prop-calculator/advisor';
+import {
+    PurchaseOutlookKind,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
+
+import { TEST_ASSUMPTIONS } from '../../lib/prop-calculator/fixtures/projectionAssumptions';
 
 export class FakeWorker {
     static instances: FakeWorker[] = [];
@@ -97,6 +103,14 @@ export function projectionResult(runId: number): ToolsWorkerResult {
         kind: ToolsResponseKind.Projection,
         monthEnds: [],
         result: {
+            assumptions: TEST_ASSUMPTIONS,
+            buyingPolicy: {
+                accountLimit: 3,
+                isDefaultLimit: true,
+                liveTransferHazard: null,
+                purchase: { kind: PurchaseOutlookKind.Covered },
+                waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
+            },
             cardsBoughtP50: 1,
             cashP10: [5000],
             cashP50: [5000],
@@ -112,6 +126,7 @@ export function projectionResult(runId: number): ToolsWorkerResult {
             payoutP50: [0],
             payoutP90: [0],
             pFinalNetNegative: fraction(0),
+            trials: 2000,
             withdrawnP10: [0],
             withdrawnP50: [0],
             withdrawnP90: [0],

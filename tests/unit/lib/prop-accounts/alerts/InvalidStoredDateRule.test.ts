@@ -56,7 +56,10 @@ describe('createAlertContext date safety', () => {
         const badSnapshot = snapshotFor(account, { asOf: 'yesterday' });
         const goodSnapshot = snapshotFor(account, { asOf: '2026-09-01' });
         const badRequest = paidPayout(account, { requestedOn: '2026-02-30' });
-        const badPaid = paidPayout(account, { paidOn: '1999-12-31' });
+        const badPaid = paidPayout(account, {
+            paidOn: '1999-12-31',
+            requestedOn: '2026-09-08',
+        });
         const goodPayout = paidPayout(account);
         const monitored = contextOf({
             accounts: [account],

@@ -23,6 +23,10 @@ export function applyPayoutFloorEffect(
             drawdown?.release(state, releaseTarget);
             break;
         }
+        case PayoutFloorEffect.RestartTrail: {
+            drawdown?.restart(state);
+            break;
+        }
     }
 }
 
@@ -45,6 +49,12 @@ export function postPayoutThreshold(
         }
         case PayoutFloorEffect.ReleaseFloor: {
             return releaseTarget;
+        }
+        case PayoutFloorEffect.RestartTrail: {
+            return (
+                drawdown?.initialThreshold(state.startingBalance) ??
+                state.threshold
+            );
         }
     }
 }

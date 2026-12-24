@@ -43,6 +43,9 @@ export const dutchAccountDetailAccountsMessages: Translated<
         },
         noActiveMembers: 'Geen actieve leden',
     },
+    copyGroupsFailed: 'Je copy groups konden niet worden geladen',
+    cushionNotLoaded:
+        'De cushion wordt getoond zodra je payouts, gebeurtenissen en regelboek zijn geladen.',
     empty: {
         action: 'Je eerste account toevoegen',
         description:

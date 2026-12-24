@@ -29,13 +29,13 @@ class AudioFile {
 
     constructor(file: Buffer) {
         if (file.length < 12) {
-            throw new Error('WAV: file too short');
+            throw new WavFormatError('WAV: file too short');
         }
         if (file.toString('ascii', 0, 4) !== 'RIFF') {
-            throw new Error('WAV: missing RIFF marker');
+            throw new WavFormatError('WAV: missing RIFF marker');
         }
         if (file.toString('ascii', 8, 12) !== 'WAVE') {
-            throw new Error('WAV: missing WAVE marker');
+            throw new WavFormatError('WAV: missing WAVE marker');
         }
 
         let offset = 12;
@@ -75,8 +75,8 @@ class AudioFile {
             offset = chunkDataStart + advance;
         }
 
-        if (!isFmtFound) throw new Error('WAV: missing fmt chunk');
-        if (!isDataFound) throw new Error('WAV: missing data chunk');
+        if (!isFmtFound) throw new WavFormatError('WAV: missing fmt chunk');
+        if (!isDataFound) throw new WavFormatError('WAV: missing data chunk');
 
         if (this.isLinearPcm16()) {
             const audioData = file.subarray(
@@ -156,6 +156,10 @@ class AudioFile {
     }
 }
 
+export class WavFormatError extends Error {
+    override readonly name = 'WavFormatError';
+}
+
 export function applyAudioFilters(samplesBuffer: Buffer): {
     buffer: Buffer;
     durationSeconds: null | number;
@@ -180,7 +184,7 @@ function decodeImaAdpcmBlocks(
 ): Int16Array {
     if (blockAlign < 4 || samplesPerBlock < 1) return new Int16Array(0);
     if (samplesPerBlock > (blockAlign - 4) * 2 + 1) {
-        throw new Error(
+        throw new WavFormatError(
             'WAV: ADPCM block holds fewer samples than its header claims',
         );
     }

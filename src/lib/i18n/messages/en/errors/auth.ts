@@ -1,4 +1,5 @@
 export const authErrorMessages = {
+    codeIncomplete: 'Enter all {digits, number} digits',
     codes: {
         ACCOUNT_NOT_FOUND: 'Account not found',
         BANNED_USER:
@@ -19,6 +20,7 @@ export const authErrorMessages = {
             'Session expired. Re-authenticate to perform this action.',
         SESSION_NOT_FRESH: 'Session is not fresh',
         TOKEN_EXPIRED: 'Token expired',
+        TOO_MANY_CODES: 'Too many codes tried. Use the link in the email.',
         USER_ALREADY_EXISTS: 'User already exists.',
         USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:
             'User already exists. Use another email.',

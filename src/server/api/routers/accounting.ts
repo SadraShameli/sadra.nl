@@ -14,7 +14,10 @@ import {
     RunId,
     UserId,
 } from '~/lib/accounting/core/ids';
-import { isValidRulePattern } from '~/lib/accounting/core/rules/matcher';
+import {
+    type MatchType,
+    rulePatternProblem,
+} from '~/lib/accounting/core/rules/matcher';
 import { Rule } from '~/lib/accounting/core/rules/rule';
 import { RuleSet } from '~/lib/accounting/core/rules/rule-set';
 import {
@@ -37,6 +40,12 @@ import {
     type ProviderSession,
 } from '~/lib/accounting/providers/provider';
 import { loadRuleSet } from '~/lib/accounting/rules/load';
+import { bookingLocks } from '~/lib/accounting/runs/edit-policy';
+import { failureOf } from '~/lib/accounting/runs/failureOf';
+import {
+    INTERRUPTED_RUN,
+    isInterruptedRun,
+} from '~/lib/accounting/runs/PostingLease';
 import { accountingRunRepo } from '~/lib/accounting/runs/repo';
 import '~/lib/accounting/sources/index';
 import {
@@ -69,8 +78,8 @@ import {
     bankAccountUpsertSchema,
     credentialCreateSchema,
     credentialIdSchema,
+    credentialMetaProblems,
     credentialUpdateSchema,
-    INVALID_RULE_PATTERN,
     ledgerReferenceSchema,
     ruleBacktestSchema,
     ruleCreateSchema,
@@ -357,14 +366,8 @@ const ledgersListInputSchema = z.object({
 
 const mutationsRangeInputSchema = z.object({
     credentialId: z.uuid(),
-    dateFrom: z
-        .string()
-        .regex(/^\d{4}-\d{2}-\d{2}$/)
-        .optional(),
-    dateTo: z
-        .string()
-        .regex(/^\d{4}-\d{2}-\d{2}$/)
-        .optional(),
+    dateFrom: z.iso.date().optional(),
+    dateTo: z.iso.date().optional(),
 });
 
 const mutationsListInputSchema = mutationsRangeInputSchema.extend({
@@ -408,9 +411,16 @@ const runsUpdateBookingInputSchema = z.object({
 const transactionsListInputSchema = z.object({
     accountingCredentialId: z.uuid().optional(),
     credentialId: z.uuid(),
-    from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    from: z.iso.date(),
+    to: z.iso.date(),
 });
+
+function assertUsablePattern(matchType: MatchType, pattern: string): void {
+    const problem = rulePatternProblem(matchType, pattern);
+    if (problem !== null) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: problem });
+    }
+}
 
 export const accountingRouter = createTRPCRouter({
     bankAccounts: createTRPCRouter({
@@ -653,7 +663,12 @@ export const accountingRouter = createTRPCRouter({
                         await ctx.db
                             .update(accountingCredential)
                             .set({ lastUsedAt: new Date() })
-                            .where(eq(accountingCredential.id, input.id));
+                            .where(
+                                and(
+                                    eq(accountingCredential.id, input.id),
+                                    eq(accountingCredential.userId, ctx.userId),
+                                ),
+                            );
                     }
                     return {
                         detail: translate(result.detail),
@@ -701,6 +716,16 @@ export const accountingRouter = createTRPCRouter({
                     const descriptor = CredentialRegistry.instance.get(
                         row.kind,
                     );
+                    const [problem] = credentialMetaProblems(
+                        row.kind,
+                        input.meta,
+                    );
+                    if (problem !== undefined) {
+                        throw new TRPCError({
+                            code: 'BAD_REQUEST',
+                            message: problem.message,
+                        });
+                    }
                     patch.meta = descriptor
                         ? descriptor.metaSchema.parse(input.meta)
                         : input.meta;
@@ -825,6 +850,7 @@ export const accountingRouter = createTRPCRouter({
         backtest: rootProcedure
             .input(ruleBacktestSchema)
             .query(async ({ ctx, input }) => {
+                assertUsablePattern(input.matchType ?? 'contains', input.match);
                 const cred = await loadCredentialOrThrow(
                     input.credentialId,
                     ctx.userId,
@@ -875,7 +901,12 @@ export const accountingRouter = createTRPCRouter({
                 const existing = await ctx.db
                     .select({ id: accountingRule.id })
                     .from(accountingRule)
-                    .where(eq(accountingRule.credentialId, input.credentialId));
+                    .where(
+                        and(
+                            eq(accountingRule.credentialId, input.credentialId),
+                            eq(accountingRule.userId, ctx.userId),
+                        ),
+                    );
                 const [row] = await ctx.db
                     .insert(accountingRule)
                     .values({
@@ -942,6 +973,7 @@ export const accountingRouter = createTRPCRouter({
                     matchType: r.matchType,
                     maxAmount: r.maxAmount,
                     minAmount: r.minAmount,
+                    patternProblem: rulePatternProblem(r.matchType, r.match),
                     sortOrder: r.sortOrder,
                     taxCode: r.vatCode,
                 }));
@@ -988,17 +1020,15 @@ export const accountingRouter = createTRPCRouter({
                             ),
                         )
                         .limit(1);
-                    if (
-                        stored !== undefined &&
-                        !isValidRulePattern(
-                            input.matchType ?? stored.matchType,
-                            input.match ?? stored.match,
-                        )
-                    ) {
-                        throw new TRPCError({
-                            code: 'BAD_REQUEST',
-                            message: INVALID_RULE_PATTERN,
-                        });
+                    if (stored !== undefined) {
+                        const match = input.match ?? stored.match;
+                        const matchType = input.matchType ?? stored.matchType;
+                        if (
+                            match !== stored.match ||
+                            matchType !== stored.matchType
+                        ) {
+                            assertUsablePattern(matchType, match);
+                        }
                     }
                 }
                 const patch: Record<string, unknown> = {
@@ -1056,7 +1086,15 @@ export const accountingRouter = createTRPCRouter({
                         message: errorText('accounting.runNotFound'),
                     });
                 }
-                return run;
+                const isInterrupted = isInterruptedRun(run);
+                return {
+                    ...run,
+                    bookingLocks: bookingLocks(run),
+                    errorMessage: isInterrupted
+                        ? failureOf(INTERRUPTED_RUN).error
+                        : run.errorMessage,
+                    isInterrupted,
+                };
             }),
         list: rootProcedure
             .input(runsListInputSchema)
@@ -1084,6 +1122,7 @@ export const accountingRouter = createTRPCRouter({
                         accountingCredentialId: r.accountingCredentialId,
                         createdAt: r.createdAt,
                         id: r.id,
+                        isInterrupted: isInterruptedRun(r),
                         startDate: r.startDate,
                         status: r.status,
                         summary: r.summary,

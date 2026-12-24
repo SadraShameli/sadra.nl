@@ -1,7 +1,18 @@
 import { defineCommand } from 'citty';
 
+import { ENGINE_TEXT } from '~/cli/commands/prop/engineText';
 import { failureText } from '~/cli/commands/prop/engineText';
 import {
+    readReplayRun,
+    readTradeStreams,
+    replayArguments,
+    replayHeaderLines,
+    replayStreamArguments,
+    takenText,
+    withReplay,
+} from '~/cli/commands/prop/replayFlags';
+import {
+    liveTransferHazardArgument,
     planArguments,
     planResolver,
     printEdgePlausibilityNotes,
@@ -11,14 +22,19 @@ import {
     TradingInputs,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency } from '~/lib/format';
+import { formatCurrency, NOT_APPLICABLE } from '~/lib/format';
 import { fraction } from '~/lib/prop-calculator';
 import {
     BankrollLeverLabel,
     compareCycles,
     impliedCycleMultiple,
 } from '~/lib/prop-calculator/economics';
-import { simulateBankrollTimeline } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    bankrollPolicyText,
+    nothingBoughtText,
+    projectionAssumptionsText,
+    simulateBankrollTimeline,
+} from '~/lib/prop-calculator/portfolioTimeline';
 
 import {
     bankrollCompareArguments,
@@ -29,6 +45,9 @@ import {
 export const compareArguments = {
     ...planArguments,
     ...tradingArguments,
+    ...replayArguments,
+    ...replayStreamArguments,
+    ...liveTransferHazardArgument,
     ...bankrollCompareArguments,
 };
 
@@ -44,7 +63,12 @@ const command = defineCommand({
     run(context) {
         try {
             const plan = planResolver.resolveOne(context.args);
-            const inputs = TradingInputs.parse(context.args);
+            const run = readReplayRun(
+                context.args,
+                context.rawArgs,
+                readTradeStreams(context.args, context.rawArgs),
+            );
+            const inputs = withReplay(TradingInputs.parse(context.args), run);
             const compare = readBankrollCompareInputs(context.args);
 
             ui.heading(`${plan.label}: bankroll compare`);
@@ -78,15 +102,19 @@ const command = defineCommand({
                 return;
             }
 
-            printEdgePlausibilityNotes(
-                tradingEdgeNotes({
-                    fundedRrRatio: inputs.fundedRrRatio,
-                    fundedTradesPerDay: inputs.fundedTradesPerDay,
-                    rrRatio: inputs.rrRatio,
-                    tradesPerDay: inputs.tradesPerDay,
-                    winrate: inputs.winrate,
-                }),
-            );
+            if (run === null) {
+                printEdgePlausibilityNotes(
+                    tradingEdgeNotes({
+                        fundedRrRatio: inputs.fundedRrRatio,
+                        fundedTradesPerDay: inputs.fundedTradesPerDay,
+                        rrRatio: inputs.rrRatio,
+                        tradesPerDay: inputs.tradesPerDay,
+                        winrate: inputs.winrate,
+                    }),
+                );
+            } else {
+                for (const line of replayHeaderLines(run)) ui.muted(line);
+            }
 
             const isWhatIf = compare.risks !== null;
             const risks = compare.risks ?? [inputs.riskPerTrade];
@@ -99,12 +127,14 @@ const command = defineCommand({
                 { align: 'left', label: 'note', width: 40 },
             ]);
             table.printHeader();
+            const assumptionTexts = new Set<string>();
+            const policyTexts = new Set<string>();
             for (const risk of risks) {
                 const timelineInputs = toBankrollTimelineInputs(
                     inputs,
                     plan,
                     {
-                        maxConcurrentAccounts: null,
+                        maxConcurrentAccounts: compare.capacity,
                         monthlyBudget: null,
                         payoutLagDays: 0,
                         reinvestFraction: fraction(1),
@@ -118,6 +148,27 @@ const command = defineCommand({
                     ...timelineInputs,
                     riskPerTrade: risk,
                 });
+                assumptionTexts.add(
+                    projectionAssumptionsText(ENGINE_TEXT, out.assumptions),
+                );
+                policyTexts.add(
+                    bankrollPolicyText(ENGINE_TEXT, out.buyingPolicy),
+                );
+                const nothingBought = nothingBoughtText(
+                    ENGINE_TEXT,
+                    out.buyingPolicy,
+                );
+                if (nothingBought !== null) {
+                    table.printRow([
+                        String(risk),
+                        NOT_APPLICABLE,
+                        NOT_APPLICABLE,
+                        NOT_APPLICABLE,
+                        NOT_APPLICABLE,
+                        nothingBought,
+                    ]);
+                    continue;
+                }
                 const lastIndex = out.days.length - 1;
                 const finalP50 = out.cashP50[lastIndex] ?? 0;
                 const cycleMultiple =
@@ -139,9 +190,20 @@ const command = defineCommand({
                         : `${cycleMultiple.toFixed(2)}x`,
                     formatCurrency(finalP50),
                     `${formatCurrency(out.cashP10[lastIndex] ?? 0)} to ${formatCurrency(out.cashP90[lastIndex] ?? 0)}`,
-                    isWhatIf ? BankrollLeverLabel.ConflictsWithHardRule3 : '',
+                    [
+                        isWhatIf
+                            ? BankrollLeverLabel.ConflictsWithHardRule3
+                            : '',
+                        timelineInputs.replayTally === undefined
+                            ? ''
+                            : takenText(timelineInputs.replayTally),
+                    ]
+                        .filter((note) => note !== '')
+                        .join('; '),
                 ]);
             }
+            for (const text of assumptionTexts) ui.muted(`  ${text}`);
+            for (const text of policyTexts) ui.muted(`  ${text}`);
         } catch (error) {
             ui.fail(failureText(error));
             process.exitCode = 1;

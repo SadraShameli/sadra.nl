@@ -23,6 +23,7 @@ import FirmPlanPicker from './FirmPlanPicker';
 import PlanStatsBadges from './PlanStatsBadges';
 import { tradingInputBounds } from './tradingInputBounds';
 import TradingInputs from './TradingInputs';
+import { useToolRulebook } from './useToolRulebook';
 
 const REBUY_LAG_STEP = 0.5;
 
@@ -37,6 +38,7 @@ export function CalculatorInputsForm({
 }: CalculatorInputsFormProperties) {
     const t = useTranslations('propTools');
     const { firms, state } = useCalculatorInputs();
+    const { rulebook } = useToolRulebook();
     const actions = useCalculatorActions();
     const bounds = tradingInputBounds();
 
@@ -94,6 +96,7 @@ export function CalculatorInputsForm({
             onWinrateChange={actions.setWinrate}
             payoutRequestSize={state.payoutRequestSize}
             plan={state.plan}
+            plausibilityThresholds={rulebook.plausibility}
             resetDiscountPercent={state.resetDiscountPercent}
             retainedCushion={state.retainedCushion}
             riskDollars={state.riskDollars}

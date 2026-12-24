@@ -118,8 +118,8 @@ export function copyGroupFigureRowsOf(
             label: t('simulation.figure.any-bust.label'),
             note: t('simulation.figure.any-bust.note'),
             value: withStandardError(
-                format.percent(outputs.pAnyBust.value),
-                format.percent(outputs.pAnyBust.standardError),
+                format.simulatedShare(outputs.pAnyBust.value, outputs.trials),
+                shareErrorText(format, outputs.pAnyBust),
             ),
         },
         {
@@ -127,8 +127,11 @@ export function copyGroupFigureRowsOf(
             label: t('simulation.figure.all-bust-same-day.label'),
             note: t('simulation.figure.all-bust-same-day.note'),
             value: withStandardError(
-                format.percent(outputs.pAllBustSameDay.value),
-                format.percent(outputs.pAllBustSameDay.standardError),
+                format.simulatedShare(
+                    outputs.pAllBustSameDay.value,
+                    outputs.trials,
+                ),
+                shareErrorText(format, outputs.pAllBustSameDay),
             ),
         },
         {
@@ -258,6 +261,13 @@ function documentedSpecOf(
             trials: COPY_GROUP_SIMULATION_TRIALS,
         },
     });
+}
+
+function shareErrorText(
+    { percent }: LocaleFormat,
+    share: CopyGroupSimulationOutputs['pAnyBust'],
+): null | string {
+    return share.standardError === 0 ? null : percent(share.standardError);
 }
 
 function unavailable(reason: string): CopyGroupSimulationPlan {
