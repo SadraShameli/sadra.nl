@@ -90,6 +90,14 @@ describe('MyFundedFutures notes after the MFF Pro rechecks (live-recheck.md, 202
         );
     });
 
+    it('gives Rapid the 7-day inactivity rule instead of an exemption (Q15)', () => {
+        const note = noteContaining('7 consecutive calendar days');
+
+        expect(note).toContain('16596524');
+        expect(note).toContain('on or after August 25, 2026');
+        expect(note).not.toContain('exempt');
+    });
+
     it('uses no em dashes', () => {
         for (const note of NOTES) {
             expect(note).not.toContain('\u{2014}');
