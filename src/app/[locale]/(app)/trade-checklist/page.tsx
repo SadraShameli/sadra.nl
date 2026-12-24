@@ -12,6 +12,7 @@ import { tradeAssessmentRowSchema } from '~/lib/schemas/tradingRows';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { loadTradingPlans } from '~/lib/trading/loadTradingPlans';
+import { shownPlan, shownPlanConfig } from '~/lib/trading/planText';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments } from '~/server/db';
 
@@ -54,7 +55,8 @@ async function TradeChecklistContent() {
     const user = await requireSessionUser(routes.auth.login);
     const userId = user.id;
 
-    const [plans, historyRows] = await Promise.all([
+    const text = await serverText('tradeChecklist');
+    const [storedPlans, historyRows] = await Promise.all([
         loadTradingPlans(userId),
         db
             .select()
@@ -64,7 +66,14 @@ async function TradeChecklistContent() {
             .limit(50),
     ]);
 
-    const history = z.array(tradeAssessmentRowSchema).parse(historyRows);
+    const plans = storedPlans.map((plan) => shownPlan(text, plan));
+    const history = z
+        .array(tradeAssessmentRowSchema)
+        .parse(historyRows)
+        .map((row) => ({
+            ...row,
+            planSnapshot: shownPlanConfig(text, row.planSnapshot),
+        }));
 
     const active = plans.find((p) => p.isActive) ?? plans[0];
     return active ? (

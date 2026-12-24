@@ -22,6 +22,7 @@ export const dutchPropToolsInputsMessages: Translated<
         commissionInfo:
             'Commissie per round trip in dollars, gerekend over elke trade.',
         compoundingStart: 'Startbedrag voor doorgroei ($)',
+        compoundingStartInvalid: 'Vul een bedrag boven 0 in, zoals 2500,50',
         compoundingStartPlaceholder: 'optioneel, Enter om toe te passen',
         contractCapped:
             'Beperkt tot {amount}/trade in de eval - contractlimiet van {limit} {size, select, micro {micro} other {mini}} bij een stop van {stop}pt',
@@ -35,7 +36,7 @@ export const dutchPropToolsInputsMessages: Translated<
         dayStopRule: 'Dagstopregel',
         earlyWithdrawal: 'Eenmalige vroege opname',
         earlyWithdrawalInfo:
-            'Neem één keer, na de vereiste payoutdagen en voordat de buffer is gehaald, tot {share} van de winst op (minstens {minimum}) terwijl de rest blijft staan. Telt als de eerste payout, dus de MLL gaat naar start + $100 en staat dan vast, waardoor er weinig cushion overblijft. Staat standaard uit.',
+            'Neem één keer, na de vereiste payoutdagen en voordat de buffer is gehaald, tot {share} van de winst op (minstens {minimum}) terwijl de rest blijft staan. Telt als de eerste payout, dus de MLL gaat naar start + $\u{A0}100 en staat dan vast, waardoor er weinig cushion overblijft. Staat standaard uit.',
         fundedHorizonInfo:
             'Het aantal funded handelsdagen dat na slagen wordt gesimuleerd. Overleven in funded, payouts en het horizoncredit in netto per maand worden over deze periode gemeten.',
         fundedResetNote: '{terms} De resetkorting geldt. Staat standaard uit.',
@@ -44,7 +45,7 @@ export const dutchPropToolsInputsMessages: Translated<
             'De kans dat een dag geen enkele trade heeft. Telt alleen bij plannen waarvan de regel voor sluiting door inactiviteit is gemodelleerd (bijv. MFFU Rapid EOD).',
         liveTransferHazard: 'Kans op live-overgang per betaalde payout',
         liveTransferHazardInfo:
-            'De kans dat de firm het account na een betaalde payout live zet, waarmee de gesimuleerde payouts stoppen. Dit is jouw aanname, geen regel van de firm. Bij 0 worden overgangen niet meegerekend, zoals voorheen. Alleen het strategielab gebruikt dit; de resultaten, sizing, vergelijken en de andere tools rekenen het niet mee. In het lab loopt een account met een instrument en stop in punten, op een plan met een geverifieerd live-plan, daarin door; anders telt de rest van een overgezet account als $0.',
+            'De kans dat de firm het account na een betaalde payout live zet, waarmee de gesimuleerde payouts stoppen. Dit is jouw aanname, geen regel van de firm. Bij 0 worden overgangen niet meegerekend, zoals voorheen. Alleen het strategielab gebruikt dit; de resultaten, sizing, vergelijken en de andere tools rekenen het niet mee. In het lab loopt een account met een instrument en stop in punten, op een plan met een geverifieerd liveplan, daarin door; anders telt de rest van een overgezet account als $\u{A0}0.',
         maxAttempts: 'Max. aantal pogingen',
         maxEvalDays: 'Max. evaldagen',
         notTaken: 'Niet gebruikt',
@@ -97,18 +98,18 @@ export const dutchPropToolsInputsMessages: Translated<
         bankrollFailed:
             'Je bankroll kon niet worden geladen, dus het doel is niet gekozen op basis van je bankrolldrempel.',
         engineOptimum:
-            'De rij met een ster is het optimum van de engine voor deze sweep, niet de gedocumenteerde sizing: die gaat uit van geen dagelijkse winstlimiet in de eval en één risico per trade voor zowel de eval- als de funded fase. Ruin first en cash per cyclus veranderen de gedocumenteerde sizing niet.',
+            'De rij met een ster is het optimum van de engine voor deze sweep, niet de gedocumenteerde sizing: dat optimum gaat uit van geen daily profit cap in de eval en van één risico per trade voor zowel de eval- als de funded fase. Ruin first en cash per cyclus veranderen de gedocumenteerde sizing niet.',
         evalLadder:
             'Gedocumenteerde sizing: het evalrisico volgt de ladderrungs van {owner}; {funded}.',
         evalMaxRisk:
-            'Gedocumenteerde sizing: het evalrisico is het maximum dat de beperkingen in {owner} toelaten, met een dagelijkse winstlimiet van {multiple}x dat risico; {funded}.',
+            'Gedocumenteerde sizing: het evalrisico is het maximum dat de beperkingen in {owner} toelaten, met een daily profit cap van {multiple}x dat risico; {funded}.',
         fundedRisk: 'het funded risico is vast {amount} per trade',
         ruinFirstNote:
-            'Ruin first sorteert welk plan je koopt; de risicosizing blijft op netto per maand, omdat evals het meeste riskeren dat de limieten van het plan toelaten',
+            'Ruin first rangschikt de plannen om te kopen; de risicosizing blijft op netto per maand, omdat evals het meeste riskeren dat de limieten van het plan toelaten',
         rulebookFailed:
             'Je regelboek kon niet worden geladen, dus het doel is niet gekozen op basis van je bankrolldrempel.',
         scopePlan:
-            'dus je bankroll koos {objective}, wat sorteert welk plan je koopt; de sizing op deze pagina blijft op {effective}',
+            'dus je bankroll koos {objective}, dat de plannen om te kopen rangschikt; de sizing op deze pagina blijft op {effective}',
         scopeRank: 'dus deze pagina sorteert op {objective}',
         select: 'Doel voor de sortering',
         threshold: 'drempel voor het doel',

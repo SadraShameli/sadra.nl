@@ -3,8 +3,6 @@ import { z } from 'zod';
 
 import { LoudnessAlertEmail, ReadingCreatedEmail } from '~/lib/email';
 import { errorText } from '~/lib/i18n/ErrorText';
-import { localeFromHeaders } from '~/lib/i18n/requestLocale';
-import { textIn } from '~/lib/i18n/textIn';
 import { scheduleFanOut } from '~/lib/notify';
 import {
     adminProcedure,
@@ -252,10 +250,9 @@ export const readingRouter = createTRPCRouter({
                 .where(eq(location.id, ctx.device.location_id))
                 .limit(1);
 
-            const text = textIn(localeFromHeaders(ctx.headers), 'email');
             scheduleFanOut(
                 'reading_created',
-                (to) =>
+                (text, to) =>
                     new ReadingCreatedEmail(text, to, {
                         deviceName: ctx.device.name,
                         locationName: loc?.name ?? undefined,
@@ -280,7 +277,7 @@ export const readingRouter = createTRPCRouter({
                 ) {
                     scheduleFanOut(
                         'loudness_alert',
-                        (to) =>
+                        (text, to) =>
                             new LoudnessAlertEmail(text, to, {
                                 deviceName: ctx.device.name,
                                 locationName: loc?.name ?? undefined,

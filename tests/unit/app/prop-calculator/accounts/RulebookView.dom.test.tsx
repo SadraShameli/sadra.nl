@@ -368,7 +368,7 @@ describe('RulebookView in Dutch', () => {
         vi.unstubAllGlobals();
     });
 
-    it('labels the fields in Dutch and keeps every value in the notation the form reads', async () => {
+    it('labels the fields in Dutch and shows every value in the notation the form reads', async () => {
         const values = [...container.querySelectorAll('input')].map(
             (input) => input.value,
         );
@@ -376,9 +376,7 @@ describe('RulebookView in Dutch', () => {
         expect(container.textContent).toContain('Winstpercentage (%)');
         expect(container.textContent).toContain('Minstens $\u{A0}2.000');
         expect(container.textContent).not.toContain('Win rate');
-        expect(values).toContain(
-            DEFAULT_RULEBOOK.eval.mffSearchFractions.join(', '),
-        );
+        expect(values).toContain('0,2; 0,3; 0,4; 0,1');
 
         click(requireButton(container, 'Regelboek opslaan'));
         await act(async () => {
@@ -395,6 +393,57 @@ describe('RulebookView in Dutch', () => {
         expect(harness.toastSuccess).toHaveBeenCalledWith(
             'Regelboek opgeslagen',
         );
+    });
+
+    function labelled(label: string): HTMLInputElement {
+        const labelNode = [...container.querySelectorAll('label')].find(
+            (candidate) => candidate.textContent.startsWith(label),
+        );
+        const control = container.querySelector<HTMLInputElement>(
+            `#${CSS.escape(labelNode?.htmlFor ?? '')}`,
+        );
+        if (control === null) throw new Error(`no ${label} field`);
+        return control;
+    }
+
+    async function save() {
+        click(requireButton(container, 'Regelboek opslaan'));
+        await act(async () => {
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+    }
+
+    it('saves numbers typed in the Dutch notation', async () => {
+        harness.upsert.mockClear();
+        typeInto(labelled('Winstpercentage (%)'), '42,5');
+        typeInto(labelled('Funded risico per trade ($)'), '1.250,50');
+        typeInto(labelled('Funded take profit ($)'), '2.501');
+        await save();
+        expect(harness.upsert).toHaveBeenCalledWith(
+            expect.objectContaining({
+                funded: {
+                    ...DEFAULT_RULEBOOK.funded,
+                    riskCents: 125_050,
+                    takeProfitCents: 250_100,
+                },
+                strategy: { ...DEFAULT_RULEBOOK.strategy, winrate: 0.425 },
+            }),
+        );
+    });
+
+    it('explains a refused amount in Dutch with dollars instead of cents', async () => {
+        harness.upsert.mockClear();
+        typeInto(labelled('Funded risico per trade ($)'), '0');
+        typeInto(labelled('Funded take profit ($)'), '100.001');
+        await save();
+        expect(harness.upsert).not.toHaveBeenCalled();
+        expect(container.textContent).toContain(
+            'Vul een bedrag boven $\u{A0}0 in',
+        );
+        expect(container.textContent).toContain(
+            'Vul een bedrag van hoogstens $\u{A0}100.000 in',
+        );
+        expect(container.textContent).not.toMatch(/Too (?:big|small)/u);
     });
 
     it('describes the import from the trading plan in Dutch', () => {

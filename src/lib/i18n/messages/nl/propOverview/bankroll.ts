@@ -6,6 +6,8 @@ export const dutchPropOverviewBankrollMessages: Translated<
 > = {
     available: 'Beschikbare bankroll',
     candidateBudget: 'Mogelijk maandbudget (dollars)',
+    candidateBudgetInvalid:
+        'Vul een bedrag boven {zero} met maximaal 2 decimalen in',
     grownFrom: 'Gegroeid vanaf {amount} eigen inleg.',
     injected: 'Eigen inleg',
     lossRisk: {

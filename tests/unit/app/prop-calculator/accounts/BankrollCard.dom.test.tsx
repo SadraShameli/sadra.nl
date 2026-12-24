@@ -8,10 +8,13 @@ import {
     BankrollLossRiskKind,
     scaleModelAtBudget,
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { Locale } from '~/lib/i18n/Locale';
 import { ScaleAtMultipleKind } from '~/lib/prop-accounts/bankroll';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
 import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
+import { withMessages } from '../../../../stubs/withMessages';
+import { typeInto } from '../../../components/formDialog';
 import { infoText } from '../infoPopover';
 
 const SCALE_INPUTS: BankrollCardModel['scaleInputs'] = {
@@ -208,5 +211,53 @@ describe('BankrollCard', () => {
             ),
         ).toBeNull();
         expect(container.textContent).toContain('No account has ended yet');
+    });
+
+    function budgetField(): HTMLInputElement {
+        const input = container.querySelector<HTMLInputElement>(
+            '#prop-overview-candidate-budget',
+        );
+        if (input === null) throw new Error('no candidate budget field');
+        return input;
+    }
+
+    it.each([
+        ['1.500', '$\u{A0}1.500'],
+        ['1500,50', '$\u{A0}1.500,50'],
+        ['1500.50', '$\u{A0}1.500,50'],
+    ])('scales a Dutch candidate budget of %s', (typed, amount) => {
+        const scaleInputs = { ...SCALE_INPUTS, capacityFillCents: 1_000_000 };
+        const roomyModel = model({ scaleInputs });
+        act(() => {
+            root.render(
+                withMessages(Locale.Dutch, <BankrollCard model={roomyModel} />),
+            );
+        });
+        typeInto(budgetField(), typed);
+        expect(container.textContent).toContain(amount);
+        expect(budgetField().getAttribute('aria-invalid')).toBeNull();
+    });
+
+    it.each([
+        [
+            Locale.Dutch,
+            '1,2,3',
+            'Vul een bedrag boven $\u{A0}0 met maximaal 2 decimalen in',
+        ],
+        [
+            Locale.English,
+            '1.555',
+            'Enter an amount above $0 with at most 2 decimals',
+        ],
+    ])('marks an unreadable budget in %s', (locale, typed, message) => {
+        act(() => {
+            root.render(withMessages(locale, <BankrollCard model={model()} />));
+        });
+        typeInto(budgetField(), typed);
+        expect(budgetField().getAttribute('aria-invalid')).toBe('true');
+        const errorId = budgetField().getAttribute('aria-describedby') ?? '';
+        expect(
+            container.querySelector(`#${CSS.escape(errorId)}`)?.textContent,
+        ).toBe(message);
     });
 });

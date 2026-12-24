@@ -44,7 +44,7 @@ export const dutchPropEngineEconomicsMessages: Translated<
         kellyWithPace:
             'Volledige Kelly zou een bankroll {growth} per trade laten groeien; {pace} (informatie, geen sizing; Kelly is geen prop-firm-sizing).',
         level: {
-            implausible: 'Onwaarschijnlijke edge',
+            implausible: 'Onaannemelijke edge',
             'no-edge': 'Geen edge',
             strong: 'Sterke edge',
             typical: 'Normale edge',
@@ -74,12 +74,12 @@ export const dutchPropEngineEconomicsMessages: Translated<
     },
     ruinFirstFallback: {
         'needs-bankroll':
-            'Ruin first heeft een bekende bankroll nodig om de kans te berekenen dat een reeks pogingen onder nul eindigt, dus deze tabel sorteert op netto per maand tot je er een instelt',
+            'Ruin first heeft een bekende bankroll nodig om de kans te berekenen dat een batch pogingen onder nul eindigt, dus deze tabel sorteert op netto per maand tot je er een instelt',
         'no-attempt':
             'Je bankroll is niet genoeg voor één poging van een plan in deze tabel, dus ruin first viel terug op netto per maand',
         'no-positive-ev':
             'Geen plan in deze tabel heeft een EV per poging boven nul, dus ruin first rangschikt er geen en de rijen blijven op netto per maand staan',
         unpriced:
-            'Je bankroll is genoeg voor meer pogingen dan een reeks kan simuleren, dus ruin first kon de kans dat een reeks onder nul eindigt niet berekenen en viel terug op netto per maand',
+            'Je bankroll is genoeg voor meer pogingen dan er in een batch gesimuleerd kunnen worden, dus ruin first kon de kans dat een batch onder nul eindigt niet berekenen en viel terug op netto per maand',
     },
 };

@@ -6,7 +6,7 @@ export const dutchLiftingPagesMessages: Translated<
 > = {
     analytics: {
         lead: 'Volume, frequentie en krachtcurves.',
-        metaDescription: "Grafieken, PR's, volume en frequentie.",
+        metaDescription: 'Grafieken, PR’s, volume en frequentie.',
         metaTitle: 'Analyse van je krachttraining',
         title: 'Analyse',
     },
@@ -15,7 +15,7 @@ export const dutchLiftingPagesMessages: Translated<
         title: 'Lichaam',
     },
     exercise: {
-        metaDescription: "Details van de oefening met geschiedenis en PR's.",
+        metaDescription: 'Details van de oefening met geschiedenis en PR’s.',
         metaTitle: 'Krachttraining · {slug}',
     },
     exercises: {
@@ -46,7 +46,7 @@ export const dutchLiftingPagesMessages: Translated<
     programs: {
         lead: 'Volg een bewezen programma of maak je eigen programma.',
         metaDescription: 'Kies een programma of maak er zelf een.',
-        title: "Programma's",
+        title: 'Programma’s',
     },
     routines: {
         lead: 'Bewaar je favoriete trainingen en doe ze opnieuw.',
@@ -57,7 +57,7 @@ export const dutchLiftingPagesMessages: Translated<
     today: {
         lead: 'Trainingen bijhouden zonder gedoe.',
         metaDescription:
-            "Houd je trainingen bij, log sets, volg programma's en zie je krachtcurve stijgen.",
+            'Houd je trainingen bij, log sets, volg programma’s en zie je krachtcurve stijgen.',
         title: 'Krachttraining',
     },
     workout: {

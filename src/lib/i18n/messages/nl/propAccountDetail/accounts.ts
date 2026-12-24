@@ -11,7 +11,7 @@ export const dutchAccountDetailAccountsMessages: Translated<
         archiveNamed: '{account} archiveren',
         archiveTitle: '“{account}” archiveren?',
         deleteDescription:
-            "Dit verwijdert het account definitief, met alle saldo's, payouts, kosten, gebeurtenissen en sizingbeslissingen. Archiveer het liever om de geschiedenis in je totalen te houden.",
+            'Dit verwijdert het account definitief, met alle saldo’s, payouts, kosten, gebeurtenissen en sizingbeslissingen. Archiveer het liever om de geschiedenis in je totalen te houden.',
         deleteNamed: '{account} verwijderen',
         deleteTitle: '“{account}” verwijderen?',
         open: 'Openen',
@@ -20,7 +20,7 @@ export const dutchAccountDetailAccountsMessages: Translated<
     },
     archived: 'Gearchiveerd',
     asOf: 'per {date}',
-    balancesFailed: "De saldo's konden niet worden geladen",
+    balancesFailed: 'De saldo’s konden niet worden geladen',
     column: {
         account: 'Account',
         balance: 'Saldo',
@@ -83,7 +83,7 @@ export const dutchAccountDetailAccountsMessages: Translated<
             'Een gearchiveerd account wordt niet gereconstrueerd, dus de cushion wordt niet berekend.',
         badge: '{issue}. Alleen-lezen.',
         closing:
-            "Zolang het alleen-lezen is, kun je het account hier niet bewerken en krijgt het geen sizingadvies. Bij archiveren blijven de payouts en kosten in je totalen; bij verwijderen verdwijnen de saldo's, payouts, kosten en gebeurtenissen voorgoed.",
+            'Zolang het alleen-lezen is, kun je het account hier niet bewerken en krijgt het geen sizingadvies. Bij archiveren blijven de payouts en kosten in je totalen; bij verwijderen verdwijnen de saldo’s, payouts, kosten en gebeurtenissen voorgoed.',
         corruptPersonalRules:
             'De opgeslagen limieten kunnen niet worden gelezen, en ze tonen alsof ze niet zijn ingesteld zou regels van jou verbergen. {repair}.',
         corruptTags:
@@ -93,7 +93,7 @@ export const dutchAccountDetailAccountsMessages: Translated<
             'account-size-mismatch':
                 'De opgeslagen accountgrootte klopt niet met de grootte van het plan, dus de planregels kunnen niet veilig worden toegepast. {repair}, of archiveer het en voeg het opnieuw toe als nieuw account met de accountgrootte van het plan.',
             'corrupt-opt-ins':
-                'De opgeslagen keuzes voor de funded reset en de vervroegde opname kunnen niet worden gelezen, en ernaar raden kan de planregels veranderen. {repair}, of archiveer het en voeg het opnieuw toe als nieuw account met de juiste opties.',
+                'De opgeslagen keuzes voor de funded reset en de vroege opname kunnen niet worden gelezen, en ernaar raden kan de planregels veranderen. {repair}, of archiveer het en voeg het opnieuw toe als nieuw account met de juiste opties.',
             'opt-in-not-offered':
                 'Het plan biedt een optie niet aan die dit account wel heeft gekozen (mogelijk is de firm ermee gestopt), dus de regels met die optie zijn niet bekend. {repair}, of archiveer het en voeg het opnieuw toe als nieuw account zonder die optie.',
             'unknown-firm': 'Deze firm wordt niet meer gemodelleerd.',

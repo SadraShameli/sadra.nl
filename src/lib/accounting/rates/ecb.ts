@@ -121,8 +121,10 @@ export class EcbRateProvider implements RateProvider {
         }
         const rates = this.ratesByCurrency.get(options.quote);
         if (!rates) {
-            throw new Error(
-                `No ECB rates loaded for currency ${options.quote}`,
+            throw new ExplainedError(
+                errorText('accounting.ecbCurrencyMissing', {
+                    currency: options.quote,
+                }),
             );
         }
         const exact = rates.get(options.on);
@@ -134,11 +136,15 @@ export class EcbRateProvider implements RateProvider {
             .toSorted((a, b) => Number(a > b) - Number(a < b));
         const fallback = earlier.at(-1);
         if (fallback === undefined) {
-            throw new Error(`No ECB rate available on or before ${options.on}`);
+            throw new ExplainedError(
+                errorText('accounting.ecbRateMissing', { date: options.on }),
+            );
         }
         const value = rates.get(fallback);
         if (value === undefined) {
-            throw new Error(`No ECB rate available on or before ${options.on}`);
+            throw new ExplainedError(
+                errorText('accounting.ecbRateMissing', { date: options.on }),
+            );
         }
         return value;
     }

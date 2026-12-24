@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import {
     ExplainedError,
     explanationOf,
 } from '~/lib/accounting/core/ExplainedError';
+import { MoneybirdApiError } from '~/lib/accounting/providers/moneybird/errors';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { errorTextIn } from '~/lib/i18n/errorTextIn';
 import { Locale } from '~/lib/i18n/Locale';
@@ -34,12 +36,27 @@ describe('ExplainedError', () => {
         );
     });
 
-    it('never leaks an encoded message out of a failed parse', () => {
-        const { error } = currencyCodeSchema.safeParse('XYZ');
+    it('explains a failed parse per field, in the language of the reader', () => {
+        const { error } = z
+            .object({ currency: currencyCodeSchema, sent: currencyCodeSchema })
+            .safeParse({ currency: 'XYZ', sent: 'QQQ' });
 
-        expect(explanationOf(error)).toContain(
-            '"Not a known ISO 4217 currency code"',
+        expect(errorTextIn(Locale.English)(explanationOf(error))).toBe(
+            'currency: Not a known ISO 4217 currency code; sent: Not a known ISO 4217 currency code',
         );
-        expect(explanationOf(error)).not.toContain('error-text:');
+        expect(inDutch(explanationOf(error))).toBe(
+            'currency: Geen bekende ISO 4217-valutacode; sent: Geen bekende ISO 4217-valutacode',
+        );
+    });
+
+    it('frames what Moneybird answers in the language of the reader', () => {
+        const error = new MoneybirdApiError(401, { error: 'invalid_token' });
+
+        expect(error.message).toBe(
+            'Moneybird API error (status=401): invalid_token',
+        );
+        expect(inDutch(explanationOf(error))).toBe(
+            'Moneybird gaf een fout (status 401): invalid_token',
+        );
     });
 });

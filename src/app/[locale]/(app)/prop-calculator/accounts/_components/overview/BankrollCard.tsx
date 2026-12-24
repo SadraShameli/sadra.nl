@@ -1,12 +1,12 @@
 'use client';
 
-import { memo, type ReactNode, useState } from 'react';
+import { memo, type ReactNode, useId, useState } from 'react';
 
 import { hasFigure } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/figureValues';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
-import { Field, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
+import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { useText } from '~/lib/i18n/useText';
 import { ScaleAtMultipleKind } from '~/lib/prop-accounts/bankroll';
 
@@ -153,33 +153,41 @@ function ScaleAtMultipleLine({
     readonly inputs: BankrollCardModel['scaleInputs'];
 }) {
     const overviewText = useText('propOverview');
-    const { t } = overviewText;
+    const { format, t } = overviewText;
     const [text, setText] = useState('');
+    const budgetErrorId = useId();
+    const budgetCents = enteredMonthlyBudgetCentsOf(text);
+    const isBudgetInvalid = text.trim() !== '' && budgetCents === null;
     const canEnterBudget = inputs.cohortMultiple?.value != null;
     const scale = canEnterBudget
-        ? scaleModelAtBudget(
-              overviewText,
-              inputs,
-              enteredMonthlyBudgetCentsOf(text),
-          )
+        ? scaleModelAtBudget(overviewText, inputs, budgetCents)
         : initial;
     return (
         <div className="flex flex-col gap-2">
             {canEnterBudget && (
-                <Field className="max-w-xs">
+                <Field className="max-w-xs" data-invalid={isBudgetInvalid}>
                     <FieldLabel htmlFor="prop-overview-candidate-budget">
                         {t('bankroll.candidateBudget')}
                     </FieldLabel>
-                    <Input
+                    <TypedNumberInput
+                        aria-describedby={
+                            isBudgetInvalid ? budgetErrorId : undefined
+                        }
+                        aria-invalid={isBudgetInvalid || undefined}
                         aria-label={t('bankroll.candidateBudget')}
                         id="prop-overview-candidate-budget"
                         inputMode="decimal"
-                        onChange={(event) => {
-                            setText(event.target.value);
-                        }}
+                        onChange={setText}
                         placeholder={t('bankroll.optional')}
                         value={text}
                     />
+                    {isBudgetInvalid && (
+                        <FieldError id={budgetErrorId}>
+                            {t('bankroll.candidateBudgetInvalid', {
+                                zero: format.currency(0),
+                            })}
+                        </FieldError>
+                    )}
                 </Field>
             )}
             <ScaleLine scale={scale} />

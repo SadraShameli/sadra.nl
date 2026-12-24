@@ -13,11 +13,11 @@ export const dutchProfilePagesMessages: Translated<
         title: 'Oefeningen',
     },
     liftingSettings: {
-        description: 'Standaardwaarden voor alle lifting-tools',
-        title: 'Lifting-instellingen',
+        description: 'Standaardwaarden voor alle krachttrainingstools',
+        title: 'Instellingen krachttraining',
     },
     overview: {
-        description: 'Je trading, lifting en account in één oogopslag.',
+        description: 'Je trading, krachttraining en account in één oogopslag.',
         title: 'Profiel',
     },
     programs: {

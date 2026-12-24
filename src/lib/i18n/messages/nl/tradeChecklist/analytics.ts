@@ -43,7 +43,7 @@ export const dutchTradeChecklistAnalyticsMessages: Translated<
     emptyDescription:
         'Beoordeel setups en leg resultaten vast om hier de analyse te zien.',
     executionTitle: 'Invloed van de uitvoering',
-    expectancy: 'Verwachting',
+    expectancy: 'Expectancy',
     filters: 'Analysefilters',
     followedPlan: 'Plan gevolgd',
     followedVersusDeviated: 'Plan gevolgd of afgeweken',

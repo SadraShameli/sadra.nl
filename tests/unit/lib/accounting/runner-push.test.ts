@@ -9,7 +9,11 @@ import type {
 } from '~/lib/accounting/providers/provider';
 import type { ImportEvent } from '~/lib/accounting/runner';
 import type { AccountingRun } from '~/lib/accounting/runs/repo';
-import type { RunOutcome, RunStatus } from '~/lib/accounting/runs/types';
+import type {
+    RunFailure,
+    RunOutcome,
+    RunStatus,
+} from '~/lib/accounting/runs/types';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
@@ -75,12 +79,17 @@ vi.mock('~/lib/accounting/runs/repo', () => {
                 id: string,
                 userId: string,
                 status: RunStatus,
-                errorMessage: null | string = null,
+                failure: null | RunFailure = null,
             ) {
                 await Promise.resolve();
                 const run = stored(id, userId);
                 if (run === null) return;
-                store.runs.set(id, { ...run, errorMessage, status });
+                store.runs.set(id, {
+                    ...run,
+                    errorMessage: failure?.error ?? null,
+                    status,
+                    summary: { ...run.summary, errorText: failure?.errorText },
+                });
             },
         },
     };
@@ -90,6 +99,9 @@ const { runPush } = await import('~/lib/accounting/runner');
 
 const DUPLICATE_IN_ENGLISH =
     'Possible duplicate: Moneybird already has mutation 77 on 2026-01-03 for the same amount and ledger. Not posted.';
+const DUPLICATE_IN_DUTCH =
+    'Mogelijk dubbel: Moneybird heeft al mutatie 77 op 2026-01-03 voor hetzelfde bedrag en dezelfde grootboekrekening. Niet geboekt.';
+const inDutch = errorTextIn(Locale.Dutch);
 const USER = UserId('user-1');
 const RUN = RunId('run-1');
 const TARGET = CredentialId('moneybird-target');
@@ -235,6 +247,9 @@ describe('runPush', () => {
         expect(run?.errorMessage).toBe(
             'Could not connect to Moneybird: Rejected credentials',
         );
+        expect(inDutch(run?.summary.errorText ?? '')).toBe(
+            'Kan geen verbinding maken met Moneybird: Rejected credentials',
+        );
     });
 
     it('refuses to post a run with a credential other than its saved target', async () => {
@@ -280,12 +295,13 @@ describe('runPush', () => {
         expect(errorTextIn(Locale.English)(failed?.error ?? '')).toBe(
             DUPLICATE_IN_ENGLISH,
         );
-        expect(errorTextIn(Locale.Dutch)(failed?.error ?? '')).toBe(
-            'Mogelijk dubbel: Moneybird heeft al mutatie 77 op 2026-01-03 voor hetzelfde bedrag en dezelfde grootboekrekening. Niet geboekt.',
-        );
+        expect(inDutch(failed?.error ?? '')).toBe(DUPLICATE_IN_DUTCH);
         const run = store.runs.get(RUN);
         expect(run?.status).toBe('failed');
         expect(run?.outcomes['txn-a']?.error).toBe(DUPLICATE_IN_ENGLISH);
+        expect(inDutch(run?.outcomes['txn-a']?.errorText ?? '')).toBe(
+            DUPLICATE_IN_DUTCH,
+        );
     });
 
     it('posts nothing and keeps the run plannable when the duplicate lookup fails', async () => {

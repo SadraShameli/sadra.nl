@@ -19,7 +19,7 @@ export const dutchVisualizationMessages: Translated<
         invoicesTitle: 'Factuuractiviteit',
         ledger: 'Grootboekrekening {ledgerId}',
         missingInvoiceAmounts:
-            '{count} factuurregels zonder bedrag in euro’s. De totalen gebruiken regels met een bekend bedrag.',
+            '{count, plural, one {# factuurregel} other {# factuurregels}} zonder bedrag in euro’s. De totalen gebruiken regels met een bekend bedrag.',
         mutations: 'Mutaties',
         purchaseInvoices: 'Inkoopfacturen',
         salesInvoices: 'Verkoopfacturen',
@@ -181,7 +181,7 @@ export const dutchVisualizationMessages: Translated<
     },
     overview: {
         missingPaymentAmounts:
-            '{count} betalingsregels zonder bedrag in euro’s. De totalen gebruiken regels met een bekend bedrag.',
+            '{count, plural, one {# betalingsregel} other {# betalingsregels}} zonder bedrag in euro’s. De totalen gebruiken regels met een bekend bedrag.',
         movementDescription:
             'Factuurbetalingen en directe geldstromen op boekingsdatum. Overboekingen en correcties met een plus- of minteken kunnen zijn meegeteld.',
         movementTitle: 'Geregistreerde geldstromen',

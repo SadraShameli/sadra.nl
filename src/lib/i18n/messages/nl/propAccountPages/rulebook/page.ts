@@ -38,7 +38,7 @@ export const dutchRulebookViewMessages: Translated<
         modeInfo: 'Bron: {sources}. Standaard {mode}.',
         modeOption: {
             ladder: 'Ladder van rungs',
-            'max-risk': 'Maximaal risico per trade, daglimiet 2x risico',
+            'max-risk': 'Maximaal risico per trade, daily profit cap 2x risico',
         },
         riskNotStored:
             'Evalrisico wordt niet opgeslagen: {rule} zet evals op het maximum dat de beperkingen toelaten, samen met een daily profit cap.',
@@ -46,7 +46,7 @@ export const dutchRulebookViewMessages: Translated<
     fixFieldsFirst: 'Pas eerst de gemarkeerde velden aan',
     hazard: {
         hint: 'Kans per uitbetaalde payout dat deze firm het account live zet.',
-        info: 'Je schatting van de kans, per uitbetaalde payout, dat een firm een funded account live zet. Geen enkele firm publiceert dit cijfer. Een kans die je voor een firm invult, geldt voor elke simulatie die uit je regelboek voor accounts van die firm wordt gemaakt: de berekeningen van de accountwaarde in het advies, de payoutplanner en de tabel met opnamegroottes, de projecties en cijfers over de volgende payout in het overzicht, vergelijkingen over stoppen, risicokandidaten en simulaties van copy groups. Alleen de notitie bij de berekening in het advies vermeldt de kans naast de cijfers; de andere plekken passen hem toe zonder dat te herhalen. Voor een firm zonder kans wordt er geen meegerekend. De portefeuilletijdlijn rekent geen overgangen mee, en de calculator heeft een eigen, enkele kans in de geavanceerde instellingen.',
+        info: 'Je schatting van de kans, per uitbetaalde payout, dat een firm een funded account live zet. Geen enkele firm publiceert dit cijfer. Een kans die je voor een firm invult, geldt voor elke simulatie die uit je regelboek voor accounts van die firm wordt gemaakt: de berekeningen van de accountwaarde in het advies, de payoutplanner en de tabel met opnamegroottes, de projecties en cijfers over de volgende payout in het overzicht, vergelijkingen over stoppen, risicokandidaten en simulaties van copy groups. Alleen de notitie bij de berekening in het advies vermeldt de kans naast de cijfers; de andere plekken passen hem toe zonder dat te herhalen. Voor een firm zonder kans wordt er geen meegerekend. De portfoliotijdlijn rekent geen overgangen mee, en de calculator heeft een eigen, enkele kans in de geavanceerde instellingen.',
         measured:
             'Gemeten: {rate} per uitbetaalde payout ({moved} live gezet in {payouts} uitbetaalde payouts), uit je eigen kasboek. Geschiedenis, geen regel van de firm.',
         measuredWithRecorded:

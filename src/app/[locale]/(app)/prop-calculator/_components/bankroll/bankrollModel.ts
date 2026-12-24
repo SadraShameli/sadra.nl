@@ -52,6 +52,11 @@ import {
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 import { mean } from '~/lib/prop-calculator/stats';
 
+export enum BankrollListIssue {
+    Numbers = 'numbers',
+    WholeNumbers = 'whole-numbers',
+}
+
 export enum BankrollSetupStatus {
     NoPositiveEdge = 'no-positive-edge',
     Priced = 'priced',
@@ -230,6 +235,14 @@ export function bankrollLeversRequest(
         tradesPerDay: candidates.tradesPerDay,
         variant,
     };
+}
+
+export function bankrollListIssue(
+    raw: string,
+    values: null | readonly number[],
+    issue = BankrollListIssue.Numbers,
+): BankrollListIssue | null {
+    return values === null && raw.trim() !== '' ? issue : null;
 }
 
 export function bankrollMinimumBudgetForThreshold(
@@ -420,6 +433,12 @@ export function parseBankrollCandidateList(
     return values.every((value) => Number.isFinite(value) && value > 0)
         ? values
         : null;
+}
+
+export function parseBankrollCountList(raw: string): null | readonly number[] {
+    const values = parseBankrollCandidateList(raw);
+    const isWhole = values?.every((value) => Number.isSafeInteger(value));
+    return isWhole === true ? values : null;
 }
 
 export function parseBankrollDollarCandidateList(

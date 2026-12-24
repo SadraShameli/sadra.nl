@@ -51,7 +51,7 @@ export const dutchPropEngineAdvisorAssumptionMessages: Translated<
         'peak-order-assumed':
             'Zonder ondergrens bij de laatste payout is de voorzichtige volgorde met de hogere ondergrens aangenomen.',
         'peak-profit-approximated':
-            "De hoogst bereikte winst is niet volledig ingevuld, dus het winstniveau voor limieten die daarop schalen is benaderd uit de ingevulde saldo's en kan lager zijn dan het echte.",
+            'De hoogst bereikte winst is niet volledig ingevuld, dus het winstniveau voor limieten die daarop schalen is benaderd uit de ingevulde saldo’s en kan lager zijn dan het echte.',
         'peak-replaced-by-dashboard-floor':
             'Er is geen hoogste saldo ingevuld, dus de ingevulde ondergrens van het dashboard vervangt de gereconstrueerde ondergrens en er is aangenomen dat de drawdown nog niet vastzit.',
         'pending-payout-assumed-in-balance':

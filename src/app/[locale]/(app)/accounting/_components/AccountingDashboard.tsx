@@ -491,7 +491,7 @@ export function AccountingDashboard() {
                             );
                         } else if (s.posted > 0) {
                             toast.success(
-                                pushText('done', { posted: String(s.posted) }),
+                                pushText('done', { posted: s.posted }),
                             );
                         }
                     }}

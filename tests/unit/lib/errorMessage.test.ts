@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { z } from 'zod';
 
 import { errorMessage } from '~/lib/errorMessage';
 
@@ -24,6 +25,13 @@ describe('errorMessage', () => {
         expect(errorMessage(new Error('boom'))).toBe('boom');
         expect(errorMessage(new NamedError('named'))).toBe('named');
         expect(errorMessage(new TypeError('typed'))).toBe('typed');
+    });
+
+    it('reads the messages of a refused schema instead of its JSON', () => {
+        const { error } = z
+            .object({ a: z.number('no a'), b: z.number('no b') })
+            .safeParse({});
+        expect(errorMessage(error)).toBe('no a no b');
     });
 
     it('stringifies anything that is not an Error', () => {

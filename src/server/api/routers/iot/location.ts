@@ -2,8 +2,6 @@ import { and, desc, eq, gte, lt } from 'drizzle-orm';
 import { z } from 'zod';
 
 import { LocationCreatedEmail } from '~/lib/email';
-import { localeFromHeaders } from '~/lib/i18n/requestLocale';
-import { textIn } from '~/lib/i18n/textIn';
 import { scheduleFanOut } from '~/lib/notify';
 import {
     locationCreateSchema,
@@ -53,10 +51,9 @@ export const locationRouter = createTRPCRouter({
                 .insert(location)
                 .values(input)
                 .returning({ id: location.id });
-            const text = textIn(localeFromHeaders(ctx.headers), 'email');
             scheduleFanOut(
                 'location_created',
-                (to) =>
+                (text, to) =>
                     new LocationCreatedEmail(text, to, {
                         locationId: input.location_id,
                         locationName: input.name,

@@ -66,10 +66,12 @@ export const propEngineErrorMessages = {
     },
     rulebook: {
         dailyCapMultiple:
-            'The daily cap multiple ({multiple}) must be at least the reward to risk ({rr}), or one win overshoots the daily cap',
+            'The daily cap multiple ({multiple, number, exact}) must be at least the reward to risk ({rr, number, exact}), or one win overshoots the daily cap',
         expectancyCeiling:
-            'the typical expectancy ceiling ({typical}R) must not exceed the strong one ({strong}R)',
-        ladderFractions: 'ladder fractions must sum to 1, got {total}',
+            'the typical expectancy ceiling ({typical, number, exact}R) must not exceed the strong one ({strong, number, exact}R)',
+        ladderFractionCount: 'Enter 1 to {max, number} ladder fractions',
+        ladderFractions:
+            'ladder fractions must sum to 1, got {total, number, exact}',
         retainedCushion:
             'retained cushion below the standard minimum cushion of {minimum, number, usd} kept after a payout; set allowBelowHardRule2 to keep it',
         retainedCushionRequest:

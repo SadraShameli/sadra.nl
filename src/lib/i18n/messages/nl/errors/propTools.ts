@@ -58,10 +58,10 @@ export const dutchPropToolsErrorMessages: Translated<
         notPortfolio:
             'de parameter voor het portfolio is geen lijst met portfoliorijen',
         notScenarioList:
-            "de parameter voor het lab is geen lijst met scenario's",
+            'de parameter voor het lab is geen lijst met scenario’s',
         planNotOffered: '{firm} biedt dit plan niet aan',
         scenarioCount:
-            "de parameter voor het lab moet 1 tot en met {max, number} scenario's bevatten",
+            'de parameter voor het lab moet 1 tot en met {max, number} scenario’s bevatten',
         unknownDayStop: 'de calculator kent deze dagstopregel niet',
         unknownFirm: 'de calculator kent deze firm niet',
         unreadable:

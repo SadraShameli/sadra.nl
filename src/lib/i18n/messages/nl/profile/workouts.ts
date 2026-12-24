@@ -6,7 +6,7 @@ export const dutchProfileWorkoutsMessages: Translated<
 > = {
     allStatuses: 'Alle statussen',
     anyDuration: 'Elke duur',
-    anyTime: 'Alle data',
+    anyTime: 'Elke datum',
     bodyweight: 'Lichaamsgewicht (kg)',
     date: 'Datum',
     deleted: 'Training verwijderd',

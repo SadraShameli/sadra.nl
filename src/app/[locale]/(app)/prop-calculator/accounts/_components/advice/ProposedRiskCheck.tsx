@@ -4,9 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
 
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
 import { WarningNote } from '~/components/WarningNote';
 import { errorMessage } from '~/lib/errorMessage';
 import { useText } from '~/lib/i18n/useText';
@@ -88,15 +88,12 @@ export function ProposedRiskCheck({
                         <FieldLabel htmlFor={`risk-check-${field}`}>
                             {t(`riskCheck.field.${field}`)}
                         </FieldLabel>
-                        <Input
+                        <TypedNumberInput
                             aria-label={t(`riskCheck.field.${field}`)}
                             id={`risk-check-${field}`}
                             inputMode="decimal"
-                            onChange={(event) => {
-                                onChange({
-                                    ...inputs,
-                                    [field]: event.target.value,
-                                });
+                            onChange={(value) => {
+                                onChange({ ...inputs, [field]: value });
                             }}
                             value={inputs[field]}
                         />

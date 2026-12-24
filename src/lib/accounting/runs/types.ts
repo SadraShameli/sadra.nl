@@ -20,8 +20,12 @@ export const RUN_STATUSES = [
 ] as const;
 
 export const SORT_DIRECTIONS = ['asc', 'desc'] as const;
-export interface RunOutcome {
-    error?: string;
+export interface RunFailure {
+    error: string;
+    errorText?: string;
+}
+
+export interface RunOutcome extends Partial<RunFailure> {
     externalId?: ExternalId;
     status: 'failed' | 'posted';
 }
@@ -32,6 +36,7 @@ export type RunStatus = (typeof RUN_STATUSES)[number];
 
 export interface RunSummary {
     bookingsCount: number;
+    errorText?: string;
     missingBankCurrencies: CurrencyCode[];
     skippedCurrency: number;
     skippedNoBank: number;

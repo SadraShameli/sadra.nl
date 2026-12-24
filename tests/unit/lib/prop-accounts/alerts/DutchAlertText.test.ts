@@ -51,7 +51,7 @@ describe('alert text in Dutch', () => {
             requested: 'none',
         });
         expect(dutch(message)).toBe(
-            '$ 23.499,50 van de levenslange payoutlimiet van $ 25.000 van het plan ontvangen over je 3 accounts met dit plan, nog $ 1.500,50 over',
+            '$ 23.499,50 ontvangen van de $ 25.000 die het plan in totaal aan payouts toestaat, over je 3 accounts met dit plan, nog $ 1.500,50 over',
         );
     });
 
@@ -92,7 +92,7 @@ describe('alert text in Dutch', () => {
             stage: AccountStage.Eval,
         });
         expect(dutch(message)).toBe(
-            'De snapshot van 4 mei 2026 is van voor de laatste handelssessie op 5 mei 2026; voer het saldo van vandaag in voordat je de omvang voor dit evaluatieaccount bepaalt',
+            'De snapshot van 4 mei 2026 is van voor de laatste handelssessie op 5 mei 2026; voer het saldo van vandaag in voordat je de sizing voor dit evaluatieaccount bepaalt',
         );
     });
 

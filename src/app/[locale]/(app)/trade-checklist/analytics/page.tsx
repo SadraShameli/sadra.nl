@@ -12,6 +12,7 @@ import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
+import { shownPlanName, shownWindows } from '~/lib/trading/planText';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments, tradingPlans } from '~/server/db';
 
@@ -51,7 +52,8 @@ async function TradeAnalyticsContent() {
     const user = await requireSessionUser(routes.auth.login);
     const userId = user.id;
 
-    const [plans, rows] = await Promise.all([
+    const text = await serverText('tradeChecklist');
+    const [storedPlans, rows] = await Promise.all([
         db
             .select({ id: tradingPlans.id, name: tradingPlans.name })
             .from(tradingPlans)
@@ -77,6 +79,10 @@ async function TradeAnalyticsContent() {
             .orderBy(desc(tradeAssessments.createdAt)),
     ]);
 
+    const plans = storedPlans.map(({ id, name }) => ({
+        id,
+        name: shownPlanName(text, name),
+    }));
     const assessments: LightAssessment[] = rows.map((r) => ({
         actualRiskTaken: r.actualRiskTaken,
         componentScores: r.result.componentScores,
@@ -88,7 +94,7 @@ async function TradeAnalyticsContent() {
         outcome: r.outcome,
         outcomeR: r.outcomeR,
         planId: r.planId,
-        planSnapshotWindows: r.planSnapshot.windows,
+        planSnapshotWindows: shownWindows(text, r.planSnapshot.windows),
         score: r.score,
         setupType: r.answers.state.setupType,
         windowId: r.answers.context.windowId,

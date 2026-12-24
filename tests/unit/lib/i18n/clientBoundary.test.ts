@@ -11,6 +11,7 @@ import { posixPath } from '../../posixPath';
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
 const CATALOGS = 'lib/i18n/messages/index.ts';
 const CLIENT_HOOKS = 'lib/i18n/useText.ts';
+const REACT_TRANSLATIONS = 'next-intl';
 const ACTION_DIRECTIVE = /^\s*['"]use server['"]/u;
 const CLIENT_DIRECTIVE = /^\s*['"]use client['"]/u;
 const SERVER_ENTRY =
@@ -91,6 +92,40 @@ function chainsTo(
 }
 
 describe('the client boundary', () => {
+    it('keeps the React half of next-intl out of the command line', () => {
+        const commandFiles = importsOf
+            .keys()
+            .filter((file) => sourcePath(file).startsWith('cli/'))
+            .toArray();
+        const reached = new Set(commandFiles);
+        const queue = [...commandFiles];
+        for (
+            let file = queue.shift();
+            file !== undefined;
+            file = queue.shift()
+        ) {
+            if (isClient(file)) continue;
+            for (const next of valueImportsOf(file)) {
+                if (reached.has(next)) continue;
+                reached.add(next);
+                queue.push(next);
+            }
+        }
+        expect(commandFiles.length).toBeGreaterThan(10);
+        expect(reached.size).toBeGreaterThan(commandFiles.length);
+        expect(
+            [...reached]
+                .filter((file) => !isClient(file))
+                .filter((file) =>
+                    importSpecifiersOf(file).some(
+                        ({ isTypeOnly, specifier }) =>
+                            !isTypeOnly && specifier === REACT_TRANSLATIONS,
+                    ),
+                )
+                .map((file) => sourcePath(file)),
+        ).toEqual([]);
+    });
+
     it('keeps the full catalogs of both languages out of every browser bundle', () => {
         expect(
             chainsTo(path.join(SOURCE_ROOT, CATALOGS), clientFiles, (file) =>

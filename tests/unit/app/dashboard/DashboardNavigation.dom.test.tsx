@@ -122,7 +122,7 @@ describe('the dashboard navigation', () => {
             'Trainingen',
             'Programma’s',
             'Oefeningen',
-            'Lifting-instellingen',
+            'Instellingen krachttraining',
             'Gebruikers',
             'Sensor Hub',
             'Boekhouding',
@@ -131,7 +131,7 @@ describe('the dashboard navigation', () => {
         expect(container.textContent).toContain('Werkruimte');
         expect(container.textContent).toContain('Beheer');
         expect(container.querySelector('header')?.textContent).toBe(
-            'ProfielLifting-instellingenNaar sitenl',
+            'ProfielInstellingen krachttrainingNaar sitenl',
         );
     });
 

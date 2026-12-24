@@ -1,9 +1,9 @@
 export const ruleMessages = {
     backtest: {
         checking: 'Checking against the last {days} days',
-        result: 'Would match <strong>{matched}</strong> of {total} transaction(s) in the last {days} days.',
+        result: 'Would match <strong>{matched}</strong> of {total, plural, one {# transaction} other {# transactions}} in the last {days} days.',
         resultWithTotals:
-            'Would match <strong>{matched}</strong> of {total} transaction(s) in the last {days} days, totaling {totals}.',
+            'Would match <strong>{matched}</strong> of {total, plural, one {# transaction} other {# transactions}} in the last {days} days, totaling {totals}.',
     },
     banks: {
         add: 'Add account',

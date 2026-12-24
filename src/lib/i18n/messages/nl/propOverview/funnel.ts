@@ -54,7 +54,7 @@ export const dutchPropOverviewFunnelMessages: Translated<
         'average-payout': 'Gemiddelde payout',
         'pass-rate': 'Slagingspercentage',
         'payout-rate': 'Payoutpercentage',
-        'payouts-per-paid-funded': 'Payouts per uitbetaald funded account',
+        'payouts-per-paid-funded': 'Payouts per uitbetalend funded account',
     },
     withinPlanBusts: 'Verloren binnen plan',
 };

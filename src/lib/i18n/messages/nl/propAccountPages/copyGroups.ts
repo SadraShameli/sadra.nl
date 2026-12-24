@@ -25,13 +25,13 @@ export const dutchCopyGroupsPageMessages: Translated<
         confirm: 'Groep verwijderen',
         deleted: '{name} verwijderd',
         description:
-            '{count, plural, =0 {De groep heeft geen leden.} one {Het {members} lid verlaat de groep en blijft bestaan als account.} other {De {members} leden verlaten de groep en blijven bestaan als account.}} Verder wordt er niets verwijderd.',
+            '{count, plural, =0 {De groep heeft geen leden.} one {{members} lid verlaat de groep en blijft bestaan als account.} other {De {members} leden verlaten de groep en blijven bestaan als account.}} Verder wordt er niets verwijderd.',
         title: 'De copy group “{name}” verwijderen?',
     },
     emptyDescription:
         'Maak hierboven een groep aan en voeg de accounts toe die je copier samen handelt.',
     emptyTitle: 'Nog geen copy groups',
-    lead: 'Accounts die je samen handelt via een trade copier. Alle leden van een groep moeten in dezelfde fase zitten, ook inactieve en gearchiveerde leden. De omvang van de actieve leden wordt samen bepaald, als één gecorreleerde positie.',
+    lead: 'Accounts die je samen handelt via een trade copier. Alle leden van een groep moeten in dezelfde fase zitten, ook inactieve en gearchiveerde leden. De sizing van de actieve leden wordt samen bepaald, als één gecorreleerde positie.',
     loadFailed: 'Je copy groups konden niet worden geladen',
     loading: 'Je copy groups worden geladen',
     members: {
@@ -43,7 +43,7 @@ export const dutchCopyGroupsPageMessages: Translated<
         chooseRequired: 'Kies een account om toe te voegen.',
         inactive: 'Inactieve of gearchiveerde leden.',
         inactiveInfo:
-            'Ze tellen niet mee voor de omvang van de groep, maar wel als de fase van een nieuw lid wordt gecontroleerd.',
+            'Ze tellen niet mee voor de sizing van de groep, maar wel als de fase van een nieuw lid wordt gecontroleerd.',
         inactiveTitle: 'Inactieve of gearchiveerde leden',
         option: '{label} ({stage}, {firm})',
         removeFrom: 'Uit {group} halen',
@@ -52,8 +52,8 @@ export const dutchCopyGroupsPageMessages: Translated<
         'Groepeer de prop-accounts die je trade copier samen handelt, met één fase per groep.',
     metaTitle: 'Copy groups',
     mixedStages: {
-        detail: '{summary}. {roster}. Voor de omvang van de groep moeten alle actieve leden in dezelfde fase zitten. Bepaal welke fase deze groep handelt, haal de andere accounts nu van de copier en haal ze daarna uit de groep. Kopieer niet één omvang over meerdere fasen: elke fase heeft een eigen regel voor de omvang, dus één omvang voor accounts in de fasen {stages} is voor minstens één daarvan verkeerd.',
-        title: 'Verschillende fasen',
+        detail: '{summary}. {roster}. Voor de sizing van de groep moeten alle actieve leden in dezelfde fase zitten. Bepaal welke fase deze groep handelt, haal de andere accounts nu van de copier en haal ze daarna uit de groep. Kopieer niet één omvang over meerdere fases: elke fase heeft een eigen sizingregel, dus één omvang voor accounts in de fases {stages} is voor minstens één daarvan verkeerd.',
+        title: 'Verschillende fases',
     },
     rename: {
         button: 'Naam van {name} wijzigen',
@@ -93,7 +93,7 @@ export const dutchCopyGroupsPageMessages: Translated<
         },
         heading: 'Gecorreleerd verliesrisico en payouts',
         leftOut:
-            'Weggelaten omdat hun omvang niet kon worden bepaald: {accounts}.',
+            'Weggelaten omdat hun sizing niet kon worden bepaald: {accounts}.',
         method: 'Elke kopie handelt met {risk} per trade, geplaatst binnen de regels van het eigen plan, over een funded horizon van {days} dagen en {trials} simulaties. De accounts nemen dezelfde trades, met steeds dezelfde winsten en verliezen, dus accounts met verschillende plannen gaan samen verloren als één verlies door hun verschillende cushions heen gaat.',
         noBust: 'In geen enkele simulatie ging een account verloren',
         noSize: 'De groep heeft nog geen gedocumenteerde omvang om mee te simuleren.',
@@ -114,10 +114,10 @@ export const dutchCopyGroupsPageMessages: Translated<
             'Voer het saldo van vandaag in voor {account} om de omvang van de groep te zien.',
         exposureInfo:
             'Gezamenlijke blootstelling: de som van de eigen gedocumenteerde rung van elk account. Dit is een bovengrens voor het slechtste geval van de groep, omdat de gedeelde omvang nooit groter is dan die van een van de leden.',
-        failed: 'Omvang en blootstelling konden niet worden gecontroleerd',
+        failed: 'Sizing en blootstelling konden niet worden gecontroleerd',
         groupSize: 'Gedocumenteerde omvang voor elke kopie',
         groupSizeCaption: 'Bepaald door {accounts} op {date}',
-        label: 'Omvang voor {group}',
+        label: 'Sizing voor {group}',
         ladderLabel: 'Gedocumenteerde ladder voor {group}',
         leftOut:
             '{count, plural, one {{members} lid} other {{members} leden}} niet meegerekend: {accounts}.',
@@ -125,7 +125,7 @@ export const dutchCopyGroupsPageMessages: Translated<
             'De omvang van de groep houdt rekening met de geverifieerde live-triggers van de firm van elk lid.',
         liveTriggersNotChecked:
             'Live-triggers niet gecontroleerd: de regels waarmee de firms van deze groep een account live zetten zijn hier niet allemaal geverifieerd, of het aantal payouts bij de firm is onbekend. Bij deze omvang kan de firm een account dus live zetten.',
-        loading: 'Omvang en blootstelling worden nog geladen.',
+        loading: 'Sizing en blootstelling worden nog geladen.',
         maxDailyLoss: 'Dagverlies in het slechtste geval',
         noCushion: 'Geen cushionruimte over voor {accounts}.',
         noGroupSize:
@@ -135,16 +135,16 @@ export const dutchCopyGroupsPageMessages: Translated<
         payoutCountNotChecked:
             'Payoutlimiet van de firm niet gecontroleerd: het aantal uitbetaalde payouts bij de firm is onbekend voor deze groep, dus er is niet gecontroleerd of de leden met een gezamenlijke aanvraag de geverifieerde limiet van de firm bereiken.',
         refreshConsequence:
-            'De getoonde omvang en blootstelling kunnen verouderd zijn.',
-        refreshFailed: 'Omvang en blootstelling konden niet worden vernieuwd',
+            'De getoonde sizing en blootstelling kunnen verouderd zijn.',
+        refreshFailed: 'Sizing en blootstelling konden niet worden vernieuwd',
         refused: 'De omvang van de groep is bij deze stop niet te plaatsen',
         refusedDetail: 'Die is kleiner dan één contract, dat {risk} riskeert.',
         shareOfCushion: '{share} van de gezamenlijke cushion',
         source: 'Bron: {sources}.',
         staleTitle:
-            'Het saldo van {account} is van {date}, te oud om de omvang op te baseren',
+            'Het saldo van {account} is van {date}, te oud om de sizing op te baseren',
         stateUnknown: 'de stand van het account kon niet worden gecontroleerd',
-        unsizedTitle: 'De omvang voor {account} kon niet worden bepaald',
+        unsizedTitle: 'De sizing voor {account} kon niet worden bepaald',
     },
     stagesAndFirms: '{stages}. Firms: {firms}',
     terms: {

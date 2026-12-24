@@ -66,7 +66,7 @@ export function PushPanel({
         const outcomeEntries = Object.entries(runQ.data?.outcomes ?? {});
         for (const [txnId, outcome] of outcomeEntries) {
             map.set(txnId, {
-                error: outcome.error,
+                error: outcome.errorText ?? outcome.error,
                 externalId: outcome.externalId,
                 status: outcome.status,
                 txnId,
@@ -255,7 +255,7 @@ export function PushPanel({
             </Card>
 
             <div className="text-xs text-muted-foreground">
-                {t('total', { count: String(bookings.length) })}
+                {t('total', { count: bookings.length })}
             </div>
         </div>
     );

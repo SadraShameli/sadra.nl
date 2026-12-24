@@ -46,6 +46,7 @@ import { DeferredDistributionChart } from './DeferredDistributionChart';
 import { DeferredPanel } from './DeferredPanel';
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
 import { LabScenarioDialog } from './LabScenarioDialog';
+import { labScenarioLabel } from './labScenarioLabel';
 import { PanelSkeleton, PanelSkeletonSize } from './PanelSkeleton';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { type ToolsText } from './ToolsText';
@@ -252,7 +253,10 @@ export default function StrategyLabPanel({
                         key={refusal.item.id}
                         message={t('notSimulated', {
                             issue: writeError(refusal.issue),
-                            label: refusal.item.label,
+                            label: labScenarioLabel(
+                                toolsText,
+                                refusal.item.label,
+                            ),
                         })}
                     />
                 ))}
@@ -332,7 +336,10 @@ export default function StrategyLabPanel({
                             amount: format.currency(
                                 verdictResult.expectedMonthlyNet,
                             ),
-                            label: verdictScenario.label,
+                            label: labScenarioLabel(
+                                toolsText,
+                                verdictScenario.label,
+                            ),
                             strong: strongText,
                         })}
                         tone={
@@ -469,7 +476,7 @@ function LabScenarioChartPanel({
                 mode: t(`lab.correlation.${scenario.correlation}`),
             })}
             isComputing={isComputing}
-            title={scenario.label}
+            title={labScenarioLabel(toolsText, scenario.label)}
             titleAs="h3"
         >
             {result === undefined ? (
@@ -581,7 +588,8 @@ function StrategyLabTable({
     const columns = useMemo<DataTableColumn<StrategyLabRow>[]>(
         () => [
             {
-                cell: ({ row }) => row.original.scenario.label,
+                cell: ({ row }) =>
+                    labScenarioLabel(toolsText, row.original.scenario.label),
                 header: t('column.scenario'),
                 id: 'label',
                 meta: { isRowHeader: true },
@@ -848,7 +856,10 @@ function StrategyLabTable({
                             confirmLabel: t('lab.remove'),
                             description: t('lab.removeDescription'),
                             title: t('lab.removeTitle', {
-                                label: scenario.label,
+                                label: labScenarioLabel(
+                                    toolsText,
+                                    scenario.label,
+                                ),
                             }),
                         },
                         icon: Trash2,
@@ -859,7 +870,8 @@ function StrategyLabTable({
                         onSelect: () => onRemove(scenario.id),
                     },
                 ],
-                labelOf: ({ scenario }) => scenario.label,
+                labelOf: ({ scenario }) =>
+                    labScenarioLabel(toolsText, scenario.label),
             }),
         ],
         [

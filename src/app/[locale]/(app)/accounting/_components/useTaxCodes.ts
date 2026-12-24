@@ -35,8 +35,9 @@ export function useTaxCodes(credentialId: string) {
         return map;
     }, [options]);
     const labelOf = useCallback(
-        (code: string): string => labelByCode.get(code) ?? code,
-        [labelByCode],
+        (code: string): string =>
+            labelByCode.get(code) ?? (isVatCode(code) ? vatText(code) : code),
+        [labelByCode, vatText],
     );
 
     return { isPending: query.isPending, labelOf, options };

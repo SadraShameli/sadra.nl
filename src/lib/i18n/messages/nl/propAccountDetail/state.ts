@@ -44,7 +44,7 @@ export const dutchAccountDetailStateMessages: Translated<
         title: 'Voer een saldo in om de accountstand te zien',
     },
     firmCountConsequence:
-        'De accountstand wordt niet getoond, omdat die de payouts meetelt die bij de hele firm zijn uitbetaald of aangevraagd richting een live trigger voor de hele firm.',
+        'De accountstand wordt niet getoond, omdat die de payouts meetelt die bij de hele firm zijn uitbetaald of aangevraagd richting een live-trigger voor de hele firm.',
     floor: 'Ondergrens',
     history: {
         asOf: 'Per',
@@ -54,7 +54,7 @@ export const dutchAccountDetailStateMessages: Translated<
         deleteDescription:
             'Dit verwijdert de snapshot van het saldo definitief.',
         deleteTitle: 'Deze snapshot verwijderen?',
-        empty: "Nog geen saldo's vastgelegd",
+        empty: 'Nog geen saldo’s vastgelegd',
         event: 'Gebeurtenis',
         highestEod: 'Hoogste aan het einde van een dag',
         latest: 'Laatste saldo <strong>{balance}</strong> per {date}{highest, select, none {} other {, hoogste saldo aan het einde van een dag {highest}}}{days, select, none {} other {, {days} handelsdagen}}',
@@ -76,9 +76,9 @@ export const dutchAccountDetailStateMessages: Translated<
         dailyLossLimit: 'Daily loss limit',
         drawdown: 'Drawdown',
         drawdownValue: '{amount} {kind}',
-        micros: "{count} micro's",
+        micros: '{count} micro’s',
         minimumPayout: 'Minimale payout-aanvraag',
-        minis: "{count} mini's",
+        minis: '{count} mini’s',
         no: 'nee',
         notModeled: 'Voor dit plan is geen livefase gemodelleerd',
         pending: 'Voer een livesaldo in om de liveregels te zien',

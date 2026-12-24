@@ -4,9 +4,9 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchRuleMessages: Translated<typeof ruleMessages> = {
     backtest: {
         checking: 'Controleren met de laatste {days} dagen',
-        result: 'Zou <strong>{matched}</strong> van {total} transactie(s) in de laatste {days} dagen herkennen.',
+        result: 'Zou <strong>{matched}</strong> van {total, plural, one {# transactie} other {# transacties}} in de laatste {days} dagen herkennen.',
         resultWithTotals:
-            'Zou <strong>{matched}</strong> van {total} transactie(s) in de laatste {days} dagen herkennen, samen {totals}.',
+            'Zou <strong>{matched}</strong> van {total, plural, one {# transactie} other {# transacties}} in de laatste {days} dagen herkennen, samen {totals}.',
     },
     banks: {
         add: 'Rekening toevoegen',
@@ -27,7 +27,7 @@ export const dutchRuleMessages: Translated<typeof ruleMessages> = {
         noMatches: 'Geen bankrekeningen voldoen aan deze filters.',
         noMatchesTitle: 'Geen resultaten',
         row: '{currency}-bankrekening',
-        search: 'Zoek rekeningen…',
+        search: 'Rekeningen zoeken…',
         title: 'Bankrekeningen',
     },
     form: {
@@ -70,7 +70,7 @@ export const dutchRuleMessages: Translated<typeof ruleMessages> = {
         moveUp: 'Omhoog',
         noMatches: 'Geen regels voldoen aan deze filters.',
         noMatchesTitle: 'Geen resultaten',
-        search: 'Zoek regels…',
+        search: 'Regels zoeken…',
         title: 'Regels',
         vat: 'Btw',
     },

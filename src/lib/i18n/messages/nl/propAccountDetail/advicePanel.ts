@@ -96,7 +96,7 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
         validated: 'Gevalideerd',
     },
     firmCountConsequence:
-        'Het advies hieronder controleert geen live trigger voor de hele firm, dus een payout die het toont kan er een zijn waarbij de firm je live zet.',
+        'Het advies hieronder controleert geen live-trigger voor de hele firm, dus een payout die het toont kan er een zijn waarbij de firm je live zet.',
     headline: {
         firstRung: '{basis}, eerste rung {risk}',
         none: 'Voor deze fase geldt nu geen gedocumenteerde sizing.',
@@ -180,6 +180,7 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
         detail: 'Log in om sizingadvies voor dit account te berekenen.',
         title: 'Log in om het advies te zien',
     },
+    stopInvalid: 'Vul een stopafstand van {min} tot {max} punten in',
     swing: {
         bust: 'Bij een verlies hier is het account verloren: de waarde daarna is een verse eval, gekocht {lag, select, none {zonder aangenomen wachttijd bij opnieuw kopen} other {na een wachttijd bij opnieuw kopen van {lag} dagen}}, na aftrek van de vervangingskosten van {fee}.',
         delta: '{amount} EV',

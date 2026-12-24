@@ -38,7 +38,7 @@ export const dutchBustCauseMessages: Translated<typeof bustCauseMessages> = {
 export const dutchFirmEngagementReasonMessages: Translated<
     typeof firmEngagementReasonMessages
 > = {
-    capacity: 'Aan je accountcapaciteit',
+    capacity: 'Je accountcapaciteit is bereikt',
     'live-cooldown': 'Cooldown na een overgang naar live',
     'low-expected-value': 'Lage verwachte waarde',
     other: 'Anders',

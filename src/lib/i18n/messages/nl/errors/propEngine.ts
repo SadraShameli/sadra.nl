@@ -33,7 +33,7 @@ export const dutchPropEngineErrorMessages: Translated<
         anchor: 'de reward-to-risk-verhouding van het ankerpunt moet positief zijn, kreeg {rr}',
         noFit: 'kon geen drift edge passend maken op winstpercentage {winrate} bij rr {rr}',
         winrate:
-            'een winstpercentage om op te passen moet een getal tussen 0 en 1 zijn, kreeg {winrate}',
+            'het winstpercentage voor de fit moet groter dan 0 en kleiner dan 1 zijn, kreeg {winrate}',
     },
     ladderGrid: {
         atLeastBound: '{field} moet >= {bound} zijn, kreeg "{value}"',
@@ -71,10 +71,12 @@ export const dutchPropEngineErrorMessages: Translated<
     },
     rulebook: {
         dailyCapMultiple:
-            'De factor voor de daglimiet ({multiple}) moet minstens de reward to risk ({rr}) zijn, anders schiet één winst over de daglimiet heen',
+            'De factor voor de daily profit cap ({multiple, number, exact}) moet minstens de reward to risk ({rr, number, exact}) zijn, anders schiet één winst over de daily profit cap heen',
         expectancyCeiling:
-            'het plafond voor een normale expectancy ({typical}R) mag niet boven dat voor een sterke ({strong}R) liggen',
-        ladderFractions: 'ladderfracties moeten samen 1 zijn, kreeg {total}',
+            'het plafond voor een normale expectancy ({typical, number, exact}R) mag niet boven dat voor een sterke ({strong, number, exact}R) liggen',
+        ladderFractionCount: 'Vul 1 tot {max, number} ladderdelen in',
+        ladderFractions:
+            'ladderfracties moeten samen 1 zijn, kreeg {total, number, exact}',
         retainedCushion:
             'behouden cushion onder de standaard minimale cushion van {minimum, number, usd} die na een payout blijft staan; zet allowBelowHardRule2 aan om hem te houden',
         retainedCushionRequest:
@@ -88,17 +90,17 @@ export const dutchPropEngineErrorMessages: Translated<
     },
     snapshot: {
         balanceFarAbove:
-            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} is {above, number, usd} boven de accountgrootte van {accountSize, number, usd}, meer dan de {ceiling, number, usd} die {phase, select, eval {een evaluatieaccount} other {een funded account}} aannemelijk wint. Controleer de accountgrootte en het bedrag.',
+            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} ligt {above, number, usd} boven de accountgrootte van {accountSize, number, usd}, meer dan de {ceiling, number, usd} die {phase, select, eval {een evaluatieaccount} other {een funded account}} redelijkerwijs kan winnen. Controleer de accountgrootte en het bedrag.',
         balanceFarAboveZeroBased:
-            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} (vanaf $\u{A0}0, {nominal, number, usd} in totaal) is {above, number, usd} boven de accountgrootte van {accountSize, number, usd}, meer dan de {ceiling, number, usd} die {phase, select, eval {een evaluatieaccount} other {een funded account}} aannemelijk wint. Controleer de accountgrootte en het bedrag.',
+            'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} (vanaf $\u{A0}0, {nominal, number, usd} in totaal) ligt {above, number, usd} boven de accountgrootte van {accountSize, number, usd}, meer dan de {ceiling, number, usd} die {phase, select, eval {een evaluatieaccount} other {een funded account}} aannemelijk wint. Controleer de accountgrootte en het bedrag.',
         balanceLooksNominal:
             'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} vanaf $\u{A0}0 zou dit account van {accountSize, number, usd} op {nominal, number, usd} zetten. Als het dashboard van de firm het volledige accountsaldo toont, zet de dashboardweergave dan op nominaal.',
         balanceLooksZeroBased:
             'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {amount, number, usd} is op of onder de beginondergrens van {startingFloor, number, usd} van een account van {accountSize, number, usd}, dus het account zou al verloren zijn. Als het dashboard van de firm winst vanaf $\u{A0}0 toont, zet de dashboardweergave dan op vanaf $\u{A0}0.',
         cushionAboveDrawdown:
-            'Een ondergrens op het dashboard van {floor, number, usd} laat {cushion, number, usd} cushion onder het saldo van {balance, number, usd}, meer dan de trailing drawdown van {drawdown, number, usd} toelaat voordat hij vastzet.',
+            'Een ondergrens op het dashboard van {floor, number, usd} laat {cushion, number, usd} cushion onder het saldo van {balance, number, usd}, meer dan de trailing drawdown van {drawdown, number, usd} toelaat voordat hij vastzit.',
         cushionAboveDrawdownAtClose:
-            'Een ondergrens op het dashboard van {floor, number, usd} laat {cushion, number, usd} cushion onder het saldo van {balance, number, usd}, meer dan de trailing drawdown van {drawdown, number, usd} toelaat voordat hij vastzet. Het snapshotsaldo is het slot aan het eind van de dag van de snapshotdatum.',
+            'Een ondergrens op het dashboard van {floor, number, usd} laat {cushion, number, usd} cushion onder het saldo van {balance, number, usd}, meer dan de trailing drawdown van {drawdown, number, usd} toelaat voordat hij vastzit. Het snapshotsaldo is het slot aan het eind van de dag van de snapshotdatum.',
         floorAtOrAboveBalance:
             'Een {field, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {floor, number, usd} is op of boven het {balanceField, select, balance {saldo} balanceAtLastPayout {saldo bij de laatste payout} dashboardFloor {ondergrens op het dashboard} floorAtLastPayout {ondergrens bij de laatste payout} highestEodBalance {hoogste saldo op dagslot} other {hoogste intradaysaldo}} van {balance, number, usd}, dus het account zou al verloren zijn.',
         floorBelowStart:

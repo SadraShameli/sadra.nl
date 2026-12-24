@@ -21,7 +21,7 @@ export const dutchAccountMutationErrorMessages: Translated<
     implausibleLiveStart:
         'Account "{account}" heeft een startsaldo voor live dat niet in het plan is gedocumenteerd: {problems}{others, select, none {} other { (en nog {others} met een live start buiten het gedocumenteerde bereik)}}',
     ledgerOnlyCopyGroup:
-        '{named, select, no {Dit kasboekaccount} other {Kasboekaccount "{account}"}} kan niet bij een copy group, omdat een copy group de omvang van gemodelleerde accounts samen bepaalt. Zet het eerst om naar een gemodelleerd plan, zodra het plan is gemodelleerd.',
+        '{named, select, no {Dit kasboekaccount} other {Kasboekaccount "{account}"}} kan niet bij een copy group, omdat een copy group de sizing van gemodelleerde accounts samen bepaalt. Zet het eerst om naar een gemodelleerd plan, zodra het plan is gemodelleerd.',
     ledgerOnlyKept:
         'Account "{account}" is een kasboekaccount; zet het om naar een gemodelleerd plan in plaats van het plan te bewerken',
     ledgerOnlyPlanRules:
@@ -39,7 +39,7 @@ export const dutchAccountMutationErrorMessages: Translated<
     repeatedImportLabel:
         'Twee rijen hebben hetzelfde label "{label}"; elk actief account heeft een eigen label nodig',
     stageMismatch:
-        'De fase van account "{account}" is nu {stage}, maar deze beslissing is gemaakt voor {decisionStage}; laad het account opnieuw en bepaal de omvang nog een keer',
+        'De fase van account "{account}" is nu {stage}, maar deze beslissing is gemaakt voor {decisionStage}; laad het account opnieuw en bepaal de sizing nog een keer',
     upgradeChanges:
         '"{account}" omzetten naar {plan} wijzigt {changes}; bevestig de wijziging om door te gaan',
 };
@@ -86,7 +86,7 @@ export const dutchNotOwnedErrorMessages: Translated<
         'Een account dat je hebt bevestigd is niet een van jouw accounts',
     copyGroup: 'De gekozen copy group is niet een van jouw copy groups',
     decision:
-        'De beslissing over de omvang bij deze overtreding is niet een van jouw beslissingen',
+        'De sizingbeslissing bij deze overtreding is niet een van jouw beslissingen',
     firm: 'De gekozen firm is niet een van jouw firms',
     replacedAccount:
         'Het account dat door dit account wordt vervangen is niet een van jouw accounts',
@@ -137,13 +137,13 @@ export const dutchViolationErrorMessages: Translated<
     typeof violationErrorMessages
 > = {
     beforeDecision:
-        'De datum {violationOn} van de overtreding ligt voor de gekoppelde beslissing over de omvang van {decidedOn}; kies een datum op of na die dag, of koppel geen beslissing',
+        'De datum {violationOn} van de overtreding ligt voor de gekoppelde sizingbeslissing van {decidedOn}; kies een datum op of na die dag, of koppel geen beslissing',
     beforePurchase:
         'De datum {violationOn} van de overtreding ligt voor de aankoop van het account op {purchasedOn}; kies een datum op of na die dag',
     duplicate:
-        'Voor deze beslissing over de omvang is al een andere overtreding van dit type vastgelegd ({kind}); bewerk die, of kies een ander type of een andere beslissing',
+        'Voor deze sizingbeslissing is al een andere overtreding van dit type vastgelegd ({kind}); bewerk die, of kies een ander type of een andere beslissing',
     inFuture:
         'De datum {violationOn} van de overtreding ligt in de toekomst; leg een overtreding vast zodra die is gebeurd',
     otherAccount:
-        'De gekoppelde beslissing over de omvang hoort bij een ander account; koppel een beslissing van dit account, of geen',
+        'De gekoppelde sizingbeslissing hoort bij een ander account; koppel een beslissing van dit account, of geen',
 };

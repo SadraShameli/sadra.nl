@@ -1,5 +1,6 @@
 'use client';
 
+import { useLocale } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import {
     type Dispatch,
@@ -12,8 +13,8 @@ import {
 } from 'react';
 import { z } from 'zod';
 
+import { localizedPath } from '~/lib/i18n/localePath';
 import { usePathname } from '~/lib/i18n/navigation';
-import { useText } from '~/lib/i18n/useText';
 import {
     ALL_FIRMS,
     type DayPolicy,
@@ -47,7 +48,6 @@ import { buildSimInputs } from './calculatorSimInputs';
 import { nextUrl } from './calculatorUrlSync';
 import { writeLastToolQuery } from './lastToolQuery';
 import { isCalculatorInputsPath } from './toolCatalog';
-import { type ToolsText } from './ToolsText';
 import { tradingInputBounds } from './tradingInputBounds';
 import {
     type CalculatorState,
@@ -158,7 +158,6 @@ interface ObjectiveOriginState {
 }
 
 export function createCalculatorActions(
-    toolsText: ToolsText,
     dispatch: Dispatch<CalculatorAction>,
 ): CalculatorActions {
     return {
@@ -171,13 +170,13 @@ export function createCalculatorActions(
             dispatch({ id, type: CalculatorActionType.RemoveLabScenario }),
         reset: () =>
             dispatch({
-                labScenarios: buildDefaultLabScenarios(toolsText),
+                labScenarios: buildDefaultLabScenarios(),
                 type: CalculatorActionType.Reset,
             }),
         resetCoupon: () => dispatch({ type: CalculatorActionType.ResetCoupon }),
         resetLabScenarios: () =>
             dispatch({
-                labScenarios: buildDefaultLabScenarios(toolsText),
+                labScenarios: buildDefaultLabScenarios(),
                 type: CalculatorActionType.ResetLabScenarios,
             }),
         setActivationDiscountPercent: (n) =>
@@ -363,9 +362,9 @@ export function signedInDefaultObjective(
 }
 
 export function useCalculator(): UseCalculatorReturn {
-    const toolsText = useText('propTools');
     const searchParameters = useSearchParams();
     const pathname = usePathname();
+    const locale = useLocale();
     const [state, dispatch] = useReducer(
         calculatorReducer,
         searchParameters.toString(),
@@ -373,7 +372,7 @@ export function useCalculator(): UseCalculatorReturn {
             initialStateFromSearch(
                 search,
                 decodeState,
-                defaultCalculatorState(buildDefaultLabScenarios(toolsText)),
+                defaultCalculatorState(buildDefaultLabScenarios()),
             ),
     );
     const [mounted, setMounted] = useState(false);
@@ -461,9 +460,11 @@ export function useCalculator(): UseCalculatorReturn {
             window.location.hash,
             encodeOptions,
         );
-        if (url !== null) window.history.replaceState(null, '', url);
+        if (url !== null) {
+            window.history.replaceState(null, '', localizedPath(url, locale));
+        }
         writeLastToolQuery(encodeState(state, encodeOptions).toString());
-    }, [encodeOptions, mounted, pathname, searchParameters, state]);
+    }, [encodeOptions, locale, mounted, pathname, searchParameters, state]);
 
     const {
         activationDiscountPercent,
@@ -577,8 +578,8 @@ export function useCalculator(): UseCalculatorReturn {
     );
     const debouncedQuery = useDebouncedValue(query, SIM_DEBOUNCE_MS);
     const actions = useMemo(
-        () => createCalculatorActions(toolsText, trackedDispatch),
-        [toolsText, trackedDispatch],
+        () => createCalculatorActions(trackedDispatch),
+        [trackedDispatch],
     );
 
     return {

@@ -108,10 +108,12 @@ export const sensorHubMessages = {
         created: 'Reading created.',
         deleteConfirm: 'Delete',
         deleted: 'Reading deleted.',
-        deletedMany: 'Deleted {count} reading(s).',
+        deletedMany:
+            'Deleted {count, plural, one {# reading} other {# readings}}.',
         deleteMany: 'Delete {count}',
         deleteManyDescription: 'This cannot be undone.',
-        deleteManyTitle: 'Delete {count} reading(s)?',
+        deleteManyTitle:
+            'Delete {count, plural, one {# reading} other {# readings}}?',
         deleteTitle: 'Delete reading?',
         device: 'Device',
         emptyDescription: 'Readings appear here as devices report them.',

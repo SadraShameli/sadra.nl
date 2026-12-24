@@ -16,13 +16,13 @@ export const dutchPropEngineAdvisorDifferenceReasonMessages: Translated<
         beyondNoise:
             'je payout-aanvraag levert meer op dan de beste payoutgrootte van de engine, buiten de ruisband van de sweep, dus de beste rij van de sweep is niet de beste grootte',
         figures:
-            '{overrideNet} bij een aanvraag van {overrideRequest} tegenover {optimumNet} bij {optimumRequest}, verlieskans {overrideBust} tegenover {optimumBust}, met {cushion} behouden ({basis}).',
+            '{overrideNet} bij een aanvraag van {overrideRequest} tegenover {optimumNet} bij {optimumRequest}, kans op verlies van het account {overrideBust} tegenover {optimumBust}, met {cushion} behouden ({basis}).',
         fromStart:
             'In de sweep van payoutgroottes over {days} funded dagen: {comparison}. Netto per maand inclusief credit {figures}',
         fromState:
             'In de sweep van payoutgroottes over {days} funded dagen: {comparison}. Verwachte cash inclusief credit over het funded venster {figures}',
         moreBust:
-            'je payout-aanvraag levert meer op dan de beste payoutgrootte van de engine, maar met een hogere verlieskans',
+            'je payout-aanvraag levert meer op dan de beste payoutgrootte van de engine, maar met een hogere kans op verlies van het account',
         underperforms:
             'je payout-aanvraag presteert slechter dan de beste payoutgrootte van de engine',
     },
@@ -61,7 +61,7 @@ export const dutchPropEngineAdvisorDifferenceReasonMessages: Translated<
         dpModelGap: 'Het DP-model heeft hier een bekende beperking: {gap}',
         dpNotValidated: 'Het DP-resultaat is niet gevalideerd ({cause}).',
         dpObjectiveMismatch:
-            'Deze DP-rij is opgelost voor een ander doel dan hier getoond.',
+            'Deze DP-rij is berekend voor een ander doel dan hier getoond.',
         dpPayoutPolicyMismatch:
             'Deze DP-rij gebruikte een ander payoutbeleid dan het hoofdadvies.',
         dpStateUnreached:
@@ -76,7 +76,7 @@ export const dutchPropEngineAdvisorDifferenceReasonMessages: Translated<
         freshStartApproximation:
             'Dit optimum is berekend vanaf een verse start, niet vanaf de huidige stand van het account.',
         gapExact: 'een exact verschil zonder gemeten onzekerheid',
-        gapInStandardErrors: "{count} gecombineerde SE's uit elkaar",
+        gapInStandardErrors: '{count} gecombineerde SE’s uit elkaar',
         horizonCreditOneRequest:
             'Over de horizon van {days} dagen omvat het credit maar één payout-aanvraag.',
         liveFloorMinimumTrade:
@@ -94,7 +94,7 @@ export const dutchPropEngineAdvisorDifferenceReasonMessages: Translated<
         noCushion:
             'Er is geen behouden cushion ingesteld, dus er geldt geen cushionlimiet.',
         objectiveSpeedVsMonthlyNet:
-            'Dit optimum sorteert op snelheid tot funded, niet op verwacht netto per maand.',
+            'Dit optimum is gekozen op snelheid tot funded, niet op verwacht netto per maand.',
         payoutPolicyDiffers:
             'De gedocumenteerde payout-aanvraag van het hoofdadvies is {headline}, maar dit cijfer gebruikte het optimum voor de payoutgrootte van {engine}.',
         personalCap:

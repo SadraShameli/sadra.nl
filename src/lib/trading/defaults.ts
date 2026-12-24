@@ -72,7 +72,9 @@ export const DEFAULT_DOL_TYPES = [...DOL_TYPE_VALUES];
 
 export const PLAN_TIMEZONE = 'America/New_York';
 
-const DEFAULT_WINDOWS = [
+export const DEFAULT_PLAN_NAME = 'My trading plan';
+
+export const DEFAULT_WINDOWS = [
     { end: '10:10', id: 'w1', label: 'AM first', start: '09:50' },
     { end: '11:10', id: 'w2', label: 'AM second', start: '10:50' },
     { end: '14:10', id: 'w3', label: 'PM first', start: '13:50' },
@@ -112,16 +114,6 @@ export const DEFAULT_PLAN: TradingPlanConfig = {
     },
     windows: [...DEFAULT_WINDOWS],
 };
-
-export function defaultPlan({ t }: ChecklistText): TradingPlanConfig {
-    return {
-        ...DEFAULT_PLAN,
-        windows: DEFAULT_WINDOWS.map((window) => ({
-            ...window,
-            label: t(`plan.windows.${window.id}`),
-        })),
-    };
-}
 
 export const GRADE_THRESHOLDS: {
     grade: Grade;

@@ -15,7 +15,7 @@ export const visualizationMessages = {
         invoicesTitle: 'Invoice activity',
         ledger: 'Ledger {ledgerId}',
         missingInvoiceAmounts:
-            '{count} invoice entries without an amount in euros. Totals use entries with known amounts.',
+            '{count, plural, one {# invoice entry} other {# invoice entries}} without an amount in euros. Totals use entries with known amounts.',
         mutations: 'Mutations',
         purchaseInvoices: 'Purchase invoices',
         salesInvoices: 'Sales invoices',
@@ -174,7 +174,7 @@ export const visualizationMessages = {
     },
     overview: {
         missingPaymentAmounts:
-            '{count} payment entries without an amount in euros. Totals use entries with known amounts.',
+            '{count, plural, one {# payment entry} other {# payment entries}} without an amount in euros. Totals use entries with known amounts.',
         movementDescription:
             'Invoice payments and direct money movements by booking date. Transfers and signed corrections can be included.',
         movementTitle: 'Recorded money movement',

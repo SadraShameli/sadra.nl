@@ -5,7 +5,7 @@ export const dutchPropEngineAdvisorCopySplitMessages: Translated<
     typeof propEngineAdvisorCopySplitMessages
 > = {
     afterTargetDayCap:
-        'de after-target-daglimiet van {amount} is een groepstotaal, dus elk account krijgt er samen met het risico zijn deel van in de eval; {fundedStop}, niet de gedeelde limiet',
+        'de after-target-dagstop van {amount} is een groepstotaal, dus elk account krijgt er samen met het risico zijn deel van in de eval; {fundedStop}, niet de over de accounts verdeelde dagstop',
     cushionAtMinimum: 'behouden cushion op het gedocumenteerde minimum',
     cushionRequest: 'gevraagde behouden cushion {amount}',
     dayStop: {

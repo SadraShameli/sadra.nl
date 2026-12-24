@@ -12,7 +12,7 @@ export const dutchQuotaErrorMessages: Translated<typeof quotaErrorMessages> = {
     'bankroll-transfers':
         'Je kunt maximaal {limit} bankrolloverboekingen bewaren',
     'copy-groups': 'Je kunt maximaal {limit} copy groups bewaren',
-    decisions: 'Je kunt maximaal {limit} beslissingen over de omvang bewaren',
+    decisions: 'Je kunt maximaal {limit} sizingbeslissingen bewaren',
     events: 'Je kunt maximaal {limit} accountgebeurtenissen bewaren',
     'external-firms': 'Je kunt maximaal {limit} eigen firms bewaren',
     fees: 'Je kunt maximaal {limit} kostenposten bewaren',
@@ -40,7 +40,7 @@ export const dutchRecordErrorMessages: Translated<typeof recordErrorMessages> =
         rulebook: 'regelboek',
         'rule violation': 'regelovertreding',
         'saved scenario': 'opgeslagen scenario',
-        'sizing decision': 'beslissing over de omvang',
+        'sizing decision': 'sizingbeslissing',
         snapshot: 'snapshot',
     };
 
@@ -60,7 +60,7 @@ export const dutchRecordNotFoundErrorMessages: Translated<
     rulebook: 'Regelboek niet gevonden',
     'rule violation': 'Regelovertreding niet gevonden',
     'saved scenario': 'Opgeslagen scenario niet gevonden',
-    'sizing decision': 'Beslissing over de omvang niet gevonden',
+    'sizing decision': 'Sizingbeslissing niet gevonden',
     snapshot: 'Snapshot niet gevonden',
 };
 

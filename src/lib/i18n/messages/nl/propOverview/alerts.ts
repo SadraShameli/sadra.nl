@@ -13,7 +13,7 @@ export const dutchPropOverviewAlertsMessages: Translated<
         'gross-used-for-missing-net':
             'Payouts zonder nettobedrag tellen mee voor hun brutobedrag.',
         'live-triggers-not-checked':
-            'Het aantal payouts voor de live trigger sinds het laatste live account wordt hier niet gecontroleerd.',
+            'Het aantal payouts voor de live-trigger sinds het laatste live account wordt hier niet gecontroleerd.',
         'no-holiday-calendar':
             'Elke doordeweekse dag telt als handelssessie; feestdagen van de beurs zijn niet bekend.',
         'session-limit-approximated-as-calendar-days':
@@ -27,7 +27,7 @@ export const dutchPropOverviewAlertsMessages: Translated<
         'Meldingen die van de accounthistorie afhangen konden niet worden gecontroleerd omdat het laden van je {sources} is mislukt.',
     historyPending:
         'Meldingen die van de accounthistorie afhangen zijn nog niet beschikbaar omdat je kasboek nog laadt.',
-    search: 'Zoek accounts',
+    search: 'Accounts zoeken',
     severityCount: {
         critical: '{count, plural, other {{count, number} kritiek}}',
         info: '{count, plural, other {{count, number} info}}',

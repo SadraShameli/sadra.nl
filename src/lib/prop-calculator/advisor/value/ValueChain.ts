@@ -1,3 +1,4 @@
+import { errorMessage } from '~/lib/errorMessage';
 import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     documentedRetainedCushionResolution,
@@ -554,9 +555,7 @@ function guarded<T>(compute: () => T): ChainStepFailure | T {
     try {
         return compute();
     } catch (error) {
-        return new ChainStepFailure(
-            error instanceof Error ? error.message : String(error),
-        );
+        return new ChainStepFailure(errorMessage(error));
     }
 }
 

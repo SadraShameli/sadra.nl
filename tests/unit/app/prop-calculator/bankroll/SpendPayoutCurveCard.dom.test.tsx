@@ -11,6 +11,7 @@ import {
     ToolsRequestKind,
     ToolsResponseKind,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { Locale } from '~/lib/i18n/Locale';
 import { FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     LifetimePayoutCapBasis,
@@ -18,6 +19,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { TopStepVariant } from '~/lib/prop-calculator/core';
 import { EconomicsReason } from '~/lib/prop-calculator/economics';
+
+import { withMessages } from '../../../../stubs/withMessages';
 
 const toolsWorkerBox = vi.hoisted(() => ({
     instances: [] as {
@@ -341,5 +344,44 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         typeBudgets('');
 
         expect(container.querySelector('table')).toBeNull();
+    });
+
+    it.each([
+        ['5.000, 10.000, 20.000', [5000, 10_000, 20_000]],
+        ['312,50', [312.5]],
+        ['312,50; 400', [312.5, 400]],
+    ])('compares the Dutch budgets %s', (typed, budgets) => {
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <SpendPayoutCurveCard />));
+        });
+        act(() => {
+            setInputValue(
+                requireInput(
+                    container.querySelector('#bankroll-curve-budgets'),
+                ),
+                typed,
+            );
+        });
+        expect(toolsWorkerBox.instances[0]?.runSpy).toHaveBeenLastCalledWith(
+            expect.objectContaining({ budgets }),
+        );
+    });
+
+    it('marks an unreadable Dutch list instead of dropping it silently', () => {
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <SpendPayoutCurveCard />));
+        });
+        const input = requireInput(
+            container.querySelector('#bankroll-curve-budgets'),
+        );
+        expect(input.placeholder).toBe('bijv. 5000; 10000; 20000');
+        act(() => {
+            setInputValue(input, '1,2,3');
+        });
+        expect(toolsWorkerBox.instances[0]?.runSpy).not.toHaveBeenCalled();
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(container.textContent).toContain(
+            'Vul getallen boven 0 in, gescheiden door puntkomma’s.',
+        );
     });
 });

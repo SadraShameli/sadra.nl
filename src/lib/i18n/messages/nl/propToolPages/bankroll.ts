@@ -8,25 +8,25 @@ const REINVEST_INFO =
 export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
     batch: {
         attempts: 'Pogingen',
-        attemptsInfo: 'Hoeveel pogingen de reeks koopt, als heel getal.',
+        attemptsInfo: 'Hoeveel pogingen de batch koopt, als heel getal.',
         attemptsPlaceholder: 'bijv. 40',
         compoundDistribution: 'samengestelde verdeling',
         crossCheck: 'Binomiale controle met één waarde',
         crossCheckCaption: 'alleen ter controle, niet het hoofdcijfer',
-        empty: 'Vul een aantal pogingen in om de reeks door te rekenen.',
+        empty: 'Vul een aantal pogingen in om de batch door te rekenen.',
         fundedValueRatio: 'Funded waarde / kosten per poging',
-        info: 'Rekent een vast aantal pogingen door: het verwachte netto en de kans dat de hele reeks geld verliest.',
+        info: 'Rekent een vast aantal pogingen door: het verwachte netto en de kans dat de hele batch geld verliest.',
         lossProbability: 'P(netto < 0)',
         meanNet: 'EV (gemiddeld netto)',
-        title: 'Reeks',
+        title: 'Batch',
     },
     curve: {
         attempts: 'Pogingen',
         budget: 'Budget',
         budgets: 'Budgetten',
         budgetsInfo:
-            'Maximaal {max} budgetten om te vergelijken, in dollars, gescheiden door komma’s.',
-        budgetsPlaceholder: 'bijv. 5000, 10000, 20000',
+            'Maximaal {max} budgetten om te vergelijken, in dollars, gescheiden door puntkomma’s.',
+        budgetsPlaceholder: 'bijv. 5000; 10000; 20000',
         empty: 'Vul budgetten in om te zien wat elk budget koopt.',
         expectedNet: 'Verwacht netto',
         expectedPayouts: 'Verwachte payouts',
@@ -86,18 +86,23 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
         note: 'Opmerking',
         requestSizes: 'Payout-aanvraag',
         requestSizesInfo:
-            'Payout-aanvragen om te proberen, in dollars, gescheiden door komma’s.',
-        requestSizesPlaceholder: 'bijv. 500, 1000',
+            'Payout-aanvragen om te proberen, in dollars, gescheiden door puntkomma’s.',
+        requestSizesPlaceholder: 'bijv. 500; 1000',
         risks: 'Risico per trade',
         risksInfo:
-            'Waarden voor risico per trade om te proberen, in dollars, gescheiden door komma’s.',
-        risksPlaceholder: 'bijv. 200, 300',
+            'Waarden voor risico per trade om te proberen, in dollars, gescheiden door puntkomma’s.',
+        risksPlaceholder: 'bijv. 200; 300',
         title: 'Variabelen',
         tradesPerDay: 'Trades per dag',
         tradesPerDayInfo:
-            'Aantallen trades per dag om te proberen, gescheiden door komma’s.',
-        tradesPerDayPlaceholder: 'bijv. 1, 2',
+            'Aantallen trades per dag om te proberen, gescheiden door puntkomma’s.',
+        tradesPerDayPlaceholder: 'bijv. 1; 2',
         value: 'Waarde',
+    },
+    listIssue: {
+        numbers: 'Vul getallen boven 0 in, gescheiden door puntkomma’s.',
+        'whole-numbers':
+            'Vul hele getallen boven 0 in, gescheiden door puntkomma’s.',
     },
     notSet: 'Niet ingesteld',
     projection: {
@@ -164,20 +169,20 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
         attemptCost: 'Kosten per poging',
         attemptPays: 'P(poging betaalt uit)',
         attemptsAffordable: 'Betaalbare pogingen',
-        batchNetNegative: 'P(reeks netto < 0)',
+        batchNetNegative: 'P(batch netto < 0)',
         budget: 'Budget',
         budgetInfo: 'Wat je aan pogingen kunt uitgeven, in dollars.',
         budgetPlaceholder: 'Vul je budget in',
         budgetShort:
             'je hebt bij dit plan minstens {budget} ({attemptsText} {attempts, plural, one {poging} other {pogingen}}) nodig voor je drempel',
         budgetWithAttempts: '{budget} (pogingen: {attempts})',
-        empty: 'Vul een budget in om de reeks door te rekenen die je ermee koopt.',
+        empty: 'Vul een budget in om de batch door te rekenen die je ermee koopt.',
         headline: 'hoofdcijfer',
         ignoresPayoutSize: 'houdt geen rekening met de payoutgrootte',
-        info: 'Vul in wat je aan pogingen kunt uitgeven. De kaarten berekenen hoe waarschijnlijk die reeks netto negatief eindigt en welk budget je drempel voor verliesrisico nodig heeft.',
+        info: 'Vul in wat je aan pogingen kunt uitgeven. De kaarten berekenen hoe waarschijnlijk die batch netto negatief eindigt en welk budget je drempel voor verliesrisico nodig heeft.',
         lossThreshold: 'Drempel voor verliesrisico',
         lossThresholdInfo:
-            'Optioneel. De hoogste kans die je accepteert dat de reeks netto negatief eindigt, van 0 tot 0,5. Leeg gebruikt de drempel uit je regelboek, als die er is.',
+            'Optioneel. De hoogste kans die je accepteert dat de batch netto negatief eindigt, van 0 tot 0,5. Leeg gebruikt de drempel uit je regelboek, als die er is.',
         lossThresholdPlaceholder: 'bijv. 0,1',
         maxAttempts:
             'Het maximale aantal pogingen in de calculator is {attempts}, maar de cijfers hieronder tellen elke simulatie als één poging. Zet het op 1 voor cijfers per poging.',
@@ -193,7 +198,7 @@ export const dutchBankrollMessages: Translated<typeof bankrollMessages> = {
     },
     setupRealized: {
         attemptPays: 'Gerealiseerde P(poging betaalt uit)',
-        batchNetNegative: 'Gerealiseerde P(reeks netto < 0)',
+        batchNetNegative: 'Gerealiseerde P(batch netto < 0)',
         emptyLead:
             'Gerealiseerde cijfers verschijnen zodra je kasboek een beëindigde poging bevat.',
         emptyTitle: 'Nog geen beëindigde pogingen',

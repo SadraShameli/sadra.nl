@@ -173,6 +173,7 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
             'Druk op spatie of Enter om een item op te pakken. Verplaats het met {orientation, select, horizontal {pijltje links en rechts} vertical {pijltje omhoog en omlaag} other {de pijltjestoetsen}}, zet het neer met spatie of Enter, of annuleer met Escape.',
         outside: '{label} is buiten de lijst.',
         over: '{label}, positie {position, number} van {total, number}.',
+        roleDescription: 'verplaatsbaar item',
     },
     status: {
         computing: 'Berekenen',

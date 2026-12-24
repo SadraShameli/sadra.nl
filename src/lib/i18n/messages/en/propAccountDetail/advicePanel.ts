@@ -174,6 +174,7 @@ export const accountDetailAdvicePanelMessages = {
         detail: 'Sign in to compute sizing advice for this account.',
         title: 'Sign in to see the advice',
     },
+    stopInvalid: 'Enter a stop distance from {min} to {max} points',
     swing: {
         bust: 'A loss here busts the account: the value after it is a fresh eval bought {lag, select, none {with no rebuy lag assumed} other {after a {lag}-day rebuy lag}}, net of its replacement fee of {fee}.',
         delta: '{amount} EV',

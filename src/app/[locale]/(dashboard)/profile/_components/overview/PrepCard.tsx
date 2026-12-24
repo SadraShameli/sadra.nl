@@ -1,5 +1,4 @@
 import { ClipboardCheck } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 
 import type { OverviewPrep } from '~/lib/dashboard';
 
@@ -10,6 +9,7 @@ import {
 } from '~/components/dashboard';
 import { useText } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
+import { shownPlanName } from '~/lib/trading/planText';
 
 import { prepProgressText } from './overviewText';
 import { useFreshPlanDay } from './useFreshPlanDay';
@@ -25,7 +25,7 @@ export function PrepCard({
 }) {
     const text = useText('profile.overview');
     const { t } = text;
-    const checklist = useTranslations('tradeChecklist.prep');
+    const checklist = useText('tradeChecklist');
     useFreshPlanDay(now, prep?.date);
     if (prep === null) {
         return (
@@ -58,7 +58,9 @@ export function PrepCard({
                         className="min-w-0"
                         href={routes.profile.tradingPlans}
                     >
-                        <span className="truncate">{planName}</span>
+                        <span className="truncate">
+                            {shownPlanName(checklist, planName)}
+                        </span>
                     </DashboardLink>
                 </>
             }
@@ -73,11 +75,11 @@ export function PrepCard({
         >
             {openChecks.slice(0, VISIBLE_CHECKS).map((key) => (
                 <DashboardLeadRow
-                    detail={checklist(`hints.${key}`)}
+                    detail={checklist.t(`prep.hints.${key}`)}
                     end={t('prep.open')}
                     href={routes.tradeChecklist.prep}
                     key={key}
-                    title={checklist(`checks.${key}`)}
+                    title={checklist.t(`prep.checks.${key}`)}
                 />
             ))}
         </DashboardLeadCard>

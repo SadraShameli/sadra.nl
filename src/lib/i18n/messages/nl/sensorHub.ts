@@ -111,10 +111,12 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         created: 'Meting aangemaakt.',
         deleteConfirm: 'Verwijderen',
         deleted: 'Meting verwijderd.',
-        deletedMany: '{count} meting(en) verwijderd.',
+        deletedMany:
+            '{count, plural, one {# meting} other {# metingen}} verwijderd.',
         deleteMany: '{count} verwijderen',
         deleteManyDescription: 'Dit kun je niet ongedaan maken.',
-        deleteManyTitle: '{count} meting(en) verwijderen?',
+        deleteManyTitle:
+            '{count, plural, one {# meting} other {# metingen}} verwijderen?',
         deleteTitle: 'Meting verwijderen?',
         device: 'Apparaat',
         emptyDescription:
@@ -150,7 +152,7 @@ export const dutchSensorHubMessages: Translated<typeof sensorHubMessages> = {
         noun: 'opnames',
         onlyWav: 'Alleen .wav-bestanden zijn toegestaan.',
         pickDevice: 'Kies een apparaat',
-        readFailed: 'Het audiobestand kan niet worden gelezen.',
+        readFailed: 'Het audiobestand kon niet worden gelezen.',
         reading: '{name} lezen…',
         recordedAt: 'Opgenomen',
         rename: 'Naam wijzigen',

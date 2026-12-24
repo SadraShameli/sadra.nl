@@ -22,16 +22,16 @@ export const dutchPropOverviewAttemptsMessages: Translated<
     modeledFundedValue: 'Gemodelleerde funded waarde',
     modeledPayoutRate: 'Gemodelleerd payoutpercentage',
     modeledPayoutsPerPaidFunded:
-        'Gemodelleerde payouts per uitbetaald funded account',
-    payoutsPerPaidFunded: 'Payouts per uitbetaald funded account',
+        'Gemodelleerde payouts per uitbetalend funded account',
+    payoutsPerPaidFunded: 'Payouts per uitbetalend funded account',
     perAttempt: '{amount} per poging',
     realizedEv: 'Gerealiseerde EV per poging',
     realizedEvNote:
         'Gerealiseerde EV per poging: houdt geen rekening met tijd.',
     realizedHorizon: {
         approximated:
-            'Er wordt geen enginerun vergeleken, dus een funded account telt hier als afgerond zodra het is geëindigd of minstens {days} kalenderdagen funded is (een benadering van de standaard funded horizon van de simulator, ongeveer één handelsjaar); een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetaald funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
-        engine: 'Gerealiseerde cijfers gebruiken de funded horizon van de engine van {tradingDays} handelsdagen (ongeveer {calendarDays} kalenderdagen), dus elk funded account wordt over dezelfde periode vergeleken als de gemodelleerde run; een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetaald funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
+            'Er wordt geen enginerun vergeleken, dus een funded account telt hier als afgerond zodra het is geëindigd of minstens {days} kalenderdagen funded is (een benadering van de standaard funded horizon van de simulator, ongeveer één handelsjaar); een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetalend funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
+        engine: 'Gerealiseerde cijfers gebruiken de funded horizon van de engine van {tradingDays} handelsdagen (ongeveer {calendarDays} kalenderdagen), dus elk funded account wordt over dezelfde periode vergeleken als de gemodelleerde run; een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetalend funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
     },
     throughput: {
         byFirm: 'Pogingen per maand per firm',

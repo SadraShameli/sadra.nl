@@ -1,6 +1,7 @@
 import AvatarImage from '~/assets/images/sadra-portrait.jpg';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { SmoothScroll } from '~/components/SmoothScroll';
+import { requireKnownLocale } from '~/lib/i18n/requireKnownLocale';
 import { serverText } from '~/lib/i18n/serverText';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { siteContent } from '~/lib/site/content';
@@ -20,6 +21,7 @@ type IdentityText = TextContext<'site.identity'>;
 export default async function AppLayout({
     children,
 }: LayoutProps<'/[locale]'>) {
+    await requireKnownLocale();
     const identity = await serverText('site.identity');
     const navigation = await serverText('navigation.page');
     return (

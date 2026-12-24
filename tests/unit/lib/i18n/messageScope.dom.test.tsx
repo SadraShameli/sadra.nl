@@ -72,6 +72,36 @@ it.each(LOCALES)(
     },
 );
 
+it('loads a section again after a failed download', async () => {
+    vi.useFakeTimers();
+    vi.resetModules();
+    const network = { isDown: false };
+    vi.doMock('~/lib/i18n/messages/nl/errors/lifting', () => ({
+        get dutchLiftingErrorMessages() {
+            if (network.isDown) throw new Error('offline');
+            return dutch.errors.lifting;
+        },
+    }));
+    const { sectionCatalog: freshCatalog } =
+        await import('~/lib/i18n/sectionCatalog');
+    network.isDown = true;
+    try {
+        const failed = freshCatalog(Locale.Dutch, ['lifting']);
+        await expect(failed).rejects.toThrow('offline');
+        expect(freshCatalog(Locale.Dutch, ['lifting'])).toBe(failed);
+        network.isDown = false;
+        await vi.advanceTimersByTimeAsync(1000);
+        const retried = freshCatalog(Locale.Dutch, ['lifting']);
+        expect(retried).not.toBe(failed);
+        await expect(retried).resolves.toMatchObject({
+            lifting: dutch.lifting,
+        });
+    } finally {
+        vi.doUnmock('~/lib/i18n/messages/nl/errors/lifting');
+        vi.useRealTimers();
+    }
+});
+
 it('adds the texts of a section to those of the page around it', async () => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     const container = document.createElement('div');

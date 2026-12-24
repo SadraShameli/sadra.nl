@@ -10,6 +10,7 @@ import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { authClient } from '~/lib/auth/client';
 import { useRouter } from '~/lib/i18n/navigation';
+import { useMailLinkPath } from '~/lib/i18n/useMailLinkPath';
 import {
     type ForgotPasswordInput,
     forgotPasswordInputSchema,
@@ -18,6 +19,7 @@ import { routes, withQuery } from '~/lib/site/routes';
 
 export function ForgotPasswordForm() {
     const router = useRouter();
+    const mailLinkPath = useMailLinkPath();
     const t = useTranslations('auth');
     const [pending, startTransition] = useTransition();
     const form = useForm<ForgotPasswordInput>({
@@ -31,7 +33,7 @@ export function ForgotPasswordForm() {
         startTransition(async () => {
             await authClient.requestPasswordReset({
                 email: data.email,
-                redirectTo: routes.auth.resetPassword,
+                redirectTo: mailLinkPath(routes.auth.resetPassword),
             });
             router.push(withQuery(routes.auth.forgotPassword, { sent: 1 }));
         });

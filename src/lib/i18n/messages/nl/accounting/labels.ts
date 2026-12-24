@@ -51,7 +51,7 @@ export const dutchLabelMessages: Translated<typeof labelMessages> = {
     ledgerPicker: {
         empty: 'Geen grootboekrekening gevonden.',
         placeholder: 'Kies grootboekrekening…',
-        search: 'Zoek grootboekrekeningen…',
+        search: 'Grootboekrekeningen zoeken…',
     },
     metadata: {
         index: 'Boekhoudimport',

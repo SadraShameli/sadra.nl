@@ -13,7 +13,7 @@ export const dutchAccountPagesErrorMessages: Translated<
         dollarAmount: 'Vul een dollarbedrag in',
         everyFraction: 'Vul elk rungdeel in',
         fractions:
-            'Vul delen in, gescheiden door komma’s, bijvoorbeeld 0.2, 0.3, 0.4, 0.1',
+            'Vul delen in, gescheiden door puntkomma’s, bijvoorbeeld 0,2; 0,3; 0,4; 0,1',
         notWholeCents:
             '{dollars, number, ::.########## group-off} dollar is geen heel aantal centen',
         number: 'Vul een getal in',

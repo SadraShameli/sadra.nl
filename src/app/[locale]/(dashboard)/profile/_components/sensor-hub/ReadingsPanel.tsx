@@ -91,9 +91,7 @@ export function ReadingsPanel() {
         api.reading.deleteBulk.mutationOptions({
             onError: (error) => toast.error(error.message),
             onSuccess: async (r) => {
-                toast.success(
-                    t('readings.deletedMany', { count: String(r.deleted) }),
-                );
+                toast.success(t('readings.deletedMany', { count: r.deleted }));
                 setSelected([]);
                 await queryClient.invalidateQueries(
                     api.reading.listAdmin.pathFilter(),
@@ -272,7 +270,7 @@ export function ReadingsPanel() {
                                         })
                                     }
                                     title={t('readings.deleteManyTitle', {
-                                        count: String(selected.length),
+                                        count: selected.length,
                                     })}
                                 >
                                     <Button size="sm" variant="destructive">

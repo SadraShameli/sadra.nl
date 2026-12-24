@@ -1,5 +1,4 @@
 import { Music2, Search } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -7,6 +6,7 @@ import { EmptyState } from '~/components/ui/empty-state';
 import { Input } from '~/components/ui/input';
 import { ScrollArea } from '~/components/ui/scroll-area';
 import { Skeleton } from '~/components/ui/skeleton';
+import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
 import { cn } from '~/lib/utilities';
 
@@ -27,7 +27,7 @@ export function RecordingList({
     onSelect,
     recordings,
 }: RecordingListProperties) {
-    const t = useTranslations('sensorHub.player');
+    const { format, t } = useText('sensorHub.player');
     const [searchQuery, setSearchQuery] = useState('');
 
     const currentRecordingId = recordings?.[currentIdx]?.id;
@@ -139,6 +139,7 @@ export function RecordingList({
                                                     )}
                                                 >
                                                     {DurationFormat.seconds(
+                                                        format,
                                                         dur,
                                                     )}
                                                 </span>

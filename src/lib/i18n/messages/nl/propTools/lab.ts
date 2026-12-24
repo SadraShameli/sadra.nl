@@ -67,7 +67,7 @@ export const dutchPropToolsLabMessages: Translated<
             winRate: 'Winstpercentage (%)',
         },
         hazardInfo:
-            'E[$/mnd] rekent die kans mee en laat de gesimuleerde payouts van elk betaald account stoppen bij een overgang, terwijl E[$/mnd] zonder overgang hetzelfde scenario is met de kans op 0. Een overgezet account houdt zijn plek tot het einde van de funded horizon. Accounts met copy-trading gaan samen live. {concludingPayout}',
+            'E[$/mnd] rekent die kans mee en laat de gesimuleerde payouts van elk account met een betaalde payout stoppen bij een overgang, terwijl E[$/mnd] zonder overgang hetzelfde scenario is met de kans op 0. Een overgezet account houdt zijn plek tot het einde van de funded horizon. Accounts met copy-trading gaan samen live. {concludingPayout}',
         hazardNote:
             'Kans op live-overgang van {percent} per betaalde payout (jouw aanname, geen regel van de firm).',
         hazardTitle: 'Kans op live-overgang',
@@ -81,9 +81,9 @@ export const dutchPropToolsLabMessages: Translated<
             theory: 'Theo is de exacte slagingskans van een eenvoudige random walk met een vaste drawdown-ondergrens: elke trade wint RR keer het risico of verliest het risico, tot het saldo het winstdoel bereikt of zakt tot het startsaldo min de drawdown. Het is een {approximation}. Als de walk niet op te lossen is, toont de cel een streepje met een infoknop die zegt waarom. In de simulatie past de dagstop aan hoeveel trades er per dag worden genomen (stoppen na de eerste winst, na K verliezen of bij een doel in $). MC eval geslaagd, P(≥k) en E[#geslaagd] tellen accounts die voor de evaluatie zijn geslaagd; MC overleefd telt accounts die daarna ook het funded account nooit verloren. Het oordeel raadt alleen een scenario aan waarin in 50% van de runs minstens de helft van de accounts funded overleeft.',
         },
         lifetimeCapPooled:
-            'De limiet van {plan} op payouts in totaal ({cap}) geldt per gebruiker; deze projectie deelt die over je accounts, dus samen komen de payouts hier nooit boven {cap}.',
+            'De limiet van {plan} op payouts in totaal ({cap}) geldt per gebruiker; deze projectie telt de payouts van al je accounts samen voor die limiet, dus samen komen ze hier nooit boven {cap}.',
         noChart: 'Geen grafiek',
-        noGroups: "Groepen gelden alleen voor scenario's met een groepssplit.",
+        noGroups: 'Groepen gelden alleen voor scenario’s met een groepssplit.',
         noStop: 'Dit scenario heeft geen stopafstand.',
         notSimulated:
             'Dit scenario is niet gesimuleerd; de melding boven de tabel zegt waarom.',
@@ -93,7 +93,7 @@ export const dutchPropToolsLabMessages: Translated<
         removeTitle: '“{label}” verwijderen?',
         reset: 'Resetten',
         save: 'Opslaan',
-        title: "Scenario's",
+        title: 'Scenario’s',
         verdict:
             'Oordeel: <strong>{label}</strong> wint op verwacht netto per maand ({amount}).',
         verdictPass: 'P(≥{half} van {accounts} overleven funded) = {percent}.',
@@ -139,7 +139,7 @@ export const dutchPropToolsLabMessages: Translated<
             slots: 'Rungs',
             step: 'Stap',
         },
-        frontier: 'Efficiënte grens',
+        frontier: 'Efficiënte frontier',
         ignored: {
             idleDays: 'de kans op een dag zonder trade van {percent}',
             maxAttempts: 'het max. aantal pogingen van {attempts}',

@@ -62,7 +62,7 @@ export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
         deleteTitle: '"{label}" verwijderen?',
         editTitle: 'Koppeling bewerken',
         emptyDescription:
-            'Voeg een bank, kaart of boekhoudkoppeling toe om te beginnen met importeren.',
+            'Voeg een bank-, kaart- of boekhoudkoppeling toe om te beginnen met importeren.',
         emptyTitle: 'Nog geen koppelingen',
         metaSet: '(ingesteld)',
         metaValue: '{label}: {value}',

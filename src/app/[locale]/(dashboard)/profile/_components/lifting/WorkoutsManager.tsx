@@ -152,7 +152,7 @@ export function WorkoutsManager() {
                         <MutedCell>
                             {dur === null
                                 ? t('stillOpen')
-                                : DurationFormat.seconds(dur)}
+                                : DurationFormat.seconds(format, dur)}
                         </MutedCell>
                     );
                 },

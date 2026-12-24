@@ -1,6 +1,8 @@
 export const propOverviewBankrollMessages = {
     available: 'Available bankroll',
     candidateBudget: 'Candidate monthly budget (dollars)',
+    candidateBudgetInvalid:
+        'Enter an amount above {zero} with at most 2 decimals',
     grownFrom: 'Grown from {amount} injected.',
     injected: 'Injected capital',
     lossRisk: {

@@ -81,6 +81,6 @@ export const liftingProgramsMessages = {
     unenrollUnnamedTitle: 'Unenroll from program?',
     unnamed: 'Program',
     week: 'Week {week, number}',
-    weeks: '{count, number} weeks',
+    weeks: '{count, plural, one {# week} other {# weeks}}',
     yourLibrary: 'Your library',
 } as const;

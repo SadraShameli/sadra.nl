@@ -12,6 +12,7 @@ import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
+import { shownWindows } from '~/lib/trading/planText';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments } from '~/server/db';
 
@@ -70,6 +71,7 @@ async function TradeCalendarContent({
             ? requestedMonth
             : defaultMonth();
 
+    const text = await serverText('tradeChecklist');
     const rows = await db
         .select({
             answers: tradeAssessments.answers,
@@ -93,7 +95,7 @@ async function TradeCalendarContent({
         outcome: r.outcome,
         outcomeR: r.outcomeR,
         planId: r.planId,
-        planSnapshotWindows: r.planSnapshot.windows,
+        planSnapshotWindows: shownWindows(text, r.planSnapshot.windows),
         score: r.score,
         setupType: r.answers.state.setupType,
         windowId: r.answers.context.windowId,

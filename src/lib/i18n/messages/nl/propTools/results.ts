@@ -62,8 +62,8 @@ export const dutchPropToolsResultsMessages: Translated<
         noMinDays: 'geen minimum aantal dagen',
         outcome: 'Uitkomst',
         outcomeInfo:
-            '{pass} eval geslaagd · {survive} funded overleefd · {bustedFunded} verloren in funded · {bust} verloren in de eval · {timeout} tijd om',
-        outcomeSub: '{bust} verloren · {timeout} tijd om',
+            '{pass} eval geslaagd · {survive} funded overleefd · {bustedFunded} verloren in funded · {bust} verloren in de eval · {timeout} time-out',
+        outcomeSub: '{bust} verloren · {timeout} time-out',
         p50: 'P50 {value}',
         p50p95: 'P50 {p50} · P95 {p95}',
         p90: 'P90: {value}',

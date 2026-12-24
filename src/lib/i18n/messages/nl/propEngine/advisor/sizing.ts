@@ -39,7 +39,7 @@ export const dutchPropEngineAdvisorSizingMessages: Translated<
         'Live account percent of cushion':
             'Percentage van de cushion voor een live account',
         'Maximum eval risk the plan allows, with a daily cap':
-            'Maximaal evalrisico dat het plan toelaat, met een daglimiet',
+            'Maximaal evalrisico dat het plan toelaat, met een daily profit cap',
     },
     retainedCushionBasis: {
         'hard-rule-2-default': 'de standaard minimale cushion',

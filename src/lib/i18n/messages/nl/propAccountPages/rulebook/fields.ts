@@ -86,11 +86,11 @@ export const dutchRulebookFieldMessages: Translated<
             },
         },
         maxRiskDailyCapMultiple: {
-            hint: 'Alleen bij maximaal risico: de daglimiet is dit veelvoud van het risico. Moet minstens de rr zijn.',
-            label: 'Factor voor de daglimiet (x risico)',
+            hint: 'Alleen bij maximaal risico: de daily profit cap is dit veelvoud van het risico. Moet minstens de rr zijn.',
+            label: 'Factor voor de daily profit cap (x risico)',
         },
         mffSearchFractions: {
-            hint: 'Alleen voor de ladder uit de MFF-zoekopdracht: de rungs als deel van de cushion, gescheiden door komma’s en samen 1.',
+            hint: 'Alleen voor de ladder uit de MFF-zoekopdracht: de rungs als deel van de cushion, gescheiden door puntkomma’s en samen 1.',
             label: 'Rungdelen uit de MFF-zoekopdracht',
         },
         roundingStepCents: {

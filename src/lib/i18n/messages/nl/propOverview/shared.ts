@@ -38,7 +38,7 @@ export const dutchPropOverviewSharedMessages: Translated<
         payouts: 'payouts',
         rounds: 'rondes',
         rulebook: 'regelboek',
-        snapshots: "laatste saldo's",
+        snapshots: 'laatste saldo’s',
         transfers: 'bankrollstortingen en -opnames',
         violations: 'regelovertredingen',
     },

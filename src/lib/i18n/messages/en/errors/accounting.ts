@@ -19,6 +19,8 @@ export const accountingErrorMessages = {
         '{count} mutations fall in {start} to {end}, which is more than can be checked for duplicates. Post a shorter date range.',
     duplicateMutationPages:
         'eBoekhouden returned duplicate mutations across the requested pages.',
+    ecbCurrencyMissing: 'No ECB rates loaded for currency {currency}',
+    ecbRateMissing: 'No ECB rate available on or before {date}',
     ecbTimedOut: 'ECB request timed out',
     ecbUnavailable: 'ECB fetch failed: {status} {statusText}',
     fieldLoaderMissing: 'No options loader registered for {label}.{field}',
@@ -31,13 +33,16 @@ export const accountingErrorMessages = {
         'Could not load ledger movements from the accounting provider.',
     ledgerMovementsUnsupported:
         'This accounting provider does not expose ledger movements.',
-    ledgersReachable: '{count} ledger(s) reachable',
+    ledgersReachable:
+        '{count, plural, one {# ledger} other {# ledgers}} reachable',
     moneybirdAdministrationMissing:
         'MoneybirdClient requires an administrationId',
+    moneybirdFailed: 'Moneybird API error (status={status}): {reason}',
     optionsNotLoaded: 'Could not load options',
     payerMissing:
         'Plane.com CSV has no payer: pick which firm paid this export',
-    profilesReachable: '{count} profile(s) reachable',
+    profilesReachable:
+        '{count, plural, one {# profile} other {# profiles}} reachable',
     providerMissing: 'No accounting provider registered',
     providerNotRegistered: 'Accounting provider "{provider}" not registered',
     requestTimedOut: 'Request timed out',
@@ -56,13 +61,14 @@ export const accountingErrorMessages = {
         alreadyPosting: 'This run is already being posted.',
         apiFetchFailed: '{label} API fetch failed: {reason}',
         apiFetchStarted: 'Fetching {label} transactions via API…',
-        apiReturned: '{label} API returned {count} transaction(s).',
+        apiReturned:
+            '{label} API returned {count, plural, one {# transaction} other {# transactions}}.',
         apiSourceMissing:
             'No API source registered for credential kind "{credentialKind}"; skipping.',
         bankAccountsMissing:
-            'Skipped {skipped} transaction(s): no bank account configured for {currencies}. Add it under Booking rules.',
+            'Skipped {skipped, plural, one {# transaction} other {# transactions}}: no bank account configured for {currencies}. Add it under Booking rules.',
         bookingsBuilt:
-            '{bookings} booking(s), {unknowns} unknown counterpart(s), {skipped} skipped.',
+            '{bookings, plural, one {# booking} other {# bookings}}, {unknowns, plural, one {# unknown counterpart} other {# unknown counterparts}}, {skipped} skipped.',
         connectFailed: 'Could not connect to {label}: {reason}',
         credentialWithoutProvider:
             'Credential kind "{credentialKind}" has no accounting provider attached.',
@@ -70,7 +76,8 @@ export const accountingErrorMessages = {
             'Could not check {label} for existing payouts, so nothing was posted: {reason}',
         duplicatePayoutSkipped:
             'Skipped {source} payout of {amount} {currency} on {date} ({merchant}): the same payout is already imported from {keptSource} on {keptDate}.',
-        fileParsed: '{label} file provided {count} transaction(s).',
+        fileParsed:
+            '{label} file provided {count, plural, one {# transaction} other {# transactions}}.',
         fileParseFailed: '{label} file parse failed: {reason}',
         fileSourceMissing:
             'No file source registered for credential kind "{credentialKind}"; skipping.',
@@ -81,7 +88,8 @@ export const accountingErrorMessages = {
             'This run was planned for a different accounting connection. Plan a new run for the active connection.',
         possibleDuplicate:
             'Possible duplicate: {label} already has mutation {externalId} on {date} for the same amount and ledger. Not posted.',
-        postingStarted: 'Posting {count} mutation(s) to {label}…',
+        postingStarted:
+            'Posting {count, plural, one {# mutation} other {# mutations}} to {label}…',
         providerNotRegistered:
             'Accounting provider "{provider}" not registered.',
         ratesFetchFailed: 'ECB rate fetch failed: {reason}',
@@ -90,7 +98,7 @@ export const accountingErrorMessages = {
         runNotFound: 'Run {runId} not found.',
         transactionsCollected: 'Total transactions: {total}',
         transactionsDeduplicated:
-            'Total transactions: {total} ({duplicates} duplicate payout(s) skipped)',
+            'Total transactions: {total} ({duplicates, plural, one {# duplicate payout} other {# duplicate payouts}} skipped)',
     },
     runNotCreated: 'Could not create accounting run',
     runNotFound: 'Run not found',

@@ -45,7 +45,7 @@ export const dutchPositionSizeMessages: Translated<
             'Dat riskeert meer dan je met deze trade van plan was.',
         exceedsRoom:
             'Dat zou de ruimte overschrijden die vandaag over is (je cushion of daily loss limit): een reëel risico dat je alles verliest door één verkeerd aangeklikt symbool.',
-        risk: 'Dezelfde {contracts} op {symbol} zouden {risk} riskeren.',
+        risk: 'Hetzelfde aantal contracten ({contracts}) op {symbol} zou {risk} riskeren.',
     },
     status: {
         belowOneContractEval:

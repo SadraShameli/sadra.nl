@@ -27,6 +27,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
+import { MoneyInput } from '~/components/TypedNumberInput';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
@@ -848,11 +849,9 @@ function RoundForm({
                             <FieldLabel htmlFor={`${formId}-budgetCents`}>
                                 {t('form.budget')}
                             </FieldLabel>
-                            <Input
+                            <MoneyInput
                                 aria-invalid={fieldState.invalid}
                                 id={`${formId}-budgetCents`}
-                                inputMode="decimal"
-                                placeholder="0.00"
                                 {...field}
                             />
                             <FieldDescription>

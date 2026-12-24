@@ -18,7 +18,7 @@ export const dutchPropEngineSimulatorMessages: Translated<
         hazard: 'Live-overgang: {hazard}% per betaalde payout (jouw aanname, geen regel van de firm).',
         note: {
             'alpha-prime-not-modeled':
-                "Deze tool modelleert voor het liveplan het pad van het Alpha Futures Live Program en niet het pad van het Alpha Prime Program. Hij modelleert ook niet de Scaling Daily Loss Limit (30% van het account) die de firm voor beide liveprogramma's vermeldt.",
+                'Deze tool modelleert voor het liveplan het pad van het Alpha Futures Live Program en niet het pad van het Alpha Prime Program. Hij modelleert ook niet de Scaling Daily Loss Limit (30% van het account) die de firm voor beide liveprogramma’s vermeldt.',
             'apex-user-paste-only':
                 'De livevoorwaarden van Apex die deze tool modelleert berusten op een geplakte kopie van de pagina van de firm en zijn niet opnieuw live opgehaald.',
             'fundednext-flex-trigger-conflict':

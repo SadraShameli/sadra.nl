@@ -1,6 +1,7 @@
 'use client';
 
 import { StatusRow, StatusTone } from '~/components/StatusRow';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import {
     Field,
     FieldDescription,
@@ -8,7 +9,6 @@ import {
     FieldLabel,
 } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
-import { Input } from '~/components/ui/input';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
@@ -182,19 +182,18 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
                                 value={values[rule.field]}
                             />
                         ) : (
-                            <Input
+                            <TypedNumberInput
                                 aria-describedby={
                                     describedBy === '' ? undefined : describedBy
                                 }
                                 aria-invalid={issue !== undefined}
                                 id={id}
                                 inputMode={inputModeOf(rule.input)}
-                                onChange={(event) => {
+                                onChange={(value) => {
                                     if (isReadOnly) return;
-                                    onChange(rule.field, event.target.value);
+                                    onChange(rule.field, value);
                                 }}
                                 readOnly={isReadOnly}
-                                type="text"
                                 value={values[rule.field]}
                             />
                         )}

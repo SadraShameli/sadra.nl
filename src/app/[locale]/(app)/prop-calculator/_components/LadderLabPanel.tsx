@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, FlaskConical, X } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
@@ -31,6 +31,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { readTypedNumber } from '~/lib/i18n/typedNumber';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
     ALL_INSTRUMENTS,
@@ -888,6 +889,7 @@ function NumberField({
     value: number;
 }) {
     const id = useId();
+    const locale = useLocale();
     return (
         <Field>
             <FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -896,7 +898,9 @@ function NumberField({
                 inputMode="numeric"
                 max={max}
                 onChange={(event) => {
-                    const parsed = Number(event.target.value);
+                    const parsed = Number(
+                        readTypedNumber(locale, event.target.value),
+                    );
                     if (
                         Number.isSafeInteger(parsed) &&
                         (max === undefined || parsed <= max)

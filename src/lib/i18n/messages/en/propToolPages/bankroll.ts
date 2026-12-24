@@ -93,6 +93,10 @@ export const bankrollMessages = {
         tradesPerDayPlaceholder: 'e.g. 1, 2',
         value: 'Value',
     },
+    listIssue: {
+        numbers: 'Enter numbers above 0, separated by commas.',
+        'whole-numbers': 'Enter whole numbers above 0, separated by commas.',
+    },
     notSet: 'Not set',
     projection: {
         bankrollP10: 'Bankroll P10',

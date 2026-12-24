@@ -13,6 +13,7 @@ import 'server-only';
 
 import type { Booking } from '~/lib/accounting/core/types';
 import type {
+    RunFailure,
     RunOutcome,
     RunSortKey,
     RunStatus,
@@ -175,13 +176,14 @@ export class AccountingRunRepo {
         id: RunId,
         userId: UserId,
         status: RunStatus,
-        errorMessage: null | string = null,
+        failure: null | RunFailure = null,
     ): Promise<void> {
         await db
             .update(accountingRun)
             .set({
-                errorMessage,
+                errorMessage: failure?.error ?? null,
                 status,
+                summary: sql`(${accountingRun.summary} - 'errorText') || ${JSON.stringify({ errorText: failure?.errorText })}::jsonb`,
                 updatedAt: new Date(),
             })
             .where(

@@ -58,7 +58,7 @@ export const sensorUnitRouter = createTRPCRouter({
                 throw new TRPCError({
                     code: 'CONFLICT',
                     message: errorText('sensorHub.unitInUse', {
-                        count: String(usedBy),
+                        count: usedBy,
                         unit: existing.value,
                     }),
                 });

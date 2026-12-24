@@ -8,6 +8,7 @@ import { ScopedMessages } from '~/components/ScopedMessages';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { loadTradingPlans } from '~/lib/trading/loadTradingPlans';
+import { shownPlan } from '~/lib/trading/planText';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('profile.pages.tradingPlans');
@@ -29,5 +30,9 @@ export default async function TradingPlansPage() {
 
 async function TradingPlansContent() {
     const user = await requireSessionUser();
-    return <TradingPlanTab plans={await loadTradingPlans(user.id)} />;
+    const text = await serverText('tradeChecklist');
+    const plans = await loadTradingPlans(user.id);
+    return (
+        <TradingPlanTab plans={plans.map((plan) => shownPlan(text, plan))} />
+    );
 }

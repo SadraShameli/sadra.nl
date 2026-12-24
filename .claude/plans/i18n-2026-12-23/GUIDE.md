@@ -99,7 +99,7 @@ cushion, consistency (`consistency-regel`), high-water mark, sets, reps, 1RM.
 | profit target       | winstdoel                                               |
 | profit split        | winstverdeling                                          |
 | risk per trade      | risico per trade                                        |
-| fee                 | kosten (concrete charge: `vergoeding` only for refunds) |
+| fee                 | kosten (concrete charge: a refund is a `terugbetaling`) |
 | spend               | uitgaven                                                |
 | expected value      | verwachte waarde                                        |
 | odds, chance        | kans                                                    |

@@ -15,7 +15,7 @@ export const dutchPropOverviewProjectionMessages: Translated<
         'Alleen cash: er wordt geen credit aan het einde van de horizon geboekt, anders dan bij het verwachte netto per maand.',
     disclosure: {
         freshStart:
-            "Elk plan wordt gesimuleerd als een verse start met een nieuwe aankoop van elk actief account op dat plan, volgens je gedocumenteerde beleid, niet vanaf je huidige saldo's.",
+            'Elk plan wordt gesimuleerd als een verse start met een nieuwe aankoop van elk actief account op dat plan, volgens je gedocumenteerde beleid, niet vanaf je huidige saldo’s.',
         fromState:
             'De cijfers vanaf de stand van je eigen accounts staan op de kaart Volgende payout en worden nooit samengevoegd met deze band vanaf een verse start.',
         independent:
@@ -43,7 +43,7 @@ export const dutchPropOverviewProjectionMessages: Translated<
         'De projectie kon niet worden berekend omdat het laden van je {sources} is mislukt.',
     rulebookPending: 'De projectie wacht tot je {sources} is geladen.',
     startBasis:
-        "Verse start met een nieuwe aankoop van elk account, niet je huidige saldo's",
+        'Verse start met een nieuwe aankoop van elk account, niet je huidige saldo’s',
     tradesPerDay:
         'Trades per dag: {evalTrades} in de evalfase, {fundedTrades} in de funded fase',
 };

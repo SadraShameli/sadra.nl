@@ -280,13 +280,16 @@ function RecordRow({
     );
 }
 
-function workoutDetail({ t }: OverviewText, workout: OverviewWorkout): string {
+function workoutDetail(
+    { format, t }: OverviewText,
+    workout: OverviewWorkout,
+): string {
     const count = workout.setCount;
     const seconds = WorkoutDuration.seconds(workout);
     return seconds === null
         ? t('sets', { count })
         : t('activity.setsAndDuration', {
               count,
-              duration: DurationFormat.seconds(seconds),
+              duration: DurationFormat.seconds(format, seconds),
           });
 }

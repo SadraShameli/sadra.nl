@@ -13,7 +13,7 @@ export const propOverviewCapsMessages = {
     },
     emptyTitle: 'No plan in use yet',
     household:
-        "{firms} {count, plural, one {counts} other {count, number}} a household's accounts together; accounts held by others in your household are not in these figures.",
+        "{firms} {count, plural, one {counts} other {count}} a household's accounts together; accounts held by others in your household are not in these figures.",
     ledgerOnly:
         "{count, plural, one {{count, number} ledger-only account is} other {{count, number} ledger-only accounts are}} not counted here; check {count, plural, one {it} other {them}} against the firm's own account cap yourself.",
     overCap: 'Over the cap by {count}',

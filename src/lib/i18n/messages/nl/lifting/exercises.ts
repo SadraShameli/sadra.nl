@@ -4,7 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchLiftingExercisesMessages: Translated<
     typeof liftingExercisesMessages
 > = {
-    allGear: 'Alle materialen',
+    allGear: 'Al het materiaal',
     allMuscles: 'Alle spieren',
     builtIn: 'Ingebouwd',
     customOnly: 'Alleen eigen',
@@ -17,7 +17,7 @@ export const dutchLiftingExercisesMessages: Translated<
     openNamed: '{name} openen',
     personalRecords: 'Persoonlijke records',
     prsEmptyDescription:
-        "Log een paar sets van deze oefening en je PR's verschijnen hier.",
+        'Log een paar sets van deze oefening en je PR’s verschijnen hier.',
     search: 'Oefeningen zoeken',
     source: 'Bron',
     total: 'Totaal',

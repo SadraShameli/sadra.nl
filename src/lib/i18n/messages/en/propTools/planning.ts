@@ -2,7 +2,7 @@ export const propToolsPlanningMessages = {
     cashFlow: {
         accounts: 'Accounts (max {max})',
         accountsAllowed:
-            '{firm} allows at most {max} funded account(s) at once on this plan',
+            '{firm} allows at most {max, plural, one {# funded account} other {# funded accounts}} at once on this plan',
         breakEvenDistribution: 'Break-even month distribution',
         cappedDetail:
             'This simulation runs entirely on the main thread, so its own worst case has to stay bounded independently of the slider above.',

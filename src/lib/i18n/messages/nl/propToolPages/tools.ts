@@ -10,7 +10,7 @@ export const dutchToolBlurbMessages: Translated<typeof toolBlurbMessages> = {
     analysis:
         'De edge van je strategie met Kelly-sizing, staartrisico, drawdownduur, bestendigheid tegen verliesreeksen en een stresstest van de planregels.',
     bankroll:
-        'De kans dat een reeks netto negatief eindigt of je geld opraakt, het budget dat je drempel voor verliesrisico vraagt en een projectie met herinvesteren.',
+        'De kans dat een batch netto negatief eindigt of je geld opraakt, het budget dat je drempel voor verliesrisico vraagt en een projectie met herinvesteren.',
     'cash-flow':
         'Cashflow in de tijd: evals kopen en herkansen, funded payouts en nieuwe aankopen, met de spreiding P10 tot P90 van het cumulatieve netto.',
     compare:
@@ -19,11 +19,11 @@ export const dutchToolBlurbMessages: Translated<typeof toolBlurbMessages> = {
         'Rangschikt funded kandidaten bij jouw behouden cushion en payout-aanvraag, in dezelfde volgorde als de optimizer in de CLI.',
     'ladder-lab':
         'Zoekt risicoladders binnen de dag op een raster en beoordeelt elk op dagen tot funded, kosten per funded account en slagingspercentage.',
-    live: 'Simuleert de live fase van plannen met een gemodelleerd live account, en meldt waar het model alleen een benadering per firm is.',
+    live: 'Simuleert de livefase van plannen met een gemodelleerd live account, en meldt waar het model alleen een benadering per firm is.',
     'payout-planner':
         'Vanuit saldo, piek en eerdere payouts: gereedheid, de blokkerende eis, wat je volgens de regels kunt opnemen en het netto na de winstverdeling.',
     planner:
-        'Een mandje accounts uit elke mix van firms en plannen, met samen het maandinkomen, de evaluitgaven en de ROI van de portfolio.',
+        'Een mandje accounts uit elke mix van firms en plannen, met samen het maandinkomen, de evaluitgaven en de ROI van het portfolio.',
     'position-size':
         'Contracten voor een dollarrisico bij een stop, de rest in dollars, de stop voor precies dat risico en de contractlimiet van het plan.',
     rules: 'Bekijk de gemodelleerde regels van elk plan: drawdown, daily loss limit, consistency, opzet van de payouts en kosten.',
@@ -79,7 +79,7 @@ export const dutchSectionMessages: Translated<typeof sectionMessages> = {
     },
     cashFlow: { projection: 'Projectie' },
     compare: {
-        copySplit: 'Spreiden of concentreren',
+        copySplit: 'Splitsen of concentreren',
         firms: 'Firms vergelijken',
         plans: 'Plannen vergelijken',
         plansWithin: 'Plannen van {firm}',

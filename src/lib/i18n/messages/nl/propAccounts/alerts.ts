@@ -15,15 +15,15 @@ export const dutchAlertKindMessages: Translated<typeof alertKindMessages> = {
     'consistency-near-breach': 'Consistency-regel bijna overtreden',
     'cooldown-active': 'Cooldown actief',
     'dashboard-floor-mismatch': 'Ondergrens op het dashboard wijkt af',
-    'eval-day-cap-near': 'Daglimiet van de eval',
+    'eval-day-cap-near': 'Limiet op evaldagen',
     'firm-payout-total-mismatch': 'Payouttotaal van de firm wijkt af',
     'idle-session-limit': 'Limiet voor inactieve sessies',
     'invalid-stored-date': 'Ongeldige opgeslagen datum',
     'large-day-loss': 'Groot dagverlies',
-    'lifetime-dollar-cap-near': 'Levenslange payoutlimiet in dollars',
-    'lifetime-payout-count-near': 'Levenslang aantal payouts',
+    'lifetime-dollar-cap-near': 'Dollarlimiet op payouts in totaal',
+    'lifetime-payout-count-near': 'Totaal aantal payouts',
     'live-exclusivity': 'Exclusiviteit van live',
-    'live-trigger-near': 'Live trigger dichtbij',
+    'live-trigger-near': 'Live-trigger dichtbij',
     'mixed-stage-copy-group': 'Copy group met gemengde fases',
     'near-floor': 'Dicht bij de ondergrens',
     'payout-count-mismatch': 'Aantal payouts wijkt af',
@@ -31,15 +31,16 @@ export const dutchAlertKindMessages: Translated<typeof alertKindMessages> = {
     'payout-eligible': 'Payout beschikbaar',
     'payout-ready-open-risk':
         'Payoutklaar account met risico boven de gedocumenteerde rung',
-    'payout-ready-withdrawable-drop': 'Opneembaar bedrag gedaald bij payout',
+    'payout-ready-withdrawable-drop':
+        'Opneembaar bedrag gedaald bij payoutklaar account',
     'plan-rules-changed': 'Planregels gewijzigd',
     'pooled-cap-reached': 'Gezamenlijke accountlimiet bereikt',
     'round-budget-reached': 'Budget van de ronde bereikt',
     'stale-snapshot': 'Verouderde snapshot',
     'subscription-renewal-due': 'Abonnement wordt verlengd',
-    'tier-change': 'DLL- of contracttier gewijzigd',
+    'tier-change': 'DLL of contractniveau gewijzigd',
     'unresolvable-plan': 'Plan niet te herleiden',
-    'weekly-review-due': 'Wekelijkse review nodig',
+    'weekly-review-due': 'Weekreview nodig',
 };
 
 export const dutchAlertMessages: Translated<typeof alertMessages> = {
@@ -51,7 +52,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         invalidDate:
             'niet gecontroleerd: de opgeslagen datum van de laatste trade van dit account is ongeldig; herstel de opgeslagen gegevens van het account',
         noDate: 'niet gecontroleerd: er is geen datum van de laatste trade bekend om met het geverifieerde inactiviteitsbeleid te vergelijken',
-        weekly: '{idleDays} inactieve kalenderdagen sinds de laatste trade op {lastTradedOn}, minder dan de geverifieerde {sessions} trade(s) per kalenderweek; de firm handhaaft dit naar eigen inzicht (citaat: "{quote}")',
+        weekly: '{idleDays} inactieve kalenderdagen sinds de laatste trade op {lastTradedOn}, minder dan de geverifieerde {sessions, plural, one {# trade} other {# trades}} per kalenderweek; de firm handhaaft dit naar eigen inzicht (citaat: "{quote}")',
     },
     capacityExceeded:
         'Je hebt {units} accounts om per dag te beheren ({active} actieve accounts, elke copy group één keer geteld), boven je dagelijkse capaciteit van {capacity}',
@@ -61,7 +62,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         publishesNoThreshold:
             'De firm publiceert geen drempel om accounts live te zetten, dus deze limiet is van jezelf.',
         publishesTrigger:
-            'De live trigger die de firm zelf publiceert wordt door de melding over de live trigger gevolgd; deze limiet is van jezelf.',
+            'De live-trigger die de firm zelf publiceert wordt door de melding over de live-trigger gevolgd; deze limiet is van jezelf.',
         staleAccounts:
             '{count, plural, one {{count, number} funded account heeft} other {{count, number} funded accounts hebben}} een verouderde snapshot',
         unreadableAccounts:
@@ -93,7 +94,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         over: 'cooldown voorbij: de geverifieerde cooldown nadat het live account op {bustedOn} verloren ging, is afgelopen',
     },
     dashboardFloorMismatch:
-        'De ingevoerde ondergrens van {enteredFloor} van het dashboard ligt boven de zelf berekende ondergrens van {engineFloor}; de ingevoerde ondergrens wordt gebruikt omdat die voorzichtiger is',
+        'De ingevoerde ondergrens van {enteredFloor} van het dashboard ligt boven de ondergrens van {engineFloor} die de engine zelf berekent; de ingevoerde ondergrens wordt gebruikt omdat die voorzichtiger is',
     evalDayCap: {
         accessDaysLeft:
             'Nog {remaining} dagen toegang tot de eval van de {windowDays} kalenderdagen sinds de aankoop op {purchasedOn}',
@@ -101,7 +102,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
             'Toegangsperiode van de eval bereikt: {elapsed} van de {windowDays} kalenderdagen gebruikt sinds de aankoop op {purchasedOn}',
         basis: '{sessions} sessies sinds de aankoop op {purchasedOn}, gehandelde dagen: {traded, select, none {geen vastgelegd} other {{traded}}}',
         reached:
-            'Daglimiet van de eval bereikt: {used} van de {maxDays} handelsdagen gebruikt ({basis})',
+            'Limiet op evaldagen bereikt: {used} van de {maxDays} handelsdagen gebruikt ({basis})',
         tradingDaysLeft:
             'Nog {remaining} handelsdagen in de eval van de {maxDays} ({used} gebruikt: {basis})',
     },
@@ -132,9 +133,9 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
             'Op {date} verloren je accounts {loss}, {breakdown}, maar er is geen beschikbare bankroll om dit met je limiet van {limit} te vergelijken; leg een storting vast zodat de limiet kan worden gecontroleerd',
     },
     lifetimePayoutCount: {
-        last: '{taken} van {limit} payouts opgenomen volgens {gate, select, ladder {de payout ladder van het plan, die bij de laatste stap eindigt} other {de levenslange payoutlimiet van het plan}}; de volgende payout is de laatste die deze limiet toestaat',
+        last: '{taken} van {limit} payouts opgenomen volgens {gate, select, ladder {de payoutladder van het plan, die bij de laatste stap eindigt} other {de limiet van het plan op het totale aantal payouts}}; de volgende payout is de laatste die deze limiet toestaat',
         reached:
-            '{taken} van {limit} payouts opgenomen volgens {gate, select, ladder {de payout ladder van het plan, die bij de laatste stap eindigt} other {de levenslange payoutlimiet van het plan}}; het plan staat geen payout meer toe',
+            '{taken} van {limit} payouts opgenomen volgens {gate, select, ladder {de payoutladder van het plan, die bij de laatste stap eindigt} other {de limiet van het plan op het totale aantal payouts}}; het plan staat geen payout meer toe',
     },
     liveExclusivity: {
         closed: '{account} is live; volgens het geverifieerde beleid van de firm zijn de andere accounts gesloten zolang het live is',
@@ -151,7 +152,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
             'De geverifieerde trigger voor de overgang naar live voor de accounts van deze firm (limiet {cap}) is niet gecontroleerd: een payout of account bij deze firm kan niet worden gelezen, dus het aantal payouts is onbekend (citaat: "{quote}")',
     },
     mixedStages:
-        'Copy group "{group}" mengt fases ({stages}); voor de omvang van de groep moet elk lid in dezelfde fase zitten',
+        'Copy group "{group}" mengt fases ({stages}); voor de sizing van de groep moet elk lid in dezelfde fase zitten',
     nearFloor:
         'Cushion van {cushion} ligt dicht bij de ondergrens: onder {basis, select, eval {de drawdown van de eval} funded {het gedocumenteerde funded risico} live {de behouden cushion voor live} other {je persoonlijke maximale risico per trade}} van {amount}',
     payoutCountMismatch:
@@ -160,8 +161,8 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         'De snapshot van {asOf} vermeldt {received} aan ontvangen payouts, de uitbetaalde payouts in het kasboek op of voor die datum zijn samen {ledger} ({grossCounted} bruto geteld)',
     payoutEligible: {
         firmMinimum:
-            'de minimale payoutaanvraag van de firm; je doel van {target} ligt daaronder',
-        personalRequest: 'je persoonlijke payoutaanvraag',
+            'de minimale payout-aanvraag van de firm; je doel van {target} ligt daaronder',
+        personalRequest: 'je persoonlijke payout-aanvraag',
         plain: 'Je kunt {amount} aanvragen',
         qualified: 'Je kunt {amount} aanvragen ({qualifiers})',
     },
@@ -183,14 +184,14 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
         reset: 'Het account is gereset nadat het payoutklaar was, waardoor {lost} van de {previous} die opneembaar was verloren ging{paid, select, none {} other { na de {paid} die tussendoor is uitbetaald}}{cushion, select, none {} other { ({cushion})}}',
     },
     planRulesChanged:
-        'De planregels van "{account}" zijn gewijzigd sinds dit account is gekocht; bekijk de planpagina en controleer het advies over de omvang opnieuw',
+        'De planregels van "{account}" zijn gewijzigd sinds dit account is gekocht; bekijk de planpagina en controleer het sizingadvies opnieuw',
     pooledCapReached:
         '{count, plural, one {{count, number} funded plek voor {plan}} other {{count, number} funded plekken voor {plan}}} gebruikt; er zijn geen vrije plekken meer',
     roundBudgetReached:
         'Ronde "{round}" heeft {spent} van het budget van {budget} uitgegeven',
     staleSnapshot: {
         beforeSession:
-            'De snapshot van {asOf} is van voor de laatste handelssessie op {session}; voer het saldo van vandaag in voordat je de omvang voor dit {stage, select, eval {evaluatieaccount} funded {funded account} other {live account}} bepaalt',
+            'De snapshot van {asOf} is van voor de laatste handelssessie op {session}; voer het saldo van vandaag in voordat je de sizing voor dit {stage, select, eval {evaluatieaccount} funded {funded account} other {live account}} bepaalt',
         funded: 'De funded snapshot van {asOf} is {age} dagen oud (verouderd na {staleDays} dagen); voer het saldo van deze week in',
         missing:
             'Er is nog geen snapshot van het saldo vastgelegd voor dit {stage, select, eval {evaluatieaccount} funded {funded account} other {live account}}; voer het huidige saldo in',
@@ -209,7 +210,7 @@ export const dutchAlertMessages: Translated<typeof alertMessages> = {
     uncheckedData:
         'De melding "{alert}" kon niet worden gecontroleerd omdat de opgeslagen gegevens van dit account ongeldig zijn ({error}); herstel de opgeslagen gegevens van het account',
     unresolvablePlan:
-        '{problem}; het account is alleen-lezen en krijgt geen advies over de omvang tot het plan is hersteld',
+        '{problem}; het account is alleen-lezen en krijgt geen sizingadvies tot het plan is hersteld',
     weeklyReviewDue:
-        'Wekelijkse review nodig sinds {since}: {pending} van de {active} actieve accounts hebben sindsdien geen snapshot',
+        'Weekreview nodig sinds {since}: {pending} van de {active} actieve accounts hebben sindsdien geen snapshot',
 };

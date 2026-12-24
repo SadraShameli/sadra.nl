@@ -292,11 +292,11 @@ describe('OverviewView', () => {
         ]) {
             expect(text).toContain(expected);
         }
-        expect(choose('radio', "PR's")).toContain('92,5 kg voor 5 reps');
+        expect(choose('radio', 'PR’s')).toContain('92,5 kg voor 5 reps');
         expect(choose('radio', '28 dagen')).toContain('Week vanaf 17 dec.');
         const hidden = choose('tab', 'di 22');
         expect(hidden).toContain('di 22');
-        expect(choose('radio', 'Lifting')).toContain(
+        expect(choose('radio', 'Krachttraining')).toContain(
             'Verborgen door het filter: 1 trade beoordeeld.',
         );
     });

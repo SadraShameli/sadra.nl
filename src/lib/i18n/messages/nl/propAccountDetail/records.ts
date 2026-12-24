@@ -28,7 +28,7 @@ export const dutchAccountDetailRecordsMessages: Translated<
         'account events': 'De accountgebeurtenissen konden niet worden geladen',
         accounts: 'De accounts konden niet worden geladen',
         'accounts list': 'De accountlijst kon niet worden geladen',
-        balances: "De saldo's konden niet worden geladen",
+        balances: 'De saldo’s konden niet worden geladen',
         'deposits and withdrawals':
             'De stortingen en opnames konden niet worden geladen',
         fees: 'De kosten konden niet worden geladen',
@@ -51,7 +51,7 @@ export const dutchAccountDetailRecordsMessages: Translated<
     loading: {
         'account events': 'Accountgebeurtenissen laden',
         accounts: 'Accounts laden',
-        balances: "Saldo's laden",
+        balances: 'Saldo’s laden',
         'deposits and withdrawals': 'Stortingen en opnames laden',
         fees: 'Kosten laden',
         'firm statements': 'Overzichten van de firms laden',
@@ -64,7 +64,7 @@ export const dutchAccountDetailRecordsMessages: Translated<
             'De accountgebeurtenissen konden niet worden vernieuwd',
         accounts: 'De accounts konden niet worden vernieuwd',
         'accounts list': 'De accountlijst kon niet worden vernieuwd',
-        balances: "De saldo's konden niet worden vernieuwd",
+        balances: 'De saldo’s konden niet worden vernieuwd',
         'deposits and withdrawals':
             'De stortingen en opnames konden niet worden vernieuwd',
         fees: 'De kosten konden niet worden vernieuwd',

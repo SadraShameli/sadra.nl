@@ -181,7 +181,7 @@ function NavbarView({
                                 </NavigationMenuList>
                             </div>
 
-                            <div className="flex items-center md:gap-1">
+                            <div className="flex items-center lg:gap-1">
                                 <Button
                                     asChild
                                     className="app-shell__home"

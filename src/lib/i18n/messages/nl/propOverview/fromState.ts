@@ -20,7 +20,7 @@ export const dutchPropOverviewFromStateMessages: Translated<
     },
     emptyDescription:
         'Elk cijfer wordt berekend vanaf de laatste snapshot van het account zelf.',
-    emptyTitle: "Vul saldo's in om de volgende payout te zien",
+    emptyTitle: 'Vul saldo’s in om de volgende payout te zien',
     expectedTime: 'Verwachte tijd tot de volgende payout',
     gate: {
         'consistency-not-met':
@@ -52,7 +52,7 @@ export const dutchPropOverviewFromStateMessages: Translated<
         'Je regelboek is niet geladen, dus er kan geen cijfer vanaf de stand van je accounts worden berekend.',
     notFunded: 'Nog niet funded',
     ownState: '{account}: cijfers vanaf de eigen stand',
-    payingTrials: 'simulaties die een payout bereikten',
+    payingTrials: 'Simulaties die een payout bereikten',
     resetFees: 'Verwachte resetkosten voor de volgende payout',
     sessionDays:
         '{value} sessies{error, select, none {} other { (SE {error})}}',

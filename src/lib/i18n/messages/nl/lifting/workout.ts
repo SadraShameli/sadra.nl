@@ -11,7 +11,7 @@ export const dutchLiftingWorkoutMessages: Translated<
     exercisesEmptyTitle: 'Geen oefeningen',
     exercisesEmptyUnfiltered: 'In deze training zijn geen oefeningen gelogd.',
     pr: 'PR',
-    prsOnly: "Alleen PR's",
+    prsOnly: 'Alleen PR’s',
     routineDescription:
         'Start volgende trainingen met deze oefeningen in één tik.',
     routineName: 'Naam van de routine',

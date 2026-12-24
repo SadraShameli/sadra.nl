@@ -11,7 +11,7 @@ export const dutchNextSlotPageMessages: Translated<
             ladder: 'ladder',
             'max-risk': 'maximaal risico',
         },
-        evalSizing: 'Omvang in de evaluatie uit je regelboek: {mode}.',
+        evalSizing: 'Sizing in de evaluatie uit je regelboek: {mode}.',
         funded: 'Funded fase uit je regelboek: {risk} risico en {takeProfit} take profit per trade, tot {trades} trades per dag, stopregel {stopRule}.',
         label: 'Aannames',
         payoutRule:
@@ -105,10 +105,10 @@ export const dutchNextSlotPageMessages: Translated<
         },
         why: 'Waarom {firm} niet is geverifieerd',
     },
-    loadFailed: 'Volgend slot kon niet worden geladen',
+    loadFailed: 'Volgende plek kon niet worden geladen',
     metaDescription:
         'Welk plan van een prop firm je hierna koopt, gerangschikt op gemodelleerd netto per maand per plek binnen je geverifieerde accountlimieten.',
-    metaTitle: 'Volgend slot',
+    metaTitle: 'Volgende plek',
     missingRequest: 'voor dit plan is geen berekening aangevraagd',
     note: {
         belowMinimumCushion:
@@ -162,8 +162,8 @@ export const dutchNextSlotPageMessages: Translated<
     rowAssumptions: '{plan}: {sizing}; {labels}.',
     sizing: {
         'instrument-stop':
-            'Omvang bepaald met het instrument en de stop van het beleid',
-        unsized: 'Niet op omvang berekend, optimistisch',
+            'Sizing bepaald met het instrument en de stop van het beleid',
+        unsized: 'Zonder position sizing, optimistisch',
     },
     sort: {
         hour: 'Gerangschikt op netto per schermuur (netto per maand maal accounts per sessie, gedeeld door handelsdagen maal sessie-uren per dag). Elk plan gebruikt dezelfde uren, dus deze volgorde is gelijk aan die op netto per maand. De gedocumenteerde en optimale rang blijven op netto per maand, en het doel beslist alleen bij gelijke stand.',
@@ -171,7 +171,7 @@ export const dutchNextSlotPageMessages: Translated<
             'Stel in je regelboek het aantal accounts per sessie en de sessie-uren per dag in om op dollars per schermuur te sorteren.',
         objective: 'Gerangschikt op het doel hierboven.',
     },
-    title: 'Volgend slot',
+    title: 'Volgende plek',
     transferNotes:
         'Aannames over de overgang naar live en payout-triggers bij dit plan',
     wrongResult: 'de engine gaf een resultaat van het verkeerde soort',

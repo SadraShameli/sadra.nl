@@ -21,11 +21,11 @@ import {
     editRowAction,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
+import { MoneyInput } from '~/components/TypedNumberInput';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
 import {
     Select,
@@ -418,11 +418,9 @@ function FeeForm({
                             )}
                             label={t('ledgerRecords.fees.amount')}
                         />
-                        <Input
+                        <MoneyInput
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-amountCents`}
-                            inputMode="decimal"
-                            placeholder="0.00"
                             {...field}
                         />
                         <FieldError errors={[fieldState.error]} />

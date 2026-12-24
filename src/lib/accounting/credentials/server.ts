@@ -97,7 +97,7 @@ async function defaultAccountingTest(
         const ledgers = await session.listLedgers();
         return {
             detail: errorText('accounting.ledgersReachable', {
-                count: String(ledgers.length),
+                count: ledgers.length,
             }),
             ok: true,
         };
@@ -141,7 +141,7 @@ async function defaultAccountingTest(
         const profiles = await client.profiles();
         return {
             detail: errorText('accounting.profilesReachable', {
-                count: String(profiles.length),
+                count: profiles.length,
             }),
             ok: true,
         };

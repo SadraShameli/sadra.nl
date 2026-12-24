@@ -13,12 +13,14 @@ import { authClient } from '~/lib/auth/client';
 import { EmailLink } from '~/lib/auth/EmailLink';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
 import { useRouter } from '~/lib/i18n/navigation';
+import { useMailLinkPath } from '~/lib/i18n/useMailLinkPath';
 import { type SignupInput, signupInputSchema } from '~/lib/schemas/auth';
 import { currentCallbackUrl } from '~/lib/site/privateRoutes';
 import { routes, withQuery } from '~/lib/site/routes';
 
 export function SignupForm() {
     const router = useRouter();
+    const mailLinkPath = useMailLinkPath();
     const t = useTranslations('auth');
     const authErrorText = useAuthErrorText();
     const [pending, startTransition] = useTransition();
@@ -41,7 +43,7 @@ export function SignupForm() {
         const callbackUrl = currentCallbackUrl();
         startTransition(async () => {
             const result = await authClient.signUp.email({
-                callbackURL: callbackUrl,
+                callbackURL: mailLinkPath(callbackUrl),
                 email: data.email,
                 name: data.name,
                 password: data.password,

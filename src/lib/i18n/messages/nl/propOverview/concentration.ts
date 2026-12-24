@@ -29,7 +29,7 @@ export const dutchPropOverviewConcentrationMessages: Translated<
         '{count, plural, one {{count, number} payout} other {{count, number} payouts}}, {amount} {date, select, never {in totaal (geen overgang naar live vastgelegd)} other {sinds de laatste overgang naar live op {date}}}',
     sinceLiveHeader: 'Sinds de laatste overgang naar live',
     whereProfitSits:
-        'Een firm die geen drempel publiceert om accounts live te zetten kan dat naar eigen inzicht toch doen, dus deze kaart toont waar je opneembare winst zit. Een firm met een geverifieerde gepubliceerde trigger wordt gevolgd op de kaart Afstand tot live en door de melding over de live trigger.',
+        'Een firm die geen drempel publiceert om accounts live te zetten kan dat naar eigen inzicht toch doen, dus deze kaart toont waar je opneembare winst zit. Een firm met een geverifieerde gepubliceerde trigger wordt gevolgd op de kaart Afstand tot live en door de melding over de live-trigger.',
     withdrawable: 'Opneembaar boven de behouden cushion',
     withdrawableShare: 'Deel van je opneembare bedrag',
 };

@@ -6,8 +6,8 @@ export const dutchPropOverviewFirmsMessages: Translated<
 > = {
     active: 'Actief',
     failedTitle: 'Het overzicht van je firms kon niet worden berekend',
-    openRoster: 'Open de firmlijst en de scale gate',
-    scaleGate: 'Scale gate',
+    openRoster: 'Open je firms en de voorwaarden om op te schalen',
+    scaleGate: 'Opschalen',
     sentLive: 'Live gezet',
     unmet: '{count} niet gehaald',
     used: 'Gebruikte firms',

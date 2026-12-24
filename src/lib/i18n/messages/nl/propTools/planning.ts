@@ -7,7 +7,7 @@ export const dutchPropToolsPlanningMessages: Translated<
     cashFlow: {
         accounts: 'Accounts (max. {max})',
         accountsAllowed:
-            '{firm} staat op dit plan hoogstens {max} funded account(s) tegelijk toe',
+            '{firm} staat op dit plan hoogstens {max, plural, one {# funded account} other {# funded accounts}} tegelijk toe',
         breakEvenDistribution: 'Verdeling van de break-evenmaand',
         cappedDetail:
             'Deze simulatie draait volledig op de main thread, dus het zwaarste geval moet begrensd blijven, los van de schuifregelaar hierboven.',
@@ -72,7 +72,7 @@ export const dutchPropToolsPlanningMessages: Translated<
         split: 'Split',
         splits: 'Splits',
         splitsInfo:
-            'Aantallen accounts om te vergelijken, gescheiden door komma’s, zoals 1, 2, 5, 10.',
+            'Aantallen accounts om te vergelijken, gescheiden door puntkomma’s, zoals 1; 2; 5; 10.',
         title: 'Splitsen of concentreren',
         titleObjective: 'Splitsen of concentreren, doel: {objective}',
         totalFees: 'Totale kosten',
@@ -134,7 +134,7 @@ export const dutchPropToolsPlanningMessages: Translated<
         resetDiscounts: 'Kortingen resetten',
         roiCaption: 'netto per maand × 12 ÷ totale evalkosten',
         roiInfo:
-            'Nettowinst op jaarbasis gedeeld door de totale evalkosten, als percentage. = (gezamenlijk netto per maand × 12) ÷ totale evalkosten. Boven 0 % betekent dat het portfolio over het jaar naar verwachting nettowinst maakt, na kosten. Toont een streepje als de totale evalkosten $0 zijn, omdat een rendement zonder uitgaven niet te berekenen is.',
+            'Nettowinst op jaarbasis gedeeld door de totale evalkosten, als percentage. = (gezamenlijk netto per maand × 12) ÷ totale evalkosten. Boven 0 % betekent dat het portfolio over het jaar naar verwachting nettowinst maakt, na kosten. Toont een streepje als de totale evalkosten $\u{A0}0 zijn, omdat een rendement zonder uitgaven niet te berekenen is.',
         save: 'Opslaan',
         sizing: 'Sizing',
         sizingGlobal: '{sizing} (algemeen)',
@@ -153,28 +153,28 @@ export const dutchPropToolsPlanningMessages: Translated<
     savedScenarios: {
         accountHeading: 'Opgeslagen in je account',
         clearAll: 'Alles wissen',
-        clearAllTitle: "Alle opgeslagen scenario's wissen?",
+        clearAllTitle: 'Alle opgeslagen scenario’s wissen?',
         clearFailed:
-            "Je opgeslagen scenario's konden niet worden gewist: {error}. Gebruik Alles wissen opnieuw als er nog scenario's in de lijst staan.",
+            'Je opgeslagen scenario’s konden niet worden gewist: {error}. Gebruik Alles wissen opnieuw als er nog scenario’s in de lijst staan.',
         clearWarning:
-            "Dit verwijdert definitief elk scenario dat in je account is opgeslagen, ook scenario's van een ander apparaat die hier nog niet in de lijst staan.",
+            'Dit verwijdert definitief elk scenario dat in je account is opgeslagen, ook scenario’s van een ander apparaat die hier nog niet in de lijst staan.',
         deleteDescription:
             'Dit opgeslagen scenario wordt definitief verwijderd.',
         deleteTitle: '“{name}” verwijderen?',
-        empty: "Nog geen opgeslagen scenario's",
+        empty: 'Nog geen opgeslagen scenario’s',
         imported:
-            "{count, plural, one {# opgeslagen scenario} other {# opgeslagen scenario's}} uit deze browser geïmporteerd naar je account.",
+            '{count, plural, one {# opgeslagen scenario} other {# opgeslagen scenario’s}} uit deze browser geïmporteerd naar je account.',
         importError:
-            "De opgeslagen scenario's uit deze browser konden niet worden geïmporteerd: {error}",
+            'De opgeslagen scenario’s uit deze browser konden niet worden geïmporteerd: {error}',
         importIncomplete:
-            "Niet elk opgeslagen scenario uit deze browser kon worden geïmporteerd: {error}. Tot nu toe {imported} geïmporteerd; de rest wordt opnieuw geprobeerd als je de volgende keer je opgeslagen scenario's opent.",
+            'Niet elk opgeslagen scenario uit deze browser kon worden geïmporteerd: {error}. Tot nu toe {imported} geïmporteerd; de rest wordt opnieuw geprobeerd als je de volgende keer je opgeslagen scenario’s opent.',
         loadFailed:
-            "De opgeslagen scenario's konden niet worden geladen: {error}",
-        loading: "Opgeslagen scenario's laden",
+            'De opgeslagen scenario’s konden niet worden geladen: {error}',
+        loading: 'Opgeslagen scenario’s laden',
         localHeading: 'Opgeslagen',
         name: 'Naam',
         refreshFailed:
-            "De opgeslagen scenario's konden niet worden vernieuwd: {error}",
+            'De opgeslagen scenario’s konden niet worden vernieuwd: {error}',
         replace: 'Vervangen door huidige instellingen',
         replaceConfirm: 'Vervangen',
         replaceDescription:
@@ -183,7 +183,7 @@ export const dutchPropToolsPlanningMessages: Translated<
         save: 'Opslaan',
         saveTitle: 'Huidig scenario opslaan',
         signInUnknown:
-            "Kon niet controleren of je bent ingelogd, dus opgeslagen scenario's zijn niet beschikbaar.",
+            'Kon niet controleren of je bent ingelogd, dus opgeslagen scenario’s zijn niet beschikbaar.',
         skipped: 'Niet geïmporteerd, blijft in deze browser: {items}.',
         skippedItem: '{name} ({reason})',
         skipReason: {
@@ -193,6 +193,6 @@ export const dutchPropToolsPlanningMessages: Translated<
             'name-taken': 'naam staat al in je account',
             'query-too-long': 'meer dan {limit} tekens',
         },
-        title: "Opgeslagen scenario's",
+        title: 'Opgeslagen scenario’s',
     },
 };

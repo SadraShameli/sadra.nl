@@ -33,8 +33,8 @@ export const DistanceUnit = {
 };
 
 export const DurationFormat = {
-    elapsedSince(startMs: number, nowMs: number): string {
-        return DurationFormat.seconds((nowMs - startMs) / 1000);
+    elapsedSince(format: LocaleFormat, startMs: number, nowMs: number): string {
+        return DurationFormat.seconds(format, (nowMs - startMs) / 1000);
     },
 
     ms(format: LocaleFormat, milliseconds: number): string {
@@ -44,16 +44,16 @@ export const DurationFormat = {
         const seconds = safe / 1000;
         return seconds < 60
             ? `${format.decimal(seconds, 1, 1)}s`
-            : DurationFormat.seconds(seconds);
+            : DurationFormat.seconds(format, seconds);
     },
 
-    seconds(totalSeconds: number): string {
+    seconds({ hourUnit }: LocaleFormat, totalSeconds: number): string {
         if (!Number.isFinite(totalSeconds)) return '0s';
         const safe = Math.max(0, Math.round(totalSeconds));
         if (safe >= 3600) {
             const h = Math.floor(safe / 3600);
             const m = Math.floor((safe % 3600) / 60);
-            return m === 0 ? `${h}h` : `${h}h ${m}m`;
+            return m === 0 ? `${h}${hourUnit}` : `${h}${hourUnit} ${m}m`;
         }
         if (safe >= 60) {
             const m = Math.floor(safe / 60);

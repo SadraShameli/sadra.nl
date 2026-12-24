@@ -7,11 +7,11 @@ export const dutchPropOverviewRunMessages: Translated<
     computing: 'De engine berekent deze cijfers op de achtergrond.',
     lifetimeCap: {
         'live-triggers-not-checked':
-            'Payoutlimiet: live triggers niet gecontroleerd (optimistisch)',
+            'Limiet op payouts in totaal: live-triggers niet gecontroleerd (optimistisch)',
         'verified-count-trigger':
-            'Levenslange limiet van {payouts} payouts (geverifieerde trigger op aantal)',
+            'Limiet van {payouts} payouts in totaal (geverifieerde trigger op aantal)',
         'verified-no-count-trigger':
-            'Payoutlimiet: geen trigger op aantal (geverifieerd)',
+            'Limiet op payouts in totaal: geen trigger op aantal (geverifieerd)',
     },
     noInstrument:
         'Er is geen instrument of stop ingesteld, dus het risico loopt in dollars en niet in hele contracten.',

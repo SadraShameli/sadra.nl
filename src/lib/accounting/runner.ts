@@ -9,7 +9,11 @@ import type {
     PushInput,
 } from '~/lib/accounting/runner-types';
 import type { AccountingRun } from '~/lib/accounting/runs/repo';
-import type { RunOutcome, RunSummary } from '~/lib/accounting/runs/types';
+import type {
+    RunFailure,
+    RunOutcome,
+    RunSummary,
+} from '~/lib/accounting/runs/types';
 
 import {
     BookingAggregator,
@@ -106,7 +110,7 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         message:
             dropped.length > 0
                 ? errorText('accounting.runLog.transactionsDeduplicated', {
-                      duplicates: String(dropped.length),
+                      duplicates: dropped.length,
                       total: String(all.length),
                   })
                 : errorText('accounting.runLog.transactionsCollected', {
@@ -197,7 +201,7 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
             level: 'warn',
             message: errorText('accounting.runLog.bankAccountsMissing', {
                 currencies: result.missingBankCurrencies.join(', '),
-                skipped: String(result.skippedNoBank),
+                skipped: result.skippedNoBank,
             }),
         };
     }
@@ -205,9 +209,9 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         durationMs: Date.now() - buildStart,
         kind: 'stage',
         message: errorText('accounting.runLog.bookingsBuilt', {
-            bookings: String(result.bookings.length),
+            bookings: result.bookings.length,
             skipped: String(result.skippedCurrency),
-            unknowns: String(result.unknowns.length),
+            unknowns: result.unknowns.length,
         }),
         stage: 'build',
         status: 'finished',
@@ -300,7 +304,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
     yield {
         kind: 'stage',
         message: errorText('accounting.runLog.postingStarted', {
-            count: String(bookingsToPost.length),
+            count: bookingsToPost.length,
             label: descriptor.label,
         }),
         stage: 'post',
@@ -322,7 +326,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
             input.runId,
             userId,
             'failed',
-            englishErrorText(message),
+            failureOf(message),
         );
         yield {
             kind: 'log',
@@ -343,13 +347,16 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         } catch (error) {
             const message = errorText(
                 'accounting.runLog.duplicateCheckFailed',
-                { label: descriptor.label, reason: reasonOf(error) },
+                {
+                    label: descriptor.label,
+                    reason: reasonOf(error),
+                },
             );
             await accountingRunRepo.setStatus(
                 input.runId,
                 userId,
                 'planned',
-                englishErrorText(message),
+                failureOf(message),
             );
             yield { kind: 'log', level: 'error', message };
             yield { kind: 'done' };
@@ -371,7 +378,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
                         input.runId,
                         userId,
                         booking.txnId,
-                        { error: englishErrorText(message), status: 'failed' },
+                        { ...failureOf(message), status: 'failed' },
                     );
                     return {
                         error: message,
@@ -404,7 +411,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
                         input.runId,
                         userId,
                         booking.txnId,
-                        { error: englishErrorText(message), status: 'failed' },
+                        { ...failureOf(message), status: 'failed' },
                     );
                     return {
                         error: message,
@@ -466,6 +473,11 @@ function emptyResult(): ConversionResult {
     };
 }
 
+function failureOf(message: string): RunFailure {
+    const error = englishErrorText(message);
+    return error === message ? { error } : { error, errorText: message };
+}
+
 async function fetchFromApiCredential(
     credential: DecryptedCredential,
     startDate: ISODate,
@@ -504,7 +516,7 @@ async function fetchFromApiCredential(
             kind: 'log',
             level: 'info',
             message: errorText('accounting.runLog.apiReturned', {
-                count: String(txns.length),
+                count: txns.length,
                 label,
             }),
         });
@@ -554,7 +566,7 @@ function parseFromFileInput(fileInput: FileInput): {
             kind: 'log',
             level: 'info',
             message: errorText('accounting.runLog.fileParsed', {
-                count: String(txns.length),
+                count: txns.length,
                 label,
             }),
         });

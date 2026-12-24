@@ -67,7 +67,7 @@ export const tradeChecklistWizardMessages = {
         'Target minus slippage. Plan minimum is {minimum, number}R.',
     planMinimumMet: 'Meets the plan minimum',
     quotaDescription:
-        'Plan limit: {limit, number} trade(s) per window per account.',
+        'Plan limit: {limit, plural, one {# trade} other {# trades}} per window per account.',
     quotaUsed: "Already used this window's quota?",
     riskHint: '{amount} risk',
     riskThisTrade: 'Risk this trade',
@@ -131,7 +131,7 @@ export const tradeChecklistWizardMessages = {
     },
     stopProtected: 'Stop is protected',
     stopRequirement:
-        'The plan requires {required, number} PD array(s) behind the stop.',
+        'The plan requires {required, plural, one {# PD array} other {# PD arrays}} behind the stop.',
     stops: {
         bb: 'Stop paired with Breaker Block',
         ob: 'Stop paired with Order Block',

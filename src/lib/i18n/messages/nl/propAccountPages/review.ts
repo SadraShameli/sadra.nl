@@ -31,14 +31,14 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
         lineBelow:
             'Laatste beslissing op {date}: {adherence} (met minder dan het geaccepteerde risico gehandeld)',
     },
-    lead: 'Voer voor elk actief account de snapshot van deze week in, zie wat er sinds vorige week aan de omvang is veranderd en neem omvangen over in het beslissingenlog.',
+    lead: 'Voer voor elk actief account de snapshot van deze week in, zie wat er sinds vorige week aan je sizing is veranderd en neem de sizing over in het beslissingenlog.',
     ledgerOnly:
-        '{count, plural, =0 {Kasboekaccounts horen niet bij} one {{accounts} kasboekaccount valt buiten} other {{accounts} kasboekaccounts vallen buiten}} deze review. Ze hebben alleen een saldo, dus er is geen plan om een omvang op te baseren.',
+        '{count, plural, =0 {Kasboekaccounts horen niet bij} one {{accounts} kasboekaccount valt buiten} other {{accounts} kasboekaccounts vallen buiten}} deze review. Ze hebben alleen een saldo, dus er is geen plan om sizing op te baseren.',
     loadFailed: 'De weekreview kon niet worden geladen',
     loadFailedDetail:
         'De review heeft je accounts, hun fase op de reviewdatum, de laatste snapshots, de laatste beslissingen, de overtredingen en je regelboek samen nodig. Bij onvolledige gegevens wordt de review niet getoond, zodat geen nalevingspercentage of omvangwijziging op ontbrekende gegevens berust. Herlaad de pagina om het opnieuw te proberen.',
     metaDescription:
-        'Voer voor elk actief account de snapshot van deze week in, met controles op aannemelijkheid, de verandering in omvang sinds vorige week en geaccepteerde omvangen in het beslissingenlog.',
+        'Voer voor elk actief account de snapshot van deze week in, met controles op aannemelijkheid, de verandering in sizing sinds vorige week en geaccepteerde sizing in het beslissingenlog.',
     metaTitle: 'Weekreview',
     missingFields: 'Nodig: {fields}',
     navigation: {
@@ -73,16 +73,16 @@ export const dutchReviewPageMessages: Translated<typeof reviewPageMessages> = {
     sizing: {
         assumptions:
             'Gaat ervan uit dat er geen payout openstaat en controleert de live-triggers en gewijzigde planregels niet.',
-        assumptionsTitle: 'Aannames bij de omvang',
+        assumptionsTitle: 'Aannames bij de sizing',
         change: '({amount} t.o.v. vorige week)',
         headline: 'Risico per trade volgens {rule}',
         notReady: {
             'no-eval-advice':
                 'Geen evaladvies bij een plan dat direct funded is',
             'not-modeled':
-                'Vul de invoer hierboven aan om de omvang te bepalen',
+                'Vul de invoer hierboven aan om de sizing te bepalen',
             'reconstruction-failed':
-                'De omvang voor dit account kon niet uit de invoer worden bepaald',
+                'De sizing voor dit account kon niet uit de invoer worden bepaald',
             stale: 'Verouderd; geen bedrag voorgesteld',
         },
     },

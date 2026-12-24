@@ -5,7 +5,7 @@ import {
     LiveToolStatus,
 } from '~/app/[locale]/(app)/prop-calculator/_components/live/liveToolModel';
 import { buildStressScenarios } from '~/app/[locale]/(app)/prop-calculator/_components/ruleStressScenarios';
-import { errorMessage } from '~/lib/errorMessage';
+import { describeSimulationFailure } from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
 import {
     type Dollars,
     type SimInputs,
@@ -123,7 +123,11 @@ export function answerSimulation(
     try {
         return { id: data.id, ok: true, value: computeSimulation(data) };
     } catch (error) {
-        return { id: data.id, message: errorMessage(error), ok: false };
+        return {
+            id: data.id,
+            message: describeSimulationFailure(error),
+            ok: false,
+        };
     }
 }
 

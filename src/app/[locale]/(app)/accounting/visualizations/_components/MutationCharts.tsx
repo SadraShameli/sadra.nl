@@ -33,7 +33,7 @@ export function AccountingBookingCharts({
     readonly history: MutationHistory;
     readonly view: MutationView;
 }) {
-    const { format, t } = useText('accounting.visualizations.bookings');
+    const { t } = useText('accounting.visualizations.bookings');
     const kindText = useTranslations('accounting.labels.mutationKinds');
     const countMetrics: readonly AccountingMetric<MutationPeriod>[] = [
         {
@@ -116,7 +116,7 @@ export function AccountingBookingCharts({
             {view.total.missingInvoiceAmounts > 0 && (
                 <InfoNote>
                     {t('missingInvoiceAmounts', {
-                        count: format.count(view.total.missingInvoiceAmounts),
+                        count: view.total.missingInvoiceAmounts,
                     })}
                 </InfoNote>
             )}
@@ -133,7 +133,7 @@ export function AccountingBookingCharts({
 }
 
 export function AccountingOverview({ view }: { readonly view: MutationView }) {
-    const { format, t } = useText('accounting.visualizations.overview');
+    const { t } = useText('accounting.visualizations.overview');
     const recordedMetrics: readonly AccountingMetric<MutationPeriod>[] = [
         {
             color: 'var(--chart-1)',
@@ -201,7 +201,7 @@ export function AccountingOverview({ view }: { readonly view: MutationView }) {
             {total.missingCashAmounts > 0 && (
                 <InfoNote>
                     {t('missingPaymentAmounts', {
-                        count: format.count(total.missingCashAmounts),
+                        count: total.missingCashAmounts,
                     })}
                 </InfoNote>
             )}

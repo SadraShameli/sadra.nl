@@ -46,6 +46,30 @@ describe('LocaleFormat', () => {
         expect(english.exact(10_000)).toBe('10000');
     });
 
+    it('rounds percentages, R, ratios, days and compact money the way toFixed does', () => {
+        for (let count = 0; count <= 2000; count += 1) {
+            const share = count / 2000;
+            expect(english.percent(share)).toBe(`${(share * 100).toFixed(1)}%`);
+        }
+        expect(english.days(12.35)).toBe('12.3 d');
+        expect(english.r(1.005)).toBe('+1.00R');
+        expect(english.ratio(1.005)).toBe('1.00x');
+        expect(english.compactCurrency(1150)).toBe('$1.1K');
+        expect(english.compactCurrency(1_365_000)).toBe('$1.36M');
+        expect(plainSpaces(dutch.compactCurrency(1150))).toBe('$ 1,1K');
+    });
+
+    it('sorts numbered names by their number', () => {
+        const names = ['Week 10', 'Week 2', 'week 1'];
+        for (const { collator } of [english, dutch]) {
+            expect(names.toSorted((a, b) => collator.compare(a, b))).toEqual([
+                'week 1',
+                'Week 2',
+                'Week 10',
+            ]);
+        }
+    });
+
     it('rounds a fixed number the way toFixed does', () => {
         for (const value of [1.005, 2.675, 0.125, -1.45, 1234.5]) {
             expect(english.fixed(value, 2)).toBe(value.toFixed(2));

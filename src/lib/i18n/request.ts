@@ -1,11 +1,8 @@
-import { hasLocale } from 'next-intl';
 import { getRequestConfig } from 'next-intl/server';
-import { notFound } from 'next/navigation';
 import { locale as rootLocale } from 'next/root-params';
 
-import { type Locale } from './Locale';
+import { DEFAULT_LOCALE, isLocale, type Locale } from './Locale';
 import { messagesIn } from './messages';
-import { routing } from './routing';
 
 const requestConfig = getRequestConfig(async ({ locale }) => {
     const requested = locale ?? (await pageLocale());
@@ -16,5 +13,5 @@ export default requestConfig;
 
 async function pageLocale(): Promise<Locale> {
     const segment = await rootLocale();
-    return hasLocale(routing.locales, segment) ? segment : notFound();
+    return isLocale(segment) ? segment : DEFAULT_LOCALE;
 }

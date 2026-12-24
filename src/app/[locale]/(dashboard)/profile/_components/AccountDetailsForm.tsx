@@ -21,6 +21,7 @@ import { authClient } from '~/lib/auth/client';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
 import { useRouter } from '~/lib/i18n/navigation';
 import { type MessageKey } from '~/lib/i18n/Translator';
+import { useMailLinkPath } from '~/lib/i18n/useMailLinkPath';
 import { useText } from '~/lib/i18n/useText';
 import {
     type UpdateAccountInput,
@@ -51,6 +52,7 @@ export function AccountDetailsForm({
 }) {
     const { format, t } = useText('profile.account');
     const authErrorText = useAuthErrorText();
+    const mailLinkPath = useMailLinkPath();
     const router = useRouter();
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -95,8 +97,11 @@ export function AccountDetailsForm({
     };
 
     const requestEmail = async ({ email: newEmail }: UpdateAccountInput) => {
+        if (newEmail.toLowerCase() === email?.toLowerCase()) {
+            return t('emailUnchanged');
+        }
         const { error } = await authClient.changeEmail({
-            callbackURL: routes.profile.account,
+            callbackURL: mailLinkPath(routes.profile.account),
             newEmail,
         });
         if (error) return authErrorText(error, t('emailFailed'));
@@ -161,7 +166,7 @@ export function AccountDetailsForm({
         startTransition(async () => {
             const result = await authClient.requestPasswordReset({
                 email,
-                redirectTo: routes.auth.resetPassword,
+                redirectTo: mailLinkPath(routes.auth.resetPassword),
             });
             if (result.error) {
                 toast.error(

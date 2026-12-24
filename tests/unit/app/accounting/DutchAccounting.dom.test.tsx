@@ -19,6 +19,7 @@ import { typeInto } from '../../components/formDialog';
 const harness = vi.hoisted(() => ({
     events: [] as ImportEvent[],
     outcomes: {},
+    taxCodes: undefined as undefined | { code: string; label: string }[],
 }));
 
 vi.mock('~/trpc/react', async () => {
@@ -34,13 +35,8 @@ vi.mock('~/trpc/react', async () => {
                 taxCodes: {
                     list: {
                         query: () => ({
-                            data: [
-                                {
-                                    code: 'BI_EU_INK',
-                                    label: 'Purchase within EU',
-                                },
-                            ],
-                            isPending: false,
+                            data: harness.taxCodes,
+                            isPending: harness.taxCodes === undefined,
                         }),
                     },
                 },
@@ -83,6 +79,7 @@ describe('the accounting screens in Dutch', () => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.events = [];
         harness.outcomes = {};
+        harness.taxCodes = [{ code: 'BI_EU_INK', label: 'Purchase within EU' }];
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -143,6 +140,26 @@ describe('the accounting screens in Dutch', () => {
         expect(body).toContain('Kosten €\u{A0}0,50');
     });
 
+    it('finds a booking by its VAT label while the tax codes are still loading', () => {
+        harness.taxCodes = undefined;
+        render(
+            <BookingsTable
+                bookings={[BOOKING]}
+                credentialId="books"
+                ledgerOptions={[SOFTWARE]}
+                onEdit={vi.fn()}
+                rules={[]}
+            />,
+        );
+        const search = container.querySelector<HTMLInputElement>(
+            ':scope input[placeholder="Boekingen filteren…"]',
+        );
+        if (search === null) throw new Error('Booking search is missing');
+
+        typeInto(search, 'inkoop binnen');
+        expect(container.textContent).toContain('Anthropic Ireland');
+    });
+
     it('finds a booking by the VAT label the reader sees, not by its stored code', () => {
         render(
             <BookingsTable
@@ -154,7 +171,7 @@ describe('the accounting screens in Dutch', () => {
             />,
         );
         const search = container.querySelector<HTMLInputElement>(
-            ':scope input[placeholder="Filter boekingen…"]',
+            ':scope input[placeholder="Boekingen filteren…"]',
         );
         if (search === null) throw new Error('Booking search is missing');
 
@@ -184,6 +201,20 @@ describe('the accounting screens in Dutch', () => {
         expect(container.textContent).toContain(
             'Mislukt: Mogelijk dubbel: Moneybird heeft al mutatie 77',
         );
+    });
+
+    it('keeps a failure in Dutch once it is read back from the run', () => {
+        harness.outcomes = {
+            'card-1': {
+                error: 'Request timed out',
+                errorText: errorText('accounting.requestTimedOut'),
+                status: 'failed',
+            },
+        };
+        renderPushPanel();
+
+        expect(container.textContent).not.toContain('Request timed out');
+        expect(container.textContent).toContain('Mislukt: ');
     });
 
     it('still shows the failure text stored with an older run', () => {

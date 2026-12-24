@@ -24,6 +24,7 @@ export type FormatDate = (value: Date | string) => string;
 
 interface LocaleConventions {
     readonly date: DateLocale;
+    readonly hour: string;
     readonly list: string;
     readonly notApplicable: string;
     readonly number: string;
@@ -32,12 +33,14 @@ interface LocaleConventions {
 const CONVENTIONS: Readonly<Record<Locale, LocaleConventions>> = {
     [Locale.Dutch]: {
         date: nl,
+        hour: 'u',
         list: 'nl-NL',
         notApplicable: 'n.v.t.',
         number: 'nl-NL',
     },
     [Locale.English]: {
         date: enUS,
+        hour: 'h',
         list: 'en-GB',
         notApplicable: 'n/a',
         number: 'en-US',
@@ -68,6 +71,7 @@ export class LocaleFormat {
     private readonly disjunction: Intl.ListFormat;
     private readonly numberFormats = new Map<string, Intl.NumberFormat>();
     readonly collator: Intl.Collator;
+    readonly hourUnit: string;
     readonly notApplicable: string;
 
     readonly amount = (
@@ -252,8 +256,12 @@ export class LocaleFormat {
 
     constructor(readonly locale: Locale) {
         this.conventions = CONVENTIONS[locale];
+        this.hourUnit = this.conventions.hour;
         this.notApplicable = this.conventions.notApplicable;
-        this.collator = new Intl.Collator(locale, { sensitivity: 'base' });
+        this.collator = new Intl.Collator(locale, {
+            numeric: true,
+            sensitivity: 'base',
+        });
         this.conjunction = new Intl.ListFormat(this.conventions.list, {
             style: 'long',
             type: 'conjunction',
@@ -283,7 +291,7 @@ export class LocaleFormat {
             maximumFractionDigits: fractionDigits,
             minimumFractionDigits: fractionDigits,
             useGrouping: false,
-        }).format(value + 0);
+        }).format(Number(value.toFixed(fractionDigits)));
     }
 
     private scaledCurrency(
@@ -298,7 +306,7 @@ export class LocaleFormat {
             minimumFractionDigits: fractionDigits,
             style: 'currency',
             useGrouping: false,
-        }).format(value);
+        }).format(Number(value.toFixed(fractionDigits)));
         return `${parts}${suffix}`;
     }
 

@@ -13,7 +13,7 @@ export const dutchPropOverviewRepeatabilityMessages: Translated<
     overall: 'Over alle volledige maanden',
     perSlot: 'Per funded plek per maand (alleen gemeten accounts)',
     perSlotTarget:
-        'Het doel per plek verdeelt het maanddoel van je hele portefeuille gelijk over de funded plekken die in die maand actief waren.',
+        'Het doel per plek verdeelt het maanddoel van je hele portfolio gelijk over de funded plekken die in die maand actief waren.',
     sharePositive: 'Aandeel positief (netto per maand)',
     shareTarget: 'Aandeel op of boven doel (payouts per maand)',
     worst: 'Slechtste (netto per maand)',

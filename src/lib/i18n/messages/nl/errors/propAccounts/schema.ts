@@ -81,5 +81,5 @@ export const dutchRecordSchemaErrorMessages: Translated<
         'een firm die is gestopt omdat die je live heeft gezet, heeft de datum daarvan nodig',
     snapshotTwice: 'een batch bevat maar één snapshot per account en datum',
     snapshotTwiceInReview:
-        'een wekelijkse review bevat maximaal één snapshot per account',
+        'een weekreview bevat maximaal één snapshot per account',
 };

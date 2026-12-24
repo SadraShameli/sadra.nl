@@ -41,6 +41,8 @@ export const dutchResumeMessages: Translated<typeof resumeMessages> = {
                 only: 'Het cv wordt definitief verwijderd.',
             },
         },
+        deleteEvery: 'Verwijderen in alle talen',
+        deleteEveryTitle: '{title} in alle talen verwijderen?',
         deleteLanguage: 'Versie in het {language} verwijderen',
         deleteLanguageDescription:
             'Alleen de versie in het {language} wordt verwijderd; de andere talen blijven staan.',

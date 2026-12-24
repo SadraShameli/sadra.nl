@@ -6,7 +6,7 @@ export const dutchPropEngineAdvisorNextPayoutMessages: Translated<
 > = {
     amongPaying: 'onder de simulaties die uitbetaalden',
     eligibilityCheck:
-        'uit de payoutcontrole van de engine, er zijn geen simulaties gesimuleerd; de live-trigger en de limieten op het aantal payouts van de firm zijn niet toegepast, zie de payoutgereedheid in het adviespaneel',
+        'uit de payoutcontrole van de engine, er zijn geen simulaties gedraaid; de live-trigger en de limieten op het aantal payouts van de firm zijn niet toegepast, zie de payoutgereedheid in het adviespaneel',
     eligibleNow: 'Nu toegestaan',
     eligibleNowCaveat:
         'de live-trigger en de limieten op het aantal payouts van de firm zijn niet toegepast, zie de payoutgereedheid in het adviespaneel',

@@ -18,6 +18,7 @@ export const profileAccountMessages = {
     emailFailed: 'Could not update email.',
     emailHint: 'A new email address has to be approved from your current one.',
     emailPlaceholder: 'your@email.com',
+    emailUnchanged: 'This is already your email address.',
     failures: {
         email_taken: 'That email is already in use by another account.',
         pw_fail: 'Could not update password.',

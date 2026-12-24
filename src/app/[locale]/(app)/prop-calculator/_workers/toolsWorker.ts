@@ -1,6 +1,7 @@
 /// <reference lib="webworker" />
 
 import { toCouponDiscounts } from '~/app/[locale]/(app)/prop-calculator/_components/couponDiscounts';
+import { describeSimulationFailure } from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
 import {
     CorrelationMode,
     dollars,
@@ -143,10 +144,7 @@ export function handleToolsMessage(data: unknown): ToolsWorkerResult {
     try {
         return computeToolsResult(data);
     } catch (error) {
-        return fail(
-            runIdOf(data) ?? -1,
-            error instanceof Error ? error.message : String(error),
-        );
+        return fail(runIdOf(data) ?? -1, describeSimulationFailure(error));
     }
 }
 

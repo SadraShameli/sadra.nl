@@ -24,6 +24,16 @@ describe('the language of account mail', () => {
         expect(localeOf({ cookie: 'NEXT_LOCALE=xx' })).toBe(Locale.English);
     });
 
+    it('is the language of the browser when nothing was chosen', () => {
+        expect(localeOf({ 'accept-language': 'nl-NL,nl;q=0.9,en;q=0.8' })).toBe(
+            Locale.Dutch,
+        );
+        expect(
+            localeOf({ 'accept-language': 'fr;q=1,nl;q=0.4,en;q=0.8' }),
+        ).toBe(Locale.English);
+        expect(localeOf({ 'accept-language': 'fr' })).toBe(Locale.English);
+    });
+
     it('is English without a request', () => {
         expect(mailText(undefined).format.locale).toBe(Locale.English);
     });

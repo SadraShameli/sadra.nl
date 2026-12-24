@@ -15,7 +15,7 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         noMatchesTitle: 'Geen resultaten',
         open: 'Openen',
         row: 'run aangemaakt op {date}',
-        search: 'Zoek runs…',
+        search: 'Runs zoeken…',
         since: 'vanaf {date}',
         start: 'Run starten',
         startDate: 'Startdatum',
@@ -28,7 +28,7 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
     detail: {
         bookings: 'Boekingen',
         bookingsDescription:
-            '{count} boekingen in deze run. Wijzigingen worden meteen opgeslagen.',
+            '{count, plural, one {# boeking} other {# boekingen}} in deze run. Wijzigingen worden meteen opgeslagen.',
         skipped: 'Overgeslagen',
         summary:
             'Aangemaakt {created} · transacties vanaf {since} · doel <target></target>',
@@ -56,7 +56,7 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         payingFirm: 'Betalende firm',
         pickDate: 'Kies een datum',
         resolvingStart: 'De laatste boekingsdatum opzoeken',
-        run: 'Plan uitvoeren',
+        run: 'Run plannen',
         sources: 'Bronnen',
         startDate: 'Startdatum',
         title: 'Nieuwe run',
@@ -72,7 +72,7 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         title: 'Voortgang',
     },
     push: {
-        done: '{posted} mutatie(s) geboekt.',
+        done: '{posted, plural, one {# mutatie} other {# mutaties}} geboekt.',
         failed: 'Mislukt',
         failedCount: '{count} mislukt',
         failedReason: 'Mislukt: {reason}',
@@ -83,7 +83,7 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         summary:
             '<strong>{total}</strong> {count, plural, one {boeking} other {boekingen}} boeken in {target}.',
         title: 'Boeken in {target}',
-        total: '{count} boeking(en) in totaal in deze run.',
+        total: '{count, plural, one {# boeking} other {# boekingen}} in totaal in deze run.',
     },
     results: {
         audit: 'Herkende namen ({count})',

@@ -8,7 +8,7 @@ export const dutchPropOverviewPayoutTimingMessages: Translated<
     days: '{value} dagen',
     emptyDescription:
         'De timing wordt gemeten over funded accounts die zijn uitbetaald.',
-    emptyTitle: 'Nog geen uitbetaald funded account om te meten',
+    emptyTitle: 'Nog geen uitbetalend funded account om te meten',
     ended: '{count, plural, one {{count, number} funded account is} other {{count, number} funded accounts zijn}} geëindigd zonder payout en {count, plural, one {telt} other {tellen}} niet mee in het gemiddelde',
     explanation:
         'Dagen van funded tot de eerste payout, tegenover dagen tussen latere payouts, per plan. Accounts die nog niet hebben uitbetaald tellen niet mee in het gemiddelde tot de eerste payout.',

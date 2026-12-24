@@ -85,14 +85,15 @@ export function deleteDocumentRowActions(
         versions: readonly ResumeDocumentVersion[];
     },
 ): RowSelectAction[] {
-    const wholeDocument = deleteRowAction({
-        description: t(
-            `documents.delete.${kind}.${versions.length > 1 ? 'every' : 'only'}`,
-        ),
-        onDelete,
-        title: t('documents.deleteTitle', { title: version.title }),
-    });
-    if (versions.length === 1) return [wholeDocument];
+    if (versions.length === 1) {
+        return [
+            deleteRowAction({
+                description: t(`documents.delete.${kind}.only`),
+                onDelete,
+                title: t('documents.deleteTitle', { title: version.title }),
+            }),
+        ];
+    }
     const language = resumeEditorFormat(format.locale).format.languageName(
         version.locale,
     );
@@ -110,7 +111,16 @@ export function deleteDocumentRowActions(
             }),
             label: t('documents.deleteLanguage', { language }),
         },
-        wholeDocument,
+        {
+            ...deleteRowAction({
+                description: t(`documents.delete.${kind}.every`),
+                onDelete,
+                title: t('documents.deleteEveryTitle', {
+                    title: version.title,
+                }),
+            }),
+            label: t('documents.deleteEvery'),
+        },
     ];
 }
 

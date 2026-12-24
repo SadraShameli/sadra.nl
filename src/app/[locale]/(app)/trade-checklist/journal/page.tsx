@@ -12,6 +12,7 @@ import { serverText } from '~/lib/i18n/serverText';
 import { tradeAssessmentRowSchema } from '~/lib/schemas/tradingRows';
 import { siteToolTitle, ToolTicker } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
+import { shownPlanConfig, shownPlanName } from '~/lib/trading/planText';
 import { cn } from '~/lib/utilities';
 import { db, tradeAssessments, tradingPlans } from '~/server/db';
 
@@ -51,7 +52,8 @@ async function TradeJournalContent() {
     const user = await requireSessionUser(routes.auth.login);
     const userId = user.id;
 
-    const [plans, rawRows] = await Promise.all([
+    const text = await serverText('tradeChecklist');
+    const [storedPlans, rawRows] = await Promise.all([
         db
             .select({ id: tradingPlans.id, name: tradingPlans.name })
             .from(tradingPlans)
@@ -63,7 +65,17 @@ async function TradeJournalContent() {
             .orderBy(desc(tradeAssessments.createdAt)),
     ]);
 
-    const history = z.array(tradeAssessmentRowSchema).parse(rawRows);
+    const plans = storedPlans.map(({ id, name }) => ({
+        id,
+        name: shownPlanName(text, name),
+    }));
+    const history = z
+        .array(tradeAssessmentRowSchema)
+        .parse(rawRows)
+        .map((row) => ({
+            ...row,
+            planSnapshot: shownPlanConfig(text, row.planSnapshot),
+        }));
 
     return <JournalView history={history} plans={plans} />;
 }

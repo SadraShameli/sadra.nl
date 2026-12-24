@@ -13,6 +13,7 @@ import { ruleSourceListText } from '~/app/[locale]/(app)/prop-calculator/account
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { SwitchCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Card } from '~/components/ui/card';
@@ -24,7 +25,6 @@ import {
     FieldLabel,
 } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
-import { Input } from '~/components/ui/input';
 import {
     Select,
     SelectContent,
@@ -35,6 +35,7 @@ import {
 import { WarningNote } from '~/components/WarningNote';
 import { errorMessage } from '~/lib/errorMessage';
 import { Link } from '~/lib/i18n/navigation';
+import { TypedNumberShape, writeTypedNumber } from '~/lib/i18n/typedNumber';
 import { useText } from '~/lib/i18n/useText';
 import { usdCents, usdCentsText } from '~/lib/prop-accounts';
 import { recordedAtLiveText } from '~/lib/prop-accounts/firms';
@@ -1255,11 +1256,15 @@ function SectionCard({
 }
 
 function settingNote(
-    { t }: RulebookText,
+    { format, t }: RulebookText,
     engineText: EngineText,
     spec: TextFieldSpec,
 ): string {
-    const value = spec.read(DEFAULT_FORM_VALUES);
+    const value = writeTypedNumber(
+        format.locale,
+        spec.read(DEFAULT_FORM_VALUES),
+        typedShapeOf(spec.kind),
+    );
     if (spec.source !== null) {
         return t('setting.sourceDefault', {
             source: engineText.t(`advisor.rulebook.ruleSource.${spec.source}`),
@@ -1316,7 +1321,7 @@ function SpecField({
                                 {settingNote(text, engineText, spec)}
                             </InfoPopover>
                         </FieldLabel>
-                        <Input
+                        <TypedNumberInput
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-${field.name}`}
                             inputMode={
@@ -1324,6 +1329,7 @@ function SpecField({
                                     ? 'numeric'
                                     : 'decimal'
                             }
+                            shape={typedShapeOf(spec.kind)}
                             {...field}
                         />
                         <FieldDescription>{copy.hint}</FieldDescription>
@@ -1404,6 +1410,12 @@ function TextField({
             spec={TEXT_FIELDS[name]}
         />
     );
+}
+
+function typedShapeOf(kind: FieldKind): TypedNumberShape {
+    return kind === FieldKind.Fractions
+        ? TypedNumberShape.List
+        : TypedNumberShape.Single;
 }
 
 function useRulebookReset() {

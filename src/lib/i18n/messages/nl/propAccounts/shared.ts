@@ -67,7 +67,7 @@ export const dutchLifecycleRejectionMessages: Translated<
 
 export const dutchPlanOptInMessages: Translated<typeof planOptInMessages> = {
     'funded-reset': 'funded reset',
-    'one-time-early-withdrawal': 'eenmalige vervroegde opname',
+    'one-time-early-withdrawal': 'eenmalige vroege opname',
 };
 
 export const dutchRuleViolationKindMessages: Translated<

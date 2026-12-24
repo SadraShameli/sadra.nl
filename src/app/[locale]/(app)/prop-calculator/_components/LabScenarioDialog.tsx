@@ -1,7 +1,6 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { FormDialog } from '~/components/FormDialog';
@@ -12,6 +11,7 @@ import {
     type FormSelectOption,
     FormTextField,
 } from '~/components/FormFields';
+import { useText } from '~/lib/i18n/useText';
 import {
     ALL_INSTRUMENTS,
     CorrelationMode,
@@ -24,6 +24,7 @@ import {
 } from '~/lib/schemas/url';
 
 import DayStopRulePicker from './DayStopRulePicker';
+import { labScenarioLabel, storedLabScenarioLabel } from './labScenarioLabel';
 import { type LabScenario } from './types';
 
 const PERCENT = 100;
@@ -48,7 +49,8 @@ export function LabScenarioDialog({
     submitLabel: string;
     title: string;
 }) {
-    const t = useTranslations('propTools');
+    const toolsText = useText('propTools');
+    const { t } = toolsText;
     const instrumentOptions: readonly FormSelectOption<InstrumentSymbol | null>[] =
         [
             { label: t('notEnforced'), value: null },
@@ -63,7 +65,10 @@ export function LabScenarioDialog({
             value: mode,
         }));
     const form = useForm({
-        defaultValues: initial,
+        defaultValues: {
+            ...initial,
+            label: labScenarioLabel(toolsText, initial.label),
+        },
         resolver: zodResolver(labScenarioSchema),
     });
     const [accounts, correlation, instrument] = useWatch({
@@ -74,7 +79,12 @@ export function LabScenarioDialog({
         <FormDialog
             form={form}
             onCancel={onCancel}
-            onSubmit={onSubmit}
+            onSubmit={(scenario) =>
+                onSubmit({
+                    ...scenario,
+                    label: storedLabScenarioLabel(toolsText, scenario.label),
+                })
+            }
             pending={false}
             submitLabel={submitLabel}
             title={title}

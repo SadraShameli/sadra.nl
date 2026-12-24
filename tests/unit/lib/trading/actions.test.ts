@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Locale } from '~/lib/i18n/Locale';
 import { LOCALE_HEADER } from '~/lib/i18n/localeHeader';
+import { textIn } from '~/lib/i18n/textIn';
 import {
     createDefaultTradingPlan,
     deleteAllAssessments,
@@ -12,8 +13,10 @@ import {
     reorderTradingPlans,
     savePrep,
     setActiveTradingPlan,
+    updateTradingPlan,
 } from '~/lib/trading/actions';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
+import { shownPlan } from '~/lib/trading/planText';
 
 import {
     assertInsertedForUser,
@@ -121,17 +124,17 @@ describe('createDefaultTradingPlan', () => {
         expect(refresh).toHaveBeenCalledOnce();
     });
 
-    it('names the plan and its windows in the language of the request', async () => {
+    it('stores the standard plan in English for a Dutch reader too', async () => {
         request.headers = new Headers({ [LOCALE_HEADER]: Locale.Dutch });
         await createDefaultTradingPlan();
         const [insert] = inserts();
         if (!insert) throw new Error('no insert issued');
         expect(insertedColumnValues(insert, 'name')).toEqual([
-            'Mijn tradingplan',
+            'My trading plan',
         ]);
-        const [config] = insertedColumnValues(insert, 'config');
-        expect(config).toContain('Ochtend, eerste');
-        expect(config).not.toContain('AM first');
+        expect(insertedColumnValues(insert, 'config')).toEqual([
+            JSON.stringify(DEFAULT_PLAN),
+        ]);
     });
 
     it('takes a per-user lock before checking, inside one transaction', async () => {
@@ -149,6 +152,23 @@ describe('createDefaultTradingPlan', () => {
             TransactionStep.Begin,
             TransactionStep.Commit,
         ]);
+    });
+
+    it('turns the standard names a Dutch reader saves back into English', async () => {
+        request.headers = new Headers({ [LOCALE_HEADER]: Locale.Dutch });
+        const { config, name } = shownPlan(
+            textIn(Locale.Dutch, 'tradeChecklist'),
+            { config: DEFAULT_PLAN, name: 'My trading plan' },
+        );
+        expect(name).toBe('Mijn tradingplan');
+
+        await expect(
+            updateTradingPlan({ config, name, planId: PLAN_ID }),
+        ).rejects.toThrow('NEXT_REDIRECT');
+
+        const [update] = fake.queries;
+        expect(update?.params).toContain('My trading plan');
+        expect(update?.params).toContain(JSON.stringify(DEFAULT_PLAN));
     });
 
     it('writes nothing when the user already has a plan', async () => {

@@ -1,6 +1,7 @@
 import { MAIN_CONTENT_ID } from '~/app/[locale]/(app)/_components/mainContent';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { ScopedMessages } from '~/components/ScopedMessages';
+import { requireKnownLocale } from '~/lib/i18n/requireKnownLocale';
 import { serverText } from '~/lib/i18n/serverText';
 
 import { DashboardFrame } from './_components/DashboardFrame';
@@ -11,6 +12,7 @@ import { readDashboardUser } from './_components/readDashboardUser';
 export default async function DashboardLayout({
     children,
 }: LayoutProps<'/[locale]'>) {
+    await requireKnownLocale();
     const { t } = await serverText('navigation.page');
     return (
         <ScopedMessages namespaces={['profile']}>

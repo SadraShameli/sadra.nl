@@ -4,7 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchTradeChecklistWizardMessages: Translated<
     typeof tradeChecklistWizardMessages
 > = {
-    accountCaption: '{account}-account',
+    accountCaption: '{account} account',
     accountType: 'Soort account',
     back: 'Terug',
     bias: { bearish: 'Bear', bullish: 'Bull', unclear: 'Onduidelijk' },
@@ -50,7 +50,7 @@ export const dutchTradeChecklistWizardMessages: Translated<
     },
     mentalRules: {
         boredomHunt:
-            'Als je van timeframe naar timeframe springt op zoek naar setups, is die er niet. Loop weg.',
+            'Als je van timeframe naar timeframe springt op zoek naar een setup, is die er niet. Loop weg.',
         distracted: 'Trade niet als je je niet volledig kunt focussen.',
         hesitation:
             'Klopt het technisch, voer dan uit. Wacht niet uit angst op extra bevestiging.',
@@ -78,7 +78,7 @@ export const dutchTradeChecklistWizardMessages: Translated<
         'Target min slippage. Het minimum van je plan is {minimum, number}R.',
     planMinimumMet: 'Haalt het minimum van je plan',
     quotaDescription:
-        'Limiet in je plan: {limit, number} trade(s) per venster per account.',
+        'Limiet in je plan: {limit, plural, one {# trade} other {# trades}} per venster per account.',
     quotaUsed: 'Quotum van dit venster al gebruikt?',
     riskHint: '{amount} risico',
     riskThisTrade: 'Risico van deze trade',
@@ -142,7 +142,7 @@ export const dutchTradeChecklistWizardMessages: Translated<
     },
     stopProtected: 'De stop is beschermd',
     stopRequirement:
-        'Je plan vereist {required, number} PD array(s) achter de stop.',
+        'Je plan vereist {required, plural, one {# PD array} other {# PD arrays}} achter de stop.',
     stops: {
         bb: 'Stop gekoppeld aan een Breaker Block',
         ob: 'Stop gekoppeld aan een Order Block',

@@ -12,7 +12,7 @@ export const dutchAccountDetailAdviceValueMessages: Translated<
     contracts:
         '{count, plural, one {{count, number} contract} other {{count, number} contracten}}',
     evalCandidatesNote:
-        'Eval-sizing is het maximaal toegestane risico onder een daglimiet, voor snelheid tot funded. Deze tabel waardeert één trade bij kleinere groottes; het is geen kleinere evalgrootte om te nemen.',
+        'Eval-sizing is het maximaal toegestane risico onder een daily profit cap, voor snelheid tot funded. Deze tabel waardeert één trade bij kleinere groottes; het is geen kleinere evalgrootte om te nemen.',
     limits: {
         applied: 'Toegepaste persoonlijke limieten: {limits}.',
         dailyLossLimit: 'daily loss limit {amount}',

@@ -68,15 +68,15 @@ export const dutchPropToolsAnalysisMessages: Translated<
     },
     optimalRisk: {
         bankrollInfo:
-            'De bankrollcijfers zijn berekend met {bankroll}: het aantal betaalbare pogingen is de bankroll gedeeld door de kosten per poging, P(geen payout) geldt over die pogingen en P(reeks < 0) is de kans dat ze onder nul eindigen.',
-        batchLoss: 'P(reeks < 0)',
+            'De bankrollcijfers zijn berekend met {bankroll}: het aantal betaalbare pogingen is de bankroll gedeeld door de kosten per poging, P(geen payout) geldt over die pogingen en P(batch < 0) is de kans dat ze onder nul eindigen.',
+        batchLoss: 'P(batch < 0)',
         emptyDescription:
             'Pas je invoer aan om de verdeling van het optimale risico te zien.',
         engineOptimum: 'optimum van de engine voor {objective} bij {percent}',
         refused:
             'Niet gesimuleerd: {levels} (minder dan één contract bij deze stop, dus vast funded risico zou nooit handelen).',
         risk: 'Risico',
-        streak: 'Reeks P95',
+        streak: 'Verliesreeks P95',
         title: 'Sweep van optimaal risico',
     },
     resilience: {
@@ -115,7 +115,7 @@ export const dutchPropToolsAnalysisMessages: Translated<
             safetyNet: 'Veiligheidsbuffer ×1,5',
         },
         zeroBaseline:
-            'Het netto per maand van de basis is $0, dus een verschil in procenten is niet te berekenen.',
+            'Het netto per maand van de basis is $\u{A0}0, dus een verschil in procenten is niet te berekenen.',
     },
     sensitivity: {
         corner: 'Winst% ↓ RR →',
@@ -169,7 +169,7 @@ export const dutchPropToolsAnalysisMessages: Translated<
         edgeLeverage: 'Hefboom van de edge',
         edgeLeverageCaption: 'EV per poging / kosten per poging',
         edgeMargin: 'Marge van de edge',
-        expectancy: 'Verwachting',
+        expectancy: 'Expectancy',
         fullKelly: 'Volledige Kelly',
         gainToPain: 'Gain-to-pain',
         halfKelly: 'Halve Kelly',

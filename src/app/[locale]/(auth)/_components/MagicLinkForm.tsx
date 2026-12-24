@@ -13,12 +13,14 @@ import { authClient } from '~/lib/auth/client';
 import { EmailLink } from '~/lib/auth/EmailLink';
 import { useAuthErrorText } from '~/lib/auth/useAuthErrorText';
 import { useRouter } from '~/lib/i18n/navigation';
+import { useMailLinkPath } from '~/lib/i18n/useMailLinkPath';
 import { type MagicLinkInput, magicLinkInputSchema } from '~/lib/schemas/auth';
 import { currentCallbackUrl } from '~/lib/site/privateRoutes';
 import { routes, withQuery } from '~/lib/site/routes';
 
 export function MagicLinkForm() {
     const router = useRouter();
+    const mailLinkPath = useMailLinkPath();
     const t = useTranslations('auth');
     const authErrorText = useAuthErrorText();
     const [pending, startTransition] = useTransition();
@@ -36,9 +38,9 @@ export function MagicLinkForm() {
         const callbackUrl = currentCallbackUrl();
         startTransition(async () => {
             const result = await authClient.signIn.magicLink({
-                callbackURL: callbackUrl,
+                callbackURL: mailLinkPath(callbackUrl),
                 email: data.email,
-                errorCallbackURL: routes.auth.error,
+                errorCallbackURL: mailLinkPath(routes.auth.error),
             });
             if (result.error) {
                 setTopError(authErrorText(result.error, t('magicLink.failed')));

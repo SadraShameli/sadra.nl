@@ -114,7 +114,7 @@ export function HistoryView({ from }: HistoryViewProperties) {
                         <MissingValue />
                     ) : (
                         <span className="text-muted-foreground tabular-nums">
-                            {DurationFormat.seconds(dur)}
+                            {DurationFormat.seconds(format, dur)}
                         </span>
                     );
                 },

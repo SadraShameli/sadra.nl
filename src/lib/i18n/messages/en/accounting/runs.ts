@@ -25,7 +25,7 @@ export const runMessages = {
     detail: {
         bookings: 'Bookings',
         bookingsDescription:
-            '{count} bookings in this run. Edits are saved as you make them.',
+            '{count, plural, one {# booking} other {# bookings}} in this run. Edits are saved as you make them.',
         skipped: 'Skipped',
         summary:
             'Created {created} · transactions since {since} · target <target></target>',
@@ -69,7 +69,7 @@ export const runMessages = {
         title: 'Progress',
     },
     push: {
-        done: 'Posted {posted} mutation(s).',
+        done: 'Posted {posted, plural, one {# mutation} other {# mutations}}.',
         failed: 'Failed',
         failedCount: '{count} failed',
         failedReason: 'Failed: {reason}',
@@ -80,7 +80,7 @@ export const runMessages = {
         summary:
             'Posting <strong>{total}</strong> {count, plural, one {booking} other {bookings}} to {target}.',
         title: 'Push to {target}',
-        total: '{count} total booking(s) in this run.',
+        total: '{count, plural, one {# total booking} other {# total bookings}} in this run.',
     },
     results: {
         audit: 'Match audit ({count})',

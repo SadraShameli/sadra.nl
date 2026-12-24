@@ -24,7 +24,7 @@ export const dutchLedgerPageMessages: Translated<typeof ledgerPageMessages> = {
     emptyTitle: 'Nog geen payouts of kosten',
     export: {
         button: '{count, plural, one {{rows} rij als CSV exporteren} other {{rows} rijen als CSV exporteren}}',
-        info: 'Bedragen zijn exacte dollars met decimalen; vergoedingen hebben kind refund en cashFlow in. Cellen die een spreadsheet als formule zou kunnen uitvoeren, beginnen met een apostrof.',
+        info: 'Bedragen zijn exacte dollars met decimalen; terugbetalingen hebben kind refund en cashFlow in. Cellen die een spreadsheet als formule zou kunnen uitvoeren, beginnen met een apostrof.',
         paused: 'De export is gepauzeerd tot ze zijn geladen.',
         title: 'CSV-export',
     },
@@ -94,7 +94,7 @@ export const dutchLedgerPageMessages: Translated<typeof ledgerPageMessages> = {
     totals: {
         net: 'Netto in deze rijen',
         payouts: 'Ontvangen payouts ({paid} uitbetaald)',
-        spend: 'Uitgaven na {refunds} aan vergoedingen',
+        spend: 'Uitgaven na {refunds} aan terugbetalingen',
     },
     transfer: {
         add: 'Overboeking toevoegen',

@@ -6,8 +6,30 @@ import {
     BankrollField,
     BankrollFieldKind,
 } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/BankrollField';
+import {
+    BankrollListIssue,
+    bankrollListIssue,
+    parseBankrollCountList,
+} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/bankrollModel';
+import { Locale } from '~/lib/i18n/Locale';
+import { readTypedNumber, TypedNumberShape } from '~/lib/i18n/typedNumber';
+
+import { withMessages } from '../../../../stubs/withMessages';
 
 const FIELD_ID = 'bankroll-field-under-test';
+
+function issueOf(text: string): BankrollListIssue | null {
+    const canonical = readTypedNumber(
+        Locale.Dutch,
+        text,
+        TypedNumberShape.List,
+    );
+    return bankrollListIssue(
+        canonical,
+        parseBankrollCountList(canonical),
+        BankrollListIssue.WholeNumbers,
+    );
+}
 
 function setInputValue(input: HTMLInputElement, value: string): void {
     Object.getOwnPropertyDescriptor(
@@ -145,5 +167,47 @@ describe('BankrollField', () => {
             field instanceof HTMLElement ? field.dataset.invalid : undefined,
         ).toBe('true');
         expect(container.textContent).toContain('Too many');
+    });
+
+    it('reads a Dutch list, keeps the typed text and explains a refused one', () => {
+        const onChange = vi.fn();
+        const render = (listIssue: BankrollListIssue | null) => {
+            act(() => {
+                root.render(
+                    withMessages(
+                        Locale.Dutch,
+                        <BankrollField
+                            id={FIELD_ID}
+                            info="info"
+                            kind={BankrollFieldKind.List}
+                            label="Lijst"
+                            listIssue={listIssue}
+                            onChange={onChange}
+                        />,
+                    ),
+                );
+            });
+        };
+        render(null);
+        act(() => {
+            setInputValue(input(), '1.250,50; 400');
+        });
+        expect(onChange).toHaveBeenLastCalledWith('1250.50, 400');
+        expect(input().value).toBe('1.250,50; 400');
+        expect(input().getAttribute('aria-invalid')).toBeNull();
+        render(BankrollListIssue.WholeNumbers);
+        expect(input().getAttribute('aria-invalid')).toBe('true');
+        expect(container.textContent).toContain(
+            'Vul hele getallen boven 0 in, gescheiden door puntkomma’s.',
+        );
+    });
+
+    it('does not let a Dutch "3,4" pass as a list of trade counts', () => {
+        expect(issueOf('3,4')).toBe(BankrollListIssue.WholeNumbers);
+        expect(issueOf('3; 4')).toBeNull();
+        expect(issueOf('3, 4')).toBeNull();
+        expect(issueOf('')).toBeNull();
+        expect(bankrollListIssue('x', null)).toBe(BankrollListIssue.Numbers);
+        expect(bankrollListIssue('', null)).toBeNull();
     });
 });

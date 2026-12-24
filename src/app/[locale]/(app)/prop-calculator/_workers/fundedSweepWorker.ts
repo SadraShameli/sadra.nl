@@ -4,6 +4,7 @@ import {
     fundedOptimizerSweep,
     fundedSweepPlan,
 } from '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/fundedOptimizerModel';
+import { describeSimulationFailure } from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
 import {
     WorkerTaskEventKind,
     type WorkerTaskMessage,
@@ -47,7 +48,7 @@ export function runFundedSweepTask(
     } catch (error) {
         post({
             kind: WorkerTaskEventKind.Failed,
-            reason: error instanceof Error ? error.message : String(error),
+            reason: describeSimulationFailure(error),
             runId,
         });
     }

@@ -9,7 +9,7 @@ export const dutchPropOverviewSetupMessages: Translated<
         'costs-entered': 'Kosten toevoegen',
         'expected-value-computed': 'Verwacht netto bekijken',
         'firm-rules-verified': 'Regels controleren',
-        'stages-captured': "Saldo's invullen",
+        'stages-captured': 'Saldo’s invullen',
     },
     counting: 'Afgeronde stappen tellen',
     detail: {
@@ -52,6 +52,6 @@ export const dutchPropOverviewSetupMessages: Translated<
         allStages: 'Alle fases',
         balance: 'Saldo',
         purchased: 'Gekocht',
-        search: 'Zoek accounts',
+        search: 'Accounts zoeken',
     },
 };

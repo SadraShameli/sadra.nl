@@ -16,12 +16,13 @@ import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { Field, FieldError } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
 import { WarningNote } from '~/components/WarningNote';
+import { TypedNumberShape } from '~/lib/i18n/typedNumber';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import { CENTS_PER_DOLLAR } from '~/lib/prop-calculator';
 import { type CopySplitFundedSizing } from '~/lib/prop-calculator/advisor/policy';
@@ -186,17 +187,17 @@ export default function CopySplitSection() {
                             info={t('copySplit.totalRiskInfo')}
                             label={t('copySplit.totalRisk')}
                         />
-                        <Input
+                        <TypedNumberInput
                             {...invalidFieldProps(
                                 totalRiskIssue !== null,
                                 totalRiskIssueId,
                             )}
                             id={totalRiskId}
                             inputMode="decimal"
-                            onChange={(event) =>
+                            onChange={(totalRisk) =>
                                 setText((current) => ({
                                     ...current,
-                                    totalRisk: event.target.value,
+                                    totalRisk,
                                 }))
                             }
                             value={text.totalRisk}
@@ -213,18 +214,16 @@ export default function CopySplitSection() {
                             info={t('copySplit.splitsInfo')}
                             label={t('copySplit.splits')}
                         />
-                        <Input
+                        <TypedNumberInput
                             {...invalidFieldProps(
                                 splitsIssue !== null,
                                 splitsIssueId,
                             )}
                             id={splitsId}
-                            onChange={(event) =>
-                                setText((current) => ({
-                                    ...current,
-                                    splits: event.target.value,
-                                }))
+                            onChange={(splits) =>
+                                setText((current) => ({ ...current, splits }))
                             }
+                            shape={TypedNumberShape.List}
                             value={text.splits}
                         />
                         {splitsIssue !== null && (
@@ -239,16 +238,14 @@ export default function CopySplitSection() {
                             info={t('copySplit.fundedRiskInfo')}
                             label={t('copySplit.fundedRisk')}
                         />
-                        <Input
+                        <TypedNumberInput
                             {...invalidFieldProps(
                                 fundedRisk === null,
                                 fundedRiskIssueId,
                             )}
                             id={fundedRiskId}
                             inputMode="decimal"
-                            onChange={(event) =>
-                                setFundedRiskText(event.target.value)
-                            }
+                            onChange={setFundedRiskText}
                             value={fundedRiskShown}
                         />
                         {fundedRisk === null && (

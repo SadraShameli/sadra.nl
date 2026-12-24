@@ -11316,7 +11316,7 @@ describe('buildOverview in Dutch', () => {
         const model = dutchOverviewOf(exposureRows().rows);
         const cards = readyCards(model.ledger);
         expect(cards.attemptEconomics.disclosures[0]).toBe(
-            'Er wordt geen enginerun vergeleken, dus een funded account telt hier als afgerond zodra het is geëindigd of minstens 365 kalenderdagen funded is (een benadering van de standaard funded horizon van de simulator, ongeveer één handelsjaar); een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetaald funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
+            'Er wordt geen enginerun vergeleken, dus een funded account telt hier als afgerond zodra het is geëindigd of minstens 365 kalenderdagen funded is (een benadering van de standaard funded horizon van de simulator, ongeveer één handelsjaar); een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetalend funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
         );
         if (model.exposure.kind !== OverviewSectionStatus.Ready) {
             throw new Error('the exposure is not ready');

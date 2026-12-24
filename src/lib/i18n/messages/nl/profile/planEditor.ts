@@ -12,7 +12,7 @@ export const dutchProfilePlanEditorMessages: Translated<
     endTime: 'Eindtijd',
     evalRisk: 'Eval-risico ($)',
     fundedRisk: 'Funded-risico ($)',
-    knockouts: 'Knock-outregels',
+    knockouts: 'Knockoutregels',
     maxTrades: 'Max. trades / venster',
     minimumRewardRisk: 'Minimale R:R',
     name: 'Naam van het plan',
@@ -33,5 +33,5 @@ export const dutchProfilePlanEditorMessages: Translated<
     window: 'Venster',
     windowLabel: 'Label',
     windowName: 'Naam van het venster',
-    windows: 'Macrotijdvensters',
+    windows: 'Macrovensters',
 };

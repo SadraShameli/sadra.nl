@@ -3,9 +3,12 @@
 import { type ReactNode } from 'react';
 
 import { POSITION_SIZE_INSTRUMENTS } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeModel';
-import { parsePositionSizeInstrument } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
-import { Field, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
+import {
+    parsePositionSizeInstrument,
+    parsePositionSizeStop,
+} from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
+import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import {
     Select,
     SelectContent,
@@ -15,8 +18,11 @@ import {
 } from '~/components/ui/select';
 import { useText } from '~/lib/i18n/useText';
 import { InstrumentSymbol } from '~/lib/prop-calculator';
+import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
 export const DEFAULT_ENTRY_INSTRUMENT = InstrumentSymbol.NQ;
+
+const STOP_BOUNDS = CALCULATOR_SCALAR_BOUNDS.sp;
 
 export function InstrumentStopEntry({
     children,
@@ -35,48 +41,66 @@ export function InstrumentStopEntry({
     readonly stopId: string;
     readonly stopInput: string;
 }) {
-    const { t } = useText('propAccountDetail');
+    const { format, t } = useText('propAccountDetail');
     const toolsText = useText('propTools');
+    const stopErrorId = `${stopId}-error`;
+    const isStopInvalid =
+        stopInput.trim() !== '' && parsePositionSizeStop(stopInput) === null;
     return (
-        <div className="flex flex-wrap items-end gap-3">
-            <Field className="w-auto">
-                <FieldLabel htmlFor={instrumentId}>
-                    {t('advicePanel.instrument')}
-                </FieldLabel>
-                <Select
-                    onValueChange={(value) => {
-                        const next = parsePositionSizeInstrument(value);
-                        if (next !== null) onInstrumentChange(next);
-                    }}
-                    value={instrument}
-                >
-                    <SelectTrigger id={instrumentId}>
-                        <SelectValue>{instrument}</SelectValue>
-                    </SelectTrigger>
-                    <SelectContent>
-                        {POSITION_SIZE_INSTRUMENTS.map((spec) => (
-                            <SelectItem key={spec.symbol} value={spec.symbol}>
-                                {spec.symbol}
-                            </SelectItem>
-                        ))}
-                    </SelectContent>
-                </Select>
-            </Field>
-            <Field className="w-auto">
-                <FieldLabel htmlFor={stopId}>
-                    {toolsText.t('fieldLabel.stopPoints')}
-                </FieldLabel>
-                <Input
-                    className="w-32"
-                    id={stopId}
-                    inputMode="decimal"
-                    onChange={(event) => {
-                        onStopInputChange(event.target.value);
-                    }}
-                    value={stopInput}
-                />
-            </Field>
-            {children}
+        <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-end gap-3">
+                <Field className="w-auto">
+                    <FieldLabel htmlFor={instrumentId}>
+                        {t('advicePanel.instrument')}
+                    </FieldLabel>
+                    <Select
+                        onValueChange={(value) => {
+                            const next = parsePositionSizeInstrument(value);
+                            if (next !== null) onInstrumentChange(next);
+                        }}
+                        value={instrument}
+                    >
+                        <SelectTrigger id={instrumentId}>
+                            <SelectValue>{instrument}</SelectValue>
+                        </SelectTrigger>
+                        <SelectContent>
+                            {POSITION_SIZE_INSTRUMENTS.map((spec) => (
+                                <SelectItem
+                                    key={spec.symbol}
+                                    value={spec.symbol}
+                                >
+                                    {spec.symbol}
+                                </SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </Field>
+                <Field className="w-auto" data-invalid={isStopInvalid}>
+                    <FieldLabel htmlFor={stopId}>
+                        {toolsText.t('fieldLabel.stopPoints')}
+                    </FieldLabel>
+                    <TypedNumberInput
+                        aria-describedby={
+                            isStopInvalid ? stopErrorId : undefined
+                        }
+                        aria-invalid={isStopInvalid || undefined}
+                        className="w-32"
+                        id={stopId}
+                        inputMode="decimal"
+                        onChange={onStopInputChange}
+                        value={stopInput}
+                    />
+                </Field>
+                {children}
+            </div>
+            {isStopInvalid && (
+                <FieldError id={stopErrorId}>
+                    {t('advicePanel.stopInvalid', {
+                        max: format.count(STOP_BOUNDS.max),
+                        min: format.exact(STOP_BOUNDS.min),
+                    })}
+                </FieldError>
+            )}
         </div>
     );
 }

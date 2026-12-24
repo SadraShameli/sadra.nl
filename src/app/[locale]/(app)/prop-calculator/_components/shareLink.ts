@@ -1,3 +1,5 @@
+import { splitLocale } from '~/lib/i18n/localePath';
+
 import { pageEncodeOptions } from './calculatorUrlSync';
 import { type CalculatorState } from './types';
 import { encodeState, type EncodeStateOptions } from './urlState';
@@ -9,7 +11,10 @@ export function buildShareLink(
     options: EncodeStateOptions,
     pageQuery = '',
 ): string {
-    const parameters = encodeState(state, pageEncodeOptions(pathname, options));
+    const parameters = encodeState(
+        state,
+        pageEncodeOptions(splitLocale(pathname).pathname, options),
+    );
     const pageParameters = new URLSearchParams(pageQuery);
     for (const [name, value] of pageParameters) {
         parameters.set(name, value);

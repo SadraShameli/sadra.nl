@@ -17,6 +17,7 @@ export const propToolsInputsMessages = {
         commissionInfo:
             'Round-trip commission in dollars, charged on every trade.',
         compoundingStart: 'Compounding start ($)',
+        compoundingStartInvalid: 'Enter an amount above 0, such as 2500.50',
         compoundingStartPlaceholder: 'optional, Enter to apply',
         contractCapped:
             'Capped to {amount}/trade in eval - {limit} {size, select, micro {micro} other {mini}} contract limit at a {stop}pt stop',

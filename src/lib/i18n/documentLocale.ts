@@ -1,8 +1,6 @@
-import { hasLocale } from 'next-intl';
-
-import { DEFAULT_LOCALE, type Locale, LOCALES } from './Locale';
+import { DEFAULT_LOCALE, isLocale, type Locale } from './Locale';
 
 export function documentLocale(): Locale {
     const { lang } = document.documentElement;
-    return hasLocale(LOCALES, lang) ? lang : DEFAULT_LOCALE;
+    return isLocale(lang) ? lang : DEFAULT_LOCALE;
 }

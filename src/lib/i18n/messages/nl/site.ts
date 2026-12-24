@@ -116,7 +116,7 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             },
             'trading-bot': {
                 alt: 'Illustratie van TradingBot die marktdata, een strategie-engine en uitvoering met risicobeheer verbindt',
-                line: 'Onderzoekt strategieën en handelt ze live, met echt kapitaal.',
+                line: 'Onderzoekt strategieën en tradet er live mee, met echt kapitaal.',
                 role: 'Geautomatiseerd tradingplatform',
             },
         },
@@ -146,12 +146,12 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
             analytics:
                 '<strong>Statistieken:</strong> samengevoegde, anonieme cijfers over paginaweergaven en prestaties via Vercel Analytics en Speed Insights.',
             sensorHub:
-                '<strong>Sensor Hub:</strong> IoT-apparaten die aan je account zijn gekoppeld, sturen sensormetingen en geluidsopnamen in.',
+                '<strong>Sensor Hub:</strong> IoT-apparaten die aan je account zijn gekoppeld, sturen sensormetingen en geluidsopnames in.',
             session:
-                '<strong>Sessiegegevens:</strong> een ondoorzichtig sessietoken, je IP-adres en je user-agent, gebruikt om je ingelogd te houden en om je je actieve sessies te laten zien en intrekken.',
+                '<strong>Sessiegegevens:</strong> een ondoorzichtig sessietoken, je IP-adres en je user-agent, gebruikt om je ingelogd te houden en om je actieve sessies te kunnen tonen, zodat jij ze kunt bekijken en intrekken.',
             title: 'Wat we verzamelen',
             tradingJournal:
-                '<strong>Tradingjournal:</strong> de tradeplannen, beoordelingen en pre-market-checklists die je maakt.',
+                '<strong>Tradingjournal:</strong> de tradingplannen, beoordelingen en pre-marketchecklists die je maakt.',
         },
         contact: {
             body: 'Vragen over dit beleid: neem contact op via de <link>contactpagina</link>.',
@@ -175,11 +175,11 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
     },
     terms: {
         acceptableUse: {
-            body: 'Probeer de authenticatie niet te omzeilen, geen gegevens te scrapen die niet van jou zijn en geen content te uploaden waarvan je de rechten niet hebt.',
+            body: 'Doe geen pogingen om de authenticatie te omzeilen, gegevens te scrapen die niet van jou zijn of content te uploaden waarvan je de rechten niet hebt.',
             title: 'Toegestaan gebruik',
         },
         disclaimer: {
-            body: 'De site wordt aangeboden “zoals ze is”, zonder garantie. Er wordt geen aansprakelijkheid aanvaard voor tradingverliezen, gemiste metingen of downtime.',
+            body: 'De site wordt aangeboden “zoals deze is”, zonder garantie. Er wordt geen aansprakelijkheid aanvaard voor tradingverliezen, gemiste metingen of downtime.',
             title: 'Disclaimer',
         },
         metaDescription: 'Gebruiksvoorwaarden van {site}.',

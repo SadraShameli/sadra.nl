@@ -131,7 +131,7 @@ describe('AccountDetailsForm', () => {
         await click('Save');
         await eventually(() => {
             expect(auth.changeEmail).toHaveBeenCalledWith({
-                callbackURL: routes.profile.account,
+                callbackURL: `/en${routes.profile.account}`,
                 newEmail: 'new@example.test',
             });
         });
@@ -273,7 +273,7 @@ describe('AccountDetailsForm', () => {
         await click('Opslaan');
         await eventually(() => {
             expect(toast.error).toHaveBeenCalledWith(
-                'Je wachtwoord kan niet worden gewijzigd.',
+                'Je wachtwoord kon niet worden gewijzigd.',
             );
         });
     });
@@ -297,7 +297,7 @@ describe('AccountDetailsForm', () => {
         await eventually(() => {
             expect(auth.requestPasswordReset).toHaveBeenCalledWith({
                 email: CURRENT.email,
-                redirectTo: routes.auth.resetPassword,
+                redirectTo: `/en${routes.auth.resetPassword}`,
             });
         });
     });

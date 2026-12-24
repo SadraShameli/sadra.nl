@@ -229,10 +229,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
 ];
 
 export const RESUME_NAV_GROUP: NavGroup = {
-    href: sameOriginRoute(routes.resume.index, ''),
     labelKey: 'menu.resume',
     links: pathLinks([
-        { href: routes.resume.index, labelKey: 'menu.pdfResumes' },
+        { href: routes.resume.index, labelKey: 'menu.resumeDocuments' },
     ]),
 };
 

@@ -17,6 +17,7 @@ import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { CALCULATOR_SCALAR_BOUNDS, MAX_LAB_SCENARIOS } from '~/lib/schemas/url';
 
 import { clampInt, clampNumber, clampStateToPlan } from './clamp';
+import { labScenarioLabel, LabScenarioName } from './labScenarioLabel';
 import { type ToolsText } from './ToolsText';
 import {
     type CalculatorState,
@@ -187,7 +188,7 @@ export type CalculatorAction =
     | { type: CalculatorActionType.SetTrials; value: number }
     | { type: CalculatorActionType.SetWinrate; value: number };
 
-export function buildDefaultLabScenarios({ t }: ToolsText): LabScenario[] {
+export function buildDefaultLabScenarios(): LabScenario[] {
     return [
         {
             accounts: 10,
@@ -196,7 +197,7 @@ export function buildDefaultLabScenarios({ t }: ToolsText): LabScenario[] {
             groups: 1,
             id: freshId(),
             instrument: null,
-            label: t('lab.defaultName.riskScale'),
+            label: LabScenarioName.RiskScale,
             riskPerTrade: 500,
             rrRatio: 2,
             stopPoints: null,
@@ -210,7 +211,7 @@ export function buildDefaultLabScenarios({ t }: ToolsText): LabScenario[] {
             groups: 1,
             id: freshId(),
             instrument: null,
-            label: t('lab.defaultName.frequencyScale'),
+            label: LabScenarioName.FrequencyScale,
             riskPerTrade: 250,
             rrRatio: 2,
             stopPoints: null,
@@ -224,7 +225,7 @@ export function buildDefaultLabScenarios({ t }: ToolsText): LabScenario[] {
             groups: 2,
             id: freshId(),
             instrument: null,
-            label: t('lab.defaultName.groupSplit'),
+            label: LabScenarioName.GroupSplit,
             riskPerTrade: 250,
             rrRatio: 2,
             stopPoints: null,
@@ -305,7 +306,7 @@ export function defaultCalculatorState(
 }
 
 export function nextLabScenario(
-    { t }: ToolsText,
+    text: ToolsText,
     scenarios: readonly LabScenario[],
 ): LabScenario {
     const last = scenarios.at(-1);
@@ -313,12 +314,14 @@ export function nextLabScenario(
         ? {
               ...last,
               id: freshId(),
-              label: t('lab.defaultName.copyOf', { label: last.label }),
+              label: text.t('lab.defaultName.copyOf', {
+                  label: labScenarioLabel(text, last.label),
+              }),
           }
-        : defaultLabScenario(t('lab.defaultName.new'));
+        : defaultLabScenario();
 }
 
-function defaultLabScenario(label: string): LabScenario {
+function defaultLabScenario(): LabScenario {
     return {
         accounts: 10,
         correlation: CorrelationMode.Copy,
@@ -326,7 +329,7 @@ function defaultLabScenario(label: string): LabScenario {
         groups: 1,
         id: freshId(),
         instrument: null,
-        label,
+        label: LabScenarioName.New,
         riskPerTrade: 250,
         rrRatio: 2,
         stopPoints: null,

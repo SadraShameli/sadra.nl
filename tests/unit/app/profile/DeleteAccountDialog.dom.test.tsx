@@ -8,7 +8,6 @@ import { AuthErrorCode } from '~/lib/auth/AuthErrorCode';
 import { EmailLink, emailLinkSentText } from '~/lib/auth/EmailLink';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
-import { routes } from '~/lib/site/routes';
 
 import { stubLocationAssign } from '../stubLocationAssign';
 
@@ -127,7 +126,7 @@ describe('DeleteAccountDialog', () => {
         await confirmDelete();
 
         expect(auth.deleteUser).toHaveBeenCalledWith({
-            callbackURL: routes.home,
+            callbackURL: '/en',
         });
         expect(toast.success).toHaveBeenCalledWith(
             emailLinkSentText(

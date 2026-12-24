@@ -46,6 +46,7 @@ import {
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
+import { MoneyInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
 import {
@@ -1360,11 +1361,9 @@ function StatementForm({
                         <FieldLabel htmlFor={`${formId}-reportedPayoutCents`}>
                             {t('statement.reportedTotal')}
                         </FieldLabel>
-                        <Input
+                        <MoneyInput
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-reportedPayoutCents`}
-                            inputMode="decimal"
-                            placeholder="0.00"
                             {...field}
                         />
                         <FieldDescription>
@@ -1560,11 +1559,9 @@ function TransferForm({
                         <FieldLabel htmlFor={`${formId}-amountCents`}>
                             {t('transfer.amount')}
                         </FieldLabel>
-                        <Input
+                        <MoneyInput
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-amountCents`}
-                            inputMode="decimal"
-                            placeholder="0.00"
                             {...field}
                         />
                         <FieldError errors={[fieldState.error]} />

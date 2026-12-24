@@ -8,6 +8,7 @@ import {
     type LadderWorkerResponse,
     LadderWorkerResponseKind,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/ladderWorkerMessages';
+import { errorMessage } from '~/lib/errorMessage';
 import { errorText } from '~/lib/i18n/ErrorText';
 import {
     buildLadderGrid,
@@ -38,7 +39,7 @@ export function describeLadderGridFailure(
     if (error instanceof LadderGridError) {
         return error.describe(labels);
     }
-    return error instanceof Error ? error.message : String(error);
+    return errorMessage(error);
 }
 
 export function useLadderSearch(gridLabels: LadderGridLabels) {

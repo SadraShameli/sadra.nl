@@ -30,6 +30,7 @@ import {
     ToolsRequestKind,
     ToolsResponseKind,
 } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { Locale } from '~/lib/i18n/Locale';
 import { DayStopRuleKind, FirmId } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
@@ -45,6 +46,7 @@ import {
 } from '~/lib/prop-calculator/advisor/policy';
 
 import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { withMessages } from '../../../stubs/withMessages';
 import { hasComputingIndicator } from './computingIndicator';
 import { infoText, withInfoTexts } from './infoPopover';
 import { hasObjectiveSelect } from './objectiveSelect';
@@ -318,6 +320,39 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
             base: { ...VARIANT.base, fundedRiskPerTrade: 250 },
         });
         expect(request.runId).toBe(7);
+    });
+
+    it('reads the Dutch notation in all three fields', () => {
+        harness.rulebook = {
+            ...DEFAULT_RULEBOOK,
+            funded: { ...DEFAULT_RULEBOOK.funded, riskCents: 31_250 },
+        };
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <CopySplitSection />));
+        });
+        const splits = labelledInput('Splits');
+        expect(splits?.value).toBe('1; 2; 5; 10');
+        expect(fundedRiskInput()).toBeNull();
+        const fundedRisk = labelledInput('Funded risico');
+        expect(fundedRisk?.value).toBe('312,5');
+        typeInto(labelledInput('Totaal risico'), '2.500');
+        typeInto(splits, '1, 2; 4');
+        const request = harness.buildRequest?.(1);
+        if (request?.kind !== ToolsRequestKind.CopySplit) {
+            throw new Error('expected a CopySplit request');
+        }
+        expect(request.totalRisk).toBe(2500);
+        expect(request.splits).toStrictEqual([1, 2, 4]);
+        expect(request.variant.base.fundedRiskPerTrade).toBe(312.5);
+        typeInto(fundedRisk, '1.250,50');
+        const next = harness.buildRequest?.(2);
+        expect(
+            next?.kind === ToolsRequestKind.CopySplit
+                ? next.variant.base.fundedRiskPerTrade
+                : null,
+        ).toBe(1250.5);
+        typeInto(labelledInput('Totaal risico'), '1,2,3');
+        expect(harness.buildRequest?.(3)).toBeNull();
     });
 
     it('prices the funded phase at the signed-in rulebook funded risk, shown in a funded risk input', () => {

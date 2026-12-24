@@ -13,9 +13,11 @@ import {
     toolsByGroup,
 } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { Locale } from '~/lib/i18n/Locale';
 import { SIM_INPUTS_REFUSAL_PREFIX, simulate } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
+import { withMessages } from '../../../stubs/withMessages';
 import { basePath, hasToolPage } from './toolPageFiles';
 
 const navigation = vi.hoisted(() => ({
@@ -198,6 +200,24 @@ describe('CalculatorProvider mount', () => {
         await settle(SIM_DEBOUNCE_MS + 1);
         expect(simulate).toHaveBeenCalled();
         expect(notices()).toEqual([]);
+    });
+
+    it('keeps the language in the address when it writes the inputs', async () => {
+        visit(`/nl${routes.propCalculator.simulator}?foo=1`);
+        navigation.pathname = routes.propCalculator.simulator;
+        act(() => {
+            root.render(
+                withMessages(
+                    Locale.Dutch,
+                    <CalculatorProvider>{null}</CalculatorProvider>,
+                ),
+            );
+        });
+        await settle(SIM_DEBOUNCE_MS + 1);
+        expect(window.location.search).toContain('firm=');
+        expect(window.location.pathname).toBe(
+            `/nl${routes.propCalculator.simulator}`,
+        );
     });
 
     it('links the tools subnav only to tool pages that exist', async () => {

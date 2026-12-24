@@ -18,8 +18,8 @@ export const dutchLifetimeCapMessages: Translated<typeof lifetimeCapMessages> =
         grossCounted:
             '{count, plural, one {{count, number} uitbetaalde payout} other {{count, number} uitbetaalde payouts}} tegen het brutobedrag omdat er geen nettobedrag is vastgelegd',
         maybeReached:
-            '{received} van de levenslange payoutlimiet van {cap} van het plan ontvangen {accounts, plural, one {op dit account} other {over je {accounts, number} accounts met dit plan}}, inclusief {counted}, dus de limiet kan al bereikt zijn',
-        near: '{received} van de levenslange payoutlimiet van {cap} van het plan ontvangen {accounts, plural, one {op dit account} other {over je {accounts, number} accounts met dit plan}}{requested, select, none {} other {, plus {requested} aangevraagd en nog niet uitbetaald}}{counted, select, none {} other {, inclusief {counted}}}, nog {left} over',
+            '{received} ontvangen van de {cap} die het plan in totaal aan payouts toestaat, {accounts, plural, one {op dit account} other {over je {accounts, number} accounts met dit plan}}, inclusief {counted}, dus de limiet kan al bereikt zijn',
+        near: '{received} ontvangen van de {cap} die het plan in totaal aan payouts toestaat, {accounts, plural, one {op dit account} other {over je {accounts, number} accounts met dit plan}}{requested, select, none {} other {, plus {requested} aangevraagd en nog niet uitbetaald}}{counted, select, none {} other {, inclusief {counted}}}, nog {left} over',
         nextPayoutReaches:
             'de volgende payout zou de limiet bereiken: je aanvraag van {request} uit je regelboek levert na de winstverdeling {net} op (de standaarddrempel is één volgende payout)',
         nextPayoutReachesAtMinimum:
@@ -39,10 +39,10 @@ export const dutchLifetimeCapMessages: Translated<typeof lifetimeCapMessages> =
                 'de bron van de firm zegt niet of deze limiet per account of per gebruiker geldt, dus deze melding telt alleen dit account en je andere accounts met dit plan kunnen ook voor de limiet meetellen',
         },
         reached:
-            '{received} van de levenslange payoutlimiet van {cap} van het plan ontvangen {accounts, plural, one {op dit account} other {over je {accounts, number} accounts met dit plan}}{uncounted, select, none {} other {, exclusief {uncounted}}}',
+            '{received} ontvangen van de {cap} die het plan in totaal aan payouts toestaat, {accounts, plural, one {op dit account} other {over je {accounts, number} accounts met dit plan}}{uncounted, select, none {} other {, exclusief {uncounted}}}',
         requestedReach: 'de aangevraagde payouts bereiken de limiet',
         staleRequests:
-            '{amount} aangevraagd op {count, plural, one {{count, number} gearchiveerd account} other {{count, number} gearchiveerde accounts}} met dit plan is nooit als uitbetaald of afgewezen gemarkeerd; doe dat alsnog, zodat het totaal voor de levenslange limiet klopt',
+            '{amount} aangevraagd op {count, plural, one {{count, number} gearchiveerd account} other {{count, number} gearchiveerde accounts}} met dit plan is nooit als uitbetaald of afgewezen gemarkeerd; doe dat alsnog, zodat het totaal voor de limiet op payouts in totaal klopt',
         unconfirmed: {
             movedLive:
                 'de payouts van {count, plural, one {{count, number} account dat naar live is gegaan} other {{count, number} accounts die naar live zijn gegaan}}',

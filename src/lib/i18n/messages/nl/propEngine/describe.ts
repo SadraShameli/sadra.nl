@@ -9,7 +9,7 @@ export const dutchPropEngineDescribeMessages: Translated<
         range: '{min} tot {max}',
         rangeWithUnlimitedTier: '{limited}, geen op sommige niveaus',
         shareOfPeak: '{share}% van de hoogste winst op dagslot',
-        staged: '{before} tot de drawdown vastzet, daarna {after}',
+        staged: '{before} tot de drawdown vastzit, daarna {after}',
         terminating: '{limit} (hard)',
     },
     drawdownKind: {
@@ -23,7 +23,7 @@ export const dutchPropEngineDescribeMessages: Translated<
         alphaScalingDailyLossLimit:
             'U30: de live Scaling Daily Loss Limit (30% of account) heeft geen vermelde basis, trigger of gevolg bij overtreding, dus die is niet gemodelleerd en elk livecijfer van Alpha negeert hem (auditvraag U30; .claude/prop-firms/alphafutures/live.md)',
         apexPagesBlocked:
-            "Elke pagina van apextraderfunding.com, het helpcentrum en de juridische pagina's (Terms and Conditions, User Agreement, Privacy, Refund) geven HTTP 403, dus de gemodelleerde prijzen voor evaluatie, opnieuw kopen en activering van $50K EOD en Intraday berusten op de plaktekst van de gebruiker van 2026-09-23 en zijn niet opnieuw te lezen (.claude/prop-firms/REMAINING.md section 5; .claude/prop-firms/apex/README.md)",
+            'Elke pagina van apextraderfunding.com, het helpcentrum en de juridische pagina’s (Terms and Conditions, User Agreement, Privacy, Refund) geven HTTP 403, dus de gemodelleerde prijzen voor evaluatie, opnieuw kopen en activatie van $50K EOD en Intraday berusten op de plaktekst van de gebruiker van 2026-09-23 en zijn niet opnieuw te lezen (.claude/prop-firms/REMAINING.md section 5; .claude/prop-firms/apex/README.md)',
         e8ResetFee:
             'Het model stelt de resetkosten van E8 gelijk aan de evalkosten, wat geen enkele bron zegt; het artikel Account reset (11640147) geeft HTTP 403, dus de gemodelleerde resetkosten hebben geen bron tot het artikel is geplakt (.claude/prop-firms/REMAINING.md section 5; .claude/prop-firms/e8futures/signature.md)',
         e8ScalingAfterLosingDay:
@@ -41,15 +41,15 @@ export const dutchPropEngineDescribeMessages: Translated<
         lucidTraderAgreement:
             'De pagina van de Lucid Trader Agreement geeft een lege, in de browser opgebouwde inhoud en is nog niet gelezen, dus de gemodelleerde regels voor payout, winstverdeling en live berusten op artikelen uit het helpcentrum, niet op de overeenkomst (.claude/prop-firms/lucid/README.md, Documentation Scope)',
         mffuTraderAgreement:
-            "De Simulated Trader Agreement van MFF en de bijlagen zijn nooit gelezen, dus elke gemodelleerde Sim Funded- en Live-regel berust op artikelen uit het helpcentrum en planpagina's, niet op het bindende contract (.claude/prop-firms/REMAINING.md section 5; .claude/prop-firms/mffu/README.md)",
+            'De Simulated Trader Agreement van MFF en de bijlagen zijn nooit gelezen, dus elke gemodelleerde Sim Funded- en Live-regel berust op artikelen uit het helpcentrum en planpagina’s, niet op het bindende contract (.claude/prop-firms/REMAINING.md section 5; .claude/prop-firms/mffu/README.md)',
         topstepActivationDiscount:
-            'N-53: het bedrag van de Responsible Trading Discount op de activering van een Express Funded Account met DLL is niet gepubliceerd, dus de gemodelleerde activering van $\u{A0}149 kan te hoog zijn (audit tracker N-53; .claude/prop-firms/topstep/standard.md, Not Confirmed)',
+            'N-53: het bedrag van de Responsible Trading Discount op de activatie van een Express Funded Account met DLL is niet gepubliceerd, dus de gemodelleerde activatie van $\u{A0}149 kan te hoog zijn (audit tracker N-53; .claude/prop-firms/topstep/standard.md, Not Confirmed)',
         topstepConsistencyBoundary:
             'U32: 55% consistency in de Combine bij precies 55% is gelezen als gehaald, tegenover helpartikel 8284208 op of onder 55% en 8284197 onder 55% (auditvraag U32; .claude/prop-firms/topstep/consistency.md)',
         topstepProPayoutCap:
             'U33: de payoutlimiet van het Pro Account zegt tot 50% van het account en tot $\u{A0}5.000, en geen pagina geeft de basis van de 50%, dus alleen de dollarlimiet is gemodelleerd (auditvraag U33; .claude/prop-firms/topstep/pro-account.md)',
         tptPricingBlocked:
-            "takeprofittrader.com/pricing geeft HTTP 403, dus de gemodelleerde maandprijs van $\u{A0}170 voor de Test bij 50K is afgeleid uit promo-FAQ's, niet uit een prijspagina (.claude/prop-firms/REMAINING.md section 5; .claude/prop-firms/tpt/README.md)",
+            'takeprofittrader.com/pricing geeft HTTP 403, dus de gemodelleerde maandprijs van $\u{A0}170 voor de Test bij 50K is afgeleid uit promo-FAQ’s, niet uit een prijspagina (.claude/prop-firms/REMAINING.md section 5; .claude/prop-firms/tpt/README.md)',
         tradeifyLightningConsistency:
             'De consistency-ladder van Tradeify Lightning (20/25/30% per payout) staat in het artikel over het payoutbeleid en in de tooltip op de homepage, maar de Essential Trading Rules Overview noemt één limiet van 20%, dus de gemodelleerde ladder kan onjuist zijn voor Lightning-payouts (.claude/prop-firms/tradeify/lightning.md, Not Confirmed)',
         tradeifyLightningPayoutBasis:
@@ -78,7 +78,7 @@ export const dutchPropEngineDescribeMessages: Translated<
             '{drawdown}, ondergrens bij elke payout terug naar breakeven',
     },
     segmentLabel: {
-        'activation-fee': 'Activeringskosten',
+        'activation-fee': 'Activatiekosten',
         conclusion: 'Einde van het account',
         drawdown: 'Drawdown',
         'eval-breach': 'Bij overtreding in de eval',
@@ -109,7 +109,7 @@ export const dutchPropEngineDescribeMessages: Translated<
         'reset-fee': 'Resetkosten',
     },
     segmentTerm: {
-        activationFee: 'activering',
+        activationFee: 'activatie',
         contracts: 'contracten',
         dayGate: 'dageneis',
         drawdown: 'drawdown',
@@ -144,10 +144,11 @@ export const dutchPropEngineDescribeMessages: Translated<
         contractLimits: '{minis} mini / {micros} micro',
         cycleProfitShare: '{share} van de cycluswinst',
         drawdown: '{amount} {kind}',
-        drawdownLockedAtProfit: '{drawdown}, zet vast bij +{profit} op {floor}',
+        drawdownLockedAtProfit:
+            '{drawdown}, wordt bij +{profit} vastgezet op {floor}',
         drawdownLockedOnPayout:
-            '{drawdown}, zet bij de eerste payout vast op {floor}',
-        drawdownNotLocked: '{drawdown}, zet niet vast',
+            '{drawdown}, wordt bij de eerste payout vastgezet op {floor}',
+        drawdownNotLocked: '{drawdown}, wordt niet vastgezet',
         flatContracts: '{count} {unit}',
         fromPayout: 'vanaf payout {payout}, {cap}',
         fromQualifyingDay: 'vanaf kwalificerende dag {day}, {cap}',

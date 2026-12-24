@@ -85,6 +85,16 @@ describe('errorText', () => {
         );
     });
 
+    it('writes the exact numbers of a rulebook error in the notation of the reader', () => {
+        const text = errorText('propEngine.rulebook.expectancyCeiling', {
+            strong: 0.35,
+            typical: 1234.5,
+        });
+        expect(errorTextIn(Locale.English)(text)).toContain('(1234.5R)');
+        expect(errorTextIn(Locale.Dutch)(text)).toContain('(1234,5R)');
+        expect(errorTextIn(Locale.Dutch)(text)).toContain('(0,35R)');
+    });
+
     it('translates error texts nested more than one level deep', () => {
         const optIn = errorText(
             'propAccounts.planOptIn.one-time-early-withdrawal',
@@ -104,7 +114,7 @@ describe('errorText', () => {
             'row 2: Unknown prop firm "nope": one-time early withdrawal',
         );
         expect(errorTextIn(Locale.Dutch)(text)).toBe(
-            'row 2: Onbekende prop firm "nope": eenmalige vervroegde opname',
+            'row 2: Onbekende prop firm "nope": eenmalige vroege opname',
         );
     });
 

@@ -34,13 +34,11 @@ import {
 } from '~/lib/prop-calculator';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
-import { TOOLS_TEXT } from '../../../stubs/toolsText';
-
 const FUNDED_HORIZON_UI_MAX_DAYS = tradingInputBounds().fundedHorizonDays.max;
 
 function dispatchedHorizon(days: number): unknown {
     const dispatched: CalculatorAction[] = [];
-    createCalculatorActions(TOOLS_TEXT, (action) => {
+    createCalculatorActions((action) => {
         dispatched.push(action);
     }).setFundedHorizonDays(days);
     const [action] = dispatched;

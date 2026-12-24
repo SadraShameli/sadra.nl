@@ -3,8 +3,7 @@ import createIntlMiddleware from 'next-intl/middleware';
 import { type NextRequest, NextResponse } from 'next/server';
 
 import { authCookiePrefix } from '~/lib/auth/cookiePrefix';
-import { DEFAULT_LOCALE } from '~/lib/i18n/Locale';
-import { localizedPath, splitLocale } from '~/lib/i18n/localePath';
+import { explicitLocalePath, splitLocale } from '~/lib/i18n/localePath';
 import { routing } from '~/lib/i18n/routing';
 import { isPrivatePath, loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
@@ -45,10 +44,12 @@ export function proxyRedirect(
         !isPrivatePath(pathname)
         ? null
         : temporaryRedirect(
-              localizedPath(
-                  loginRedirectFor(pathname, search),
-                  locale ?? DEFAULT_LOCALE,
-              ),
+              locale === null
+                  ? loginRedirectFor(pathname, search)
+                  : explicitLocalePath(
+                        loginRedirectFor(pathname, search),
+                        locale,
+                    ),
           );
 }
 

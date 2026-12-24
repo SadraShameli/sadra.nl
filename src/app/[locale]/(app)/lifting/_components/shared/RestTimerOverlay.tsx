@@ -1,6 +1,5 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -12,6 +11,7 @@ import {
     SheetSide,
     SheetTitle,
 } from '~/components/ui/sheet';
+import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
 
 interface RestTimerOverlayProperties {
@@ -25,7 +25,7 @@ export function RestTimerOverlay({
     open,
     seconds,
 }: RestTimerOverlayProperties) {
-    const t = useTranslations('lifting');
+    const { format, t } = useText('lifting');
     const [elapsed, setElapsed] = useState(0);
     const startReference = useRef<null | number>(null);
     const autoCloseReference = useRef<null | ReturnType<typeof setTimeout>>(
@@ -88,16 +88,17 @@ export function RestTimerOverlay({
                     {t('log.rest')}
                 </SheetTitle>
                 <span className="mt-2 type-display-closing text-foreground tabular-nums">
-                    {DurationFormat.seconds(remaining)}
+                    {DurationFormat.seconds(format, remaining)}
                 </span>
                 <SheetDescription className="mt-2 tabular-nums">
                     {t('log.restTarget', {
-                        duration: DurationFormat.seconds(seconds),
+                        duration: DurationFormat.seconds(format, seconds),
                     })}
                     {isOverrun && (
                         <span className="ml-2 text-foreground">
                             {t('log.restOver', {
                                 duration: DurationFormat.seconds(
+                                    format,
                                     elapsed - seconds,
                                 ),
                             })}

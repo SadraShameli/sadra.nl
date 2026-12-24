@@ -241,7 +241,10 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
                         value={
                             row.original.durationS === null
                                 ? null
-                                : DurationFormat.seconds(row.original.durationS)
+                                : DurationFormat.seconds(
+                                      format,
+                                      row.original.durationS,
+                                  )
                         }
                     />
                 ),
@@ -318,7 +321,7 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
                     {durationSeconds !== null && (
                         <span className="inline-flex items-center gap-1 tabular-nums">
                             <Flame className="size-3" />
-                            {DurationFormat.seconds(durationSeconds)}
+                            {DurationFormat.seconds(format, durationSeconds)}
                         </span>
                     )}
                     {w.bodyweightKg && (

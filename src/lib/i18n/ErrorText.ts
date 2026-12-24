@@ -16,6 +16,7 @@ const ERROR_TEXT_PREFIX = 'error-text:';
 
 const ERROR_TEXT_FORMATS = {
     number: {
+        exact: { maximumFractionDigits: 20, useGrouping: false },
         usd: {
             currency: 'USD',
             currencyDisplay: 'narrowSymbol',

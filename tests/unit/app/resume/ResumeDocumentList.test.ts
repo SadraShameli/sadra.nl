@@ -53,7 +53,7 @@ describe('deleteDocumentRowActions', () => {
 
         expect(actions.map(({ label }) => label)).toEqual([
             'Delete Dutch version',
-            WHOLE_DOCUMENT,
+            'Delete in every language',
         ]);
         expect(actions[1]?.confirm?.description).toBe(
             'Every language version of this CV is removed for good.',

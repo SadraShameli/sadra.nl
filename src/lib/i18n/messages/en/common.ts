@@ -163,6 +163,7 @@ export const commonMessages = {
             'To pick up an item, press Space or Enter. Use the {orientation, select, horizontal {left and right arrow keys} vertical {up and down arrow keys} other {arrow keys}} to move it, Space or Enter to drop it, or Escape to cancel.',
         outside: '{label} is outside the list.',
         over: '{label}, position {position, number} of {total, number}.',
+        roleDescription: 'sortable item',
     },
     status: {
         computing: 'Computing',

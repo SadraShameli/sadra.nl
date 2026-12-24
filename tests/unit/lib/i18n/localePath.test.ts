@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { languageSwitchUrl } from '~/lib/i18n/languageSwitchUrl';
 import { Locale } from '~/lib/i18n/Locale';
 import {
+    explicitLocalePath,
     languageAlternates,
     localizedPath,
     splitLocale,
@@ -16,6 +17,16 @@ describe('localizedPath', () => {
         ['/contact', Locale.Dutch, '/nl/contact'],
     ])('puts %s in %s at %s', (pathname, locale, expected) => {
         expect(localizedPath(pathname, locale)).toBe(expected);
+    });
+});
+
+describe('explicitLocalePath', () => {
+    it.each([
+        ['/', Locale.English, '/en'],
+        ['/login?a=1', Locale.English, '/en/login?a=1'],
+        ['/login', Locale.Dutch, '/nl/login'],
+    ])('names the language of %s in %s', (pathname, locale, expected) => {
+        expect(explicitLocalePath(pathname, locale)).toBe(expected);
     });
 });
 

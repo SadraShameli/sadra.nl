@@ -11,7 +11,8 @@ export const dutchSensorHubErrorMessages: Translated<
     rangeTooLong:
         'De periode is te lang voor metingen {granularity, select, day {per dag} hour {per uur} month {per maand} raw {in ruwe vorm} other {per week}}',
     unitExists: 'Eenheid "{unit}" bestaat al',
-    unitInUse: 'Eenheid "{unit}" wordt gebruikt door {count} sensor(en)',
+    unitInUse:
+        'Eenheid "{unit}" wordt gebruikt door {count, plural, one {# sensor} other {# sensoren}}',
     unitNotFound: 'Eenheid niet gevonden',
     unitUnknown: 'Onbekende eenheid "{unit}"',
     wavUnreadable:

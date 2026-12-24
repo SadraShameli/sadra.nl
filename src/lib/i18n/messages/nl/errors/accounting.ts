@@ -26,6 +26,8 @@ export const dutchAccountingErrorMessages: Translated<
         'Er vallen {count} mutaties tussen {start} en {end}. Dat zijn er te veel om op dubbele boekingen te controleren. Boek een kortere periode.',
     duplicateMutationPages:
         'eBoekhouden gaf dubbele mutaties terug op de opgevraagde pagina’s.',
+    ecbCurrencyMissing: 'Geen ECB-koersen geladen voor valuta {currency}',
+    ecbRateMissing: 'Geen ECB-koers beschikbaar op of voor {date}',
     ecbTimedOut: 'De ECB reageerde niet op tijd',
     ecbUnavailable: 'Ophalen bij de ECB mislukt: {status} {statusText}',
     fieldLoaderMissing:
@@ -39,13 +41,16 @@ export const dutchAccountingErrorMessages: Translated<
         'De grootboekmutaties konden niet uit het boekhoudpakket worden geladen.',
     ledgerMovementsUnsupported:
         'Dit boekhoudpakket geeft geen grootboekmutaties door.',
-    ledgersReachable: '{count} grootboekrekening(en) bereikbaar',
+    ledgersReachable:
+        '{count, plural, one {# grootboekrekening} other {# grootboekrekeningen}} bereikbaar',
     moneybirdAdministrationMissing:
         'Voor Moneybird is een administrationId nodig',
+    moneybirdFailed: 'Moneybird gaf een fout (status {status}): {reason}',
     optionsNotLoaded: 'De opties konden niet worden geladen',
     payerMissing:
         'De CSV van Plane.com heeft geen betaler: kies welke firm deze export heeft betaald',
-    profilesReachable: '{count} profiel(en) bereikbaar',
+    profilesReachable:
+        '{count, plural, one {# profiel} other {# profielen}} bereikbaar',
     providerMissing: 'Er is geen boekhoudpakket geregistreerd',
     providerNotRegistered: 'Boekhoudpakket "{provider}" is niet geregistreerd',
     requestTimedOut: 'Het verzoek duurde te lang',
@@ -64,13 +69,14 @@ export const dutchAccountingErrorMessages: Translated<
         alreadyPosting: 'Deze run wordt al geboekt.',
         apiFetchFailed: '{label}-API ophalen mislukt: {reason}',
         apiFetchStarted: 'Transacties van {label} ophalen via de API…',
-        apiReturned: '{label}-API gaf {count} transactie(s) terug.',
+        apiReturned:
+            '{label}-API gaf {count, plural, one {# transactie} other {# transacties}} terug.',
         apiSourceMissing:
             'Geen API-bron geregistreerd voor type koppeling "{credentialKind}"; overgeslagen.',
         bankAccountsMissing:
-            '{skipped} transactie(s) overgeslagen: geen bankrekening ingesteld voor {currencies}. Voeg die toe onder Boekingsregels.',
+            '{skipped, plural, one {# transactie} other {# transacties}} overgeslagen: geen bankrekening ingesteld voor {currencies}. Voeg die toe onder Boekingsregels.',
         bookingsBuilt:
-            '{bookings} boeking(en), {unknowns} onbekende tegenpartij(en), {skipped} overgeslagen.',
+            '{bookings, plural, one {# boeking} other {# boekingen}}, {unknowns, plural, one {# onbekende tegenpartij} other {# onbekende tegenpartijen}}, {skipped} overgeslagen.',
         connectFailed: 'Kan geen verbinding maken met {label}: {reason}',
         credentialWithoutProvider:
             'Aan type koppeling "{credentialKind}" hangt geen boekhoudpakket.',
@@ -78,7 +84,8 @@ export const dutchAccountingErrorMessages: Translated<
             'Kan {label} niet controleren op bestaande payouts, dus er is niets geboekt: {reason}',
         duplicatePayoutSkipped:
             'Payout uit {source} van {amount} {currency} op {date} ({merchant}) overgeslagen: dezelfde payout is al geïmporteerd uit {keptSource} op {keptDate}.',
-        fileParsed: 'Bestand van {label} bevat {count} transactie(s).',
+        fileParsed:
+            'Bestand van {label} bevat {count, plural, one {# transactie} other {# transacties}}.',
         fileParseFailed: 'Bestand van {label} lezen mislukt: {reason}',
         fileSourceMissing:
             'Geen bestandsbron geregistreerd voor type koppeling "{credentialKind}"; overgeslagen.',
@@ -90,7 +97,8 @@ export const dutchAccountingErrorMessages: Translated<
             'Deze run is gepland voor een andere boekhoudkoppeling. Plan een nieuwe run voor de actieve koppeling.',
         possibleDuplicate:
             'Mogelijk dubbel: {label} heeft al mutatie {externalId} op {date} voor hetzelfde bedrag en dezelfde grootboekrekening. Niet geboekt.',
-        postingStarted: '{count} mutatie(s) boeken in {label}…',
+        postingStarted:
+            '{count, plural, one {# mutatie} other {# mutaties}} boeken in {label}…',
         providerNotRegistered:
             'Boekhoudpakket "{provider}" is niet geregistreerd.',
         ratesFetchFailed: 'ECB-koersen ophalen mislukt: {reason}',
@@ -99,7 +107,7 @@ export const dutchAccountingErrorMessages: Translated<
         runNotFound: 'Run {runId} niet gevonden.',
         transactionsCollected: 'Totaal transacties: {total}',
         transactionsDeduplicated:
-            'Totaal transacties: {total} ({duplicates} dubbele payout(s) overgeslagen)',
+            'Totaal transacties: {total} ({duplicates, plural, one {# dubbele payout} other {# dubbele payouts}} overgeslagen)',
     },
     runNotCreated: 'De run kon niet worden aangemaakt',
     runNotFound: 'Run niet gevonden',

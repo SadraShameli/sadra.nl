@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { describeSimulationFailure } from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
 import {
     WorkerTaskEventKind,
     type WorkerTaskMessage,
@@ -61,7 +62,7 @@ self.addEventListener(
             };
             self.postMessage(message);
         } catch (error) {
-            fail(runId, error instanceof Error ? error.message : String(error));
+            fail(runId, describeSimulationFailure(error));
         }
     },
 );

@@ -433,6 +433,7 @@ function SortableItem(props: SortableItemProps) {
     }
 
     const context = useSortableContext(ITEM_NAME);
+    const t = useTranslations('common.sortable');
     const instanceId = React.useId();
     const id = idProp ?? instanceId;
     const {
@@ -443,7 +444,11 @@ function SortableItem(props: SortableItemProps) {
         setNodeRef,
         transform,
         transition,
-    } = useSortable({ disabled, id: value });
+    } = useSortable({
+        attributes: { roleDescription: t('roleDescription') },
+        disabled,
+        id: value,
+    });
 
     const onNodeRefChange = React.useCallback(
         (node: HTMLElement | null) => {

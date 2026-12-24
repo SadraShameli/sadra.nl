@@ -1,5 +1,6 @@
 /// <reference lib="webworker" />
 
+import { describeSimulationFailure } from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
 import { errorText } from '~/lib/i18n/ErrorText';
 import {
     findFirm,
@@ -74,7 +75,7 @@ self.addEventListener('message', (event: MessageEvent<LadderWorkerRequest>) => {
         fail(
             request.runId,
             error instanceof Error
-                ? error.message
+                ? describeSimulationFailure(error)
                 : errorText('propTools.worker.unknown'),
         );
     }

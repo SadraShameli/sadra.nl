@@ -42,7 +42,7 @@ export const dutchAccountDetailFormMessages: Translated<
             'Groepeert de uitgaven en payouts van dit account onder het budget van een ronde. Alleen je eigen open rondes nemen nieuwe leden aan.',
         roundNone: 'Geen (niet in een ronde)',
         tags: 'Tags',
-        tagsHint: "Scheid tags met komma's.",
+        tagsHint: 'Scheid tags met komma’s.',
         title: 'Details',
     },
     firmsConsequence:

@@ -20,6 +20,7 @@ import {
     editRowAction,
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
+import { MoneyInput } from '~/components/TypedNumberInput';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -29,7 +30,6 @@ import {
     FieldError,
     FieldLabel,
 } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
 import {
     Select,
@@ -244,11 +244,9 @@ export function ViolationForm({
                         <FieldLabel htmlFor={`${formId}-costCents`}>
                             {t('ledgerRecords.violations.cost')}
                         </FieldLabel>
-                        <Input
+                        <MoneyInput
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-costCents`}
-                            inputMode="decimal"
-                            placeholder="0.00"
                             {...field}
                         />
                         <FieldDescription>

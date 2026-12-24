@@ -15,7 +15,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { CredentialRegistry } from '~/lib/accounting/credentials/index';
 import { type RunStatus } from '~/lib/accounting/runs/types';
-import { useText } from '~/lib/i18n/useText';
+import { useErrorText, useText } from '~/lib/i18n/useText';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { PushPanel } from './PushPanel';
@@ -36,6 +36,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
     const { format, t } = useText('accounting.runs.detail');
     const pushText = useTranslations('accounting.runs.push');
     const label = useTranslations('accounting.labels');
+    const translateError = useErrorText();
     const formatDateTime = useDisplayDateTime();
     const api = useTRPC();
     const queryClient = useQueryClient();
@@ -131,7 +132,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
                 }),
             );
         } else if (s.posted > 0) {
-            toast.success(pushText('done', { posted: String(s.posted) }));
+            toast.success(pushText('done', { posted: s.posted }));
         }
     };
 
@@ -156,7 +157,11 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
             {run.errorMessage && (
                 <Alert variant="destructive">
                     <AlertCircle className="size-4" />
-                    <AlertDescription>{run.errorMessage}</AlertDescription>
+                    <AlertDescription>
+                        {translateError(
+                            run.summary.errorText ?? run.errorMessage,
+                        )}
+                    </AlertDescription>
                 </Alert>
             )}
 
@@ -187,7 +192,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
 
             <ToolPanel
                 description={t('bookingsDescription', {
-                    count: String(bookings.length),
+                    count: bookings.length,
                 })}
                 title={t('bookings')}
             >

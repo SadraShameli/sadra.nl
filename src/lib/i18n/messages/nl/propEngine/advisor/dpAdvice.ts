@@ -8,7 +8,7 @@ export const dutchPropEngineAdvisorDpAdviceMessages: Translated<
         consistencyGridTruncates:
             'De consistency-regel stopt het DP-cushionraster bij {top}, waardoor elke stand daarboven wordt afgekapt.',
         continuousRiskAssumed:
-            'Het risico is opgelost in doorlopende dollars (geen instrument en stop), dus het is niet geplaatst in hele contracten.',
+            'Het risico is berekend als een doorlopend dollarbedrag (geen instrument en stop), dus niet geplaatst in hele contracten.',
         dayStopRuleNotModeled:
             'De gedocumenteerde dagstopregel is niet gemodelleerd door de funded DP.',
         evalGridMisaligned:
@@ -52,7 +52,7 @@ export const dutchPropEngineAdvisorDpAdviceMessages: Translated<
         'eval-phase':
             '{plan}: de evalfase is niet geschikt voor de DP (intraday trailing drawdown, een daily loss limit in de eval die doorlopend schaalt met de hoogste winst op dagslot (PeakProfitShare), of een evalniveau op basis van de intradaypiek (TierBasis.PeakIntradayProfit), die de eval-DP niet bijhoudt).',
         'funded-phase':
-            '{plan}: de funded fase is niet geschikt voor de DP (intraday trailing drawdown, een daily loss limit in funded die doorlopend schaalt met de hoogste winst op dagslot (PeakProfitShare), geen drawdown die vastzet / payouteffect ReleaseFloor, of een payoutlimiet op basis van het totale aantal kwalificerende dagen (QualifyingDaysMilestonePayoutCap)).',
+            '{plan}: de funded fase is niet geschikt voor de DP (intraday trailing drawdown, een daily loss limit in funded die doorlopend schaalt met de hoogste winst op dagslot (PeakProfitShare), geen drawdown die vast komt te zitten / payouteffect ReleaseFloor, of een payoutlimiet op basis van het totale aantal kwalificerende dagen (QualifyingDaysMilestonePayoutCap)).',
         'instant-funded':
             '{plan} is direct funded, dus er is geen evalfase voor de DP om op te lossen. Gebruik in plaats daarvan een sweep met een vast beleid voor de funded fase (cli prop optimize funded).',
     },

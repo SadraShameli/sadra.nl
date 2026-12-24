@@ -234,7 +234,7 @@ export default function CashFlowPanel({
                 <InfoNote>
                     {t('cashFlow.accountsAllowed', {
                         firm: firmDisplayName,
-                        max: String(maxAccounts),
+                        max: maxAccounts,
                     })}
                 </InfoNote>
             )}

@@ -15,8 +15,6 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 
-import { TOOLS_TEXT } from '../../../stubs/toolsText';
-
 const SWITCH_CENTS = 500_000;
 
 const BANKROLL: BankrollParameters = {
@@ -39,7 +37,7 @@ function defaultFor(
 describe('setObjective (PT-63b, F-V15)', () => {
     it('dispatches SetObjective with the chosen objective', () => {
         const dispatched: CalculatorAction[] = [];
-        createCalculatorActions(TOOLS_TEXT, (action) => {
+        createCalculatorActions((action) => {
             dispatched.push(action);
         }).setObjective(SizingObjective.CycleCash);
         expect(dispatched).toStrictEqual([

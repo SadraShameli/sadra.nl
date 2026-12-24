@@ -1,7 +1,6 @@
 import { parseCookies } from 'better-auth/cookies';
-import { hasLocale } from 'next-intl';
 
-import { LOCALES } from '~/lib/i18n/Locale';
+import { DEFAULT_LOCALE, isLocale, type Locale } from '~/lib/i18n/Locale';
 import { LOCALE_HEADER } from '~/lib/i18n/localeHeader';
 import { localeFromHeaders } from '~/lib/i18n/requestLocale';
 import { textIn } from '~/lib/i18n/textIn';
@@ -15,9 +14,25 @@ export function mailText(
     return textIn(mailLocale(request?.headers ?? new Headers()), 'email');
 }
 
-function mailLocale(headers: Headers) {
+function browserLocale(headers: Headers): Locale {
+    const languages = (headers.get('accept-language') ?? '')
+        .split(',')
+        .map((entry) => {
+            const [tag = '', quality] = entry.split(';q=', 2);
+            return {
+                language: tag.trim().split('-', 1)[0]?.toLowerCase(),
+                weight: quality === undefined ? 1 : Number(quality),
+            };
+        })
+        .toSorted((a, b) => b.weight - a.weight);
+    for (const { language } of languages) {
+        if (isLocale(language)) return language;
+    }
+    return DEFAULT_LOCALE;
+}
+
+function mailLocale(headers: Headers): Locale {
+    if (headers.has(LOCALE_HEADER)) return localeFromHeaders(headers);
     const chosen = parseCookies(headers.get('cookie') ?? '').get(LOCALE_COOKIE);
-    return !headers.has(LOCALE_HEADER) && hasLocale(LOCALES, chosen)
-        ? chosen
-        : localeFromHeaders(headers);
+    return isLocale(chosen) ? chosen : browserLocale(headers);
 }

@@ -12,9 +12,10 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     biasUnclear: 'Bias op de hogere timeframes is onduidelijk.',
     bothSided: 'Liquiditeit aan beide kanten: wacht tot één kant is geraakt.',
     confluencesMissing:
-        'Voeg nog {count, number} confluence(s) toe bij de entry om de setupkwaliteit van een A te halen.',
+        'Voeg nog {count, plural, one {# confluence} other {# confluences}} toe bij de entry om de setupkwaliteit van een A te halen.',
     confluencesNone: 'Geen bijpassende confluences bij de entry.',
-    confluencesNote: '{count, number} confluence(s)',
+    confluencesNote:
+        '{count, plural, one {# confluence} other {# confluences}}',
     confluencesStacked:
         '{count, number} confluences vallen samen bij de entry ({confluences}).',
     displacementAway:
@@ -54,7 +55,7 @@ export const dutchTradeChecklistReasonsMessages: Translated<
         'Alle vier de mentale checks gehaald: helder hoofd voor de uitvoering.',
     mentalClearNote: 'Helder hoofd.',
     mentalFlagged: 'Mentale signalen aangegeven: {flags}.',
-    mentalFlagsNote: '{count, number} signaal/signalen.',
+    mentalFlagsNote: '{count, plural, one {# signaal} other {# signalen}}.',
     outsideWindow: 'Buiten het macrovenster.',
     outsideWindows: 'Buiten de ingestelde macrovensters.',
     overExtended:
@@ -73,7 +74,7 @@ export const dutchTradeChecklistReasonsMessages: Translated<
     rrZero: 'De verwachte R is nul of negatief na slippage.',
     stopExposed: 'De stop loss wordt door geen enkele PD array beschermd.',
     stopMissingArrays:
-        'Voeg nog {count, number} PD array(s) toe bij de stop om de vereiste bescherming te halen.',
+        'Voeg nog {count, plural, one {# PD array} other {# PD arrays}} toe bij de stop om de vereiste bescherming te halen.',
     stopNote: '{count, number}/{required, number}',
     stopProtected:
         'Stop beschermd door {count, number} PD arrays (doel {required, number}).',

@@ -25,7 +25,9 @@ import { BankrollField, BankrollFieldKind } from './BankrollField';
 import {
     type BankrollLeverCandidates,
     bankrollLeversRequest,
-    parseBankrollCandidateList,
+    BankrollListIssue,
+    bankrollListIssue,
+    parseBankrollCountList,
     parseBankrollDollarCandidateList,
 } from './bankrollModel';
 import {
@@ -70,7 +72,7 @@ export function LeversCard() {
         () => ({
             requestSizes: parseBankrollDollarCandidateList(requestSizesText),
             risks: parseBankrollDollarCandidateList(risksText),
-            tradesPerDay: parseBankrollCandidateList(tradesPerDayText),
+            tradesPerDay: parseBankrollCountList(tradesPerDayText),
         }),
         [requestSizesText, risksText, tradesPerDayText],
     );
@@ -119,6 +121,10 @@ export function LeversCard() {
                         info={t('risksInfo')}
                         kind={BankrollFieldKind.List}
                         label={t('risks')}
+                        listIssue={bankrollListIssue(
+                            risksText,
+                            candidates.risks,
+                        )}
                         onChange={setRisksText}
                         placeholder={t('risksPlaceholder')}
                     />
@@ -127,6 +133,11 @@ export function LeversCard() {
                         info={t('tradesPerDayInfo')}
                         kind={BankrollFieldKind.List}
                         label={t('tradesPerDay')}
+                        listIssue={bankrollListIssue(
+                            tradesPerDayText,
+                            candidates.tradesPerDay,
+                            BankrollListIssue.WholeNumbers,
+                        )}
                         onChange={setTradesPerDayText}
                         placeholder={t('tradesPerDayPlaceholder')}
                     />
@@ -135,6 +146,10 @@ export function LeversCard() {
                         info={t('requestSizesInfo')}
                         kind={BankrollFieldKind.List}
                         label={t('requestSizes')}
+                        listIssue={bankrollListIssue(
+                            requestSizesText,
+                            candidates.requestSizes,
+                        )}
                         onChange={setRequestSizesText}
                         placeholder={t('requestSizesPlaceholder')}
                     />

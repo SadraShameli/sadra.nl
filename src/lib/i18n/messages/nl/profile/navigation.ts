@@ -6,7 +6,7 @@ export const dutchProfileNavigationMessages: Translated<
 > = {
     groups: {
         admin: 'Beheer',
-        lifting: 'Lifting',
+        lifting: 'Krachttraining',
         trading: 'Trading',
         workspace: 'Werkruimte',
     },
@@ -15,7 +15,7 @@ export const dutchProfileNavigationMessages: Translated<
         accounting: 'Boekhouding',
         exercises: 'Oefeningen',
         journal: 'Journal',
-        liftingSettings: 'Lifting-instellingen',
+        liftingSettings: 'Instellingen krachttraining',
         overview: 'Overzicht',
         programs: 'Programma’s',
         propAccounts: 'Prop-accounts',

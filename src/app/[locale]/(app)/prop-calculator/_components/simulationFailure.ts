@@ -1,5 +1,3 @@
-import { ZodError } from 'zod';
-
 import { errorMessage } from '~/lib/errorMessage';
 import { errorText } from '~/lib/i18n/ErrorText';
 import {
@@ -42,9 +40,6 @@ export function currentBaseFailure(
 }
 
 export function describeSimulationFailure(error: unknown): string {
-    if (error instanceof ZodError) {
-        return error.issues.map((issue) => issue.message).join(' ');
-    }
     const message = errorMessage(error);
     return message.startsWith(SIM_INPUTS_REFUSAL_PREFIX)
         ? message.slice(SIM_INPUTS_REFUSAL_PREFIX.length)

@@ -5,9 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AccountCreator } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
 import { Locale } from '~/lib/i18n/Locale';
-import { NO_PLAN_OPT_INS } from '~/lib/prop-calculator';
+import {
+    findFirm,
+    FirmId,
+    NO_PLAN_OPT_INS,
+    serializePlanId,
+} from '~/lib/prop-calculator';
 
 import { withMessages } from '../../../../stubs/withMessages';
+import { typeInto } from '../../../components/formDialog';
+
+const ACCOUNT_ID = '11111111-1111-4111-8111-111111111111';
 
 const create = vi.hoisted(() => vi.fn());
 
@@ -60,6 +68,8 @@ describe('the account form in Dutch', () => {
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
+        create.mockReset();
+        create.mockResolvedValue({ id: ACCOUNT_ID });
         act(() => {
             root.render(
                 withMessages(
@@ -108,5 +118,86 @@ describe('the account form in Dutch', () => {
             'Herstel de gemarkeerde velden voordat je opslaat',
         );
         expect(create).not.toHaveBeenCalled();
+    });
+
+    function field(id: string): HTMLInputElement {
+        const input = container.querySelector<HTMLInputElement>(`#${id}`);
+        if (input === null) throw new Error(`no input ${id}`);
+        return input;
+    }
+
+    async function submit() {
+        await act(async () => {
+            container
+                .querySelector('form')
+                ?.dispatchEvent(
+                    new Event('submit', { bubbles: true, cancelable: true }),
+                );
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+    }
+
+    it.each([
+        ['personal-rule-maxRiskPerTradeCents', '1.450,50'],
+        ['personal-rule-maxRiskPerTradeCents', '450.50'],
+        ['snapshot-balanceCents', '50.450,50'],
+    ])('accepts in %s the Dutch amount %s', async (id, typed) => {
+        typeInto(field(id), typed);
+        expect(field(id).value).toBe(typed);
+        await submit();
+        expect(field(id).getAttribute('aria-invalid')).toBe('false');
+    });
+
+    it.each([
+        [
+            'personal-rule-maxRiskPerTradeCents',
+            '1,2,3',
+            'Vul een dollarbedrag met maximaal 2 decimalen in',
+        ],
+        [
+            'personal-rule-maxRiskPerTradeCents',
+            '0',
+            'Vul een bedrag boven $\u{A0}0 in',
+        ],
+        ['personal-rule-maxTradesPerDay', '0', 'Vul 1 of meer in'],
+    ])('refuses in %s the text %s', async (id, typed, message) => {
+        typeInto(field(id), typed);
+        await submit();
+        expect(field(id).getAttribute('aria-invalid')).toBe('true');
+        expect(field(id).value).toBe(typed);
+        expect(container.textContent).toContain(message);
+        expect(create).not.toHaveBeenCalled();
+    });
+
+    it('saves the Dutch amounts in cents', async () => {
+        const [plan] = findFirm(FirmId.TopStep)?.plans ?? [];
+        if (plan === undefined) throw new Error('no Topstep plan');
+        act(() => {
+            root.render(
+                withMessages(
+                    Locale.Dutch,
+                    <AccountCreator
+                        initialFirm={FirmId.TopStep}
+                        initialOptIns={NO_PLAN_OPT_INS}
+                        initialPlan={serializePlanId(plan.id)}
+                        key="with-plan"
+                    />,
+                ),
+            );
+        });
+        const label = container.querySelector<HTMLInputElement>(
+            'input[name="label"]',
+        );
+        if (label === null) throw new Error('no label field');
+        typeInto(label, 'Topstep 50K 1');
+        typeInto(field('personal-rule-maxRiskPerTradeCents'), '1.450,50');
+        typeInto(field('snapshot-balanceCents'), '50.450,50');
+        typeInto(field('snapshot-highestEodBalanceCents'), '50450.50');
+        typeInto(field('snapshot-tradingDays'), '3');
+        await submit();
+        const saved = JSON.stringify(create.mock.calls);
+        expect(saved).toContain('"maxRiskPerTradeCents":145050');
+        expect(saved).toContain('"balanceCents":5045050');
+        expect(saved).toContain('"highestEodBalanceCents":5045050');
     });
 });

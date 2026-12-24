@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { ToolPanel } from '~/components/ToolPanel';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import {
     Field,
@@ -80,6 +81,7 @@ import { SizingMode } from './types';
 const SIZING_HINT_ID = 'position-sizing-hint';
 const RISK_INPUT_ID = 'risk-per-trade';
 const COUPON_HEADING_ID = 'coupon-heading';
+const COMPOUND_START_ERROR_ID = 'compounding-start-error';
 const INSTRUMENT_NOT_ENFORCED = 'not-enforced';
 const RISK_PERCENT_PRESETS = [0.25, 0.5, 1, 2, 5] as const;
 const RISK_PRESET_TOLERANCE = 0.01;
@@ -258,15 +260,19 @@ export default function TradingInputs({
     const [heldTradesPerDay, setHeldTradesPerDay] = useState<null | number>(
         null,
     );
+    const compoundStartDollars = compoundStartDollarsOf(
+        committedCompoundStartText,
+    );
+    const isCompoundStartInvalid =
+        committedCompoundStartText.trim() !== '' &&
+        compoundStartDollars === undefined;
     const plausibilityNote = tradingEdgePlausibilityNote(
         engineText,
         winrate,
         rrRatio,
         DEFAULT_RULEBOOK.plausibility,
         {
-            compoundStartDollars: compoundStartDollarsOf(
-                committedCompoundStartText,
-            ),
+            compoundStartDollars,
             tradesPerDay: heldTradesPerDay ?? tradesPerDay,
         },
     );
@@ -667,20 +673,23 @@ export default function TradingInputs({
                 </FieldDescription>
             </Field>
             {plausibilityNote !== null && (
-                <Field>
+                <Field data-invalid={isCompoundStartInvalid}>
                     <FieldLabel htmlFor="compounding-start">
                         {t('inputs.compoundingStart')}
                     </FieldLabel>
-                    <Input
-                        aria-describedby={PLAUSIBILITY_NOTE_ID}
+                    <TypedNumberInput
+                        aria-describedby={
+                            isCompoundStartInvalid
+                                ? `${PLAUSIBILITY_NOTE_ID} ${COMPOUND_START_ERROR_ID}`
+                                : PLAUSIBILITY_NOTE_ID
+                        }
+                        aria-invalid={isCompoundStartInvalid || undefined}
                         id="compounding-start"
                         inputMode="decimal"
                         onBlur={() => {
                             setCommittedCompoundStartText(compoundStartText);
                         }}
-                        onChange={(event) => {
-                            setCompoundStartText(event.target.value);
-                        }}
+                        onChange={setCompoundStartText}
                         onKeyDown={(event) => {
                             if (event.key === 'Enter') {
                                 setCommittedCompoundStartText(
@@ -689,9 +698,13 @@ export default function TradingInputs({
                             }
                         }}
                         placeholder={t('inputs.compoundingStartPlaceholder')}
-                        type="text"
                         value={compoundStartText}
                     />
+                    {isCompoundStartInvalid && (
+                        <FieldError id={COMPOUND_START_ERROR_ID}>
+                            {t('inputs.compoundingStartInvalid')}
+                        </FieldError>
+                    )}
                 </Field>
             )}
 

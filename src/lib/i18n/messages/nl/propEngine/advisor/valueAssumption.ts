@@ -21,7 +21,7 @@ export const dutchPropEngineAdvisorValueAssumptionMessages: Translated<
     retainedCushion:
         'Behouden cushion {cushion} die na elke payout blijft staan, uit {basis}',
     retainedCushionRaised:
-        'Behouden cushion {cushion} die na elke payout blijft staan, uit {basis}, verhoogd naar de eigen ondergrens van het plan vanaf {requested}',
+        'Behouden cushion {cushion} die na elke payout blijft staan, uit {basis}, verhoogd van {requested} naar de eigen ondergrens van het plan',
     sessionReason: {
         consistency:
             'de funded consistency-regel vraagt minstens {sessions} sessies zodat geen dag boven zijn aandeel als beste dag uitkomt',

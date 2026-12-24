@@ -171,6 +171,7 @@ export function RecordingsPanel() {
                         {row.original.duration_seconds == null
                             ? '-'
                             : DurationFormat.seconds(
+                                  format,
                                   row.original.duration_seconds,
                               )}
                     </MutedCell>

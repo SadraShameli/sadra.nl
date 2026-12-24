@@ -32,7 +32,7 @@ export const dutchPropOverviewColumnsMessages: Translated<
     payoutsLeft: 'Resterende payouts',
     plan: 'Plan',
     requestedPayouts: 'Aangevraagde payouts',
-    shareOfCushionAtRisk: 'Deel van de cushion op risico',
+    shareOfCushionAtRisk: 'Deel van de cushion op het spel',
     source: 'Bron',
     spend: 'Uitgaven',
     stage: 'Fase',

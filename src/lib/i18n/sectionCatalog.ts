@@ -258,6 +258,8 @@ const SECTION_LOADERS: Loaders<Messages, ScopedNamespace> = {
     },
 };
 
+const FAILED_CATALOG_LIFETIME_MS = 1000;
+
 const catalogs = new Map<string, Promise<ScopedCatalog>>();
 
 export function sectionCatalog(
@@ -269,6 +271,7 @@ export function sectionCatalog(
     if (cached !== undefined) return cached;
     const created = loadCatalog(locale, namespaces);
     catalogs.set(key, created);
+    void forgetWhenFailed(key, created);
     return created;
 }
 
@@ -280,6 +283,19 @@ export function sectionErrorGroups(
             namespaces.flatMap((namespace) => SECTION_ERRORS[namespace]),
         ),
     ];
+}
+
+async function forgetWhenFailed(
+    key: string,
+    created: Promise<ScopedCatalog>,
+): Promise<void> {
+    try {
+        await created;
+    } catch {
+        setTimeout(() => {
+            catalogs.delete(key);
+        }, FAILED_CATALOG_LIFETIME_MS);
+    }
 }
 
 async function loadCatalog(

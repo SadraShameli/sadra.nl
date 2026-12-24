@@ -38,6 +38,7 @@ import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { useSession } from '~/lib/auth/client';
+import { errorMessage } from '~/lib/errorMessage';
 import { type Messages } from '~/lib/i18n/messages';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -556,7 +557,7 @@ function advisorBuildOf(
     } catch (error) {
         return {
             kind: SizingAdvisorBuildKind.NotModeled,
-            reason: error instanceof Error ? error.message : String(error),
+            reason: errorMessage(error),
         };
     }
 }

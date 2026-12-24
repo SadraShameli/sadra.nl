@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    buildDefaultLabScenarios,
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
@@ -51,6 +52,19 @@ describe('buildShareLink', () => {
         ).toBe(
             `https://sadra.nl/prop-calculator/analysis?${encodeState(state, { pageBlobs: [] }).toString()}`,
         );
+    });
+
+    it.each([
+        ['/prop-calculator/strategy-lab', 'lab'],
+        ['/prop-calculator/planner', 'pf'],
+    ])('carries the data of %s in a Dutch link too', (pathname, name) => {
+        const state = defaultCalculatorState(buildDefaultLabScenarios());
+        const link = new URL(
+            buildShareLink('https://sadra.nl', `/nl${pathname}`, state, {}),
+        );
+        expect(link.pathname).toBe(`/nl${pathname}`);
+        expect(link.searchParams.get(name)).toBe(encodeState(state).get(name));
+        expect(link.searchParams.get(name)).not.toBeNull();
     });
 
     it('carries the lab scenarios and the portfolio only on the page that uses them (PT-119)', () => {

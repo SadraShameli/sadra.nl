@@ -18,6 +18,7 @@ import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
 import {
+    bankrollListIssue,
     bankrollSpendPayoutCurveRequest,
     parseBankrollDollarCandidateList,
 } from './bankrollModel';
@@ -93,6 +94,7 @@ export function SpendPayoutCurveCard() {
                     isInvalid={isTooMany}
                     kind={BankrollFieldKind.List}
                     label={t('budgets')}
+                    listIssue={bankrollListIssue(budgetsText, budgets)}
                     onChange={setBudgetsText}
                     placeholder={t('budgetsPlaceholder')}
                 >

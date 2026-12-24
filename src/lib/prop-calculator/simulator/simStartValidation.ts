@@ -1,3 +1,4 @@
+import { errorMessage } from '~/lib/errorMessage';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { type AccountState } from '~/lib/prop-calculator/core/AccountState';
 import {
@@ -101,7 +102,7 @@ function fundedSimStartIssue(
     try {
         restoreFundedCycleTracker({ ...state }, seed);
     } catch (error) {
-        return error instanceof Error ? error.message : String(error);
+        return errorMessage(error);
     }
     if (
         Number.isFinite(seed.payoutsIssued) &&

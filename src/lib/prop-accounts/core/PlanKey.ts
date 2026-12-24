@@ -10,6 +10,7 @@ import {
     type TradingFirm,
     withPlanOptIns,
 } from '~/lib/prop-calculator';
+import { formPositiveWholeNumberSchema } from '~/lib/schemas/formNumber';
 
 import {
     type AccountsMessage,
@@ -121,7 +122,7 @@ export const storedPlanOptInsSchema = planOptInsSchema
     }));
 
 export const planKeyShape = {
-    accountSize: z.number().int().positive(),
+    accountSize: formPositiveWholeNumberSchema(),
     firmId: z.enum(FirmId),
     optIns: planOptInsSchema,
     planSerial: z.string().min(1).max(MAX_PLAN_SERIAL_LENGTH),

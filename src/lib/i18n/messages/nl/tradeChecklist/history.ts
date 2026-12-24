@@ -16,7 +16,7 @@ export const dutchTradeChecklistHistoryMessages: Translated<
     editPlan: 'Plan bewerken',
     emptyDescription: 'Beoordeel een setup om je geschiedenis te beginnen.',
     recent: 'Recent',
-    settingUp: 'Je standaard tradingplan wordt aangemaakt.',
+    settingUp: 'Je standaardtradingplan wordt aangemaakt.',
     sort: 'Beoordelingen sorteren',
     sorts: { grade: 'Cijfer', newest: 'Nieuwste', oldest: 'Oudste' },
     switchPlan: 'Ander plan kiezen',

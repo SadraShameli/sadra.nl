@@ -4,7 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchProfileExercisesMessages: Translated<
     typeof profileExercisesMessages
 > = {
-    allEquipment: 'Alle materialen',
+    allEquipment: 'Al het materiaal',
     allMuscles: 'Alle spieren',
     create: 'Aanmaken',
     created: 'Oefening aangemaakt',

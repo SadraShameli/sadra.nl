@@ -361,7 +361,7 @@ describe('calculatorReducer reset actions', () => {
             labScenarios: [],
         };
         const next = reduce(state, {
-            labScenarios: buildDefaultLabScenarios(TOOLS_TEXT),
+            labScenarios: buildDefaultLabScenarios(),
             type: CalculatorActionType.ResetLabScenarios,
         });
         expect(next.labScenarios).toHaveLength(3);

@@ -20,7 +20,7 @@ export const dutchNextSlotMessages: Translated<typeof nextSlotMessages> = {
         slotsUpperBound:
             'Het aantal te vullen plekken is een bovengrens: plekken worden gevuld vanaf de top van de ranglijst en alleen funded accounts tellen mee, dus lopende evaluaties die slagen nemen ook funded plekken in. Door aankopen over firms te spreiden ben je minder kwetsbaar voor regelwijzigingen, bans en vertraagde payouts bij één firm.',
         unsized:
-            'De gedocumenteerde runs gebruiken geen instrument of stop. Ze zijn dus niet op omvang berekend (geen afronding op hele contracten en geen contractlimiet) en optimistisch.',
+            'De gedocumenteerde runs gebruiken geen instrument of stop. Ze zijn dus zonder position sizing berekend (geen afronding op hele contracten en geen contractlimiet) en optimistisch.',
     },
     engineFailed: 'de berekening is mislukt: {reason}',
     enginePending: 'de berekening loopt nog',
@@ -31,7 +31,7 @@ export const dutchNextSlotMessages: Translated<typeof nextSlotMessages> = {
     liveTriggerDiscretionary:
         '{firm} mag een account naar eigen inzicht live zetten, dus payouts kunnen op elk moment stoppen en de cijfers zijn optimistisch',
     liveTriggerUnverified:
-        'live trigger niet geverifieerd: de voorwaarden waaronder {firm} een account live zet zijn niet bevestigd, dus payouts kunnen eerder stoppen dan gemodelleerd en de cijfers zijn optimistisch',
+        'live-trigger niet geverifieerd: de voorwaarden waaronder {firm} een account live zet zijn niet bevestigd, dus payouts kunnen eerder stoppen dan gemodelleerd en de cijfers zijn optimistisch',
     noFreeSlot: 'geen vrije funded plek: {used} van {cap} in gebruik',
     notRankable: 'kan niet worden gerangschikt: {reason}',
     unaffordable:

@@ -28,7 +28,12 @@ import {
     updateTradingPlanInputSchema,
 } from '~/lib/schemas/trading';
 import { routes, withQuery } from '~/lib/site/routes';
-import { defaultPlan } from '~/lib/trading/defaults';
+import { DEFAULT_PLAN, DEFAULT_PLAN_NAME } from '~/lib/trading/defaults';
+import {
+    shownPlanName,
+    storedPlanConfig,
+    storedPlanName,
+} from '~/lib/trading/planText';
 import { storedAssessmentResult } from '~/lib/trading/storedAssessment';
 import { PREP_CHECK_KEYS } from '~/lib/trading/types';
 import {
@@ -63,15 +68,15 @@ export async function cloneTradingPlan(
         });
     }
 
+    const text = textIn(await requestLocale(), 'tradeChecklist');
     const [copy] = await db
         .insert(tradingPlans)
         .values({
             config: source.config,
             isActive: false,
-            name: textIn(await requestLocale(), 'tradeChecklist').t(
-                'plan.copyName',
-                { name: source.name },
-            ),
+            name: text.t('plan.copyName', {
+                name: shownPlanName(text, source.name),
+            }),
             userId,
         })
         .returning({ id: tradingPlans.id });
@@ -88,7 +93,6 @@ export async function cloneTradingPlan(
 
 export async function createDefaultTradingPlan(): Promise<void> {
     const userId = await requireUserId();
-    const text = textIn(await requestLocale(), 'tradeChecklist');
     await db.transaction(async (tx) => {
         await tx.execute(
             sql`select pg_advisory_xact_lock(hashtextextended(${`${DEFAULT_PLAN_LOCK_PREFIX}${userId}`}, 0))`,
@@ -100,9 +104,9 @@ export async function createDefaultTradingPlan(): Promise<void> {
             .limit(1);
         if (existing) return;
         await tx.insert(tradingPlans).values({
-            config: defaultPlan(text),
+            config: DEFAULT_PLAN,
             isActive: true,
-            name: text.t('plan.defaultName'),
+            name: DEFAULT_PLAN_NAME,
             userId,
         });
     });
@@ -126,9 +130,9 @@ export async function createTradingPlan(
     const [created] = await db
         .insert(tradingPlans)
         .values({
-            config: defaultPlan(text),
+            config: DEFAULT_PLAN,
             isActive: shouldBeActive,
-            name: data.name,
+            name: storedPlanName(text, data.name),
             userId,
         })
         .returning({ id: tradingPlans.id });
@@ -295,13 +299,14 @@ export async function saveAssessment(
 ): Promise<{ id: string }> {
     const data = saveAssessmentInputSchema.parse(input);
     const userId = await requireUserId();
+    const text = textIn(await requestLocale(), 'tradeChecklist');
     const [row] = await db
         .insert(tradeAssessments)
         .values({
             answers: data.answers,
             grade: data.result.grade,
             planId: data.planId,
-            planSnapshot: data.planSnapshot,
+            planSnapshot: storedPlanConfig(text, data.planSnapshot),
             recommendation: data.result.recommendation,
             result: storedAssessmentResult(data.result),
             score: data.result.score,
@@ -369,9 +374,14 @@ export async function updateTradingPlan(
 ): Promise<void> {
     const data = updateTradingPlanInputSchema.parse(input);
     const userId = await requireUserId();
+    const text = textIn(await requestLocale(), 'tradeChecklist');
     await db
         .update(tradingPlans)
-        .set({ config: data.config, name: data.name, updatedAt: new Date() })
+        .set({
+            config: storedPlanConfig(text, data.config),
+            name: storedPlanName(text, data.name),
+            updatedAt: new Date(),
+        })
         .where(
             and(
                 eq(tradingPlans.id, data.planId),

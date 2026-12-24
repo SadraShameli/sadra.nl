@@ -2,7 +2,6 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, Dumbbell, Flag, Play, Square } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
 import { LogShellSkeleton } from '~/app/[locale]/(app)/lifting/_components/LiftingSkeletons';
@@ -10,6 +9,7 @@ import { RestTimerOverlay } from '~/app/[locale]/(app)/lifting/_components/share
 import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { useRouter } from '~/lib/i18n/navigation';
+import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
 import {
     UNIT_DISTANCE_VALUES,
@@ -31,7 +31,7 @@ interface LogShellProperties {
 type Settings = RouterOutputs['lifting']['settings']['get'];
 
 export function LogShell({ initialSettings }: LogShellProperties) {
-    const t = useTranslations('lifting');
+    const { format, t } = useText('lifting');
     const api = useTRPC();
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -139,6 +139,7 @@ export function LogShell({ initialSettings }: LogShellProperties) {
                         </p>
                         <p className="text-lg font-semibold tabular-nums">
                             {DurationFormat.elapsedSince(
+                                format,
                                 Date.now() - elapsedMs,
                                 Date.now(),
                             )}

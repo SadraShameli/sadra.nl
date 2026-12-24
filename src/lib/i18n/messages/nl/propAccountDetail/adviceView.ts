@@ -35,7 +35,7 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
         rungsUp:
             '{count, plural, one {{count, number} gedocumenteerde rung} other {{count, number} gedocumenteerde rungs}} hoger',
         samplesUnavailable: 'DP-risico wordt niet getoond: {reason}.',
-        solved: 'Opgelost op {date} in {seconds}s, solver {solver}, configuratie {config}, doel {objective}',
+        solved: 'Berekend op {date} in {seconds}s, solver {solver}, configuratie {config}, doel {objective}',
         stage: {
             eval: 'Evalrisico per trade, na elk verlies op volgorde',
             funded: 'Funded risico per trade, na elk verlies op volgorde',
@@ -70,7 +70,7 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
         'Er past geen rung onder het consistency-plafond van vandaag. Dit is geen verbod om te traden: een dag boven het plafond schuift alleen de payout op.',
     emptyNoTrade: 'Er is vandaag geen trade te plaatsen.',
     figure: {
-        bustRate: 'Verlieskans',
+        bustRate: 'Kans op verlies van het account',
         cashFromHere: 'Verwachte cash vanaf hier',
         costPerFunded: 'Kosten per funded',
         creditFreeCash: 'Cash vanaf hier zonder credit',
@@ -190,9 +190,9 @@ export const dutchAccountDetailAdviceViewMessages: Translated<
         'from-state': 'vanaf je huidige stand',
     },
     sweepFresh:
-        'Netto per maand {expected}, netto per maand zonder credit {creditFree}, verlieskans {bust}.',
+        'Netto per maand {expected}, netto per maand zonder credit {creditFree}, kans op verlies van het account {bust}.',
     sweepFromState:
-        'Verwachte cash vanaf hier {expected}, cash vanaf hier zonder credit {creditFree}, verlieskans {bust}.',
+        'Verwachte cash vanaf hier {expected}, cash vanaf hier zonder credit {creditFree}, kans op verlies van het account {bust}.',
     uncertain: '{value} (SE {standardError})',
     windowRule:
         'Handelsvenster: hoogstens {count, plural, one {één trade} other {{count, number} trades}} per handelsvenster',

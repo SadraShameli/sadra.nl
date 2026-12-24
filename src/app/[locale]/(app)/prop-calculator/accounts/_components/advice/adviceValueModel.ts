@@ -12,6 +12,7 @@ import {
 } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
 import { buildDocumentedSpec } from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import { type AccountDetailText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountDetailText';
+import { errorMessage } from '~/lib/errorMessage';
 import {
     ALL_FIRMS,
     type Dollars,
@@ -1023,7 +1024,7 @@ function startOf(
     } catch (error) {
         return {
             kind: AdviceValueRequestKind.Failed,
-            reason: error instanceof Error ? error.message : String(error),
+            reason: errorMessage(error),
         };
     }
 }

@@ -43,7 +43,7 @@ export const alertMessages = {
         invalidDate:
             "not checked: this account's stored last-traded date is invalid; fix the account's stored data",
         noDate: 'not checked: no last-traded date is on file to compare against the verified calendar inactivity policy',
-        weekly: '{idleDays} idle calendar days since the last trade on {lastTradedOn}, short of the verified {sessions} trade(s) per calendar week; enforcement is discretionary (quote: "{quote}")',
+        weekly: '{idleDays} idle calendar days since the last trade on {lastTradedOn}, short of the verified {sessions, plural, one {# trade} other {# trades}} per calendar week; enforcement is discretionary (quote: "{quote}")',
     },
     capacityExceeded:
         'You hold {units} accounts to manage a day ({active} active accounts, each copy group counted once), above your daily capacity of {capacity}',

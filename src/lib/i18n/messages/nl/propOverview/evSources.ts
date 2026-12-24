@@ -16,9 +16,9 @@ export const dutchPropOverviewEvSourcesMessages: Translated<
     freshFundedValue: 'Waarde van een vers funded account',
     fundedAccount: 'Funded account',
     held: 'Waarde in funded voortgang ({label})',
-    heldLabel: 'payoutgeld op risico',
+    heldLabel: 'payoutgeld dat op het spel staat',
     heldNote:
-        'De waarde in funded voortgang is per funded account de waarde vanaf de eigen stand min de waarde van een vers funded account, beide zonder credit (geen credit aan het einde van de horizon): het payoutgeld dat in dat account op risico staat vergeleken met het vervangen door een vers funded account.',
+        'De waarde in funded voortgang is per funded account de waarde vanaf de eigen stand min de waarde van een vers funded account, beide zonder credit (geen credit aan het einde van de horizon): het payoutgeld dat in dat account op het spel staat vergeleken met het vervangen door een vers funded account.',
     noFigure: 'Nog geen EV-cijfer om te tonen',
     noPlan: 'Je hebt nog geen plan',
     ownState: '{account}, waarde vanaf de eigen stand',

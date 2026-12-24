@@ -7,9 +7,10 @@ export const tradeChecklistReasonsMessages = {
     biasUnclear: 'Higher-timeframe bias unclear.',
     bothSided: 'Both-sided liquidity: sit out until one side is taken.',
     confluencesMissing:
-        'Add {count, number} more confluence(s) at entry to reach A-tier setup quality.',
+        'Add {count, plural, one {# more confluence} other {# more confluences}} at entry to reach A-tier setup quality.',
     confluencesNone: 'No paired confluences at entry.',
-    confluencesNote: '{count, number} confluence(s)',
+    confluencesNote:
+        '{count, plural, one {# confluence} other {# confluences}}',
     confluencesStacked:
         '{count, number} confluences stacked at entry ({confluences}).',
     displacementAway:
@@ -47,7 +48,7 @@ export const tradeChecklistReasonsMessages = {
         'All four mental-state checks passed: clean execution mindset.',
     mentalClearNote: 'Clear-headed.',
     mentalFlagged: 'Mental flags raised: {flags}.',
-    mentalFlagsNote: '{count, number} flag(s).',
+    mentalFlagsNote: '{count, plural, one {# flag} other {# flags}}.',
     outsideWindow: 'Outside macro time window.',
     outsideWindows: 'Outside the defined macro windows.',
     overExtended: 'Market already expanded too far: late entry risk.',
@@ -65,7 +66,7 @@ export const tradeChecklistReasonsMessages = {
     rrZero: 'Expected R is zero or negative after slippage.',
     stopExposed: 'Stop loss is not protected by any PD array.',
     stopMissingArrays:
-        'Add {count, number} more PD array(s) at the stop to reach required protection.',
+        'Add {count, plural, one {# more PD array} other {# more PD arrays}} at the stop to reach required protection.',
     stopNote: '{count, number}/{required, number}',
     stopProtected:
         'Stop protected by {count, number} PD arrays (target {required, number}).',

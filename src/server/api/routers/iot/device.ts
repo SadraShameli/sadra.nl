@@ -4,8 +4,6 @@ import { z } from 'zod';
 
 import { DeviceCreatedEmail } from '~/lib/email';
 import { errorText } from '~/lib/i18n/ErrorText';
-import { localeFromHeaders } from '~/lib/i18n/requestLocale';
-import { textIn } from '~/lib/i18n/textIn';
 import { scheduleFanOut } from '~/lib/notify';
 import {
     deviceCreateSchema,
@@ -85,10 +83,9 @@ export const deviceRouter = createTRPCRouter({
                 })
                 .returning({ id: device.id });
 
-            const text = textIn(localeFromHeaders(ctx.headers), 'email');
             scheduleFanOut(
                 'device_created',
-                (to) =>
+                (text, to) =>
                     new DeviceCreatedEmail(text, to, {
                         deviceId: input.device_id,
                         deviceName: input.name,

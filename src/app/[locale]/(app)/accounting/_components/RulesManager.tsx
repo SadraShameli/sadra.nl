@@ -531,7 +531,7 @@ function BacktestPreview({
         days,
         matched: String(query.data.matchCount),
         strong: (chunks: ReactNode) => <strong>{chunks}</strong>,
-        total: String(query.data.transactionCount),
+        total: query.data.transactionCount,
     };
     return (
         <InfoNote>

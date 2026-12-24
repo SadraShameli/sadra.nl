@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Locale, LOCALES } from '~/lib/i18n/Locale';
-import { localizedPath } from '~/lib/i18n/localePath';
+import { explicitLocalePath, localizedPath } from '~/lib/i18n/localePath';
 import { callbackUrlSchema } from '~/lib/schemas/auth';
 import {
     isPrivatePath,
@@ -289,6 +289,12 @@ describe('a localised private path', () => {
 
     it('drops the default locale prefix and ignores the case of a prefix', () => {
         expect(proxyRedirect('/en/profile', '', false)?.location).toBe(
+            explicitLocalePath(
+                loginRedirectFor(routes.profile.index),
+                Locale.English,
+            ),
+        );
+        expect(proxyRedirect('/profile', '', false)?.location).toBe(
             loginRedirectFor(routes.profile.index),
         );
         expect(proxyRedirect('/NL/profile', '', false)?.location).toBe(

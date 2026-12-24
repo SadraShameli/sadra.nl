@@ -1,12 +1,12 @@
 'use client';
 
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import {
     Field,
     FieldDescription,
     FieldError,
     FieldLabel,
 } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 
@@ -61,13 +61,13 @@ export function PersonalRulesFields({
                                 unit={field.isMoney ? MONEY_UNIT : undefined}
                             />
                         </FieldLabel>
-                        <Input
+                        <TypedNumberInput
                             aria-describedby={describedBy}
                             aria-invalid={error !== undefined}
                             id={id}
                             inputMode={field.isMoney ? 'decimal' : 'numeric'}
-                            onChange={(event) => {
-                                onChange(field.key, event.target.value);
+                            onChange={(value) => {
+                                onChange(field.key, value);
                             }}
                             value={values[field.key]}
                         />

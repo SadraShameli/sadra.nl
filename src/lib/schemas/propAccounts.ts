@@ -35,6 +35,7 @@ import {
 } from '~/lib/prop-accounts';
 import { FirmId, NO_PLAN_OPT_INS } from '~/lib/prop-calculator';
 import { AdviceSource } from '~/lib/prop-calculator/advisor';
+import { formBoundedNumberSchema } from '~/lib/schemas/formNumber';
 
 export const MAX_ACCOUNT_LABEL_LENGTH = 64;
 export const MAX_ACCOUNT_TAGS = 20;
@@ -210,7 +211,11 @@ const accountLabelSchema = singleLineTextSchema(MAX_ACCOUNT_LABEL_LENGTH);
 const accountNotesSchema = noteTextSchema(MAX_ACCOUNT_NOTES_LENGTH);
 const ledgerNoteSchema = noteTextSchema(MAX_LEDGER_NOTE_LENGTH);
 const eventNoteSchema = noteTextSchema(MAX_EVENT_NOTE_LENGTH);
-const dayCountSchema = z.number().int().min(0).max(MAX_TRADING_DAYS);
+const dayCountSchema = formBoundedNumberSchema({
+    isInteger: true,
+    max: MAX_TRADING_DAYS,
+    min: 0,
+});
 
 export const accountTagsSchema = z
     .array(singleLineTextSchema(MAX_ACCOUNT_TAG_LENGTH))
@@ -245,7 +250,11 @@ const modeledPlanShape = {
 };
 
 const ledgerOnlyPlanShape = {
-    accountSize: z.number().int().positive().max(INT4_MAX),
+    accountSize: formBoundedNumberSchema({
+        isInteger: true,
+        max: INT4_MAX,
+        min: 1,
+    }),
     externalFirmId: idSchema.nullable(),
     firmId: z.enum(FirmId).nullable(),
     optIns: planKeyShape.optIns.default(NO_PLAN_OPT_INS),
@@ -449,11 +458,11 @@ const snapshotEntryValuesShape = {
     highestIntradayBalanceCents: usdCentsSchema.nullable().default(null),
     lastPayoutOn: accountDateSchema.nullable().default(null),
     lastTradedOn: accountDateSchema.nullable().default(null),
-    payoutsTaken: z
-        .number()
-        .int()
-        .min(0)
-        .max(MAX_PAYOUTS_TAKEN)
+    payoutsTaken: formBoundedNumberSchema({
+        isInteger: true,
+        max: MAX_PAYOUTS_TAKEN,
+        min: 0,
+    })
         .nullable()
         .default(null),
     qualifyingDaysSinceLastPayout: dayCountSchema.nullable().default(null),

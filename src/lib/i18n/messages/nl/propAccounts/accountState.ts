@@ -4,7 +4,7 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchAccountStateMessages: Translated<
     typeof accountStateMessages
 > = {
-    alertPortfolio: 'Portefeuille',
+    alertPortfolio: 'Portfolio',
     exposureLiveNotModeled:
         'sizing is nog niet gemodelleerd voor live accounts',
     firmCountUnknown: {

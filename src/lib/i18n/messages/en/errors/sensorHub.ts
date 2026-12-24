@@ -6,7 +6,8 @@ export const sensorHubErrorMessages = {
     rangeTooLong:
         'The date range is too long for {granularity, select, day {day} hour {hour} month {month} raw {raw} other {week}} granularity',
     unitExists: 'Unit "{unit}" already exists',
-    unitInUse: 'Unit "{unit}" is used by {count} sensor(s)',
+    unitInUse:
+        'Unit "{unit}" is used by {count, plural, one {# sensor} other {# sensors}}',
     unitNotFound: 'Unit not found',
     unitUnknown: 'Unknown unit "{unit}"',
     wavUnreadable:

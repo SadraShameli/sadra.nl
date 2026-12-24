@@ -4,8 +4,6 @@ import { z } from 'zod';
 
 import { RecordingCreatedEmail } from '~/lib/email';
 import { errorText } from '~/lib/i18n/ErrorText';
-import { localeFromHeaders } from '~/lib/i18n/requestLocale';
-import { textIn } from '~/lib/i18n/textIn';
 import { scheduleFanOut } from '~/lib/notify';
 import { recordingRenameSchema } from '~/lib/schemas/sensor-hub';
 import {
@@ -152,10 +150,9 @@ export const recordingsRouter = createTRPCRouter({
                 .where(eq(location.id, ctx.device.location_id))
                 .limit(1);
 
-            const text = textIn(localeFromHeaders(ctx.headers), 'email');
             scheduleFanOut(
                 'recording_created',
-                (to) =>
+                (text, to) =>
                     new RecordingCreatedEmail(text, to, {
                         deviceName: ctx.device.name,
                         durationSeconds,

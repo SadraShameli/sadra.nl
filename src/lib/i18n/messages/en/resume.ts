@@ -38,6 +38,8 @@ export const resumeMessages = {
                 only: 'The CV is removed for good.',
             },
         },
+        deleteEvery: 'Delete in every language',
+        deleteEveryTitle: 'Delete {title} in every language?',
         deleteLanguage: 'Delete {language} version',
         deleteLanguageDescription:
             'Only the {language} version is removed; the other languages stay.',

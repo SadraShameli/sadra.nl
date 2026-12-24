@@ -18,6 +18,7 @@ import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard, SwitchCard } from '~/components/ToggleCard';
 import { ToolPanel } from '~/components/ToolPanel';
+import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
 import {
     Field,
@@ -1199,7 +1200,7 @@ function LedgerOnlyPlanFields({
                             <FieldLabel htmlFor={`${formId}-ledgerSize`}>
                                 {t('form.ledgerOnly.accountSize')}
                             </FieldLabel>
-                            <Input
+                            <TypedNumberInput
                                 aria-invalid={fieldState.invalid}
                                 autoComplete="off"
                                 id={`${formId}-ledgerSize`}
@@ -1319,7 +1320,7 @@ function LiveStartBalanceField({
                     <FieldLabel htmlFor={`${formId}-liveStartBalanceCents`}>
                         {t('form.liveStart.label')}
                     </FieldLabel>
-                    <Input
+                    <TypedNumberInput
                         aria-invalid={fieldState.invalid}
                         id={`${formId}-liveStartBalanceCents`}
                         inputMode="decimal"

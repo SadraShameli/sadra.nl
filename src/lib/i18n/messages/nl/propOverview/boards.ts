@@ -14,7 +14,7 @@ export const dutchPropOverviewBoardsMessages: Translated<
             'Accounts staan op volgorde van cushion in risico-eenheden, het dichtst bij de ondergrens eerst; de risico-eenheid is het gedocumenteerde funded risico, je persoonlijke maximale risico per trade als dat lager is, de drawdown van de eval bij een eval, of de behouden cushion voor live.',
         emptyDescription:
             'Het bord zet accounts op volgorde van hoe dicht elk saldo bij zijn ondergrens ligt.',
-        emptyTitle: "Vul saldo's in om het cushionbord te zien",
+        emptyTitle: 'Vul saldo’s in om het cushionbord te zien',
         floor: 'Ondergrens',
         rank: 'Positie',
         ratio: '{ratio} x {amount} {basis, select, eval {drawdown van de eval} funded {gedocumenteerd funded risico} live {behouden cushion voor live} other {persoonlijk maximaal risico per trade}}',
@@ -28,11 +28,11 @@ export const dutchPropOverviewBoardsMessages: Translated<
             'Beschikbaar betekent dat je de gedocumenteerde aanvraag nu kunt doen: het bedrag is wat je binnen de regels kunt opnemen bij de werkelijke aanvraag (nooit onder het minimum van de firm), en het netto is na de winstverdeling van de firm. Geblokkeerd toont de eis die tegenhoudt en wat hem opheft.',
         eligible: 'Beschikbaar',
         emptyTitle: 'Nog geen funded account om te controleren',
-        enterBalancesTitle: "Vul saldo's in om de payoutgereedheid te zien",
+        enterBalancesTitle: 'Vul saldo’s in om de payoutgereedheid te zien',
         firmMinimum:
             'Het minimum van de firm van {minimum} ligt boven je aanvraag van {request}.',
         liveTriggersNotChecked:
-            'Live triggers niet gecontroleerd: niet alle regels van deze firm om een account live te zetten zijn hier geverifieerd, of het aantal payouts over de hele firm is onbekend, dus dit kan een payout zijn waarna de firm het account live zet.',
+            'Live-triggers niet gecontroleerd: niet alle regels van deze firm om een account live te zetten zijn hier geverifieerd, of het aantal payouts over de hele firm is onbekend, dus dit kan een payout zijn waarna de firm het account live zet.',
         netAfterSplit: 'Netto na winstverdeling',
         notFunded:
             '{count, plural, one {{count, number} account is niet funded en heeft dus geen payoutgereedheid.} other {{count, number} accounts zijn niet funded en hebben dus geen payoutgereedheid.}}',

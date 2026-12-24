@@ -76,7 +76,7 @@ export const dutchPropToolsSharedMessages: Translated<
     fieldLabel: {
         fundedHorizonDays: 'Funded horizon (handelsdagen)',
         instrument: 'Instrument (voor de contractlimiet)',
-        payoutRequestOverride: 'Grootte van de payoutaanvraag ($)',
+        payoutRequestOverride: 'Grootte van de payout-aanvraag ($)',
         rebuyLagDays: 'Wachttijd bij opnieuw kopen (handelsdagen)',
         retainedCushionRequest: 'Cushion die blijft staan bij een payout ($)',
         stopPoints: 'Stopafstand (punten)',
@@ -92,7 +92,7 @@ export const dutchPropToolsSharedMessages: Translated<
         profit: '{amount} winst',
     },
     linkNotice: {
-        lab: "De labscenario's in deze link of dit opgeslagen scenario zijn geweigerd ({issue}), dus de getoonde scenario's komen daar niet vandaan.",
+        lab: 'De labscenario’s in deze link of dit opgeslagen scenario zijn geweigerd ({issue}), dus de getoonde scenario’s komen daar niet vandaan.',
         parameter:
             '{parameter, select, ds {De dagstopregel} dp {De eval-ladder} other {Het portfolio}} in deze link of dit opgeslagen scenario is geweigerd ({issue}), dus {parameter, select, ds {de getoonde dagstopregel} dp {de getoonde eval-ladder} other {het getoonde portfolio}} komt daar niet vandaan.',
     },
