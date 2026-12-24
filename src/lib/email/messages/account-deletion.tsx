@@ -43,7 +43,7 @@ function AccountDeletionTemplate({
             preview={t('accountDeletion.subject', { site: SITE_NAME })}
             text={text}
         >
-            <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
+            <Heading className="m-0 mb-4 font-serif text-3xl font-normal text-ink">
                 {t('accountDeletion.title')}
             </Heading>
             <Text className="mt-0 mb-6 text-sm/6 text-ink-soft">

@@ -49,7 +49,7 @@ function LocationCreatedTemplate({
             preview={t('location.preview', { location: locationName })}
             text={text}
         >
-            <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
+            <Heading className="m-0 mb-4 font-serif text-3xl font-normal text-ink">
                 {t('location.title')}
             </Heading>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">

@@ -85,7 +85,7 @@ describe('email styles', () => {
                 .flatMap(([, families = '']) => families.split(','))
                 .map((name) => name.trim())
                 .toArray();
-            expect(names).toContain('Bodoni Moda');
+            expect(names).toContain('Newsreader');
             for (const name of names) expect(name).toMatch(VALID_FONT_NAME);
         },
     );

@@ -13,12 +13,6 @@ export const EMAIL_COLORS = {
 } as const;
 
 export const EMAIL_FONT_FAMILIES = {
-    sans: [
-        'Hanken Grotesk',
-        'Helvetica Neue',
-        'Helvetica',
-        'Arial',
-        'sans-serif',
-    ],
-    serif: ['Bodoni Moda', 'Didot', "'Bodoni 72'", 'Georgia', 'serif'],
+    sans: ['Geist', 'Helvetica Neue', 'Helvetica', 'Arial', 'sans-serif'],
+    serif: ['Newsreader', "'Iowan Old Style'", 'Georgia', 'serif'],
 } as const;

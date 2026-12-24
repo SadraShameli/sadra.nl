@@ -43,7 +43,7 @@ export function DashboardLeadCard({
                     <Icon aria-hidden className="size-4 text-ink-muted" />
                     {label}
                 </ItemTitle>
-                <h2 className="col-span-full m-0 mt-2.5 mb-0.5 font-serif text-3xl/9 font-medium tracking-tight text-ink md:col-span-1 md:col-start-1">
+                <h2 className="col-span-full m-0 mt-2.5 mb-0.5 font-serif text-3xl/9 font-normal tracking-tight text-ink md:col-span-1 md:col-start-1">
                     {headline}
                 </h2>
                 <ItemDescription className="col-span-full line-clamp-none flex min-w-0 flex-wrap gap-x-3 gap-y-0.5 type-dashboard-detail! md:col-span-1 md:col-start-1 [&>a]:no-underline">

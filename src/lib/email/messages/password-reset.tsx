@@ -43,7 +43,7 @@ function PasswordResetTemplate({
             preview={t('passwordReset.preview', { site: SITE_NAME })}
             text={text}
         >
-            <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
+            <Heading className="m-0 mb-4 font-serif text-3xl font-normal text-ink">
                 {t('passwordReset.subject')}
             </Heading>
             <Text className="mt-0 mb-6 text-sm/6 text-ink-soft">

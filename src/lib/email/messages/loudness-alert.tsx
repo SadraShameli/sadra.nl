@@ -55,7 +55,7 @@ function LoudnessAlertTemplate({
             })}
             text={text}
         >
-            <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
+            <Heading className="m-0 mb-4 font-serif text-3xl font-normal text-ink">
                 {t('loudness.title')}
             </Heading>
             <Text className="mt-0 mb-5 inline-block rounded bg-surface-high px-2.5 py-1 text-sm font-semibold text-danger">

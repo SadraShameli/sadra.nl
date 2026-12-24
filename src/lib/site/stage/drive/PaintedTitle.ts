@@ -66,9 +66,9 @@ export class PaintedTitle {
 
     constructor({ before, emphasis }: TitleText, font: string, width: number) {
         this.words = [
-            { font: `500 ${SIZE}px ${font}`, isEmphasis: false, text: before },
+            { font: `400 ${SIZE}px ${font}`, isEmphasis: false, text: before },
             {
-                font: `italic 500 ${SIZE}px ${font}`,
+                font: `italic 400 ${SIZE}px ${font}`,
                 isEmphasis: true,
                 text: emphasis,
             },

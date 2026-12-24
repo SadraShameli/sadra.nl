@@ -114,8 +114,8 @@ function driveLoader(
                 title: { before, emphasis },
             },
             fonts: [
-                `500 224px ${font}`,
-                `italic 500 224px ${font}`,
+                `400 224px ${font}`,
+                `italic 400 224px ${font}`,
                 `600 44px ${monoFont}`,
             ],
             kind: StageKind.Drive,

@@ -80,7 +80,7 @@ export default function RecordingSection({
                         {recordings.isPending ? (
                             <Skeleton className="h-7.5 w-56 max-w-full" />
                         ) : (
-                            <p className="m-0 animate-in truncate font-serif text-3xl leading-none font-medium tracking-[-0.02em] text-ink duration-300 fade-in">
+                            <p className="m-0 animate-in truncate font-serif text-3xl leading-none font-normal tracking-[-0.02em] text-ink duration-300 fade-in">
                                 {currentRecording?.file_name ??
                                     t(
                                         recordings.data === undefined

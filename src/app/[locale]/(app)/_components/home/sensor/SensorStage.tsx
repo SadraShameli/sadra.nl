@@ -79,7 +79,7 @@ export function SensorStage({ children }: { readonly children: ReactNode }) {
 function sensorLoader(lines: readonly SensorDisplayLine[]): StageLoader {
     return drawnInBackground(() => {
         const font = getComputedStyle(document.documentElement)
-            .getPropertyValue('--font-jetbrains-mono')
+            .getPropertyValue('--font-geist-mono')
             .trim();
         return {
             content: { font, lines },

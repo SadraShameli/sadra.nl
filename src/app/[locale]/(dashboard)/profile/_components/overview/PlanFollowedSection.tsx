@@ -125,7 +125,7 @@ function AdherenceReport({
     return (
         <div className="grid gap-6 min-[900px]:@xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] min-[900px]:@xl:gap-0">
             <div className="min-w-0">
-                <p className="m-0 font-serif text-3xl/9 font-medium tracking-tight tabular-nums">
+                <p className="m-0 font-serif text-3xl/9 font-normal tracking-tight tabular-nums">
                     {format.percent(followed / total, 0)}
                 </p>
                 <p className="m-0 text-ink-muted">

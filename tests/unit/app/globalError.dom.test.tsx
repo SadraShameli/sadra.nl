@@ -6,9 +6,9 @@ import { routes } from '~/lib/site/routes';
 
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn() }));
 vi.mock('~/fonts', () => ({
-    bodoniModa: { variable: 'serif' },
-    hankenGrotesk: { variable: 'sans' },
-    jetBrainsMono: { variable: 'mono' },
+    geist: { variable: 'sans' },
+    geistMono: { variable: 'mono' },
+    newsreader: { variable: 'serif' },
 }));
 
 it('renders the last error page without any provider around it', async () => {

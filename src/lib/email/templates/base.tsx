@@ -55,7 +55,7 @@ export function BaseEmail({
                     <Container className="mx-auto max-w-140 px-4 py-10">
                         <Section className="rounded-t-xl border border-b-0 border-solid border-line bg-surface px-9 pt-8 pb-2">
                             <Link
-                                className="font-serif text-2xl font-medium text-ink no-underline"
+                                className="font-serif text-2xl font-normal text-ink no-underline"
                                 href={siteOrigin}
                             >
                                 {SITE_NAME}

@@ -13,7 +13,7 @@ export function Marquee({ words }: { readonly words: readonly MarqueeWord[] }) {
             className="relative overflow-hidden border-t border-line-faint text-[clamp(88px,15vw,240px)]"
             {...ATMOSPHERE_FLOOR_PROPS}
         >
-            <div className="flex w-max animate-marquee pt-[0.06em] pb-[0.24em] font-serif leading-none font-medium tracking-[-0.03em] whitespace-nowrap italic">
+            <div className="flex w-max animate-marquee pt-[0.33em] pb-[0.05em] font-serif leading-none font-normal tracking-[-0.03em] whitespace-nowrap italic">
                 {loop.map(({ isHighlighted, text }, index) => (
                     <span
                         className="flex items-center gap-[0.3em] pr-[0.3em]"
@@ -28,8 +28,10 @@ export function Marquee({ words }: { readonly words: readonly MarqueeWord[] }) {
                         >
                             {text}
                         </span>
-                        <span className="type-display-page text-camel not-italic">
-                            ✦
+                        <span className="flex translate-y-[-0.108em]">
+                            <span className="type-display-page text-camel not-italic">
+                                ✦
+                            </span>
                         </span>
                     </span>
                 ))}

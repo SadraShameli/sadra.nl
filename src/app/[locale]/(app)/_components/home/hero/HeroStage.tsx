@@ -165,11 +165,11 @@ function HeroWord({
 function watchLoader(status: WatchContent['status']): StageLoader {
     return drawnInBackground(() => {
         const styles = getComputedStyle(document.documentElement);
-        const serif = styles.getPropertyValue('--font-bodoni-moda').trim();
-        const mono = styles.getPropertyValue('--font-jetbrains-mono').trim();
+        const serif = styles.getPropertyValue('--font-newsreader').trim();
+        const mono = styles.getPropertyValue('--font-geist-mono').trim();
         return {
             content: { mono, serif, status },
-            fonts: [`italic 500 64px ${serif}`, `500 32px ${mono}`],
+            fonts: [`italic 400 64px ${serif}`, `500 32px ${mono}`],
             kind: StageKind.Watch,
         };
     });

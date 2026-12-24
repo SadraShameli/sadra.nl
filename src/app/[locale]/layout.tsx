@@ -10,7 +10,7 @@ import { SiteAnalytics } from '~/components/SiteAnalytics';
 import { SiteThemeProvider } from '~/components/SiteThemeProvider';
 import { Toaster } from '~/components/ui/sonner';
 import { ZodLocale } from '~/components/ZodLocale';
-import { bodoniModa, hankenGrotesk, jetBrainsMono } from '~/fonts';
+import { geist, geistMono, newsreader } from '~/fonts';
 import { type Locale, LOCALES } from '~/lib/i18n/Locale';
 import { sharedCatalog } from '~/lib/i18n/messageScope';
 import { serverText } from '~/lib/i18n/serverText';
@@ -63,9 +63,9 @@ export default async function RootLayout({
             className={cn(
                 'scroll-smooth antialiased',
                 INITIAL_HEADER_HEIGHT,
-                bodoniModa.variable,
-                hankenGrotesk.variable,
-                jetBrainsMono.variable,
+                newsreader.variable,
+                geist.variable,
+                geistMono.variable,
             )}
             data-scroll-behavior="smooth"
             lang={locale}
