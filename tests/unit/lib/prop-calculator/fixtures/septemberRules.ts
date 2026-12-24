@@ -141,6 +141,14 @@ const SEPTEMBER_OVERRIDES: ReadonlyMap<string, RuleOverride> = new Map<
         }),
         () => ({ maxFundedAccounts: 5 }),
     ],
+    [
+        serializePlanId({
+            accountSize: ACCOUNT_SIZE,
+            firm: FirmId.Tradeify,
+            variant: TradeifyVariant.SelectFlex,
+        }),
+        () => ({ payoutProfitPool: PayoutProfitPool.CycleProfit }),
+    ],
 ]);
 
 export function withSeptemberRules(plan: Plan): Plan {

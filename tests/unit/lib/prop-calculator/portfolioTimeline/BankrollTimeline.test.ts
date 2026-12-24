@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     activationFee,
     ActivationWindowKind,
+    ApexVariant,
     DailyLossLimitKind,
     dollars,
     FirmId,
@@ -662,6 +663,38 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         expect(monthlyShortfallText(out.buyingPolicy)).toBe(
             '$120 a month does not cover the $150 for the evaluation and activation within 7 days, so a pass is lost unless its window reaches into the next month.',
         );
+    });
+
+    it.each([
+        [
+            650,
+            '$650 a month does not cover the $680 for the evaluation and activation within 7 days',
+        ],
+        [680, null],
+        [700, null],
+    ])('judges an Apex budget of $%s a month', (monthly, text) => {
+        const apex = findFirm(FirmId.Apex)?.findPlan({
+            accountSize: 50_000,
+            firm: FirmId.Apex,
+            variant: ApexVariant.Eod,
+        });
+        if (!apex) throw new Error('Apex EOD plan not found');
+        const bankroll = basePolicy({
+            monthlyBudget: dollars(monthly),
+            startingBankroll: dollars(2000),
+        });
+        const out = simulateBankrollTimeline(
+            baseInputs({
+                bankroll,
+                dayBudget: 21,
+                plan: apex,
+                trials: 2,
+            }),
+        );
+
+        const shortfall = monthlyShortfallText(out.buyingPolicy);
+        if (text === null) expect(shortfall).toBeNull();
+        else expect(shortfall).toContain(text);
     });
 
     it.each([

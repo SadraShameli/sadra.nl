@@ -17,6 +17,8 @@ import {
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
 import { firmDataProvenance } from '~/lib/prop-calculator/describe';
+import { findFirm } from '~/lib/prop-calculator/firms';
+import { FLEX_PAYOUT_BASE_NOTE } from '~/lib/prop-calculator/firms/fundednext/FundedNext';
 
 import { openDisclosure } from './openDisclosure';
 
@@ -144,6 +146,22 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         expect(items).toContain('U32');
         expect(items).toContain('U33');
         expect(items).toContain('N-53');
+    });
+
+    it('says how the FundedNext Flex cap after the first payout is read', () => {
+        render(PROVENANCE, FirmId.FundedNext);
+
+        const items = openDisclosure(
+            container,
+            provenanceTextOf(
+                PROVENANCE,
+                firmDataProvenance(FirmId.FundedNext).openItems,
+            ).openItemsSummary,
+        ).textContent;
+        expect(items).toContain(FLEX_PAYOUT_BASE_NOTE);
+        expect(findFirm(FirmId.FundedNext)?.notes).toContain(
+            FLEX_PAYOUT_BASE_NOTE,
+        );
     });
 
     it("names Apex's own open item, not another firm's", () => {

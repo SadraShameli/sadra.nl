@@ -1,4 +1,5 @@
 import { FirmId } from '~/lib/prop-calculator/core';
+import { FLEX_PAYOUT_BASE_NOTE } from '~/lib/prop-calculator/firms/fundednext/FundedNext';
 
 export interface FirmDataProvenanceEntry {
     readonly openItems: readonly string[];
@@ -59,6 +60,7 @@ const FIRM_DATA_PROVENANCE: Readonly<Record<FirmId, FirmDataProvenanceEntry>> =
         },
         [FirmId.FundedNext]: {
             openItems: [
+                FLEX_PAYOUT_BASE_NOTE,
                 'Prices, payout caps and the Direct plan were read on 2026-12-23; the list price of the Rapid Pro daily limit add-on was not on the page (.claude/prop-firms/fundednext/README.md, Read Again 2026-12-23)',
                 'U29: the FNL:003 5-day wait before the first reward is the conservative reading of the Labs card the tool uses, and no help article lists a wait (audit question U29; .claude/prop-firms/fundednext/fnl003-instant.md)',
                 'U15: the FundedNext Flex and Rapid reset fee basis is unconfirmed until a dashboard reset checkout is pasted, so the modeled Flex reset of $77.99 may be too low (audit question U15; .claude/prop-firms/fundednext/flex.md)',

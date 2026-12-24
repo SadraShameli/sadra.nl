@@ -126,6 +126,7 @@ export class Tradeify extends TradingFirm {
     readonly displayName = 'Tradeify';
     readonly id = FirmId.Tradeify;
     readonly notes = [
+        "A Select Flex request is half of the whole profit (up to the cap), also when less than that was earned since the last payout; new profit is only a condition. help.tradeify.co/en/articles/12853966-select-flex-and-select-daily-payout-policies, text saved 2026-09-18: 'The 50% is calculated from your TOTAL profit position (current balance minus starting balance), not just the profit made during the current cycle.' Its example allows $2,000 at $54,000. The site refused a direct read on 2026-12-24 (HTTP 403).",
         "A passed evaluation can be kept (activationWindow): help.tradeify.co/en/articles/10468251-how-many-simulated-funded-accounts-can-i-have-at-once, article date July 22, 2026, text saved 2026-09-18: 'You can pass as many evaluations as you want and bank those completions for later. For example, if you pass 10 evaluations, you can activate 5 funded accounts right away and hold the remaining 5 passed evaluations until a funded account slot opens up.' It names no time limit, and no page read says whether the weekly trade rule also covers a banked pass. The site refused a direct read on 2026-12-24 (HTTP 403).",
         "Read again 2026-12-23 (tradeify.co). Growth is no longer sold; Growth Gauntlet replaces it: $136 list at 50K without resets, no consistency rule in the evaluation, 40% per payout when funded, a payout once the balance is $3,000 above the start, at most $1,500 a payout, and the account ends after 5 payouts without a live stage. The funded daily loss limit is not stated, so the evaluation's $1,250 is assumed to carry over. Select at 40% consistency costs $174 with a $119 reset (the 30% version $145 and $99, the 50% version $216 and $149; neither is modeled). maxFundedAccounts is 1 on every plan because the help center limits residents of the Netherlands to one simulated funded account at a time (article 10468251, read as search text because the page answers 403; whether Gauntlet accounts count is not stated); everyone else may hold 5. The Funded Trader Agreement section 6.6 also forbids running the same bot at another firm. Not modeled: Miami (its payout cap is not stated) and the 300K size.",
         'Select Daily funded payouts can be requested up to 2x the fresh profit earned since the prior payout, not a flat percentage of profit like Select Flex. That multiplier is payoutProfitShare; the hard per-account dollar ceiling is payoutRequestCap; the required balance buffer above starting balance is payoutBuffer.',
@@ -411,6 +412,7 @@ function buildSelectFlexPlan(size: TradeifySelectSize): PlanInit {
         minTradingDays: 3,
         payoutBalanceShareCap: fraction(0.5),
         payoutFloorEffect: PayoutFloorEffect.LockAtPlanFloor,
+        payoutProfitPool: PayoutProfitPool.AccountProfitAfterNewProfit,
         payoutRequestCap: dollars(2500),
         payoutTiers: [
             { thresholdProfit: dollars(0), traderShare: fraction(0.9) },

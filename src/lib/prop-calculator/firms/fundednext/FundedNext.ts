@@ -201,6 +201,9 @@ const FNL003_SIZES = [
 ] as const;
 
 type FunctionDirectSize = (typeof DIRECT_SIZES)[number];
+export const FLEX_PAYOUT_BASE_NOTE =
+    'The Flex cap of 50% after the first payout is read as half of the account profit and never more than the new profit of the cycle. The firm writes "up to 50% of your accumulated profit per cycle", which also allows half of the whole profit; that reading would allow larger requests (helpfutures.fundednext.com article 17229848, read 2026-12-24; .claude/prop-firms/fundednext/flex.md, Not Confirmed)';
+
 type FunctionFlexSize = (typeof FLEX_SIZES)[number];
 type FunctionFnl003Size = (typeof FNL003_SIZES)[number];
 type FunctionLegacySize = (typeof LEGACY_SIZES)[number];
@@ -212,6 +215,7 @@ export class FundedNext extends TradingFirm {
     readonly displayName = 'FundedNext';
     readonly id = FirmId.FundedNext;
     readonly notes = [
+        FLEX_PAYOUT_BASE_NOTE,
         "A passed Challenge can be kept (activationWindow): helpfutures.fundednext.com/en/articles/17225772-i-just-passed-my-challenge-account-what-happens-next, read 2026-12-24: 'Your passed account isn't lost while pending' and it 'simply waits in the queue until a slot opens.'",
         'Read again 2026-12-23 on helpfutures.fundednext.com. Flex (18732222) is $141.99 with an $82.99 reset at 50K, and the 100K and 150K sizes are modeled as well. Rapid Pro (18568699) and Rapid Daily (18568768) pay at most $1,000 on payouts 1 to 3 and $1,250 on payouts 4 and 5 at 50K ($2,000 and $2,500 at 100K), which replaces the flat $1,200; the 100K size of both is modeled. The list price of the Rapid Pro daily limit add-on is not on the page and stays at the September figure. Direct (17430065) is a standing product now and is modeled at 50K, 100K and 150K: one payment, no evaluation, a soft daily limit, a 20% consistency rule over the whole life of the account, and an end after 5 payouts. Legacy is marked as sale not confirmed because the price page names it without a price. Prices are list prices; coupons stand apart and can end any day. One person may be issued 10 funded accounts a month, which is not modeled.',
         "Checked against helpfutures.fundednext.com: no minimum-trading-days requirement for Legacy's Challenge phase was found in the Trading Objectives table, the 'How do I pass the Legacy Challenge?' article, or the Futures Challenge Terms page (matching Rapid Pro/Daily). minTradingDays was previously 3 for Legacy with no live source found for that number; corrected to 0. The 0 follows the absence of any stated requirement: the Trading Objectives page, the Futures Challenge Terms page (last updated 25 September 2026), the Legacy page and the Legacy and Flex Challenge articles state no minimum trading days, and the help articles that mention the phrase (Rapid Daily: 'Not required') state none either, so Flex and Rapid Daily use 0 too. The Legacy and Flex 40% best-day cap alone already needs at least 3 trading days. The separate 5-benchmark-day figure that does appear in Legacy's docs is the funded-account payout cadence (minDaysAfterPassForPayout), not a challenge-phase requirement.",
