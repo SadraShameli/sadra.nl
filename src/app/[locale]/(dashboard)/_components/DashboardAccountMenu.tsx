@@ -46,7 +46,7 @@ export function DashboardAccountMenu({
             <DropdownMenuTrigger asChild>
                 <SidebarMenuButton
                     aria-label={t('accountMenu', { name })}
-                    className="h-auto gap-2.5 rounded-2xl p-2 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:p-0!"
+                    className="h-auto gap-2.5 rounded-md p-2 group-data-[collapsible=icon]:rounded-full group-data-[collapsible=icon]:p-0!"
                 >
                     <Avatar className="size-8 shrink-0">
                         <AvatarFallback className="selected-pill font-serif text-base">

@@ -24,12 +24,16 @@ import {
 import { cn } from '~/lib/utilities';
 
 export function LedgerCombobox({
+    className,
     id,
+    label,
     onChange,
     options,
     value,
 }: {
+    className?: string;
     id?: string;
+    label?: string;
     onChange: (ledger: LedgerReference) => void;
     options: LedgerReference[];
     value: LedgerReference | null;
@@ -40,10 +44,16 @@ export function LedgerCombobox({
         <Popover onOpenChange={setOpen} open={open}>
             <PopoverTrigger asChild>
                 <Button
+                    aria-label={
+                        label === undefined
+                            ? undefined
+                            : `${label}: ${value?.label ?? t('placeholder')}`
+                    }
                     className={cn(
                         FIELD_SURFACE_CLASS,
                         'h-auto min-h-9 w-full min-w-0 shrink justify-between gap-2 px-3 py-1.5 text-left font-normal whitespace-normal',
                         !value && 'text-muted-foreground',
+                        className,
                     )}
                     disabled={options.length === 0}
                     id={id}

@@ -742,7 +742,7 @@ function BankAccountsCard({
             {
                 accessorKey: 'currency',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {row.original.currency}
                     </span>
                 ),
@@ -754,7 +754,7 @@ function BankAccountsCard({
             {
                 accessorFn: (r) => r.ledger.label,
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-muted-foreground tabular-nums">
                         {row.original.ledger.label}
                     </span>
                 ),
@@ -1008,7 +1008,7 @@ function RulesCard({
                 accessorKey: 'match',
                 cell: ({ row }) => (
                     <div className="flex flex-col items-start gap-1">
-                        <span className="font-mono text-xs">
+                        <span className="tabular-nums">
                             {row.original.match}
                         </span>
                         {row.original.patternProblem !== null && (
@@ -1046,7 +1046,7 @@ function RulesCard({
             {
                 accessorFn: (r) => r.ledger.label,
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-muted-foreground tabular-nums">
                         {row.original.ledger.label}
                     </span>
                 ),

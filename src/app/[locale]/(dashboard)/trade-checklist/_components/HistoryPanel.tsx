@@ -169,7 +169,7 @@ function HistoryRow({
         <div className="flex items-center gap-1">
             <Item
                 asChild
-                className="h-auto min-w-0 flex-1 justify-start rounded-2xl border-line text-left font-normal whitespace-normal hover:bg-muted/40"
+                className="h-auto min-w-0 flex-1 justify-start rounded-lg border-line text-left font-normal whitespace-normal hover:bg-muted/40"
                 size="sm"
                 variant="outline"
             >

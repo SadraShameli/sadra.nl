@@ -142,7 +142,7 @@ export function LogShell({ initialSettings }: LogShellProperties) {
                 noun={t('nouns.activeWorkout')}
                 query={activeWorkout}
             />
-            <header className="sticky top-0 z-10 -mx-4 mb-4 flex items-center justify-between gap-2 border-b border-border/40 bg-background/80 px-4 py-3 backdrop-blur-xl sm:mx-0 sm:rounded-2xl sm:border sm:px-5">
+            <header className="sticky top-0 z-10 -mx-4 mb-4 flex items-center justify-between gap-2 border-b border-border/40 bg-background/80 px-4 py-3 backdrop-blur-xl sm:mx-0 sm:rounded-lg sm:border sm:px-5">
                 <div className="flex items-center gap-3">
                     <Clock className="size-4 text-muted-foreground" />
                     <div>

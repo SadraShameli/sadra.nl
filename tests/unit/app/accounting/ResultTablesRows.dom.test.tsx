@@ -190,7 +190,7 @@ describe('the run result rows', () => {
         expect(body).not.toContain('+fee');
     });
 
-    it('starts a rule for an unknown counterpart from its row menu', () => {
+    it('starts a rule for an unknown counterpart from the button in its row', () => {
         act(() => {
             root.render(
                 <UnknownsTable
@@ -200,7 +200,13 @@ describe('the run result rows', () => {
                 />,
             );
         });
-        chooseRowAction('UNKNOWN SHOP', 'Create rule');
+        act(() => {
+            container
+                .querySelector<HTMLButtonElement>(
+                    ':scope button[aria-label="Create a rule for UNKNOWN SHOP"]',
+                )
+                ?.click();
+        });
         const dialog = dialogTitled('New rule');
         expect(
             dialog.querySelector<HTMLInputElement>(
@@ -214,13 +220,59 @@ describe('the run result rows', () => {
         ).toContain('In');
     });
 
-    it('offers no row menu on unknowns when no rule can be created', () => {
+    it('offers no rule button on unknowns when no rule can be created', () => {
         act(() => {
             root.render(<UnknownsTable result={RESULT} />);
         });
         expect(
-            container.querySelector(':scope button[aria-label^="Actions for"]'),
+            container.querySelector(
+                ':scope button[aria-label^="Create a rule for"]',
+            ),
         ).toBeNull();
+    });
+
+    it('changes only the ledger of a booking from its row, and not on a locked one', () => {
+        const onEdit = vi.fn();
+        const hardware = { id: LedgerId('100'), label: 'Hardware' };
+        act(() => {
+            root.render(
+                <BookingsTable
+                    bookingLocks={{ 'card-2': 'This booking is posted.' }}
+                    bookings={[
+                        BOOKING,
+                        {
+                            ...BOOKING,
+                            counterpartName: 'Posted Shop',
+                            txnId: 'card-2',
+                        },
+                    ]}
+                    credentialId="books"
+                    ledgerOptions={[SOFTWARE, hardware]}
+                    onEdit={onEdit}
+                    rules={[]}
+                />,
+            );
+        });
+        const pickers = container.querySelectorAll<HTMLButtonElement>(
+            ':scope button[aria-label^="Ledger of"]',
+        );
+        expect(
+            [...pickers].map((picker) => picker.getAttribute('aria-label')),
+        ).toEqual([
+            'Ledger of Anthropic Ireland: Software',
+        ]);
+        act(() => {
+            pickers[0]?.click();
+        });
+        const option = [
+            ...document.querySelectorAll<HTMLElement>('[role="option"]'),
+        ].find((entry) => entry.textContent === 'Hardware');
+        act(() => {
+            option?.click();
+        });
+        expect(onEdit.mock.calls).toEqual([
+            ['card-1', { counterpartLedger: hardware }],
+        ]);
     });
 
     it('keeps a locked booking from being edited and says why', () => {

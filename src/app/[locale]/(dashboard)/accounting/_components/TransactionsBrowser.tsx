@@ -103,7 +103,7 @@ export function TransactionsBrowser() {
             {
                 accessorKey: 'txnId',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-muted-foreground tabular-nums">
                         {row.original.txnId}
                     </span>
                 ),
@@ -112,7 +112,7 @@ export function TransactionsBrowser() {
             {
                 accessorKey: 'date',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {format.date(row.original.date)}
                     </span>
                 ),
@@ -140,7 +140,7 @@ export function TransactionsBrowser() {
             {
                 accessorKey: 'sourceAmount',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {format.amount(
                             row.original.sourceAmount,
                             row.original.sourceCurrency,
@@ -153,7 +153,7 @@ export function TransactionsBrowser() {
             ...columnWhenAnyRow<TxnRow>(rows, (r) => r.sourceFee !== 0, {
                 accessorKey: 'sourceFee',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-muted-foreground tabular-nums">
                         {format.amount(
                             row.original.sourceFee,
                             row.original.sourceFeeCurrency ??
@@ -171,7 +171,7 @@ export function TransactionsBrowser() {
                     return match ? (
                         <div className="flex flex-col items-start gap-0.5">
                             <Badge>{match.display}</Badge>
-                            <span className="font-mono text-xs text-muted-foreground">
+                            <span className="text-muted-foreground tabular-nums">
                                 {match.ledgerLabel}
                             </span>
                         </div>

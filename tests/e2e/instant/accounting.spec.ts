@@ -12,7 +12,7 @@ test('accounting dashboard shell commits under instant()', async ({
     const mainContent = page.locator('#main-content');
     const newRunPanel = mainContent.getByRole('heading', {
         exact: true,
-        name: 'New run',
+        name: 'New import',
     });
 
     await instant(

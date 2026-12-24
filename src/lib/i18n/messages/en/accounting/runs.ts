@@ -51,18 +51,17 @@ export const runMessages = {
         abort: 'Abort',
         changeCsv: 'Change CSV',
         chooseCsv: 'Choose CSV',
-        description:
-            'The start date follows the latest booking already in the accounting backend.',
+        description: 'Choose from when, and which sources to read.',
         payingFirm: 'Paying firm',
         pickDate: 'Pick a date',
         resolvingStart: 'Finding the latest booking date',
-        run: 'Run plan',
+        run: 'Read transactions',
         sources: 'Sources',
         startDate: 'Start date',
-        title: 'New run',
+        title: 'New import',
     },
     progress: {
-        description: 'Each stage shows its time once it finishes.',
+        log: 'Log',
         stages: {
             build: 'Build bookings',
             'fetch-fx': 'FX rates',
@@ -101,8 +100,13 @@ export const runMessages = {
         emptyTitle: 'Nothing to post',
         openConnections: 'Open connections',
         perCounterpart: 'Per counterpart',
+        showUnknowns: 'Show names',
         title: 'Preview',
         totals: 'Totals',
         unknowns: 'Unknowns ({count})',
+        unknownsDetail:
+            'Their transactions are not in the bookings. Add a rule, then read the transactions again.',
+        unknownsTitle:
+            '{count, plural, one {# name has} other {# names have}} no booking rule yet',
     },
 } as const;

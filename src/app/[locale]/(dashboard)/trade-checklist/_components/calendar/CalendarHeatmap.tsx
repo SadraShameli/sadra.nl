@@ -56,7 +56,7 @@ export function CalendarHeatmap({
                             const inner = (
                                 <div
                                     className={cn(
-                                        'flex h-12 flex-col justify-between gap-1 rounded-sm border p-1 transition-colors md:h-24 md:rounded-2xl md:p-2.5',
+                                        'flex h-12 flex-col justify-between gap-1 rounded-sm border p-1 transition-colors md:h-24 md:rounded-lg md:p-2.5',
                                         isTraded
                                             ? 'border-line-strong bg-muted/40 group-hover:border-ink-muted/60 group-hover:bg-muted/60'
                                             : 'border-line',
@@ -108,7 +108,7 @@ export function CalendarHeatmap({
                                     })}
                                     className={cn(
                                         'app-trade-checklist__calendar-day-link',
-                                        'group rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:rounded-2xl',
+                                        'group rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:rounded-lg',
                                     )}
                                     href={withQuery(
                                         routes.tradeChecklist.journal,

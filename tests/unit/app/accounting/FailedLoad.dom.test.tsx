@@ -313,9 +313,9 @@ describe('an accounting view that could not load what it needs', () => {
 
     it('does not start a run from a guessed date', () => {
         render(<AccountingDashboard />, ['latestDate']);
-        expect(button('Run plan').disabled).toBe(true);
+        expect(button('Read transactions').disabled).toBe(true);
         render(<AccountingDashboard />, []);
-        expect(button('Run plan').disabled).toBe(false);
+        expect(button('Read transactions').disabled).toBe(false);
     });
 
     it('does not post before it knows what was already posted', () => {

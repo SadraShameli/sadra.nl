@@ -56,18 +56,17 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         abort: 'Afbreken',
         changeCsv: 'Andere CSV',
         chooseCsv: 'CSV kiezen',
-        description:
-            'De startdatum volgt op de laatste boeking die al in het boekhoudpakket staat.',
+        description: 'Kies vanaf wanneer, en welke bronnen je wilt lezen.',
         payingFirm: 'Betalende firm',
         pickDate: 'Kies een datum',
         resolvingStart: 'De laatste boekingsdatum opzoeken',
-        run: 'Run plannen',
+        run: 'Transacties lezen',
         sources: 'Bronnen',
         startDate: 'Startdatum',
-        title: 'Nieuwe run',
+        title: 'Nieuwe import',
     },
     progress: {
-        description: 'Elke stap toont de duur zodra die klaar is.',
+        log: 'Logboek',
         stages: {
             build: 'Boekingen opbouwen',
             'fetch-fx': 'Wisselkoersen',
@@ -107,8 +106,13 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         emptyTitle: 'Niets te boeken',
         openConnections: 'Koppelingen openen',
         perCounterpart: 'Per tegenpartij',
+        showUnknowns: 'Namen tonen',
         title: 'Voorbeeld',
         totals: 'Totalen',
         unknowns: 'Onbekend ({count})',
+        unknownsDetail:
+            'Hun transacties staan niet bij de boekingen. Voeg een regel toe en lees de transacties opnieuw.',
+        unknownsTitle:
+            '{count, plural, one {# naam heeft} other {# namen hebben}} nog geen boekingsregel',
     },
 };

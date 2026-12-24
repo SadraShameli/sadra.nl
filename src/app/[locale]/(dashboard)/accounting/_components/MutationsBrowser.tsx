@@ -142,7 +142,7 @@ export function MutationsBrowser() {
             {
                 accessorKey: 'externalId',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-muted-foreground tabular-nums">
                         {row.original.externalId}
                     </span>
                 ),
@@ -152,7 +152,7 @@ export function MutationsBrowser() {
             {
                 accessorKey: 'date',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {format.date(row.original.date)}
                     </span>
                 ),
@@ -208,7 +208,7 @@ export function MutationsBrowser() {
                         row.original.amount === null ? (
                             <MissingValue />
                         ) : (
-                            <span className="font-mono text-xs">
+                            <span className="tabular-nums">
                                 {format.euros(row.original.amount)}
                             </span>
                         ),
@@ -236,7 +236,7 @@ export function MutationsBrowser() {
                         row.original.paymentReference === null ? (
                             <MissingValue />
                         ) : (
-                            <span className="font-mono text-xs text-muted-foreground">
+                            <span className="text-muted-foreground tabular-nums">
                                 {row.original.paymentReference}
                             </span>
                         ),

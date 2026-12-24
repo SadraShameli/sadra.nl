@@ -234,7 +234,7 @@ function OutcomeForm({
             />
 
             <Collapsible
-                className="rounded-2xl border border-line"
+                className="rounded-lg border border-line"
                 onOpenChange={setExecutionOpen}
                 open={executionOpen}
             >

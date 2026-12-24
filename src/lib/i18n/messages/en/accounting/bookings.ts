@@ -66,6 +66,7 @@ export const bookingMessages = {
         emptyTitle: 'Nothing to post',
         filter: 'Filter bookings…',
         ledger: 'Ledger',
+        ledgerOf: 'Ledger of {counterpart}',
         noMatches: 'No bookings match the current filters.',
         noMatchesTitle: 'No matches',
         reference: 'Reference',
@@ -83,6 +84,7 @@ export const bookingMessages = {
     unknowns: {
         anyDate: 'First seen, any date',
         createRule: 'Create rule',
+        createRuleFor: 'Create a rule for {name}',
         dateFilter: 'First seen date',
         directionColumn: 'Dir',
         emptyDescription: 'Every counterpart was matched by a rule. Nice.',

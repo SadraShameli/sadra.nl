@@ -60,7 +60,7 @@ export function LedgersBrowser() {
             {
                 accessorKey: 'externalId',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-muted-foreground tabular-nums">
                         {row.original.externalId}
                     </span>
                 ),
@@ -69,7 +69,7 @@ export function LedgersBrowser() {
             {
                 accessorKey: 'code',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs font-semibold">
+                    <span className="font-medium tabular-nums">
                         {row.original.code}
                     </span>
                 ),

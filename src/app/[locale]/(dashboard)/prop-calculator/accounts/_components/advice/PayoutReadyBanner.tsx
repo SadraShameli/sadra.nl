@@ -19,7 +19,7 @@ export function PayoutReadyBanner({
 }) {
     const { format, t } = useText('propAccountDetail');
     return (
-        <div className="flex flex-col gap-2 rounded-2xl border border-line p-4">
+        <div className="flex flex-col gap-2 rounded-lg border border-line p-4">
             <PanelSubheading>
                 {t('advicePanel.payout.ready.title')}
             </PanelSubheading>

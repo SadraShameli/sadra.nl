@@ -4,7 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import {
     AlertCircle,
     CalendarDays,
-    PlayCircle,
+    ChevronDown,
+    RefreshCw,
     Send,
     StopCircle,
 } from 'lucide-react';
@@ -28,7 +29,11 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
 import { Calendar } from '~/components/ui/calendar';
-import { Checkbox } from '~/components/ui/checkbox';
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '~/components/ui/collapsible';
 import {
     Dialog,
     DialogContent,
@@ -47,6 +52,7 @@ import {
     PopoverTrigger,
 } from '~/components/ui/popover';
 import { Skeleton } from '~/components/ui/skeleton';
+import { Switch } from '~/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { useIsClient } from '~/components/useIsClient';
 import {
@@ -91,6 +97,15 @@ const ResultsCharts = dynamic(
 const isFileSourceKind = (kind: string): boolean =>
     CredentialRegistry.instance.get(kind)?.transactionSourceKind === 'file';
 
+enum ResultView {
+    Audit = 'audit',
+    Bookings = 'bookings',
+    PerCounterpart = 'per-counterpart',
+    Unknowns = 'unknowns',
+}
+
+const RESULT_VIEWS = Object.values(ResultView);
+
 interface LoadedFile {
     content: string;
     name: string;
@@ -118,7 +133,7 @@ const defaultStart = () => `${new Date().getFullYear()}-01-01`;
 
 const START_DATE_TRIGGER_CLASS = cn(
     FILTER_CONTROL_CLASS,
-    'w-fit justify-start gap-2 px-4 font-normal',
+    'h-10 w-full justify-between gap-2 px-3 text-sm font-normal',
 );
 
 const parseIsoDate = (iso: string): Date | undefined => {
@@ -319,8 +334,23 @@ export function AccountingDashboard() {
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                <ToolPanel description={t('description')} title={t('title')}>
+            <ToolPanel
+                actions={
+                    <>
+                        {stream.running ? (
+                            <Button onClick={stream.abort} variant="outline">
+                                <StopCircle className="size-4" /> {t('abort')}
+                            </Button>
+                        ) : null}
+                        <Button disabled={isRunDisabled} onClick={handleRun}>
+                            <RefreshCw className="size-4" /> {t('run')}
+                        </Button>
+                    </>
+                }
+                description={t('description')}
+                title={t('title')}
+            >
+                <div className="grid items-start gap-5 md:grid-cols-[13rem_minmax(0,1fr)]">
                     <div
                         aria-labelledby={startDateLabelId}
                         className="flex flex-col gap-2"
@@ -336,7 +366,7 @@ export function AccountingDashboard() {
                             <Skeleton
                                 aria-busy
                                 aria-label={t('resolvingStart')}
-                                className="h-9 w-36 rounded-full"
+                                className="h-10 w-full rounded-md"
                                 role="status"
                             />
                         ) : (
@@ -352,7 +382,7 @@ export function AccountingDashboard() {
                     </div>
 
                     <FieldSet className="min-w-0 gap-2">
-                        <FieldLegend variant="label">
+                        <FieldLegend className="mb-2" variant="label">
                             {t('sources')}
                         </FieldLegend>
                         <LoadNotice
@@ -365,111 +395,48 @@ export function AccountingDashboard() {
                                 size={EmptyStateSize.Compact}
                             />
                         ) : (
-                            <ul className="m-0 flex list-none flex-col gap-2 p-0">
-                                {sources.map((s) => {
-                                    const isChecked = apiCredentialIds.includes(
-                                        s.id,
-                                    );
-                                    const isFile = fileSourceIds.has(s.id);
-                                    const loadedFile = fileContents.get(s.id);
-                                    const isPayerNeeded = payerSourceIds.has(
-                                        s.id,
-                                    );
-                                    return (
-                                        <li
-                                            className={cn(
-                                                'flex flex-wrap items-center justify-between gap-x-3 rounded-lg border transition-colors hover:border-line-hover',
-                                                isChecked
-                                                    ? 'border-line-hover bg-surface-raised'
-                                                    : 'border-line bg-background',
-                                            )}
-                                            key={s.id}
-                                        >
-                                            <Label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 px-4 py-3 font-normal text-ink">
-                                                <Checkbox
-                                                    checked={isChecked}
-                                                    onCheckedChange={(c) =>
-                                                        toggleSource(
-                                                            s.id,
-                                                            c === true,
-                                                        )
-                                                    }
-                                                />
-                                                {s.label}
-                                            </Label>
-                                            {isChecked && isFile && (
-                                                <div className="flex items-center gap-3 px-4 py-2 sm:pl-0">
-                                                    <FilePicker
-                                                        accept=".csv"
-                                                        buttonLabel={t(
-                                                            loadedFile
-                                                                ? 'changeCsv'
-                                                                : 'chooseCsv',
-                                                        )}
-                                                        fileName={
-                                                            loadedFile?.name ??
-                                                            null
-                                                        }
-                                                        id={`source-file-${s.id}`}
-                                                        onFile={(file) => {
-                                                            void loadFileContent(
-                                                                file,
-                                                                s.id,
-                                                                setFileContents,
-                                                            );
-                                                        }}
-                                                    />
-                                                </div>
-                                            )}
-                                            {isChecked && isPayerNeeded && (
-                                                <div className="w-full px-4 pb-3">
-                                                    <CounterpartNameSelect
-                                                        label={t('payingFirm')}
-                                                        onChange={(payer) => {
-                                                            changePayer(
-                                                                s.id,
-                                                                payer,
-                                                            );
-                                                        }}
-                                                        value={payers.get(s.id)}
-                                                    />
-                                                </div>
-                                            )}
-                                        </li>
-                                    );
-                                })}
+                            <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] items-start gap-3 p-0">
+                                {sources.map((s) => (
+                                    <SourceOption
+                                        file={fileContents.get(s.id)}
+                                        isChecked={apiCredentialIds.includes(
+                                            s.id,
+                                        )}
+                                        isFile={fileSourceIds.has(s.id)}
+                                        isPayerNeeded={payerSourceIds.has(s.id)}
+                                        key={s.id}
+                                        onFile={(file) => {
+                                            void loadFileContent(
+                                                file,
+                                                s.id,
+                                                setFileContents,
+                                            );
+                                        }}
+                                        onPayerChange={(payer) =>
+                                            changePayer(s.id, payer)
+                                        }
+                                        onToggle={(isChecked) =>
+                                            toggleSource(s.id, isChecked)
+                                        }
+                                        payer={payers.get(s.id)}
+                                        source={s}
+                                    />
+                                ))}
                             </ul>
                         )}
                     </FieldSet>
+                </div>
+            </ToolPanel>
 
-                    <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line-faint pt-5">
-                        {stream.running ? (
-                            <Button onClick={stream.abort} variant="outline">
-                                <StopCircle className="size-4" /> {t('abort')}
-                            </Button>
-                        ) : null}
-                        <Button disabled={isRunDisabled} onClick={handleRun}>
-                            <PlayCircle className="size-4" /> {t('run')}
-                        </Button>
-                    </div>
-                </ToolPanel>
-
+            {(stream.running || stream.events.length > 0) && (
                 <PanelErrorBoundary section={progressText('title')}>
-                    <ToolPanel
-                        description={progressText('description')}
-                        title={progressText('title')}
-                    >
-                        <StageStepper
-                            stages={STAGES.map((id) => ({
-                                id,
-                                label: progressText(`stages.${id}`),
-                            }))}
-                            state={stageState}
-                        />
-                        <EventLog lines={logLines} />
-                    </ToolPanel>
+                    <RunProgress
+                        isRunning={stream.running}
+                        lines={logLines}
+                        state={stageState}
+                    />
                 </PanelErrorBoundary>
-            </div>
+            )}
 
             {stream.error && (
                 <Alert variant="destructive">
@@ -539,6 +506,7 @@ function ResultsView({
         accountingDescriptor?.label ?? label('accountingBackend');
 
     const { bookings, editBooking } = useBookingEdits(result.bookings, runId);
+    const [view, setView] = useState(ResultView.Bookings);
 
     const ledgersQ = useQuery(
         api.accounting.ledgers.list.queryOptions(
@@ -562,14 +530,10 @@ function ResultsView({
     );
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-6">
             <PanelErrorBoundary section={t('totals')}>
                 <TotalPanel result={result} />
             </PanelErrorBoundary>
-            <PanelErrorBoundary section={t('charts')}>
-                <ResultsCharts result={result} />
-            </PanelErrorBoundary>
-
             <PanelErrorBoundary section={t('title')}>
                 <ToolPanel
                     actions={
@@ -629,34 +593,67 @@ function ResultsView({
                         />
                     )}
                     <LoadNotice noun={loads('rules')} query={rulesQ} />
-                    {bookings.length === 0 ? (
+                    {result.unknowns.length > 0 && (
+                        <StatusRow
+                            actions={
+                                view === ResultView.Unknowns ? undefined : (
+                                    <Button
+                                        onClick={() =>
+                                            setView(ResultView.Unknowns)
+                                        }
+                                        size="sm"
+                                        type="button"
+                                        variant="outline"
+                                    >
+                                        {t('showUnknowns')}
+                                    </Button>
+                                )
+                            }
+                            detail={t('unknownsDetail')}
+                            title={t('unknownsTitle', {
+                                count: result.unknowns.length,
+                            })}
+                            tone={StatusTone.Warn}
+                        />
+                    )}
+                    {bookings.length === 0 && result.unknowns.length === 0 ? (
                         <EmptyState
                             description={t('emptyDescription')}
                             title={t('emptyTitle')}
                         />
                     ) : (
-                        <Tabs defaultValue="bookings">
+                        <Tabs
+                            onValueChange={(next) =>
+                                setView(
+                                    RESULT_VIEWS.find(
+                                        (v: string) => v === next,
+                                    ) ??
+                                        ResultView.Bookings,
+                                )
+                            }
+                            value={view}
+                        >
                             <TabsList>
-                                <TabsTrigger value="bookings">
+                                <TabsTrigger value={ResultView.Bookings}>
                                     {t('bookings', {
                                         count: String(bookings.length),
                                     })}
                                 </TabsTrigger>
-                                <TabsTrigger value="per-counterpart">
+                                <TabsTrigger value={ResultView.PerCounterpart}>
                                     {t('perCounterpart')}
                                 </TabsTrigger>
-                                <TabsTrigger value="audit">
+                                <TabsTrigger value={ResultView.Audit}>
                                     {t('audit', {
                                         count: String(result.matches.length),
                                     })}
                                 </TabsTrigger>
-                                <TabsTrigger value="unknowns">
+                                <TabsTrigger value={ResultView.Unknowns}>
                                     {t('unknowns', {
                                         count: String(result.unknowns.length),
                                     })}
                                 </TabsTrigger>
                             </TabsList>
-                            <TabsContent className="mt-4" value="bookings">
+                            <TabsContent className="mt-4" value={ResultView.Bookings}>
                                 <BookingsTable
                                     bookings={bookings}
                                     credentialId={accountingCredentialId}
@@ -669,14 +666,14 @@ function ResultsView({
                             </TabsContent>
                             <TabsContent
                                 className="mt-4"
-                                value="per-counterpart"
+                                value={ResultView.PerCounterpart}
                             >
                                 <PerCounterpartTable result={result} />
                             </TabsContent>
-                            <TabsContent className="mt-4" value="audit">
+                            <TabsContent className="mt-4" value={ResultView.Audit}>
                                 <MatchAuditTable result={result} />
                             </TabsContent>
-                            <TabsContent className="mt-4" value="unknowns">
+                            <TabsContent className="mt-4" value={ResultView.Unknowns}>
                                 <UnknownsTable
                                     credentialId={
                                         isPostable
@@ -693,7 +690,109 @@ function ResultsView({
                     )}
                 </ToolPanel>
             </PanelErrorBoundary>
+            <PanelErrorBoundary section={t('charts')}>
+                <ResultsCharts result={result} />
+            </PanelErrorBoundary>
         </div>
+    );
+}
+
+function RunProgress({
+    isRunning,
+    lines,
+    state,
+}: {
+    readonly isRunning: boolean;
+    readonly lines: LogLine[];
+    readonly state: Record<Stage, StageState>;
+}) {
+    const t = useTranslations('accounting.runs.progress');
+    const [choice, setChoice] = useState<boolean | null>(null);
+    const hasProblem = lines.some((line) => line.level !== 'info');
+    return (
+        <Collapsible
+            asChild
+            className="group/log"
+            onOpenChange={setChoice}
+            open={choice ?? (isRunning || hasProblem)}
+        >
+            <ToolPanel
+                actions={
+                    <CollapsibleTrigger asChild>
+                        <Button size="sm" type="button" variant="outline">
+                            {t('log')}
+                            <ChevronDown
+                                aria-hidden
+                                className="size-3.5 transition-transform group-data-[state=open]/log:rotate-180 motion-reduce:transition-none"
+                            />
+                        </Button>
+                    </CollapsibleTrigger>
+                }
+                title={t('title')}
+            >
+                <StageStepper
+                    stages={STAGES.map((id) => ({
+                        id,
+                        label: t(`stages.${id}`),
+                    }))}
+                    state={state}
+                />
+                <CollapsibleContent>
+                    <EventLog lines={lines} />
+                </CollapsibleContent>
+            </ToolPanel>
+        </Collapsible>
+    );
+}
+
+function SourceOption({
+    file,
+    isChecked,
+    isFile,
+    isPayerNeeded,
+    onFile,
+    onPayerChange,
+    onToggle,
+    payer,
+    source,
+}: {
+    readonly file: LoadedFile | undefined;
+    readonly isChecked: boolean;
+    readonly isFile: boolean;
+    readonly isPayerNeeded: boolean;
+    readonly onFile: (file: File) => void;
+    readonly onPayerChange: (payer: string | undefined) => void;
+    readonly onToggle: (isChecked: boolean) => void;
+    readonly payer: string | undefined;
+    readonly source: { readonly id: string; readonly label: string };
+}) {
+    const t = useTranslations('accounting.runs.plan');
+    return (
+        <li className="flex min-w-0 flex-col gap-3 rounded-md border border-line bg-background px-3 transition-colors hover:border-line-hover">
+            <Label className="flex h-9.5 cursor-pointer items-center justify-between gap-3 font-normal text-ink">
+                <span className="truncate">{source.label}</span>
+                <Switch checked={isChecked} onCheckedChange={onToggle} />
+            </Label>
+            {isChecked && isFile && (
+                <FilePicker
+                    accept=".csv"
+                    buttonLabel={t(file ? 'changeCsv' : 'chooseCsv')}
+                    className="pb-3"
+                    fileName={file?.name ?? null}
+                    id={`source-file-${source.id}`}
+                    onFile={onFile}
+                />
+            )}
+            {isChecked && isPayerNeeded && (
+                <div className="pb-3">
+                    <CounterpartNameSelect
+                        label={t('payingFirm')}
+                        onChange={onPayerChange}
+                        value={payer}
+                    />
+                </div>
+            )}
+        </li>
     );
 }
 
@@ -717,8 +816,8 @@ function StartDatePicker({
                     type="button"
                     variant="outline"
                 >
-                    <CalendarDays className="size-3.5" />
                     {date ? isClient && format.date(date) : t('pickDate')}
+                    <CalendarDays className="ml-auto size-4 text-ink-muted" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-auto p-0">

@@ -1,8 +1,8 @@
 'use client';
 
-import { Lock, Plus } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useMemo, useState } from 'react';
+import { createContext, use, useId, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
@@ -21,14 +21,10 @@ import {
 } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingLoadNotices';
 import { DetailList } from '~/components/DetailList';
 import { FormDialog } from '~/components/FormDialog';
-import {
-    editRowAction,
-    RowActionKind,
-    rowActionsColumn,
-} from '~/components/RowActionsMenu';
+import { editRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatStrip } from '~/components/StatStrip';
 import { SwitchCard } from '~/components/ToggleCard';
-import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import {
     DataTable,
     DataTableAlign,
@@ -79,6 +75,11 @@ interface BookingEditValues {
     taxCode: string;
 }
 
+interface BookingLedgerEditing {
+    readonly onEdit: (txnId: string, patch: Partial<Booking>) => void;
+    readonly options: LedgerReference[];
+}
+
 type DirectionFilter = BookingDirection | typeof ALL;
 
 interface PerCounterpartRow {
@@ -94,6 +95,11 @@ interface RuleView {
     ledger: LedgerReference;
     taxCode: string;
 }
+
+const BookingLedgerContext = createContext<BookingLedgerEditing>({
+    onEdit: () => undefined,
+    options: [],
+});
 
 const NO_LOCKS: Readonly<Record<string, string>> = {};
 
@@ -148,28 +154,9 @@ export function BookingsTable({
                 meta: { label: t('details') },
             },
             {
-                accessorKey: 'date',
-                cell: ({ row }) => (
-                    <span className="font-mono text-xs">
-                        {format.date(row.original.date)}
-                    </span>
-                ),
-                header: t('date'),
-            },
-            labelledColumn<Booking>({
-                cell: ({ row }) => (
-                    <DirectionBadge direction={row.original.direction} />
-                ),
-                codeOf: (row) => row.direction,
-                collator: format.collator,
-                header: t('directionColumn'),
-                id: 'direction',
-                labelOf: directionLabel,
-            }),
-            {
                 accessorKey: 'counterpartName',
                 cell: ({ row }) => (
-                    <span className="inline-flex items-center gap-1.5 text-xs">
+                    <span className="inline-flex items-center gap-1.5 font-medium">
                         {row.original.counterpartName}
                         <BookingLock
                             reason={bookingLocks[row.original.txnId]}
@@ -183,11 +170,45 @@ export function BookingsTable({
             {
                 accessorKey: 'counterpartLedger',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
-                        {row.original.counterpartLedger.label}
-                    </span>
+                    <BookingLedgerCell
+                        booking={row.original}
+                        isLocked={
+                            bookingLocks[row.original.txnId] !== undefined
+                        }
+                    />
                 ),
                 header: t('ledger'),
+            },
+            labelledColumn<Booking>({
+                cell: ({ row }) => (
+                    <span className="text-muted-foreground">
+                        {labelOf(row.original.taxCode)}
+                    </span>
+                ),
+                codeOf: (row) => row.taxCode,
+                collator: format.collator,
+                header: t('vat'),
+                id: 'taxCode',
+                labelOf: labelOf,
+            }),
+            labelledColumn<Booking>({
+                cell: ({ row }) => (
+                    <DirectionBadge direction={row.original.direction} />
+                ),
+                codeOf: (row) => row.direction,
+                collator: format.collator,
+                header: t('directionColumn'),
+                id: 'direction',
+                labelOf: directionLabel,
+            }),
+            {
+                accessorKey: 'date',
+                cell: ({ row }) => (
+                    <span className="tabular-nums">
+                        {format.date(row.original.date)}
+                    </span>
+                ),
+                header: t('date'),
             },
             {
                 accessorKey: 'sourceCurrency',
@@ -197,23 +218,13 @@ export function BookingsTable({
             {
                 accessorKey: 'amountEur',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {format.euros(row.original.amountEur)}
                     </span>
                 ),
                 header: t('amount'),
                 meta: { align: DataTableAlign.End },
             },
-            labelledColumn<Booking>({
-                cell: ({ row }) => (
-                    <Badge>{labelOf(row.original.taxCode)}</Badge>
-                ),
-                codeOf: (row) => row.taxCode,
-                collator: format.collator,
-                header: t('vat'),
-                id: 'taxCode',
-                labelOf: labelOf,
-            }),
             {
                 accessorKey: 'txnId',
                 header: t('reference'),
@@ -241,7 +252,7 @@ export function BookingsTable({
             title={t('emptyTitle')}
         />
     ) : (
-        <>
+        <BookingLedgerContext value={{ onEdit, options: ledgerOptions }}>
             <LedgerLoadNotice credentialId={credentialId} />
             <TaxCodeLoadNotice credentialId={credentialId} />
             <DataTable
@@ -327,7 +338,7 @@ export function BookingsTable({
                     />
                 )}
             </Dialog>
-        </>
+        </BookingLedgerContext>
     );
 }
 
@@ -359,7 +370,7 @@ export function MatchAuditTable({ result }: { result: ConversionResult }) {
             {
                 accessorKey: 'rawName',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {row.original.rawName}
                     </span>
                 ),
@@ -369,9 +380,7 @@ export function MatchAuditTable({ result }: { result: ConversionResult }) {
             {
                 accessorKey: 'matchedDisplay',
                 cell: ({ row }) => (
-                    <span className="text-xs">
-                        {row.original.matchedDisplay}
-                    </span>
+                    <span>{row.original.matchedDisplay}</span>
                 ),
                 filterFn: DataTableFilterFunction.Equals,
                 header: t('matchedAs'),
@@ -379,7 +388,7 @@ export function MatchAuditTable({ result }: { result: ConversionResult }) {
             {
                 accessorKey: 'count',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {row.original.count}
                     </span>
                 ),
@@ -389,7 +398,7 @@ export function MatchAuditTable({ result }: { result: ConversionResult }) {
             {
                 accessorKey: 'totalEur',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {format.euros(row.original.totalEur)}
                     </span>
                 ),
@@ -495,7 +504,7 @@ export function PerCounterpartTable({ result }: { result: ConversionResult }) {
             {
                 accessorKey: 'count',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {row.original.count}
                     </span>
                 ),
@@ -505,7 +514,7 @@ export function PerCounterpartTable({ result }: { result: ConversionResult }) {
             {
                 accessorKey: 'total',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {format.euros(row.original.total)}
                     </span>
                 ),
@@ -650,7 +659,7 @@ export function UnknownsTable({
             {
                 accessorKey: 'rawName',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {row.original.rawName}
                     </span>
                 ),
@@ -660,7 +669,7 @@ export function UnknownsTable({
             {
                 accessorKey: 'count',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {row.original.count}
                     </span>
                 ),
@@ -670,7 +679,7 @@ export function UnknownsTable({
             {
                 accessorKey: 'firstSeen',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-muted-foreground tabular-nums">
                         {format.date(row.original.firstSeen)}
                     </span>
                 ),
@@ -679,7 +688,7 @@ export function UnknownsTable({
             {
                 accessorKey: 'lastSeen',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-muted-foreground tabular-nums">
                         {format.date(row.original.lastSeen)}
                     </span>
                 ),
@@ -687,21 +696,33 @@ export function UnknownsTable({
             },
             ...(canCreateRule
                 ? [
-                      rowActionsColumn<UnknownMerchant>({
-                          actionsOf: (unknown) => [
-                              {
-                                  icon: Plus,
-                                  kind: RowActionKind.Select,
-                                  label: t('createRule'),
-                                  onSelect: () =>
+                      {
+                          cell: ({ row }) => (
+                              <Button
+                                  aria-label={t('createRuleFor', {
+                                      name: row.original.rawName,
+                                  })}
+                                  onClick={() =>
                                       setRuleDialog({
-                                          direction: unknown.direction,
-                                          match: unknown.rawName,
-                                      }),
-                              },
-                          ],
-                          labelOf: (unknown) => unknown.rawName,
-                      }),
+                                          direction: row.original.direction,
+                                          match: row.original.rawName,
+                                      })
+                                  }
+                                  size="sm"
+                                  type="button"
+                                  variant="outline"
+                              >
+                                  {t('createRule')}
+                              </Button>
+                          ),
+                          enableSorting: false,
+                          header: '',
+                          id: 'createRule',
+                          meta: {
+                              align: DataTableAlign.End,
+                              label: t('createRule'),
+                          },
+                      } satisfies DataTableColumn<UnknownMerchant>,
                   ]
                 : []),
         ],
@@ -1030,6 +1051,30 @@ function BookingEditDialog({
                 )}
             />
         </FormDialog>
+    );
+}
+
+function BookingLedgerCell({
+    booking,
+    isLocked,
+}: {
+    readonly booking: Booking;
+    readonly isLocked: boolean;
+}) {
+    const t = useTranslations('accounting.bookings.table');
+    const { onEdit, options } = use(BookingLedgerContext);
+    return isLocked || options.length === 0 ? (
+        <span>{booking.counterpartLedger.label}</span>
+    ) : (
+        <LedgerCombobox
+            className="-ml-2.5 min-h-8 w-56 border-transparent bg-transparent px-2.5 py-1 shadow-none hover:border-line-hover dark:border-transparent dark:bg-transparent dark:hover:border-line-hover"
+            label={t('ledgerOf', { counterpart: booking.counterpartName })}
+            onChange={(counterpartLedger) =>
+                onEdit(booking.txnId, { counterpartLedger })
+            }
+            options={options}
+            value={booking.counterpartLedger}
+        />
     );
 }
 

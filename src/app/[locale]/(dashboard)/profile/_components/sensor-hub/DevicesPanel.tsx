@@ -615,7 +615,7 @@ function ManageSensorsDialog({
                         { length: SENSOR_SKELETON_CARDS },
                         (_, index) => (
                             <Skeleton
-                                className="h-14 w-full rounded-2xl"
+                                className="h-14 w-full rounded-lg"
                                 key={index}
                             />
                         ),

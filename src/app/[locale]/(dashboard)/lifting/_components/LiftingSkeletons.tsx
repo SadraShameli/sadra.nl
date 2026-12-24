@@ -106,10 +106,10 @@ export function LiftingDetailSkeleton() {
 export function LogShellSkeleton() {
     return (
         <div aria-busy="true">
-            <Skeleton className="mb-4 h-16 w-full rounded-2xl" />
+            <Skeleton className="mb-4 h-16 w-full rounded-lg" />
             <div className="flex flex-col gap-4">
                 {Array.from({ length: LOG_EXERCISE_BLOCKS }, (_, index) => (
-                    <Skeleton className="h-48 w-full rounded-2xl" key={index} />
+                    <Skeleton className="h-48 w-full rounded-lg" key={index} />
                 ))}
             </div>
         </div>

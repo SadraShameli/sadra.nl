@@ -979,7 +979,7 @@ function SuggestionsCard({
             <ItemGroup className="gap-2">
                 {suggestions.map((row) => (
                     <Item
-                        className="flex-wrap rounded-2xl border-line"
+                        className="flex-wrap rounded-lg border-line"
                         key={row.key}
                         size="sm"
                         variant="outline"

@@ -69,6 +69,7 @@ export const dutchBookingMessages: Translated<typeof bookingMessages> = {
         emptyTitle: 'Niets te boeken',
         filter: 'Boekingen filteren…',
         ledger: 'Grootboekrekening',
+        ledgerOf: 'Grootboek van {counterpart}',
         noMatches: 'Geen boekingen voldoen aan de huidige filters.',
         noMatchesTitle: 'Geen resultaten',
         reference: 'Kenmerk',
@@ -86,6 +87,7 @@ export const dutchBookingMessages: Translated<typeof bookingMessages> = {
     unknowns: {
         anyDate: 'Eerst gezien, elke datum',
         createRule: 'Regel aanmaken',
+        createRuleFor: 'Regel aanmaken voor {name}',
         dateFilter: 'Datum eerst gezien',
         directionColumn: 'Richting',
         emptyDescription: 'Elke tegenpartij is door een regel herkend. Mooi.',

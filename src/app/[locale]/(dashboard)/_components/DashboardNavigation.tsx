@@ -69,12 +69,12 @@ export function DashboardNavigation({ user }: SignedInProperties) {
             {!isMobile && (
                 <Sidebar
                     aria-label={t('shell.profile')}
-                    className="border-none print:hidden"
+                    className="border-line print:hidden"
                     collapsible="icon"
                     role="navigation"
-                    variant="inset"
+                    variant="sidebar"
                 >
-                    <SidebarHeader className="gap-1 p-1">
+                    <SidebarHeader className="gap-1">
                         <BlockableLink
                             className="flex h-10 items-center px-2.5 type-dashboard-section text-ink focus-camel group-data-[collapsible=icon]:hidden"
                             href={routes.home}
@@ -97,7 +97,7 @@ export function DashboardNavigation({ user }: SignedInProperties) {
                             </Kbd>
                         </Button>
                     </SidebarHeader>
-                    <SidebarContent className="scrollbar-none px-1">
+                    <SidebarContent className="scrollbar-none px-2">
                         <Suspense
                             fallback={<NavigationGroups location={null} />}
                         >
@@ -107,7 +107,7 @@ export function DashboardNavigation({ user }: SignedInProperties) {
                             <StaffGroups user={user} />
                         </Suspense>
                     </SidebarContent>
-                    <SidebarFooter className="mx-1 border-t border-line px-0 pt-2 pb-0">
+                    <SidebarFooter className="border-t border-line">
                         <Suspense fallback={<DashboardAccountMenuSkeleton />}>
                             <SignedInAccountMenu user={user} />
                         </Suspense>
@@ -158,7 +158,7 @@ function NavigationGroup({
             <SidebarGroup className="px-0 py-1.5">
                 <SidebarGroupLabel
                     asChild
-                    className="h-7.5 rounded-full px-2.5 text-ink-muted group-data-[collapsible=icon]:invisible"
+                    className="h-7.5 px-2.5 text-ink-muted group-data-[collapsible=icon]:invisible"
                 >
                     <CollapsibleTrigger>
                         {t(group.id)}

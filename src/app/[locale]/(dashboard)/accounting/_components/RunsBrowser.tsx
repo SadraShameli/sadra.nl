@@ -123,7 +123,7 @@ export function RunsBrowser() {
                 accessorKey: 'createdAt',
                 cell: ({ row }) => (
                     <Link
-                        className="font-mono text-xs text-foreground hover:underline"
+                        className="text-foreground tabular-nums hover:underline"
                         href={routes.accounting.run(row.original.id)}
                         prefetch
                     >
@@ -136,7 +136,7 @@ export function RunsBrowser() {
             {
                 accessorKey: 'startDate',
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs text-muted-foreground">
+                    <span className="text-muted-foreground tabular-nums">
                         {t('since', {
                             date: format.date(row.original.startDate),
                         })}
@@ -180,7 +180,7 @@ export function RunsBrowser() {
             {
                 accessorFn: (r) => r.summary?.bookingsCount,
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {row.original.summary?.bookingsCount ?? (
                             <MissingValue reason={t('unreadableTotals')} />
                         )}
@@ -193,7 +193,7 @@ export function RunsBrowser() {
             {
                 accessorFn: (r) => r.summary?.totalEur,
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {row.original.summary === null ? (
                             <MissingValue reason={t('unreadableTotals')} />
                         ) : (
@@ -208,7 +208,7 @@ export function RunsBrowser() {
             {
                 accessorFn: (r) => r.summary?.unknownsCount,
                 cell: ({ row }) => (
-                    <span className="font-mono text-xs">
+                    <span className="tabular-nums">
                         {row.original.summary?.unknownsCount ?? (
                             <MissingValue reason={t('unreadableTotals')} />
                         )}
