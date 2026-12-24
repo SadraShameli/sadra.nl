@@ -3,6 +3,7 @@ import {
     formatCurrency,
     formatPercent,
     formatSimulatedShare,
+    simulatedShareError,
 } from '~/lib/format';
 import {
     attemptEconomicsOfRun,
@@ -94,7 +95,10 @@ export function attemptEconomicsCardModel(
                 label: 'Per-attempt pass',
                 valueText: withStandardError(
                     formatSimulatedShare(economics.passProbability, trialCount),
-                    economics.passProbabilityStandardError,
+                    simulatedShareError(
+                        economics.passProbability,
+                        economics.passProbabilityStandardError,
+                    ),
                     formatPercent,
                 ),
             },
@@ -105,8 +109,11 @@ export function attemptEconomicsCardModel(
                         outputs.anyPayoutGivenFundedProbability,
                         fundedCount,
                     ),
-                    outputs.estimates.anyPayoutGivenFundedProbability
-                        .standardError,
+                    simulatedShareError(
+                        outputs.anyPayoutGivenFundedProbability,
+                        outputs.estimates.anyPayoutGivenFundedProbability
+                            .standardError,
+                    ),
                     formatPercent,
                     fundedTrials,
                 ),

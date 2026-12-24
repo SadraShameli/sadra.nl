@@ -78,6 +78,7 @@ import {
     formatPercent,
     formatSimulatedShare,
     formatWholeOrCentsCurrency,
+    simulatedShareError,
 } from '~/lib/format';
 import {
     ALL_FIRMS,
@@ -1383,8 +1384,11 @@ function PayoutSweepOutcome({
                                     row.out.fundedBustProbability,
                                 )}
                                 {standardErrorText(
-                                    row.out.estimates.fundedBustProbability
-                                        .standardError,
+                                    simulatedShareError(
+                                        row.out.fundedBustProbability,
+                                        row.out.estimates.fundedBustProbability
+                                            .standardError,
+                                    ),
                                     formatPercent,
                                 )}
                             </span>

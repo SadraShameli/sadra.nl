@@ -9,6 +9,10 @@ import { riskRows } from '~/cli/commands/prop/bankroll/risk';
 import { compareRowCells } from '~/cli/commands/prop/compare/command';
 import { simSummaryRows } from '~/cli/commands/prop/sim/command';
 import {
+    formatSimulatedShare,
+    formatSimulatedShareWithError,
+} from '~/lib/format';
+import {
     dollars,
     findFirm,
     FirmId,
@@ -123,7 +127,18 @@ describe('a simulated chance never reads as certain', () => {
             (row) => row.label === 'Per-attempt pass',
         );
         expect(pass?.valueText).toMatch(/^under 1\.5%/);
+        expect(pass?.valueText).not.toContain('±');
         expect(model.formula ?? '').not.toMatch(PLAIN_CERTAINTY);
+    });
+
+    it('gives no chance at all for funded accounts when no trial was funded', () => {
+        const model = attemptEconomicsCardModel(out, 21);
+        const paid = model.decomposition?.find(
+            (row) => row.label === 'P(payout | funded)',
+        );
+        expect(paid?.valueText).toBe('n/a (n = 0 funded trials)');
+        expect(formatSimulatedShare(0, 0)).toBe('n/a');
+        expect(formatSimulatedShareWithError(0, null, 0)).toBe('n/a');
     });
 
     it('leaves the error out beside a bound', () => {

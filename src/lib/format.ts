@@ -130,7 +130,8 @@ export function formatSimulatedShare(
     trials: null | number,
     fractionDigits = 1,
 ): string {
-    if (trials !== null && trials > 0 && (share <= 0 || share >= 1)) {
+    if (trials === 0) return NOT_APPLICABLE;
+    if (trials !== null && (share <= 0 || share >= 1)) {
         const bound = unseenShareBound(trials);
         return share <= 0
             ? `under ${percentPointsText(bound)}%`
@@ -151,9 +152,8 @@ export function formatSimulatedShareWithError(
     trials: null | number,
 ): string {
     const text = formatSimulatedShare(share, trials);
-    return standardError === null || share <= 0 || share >= 1
-        ? text
-        : `${text} (SE ${formatPercent(standardError)})`;
+    const error = simulatedShareError(share, standardError);
+    return error === null ? text : `${text} (SE ${formatPercent(error)})`;
 }
 
 export function formatStreak(streak: number): string {
@@ -166,6 +166,13 @@ export function formatWholeOrCentsCurrency(
 ): string {
     if (!Number.isSafeInteger(amount)) return formatCurrency(amount, 2);
     return compact ? formatCompactCurrency(amount) : formatCurrency(amount);
+}
+
+export function simulatedShareError(
+    share: number,
+    standardError: null | number,
+): null | number {
+    return share <= 0 || share >= 1 ? null : standardError;
 }
 
 function fixedNumberFormat(fractionDigits: number): Intl.NumberFormat {

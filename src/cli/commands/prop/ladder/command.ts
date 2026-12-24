@@ -33,9 +33,11 @@ import {
 import { ui } from '~/cli/ui';
 import {
     formatCurrency,
+    formatOptionalPercent,
     formatPercent,
     formatSimulatedShare,
     NOT_APPLICABLE,
+    simulatedShareError,
 } from '~/lib/format';
 import {
     assertLadderGridSize,
@@ -370,7 +372,10 @@ export function ladderTableRow(
     return [
         score.ladder.join(' / '),
         formatSimulatedShare(score.passRate, score.trials),
-        formatPercent(score.passRateStandardError, 2),
+        formatOptionalPercent(
+            simulatedShareError(score.passRate, score.passRateStandardError),
+            2,
+        ),
         score.expectedDaysToFunded.toFixed(1),
         score.expectedDaysToFundedStandardError.toFixed(2),
         formatCurrency(score.costPerFunded),
