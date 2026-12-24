@@ -48,16 +48,6 @@ export const dutchAccountDetailRecordsMessages: Translated<
         'ledger events':
             'De kasboekgebeurtenissen konden niet worden geladen: {reason}',
     },
-    loading: {
-        'account events': 'Accountgebeurtenissen laden',
-        accounts: 'Accounts laden',
-        balances: 'Saldo’s laden',
-        'deposits and withdrawals': 'Stortingen en opnames laden',
-        fees: 'Kosten laden',
-        'firm statements': 'Overzichten van de firms laden',
-        payouts: 'Payouts laden',
-        'rule violations': 'Regelovertredingen laden',
-    },
     refreshFailed: {
         account: 'Het account kon niet worden vernieuwd',
         'account events':

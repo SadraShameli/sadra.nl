@@ -1,8 +1,9 @@
 'use client';
 
-import { lazy, useState } from 'react';
+import { type ComponentProps, lazy, type ReactNode, useState } from 'react';
 
-import { ChartSkeleton } from '~/components/ChartSkeleton';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
+import { ChartSize } from '~/components/ChartSkeleton';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
 import { NearViewport } from '~/components/NearViewport';
@@ -12,6 +13,7 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
@@ -19,6 +21,7 @@ import { projectionAssumptionsText } from '~/lib/prop-calculator/portfolioTimeli
 import { median } from '~/lib/prop-calculator/stats';
 
 import { cashFlowRoiOnSpend } from './cashFlowRoi';
+import { PlotPlaceholder } from './charts/PlotPlaceholder';
 import { clampInt } from './clamp';
 import FunnelWhatIfSection from './FunnelWhatIfSection';
 import { panelDescription } from './kpiDescriptions';
@@ -59,6 +62,7 @@ const HORIZON_OPTIONS = [
     { days: TRADING_DAYS_PER_YEAR * 3, id: CashFlowHorizon.ThreeYears },
 ] as const;
 
+const NEAR_PX = 240;
 const DEFAULT_ACCOUNTS = 5;
 const MAX_ACCOUNTS = 10;
 const MIN_ACCOUNTS = 1;
@@ -74,6 +78,7 @@ export default function CashFlowPanel({
     const { format, t } = useText('propTools');
     const pagesText = useText('propToolPages');
     const engineText = useText('propEngine');
+    const chartText = useText('propToolPages.chart');
     const {
         commissionPerRoundTrip,
         dayStop,
@@ -143,6 +148,12 @@ export default function CashFlowPanel({
         result && result.breakEvenMonthValues.length > 0
             ? median(result.breakEvenMonthValues)
             : null;
+    const footnote = (simulatedAccounts: string) =>
+        t('cashFlow.footnote', {
+            accounts: simulatedAccounts,
+            trades: String(effectiveTradesPerDay),
+            trials: String(trials),
+        });
     const roiOnSpend = cashFlowRoiOnSpend(format, finalNet50, finalSpend50);
 
     return (
@@ -331,23 +342,33 @@ export default function CashFlowPanel({
                 />
             ) : null}
 
-            {result ? (
+            {error === null ? (
                 <>
                     <p className="text-xs text-muted-foreground">
-                        {projectionAssumptionsText(
-                            engineText,
-                            result.assumptions,
+                        {result === null ? (
+                            <SkeletonText className="w-full max-w-2xl" />
+                        ) : (
+                            projectionAssumptionsText(
+                                engineText,
+                                result.assumptions,
+                            )
                         )}
                     </p>
-                    <NearViewport fallback={<ChartSkeleton />} margin={240}>
-                        <CashFlowBandChartView result={result} />
-                    </NearViewport>
+                    <CashFlowPlot
+                        size={ChartSize.Tall}
+                        xAxisLabel={chartText.t('axis.months')}
+                    >
+                        {result && <CashFlowBandChartView result={result} />}
+                    </CashFlowPlot>
                     <p className="text-xs text-muted-foreground">
-                        {t('cashFlow.footnote', {
-                            accounts: String(result.accountsSimulated),
-                            trades: String(effectiveTradesPerDay),
-                            trials: String(trials),
-                        })}
+                        {result === null ? (
+                            <PendingSentence
+                                className="w-6"
+                                write={(gap) => footnote(gap)}
+                            />
+                        ) : (
+                            footnote(String(result.accountsSimulated))
+                        )}
                     </p>
 
                     <div className="grid gap-4 md:grid-cols-2">
@@ -355,33 +376,50 @@ export default function CashFlowPanel({
                             <PanelSubheading as="h4">
                                 {t('cashFlow.spendVsPayout')}
                             </PanelSubheading>
-                            <NearViewport
-                                fallback={<ChartSkeleton />}
-                                margin={240}
+                            <CashFlowPlot
+                                xAxisLabel={chartText.t('axis.months')}
                             >
-                                <CashFlowPaybackChartView result={result} />
-                            </NearViewport>
+                                {result && (
+                                    <CashFlowPaybackChartView result={result} />
+                                )}
+                            </CashFlowPlot>
                         </div>
                         <div className="flex min-w-0 flex-col gap-2">
                             <PanelSubheading as="h4">
                                 {t('cashFlow.breakEvenDistribution')}
                             </PanelSubheading>
-                            <NearViewport
-                                fallback={<ChartSkeleton />}
-                                margin={240}
+                            <CashFlowPlot
+                                size={ChartSize.Tall}
+                                xAxisLabel={chartText.t('axis.breakEvenMonth')}
                             >
-                                <BreakevenMonthHistogramView result={result} />
-                            </NearViewport>
+                                {result && (
+                                    <BreakevenMonthHistogramView
+                                        result={result}
+                                    />
+                                )}
+                            </CashFlowPlot>
                         </div>
                     </div>
                 </>
-            ) : error === null ? (
-                <ChartSkeleton />
             ) : (
                 <SimulationFailureNotice message={error} />
             )}
 
             <FunnelWhatIfSection />
         </ToolPanel>
+    );
+}
+
+function CashFlowPlot({
+    children,
+    ...properties
+}: ComponentProps<typeof PlotPlaceholder> & {
+    readonly children: ReactNode;
+}) {
+    const placeholder = <PlotPlaceholder {...properties} />;
+    return (
+        <NearViewport fallback={placeholder} margin={NEAR_PX}>
+            {children ?? placeholder}
+        </NearViewport>
     );
 }

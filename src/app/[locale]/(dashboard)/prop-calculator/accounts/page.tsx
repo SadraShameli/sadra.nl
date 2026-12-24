@@ -2,7 +2,6 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsPageHeader';
-import { OverviewSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
 import { ScopedMessages } from '~/components/ScopedMessages';
 import { Button } from '~/components/ui/button';
@@ -19,7 +18,10 @@ import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from './_components/overview/overviewModel';
-import { OverviewView } from './_components/overview/OverviewView';
+import {
+    OverviewView,
+    PendingOverview,
+} from './_components/overview/OverviewView';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('propOverview.page');
@@ -42,17 +44,13 @@ export default async function PropAccountsPage() {
                     description={t('description')}
                     title={t('title')}
                 />
-                <Suspense fallback={<OverviewSkeleton />}>
-                    <ScopedMessages
-                        namespaces={[
-                            'propOverview',
-                            'propToolPages',
-                            'propTools',
-                        ]}
-                    >
+                <ScopedMessages
+                    namespaces={['propOverview', 'propToolPages', 'propTools']}
+                >
+                    <Suspense fallback={<PendingOverview />}>
                         <PropAccountsContent />
-                    </ScopedMessages>
-                </Suspense>
+                    </Suspense>
+                </ScopedMessages>
             </div>
         </PageTransition>
     );

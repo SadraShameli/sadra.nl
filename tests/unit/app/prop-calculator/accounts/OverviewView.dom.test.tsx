@@ -22,7 +22,10 @@ import {
     OverviewSectionId,
     OverviewTab,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewSections';
-import { OverviewView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/OverviewView';
+import {
+    OverviewView,
+    PendingOverview,
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/OverviewView';
 import PropAccountsPage from '~/app/[locale]/(dashboard)/prop-calculator/accounts/page';
 import { formatDisplayDate } from '~/lib/format';
 import {
@@ -60,6 +63,7 @@ import { routes } from '~/lib/site/routes';
 
 import { resolveServerTree } from '../../resolveServerTree';
 import { infoText } from '../infoPopover';
+import { statStripLabels, statStripValue } from '../statStripValue';
 import { openOverviewTab, overviewNavigation } from './overviewTabs';
 
 interface FakeQuery {
@@ -101,6 +105,11 @@ const harness = vi.hoisted(() => {
         queryCalls,
     };
 });
+
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
 vi.mock('next/cache', async (importOriginal) => {
     const stubs = await import('../../nextRequestStubs');
@@ -580,6 +589,15 @@ describe('OverviewView', () => {
         );
     }
 
+    function loadedSectionTitles(): (string | undefined)[] {
+        return labelledSections()
+            .filter(
+                (section) =>
+                    section.closest('[data-slot="pending-page"]') === null,
+            )
+            .map((section) => headingOf(section)?.textContent);
+    }
+
     function headingsByTab(): [OverviewTab, (string | undefined)[]][] {
         return TAB_ORDER.map((tab) => {
             openOverviewTab(container, tab);
@@ -776,11 +794,8 @@ describe('OverviewView', () => {
         harness.queries.delete('firmStatement.list');
         render();
         const alerts = sectionNamed('Alerts');
-        expect(
-            alerts?.querySelector(
-                '[aria-busy="true"][aria-label="Loading the alerts"]',
-            ),
-        ).not.toBeNull();
+        expect(alerts?.closest('[data-slot="pending-page"]')).not.toBeNull();
+        expect(alerts?.querySelector('[data-slot="empty"]')).toBeNull();
         expect(alerts?.textContent).not.toContain('No alerts');
     });
 
@@ -1279,24 +1294,16 @@ describe('OverviewView', () => {
         }
     });
 
-    it('keeps the alerts, the accounts and the violations on today and shows the ledger placeholder on every tab while the fees load', () => {
+    it('keeps the alerts, the accounts and the violations on today and holds the ledger cards back in place on every tab while the fees load', () => {
         answerEverything([overviewAccount('alpha')]);
         harness.queries.delete('fee.list');
         render();
-        expect(sectionTitles()).toEqual(LEDGER_FREE_HEADINGS);
-        expect(
-            openTabPanel()?.querySelector(
-                '[aria-busy="true"][aria-label="Loading the ledger cards"]',
-            ),
-        ).not.toBeNull();
+        expect(sectionTitles()).toEqual(TAB_HEADINGS[OverviewTab.Today]);
+        expect(loadedSectionTitles()).toEqual(LEDGER_FREE_HEADINGS);
         for (const tab of OTHER_TABS) {
             openOverviewTab(container, tab);
-            expect(sectionTitles()).toEqual([]);
-            expect(
-                openTabPanel()?.querySelector(
-                    '[aria-busy="true"][aria-label="Loading the ledger cards"]',
-                ),
-            ).not.toBeNull();
+            expect(sectionTitles()).toEqual(TAB_HEADINGS[tab]);
+            expect(loadedSectionTitles()).toEqual([]);
         }
     });
 
@@ -1384,23 +1391,45 @@ describe('OverviewView', () => {
         );
     });
 
-    it('shows a loading placeholder and no cards while the data is pending', async () => {
+    it('shows the title, every tab and every card with its headings while the data is pending, holding back only the values', async () => {
         await renderPage();
         expect(container.querySelectorAll('h1')).toHaveLength(1);
-        expect(
-            container
-                .querySelector('[aria-busy="true"]')
-                ?.getAttribute('aria-label'),
-        ).toBe('Loading your overview');
-        expect(
-            container.querySelectorAll('.animate-pulse').length,
-        ).toBeGreaterThan(0);
-        expect(
-            labelledSections().filter(
-                (section) => headingOf(section)?.textContent === 'Key figures',
-            ),
-        ).toHaveLength(0);
+        for (const [tab, headings] of expectedHeadingsByTab()) {
+            openOverviewTab(container, tab);
+            expect(sectionTitles()).toEqual(headings);
+            expect(loadedSectionTitles()).toEqual([]);
+            const panel = openTabPanel();
+            expect(panel?.querySelector('[data-slot="empty"]')).toBeNull();
+            expect(panel?.textContent).not.toMatch(/\bPending\b|2000|\$0/u);
+            const tables = panel?.querySelectorAll('table') ?? [];
+            expect(tables.length).toBeGreaterThan(0);
+            for (const table of tables) {
+                expect(
+                    table.querySelectorAll('th[scope="col"]').length,
+                ).toBeGreaterThan(1);
+            }
+            expect(
+                panel?.querySelectorAll('[data-slot="skeleton"]').length,
+            ).toBeGreaterThan(0);
+        }
     });
+
+    it('names the figures and the setup steps before the page has its data, without an address or a done step', () => {
+        act(() => {
+            root.render(<PendingOverview />);
+        });
+        expect(tabLabels()).toHaveLength(TAB_ORDER.length);
+        expect(sectionTitles()).toEqual(TAB_HEADINGS[OverviewTab.Today]);
+        expect(sectionNamed('Key figures')?.textContent).toContain(
+            'Average payout',
+        );
+        const setup = sectionNamed('Setup checklist');
+        expect(setup?.textContent).toContain('Budget set');
+        expect(setup?.textContent).not.toMatch(/\d of \d steps done/u);
+        expect(setup?.querySelectorAll('a')).toHaveLength(0);
+        expect(sectionNamed('Accounts')?.querySelector('input')).not.toBeNull();
+    });
+
     it('shows one empty state with the way to enter balances on the cushion and payout readiness boards when no account has a state yet (F-80, F-81)', () => {
         answerEverything([
             overviewAccount('alpha', {
@@ -1487,9 +1516,13 @@ describe('OverviewView', () => {
             render();
             openOverviewTab(container, OverviewTab.Money);
             const tile = sectionNamed('Firms');
-            expect(tile?.textContent).not.toContain('Firms used');
-            expect(tile?.textContent).not.toContain('Scale gate');
-            expect(tile?.querySelector('.animate-pulse')).not.toBeNull();
+            expect(statStripLabels(tile ?? container)).toContain('Firms used');
+            expect(
+                statStripValue(tile ?? container, 'Active')?.textContent,
+            ).toBe('');
+            expect(
+                statStripValue(tile ?? container, 'Scale gate')?.textContent,
+            ).toBe('');
         },
     );
 
@@ -1583,7 +1616,7 @@ describe('OverviewView', () => {
         harness.queries.set('snapshot.latestForAll', answer([latest]));
         harness.queries.delete('snapshot.latestTwoForAll');
         render();
-        expect(sectionNamed('Key figures')).toBeUndefined();
+        expect(loadedSectionTitles()).not.toContain('Key figures');
         harness.queries.set(
             'snapshot.latestTwoForAll',
             answer([latest, previous]),
@@ -1591,7 +1624,7 @@ describe('OverviewView', () => {
         act(() => {
             root.render(<OverviewView userId={USER_ID} />);
         });
-        expect(sectionNamed('Key figures')).toBeDefined();
+        expect(loadedSectionTitles()).toContain('Key figures');
     });
 
     it('requests only the two-snapshot list for the whole page, so the accounts table never asks for the one-per-account list (PT-69d, F-V29)', () => {

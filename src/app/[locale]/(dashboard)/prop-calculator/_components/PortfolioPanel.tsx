@@ -20,7 +20,7 @@ import {
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
     annualisedRoiOnCost,
@@ -330,7 +330,6 @@ export default function PortfolioPanel({
                         globalStopPoints={baseInputs.stopPoints ?? null}
                         onEdit={(entry) => setEditing({ entry, isNew: false })}
                         onRemove={removeEntry}
-                        pending={isPending}
                         portfolio={portfolio}
                         simmed={simmed}
                     />
@@ -405,7 +404,7 @@ function ComputedCell({
     const { t } = useText('propTools');
     if (!sim) {
         return isAwaitingResult ? (
-            <Skeleton className="h-4 w-12" />
+            <SkeletonText className="w-12" />
         ) : (
             <MissingValue reason={t('portfolio.notSimulated')} />
         );
@@ -465,7 +464,6 @@ function PortfolioTable({
     globalStopPoints,
     onEdit,
     onRemove,
-    pending,
     portfolio,
     simmed,
 }: {
@@ -475,7 +473,6 @@ function PortfolioTable({
     globalStopPoints: null | number;
     onEdit: (entry: PortfolioEntry) => void;
     onRemove: (id: string) => void;
-    pending: boolean;
     portfolio: PortfolioEntry[];
     simmed: SimmedEntry[];
 }) {
@@ -705,9 +702,9 @@ function PortfolioTable({
         <DataTable
             columns={columns}
             data={rows}
-            isLoading={pending && simmed.length === 0}
             kind={DataTableKind.Comparison}
             rowId={(r) => r.entry.id}
+            skeletonRows={rows.length}
             tableClassName="app-prop-calculator__portfolio-table tabular-nums"
         />
     );

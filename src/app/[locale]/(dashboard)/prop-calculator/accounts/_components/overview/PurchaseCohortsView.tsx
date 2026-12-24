@@ -1,15 +1,13 @@
 import { ShoppingCart } from 'lucide-react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type PurchaseCohortRow } from './overviewModel';
+import { OverviewTable } from './OverviewTable';
 
 enum PurchaseCohortsViewColumn {
     InProgress = 'in-progress',
@@ -25,9 +23,10 @@ export function PurchaseCohortsView({
 }: {
     readonly rows: readonly PurchaseCohortRow[];
 }) {
+    const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
-    if (rows.length === 0) {
+    if (!isPending && rows.length === 0) {
         return (
             <EmptyState
                 icon={ShoppingCart}
@@ -37,7 +36,7 @@ export function PurchaseCohortsView({
         );
     }
     return (
-        <DataTable
+        <OverviewTable
             columns={[
                 {
                     cell: ({ row }) => (

@@ -683,7 +683,11 @@ describe('CopyGroupsView', () => {
 
     it('shows a loading placeholder, then a readable error when a list fails', () => {
         render();
-        expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+        expect(container.textContent).toContain('Accounts not in a group');
+        expect(
+            container.querySelector('[data-slot="skeleton"]'),
+        ).not.toBeNull();
+        expect(container.querySelector('[data-slot="empty"]')).toBeNull();
         act(() => {
             harness.queries.set('copyGroup.list', {
                 data: undefined,

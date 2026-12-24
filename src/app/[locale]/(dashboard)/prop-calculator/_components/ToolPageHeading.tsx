@@ -21,24 +21,6 @@ export type ToolPageHeadingProperties =
           toolId: Exclude<ToolId, OwnCodecToolId>;
       };
 
-export function ToolEntryHeader({
-    actions,
-    entry,
-}: {
-    readonly actions?: ReactNode;
-    readonly entry: ToolCatalogEntry;
-}) {
-    const text = useText('navigation');
-    const { t } = useText('propToolPages');
-    return (
-        <PageHeader
-            actions={actions}
-            lead={t(`toolBlurbs.${entry.id}`)}
-            title={text.t(entry.labelKey)}
-        />
-    );
-}
-
 export function ToolPageHeading({
     ownQuery,
     pageQuery,
@@ -56,6 +38,24 @@ export function ToolPageHeading({
                 ) : undefined
             }
             entry={entry}
+        />
+    );
+}
+
+function ToolEntryHeader({
+    actions,
+    entry,
+}: {
+    readonly actions?: ReactNode;
+    readonly entry: ToolCatalogEntry;
+}) {
+    const text = useText('navigation');
+    const { t } = useText('propToolPages');
+    return (
+        <PageHeader
+            actions={actions}
+            lead={t(`toolBlurbs.${entry.id}`)}
+            title={text.t(entry.labelKey)}
         />
     );
 }

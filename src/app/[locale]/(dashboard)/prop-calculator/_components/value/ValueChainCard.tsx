@@ -1,5 +1,6 @@
 'use client';
 
+import { isAwaitingToolsResult } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/BankrollRunStatus';
 import { useToolsRequest } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useToolsRequest';
 import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import { useDebouncedValue } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
@@ -10,15 +11,15 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
-import { Skeleton } from '~/components/ui/skeleton';
 import { useErrorText, useText } from '~/lib/i18n/useText';
 import {
     assumptionText,
     liveTransferAssumptionLines,
 } from '~/lib/prop-calculator/advisor';
 import {
+    VALUE_CHAIN_STEP_ORDER,
     valueAssumptionText,
-    type ValueChainStepKind,
+    ValueChainStepKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { stableJson } from '~/lib/stableJson';
 
@@ -35,7 +36,13 @@ import {
 } from './valueCardsModel';
 import { stepAssumptionsHeading } from './valueChainStepLabels';
 
-export function ValueChainCard({ cards }: { cards: ValueCardsInput }) {
+export function ValueChainCard({
+    cards,
+    isInstantFunded = false,
+}: {
+    cards: ValueCardsInput;
+    isInstantFunded?: boolean;
+}) {
     const writeError = useErrorText();
     const engineText = useText('propEngine');
     const toolText = useText('propToolPages');
@@ -69,17 +76,12 @@ export function ValueChainCard({ cards }: { cards: ValueCardsInput }) {
         refusal === null
             ? toolsWorkerCancelledText(toolText, worker.state)
             : null;
-    const isComputing =
-        refusal === null && worker.state.phase === ToolsWorkerPhase.Running;
+    const isComputing = refusal === null && isAwaitingToolsResult(worker.state);
 
     return (
         <section aria-labelledby="value-chain-heading">
             <ToolPanel
-                info={
-                    result === null ? undefined : (
-                        <ValueChainAssumptions cardSteps={cardSteps} />
-                    )
-                }
+                info={<ValueChainAssumptions cardSteps={cardSteps} />}
                 isComputing={isComputing}
                 title={t('valueChain.title')}
                 titleAs="h3"
@@ -97,7 +99,21 @@ export function ValueChainCard({ cards }: { cards: ValueCardsInput }) {
                         <InfoNote>{cancelledText}</InfoNote>
                     )}
                     {isComputing && result === null ? (
-                        <Skeleton className="h-24 w-full rounded-lg" />
+                        <StatStrip
+                            isLoading
+                            items={VALUE_CHAIN_STEP_ORDER.filter(
+                                (kind) =>
+                                    !isInstantFunded ||
+                                    kind !== ValueChainStepKind.EvalStart,
+                            ).map((kind) => ({
+                                caption: '',
+                                id: kind,
+                                label: engineText.t(
+                                    `advisor.value.step.${kind}`,
+                                ),
+                                value: null,
+                            }))}
+                        />
                     ) : null}
                     {stepFailures.map((failure) => (
                         <Alert key={failure.kind} variant="destructive">

@@ -8,11 +8,8 @@ import {
     figureColumns,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/sentenceText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import {
@@ -21,6 +18,7 @@ import {
 } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
 enum CushionBoardCardColumn {
@@ -106,10 +104,15 @@ export const CushionBoardCard = memo(function CushionBoardCard({
 }: {
     readonly model: CushionBoardCardModel;
 }) {
+    const isPending = useIsPagePending();
     const text = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     const { format, t } = text;
-    if (model.rows.length === 0 && isAwaitingOnlySnapshots(model.unavailable)) {
+    if (
+        !isPending &&
+        model.rows.length === 0 &&
+        isAwaitingOnlySnapshots(model.unavailable)
+    ) {
         return (
             <OverviewEmptyPanel
                 action={<EnterBalancesButton />}
@@ -140,11 +143,17 @@ export const CushionBoardCard = memo(function CushionBoardCard({
             info={model.disclosure}
             section={OverviewSectionId.CushionBoard}
         >
-            <DataTable
-                columns={figureColumns(cushionBoardColumns(text, toolsT), rows)}
+            <OverviewTable
+                columns={figureColumns(
+                    cushionBoardColumns(text, toolsT),
+                    rows,
+                    {
+                        isLoading: isPending,
+                    },
+                )}
                 data={[...rows]}
                 initialSorting={
-                    model.rows.length === 0
+                    !isPending && model.rows.length === 0
                         ? undefined
                         : [{ desc: false, id: CushionBoardCardColumn.Rank }]
                 }

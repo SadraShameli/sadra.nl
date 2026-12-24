@@ -11,6 +11,7 @@ import {
 import { useMemo, useState } from 'react';
 
 import { MissingValue } from '~/components/MissingValue';
+import { useIsPagePending } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import {
     deleteRowAction,
@@ -34,7 +35,6 @@ import { EmptyState, EmptyStatePanel } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { FilterToggle } from '~/components/ui/filter-toggle';
 import InfoPopover from '~/components/ui/info-popover';
-import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
@@ -98,6 +98,8 @@ import {
 } from './useAccountValues';
 
 const OPTION_PREFIX = 'option:';
+
+const PENDING_ACCOUNTS = 1;
 
 enum AccountColumn {
     Account = 'account',
@@ -164,6 +166,7 @@ export function AccountsTableWithValues({
 
     const isComputing = hasPendingValues(values);
 
+    const isPending = useIsPagePending() || accountsQuery.isPending;
     const accounts = accountsQuery.data;
     const snapshots = snapshotsQuery.data;
     const rows = useMemo(
@@ -192,16 +195,7 @@ export function AccountsTableWithValues({
         [groupsQuery.data],
     );
 
-    if (accountsQuery.isPending) {
-        return (
-            <Skeleton
-                aria-label={t('accounts.loading')}
-                className="h-64 w-full"
-                role="status"
-            />
-        );
-    }
-    if (accounts === undefined) {
+    if (!isPending && accounts === undefined) {
         return (
             <QueryErrorNotice
                 query={accountsQuery}
@@ -210,7 +204,7 @@ export function AccountsTableWithValues({
             />
         );
     }
-    if (accounts.length === 0) {
+    if (!isPending && accounts?.length === 0) {
         return (
             <EmptyStatePanel
                 description={t('accounts.empty.description')}
@@ -234,7 +228,7 @@ export function AccountsTableWithValues({
             label: accountStatusLabel(text, status),
             value: status,
         })),
-        tags: accountTagOptions(accounts).map((tag) => ({
+        tags: accountTagOptions(accounts ?? []).map((tag) => ({
             label: tag,
             value: tag,
         })),
@@ -331,10 +325,12 @@ export function AccountsTableWithValues({
                         />
                     }
                     initialSorting={HIGHEST_EXPECTED_PAYOUTS_FIRST}
+                    isLoading={isPending}
                     onResetFilters={() => {
                         setFilters(DEFAULT_ACCOUNT_LIST_FILTERS);
                     }}
                     rowId={(row) => row.account.id}
+                    skeletonRows={PENDING_ACCOUNTS}
                     tableClassName="[&_tbody_th]:align-top [&_td]:align-top"
                 />
             </ToolPanel>

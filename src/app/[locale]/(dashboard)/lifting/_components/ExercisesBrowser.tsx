@@ -140,7 +140,7 @@ export function ExercisesBrowser() {
         <div className="flex flex-col gap-6">
             <LoadNotice noun={t('exercises.noun')} query={exercises} />
             <StatStrip
-                isLoading={exercises.isLoading}
+                isLoading={exercises.isPending}
                 items={[
                     {
                         id: 'total',
@@ -202,7 +202,7 @@ export function ExercisesBrowser() {
                             </div>
                         );
                     }}
-                    isLoading={exercises.isLoading}
+                    isLoading={exercises.isPending}
                     rowId={(r) => r.id}
                     search={{ onChange: setSearch, value: search }}
                 />

@@ -13,7 +13,9 @@ import {
 
 import type { WeightCategory } from '~/lib/trading/types';
 
+import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { FilterToolbar } from '~/components/FilterToolbar';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
     CHART_BAR_PROPS,
     CHART_REFERENCE_LINE_PROPS,
@@ -38,6 +40,7 @@ export function ComponentCorrelationChart({
     assessments: LightAssessment[];
 }) {
     const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const chartConfig: ChartConfig = {
         avgR: { color: 'var(--chart-3)', label: t('analytics.averageOutcome') },
     };
@@ -78,7 +81,9 @@ export function ComponentCorrelationChart({
                 />
             </FilterToolbar>
 
-            {totalWithData === 0 ? (
+            {isPending ? (
+                <ChartSkeleton />
+            ) : totalWithData === 0 ? (
                 <EmptyState
                     description={t('analytics.correlationEmptyDescription')}
                     icon={ChartColumn}

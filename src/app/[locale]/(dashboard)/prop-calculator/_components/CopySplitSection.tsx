@@ -3,6 +3,7 @@
 import { useCallback, useId, useMemo, useState } from 'react';
 
 import { bankrollVariantWithFundedRisk } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollModel';
+import { isAwaitingToolsResult } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/BankrollRunStatus';
 import { parseBankrollDollarsField } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollUrlState';
 import { copySplitFundedSourceOf } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/rulebookSource';
 import { RulebookSourceNotice } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/RulebookSourceNotice';
@@ -13,6 +14,7 @@ import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(dashboard)/prop-calculator/_com
 import { useDebouncedValue } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useDebouncedSimulation';
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -142,7 +144,7 @@ export default function CopySplitSection() {
     const hasRequest = parsed.inputs !== null && fundedVariant !== null;
     const isComputing =
         hasRequest &&
-        (worker.state.phase === ToolsWorkerPhase.Running ||
+        (isAwaitingToolsResult(worker.state) ||
             requestKey !== debouncedRequestKey);
     const result =
         hasRequest &&
@@ -165,7 +167,17 @@ export default function CopySplitSection() {
     return (
         <section aria-labelledby="copy-split-heading">
             <ToolPanel
-                description={header?.trialsText}
+                description={
+                    header?.trialsText ??
+                    (isComputing ? (
+                        <PendingSentence
+                            className="w-8"
+                            write={(trials) =>
+                                t('copySplit.trials', { trials })
+                            }
+                        />
+                    ) : undefined)
+                }
                 info={
                     <>
                         <p>{t('copySplit.info')}</p>
@@ -180,7 +192,16 @@ export default function CopySplitSection() {
                     </>
                 }
                 isComputing={isComputing}
-                title={header?.title ?? t('copySplit.title')}
+                title={
+                    header?.title ??
+                    (isComputing
+                        ? t('copySplit.titleObjective', {
+                              objective: engineText.t(
+                                  `advisor.objective.label.${objective}`,
+                              ),
+                          })
+                        : t('copySplit.title'))
+                }
                 titleId="copy-split-heading"
             >
                 <RulebookSourceNotice source={rulebookSource} />
@@ -416,6 +437,7 @@ export default function CopySplitSection() {
                                 </WarningNote>
                             ) : undefined
                         }
+                        skeletonRows={parsed.inputs?.splits.length}
                     />
                 )}
             </ToolPanel>

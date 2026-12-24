@@ -15,17 +15,24 @@ import {
     CircleAlert,
     ClipboardList,
 } from 'lucide-react';
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import {
+    type ReactNode,
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { toast } from 'sonner';
 
 import { STICKY_ACTION_BAR_PROPS } from '~/app/[locale]/(app)/_components/ScrollToTop';
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate';
-import { WeeklyReviewSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { ViolationForm } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/ViolationsSection';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
 import {
     emptySnapshotFormValues,
@@ -39,6 +46,7 @@ import {
     SnapshotHintDisplay,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/SnapshotFields';
 import { InfoNote } from '~/components/InfoNote';
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
@@ -46,8 +54,10 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
-import { FieldError } from '~/components/ui/field';
+import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
+import { Input } from '~/components/ui/input';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { WarningNote } from '~/components/WarningNote';
 import { Link } from '~/lib/i18n/navigation';
@@ -213,7 +223,8 @@ export function WeeklyReviewView() {
         [decisionsQuery.data],
     );
 
-    const rulebook = rulebookQuery.data;
+    const isHeld = useIsPagePending();
+    const rulebook = isHeld ? undefined : rulebookQuery.data;
     const reviewAsOf =
         rulebook === undefined
             ? null
@@ -425,7 +436,7 @@ export function WeeklyReviewView() {
         stagesQuery.isPending ||
         violationsQuery.isPending
     ) {
-        return <WeeklyReviewSkeleton />;
+        return <PendingWeeklyReview />;
     }
 
     const hasRefreshError = queries.some(
@@ -818,30 +829,22 @@ export function WeeklyReviewView() {
                     </div>
                 </div>
             )}
-            <div
-                className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-background/95 py-3 backdrop-blur-sm"
-                {...STICKY_ACTION_BAR_PROPS}
+            <ReviewSubmitBar
+                isDisabled={
+                    isSubmitting || submission.isPending || hasRefreshError
+                }
+                onSubmit={() => {
+                    void submit();
+                }}
             >
-                <Button
-                    disabled={
-                        isSubmitting || submission.isPending || hasRefreshError
-                    }
-                    onClick={() => {
-                        void submit();
-                    }}
-                >
-                    {t('submit')}
-                </Button>
-                <p className="text-sm text-muted-foreground" role="status">
-                    {t('ready', {
-                        count: result.rows.length,
-                        ready: String(
-                            result.rows.filter((row) => row.isRecorded).length,
-                        ),
-                        total: String(result.rows.length),
-                    })}
-                </p>
-            </div>
+                {t('ready', {
+                    count: result.rows.length,
+                    ready: String(
+                        result.rows.filter((row) => row.isRecorded).length,
+                    ),
+                    total: String(result.rows.length),
+                })}
+            </ReviewSubmitBar>
         </div>
     );
 }
@@ -1097,6 +1100,183 @@ function MissingFieldsLine({
         <FieldError>{text}</FieldError>
     ) : (
         <p className="text-sm text-muted-foreground">{text}</p>
+    );
+}
+
+const PENDING_FIELD_WIDTHS = [
+    'w-36',
+    'w-40',
+    'w-44',
+    'w-40',
+    'w-44',
+    'w-36',
+    'w-32',
+    'w-32',
+    'w-28',
+    'w-44',
+    'w-28',
+] as const;
+
+function PendingReviewAccount() {
+    const { t } = useText('propAccountPages.review');
+    const accountsText = useText('propAccounts');
+    const balanceId = useId();
+    return (
+        <ToolPanel
+            actions={
+                <span className="text-xs text-muted-foreground tabular-nums">
+                    <PendingSentence
+                        className="w-3"
+                        write={(gap) =>
+                            t('navigation.position', {
+                                position: gap,
+                                total: gap,
+                            })
+                        }
+                    />
+                </span>
+            }
+            contentClassName="gap-4"
+            title={<SkeletonText className="w-40" />}
+        >
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <Field>
+                    <FieldLabel htmlFor={balanceId}>
+                        {snapshotFieldLabel(
+                            accountsText,
+                            SnapshotField.Balance,
+                        )}
+                    </FieldLabel>
+                    <Input disabled id={balanceId} />
+                </Field>
+                {PENDING_FIELD_WIDTHS.map((width, index) => (
+                    <Field key={index}>
+                        <p className="text-sm">
+                            <SkeletonText className={width} />
+                        </p>
+                        <Input aria-hidden disabled />
+                    </Field>
+                ))}
+            </div>
+            <div className="flex flex-col gap-1 border-t border-border pt-4 text-sm">
+                <p>
+                    <SkeletonText className="w-56" />
+                </p>
+                <p>
+                    <SkeletonText className="w-80" />
+                </p>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+                <Button disabled size="sm" type="button" variant="ghost">
+                    <ChevronLeft />
+                    {t('navigation.previous')}
+                </Button>
+                <Button disabled size="sm" type="button" variant="outline">
+                    {t('navigation.next')}
+                    <ChevronRight />
+                </Button>
+            </div>
+        </ToolPanel>
+    );
+}
+
+function PendingWeeklyReview() {
+    const { t } = useText('propAccountPages.review');
+    return (
+        <PendingPage>
+            <div className="flex flex-col gap-6">
+                <ToolPanel
+                    description={
+                        <PendingSentence
+                            className="w-20"
+                            write={(date) =>
+                                t('adherence.description', { date })
+                            }
+                        />
+                    }
+                    info={<SkeletonText />}
+                    title={t('adherence.title')}
+                >
+                    <StatusRow
+                        title={
+                            <>
+                                <SkeletonText className="w-72" />{' '}
+                                <SkeletonText className="w-24 md:hidden" />
+                            </>
+                        }
+                        tone={StatusTone.Neutral}
+                    />
+                </ToolPanel>
+                <StatusRow
+                    title={
+                        <PendingSentence
+                            className="w-4"
+                            write={(accounts) =>
+                                t('notUpdated', { accounts, count: 1 })
+                            }
+                        />
+                    }
+                    tone={StatusTone.Warn}
+                />
+                <div className="grid gap-6 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)]">
+                    <div className="md:hidden">
+                        <Button
+                            className="w-full justify-start"
+                            disabled
+                            type="button"
+                            variant="outline"
+                        >
+                            <SkeletonText className="w-40" />
+                        </Button>
+                    </div>
+                    <div className="flex items-start gap-2 self-start rounded-md bg-muted px-3 py-2 text-sm max-md:hidden">
+                        <Circle
+                            aria-hidden
+                            className="mt-0.5 size-4 text-muted-foreground"
+                        />
+                        <span className="flex min-w-0 flex-col gap-0.5">
+                            <span>
+                                <SkeletonText className="w-32" />
+                            </span>
+                            <span className="text-xs">
+                                <SkeletonText className="w-20" />
+                            </span>
+                        </span>
+                    </div>
+                    <div className="min-w-0">
+                        <PendingReviewAccount />
+                    </div>
+                </div>
+                <ReviewSubmitBar isDisabled>
+                    <SkeletonText className="w-48" />
+                </ReviewSubmitBar>
+            </div>
+        </PendingPage>
+    );
+}
+
+function ReviewSubmitBar({
+    children,
+    isDisabled,
+    onSubmit,
+}: {
+    readonly children: ReactNode;
+    readonly isDisabled: boolean;
+    readonly onSubmit?: () => void;
+}) {
+    const { t } = useText('propAccountPages.review');
+    return (
+        <div
+            className="sticky bottom-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border bg-background/95 py-3 backdrop-blur-sm"
+            {...STICKY_ACTION_BAR_PROPS}
+        >
+            <Button disabled={isDisabled} onClick={onSubmit}>
+                {t('submit')}
+            </Button>
+            <p className="text-sm text-muted-foreground" role="status">
+                {children}
+            </p>
+        </div>
     );
 }
 

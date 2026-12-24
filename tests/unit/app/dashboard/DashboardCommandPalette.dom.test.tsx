@@ -76,8 +76,8 @@ async function answer(label: string): Promise<void> {
 async function chooseWorkouts(): Promise<void> {
     const option = [
         ...document.querySelectorAll<HTMLElement>('[cmdk-item]'),
-    ].find((node) => node.textContent === 'Workouts');
-    if (option === undefined) throw new TypeError('no Workouts option');
+    ].find((node) => node.textContent === 'Lifting tracker / Manage workouts');
+    if (option === undefined) throw new TypeError('no workouts option');
     await act(async () => {
         option.click();
         await Promise.resolve();

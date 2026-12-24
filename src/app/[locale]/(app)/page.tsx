@@ -13,15 +13,13 @@ import { AboutSection } from './_components/home/about/AboutSection';
 import { Chapter, ChapterBody } from './_components/home/chapter/Chapter';
 import { ChapterHeading } from './_components/home/chapter/ChapterHeading';
 import { ConsoleRise } from './_components/home/ConsoleRise';
-import {
-    DeferredReadings,
-    DeferredRecordings,
-} from './_components/home/DeferredSensors';
 import { HeroStage } from './_components/home/hero/HeroStage';
 import { PortfolioDrive } from './_components/home/portfolio/PortfolioDrive';
 import { SectionRail } from './_components/home/rail/SectionRail';
 import { SensorHubSection } from './_components/home/SensorHubSection';
 import { ToolBoard } from './_components/home/tools/ToolBoard';
+import ReadingSection from './_components/Reading/Reading';
+import RecordingSection from './_components/Recording/Recording';
 
 export async function generateMetadata(): Promise<Metadata> {
     const { format, t } = await serverText('site');
@@ -79,7 +77,7 @@ export default async function HomePage() {
                                 />
                             </div>
                             <ConsoleRise>
-                                <DeferredReadings />
+                                <ReadingSection />
                             </ConsoleRise>
                         </ChapterBody>
                     </Chapter>
@@ -102,7 +100,7 @@ export default async function HomePage() {
                                     />
                                 </div>
                             </div>
-                            <DeferredRecordings
+                            <RecordingSection
                                 decorVideo={
                                     homepageContent.recordings.decorVideo
                                 }

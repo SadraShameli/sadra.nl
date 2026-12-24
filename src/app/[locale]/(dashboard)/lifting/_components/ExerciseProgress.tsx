@@ -78,7 +78,7 @@ export function ExerciseProgress({ initialTrend }: ExerciseProgressProperties) {
                             headerActions={
                                 <PrFiltersToolbar filters={prFilters} />
                             }
-                            isLoading={prs.isLoading}
+                            isLoading={prs.isPending}
                             onResetFilters={prFilters.reset}
                             rowId={(r) => r.id}
                             skeletonRows={4}
@@ -146,7 +146,7 @@ function E1rmTrendChart({
                 />
             </FilterToolbar>
             <LoadedContent noun={t('nouns.oneRepMaxTrend')} query={trend}>
-                {!isClient || trend.isLoading ? (
+                {!isClient || trend.isPending ? (
                     <ChartSkeleton />
                 ) : chartData.length === 0 ? (
                     <EmptyState

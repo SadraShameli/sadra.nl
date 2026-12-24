@@ -72,7 +72,6 @@ export const visualizationMessages = {
             'Visualizations will appear once this connection has mutations.',
         emptyTitle: 'No mutations available',
         historyTitle: 'Booking history',
-        ledgersLoading: 'Loading ledger movements',
         ledgersTitle: 'Ledger movements',
         ledgersUnavailable:
             'This provider supplies mutation history. Ledger movement reports are unavailable on this connection.',

@@ -34,7 +34,6 @@ export const accountDetailAdvicePanelMessages = {
         notModeled: 'Risk candidates are not modeled for this account.',
     },
     computeFailed: 'The advice could not be computed',
-    computing: 'Computing the advice',
     dailyPlan: {
         cannotPlace:
             '{count, plural, one {Trade} other {Trades}} {trades} cannot be placed: below one contract at this stop.',
@@ -84,7 +83,6 @@ export const accountDetailAdvicePanelMessages = {
         emptyHint:
             'To add one, run prop advise --dp --store from the command line.',
         loadFailed: 'The stored DP solves could not be loaded',
-        loading: 'Loading the stored DP solves.',
         notValidated: 'Not validated',
         sample: '{label}, cushion {cushion}: {risks}',
         stale: 'Stale',
@@ -101,7 +99,6 @@ export const accountDetailAdvicePanelMessages = {
         title: 'No advice for this account',
     },
     instrument: 'Instrument',
-    loading: 'Loading the advice',
     nextAction: 'Next action: {action}',
     noSnapshot: {
         description: 'Sizing advice is computed from the latest balance.',

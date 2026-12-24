@@ -1,6 +1,5 @@
 'use client';
 
-import { ChartLine } from 'lucide-react';
 import { Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 
 import { ChartSize } from '~/components/ChartSkeleton';
@@ -12,7 +11,6 @@ import {
     type ChartConfig,
     ChartContainer,
 } from '~/components/ui/chart';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type SnapshotSeries } from './snapshotSeries';
@@ -35,14 +33,6 @@ export function SnapshotHistoryChart({
     };
     const snapshotDates = new Set(series.points.map((point) => point.asOf));
     return (
-        <div className="flex flex-col gap-3">
-            {series.points.length === 0 ? (
-                <EmptyState
-                    icon={ChartLine}
-                    size={EmptyStateSize.Compact}
-                    title={t('state.history.empty')}
-                />
-            ) : (
                 <ChartContainer
                     aria-label={t('state.history.balanceHistory')}
                     className="app-prop-accounts__snapshot-chart"
@@ -88,22 +78,5 @@ export function SnapshotHistoryChart({
                         />
                     </LineChart>
                 </ChartContainer>
-            )}
-            {series.markers.length > 0 && (
-                <ul
-                    aria-label={t('state.history.lifecycleEvents')}
-                    className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
-                >
-                    {series.markers.map((marker) => (
-                        <li key={marker.id}>
-                            <span className="tabular-nums">
-                                {format.date(marker.on)}
-                            </span>{' '}
-                            {marker.label}
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </div>
     );
 }

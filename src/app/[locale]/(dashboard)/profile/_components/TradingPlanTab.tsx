@@ -3,10 +3,10 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
     ArrowLeft,
-    ArrowUpRight,
     Check,
     Copy,
     GripVertical,
+    MoreHorizontal,
     Pencil,
     Plus,
 } from 'lucide-react';
@@ -29,6 +29,7 @@ import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
 import { BlockableLink } from '~/components/NavigationBlocker';
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { reportActionFailure } from '~/components/reportActionFailure';
 import {
     deleteRowAction,
@@ -40,6 +41,7 @@ import {
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
+import { SkeletonText } from '~/components/ui/skeleton';
 import {
     Sortable,
     SortableContent,
@@ -87,6 +89,27 @@ const PLAN_FAILURES: Readonly<
 const PLAN_COLUMNS_CLASS =
     'md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)_2rem]';
 
+const PLAN_ROW_CLASS = cn(
+    'app-profile__plan-row',
+    'relative grid min-h-13 grid-cols-[minmax(0,1fr)_auto_2rem] items-center gap-x-3 border-b border-line-faint bg-ground py-2',
+    PLAN_COLUMNS_CLASS,
+);
+
+const PLAN_DATE_CLASS =
+    'm-0 type-dashboard-detail text-ink-muted tabular-nums max-md:order-last max-md:col-span-full max-md:pl-7';
+
+const PENDING_PLAN_ROWS = 3;
+
+export function PendingTradingPlans() {
+    return (
+        <PendingPage>
+            <div className="app-profile__trading-plans">
+                <PlanList plans={[]} />
+            </div>
+        </PendingPage>
+    );
+}
+
 export function TradingPlanTab({ plans }: { plans: TradingPlanRow[] }) {
     const t = useTranslations('profile.plans');
     const editingId = useSearchParams().get('plan');
@@ -95,22 +118,16 @@ export function TradingPlanTab({ plans }: { plans: TradingPlanRow[] }) {
 
     return (
         <div className="app-profile__trading-plans">
-            <DashboardActions>
-                {editing !== undefined && (
-                    <Button asChild variant="ghost">
+            {editing !== undefined && (
+                <DashboardActions>
+                    <Button asChild className="order-first" variant="ghost">
                         <BlockableLink href={routes.profile.tradingPlans}>
                             <ArrowLeft />
                             {t('allPlans')}
                         </BlockableLink>
                     </Button>
-                )}
-                <Button asChild variant="outline">
-                    <BlockableLink href={routes.tradeChecklist.index}>
-                        {t('checklist')}
-                        <ArrowUpRight />
-                    </BlockableLink>
-                </Button>
-            </DashboardActions>
+                </DashboardActions>
+            )}
             {editing === undefined ? (
                 <PlanList plans={plans} />
             ) : (
@@ -130,9 +147,46 @@ function activatePlan(
     return plans.map((plan) => ({ ...plan, isActive: plan.id === planId }));
 }
 
+function PendingPlanRow() {
+    const t = useTranslations('profile.plans');
+    return (
+        <li className={PLAN_ROW_CLASS}>
+            <div className="flex min-w-0 items-center gap-1">
+                <Button
+                    aria-hidden
+                    className="-ml-2 text-ink-muted"
+                    size="icon-sm"
+                    tabIndex={-1}
+                    type="button"
+                    variant="ghost"
+                >
+                    <GripVertical />
+                </Button>
+                <SkeletonText className="w-36" />
+            </div>
+            <div />
+            <p className={PLAN_DATE_CLASS}>
+                <span className="md:sr-only">{t('updated')} </span>
+                <SkeletonText className="w-32" />
+            </p>
+            <Button
+                aria-hidden
+                className="justify-self-end"
+                size="icon-sm"
+                tabIndex={-1}
+                type="button"
+                variant="ghost"
+            >
+                <MoreHorizontal />
+            </Button>
+        </li>
+    );
+}
+
 function PlanList({ plans }: { plans: TradingPlanRow[] }) {
     type PlanListChange = (plans: TradingPlanRow[]) => TradingPlanRow[];
     const t = useTranslations('profile.plans');
+    const isPending = useIsPagePending();
     const [displayedPlans, applyOptimisticChange] = useOptimistic(
         plans,
         (current: TradingPlanRow[], change: PlanListChange) => change(current),
@@ -205,14 +259,18 @@ function PlanList({ plans }: { plans: TradingPlanRow[] }) {
 
     return (
         <>
-            <DashboardActions>
-                <Button onClick={() => setNewDialogOpen(true)}>
-                    <Plus />
-                    {t('new')}
-                </Button>
-            </DashboardActions>
-            {displayedPlans.length === 0 ? (
-                <DefaultTradingPlanSetup />
+            {!isPending && (
+                <DashboardActions>
+                    <Button onClick={() => setNewDialogOpen(true)}>
+                        <Plus />
+                        {t('new')}
+                    </Button>
+                </DashboardActions>
+            )}
+            {!isPending && displayedPlans.length === 0 ? (
+                <DefaultTradingPlanSetup>
+                    <PendingTradingPlans />
+                </DefaultTradingPlanSetup>
             ) : (
                 <>
                     <div
@@ -236,6 +294,13 @@ function PlanList({ plans }: { plans: TradingPlanRow[] }) {
                     >
                         <SortableContent asChild>
                             <ul className="m-0 list-none p-0">
+                                {isPending &&
+                                    Array.from(
+                                        { length: PENDING_PLAN_ROWS },
+                                        (_, index) => (
+                                            <PendingPlanRow key={index} />
+                                        ),
+                                    )}
                                 {displayedPlans.map((p) => (
                                     <SortablePlanRow
                                         canDelete={displayedPlans.length > 1}
@@ -315,9 +380,8 @@ function SortablePlanRow({
         <SortableItem asChild value={plan.id}>
             <li
                 className={cn(
-                    'app-profile__plan-row',
-                    'relative grid min-h-13 grid-cols-[minmax(0,1fr)_auto_2rem] items-center gap-x-3 border-b border-line-faint bg-ground py-2 data-dragging:z-10 transition-colors hover:bg-muted motion-reduce:transition-none',
-                    PLAN_COLUMNS_CLASS,
+                    PLAN_ROW_CLASS,
+                    'transition-colors hover:bg-muted data-dragging:z-10 motion-reduce:transition-none',
                 )}
                 data-state={plan.isActive ? 'active' : undefined}
             >
@@ -341,9 +405,13 @@ function SortablePlanRow({
                     </Link>
                 </div>
                 <div>{plan.isActive && <Badge>{t('active')}</Badge>}</div>
-                <p className="m-0 type-dashboard-detail text-ink-muted tabular-nums max-md:order-last max-md:col-span-full max-md:pl-7">
+                <p className={PLAN_DATE_CLASS}>
                     <span className="md:sr-only">{t('updated')} </span>
-                    {isClient ? format.dateTime(plan.updatedAt) : null}
+                    {isClient ? (
+                        format.dateTime(plan.updatedAt)
+                    ) : (
+                        <SkeletonText className="w-32" />
+                    )}
                 </p>
                 <div className="relative z-1 justify-self-end">
                     <RowActionsMenu

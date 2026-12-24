@@ -7,7 +7,10 @@ import { Bar, BarChart, XAxis, YAxis } from 'recharts';
 import { type ToolsText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolsText';
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { hasFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
+import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import {
     CHART_BAR_PROPS,
@@ -17,7 +20,6 @@ import {
     ChartContainer,
 } from '~/components/ui/chart';
 import {
-    DataTable,
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
@@ -32,6 +34,7 @@ import {
     OverviewPanel,
 } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
 export const PayoutSizesCard = memo(function PayoutSizesCard({
@@ -39,8 +42,9 @@ export const PayoutSizesCard = memo(function PayoutSizesCard({
 }: {
     readonly model: PayoutSizesCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
-    if (model.count === 0) {
+    if (!isPending && model.count === 0) {
         return (
             <OverviewEmptyPanel
                 icon={HandCoins}
@@ -77,12 +81,26 @@ export const PayoutSizesCard = memo(function PayoutSizesCard({
                         label: t('payoutSizes.p90'),
                         value: model.p90,
                     },
-                ].filter((item) => hasFigure(item.value))}
+                ].filter((item) => isPending || hasFigure(item.value))}
             />
             <div className="flex flex-col gap-2">
-                <PayoutHistogram bins={model.histogram} />
+                {isPending ? (
+                    <ChartSkeleton />
+                ) : (
+                    <PayoutHistogram bins={model.histogram} />
+                )}
                 <p className="text-xs text-muted-foreground">
-                    {t('payoutSizes.bucketWidth', { width: model.bucketWidth })}
+                    {isPending ? (
+                        <PendingSentence
+                            write={(width) =>
+                                t('payoutSizes.bucketWidth', { width })
+                            }
+                        />
+                    ) : (
+                        t('payoutSizes.bucketWidth', {
+                            width: model.bucketWidth,
+                        })
+                    )}
                 </p>
             </div>
             <PayoutSizeTable
@@ -279,25 +297,27 @@ function PayoutSizeTable({
 }: {
     readonly columnLabel: string;
     readonly initialSorting?: React.ComponentProps<
-        typeof DataTable
+        typeof OverviewTable
     >['initialSorting'];
     readonly kind: DataTableKind;
     readonly medianLabel?: string;
     readonly rows: readonly PayoutSizeRow[];
     readonly title: string;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
-    if (rows.length === 0) return null;
+    if (!isPending && rows.length === 0) return null;
     return (
         <div className="flex flex-col gap-2">
             <PanelSubheading>{title}</PanelSubheading>
-            <DataTable
+            <OverviewTable
                 columns={payoutSizeColumns(t, toolsT, columnLabel, medianLabel)}
                 data={[...rows]}
                 initialSorting={initialSorting}
                 kind={kind}
                 rowId={(row) => row.key}
+                skeletonRows={Math.max(1, rows.length)}
             />
         </div>
     );

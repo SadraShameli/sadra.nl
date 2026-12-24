@@ -1,24 +1,43 @@
 'use client';
 
+import { lazy, type ReactNode } from 'react';
+
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
+import { ChartSize } from '~/components/ChartSkeleton';
 import { FilterToolbar } from '~/components/FilterToolbar';
+import { NearViewport } from '~/components/NearViewport';
 import { ToolPanel } from '~/components/ToolPanel';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 
-import DaysToPassHistogramView from './charts/DaysToPassHistogramView';
-import DrawdownCurveChartView from './charts/DrawdownCurveChartView';
-import EquityCurveChartView from './charts/EquityCurveChartView';
-import FinalBalanceHistogramView from './charts/FinalBalanceHistogramView';
-import PassRateByDayChartView from './charts/PassRateByDayChartView';
+import { PlotPlaceholder } from './charts/PlotPlaceholder';
 import ChartTypeSelector from './ChartTypeSelector';
 import { panelDescription } from './kpiDescriptions';
 import { ChartType } from './types';
+
+const DaysToPassHistogramView = lazy(
+    () => import('./charts/DaysToPassHistogramView'),
+);
+const DrawdownCurveChartView = lazy(
+    () => import('./charts/DrawdownCurveChartView'),
+);
+const EquityCurveChartView = lazy(
+    () => import('./charts/EquityCurveChartView'),
+);
+const FinalBalanceHistogramView = lazy(
+    () => import('./charts/FinalBalanceHistogramView'),
+);
+const PassRateByDayChartView = lazy(
+    () => import('./charts/PassRateByDayChartView'),
+);
+
+const NEAR_PX = 300;
 
 interface ChartPanelProperties {
     chartType: ChartType;
     maxEvalDays: number;
     onChartTypeChange: (next: ChartType) => void;
-    result: SimOutputs;
+    result: null | SimOutputs;
     totalTrials: number;
 }
 
@@ -30,6 +49,14 @@ const SUBTITLE_COUNTS: Record<ChartType, (result: SimOutputs) => number> = {
     [ChartType.PassRate]: (r) => r.daysToPassValues.length,
 };
 
+const X_AXIS_KEY = {
+    [ChartType.DaysToPassHistogram]: 'axis.daysToPass',
+    [ChartType.Drawdown]: 'axis.tradingDay',
+    [ChartType.Equity]: 'axis.tradingDay',
+    [ChartType.FinalBalanceHistogram]: 'axis.finalBalance',
+    [ChartType.PassRate]: 'axis.tradingDay',
+} as const satisfies Record<ChartType, string>;
+
 export default function ChartPanel({
     chartType,
     maxEvalDays,
@@ -39,12 +66,25 @@ export default function ChartPanel({
 }: ChartPanelProperties) {
     const { t } = useText('propTools');
     const pagesText = useText('propToolPages');
+    const chartText = useText('propToolPages.chart');
+    const placeholder = (
+        <PlotPlaceholder
+            size={ChartSize.Tall}
+            xAxisLabel={chartText.t(X_AXIS_KEY[chartType])}
+        />
+    );
+    const subtitle = (count: string) =>
+        t(`chart.subtitle.${chartType}`, { count });
     return (
         <ToolPanel
             className="app-prop-calculator__chart-panel"
-            description={t(`chart.subtitle.${chartType}`, {
-                count: String(SUBTITLE_COUNTS[chartType](result)),
-            })}
+            description={
+                result === null ? (
+                    <PendingSentence className="w-8" write={subtitle} />
+                ) : (
+                    subtitle(String(SUBTITLE_COUNTS[chartType](result)))
+                )
+            }
             info={panelDescription(pagesText, chartType)}
             title={t(`chart.title.${chartType}`)}
             titleAs="h3"
@@ -56,25 +96,42 @@ export default function ChartPanel({
                 />
             </FilterToolbar>
 
-            {chartType === ChartType.Equity && (
-                <EquityCurveChartView result={result} />
-            )}
-            {chartType === ChartType.Drawdown && (
-                <DrawdownCurveChartView result={result} />
-            )}
-            {chartType === ChartType.PassRate && (
+            <NearViewport fallback={placeholder} margin={NEAR_PX}>
+                {result === null
+                    ? placeholder
+                    : chartOf(chartType, result, maxEvalDays, totalTrials)}
+            </NearViewport>
+        </ToolPanel>
+    );
+}
+
+function chartOf(
+    chartType: ChartType,
+    result: SimOutputs,
+    maxEvalDays: number,
+    totalTrials: number,
+): ReactNode {
+    switch (chartType) {
+        case ChartType.DaysToPassHistogram: {
+            return <DaysToPassHistogramView result={result} />;
+        }
+        case ChartType.Drawdown: {
+            return <DrawdownCurveChartView result={result} />;
+        }
+        case ChartType.Equity: {
+            return <EquityCurveChartView result={result} />;
+        }
+        case ChartType.FinalBalanceHistogram: {
+            return <FinalBalanceHistogramView result={result} />;
+        }
+        case ChartType.PassRate: {
+            return (
                 <PassRateByDayChartView
                     maxEvalDays={maxEvalDays}
                     result={result}
                     totalTrials={totalTrials}
                 />
-            )}
-            {chartType === ChartType.FinalBalanceHistogram && (
-                <FinalBalanceHistogramView result={result} />
-            )}
-            {chartType === ChartType.DaysToPassHistogram && (
-                <DaysToPassHistogramView result={result} />
-            )}
-        </ToolPanel>
-    );
+            );
+        }
+    }
 }

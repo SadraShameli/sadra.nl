@@ -13,7 +13,6 @@ import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/prop-calculator/_com
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
-import { RoundsSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { parsedOrIssues } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/formParsing';
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { hasFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
@@ -27,6 +26,7 @@ import {
     RulebookErrorNotice,
     UnlistedFirmsErrorNotice,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
+import { useIsPagePending } from '~/components/PendingPage';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -63,7 +63,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { useSession } from '~/lib/auth/client';
 import { errorText } from '~/lib/i18n/ErrorText';
@@ -174,8 +174,10 @@ export function RoundsView() {
     const availableCents = bankrollSummaryQuery.data?.availableCents ?? null;
     const trades = edgeQuery.data?.summary.sampleSize ?? 0;
 
+    const isHeld = useIsPagePending();
     const ledger = useMemo(() => {
         if (
+            isHeld ||
             session.data?.user.id === undefined ||
             accountsQuery.data === undefined ||
             eventsQuery.data === undefined ||
@@ -196,6 +198,7 @@ export function RoundsView() {
         accountsQuery.data,
         eventsQuery.data,
         feesQuery.data,
+        isHeld,
         payoutsQuery.data,
         roundsQuery.data,
         session.data?.user.id,
@@ -259,7 +262,6 @@ export function RoundsView() {
         if (failed?.error) {
             return <QueryErrorNotice query={failed} title={t('loadFailed')} />;
         }
-        return <RoundsSkeleton />;
     }
 
     const nextRoundResult =
@@ -312,7 +314,7 @@ export function RoundsView() {
                         title={t('bankrollLoadFailed')}
                     />
                 )}
-            {model.suggestions.length > 0 && (
+            {model !== null && model.suggestions.length > 0 && (
                 <SuggestionsCard
                     onAccept={(row) => {
                         setPrefill({
@@ -332,7 +334,8 @@ export function RoundsView() {
                     result={nextRoundResult}
                 />
             )}
-            {(model.perFirm.length > 0 || model.unassignedRoundCount > 0) && (
+            {model !== null &&
+                (model.perFirm.length > 0 || model.unassignedRoundCount > 0) && (
                 <ToolPanel
                     contentClassName="gap-3"
                     info={
@@ -458,7 +461,7 @@ export function RoundsView() {
                 </ToolPanel>
             )}
             <ToolPanel title={t('rounds.title')}>
-                {model.rounds.length === 0 ? (
+                {model?.rounds.length === 0 ? (
                     <EmptyState
                         description={t('rounds.emptyDescription')}
                         icon={Layers}
@@ -614,7 +617,8 @@ export function RoundsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                         ]}
-                        data={[...model.rounds]}
+                        data={[...(model?.rounds ?? [])]}
+                        isLoading={model === null}
                         rowId={(row) => row.id}
                     />
                 )}
@@ -682,30 +686,30 @@ function NextRoundCard({
                     title={t('nextRound.computeFailed')}
                 />
             )}
-            {result !== null && (
+            {(result !== null || failureReason === null) && (
                 <p className="text-xs text-muted-foreground">
-                    {result.buyingPolicyText}
+                    {result?.buyingPolicyText ?? (
+                        <SkeletonText className="w-80" />
+                    )}
                 </p>
             )}
-            {result === null ? (
-                <Skeleton className="h-24 w-full" />
-            ) : (
+            {(result !== null || failureReason === null) && (
                 <div className="grid gap-4 md:grid-cols-2">
                     <NextRoundOption
                         label={t('nextRound.optionA')}
                         recommended={
-                            result.recommended ===
+                            result?.recommended ===
                             NextRoundRecommendation.OptionA
                         }
-                        summary={result.optionA}
+                        summary={result?.optionA ?? null}
                     />
                     <NextRoundOption
                         label={t('nextRound.optionB')}
                         recommended={
-                            result.recommended ===
+                            result?.recommended ===
                             NextRoundRecommendation.OptionB
                         }
-                        summary={result.optionB}
+                        summary={result?.optionB ?? null}
                     />
                 </div>
             )}
@@ -725,48 +729,51 @@ function NextRoundOption({
 }: {
     readonly label: string;
     readonly recommended: boolean;
-    readonly summary: NextRoundOptionSummary;
+    readonly summary: NextRoundOptionSummary | null;
 }) {
     const { t } = useText('propAccountPages.rounds');
+    const nothingBought = summary?.nothingBought ?? null;
+    const scaleGateNote = summary?.scaleGateNote ?? null;
     return (
         <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
                 <span className="text-sm font-medium">{label}</span>
                 {recommended && <Badge>{t('nextRound.recommended')}</Badge>}
             </div>
-            {summary.nothingBought === null ? (
+            {nothingBought === null ? (
                 <StatStrip
+                    isLoading={summary === null}
                     items={[
                         {
                             id: 'budget',
                             label: t('nextRound.budget'),
-                            value: summary.startingBankroll,
+                            value: summary?.startingBankroll,
                         },
                         {
                             id: 'median-monthly-net',
                             label: t('nextRound.medianMonthlyNet'),
-                            value: summary.medianMonthlyNet,
+                            value: summary?.medianMonthlyNet,
                         },
                         {
                             id: 'round-net-negative',
                             label: t('nextRound.roundNetNegative'),
-                            value: summary.pRoundNetNegative,
+                            value: summary?.pRoundNetNegative,
                         },
                         {
                             id: 'path-ruin',
                             label: t('nextRound.pathRuin'),
-                            value: summary.pathRuin,
+                            value: summary?.pathRuin,
                         },
                     ]}
                 />
             ) : (
                 <WarningNote className="text-xs">
-                    {summary.nothingBought}
+                    {nothingBought}
                 </WarningNote>
             )}
-            {summary.scaleGateNote !== null && (
+            {scaleGateNote !== null && (
                 <WarningNote className="text-xs">
-                    {summary.scaleGateNote}
+                    {scaleGateNote}
                 </WarningNote>
             )}
         </div>

@@ -2,6 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { DataTableServerPaginationControls } from '~/components/ui/data-table-pagination';
 
 describe('the server pagination footer', () => {
@@ -58,4 +59,61 @@ describe('the server pagination footer', () => {
         render(0, 25);
         expect(label()).toBe('No results');
     });
+
+    function pagers(): number {
+        return container.querySelectorAll('[data-slot="data-table-pager"]')
+            .length;
+    }
+
+    it('does not say there are no results while a page still loads', () => {
+        act(() => {
+            root.render(
+                <DataTable
+                    columns={[{ accessorKey: 'name', header: 'Name' }]}
+                    data={[]}
+                    isLoading
+                    serverPagination={{
+                        hasNextPage: false,
+                        onPageIndexChange: vi.fn(),
+                        pageIndex: 0,
+                        pageSize: 25,
+                    }}
+                />,
+            );
+        });
+        expect(container.textContent).not.toContain('No results');
+        expect(pagers()).toBe(1);
+    });
+
+    it.each([
+        { footers: 0, rows: 10 },
+        { footers: 1, rows: 11 },
+    ])(
+        'keeps $footers footers on a comparison of $rows rows, loading or not',
+        ({ footers, rows }) => {
+            for (const isLoading of [true, false]) {
+                act(() => {
+                    root.render(
+                        <DataTable
+                            columns={[{ accessorKey: 'name', header: 'Name' }]}
+                            data={
+                                isLoading
+                                    ? []
+                                    : Array.from(
+                                          { length: rows },
+                                          (_, row) => ({
+                                              name: String(row),
+                                          }),
+                                      )
+                            }
+                            isLoading={isLoading}
+                            kind={DataTableKind.Comparison}
+                            skeletonRows={rows}
+                        />,
+                    );
+                });
+                expect(pagers()).toBe(footers);
+            }
+        },
+    );
 });

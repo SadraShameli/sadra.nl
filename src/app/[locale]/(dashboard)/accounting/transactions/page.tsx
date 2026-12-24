@@ -15,6 +15,7 @@ export default function TransactionsPage() {
     return (
         <AccountingPageFrame
             className="app-accounting__transactions"
+            pending={<TransactionsBrowser />}
             section={AccountingSection.Transactions}
         >
             <TransactionsContent />

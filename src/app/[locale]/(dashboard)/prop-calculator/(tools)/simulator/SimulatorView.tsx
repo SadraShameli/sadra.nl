@@ -2,10 +2,10 @@
 
 import { CalendarClock, UserPlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import dynamic from 'next/dynamic';
 import { useMemo } from 'react';
 
 import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHeight';
+import { readyValue } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/bankrollStatItems';
 import { CalculatorInputsForm } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorInputsForm';
 import {
     useBaseResult,
@@ -13,13 +13,11 @@ import {
     useCalculatorInputs,
     useLabSlots,
 } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
+import ChartPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/ChartPanel';
 import { DeferredPanel } from '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel';
 import { kpiDescription } from '~/app/[locale]/(dashboard)/prop-calculator/_components/kpiDescriptions';
-import {
-    PanelSkeleton,
-    PanelSkeletonSize,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/PanelSkeleton';
 import PercentileBar from '~/app/[locale]/(dashboard)/prop-calculator/_components/PercentileBar';
+import ResultsPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/ResultsPanel';
 import { currentBaseFailure } from '~/app/[locale]/(dashboard)/prop-calculator/_components/simulationFailure';
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/prop-calculator/_components/SimulationFailureNotice';
 import { ToolId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
@@ -41,18 +39,6 @@ import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 import { cn } from '~/lib/utilities';
-
-const ResultsPanel = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/ResultsPanel'),
-    { loading: () => <PanelSkeleton size={PanelSkeletonSize.Aside} /> },
-);
-
-const ChartPanel = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/ChartPanel'),
-    { loading: () => <PanelSkeleton /> },
-);
 
 export function SimulatorView() {
     const t = useTranslations('propToolPages.section.simulator');
@@ -88,20 +74,21 @@ export function SimulatorView() {
                 >
                     <CalculatorInputsForm
                         aside={
-                            failureNotice ??
-                            (result === null ? (
-                                <PanelSkeleton size={PanelSkeletonSize.Aside} />
-                            ) : (
+                            failureNotice ?? (
                                 <ResultsPanel
                                     fundedHorizonDays={state.fundedHorizonDays}
                                     isPending={isPending}
-                                    onPin={() => actions.pinScenario(result)}
+                                    maxAttempts={state.maxAttempts}
+                                    onPin={() => {
+                                        if (result !== null)
+                                            actions.pinScenario(result);
+                                    }}
                                     onUnpin={actions.unpinScenario}
                                     pinned={pinned?.result ?? null}
                                     plan={state.plan}
                                     result={result}
                                 />
-                            ))
+                            )
                         }
                     />
                     <Button
@@ -129,79 +116,72 @@ export function SimulatorView() {
                     id={ToolSectionId.Charts}
                     title={t('charts')}
                 >
-                    {failureNotice ??
-                        (result === null ? (
-                            <>
-                                <div className="grid gap-3 md:grid-cols-2">
-                                    <PanelSkeleton
-                                        size={PanelSkeletonSize.Bar}
-                                    />
-                                    <PanelSkeleton
-                                        size={PanelSkeletonSize.Bar}
-                                    />
-                                </div>
-                                <PanelSkeleton />
-                            </>
-                        ) : (
-                            <>
-                                <div className="grid gap-3 md:grid-cols-2">
-                                    <PercentileBar
-                                        description={kpiDescription(
-                                            toolText,
-                                            'finalBalance',
-                                        )}
-                                        formatValue={format.compactCurrency}
-                                        label={t('finalBalance')}
-                                        p5={result.finalBalanceP5}
-                                        p25={result.finalBalanceP25}
-                                        p50={result.finalBalanceP50}
-                                        p75={result.finalBalanceP75}
-                                        p95={result.finalBalanceP95}
-                                        referenceLine={{
-                                            label: t('startingBalance'),
-                                            value: state.plan.accountSize,
-                                        }}
-                                    />
-                                    <PercentileBar
-                                        description={kpiDescription(
-                                            toolText,
-                                            'daysToPass',
-                                        )}
-                                        emptyState={
-                                            result.daysToPassValues.length ===
-                                            0 ? (
-                                                <EmptyState
-                                                    description={toolsText.t(
-                                                        'missingReason.noPassDays',
-                                                    )}
-                                                    icon={CalendarClock}
-                                                    size={
-                                                        EmptyStateSize.Compact
-                                                    }
-                                                    title={t('noPasses')}
-                                                />
-                                            ) : undefined
-                                        }
-                                        formatValue={format.days}
-                                        label={t('daysToPass')}
-                                        p5={result.daysToPassP5}
-                                        p25={result.daysToPassP25}
-                                        p50={result.daysToPassP50}
-                                        p75={result.daysToPassP75}
-                                        p95={result.daysToPassP95}
-                                    />
-                                </div>
-                                <DeferredPanel>
-                                    <ChartPanel
-                                        chartType={chartType}
-                                        maxEvalDays={state.maxEvalDays}
-                                        onChartTypeChange={actions.setChartType}
-                                        result={result}
-                                        totalTrials={state.trials}
-                                    />
-                                </DeferredPanel>
-                            </>
-                        ))}
+                    {failureNotice ?? (
+                        <>
+                            <div className="grid gap-3 md:grid-cols-2">
+                                <PercentileBar
+                                    description={kpiDescription(
+                                        toolText,
+                                        'finalBalance',
+                                    )}
+                                    formatValue={format.compactCurrency}
+                                    label={t('finalBalance')}
+                                    percentiles={readyValue(
+                                        result,
+                                        (ready) => ({
+                                            p5: ready.finalBalanceP5,
+                                            p25: ready.finalBalanceP25,
+                                            p50: ready.finalBalanceP50,
+                                            p75: ready.finalBalanceP75,
+                                            p95: ready.finalBalanceP95,
+                                        }),
+                                    )}
+                                    referenceLine={{
+                                        label: t('startingBalance'),
+                                        value: state.plan.accountSize,
+                                    }}
+                                />
+                                <PercentileBar
+                                    description={kpiDescription(
+                                        toolText,
+                                        'daysToPass',
+                                    )}
+                                    emptyState={
+                                        result?.daysToPassValues.length ===
+                                        0 ? (
+                                            <EmptyState
+                                                description={toolsText.t(
+                                                    'missingReason.noPassDays',
+                                                )}
+                                                icon={CalendarClock}
+                                                size={EmptyStateSize.Compact}
+                                                title={t('noPasses')}
+                                            />
+                                        ) : undefined
+                                    }
+                                    formatValue={format.days}
+                                    label={t('daysToPass')}
+                                    percentiles={readyValue(
+                                        result,
+                                        (ready) => ({
+                                            p5: ready.daysToPassP5,
+                                            p25: ready.daysToPassP25,
+                                            p50: ready.daysToPassP50,
+                                            p75: ready.daysToPassP75,
+                                            p95: ready.daysToPassP95,
+                                        }),
+                                    )}
+                                />
+                            </div>
+                            <ChartPanel
+                                chartType={chartType}
+                                maxEvalDays={state.maxEvalDays}
+                                onChartTypeChange={actions.setChartType}
+                                result={result}
+                                totalTrials={state.trials}
+                            />
+                        </>
+                    )}
                 </ToolSection>
 
                 <section
@@ -222,22 +202,13 @@ export function SimulatorView() {
                             )}
                         </InfoPopover>
                     </div>
-                    <DeferredPanel
-                        heading={{
-                            as: 'h3',
-                            id: 'value-chain-heading',
-                            title: toolText.t('valueChain.title'),
-                        }}
-                    >
-                        <ValueChainCard cards={valueCards} />
+                    <DeferredPanel>
+                        <ValueChainCard
+                            cards={valueCards}
+                            isInstantFunded={state.plan.isInstantFunded}
+                        />
                     </DeferredPanel>
-                    <DeferredPanel
-                        heading={{
-                            as: 'h3',
-                            id: 'funded-value-heading',
-                            title: toolText.t('fundedValue.title'),
-                        }}
-                    >
+                    <DeferredPanel>
                         <FundedValueCard
                             cards={valueCards}
                             rulebookSampleThreshold={

@@ -13,6 +13,7 @@ export default function ConnectionsPage() {
         <AccountingPageFrame
             actions={<NewCredentialDialog />}
             className="app-accounting__connections"
+            pending={<ConnectionsManager />}
             section={AccountingSection.Connections}
         >
             <ConnectionsContent />

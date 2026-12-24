@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import dynamic from 'next/dynamic';
 
 import { EvalLadderScope } from '~/app/[locale]/(dashboard)/prop-calculator/_components/AppliedEvalLadderNotice';
 import {
@@ -9,17 +8,11 @@ import {
     useCalculatorInputs,
 } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary';
-import { PanelSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/_components/PanelSkeleton';
+import StrategyLabPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyLabPanel';
 import { ToolId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
 import { ToolSection } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolSection';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
-
-const StrategyLabPanel = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyLabPanel'),
-    { loading: () => <PanelSkeleton /> },
-);
 
 export function StrategyLabView() {
     const t = useTranslations('propToolPages.section.strategyLab');

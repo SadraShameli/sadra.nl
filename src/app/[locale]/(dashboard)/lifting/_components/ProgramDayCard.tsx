@@ -1,17 +1,40 @@
 import { Moon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { type ReactNode } from 'react';
 
 import type { ProgramBlock, ProgramDay } from '~/lib/lifting/types';
 
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { type Translator } from '~/lib/i18n/Translator';
 
 interface BlockRow {
     readonly detail: null | string;
-    readonly name: string;
-    readonly scheme: string;
+    readonly name: ReactNode;
+    readonly scheme: ReactNode;
+}
+
+const PENDING_ROWS: readonly BlockRow[] = Array.from({ length: 3 }, () => ({
+    detail: null,
+    name: <SkeletonText className="w-36" />,
+    scheme: <SkeletonText className="w-10" />,
+}));
+
+export function PendingProgramDayCard({
+    dayNumber,
+}: {
+    readonly dayNumber: number;
+}) {
+    const t = useTranslations('lifting');
+    return (
+        <DayPanel
+            description={t('programs.day', { day: dayNumber })}
+            rows={PENDING_ROWS}
+            title={<SkeletonText className="w-28" />}
+        />
+    );
 }
 
 export function ProgramDayCard({
@@ -25,45 +48,16 @@ export function ProgramDayCard({
     const rows = day.blocks.flatMap((block) => blockRows(t, block));
     const dayLabel = t('programs.day', { day: dayNumber });
     return (
-        <ToolPanel
-            className="gap-4 py-5"
+        <DayPanel
             description={dayLabel}
+            rows={rows}
             title={
                 <span className="flex items-center gap-2">
                     {day.name || dayLabel}
                     {day.isDeload && <Badge>{t('programs.deload')}</Badge>}
                 </span>
             }
-        >
-            {rows.length === 0 ? (
-                <EmptyState
-                    icon={Moon}
-                    size={EmptyStateSize.Compact}
-                    title={t('programs.restDay')}
-                />
-            ) : (
-                <ul className="divide-y divide-border/60">
-                    {rows.map((row, index) => (
-                        <li
-                            className="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0"
-                            key={`${String(index)}-${row.name}`}
-                        >
-                            <span className="min-w-0 text-sm text-foreground">
-                                {row.name}
-                                {row.detail !== null && (
-                                    <span className="block text-xs text-muted-foreground">
-                                        {row.detail}
-                                    </span>
-                                )}
-                            </span>
-                            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
-                                {row.scheme}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </ToolPanel>
+        />
     );
 }
 
@@ -144,6 +138,54 @@ function blockRows(
             ];
         }
     }
+}
+
+function DayPanel({
+    description,
+    rows,
+    title,
+}: {
+    readonly description: string;
+    readonly rows: readonly BlockRow[];
+    readonly title: ReactNode;
+}) {
+    const t = useTranslations('lifting');
+    return (
+        <ToolPanel
+            className="gap-4 py-5"
+            description={description}
+            title={title}
+        >
+            {rows.length === 0 ? (
+                <EmptyState
+                    icon={Moon}
+                    size={EmptyStateSize.Compact}
+                    title={t('programs.restDay')}
+                />
+            ) : (
+                <ul className="divide-y divide-border/60">
+                    {rows.map((row, index) => (
+                        <li
+                            className="flex items-baseline justify-between gap-4 py-2 first:pt-0 last:pb-0"
+                            key={index}
+                        >
+                            <span className="min-w-0 text-sm text-foreground">
+                                {row.name}
+                                {row.detail !== null && (
+                                    <span className="block text-xs text-muted-foreground">
+                                        {row.detail}
+                                    </span>
+                                )}
+                            </span>
+                            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+                                {row.scheme}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </ToolPanel>
+    );
 }
 
 function exerciseName(slug: string): string {

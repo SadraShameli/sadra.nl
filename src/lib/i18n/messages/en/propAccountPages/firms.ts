@@ -55,8 +55,6 @@ export const firmsPageMessages = {
             'trades-below-threshold': 'Journal trades are below your threshold',
         },
     },
-    statusesLoading:
-        'Your firm statuses are still loading, so saving is disabled until they load.',
     statusesOutdated:
         'Your firm statuses may be out of date, so saving is disabled until they load again.',
     title: 'Firms',

@@ -69,7 +69,6 @@ export const dutchAccountDetailAccountsMessages: Translated<
     },
     ledgerOnly: 'Alleen kasboek',
     loadedConsequence: 'De tabel toont de laatst geladen accounts.',
-    loading: 'Je accounts laden',
     noBalance:
         'Voor dit account is nog geen snapshot van het saldo vastgelegd.',
     noCopyGroup: 'Geen',

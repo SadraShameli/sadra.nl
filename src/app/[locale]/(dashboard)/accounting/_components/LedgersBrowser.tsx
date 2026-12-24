@@ -120,6 +120,7 @@ export function LedgersBrowser() {
                 isConnectionsFailed ? undefined : (
                     <ActiveConnectionNote
                         credential={accounting}
+isLoading={isCredentialsLoading}
                         role={CredentialRole.Accounting}
                     />
                 )

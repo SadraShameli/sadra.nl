@@ -28,6 +28,7 @@ import { EmptyStatePanel, NoMatchesState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
+import { useToday } from '~/components/useToday';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
@@ -45,6 +46,7 @@ type WorkoutStatus = (typeof WORKOUT_STATUSES)[number];
 export function HistoryView() {
     const formatDateTime = useDisplayDateTime();
     const { format, t } = useText('lifting');
+    const today = useToday();
     type WorkoutRow = RouterOutputs['lifting']['workout']['list'][number];
     const api = useTRPC();
     const [dateRange, setDateRange] = useState<DateRange | undefined>();
@@ -155,7 +157,7 @@ export function HistoryView() {
         return <LoadNotice noun={t('history.noun')} query={workouts} />;
     }
 
-    return !dateRange && !workouts.isLoading && allRows.length === 0 ? (
+    return !dateRange && !workouts.isPending && allRows.length === 0 ? (
         <EmptyStatePanel
             action={
                 <Button asChild className="gap-2">
@@ -220,7 +222,7 @@ export function HistoryView() {
                             />
                             <FilterDateRange
                                 label={t('history.workoutDate')}
-                                maxDate={new Date()}
+                                maxDate={today}
                                 onChange={setDateRange}
                                 placeholder={t('shared.anyTime')}
                                 value={dateRange}
@@ -228,7 +230,7 @@ export function HistoryView() {
                         </div>
                     );
                 }}
-                isLoading={workouts.isLoading}
+                isLoading={workouts.isPending}
                 onResetFilters={() => setDateRange(undefined)}
                 rowId={(r) => r.id}
             />

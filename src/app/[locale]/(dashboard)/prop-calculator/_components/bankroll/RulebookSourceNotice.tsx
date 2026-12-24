@@ -1,4 +1,3 @@
-import { InfoNote } from '~/components/InfoNote';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { useText } from '~/lib/i18n/useText';
 
@@ -18,6 +17,8 @@ export function RulebookSourceNotice({
             <AlertDescription>{notice.text}</AlertDescription>
         </Alert>
     ) : (
-        <InfoNote role="status">{notice.text}</InfoNote>
+        <p className="sr-only" role="status">
+            {notice.text}
+        </p>
     );
 }

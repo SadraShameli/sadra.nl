@@ -8,6 +8,7 @@ import { type ReactNode } from 'react';
 import { MissingValue } from '~/components/MissingValue';
 import { type DataTableRow } from '~/components/ui/data-table';
 import { EmptyState } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useIsClient } from '~/components/useIsClient';
 import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
@@ -109,7 +110,11 @@ export function ProfileDateCell({
         <MissingValue />
     ) : (
         <MutedCell>
-            {isClient ? formatProfileDate(format, value, precision) : null}
+            {isClient ? (
+                formatProfileDate(format, value, precision)
+            ) : (
+                <SkeletonText className="w-20" />
+            )}
         </MutedCell>
     );
 }

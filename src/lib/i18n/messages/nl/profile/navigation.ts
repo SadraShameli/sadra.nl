@@ -13,18 +13,13 @@ export const dutchProfileNavigationMessages: Translated<
     items: {
         account: 'Account',
         accounting: 'Boekhouding',
-        exercises: 'Oefeningen',
-        liftingSettings: 'Instellingen krachttraining',
         liftingTracker: 'Trainingstracker',
         overview: 'Overzicht',
-        programs: 'Programma’s',
         propAccounts: 'Prop-accounts',
         propCalculator: 'Prop-calculator',
         resumes: 'Cv’s',
         sensorHub: 'Sensor Hub',
         tradeChecklist: 'Trade-checklist',
-        tradingPlans: 'Tradingplannen',
         users: 'Gebruikers',
-        workouts: 'Trainingen',
     },
 };

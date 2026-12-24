@@ -63,7 +63,6 @@ export const accountDetailAccountsMessages = {
     },
     ledgerOnly: 'Ledger only',
     loadedConsequence: 'The table shows the last loaded accounts.',
-    loading: 'Loading your accounts',
     noBalance: 'No balance snapshot is recorded for this account yet.',
     noCopyGroup: 'None',
     noMatch: {

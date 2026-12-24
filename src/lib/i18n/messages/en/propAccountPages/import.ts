@@ -71,9 +71,6 @@ export const importPageMessages = {
             'Imported {count, plural, one {{rows} snapshot} other {{rows} snapshots}}',
     },
     lead: 'Paste or upload a CSV of accounts or balance snapshots. Every row is checked before anything is saved, and nothing is saved while any row has an issue.',
-    loadingAccounts: 'Loading your accounts',
-    loadingFirms: 'Loading your firms',
-    loadingSnapshots: 'Loading your latest snapshots',
     metaDescription:
         'Import prop firm accounts and balance snapshots from CSV.',
     metaTitle: 'Import accounts',

@@ -1,8 +1,11 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { DashboardPageSkeleton } from '~/app/[locale]/(dashboard)/profile/_components/DashboardPageSkeleton';
-import { SensorHubTab } from '~/app/[locale]/(dashboard)/profile/_components/SensorHubTab';
+import { ActionPlaceholder } from '~/app/[locale]/(dashboard)/profile/_components/ActionPlaceholder';
+import {
+    PendingSensorHub,
+    SensorHubTab,
+} from '~/app/[locale]/(dashboard)/profile/_components/SensorHubTab';
 import { DashboardPage } from '~/components/dashboard';
 import { ScopedMessages } from '~/components/ScopedMessages';
 import { requireAdminUser } from '~/lib/auth/guards';
@@ -16,10 +19,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SensorHubPage() {
     const { t } = await serverText('profile.pages.sensorHub');
+    const locations = await serverText('sensorHub.locations');
     return (
-        <DashboardPage description={t('description')} title={t('title')}>
+        <DashboardPage
+            actions={<ActionPlaceholder label={locations.t('new')} />}
+            description={t('description')}
+            title={t('title')}
+        >
             <ScopedMessages namespaces={['sensorHub']}>
-                <Suspense fallback={<DashboardPageSkeleton />}>
+                <Suspense fallback={<PendingSensorHub />}>
                     <SensorHubContent />
                 </Suspense>
             </ScopedMessages>

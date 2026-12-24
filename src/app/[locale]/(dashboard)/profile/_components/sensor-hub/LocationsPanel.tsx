@@ -175,7 +175,7 @@ export function LocationsPanel() {
             <Dialog onOpenChange={setNewOpen} open={newOpen}>
                 <NewItemAction label={t('new')} />
                 <LoadedContent noun={t('noun')} query={locs}>
-                    {!locs.isLoading && rows.length === 0 ? (
+                    {!locs.isPending && rows.length === 0 ? (
                         <ProfileCollectionEmpty
                             description={t('emptyDescription')}
                             icon={MapPin}
@@ -192,7 +192,7 @@ export function LocationsPanel() {
                                 />
                             }
                             filterPlaceholder={t('search')}
-                            isLoading={locs.isLoading}
+                            isLoading={locs.isPending}
                             rowId={(r) => String(r.id)}
                         />
                     )}

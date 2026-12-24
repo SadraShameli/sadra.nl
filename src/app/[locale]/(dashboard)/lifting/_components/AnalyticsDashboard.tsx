@@ -5,8 +5,8 @@ import { type ReactNode, useMemo } from 'react';
 
 import {
     DayHeatmap,
-    DayHeatmapSkeleton,
     heatmapDays,
+    PendingDayHeatmap,
 } from '~/app/[locale]/(dashboard)/lifting/_components/shared/DayHeatmap';
 import {
     LoadedContent,
@@ -19,7 +19,7 @@ import { StatStrip, StatStripSize } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState } from '~/components/ui/empty-state';
 import { Progress } from '~/components/ui/progress';
-import { Skeleton } from '~/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
 import { useIsClient } from '~/components/useIsClient';
 import { useText } from '~/lib/i18n/useText';
 import { WeightUnit } from '~/lib/lifting/format';
@@ -33,6 +33,7 @@ import {
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 const TRAILING_WEEKS = 4;
+const QUARTER_WEEKS = 14;
 
 interface Consistency {
     readonly currentStreak: number;
@@ -77,7 +78,7 @@ export function AnalyticsDashboard({
                     <FrequencyHeatmap
                         data={heatmap.data}
                         from={range.from}
-                        isLoading={!isClient || heatmap.isLoading}
+                        isLoading={!isClient || heatmap.isPending}
                         to={range.to}
                         unitWeight={unitWeight}
                         weekStart={weekStart}
@@ -105,26 +106,23 @@ export function AnalyticsDashboard({
     );
 }
 
-export function AnalyticsDashboardSkeleton() {
-    return <AnalyticsPanels heatmap={<DayHeatmapSkeleton />} />;
-}
-
 function AnalyticsPanels({
     consistency,
     heatmap,
-    isConsistencyFailed = false,
-    isVolumeFailed = false,
+    isConsistencyFailed,
+    isVolumeFailed,
     notices,
-    unitWeight = 'kg',
+    unitWeight,
     volume,
 }: {
-    readonly consistency?: Consistency;
+    readonly consistency: Consistency | undefined;
     readonly heatmap: ReactNode;
-    readonly isConsistencyFailed?: boolean;
-    readonly isVolumeFailed?: boolean;
-    readonly notices?: ReactNode;
-    readonly unitWeight?: UnitWeight;
-    readonly volume?: RouterOutputs['lifting']['analytics']['volumePerMuscle'];
+    readonly isConsistencyFailed: boolean;
+    readonly isVolumeFailed: boolean;
+    readonly notices: ReactNode;
+    readonly unitWeight: UnitWeight;
+    readonly volume:
+        RouterOutputs['lifting']['analytics']['volumePerMuscle'] | undefined;
 }) {
     const { format, t } = useText('lifting');
     return (
@@ -232,7 +230,9 @@ function AnalyticsPanels({
                                             ) : (
                                                 <>
                                                     <Skeleton className="h-2 flex-1" />
-                                                    <Skeleton className="h-4 w-10" />
+                                                    <span className="w-10 text-right text-xs">
+                                                        <SkeletonText className="w-5" />
+                                                    </span>
                                                 </>
                                             )}
                                         </div>
@@ -294,7 +294,12 @@ function FrequencyHeatmap({
     );
 
     if (isLoading) {
-        return <DayHeatmapSkeleton />;
+        return (
+            <PendingDayHeatmap
+                weekCount={QUARTER_WEEKS}
+                weekStart={weekStart}
+            />
+        );
     }
 
     return days?.hasAny ? (

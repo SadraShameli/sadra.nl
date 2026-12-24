@@ -64,7 +64,7 @@ export function ResultsCharts({ result }: { result: ConversionResult }) {
     }, [result]);
     const largestCounterpartValue = topCounterparts[0]?.value ?? 0;
 
-    return result.bookings.length === 0 ? null : (
+    return (
         <div className="grid gap-6 lg:grid-cols-2">
             <ToolPanel
                 description={t('perDayDescription')}

@@ -3,7 +3,9 @@
 import { Minus, Plus } from 'lucide-react';
 import { useCallback, useEffect, useRef } from 'react';
 
+import { useIsPagePending } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
@@ -36,6 +38,7 @@ export function NumberStepper({
     value,
 }: NumberStepperProperties) {
     const { format, t } = useText('lifting');
+    const isPending = useIsPagePending();
     const timeoutReference = useRef<null | ReturnType<typeof setTimeout>>(null);
     const intervalReference = useRef<null | ReturnType<typeof setInterval>>(
         null,
@@ -113,7 +116,9 @@ export function NumberStepper({
                     <Minus className="size-4" />
                 </Button>
                 <div className="flex min-w-0 flex-1 items-center justify-center gap-1 border-x border-border/60 px-3 font-semibold tabular-nums">
-                    <span className="text-lg text-foreground">{display}</span>
+                    <span className="text-lg text-foreground">
+                        {isPending ? <SkeletonText className="w-10" /> : display}
+                    </span>
                     {suffix && (
                         <span className="text-xs text-muted-foreground">
                             {suffix}

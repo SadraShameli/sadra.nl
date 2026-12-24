@@ -17,11 +17,10 @@ import {
 } from '~/components/ui/breadcrumb';
 import { Button } from '~/components/ui/button';
 import { useSidebar } from '~/components/ui/sidebar';
-import { type AppRoute } from '~/lib/i18n/AppRoute';
 import { usePathname } from '~/lib/i18n/navigation';
 import { routes } from '~/lib/site/routes';
 
-import { type DashboardLocation, dashboardLocation } from './navigationItems';
+import { dashboardLocation } from './navigationItems';
 
 export function DashboardTopbar() {
     const t = useTranslations('profile');
@@ -70,22 +69,10 @@ export function DashboardTopbar() {
     );
 }
 
-function crumbRootOf(
-    location: DashboardLocation | null,
-): null | { readonly href: AppRoute; readonly isProfile: boolean } {
-    if (location === null) return null;
-    if (location.item.pages('').length === 0)
-        return { href: routes.profile.index, isProfile: true };
-    return location.page === null
-        ? null
-        : { href: location.item.href, isProfile: false };
-}
-
 function DashboardCrumbs() {
     const t = useTranslations('profile');
     const navigation = useTranslations('navigation');
     const location = dashboardLocation(usePathname());
-    const root = crumbRootOf(location);
     const itemLabel = t(
         location === null
             ? 'shell.profile'
@@ -96,14 +83,12 @@ function DashboardCrumbs() {
     return (
         <Breadcrumb className="min-w-0">
             <BreadcrumbList className="flex-nowrap gap-2 sm:gap-2">
-                {root !== null && (
+                {location?.page != null && (
                     <>
                         <BreadcrumbItem className="hidden lg:inline-flex">
                             <BreadcrumbLink asChild>
-                                <BlockableLink href={root.href}>
-                                    {root.isProfile
-                                        ? t('shell.profile')
-                                        : itemLabel}
+                                <BlockableLink href={location.item.href}>
+                                    {itemLabel}
                                 </BlockableLink>
                             </BreadcrumbLink>
                         </BreadcrumbItem>

@@ -2,9 +2,10 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingPageHeader';
-import { LogShellSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
 import { LogShell } from '~/app/[locale]/(dashboard)/lifting/_components/log/LogShell';
+import { PENDING_SETTINGS } from '~/app/[locale]/(dashboard)/lifting/_components/pendingRecords';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { caller, HydrateClient, prefetch, trpc } from '~/trpc/server';
@@ -26,7 +27,13 @@ export default async function LiftingLogPage() {
                     description={t('pages.log.lead')}
                     title={t('pages.log.title')}
                 />
-                <Suspense fallback={<LogShellSkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <LogShell initialSettings={PENDING_SETTINGS} />
+                        </PendingPage>
+                    }
+                >
                     <LiftingLogContent />
                 </Suspense>
             </div>

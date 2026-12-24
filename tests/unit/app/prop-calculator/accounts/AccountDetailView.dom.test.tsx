@@ -156,6 +156,8 @@ const harness = vi.hoisted(() => {
     };
 });
 
+vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+
 vi.mock('next/navigation', () => ({
     usePathname: () => '/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -681,14 +683,27 @@ describe('AccountDetailView', () => {
         ).toBeNull();
     });
 
-    it('shows a loading placeholder and no sections while the account is pending', () => {
+    it('shows its own sections with no value and no empty state while the account is pending', () => {
         render();
         expect(
-            container
-                .querySelector('[aria-busy="true"]')
-                ?.getAttribute('aria-label'),
-        ).toBe('Loading the account');
-        expect(container.querySelectorAll('section')).toHaveLength(0);
+            [...container.querySelectorAll('h2')].map(
+                ({ textContent }) => textContent,
+            ),
+        ).toEqual([
+            'Plan rules',
+            'Account state',
+            'Alerts',
+            'Snapshot history',
+            'Payouts',
+            'Fees',
+            'Events',
+            'Violations',
+            'Replacement chain',
+        ]);
+        expect(
+            container.querySelector(':scope h1 [data-slot="skeleton"]'),
+        ).not.toBeNull();
+        expect(container.querySelector('[data-slot="empty"]')).toBeNull();
     });
 
     it('warns instead of silently naming the firm of your own unlisted when the firm list fails to load', () => {
@@ -1379,10 +1394,10 @@ describe('AccountDetailView', () => {
             },
         });
         render();
-        const skeleton = sectionTitled('Account state').querySelector(
-            '[aria-label="Loading the account state"]',
-        );
-        expect(skeleton?.getAttribute('role')).toBe('status');
+        expect(
+            sectionTitled('Account state').querySelector('[role="status"]')
+                ?.textContent,
+        ).toBe('Loading');
     });
 
     it('says the rulebook could not be loaded, with the error, in the value section and the simulator link (PT-37)', () => {

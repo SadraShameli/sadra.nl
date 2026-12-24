@@ -2,17 +2,15 @@ import { Layers } from 'lucide-react';
 import { memo } from 'react';
 
 import { figureColumns } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type PooledCapCardModel } from './overviewModel';
 import { InfoStack, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum PooledCapCardColumn {
     CapScope = 'cap-scope',
@@ -29,6 +27,7 @@ export const PooledCapCard = memo(function PooledCapCard({
 }: {
     readonly model: PooledCapCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     return (
@@ -44,14 +43,14 @@ export const PooledCapCard = memo(function PooledCapCard({
             }
             section={OverviewSectionId.PooledCaps}
         >
-            {model.rows.length === 0 ? (
+            {!isPending && model.rows.length === 0 ? (
                 <EmptyState
                     icon={Layers}
                     size={EmptyStateSize.Compact}
                     title={t('caps.emptyTitle')}
                 />
             ) : (
-                <DataTable
+                <OverviewTable
                     columns={figureColumns(
                         [
                             {
@@ -106,6 +105,7 @@ export const PooledCapCard = memo(function PooledCapCard({
                             },
                         ],
                         model.rows,
+                        { isLoading: isPending },
                     )}
                     data={[...model.rows]}
                     kind={DataTableKind.Comparison}

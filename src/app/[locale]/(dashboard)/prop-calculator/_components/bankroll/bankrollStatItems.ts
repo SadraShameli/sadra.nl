@@ -32,9 +32,9 @@ export function growthStatItems(
     ];
 }
 
-export function readyValue<T>(
+export function readyValue<T, TValue = ReactNode>(
     data: null | T,
-    format: (ready: T) => ReactNode,
-): ReactNode {
+    format: (ready: T) => TValue,
+): null | TValue {
     return data === null ? null : format(data);
 }

@@ -4,6 +4,7 @@ import { Badge } from '~/components/ui/badge';
 import { Card } from '~/components/ui/card';
 import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
@@ -42,8 +43,8 @@ export function DpAdviceSection({ query }: { readonly query: DpAdviceQuery }) {
     }
     if (query.data === undefined) {
         return (
-            <p className="text-sm text-muted-foreground" role="status">
-                {t('advicePanel.dp.loading')}
+            <p aria-busy="true" className="text-sm">
+                <SkeletonText className="w-80" />
             </p>
         );
     }
@@ -65,13 +66,15 @@ export function DpAdviceSection({ query }: { readonly query: DpAdviceQuery }) {
 }
 
 export function OptimaTable({
+    isLoading = false,
     rows,
 }: {
+    readonly isLoading?: boolean;
     readonly rows: readonly OptimumRowView[];
 }) {
     const text = useText('propAccountDetail');
     const { t } = text;
-    if (rows.length === 0) {
+    if (!isLoading && rows.length === 0) {
         return (
             <EmptyState
                 size={EmptyStateSize.Compact}
@@ -114,7 +117,9 @@ export function OptimaTable({
                 },
             ]}
             data={[...rows]}
+            isLoading={isLoading}
             kind={DataTableKind.Sequence}
+            skeletonRows={3}
         />
     );
 }

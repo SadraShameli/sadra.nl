@@ -4,11 +4,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Clock, Dumbbell, Flag, Play, Square } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { LogShellSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
+import { PENDING_WORKOUT } from '~/app/[locale]/(dashboard)/lifting/_components/pendingRecords';
 import { RestTimerOverlay } from '~/app/[locale]/(dashboard)/lifting/_components/shared/RestTimerOverlay';
 import { LoadNotice } from '~/components/LoadedContent';
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
@@ -33,6 +35,7 @@ type Settings = RouterOutputs['lifting']['settings']['get'];
 
 export function LogShell({ initialSettings }: LogShellProperties) {
     const { format, t } = useText('lifting');
+    const isPagePending = useIsPagePending();
     const api = useTRPC();
     const router = useRouter();
     const queryClient = useQueryClient();
@@ -70,7 +73,7 @@ export function LogShell({ initialSettings }: LogShellProperties) {
     const [timerSeconds, setTimerSeconds] = useState(
         initialSettings.defaultRestSeconds,
     );
-    const [elapsedMs, setElapsedMs] = useState(0);
+    const [elapsedMs, setElapsedMs] = useState<number>();
 
     useEffect(() => {
         const w = activeWorkout.data;
@@ -83,11 +86,15 @@ export function LogShell({ initialSettings }: LogShellProperties) {
         return () => clearInterval(tick);
     }, [activeWorkout.data]);
 
-    if (activeWorkout.isLoading) {
-        return <LogShellSkeleton />;
+    if (!isPagePending && activeWorkout.isPending) {
+        return (
+            <PendingPage>
+                <LogShell initialSettings={initialSettings} />
+            </PendingPage>
+        );
     }
 
-    const workout = activeWorkout.data;
+    const workout = isPagePending ? PENDING_WORKOUT : activeWorkout.data;
 
     if (!workout && activeWorkout.isError) {
         return (
@@ -150,10 +157,14 @@ export function LogShell({ initialSettings }: LogShellProperties) {
                             {t('log.elapsed')}
                         </p>
                         <p className="text-lg font-semibold tabular-nums">
-                            {DurationFormat.elapsedSince(
-                                format,
-                                Date.now() - elapsedMs,
-                                Date.now(),
+                            {elapsedMs === undefined ? (
+                                <SkeletonText className="w-16" />
+                            ) : (
+                                DurationFormat.elapsedSince(
+                                    format,
+                                    0,
+                                    elapsedMs,
+                                )
                             )}
                         </p>
                     </div>

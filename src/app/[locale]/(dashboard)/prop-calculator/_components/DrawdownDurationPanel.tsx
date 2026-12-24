@@ -1,7 +1,7 @@
 'use client';
 
 import { ChartNoAxesColumn } from 'lucide-react';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 
 import {
     recoveryTimeBench,
@@ -19,9 +19,11 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { mean } from '~/lib/prop-calculator/stats';
+import { cn } from '~/lib/utilities';
 
+import { readyValue } from './bankroll/bankrollStatItems';
 import { benchCaption } from './benchCaption';
-import { CaptionedFigure } from './CaptionedFigure';
+import { CAPTIONED_ROWS_CLASS, CaptionedFigure } from './CaptionedFigure';
 import { recoveryTaxBench } from './recoveryTaxBench';
 import { ValueOrMissing } from './ValueOrMissing';
 
@@ -33,7 +35,7 @@ interface DdEpisode {
 }
 
 interface DrawdownDurationPanelProperties {
-    result: SimOutputs;
+    result: null | SimOutputs;
 }
 
 interface RecoveryRow {
@@ -42,51 +44,19 @@ interface RecoveryRow {
     recovery: number;
 }
 
+const RECOVERY_DRAWDOWNS = [5, 10, 15, 20, 25, 33] as const;
+
 export default function DrawdownDurationPanel({
     result,
 }: DrawdownDurationPanelProperties) {
     const { format, t } = useText('propTools');
-    const m = useMemo(() => {
-        const curves = result.sampleEquityCurves;
-        if (curves.length === 0) return null;
+    const figures = useMemo(
+        () =>
+            result === null ? null : drawdownFigures(result.sampleEquityCurves),
+        [result],
+    );
 
-        const allEpisodes: DdEpisode[] = [];
-        const underwaterPcts: number[] = [];
-        const recoveryTimes: number[] = [];
-        const episodesPerPath: number[] = [];
-        let vShapeCount = 0;
-        let totalWithEpisodes = 0;
-
-        for (const curve of curves) {
-            const { episodes, underwaterPct } = analyzeEquityCurve(curve);
-            underwaterPcts.push(underwaterPct);
-            episodesPerPath.push(episodes.length);
-            allEpisodes.push(...episodes);
-            const recovery = tallyRecoveredEpisodes(episodes);
-            recoveryTimes.push(...recovery.recoveryTimes);
-            vShapeCount += recovery.vShapeCount;
-            totalWithEpisodes += recovery.totalWithEpisodes;
-        }
-
-        const durations = allEpisodes.map((episode) => episode.durationDays);
-        const depths = allEpisodes.map((episode) => episode.depthPct);
-
-        return {
-            avgDepth: mean(depths),
-            avgDuration: mean(durations),
-            avgEpisodesPerPath: mean(episodesPerPath),
-            avgRecovery: mean(recoveryTimes),
-            avgUnderwaterPct: mean(underwaterPcts),
-            maxDuration: durations.length > 0 ? Math.max(...durations) : 0,
-            recoveredEpisodes: totalWithEpisodes,
-            sampleSize: curves.length,
-            totalEpisodes: allEpisodes.length,
-            vShapePct:
-                totalWithEpisodes > 0 ? vShapeCount / totalWithEpisodes : 0,
-        };
-    }, [result]);
-
-    if (!m) {
+    if (result !== null && figures === null) {
         return (
             <EmptyState
                 description={t('drawdownDuration.emptyDescription')}
@@ -97,34 +67,42 @@ export default function DrawdownDurationPanel({
         );
     }
 
-    const hasRecoveries = m.recoveredEpisodes > 0;
+    const show = (write: (m: NonNullable<typeof figures>) => ReactNode) =>
+        readyValue(figures, write);
 
     return (
         <div className="app-prop-calculator__drawdown-duration flex flex-col gap-5">
             <StatStrip
+                isLoading={figures === null}
                 items={[
                     {
-                        caption: benchCaption(
-                            t('drawdownDuration.underwaterCaption'),
-                            t(
-                                `drawdownDuration.underwaterBench.${underwaterBench(m.avgUnderwaterPct)}`,
+                        caption: show((m) =>
+                            benchCaption(
+                                t('drawdownDuration.underwaterCaption'),
+                                t(
+                                    `drawdownDuration.underwaterBench.${underwaterBench(m.avgUnderwaterPct)}`,
+                                ),
                             ),
                         ),
                         id: 'time-underwater',
                         label: t('drawdownDuration.underwater'),
-                        value: format.percent(m.avgUnderwaterPct),
+                        value: show((m) => format.percent(m.avgUnderwaterPct)),
                     },
                     {
-                        caption: t('drawdownDuration.episodesCaption', {
-                            paths: String(m.sampleSize),
-                            total: String(m.totalEpisodes),
-                        }),
+                        caption: show((m) =>
+                            t('drawdownDuration.episodesCaption', {
+                                paths: String(m.sampleSize),
+                                total: String(m.totalEpisodes),
+                            }),
+                        ),
                         id: 'episodes-per-path',
                         label: t('drawdownDuration.episodes'),
-                        value: format.fixed(m.avgEpisodesPerPath, 1),
+                        value: show((m) =>
+                            format.fixed(m.avgEpisodesPerPath, 1),
+                        ),
                     },
                     {
-                        caption: (
+                        caption: show((m) => (
                             <>
                                 {t.rich('drawdownDuration.avgDurationCaption', {
                                     value: () => (
@@ -137,52 +115,56 @@ export default function DrawdownDurationPanel({
                                     ),
                                 })}
                             </>
-                        ),
+                        )),
                         id: 'avg-duration',
                         label: t('drawdownDuration.avgDuration'),
-                        value: (
+                        value: show((m) => (
                             <ValueOrMissing
                                 reason={t('missingReason.drawdownDuration')}
                                 value={format.days(m.avgDuration)}
                             />
-                        ),
+                        )),
                     },
                     {
                         caption: t('drawdownDuration.avgDepthCaption'),
                         id: 'avg-depth',
                         label: t('drawdownDuration.avgDepth'),
-                        value: format.percent(m.avgDepth),
+                        value: show((m) => format.percent(m.avgDepth)),
                     },
                     {
-                        caption: benchCaption(
-                            t('drawdownDuration.avgRecoveryCaption'),
-                            hasRecoveries
-                                ? t(
-                                      `drawdownDuration.recoveryTimeBench.${recoveryTimeBench(m.avgRecovery)}`,
-                                  )
-                                : null,
+                        caption: show((m) =>
+                            benchCaption(
+                                t('drawdownDuration.avgRecoveryCaption'),
+                                m.recoveredEpisodes > 0
+                                    ? t(
+                                          `drawdownDuration.recoveryTimeBench.${recoveryTimeBench(m.avgRecovery)}`,
+                                      )
+                                    : null,
+                            ),
                         ),
                         id: 'avg-recovery',
                         label: t('drawdownDuration.avgRecovery'),
-                        value: (
+                        value: show((m) => (
                             <ValueOrMissing
                                 reason={t('missingReason.drawdownDuration')}
                                 value={format.days(m.avgRecovery)}
                             />
-                        ),
+                        )),
                     },
                     {
-                        caption: benchCaption(
-                            t('drawdownDuration.vShapeCaption'),
-                            hasRecoveries
-                                ? t(
-                                      `drawdownDuration.vShapeBench.${vShapeBench(m.vShapePct)}`,
-                                  )
-                                : null,
+                        caption: show((m) =>
+                            benchCaption(
+                                t('drawdownDuration.vShapeCaption'),
+                                m.recoveredEpisodes > 0
+                                    ? t(
+                                          `drawdownDuration.vShapeBench.${vShapeBench(m.vShapePct)}`,
+                                      )
+                                    : null,
+                            ),
                         ),
                         id: 'v-shape',
                         label: t('drawdownDuration.vShape'),
-                        value: format.percent(m.vShapePct),
+                        value: show((m) => format.percent(m.vShapePct)),
                     },
                 ]}
             />
@@ -191,7 +173,7 @@ export default function DrawdownDurationPanel({
                 <PanelSubheading>
                     {t('drawdownDuration.recoveryTax')}
                 </PanelSubheading>
-                <RecoveryTaxTable avgDepth={m.avgDepth} />
+                <RecoveryTaxTable avgDepth={figures?.avgDepth ?? null} />
             </div>
         </div>
     );
@@ -252,14 +234,54 @@ function analyzeEquityCurve(path: number[]): {
     };
 }
 
-function RecoveryTaxTable({ avgDepth }: { avgDepth: number }) {
+function drawdownFigures(curves: SimOutputs['sampleEquityCurves']) {
+    if (curves.length === 0) return null;
+
+    const allEpisodes: DdEpisode[] = [];
+    const underwaterPcts: number[] = [];
+    const recoveryTimes: number[] = [];
+    const episodesPerPath: number[] = [];
+    let vShapeCount = 0;
+    let totalWithEpisodes = 0;
+
+    for (const curve of curves) {
+        const { episodes, underwaterPct } = analyzeEquityCurve(curve);
+        underwaterPcts.push(underwaterPct);
+        episodesPerPath.push(episodes.length);
+        allEpisodes.push(...episodes);
+        const recovery = tallyRecoveredEpisodes(episodes);
+        recoveryTimes.push(...recovery.recoveryTimes);
+        vShapeCount += recovery.vShapeCount;
+        totalWithEpisodes += recovery.totalWithEpisodes;
+    }
+
+    const durations = allEpisodes.map((episode) => episode.durationDays);
+    const depths = allEpisodes.map((episode) => episode.depthPct);
+
+    return {
+        avgDepth: mean(depths),
+        avgDuration: mean(durations),
+        avgEpisodesPerPath: mean(episodesPerPath),
+        avgRecovery: mean(recoveryTimes),
+        avgUnderwaterPct: mean(underwaterPcts),
+        maxDuration: durations.length > 0 ? Math.max(...durations) : 0,
+        recoveredEpisodes: totalWithEpisodes,
+        sampleSize: curves.length,
+        totalEpisodes: allEpisodes.length,
+        vShapePct: totalWithEpisodes > 0 ? vShapeCount / totalWithEpisodes : 0,
+    };
+}
+
+function RecoveryTaxTable({ avgDepth }: { avgDepth: null | number }) {
     const { format, t } = useText('propTools');
     const rows = useMemo<RecoveryRow[]>(
         () =>
-            [5, 10, 15, 20, 25, 33].map((ddPct) => ({
+            RECOVERY_DRAWDOWNS.map((ddPct) => ({
                 ddPct,
                 near:
-                    avgDepth * 100 >= ddPct - 2 && avgDepth * 100 <= ddPct + 2,
+                    avgDepth !== null &&
+                    avgDepth * 100 >= ddPct - 2 &&
+                    avgDepth * 100 <= ddPct + 2,
                 recovery: ddPct / (100 - ddPct),
             })),
         [avgDepth],
@@ -307,7 +329,11 @@ function RecoveryTaxTable({ avgDepth }: { avgDepth: number }) {
             initialSorting={[{ desc: false, id: 'dd' }]}
             kind={DataTableKind.Comparison}
             rowId={(r) => String(r.ddPct)}
-            tableClassName="app-prop-calculator__recovery-tax-table tabular-nums"
+            skeletonRows={RECOVERY_DRAWDOWNS.length}
+            tableClassName={cn(
+                'app-prop-calculator__recovery-tax-table tabular-nums',
+                avgDepth === null && CAPTIONED_ROWS_CLASS,
+            )}
         />
     );
 }

@@ -12,6 +12,7 @@ export default function AccountingPage() {
     return (
         <AccountingPageFrame
             className="app-accounting__dashboard"
+            pending={<AccountingDashboard />}
             section={AccountingSection.Dashboard}
         >
             <AccountingDashboardContent />

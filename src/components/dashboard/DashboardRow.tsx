@@ -16,48 +16,6 @@ import { cn } from '~/lib/utilities';
 const ROW_CLASS =
     'relative -mx-2 flex-nowrap rounded-sm border-0 px-2 text-ink before:absolute before:inset-x-2 before:top-0 before:border-t before:border-line-faint motion-reduce:transition-none [a]:hover:bg-surface-high';
 
-export function DashboardCountRow({
-    count,
-    href,
-    icon: Icon,
-    isQuiet = false,
-    title,
-}: {
-    readonly count: ReactNode;
-    readonly href: AppRoute;
-    readonly icon?: LucideIcon;
-    readonly isQuiet?: boolean;
-    readonly title: ReactNode;
-}) {
-    return (
-        <Item asChild className={cn(ROW_CLASS, 'min-h-12 py-2')} size="sm">
-            <Link href={href}>
-                {Icon !== undefined && (
-                    <ItemMedia>
-                        <Icon aria-hidden className="size-4 text-ink-muted" />
-                    </ItemMedia>
-                )}
-                <ItemContent className="min-w-0">
-                    <ItemTitle className="block w-full truncate font-normal">
-                        {title}
-                    </ItemTitle>
-                </ItemContent>
-                <ItemActions
-                    className={cn(
-                        'gap-2.5 whitespace-nowrap tabular-nums',
-                        isQuiet
-                            ? 'type-dashboard-detail text-ink-muted'
-                            : 'font-semibold',
-                    )}
-                >
-                    {count}
-                    <RowChevron />
-                </ItemActions>
-            </Link>
-        </Item>
-    );
-}
-
 export function DashboardRow({
     className,
     detail,

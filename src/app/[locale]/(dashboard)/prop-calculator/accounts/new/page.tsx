@@ -8,10 +8,11 @@ import {
     parseAccountPrefill,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPrefill';
 import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsPageHeader';
-import { AccountFormSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
+import { NO_PLAN_OPT_INS } from '~/lib/prop-calculator';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
@@ -32,7 +33,17 @@ export default async function NewPropAccountPage({
                     description={t('lead')}
                     title={t('title')}
                 />
-                <Suspense fallback={<AccountFormSkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <AccountCreator
+                                initialFirm={null}
+                                initialOptIns={NO_PLAN_OPT_INS}
+                                initialPlan={null}
+                            />
+                        </PendingPage>
+                    }
+                >
                     <NewPropAccountContent searchParams={searchParams} />
                 </Suspense>
             </div>

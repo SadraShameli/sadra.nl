@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
 
-import type { LedgerReference } from '~/lib/accounting/core/types';
+import type { Booking, LedgerReference } from '~/lib/accounting/core/types';
 
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
@@ -14,7 +14,8 @@ import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
-import { Skeleton } from '~/components/ui/skeleton';
+import { Badge } from '~/components/ui/badge';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { CredentialRegistry } from '~/lib/accounting/credentials/index';
 import { type RunStatus } from '~/lib/accounting/runs/types';
@@ -34,7 +35,13 @@ const PUSHABLE_STATUSES: ReadonlySet<RunStatus> = new Set([
     'planned',
 ]);
 
-export function RunDetail({ initial }: { initial: RunDetailData }) {
+const NO_BOOKINGS: Booking[] = [];
+
+export function RunDetail({
+    initial,
+}: {
+    initial: RunDetailData | undefined;
+}) {
     const { format, t } = useText('accounting.runs.detail');
     const pushText = useTranslations('accounting.runs.push');
     const label = useTranslations('accounting.labels');
@@ -45,19 +52,22 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
     const queryClient = useQueryClient();
     const runQ = useQuery(
         api.accounting.runs.get.queryOptions(
-            { id: initial.id },
-            { initialData: initial },
+            { id: initial?.id ?? '' },
+            { enabled: initial !== undefined, initialData: initial },
         ),
     );
     const run = runQ.data;
 
-    const { bookings, editBooking } = useBookingEdits(run.bookings, run.id);
+    const { bookings, editBooking } = useBookingEdits(
+        run?.bookings ?? NO_BOOKINGS,
+        run?.id ?? null,
+    );
 
     const credentialsQ = useQuery(
         api.accounting.credentials.list.queryOptions(),
     );
     const accountingCredential = credentialsQ.data?.find(
-        (c) => c.id === run.accountingCredentialId,
+        (c) => c.id === run?.accountingCredentialId,
     );
     const accountingCredentialId = accountingCredential?.id ?? '';
     const targetLabel = accountingCredential
@@ -65,10 +75,11 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
           accountingCredential.label)
         : label('accountingBackend');
     const isPostable =
+        run !== undefined &&
         accountingCredentialId.length > 0 &&
         (run.isInterrupted || PUSHABLE_STATUSES.has(run.status));
     const skippedCount =
-        run.summary === null
+        run?.summary == null
             ? null
             : run.summary.skippedCurrency + run.summary.skippedNoBank;
 
@@ -98,7 +109,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
         posted: number;
     }) => {
         await queryClient.invalidateQueries(
-            api.accounting.runs.get.queryFilter({ id: run.id }),
+            api.accounting.runs.get.queryFilter({ id: run?.id }),
         );
         if (s.failed > 0) {
             toast.warning(
@@ -118,17 +129,25 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
             <LoadNotice noun={loads('connections')} query={credentialsQ} />
             <LoadNotice noun={loads('rules')} query={rulesQ} />
             <div className="flex flex-wrap items-center gap-3">
-                <RunStatusBadge
-                    isInterrupted={run.isInterrupted}
-                    status={run.status}
-                />
+                {run === undefined ? (
+                    <Badge className="h-5.5">
+                        <SkeletonText className="w-12" />
+                    </Badge>
+                ) : (
+                    <RunStatusBadge
+                        isInterrupted={run.isInterrupted}
+                        status={run.status}
+                    />
+                )}
                 <span className="text-sm text-ink-muted">
                     {t.rich('summary', {
-                        created: formatDateTime(run.createdAt),
-                        since: format.date(run.startDate),
+                        created: run ? formatDateTime(run.createdAt) : '',
+                        moment: (chunks) =>
+                            run === undefined ? <SkeletonText /> : chunks,
+                        since: run ? format.date(run.startDate) : '',
                         target: () =>
                             credentialsQ.isPending ? (
-                                <Skeleton className="inline-block h-4 w-24 align-middle" />
+                                <SkeletonText />
                             ) : (
                                 targetLabel
                             ),
@@ -136,7 +155,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
                 </span>
             </div>
 
-            {run.isInterrupted && (
+            {run?.isInterrupted && (
                 <StatusRow
                     detail={t('interruptedDetail')}
                     title={t('interruptedTitle')}
@@ -144,7 +163,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
                 />
             )}
 
-            {!run.isInterrupted && run.errorMessage && (
+            {run && !run.isInterrupted && run.errorMessage && (
                 <Alert variant="destructive">
                     <AlertCircle className="size-4" />
                     <AlertDescription>
@@ -160,7 +179,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
                     {
                         id: 'bookings',
                         label: t('bookings'),
-                        value: run.summary?.bookingsCount.toString() ?? (
+                        value: run?.summary?.bookingsCount.toString() ?? (
                             <MissingValue />
                         ),
                     },
@@ -168,7 +187,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
                         id: 'total',
                         label: t('total'),
                         value:
-                            run.summary === null ? (
+                            run?.summary == null ? (
                                 <MissingValue />
                             ) : (
                                 format.euros(run.summary.totalEur)
@@ -177,7 +196,7 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
                     {
                         id: 'unknown',
                         label: t('unknown'),
-                        value: run.summary?.unknownsCount.toString() ?? (
+                        value: run?.summary?.unknownsCount.toString() ?? (
                             <MissingValue />
                         ),
                     },
@@ -190,13 +209,15 @@ export function RunDetail({ initial }: { initial: RunDetailData }) {
             />
 
             <ToolPanel
-                description={t('bookingsDescription', {
+                description={t.rich('bookingsDescription', {
                     count: bookings.length,
+                    number: (chunks) =>
+                        run === undefined ? <SkeletonText /> : chunks,
                 })}
                 title={t('bookings')}
             >
                 <BookingsTable
-                    bookingLocks={run.bookingLocks}
+                    bookingLocks={run?.bookingLocks}
                     bookings={bookings}
                     credentialId={accountingCredentialId}
                     ledgerOptions={ledgerOptions}

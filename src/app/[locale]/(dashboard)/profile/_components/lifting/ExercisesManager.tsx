@@ -15,7 +15,6 @@ import {
     ProfileCollectionEmpty,
     sortByText,
 } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
-import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
 import { ListLimitNote } from '~/components/ListLimitNote';
@@ -105,17 +104,6 @@ export function ExercisesManager() {
         }),
     );
 
-    const create = useMutation(
-        api.lifting.exercise.createCustom.mutationOptions({
-            onError: (error) => toast.error(error.message),
-            onSuccess: async () => {
-                toast.success(t('created'));
-                await queryClient.invalidateQueries(
-                    api.lifting.exercise.list.pathFilter(),
-                );
-            },
-        }),
-    );
     const update = useMutation(
         api.lifting.exercise.updateCustom.mutationOptions({
             onError: (error) => toast.error(error.message),
@@ -139,7 +127,6 @@ export function ExercisesManager() {
         }),
     );
 
-    const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [editing, setEditing] = useState<ExerciseRow | null>(null);
 
     const rows = useMemo(
@@ -202,14 +189,8 @@ export function ExercisesManager() {
 
     return (
         <>
-            <DashboardActions>
-                <Button onClick={() => setIsCreateOpen(true)}>
-                    <Plus />
-                    {t('new')}
-                </Button>
-            </DashboardActions>
             <LoadedContent noun={t('loadedNoun')} query={query}>
-                {!query.isLoading && rows.length === 0 ? (
+                {!query.isPending && rows.length === 0 ? (
                     <ProfileCollectionEmpty
                         description={t('emptyDescription')}
                         icon={Dumbbell}
@@ -243,7 +224,7 @@ export function ExercisesManager() {
                                 />
                             </>
                         )}
-                        isLoading={query.isLoading}
+                        isLoading={query.isPending}
                         rowId={(r) => r.id}
                     />
                 )}
@@ -255,17 +236,6 @@ export function ExercisesManager() {
                 />
             </LoadedContent>
 
-            <ExerciseDialog
-                onClose={() => setIsCreateOpen(false)}
-                onSubmit={async (values) => {
-                    await create.mutateAsync(values);
-                    setIsCreateOpen(false);
-                }}
-                open={isCreateOpen}
-                pending={create.isPending}
-                submitLabel={t('create')}
-                title={t('new')}
-            />
             {editing && (
                 <ExerciseDialog
                     initial={{
@@ -291,6 +261,44 @@ export function ExercisesManager() {
                     title={t('editTitle')}
                 />
             )}
+        </>
+    );
+}
+
+export function NewExerciseButton() {
+    const t = useTranslations('profile.exercises');
+    const api = useTRPC();
+    const queryClient = useQueryClient();
+    const create = useMutation(
+        api.lifting.exercise.createCustom.mutationOptions({
+            onError: (error) => toast.error(error.message),
+            onSuccess: async () => {
+                toast.success(t('created'));
+                await queryClient.invalidateQueries(
+                    api.lifting.exercise.list.pathFilter(),
+                );
+            },
+        }),
+    );
+    const [isCreateOpen, setIsCreateOpen] = useState(false);
+
+    return (
+        <>
+            <Button onClick={() => setIsCreateOpen(true)}>
+                <Plus />
+                {t('new')}
+            </Button>
+            <ExerciseDialog
+                onClose={() => setIsCreateOpen(false)}
+                onSubmit={async (values) => {
+                    await create.mutateAsync(values);
+                    setIsCreateOpen(false);
+                }}
+                open={isCreateOpen}
+                pending={create.isPending}
+                submitLabel={t('create')}
+                title={t('new')}
+            />
         </>
     );
 }

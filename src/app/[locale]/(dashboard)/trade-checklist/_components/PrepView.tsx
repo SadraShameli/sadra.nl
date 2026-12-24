@@ -6,6 +6,7 @@ import type { DailyPreparationRow } from '~/lib/schemas/tradingRows';
 import type { PrepChecks } from '~/lib/trading/types';
 
 import { useAskBeforeLosingChanges } from '~/components/NavigationBlocker';
+import { PendingPage } from '~/components/PendingPage';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { useText } from '~/lib/i18n/useText';
@@ -29,6 +30,14 @@ const EMPTY_CHECKS: PrepChecks = {
     mentalCheckIn: false,
     setupPlanWritten: false,
 };
+
+export function PendingPrep() {
+    return (
+        <PendingPage>
+            <PrepView activePlanId={null} history={[]} today="" />
+        </PendingPage>
+    );
+}
 
 export function PrepView({ activePlanId, history, today }: PrepViewProperties) {
     const { format, t } = useText('tradeChecklist');

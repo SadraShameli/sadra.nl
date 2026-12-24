@@ -2,7 +2,6 @@ import { desc, eq } from 'drizzle-orm';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { TradeChecklistDataSkeleton } from '~/app/[locale]/(dashboard)/trade-checklist/_components/TradeChecklistDataSkeleton';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
@@ -14,7 +13,7 @@ import { shownAssessment, shownPlan } from '~/lib/trading/planText';
 import { readStoredAssessment } from '~/lib/trading/readStoredRecords';
 import { db, tradeAssessments } from '~/server/db';
 
-import { ChecklistShell } from './_components/ChecklistShell';
+import { ChecklistShell, PendingChecklist } from './_components/ChecklistShell';
 import { DefaultTradingPlanSetup } from './_components/DefaultTradingPlanSetup';
 import { RECENT_ASSESSMENT_LIMIT } from './_components/recentAssessments';
 
@@ -35,7 +34,7 @@ export default async function TradeChecklistPage() {
                     lead={t('pages.checklist.lead')}
                     title={t('pages.checklist.title')}
                 />
-                <Suspense fallback={<TradeChecklistDataSkeleton />}>
+                <Suspense fallback={<PendingChecklist />}>
                     <TradeChecklistContent />
                 </Suspense>
             </div>
@@ -73,6 +72,8 @@ async function TradeChecklistContent() {
             plans={plans}
         />
     ) : (
-        <DefaultTradingPlanSetup />
+        <DefaultTradingPlanSetup>
+            <PendingChecklist />
+        </DefaultTradingPlanSetup>
     );
 }

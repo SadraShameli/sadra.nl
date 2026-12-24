@@ -88,10 +88,14 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         goals: 'Doelen',
         history: 'Geschiedenis',
         log: 'Loggen',
+        manageExercises: 'Oefeningen beheren',
+        managePrograms: 'Programma’s beheren',
+        manageWorkouts: 'Trainingen beheren',
         plans: 'Schema’s',
         programs: 'Programma’s',
         progress: 'Voortgang',
         routines: 'Routines',
+        settings: 'Instellingen',
         today: 'Vandaag',
     },
     menu: {
@@ -166,5 +170,6 @@ export const dutchNavigationMessages: Translated<typeof navigationMessages> = {
         checklist: 'Checklist',
         journal: 'Journal',
         preMarket: 'Pre-market',
+        tradingPlans: 'Tradingplannen',
     },
 };

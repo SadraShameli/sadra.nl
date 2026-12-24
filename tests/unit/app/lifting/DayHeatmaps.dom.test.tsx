@@ -63,7 +63,7 @@ vi.mock('~/trpc/react', async () => {
                                       },
                                   ],
                             isError: false,
-                            isLoading: harness.areGoalsLoading,
+                            isPending: harness.areGoalsLoading,
                         }),
                     },
                     markAchieved: mutation,

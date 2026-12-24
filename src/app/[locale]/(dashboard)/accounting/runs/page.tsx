@@ -16,6 +16,7 @@ export default function RunsPage() {
     return (
         <AccountingPageFrame
             className="app-accounting__runs"
+            pending={<RunsBrowser />}
             section={AccountingSection.Runs}
         >
             <RunsContent />

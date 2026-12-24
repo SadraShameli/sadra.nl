@@ -3,7 +3,8 @@
 import { ChartColumn } from 'lucide-react';
 import { Bar, BarChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 
-import { ChartSize } from '~/components/ChartSkeleton';
+import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
     CHART_BAR_PROPS,
     CHART_REFERENCE_LINE_PROPS,
@@ -24,7 +25,9 @@ export function MonthlyPayoutChart({
     readonly points: readonly StatementChartPoint[];
     readonly targetDollars: null | number;
 }) {
+    const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
+    if (isPending) return <ChartSkeleton size={ChartSize.Tall} />;
     const config: ChartConfig = {
         payouts: { color: 'var(--chart-1)', label: t('columns.payouts') },
         spend: { color: 'var(--chart-3)', label: t('columns.spend') },

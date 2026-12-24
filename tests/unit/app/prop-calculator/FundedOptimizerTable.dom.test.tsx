@@ -393,7 +393,10 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         sweepBox.progress = { completed: 2, total: 6 };
         render({}, null);
         expect(container.textContent).toContain('2 of 6 policies');
-        expect(container.querySelector('table')).toBeNull();
+        expect(
+            container.querySelectorAll(':scope tbody [data-slot="skeleton"]')
+                .length,
+        ).toBeGreaterThan(0);
     });
 
     it('shows a loading state and no count before the first progress event', () => {

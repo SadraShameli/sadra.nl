@@ -7,11 +7,8 @@ import {
     figureColumns,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 
@@ -19,6 +16,7 @@ import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
 import { type ExpectedNetCardModel, ExpectedNetStatus } from './overviewModel';
 import { InfoLines, InfoStack, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
 enum ExpectedNetCardColumn {
@@ -140,9 +138,14 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
 }: {
     readonly model: ExpectedNetCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
-    if (model.rows.length === 0) {
+    if (
+        !isPending &&
+        model.rows.length === 0 &&
+        model.status !== ExpectedNetStatus.Pending
+    ) {
         return (
             <ModelStatusPanel
                 emptyTitle={t('expectedNet.emptyTitle')}
@@ -156,14 +159,16 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
     return (
         <OverviewPanel
             info={<ExpectedNetInfo model={model} />}
-            isComputing={model.status === ExpectedNetStatus.Pending}
+            isComputing={
+                !isPending && model.status === ExpectedNetStatus.Pending
+            }
             section={OverviewSectionId.ExpectedNet}
         >
             <ModelFailureNote
                 status={model.status}
                 statusNote={model.statusNote}
             />
-            <DataTable
+            <OverviewTable
                 columns={[
                     {
                         accessorFn: (row) => row.plan,
@@ -184,9 +189,13 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
                     ...figureColumns(
                         expectedNetFigureColumns(t, toolsT),
                         model.rows,
+                        {
+                            isLoading: model.rows.length === 0,
+                        },
                     ),
                 ]}
                 data={[...model.rows]}
+                isLoading={model.rows.length === 0}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />

@@ -14,8 +14,8 @@ import {
     SelectContent,
     SelectItem,
     SelectTrigger,
-    SelectValue,
 } from '~/components/ui/select';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import {
     findFirm,
@@ -37,6 +37,10 @@ import {
     keepOfferedOptIns,
     planTagLabel,
 } from './accountPlanOptions';
+import {
+    StoredSelectValue,
+    useAreStoredValuesPending,
+} from './StoredFormValues';
 
 const PLAN_ERRORS_ID = 'account-plan-errors';
 
@@ -60,6 +64,7 @@ export function AccountPlanPicker({
     const text = useText('propAccountDetail');
     const { t, writeError } = text;
     const accountsText = useText('propAccounts');
+    const isPending = useAreStoredValuesPending();
     const firm = findFirm(value.firmId);
     const plan = firm?.findPlanBySerial(value.planSerial) ?? null;
     const planOptions =
@@ -129,14 +134,14 @@ export function AccountPlanPicker({
                         value={value.firmId}
                     >
                         <SelectTrigger id="account-firm" {...errorProperties}>
-                            <SelectValue>
+                            <StoredSelectValue>
                                 {
                                     accountFirmOptions().find(
                                         (option) =>
                                             option.firmId === value.firmId,
                                     )?.label
                                 }
-                            </SelectValue>
+                            </StoredSelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             {accountFirmOptions().map((option) => (
@@ -164,14 +169,14 @@ export function AccountPlanPicker({
                     value={value.planSerial}
                 >
                     <SelectTrigger id="account-plan" {...errorProperties}>
-                        <SelectValue placeholder={t('form.plan.pickPlan')}>
+                        <StoredSelectValue placeholder={t('form.plan.pickPlan')}>
                             {
                                 planOptions.find(
                                     (option) =>
                                         option.planSerial === value.planSerial,
                                 )?.label
                             }
-                        </SelectValue>
+                        </StoredSelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         {planOptions.map((option) => (
@@ -223,7 +228,7 @@ export function AccountPlanPicker({
                     value={String(value.accountSize)}
                 >
                     <SelectTrigger id="account-size" {...errorProperties}>
-                        <SelectValue>
+                        <StoredSelectValue>
                             {
                                 sizeOptions.find(
                                     (option) =>
@@ -231,7 +236,7 @@ export function AccountPlanPicker({
                                         value.accountSize,
                                 )?.label
                             }
-                        </SelectValue>
+                        </StoredSelectValue>
                     </SelectTrigger>
                     <SelectContent>
                         {sizeOptions.map((option) => (
@@ -251,7 +256,11 @@ export function AccountPlanPicker({
                     <FieldLegend variant="label">
                         {t('form.plan.options')}
                     </FieldLegend>
-                    {optInOptions.length === 0 ? (
+                    {isPending ? (
+                        <p className="text-sm">
+                            <SkeletonText className="w-56" />
+                        </p>
+                    ) : optInOptions.length === 0 ? (
                         <p className="text-sm text-muted-foreground">
                             {t('form.plan.noOptIns')}
                         </p>

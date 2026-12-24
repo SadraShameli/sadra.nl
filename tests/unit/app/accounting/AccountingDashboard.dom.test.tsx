@@ -117,7 +117,9 @@ describe('the new run start date', () => {
         );
         expect(container.textContent).not.toContain(newYear);
         expect(
-            container.querySelector('[data-slot="skeleton"][role="status"]'),
+            container.querySelector(
+                ':scope button[aria-busy="true"] [data-slot="skeleton"]',
+            ),
         ).not.toBeNull();
         expect(runButton(container).disabled).toBe(true);
     });

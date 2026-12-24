@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { parseISO } from 'date-fns';
-import { ExternalLink, LibraryBig, LogOut, Plus } from 'lucide-react';
+import { ExternalLink, LibraryBig, LogOut } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo } from 'react';
 import { toast } from 'sonner';
@@ -17,7 +17,7 @@ import {
     ProfileDatePrecision,
     sortByText,
 } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
-import { DashboardActions, DashboardSection } from '~/components/dashboard';
+import { DashboardSection } from '~/components/dashboard';
 import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import {
     deleteRowAction,
@@ -26,7 +26,6 @@ import {
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
 import { Badge } from '~/components/ui/badge';
-import { Button } from '~/components/ui/button';
 import {
     DataTable,
     type DataTableColumn,
@@ -36,7 +35,6 @@ import {
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
 import { NoMatchesState } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
-import { Link } from '~/lib/i18n/navigation';
 import { useLocaleFormat } from '~/lib/i18n/useText';
 import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
@@ -244,14 +242,6 @@ export function ProgramsManager() {
 
     return (
         <div className="flex flex-col gap-7">
-            <DashboardActions>
-                <Button asChild>
-                    <Link href={routes.lifting.programs}>
-                        <Plus />
-                        {t('browse')}
-                    </Link>
-                </Button>
-            </DashboardActions>
             <DashboardSection isDivided={false} title={t('enrollments.title')}>
                 <LoadedContent noun={t('enrollments.noun')} query={mine}>
                     <LoadNotice
@@ -259,7 +249,7 @@ export function ProgramsManager() {
                         noun={t('officialNoun')}
                         query={official}
                     />
-                    {!mine.isLoading && enrollments.length === 0 ? (
+                    {!mine.isPending && enrollments.length === 0 ? (
                         <ProfileCollectionEmpty
                             description={t('enrollments.emptyDescription')}
                             icon={LibraryBig}
@@ -290,15 +280,16 @@ export function ProgramsManager() {
                                     placeholder={t('allStatuses')}
                                 />
                             )}
-                            isLoading={mine.isLoading}
+                            isLoading={mine.isPending}
                             rowId={(r) => r.id}
+                            skeletonRows={1}
                         />
                     )}
                 </LoadedContent>
             </DashboardSection>
             <DashboardSection isDivided={false} title={t('title')}>
                 <LoadedContent noun={t('noun')} query={mine}>
-                    {!mine.isLoading && ownedRows.length === 0 ? (
+                    {!mine.isPending && ownedRows.length === 0 ? (
                         <ProfileCollectionEmpty
                             description={t('emptyDescription')}
                             icon={LibraryBig}
@@ -332,7 +323,7 @@ export function ProgramsManager() {
                                     <FrequencySelect table={table} />
                                 </>
                             )}
-                            isLoading={mine.isLoading}
+                            isLoading={mine.isPending}
                             rowClassName={() => LINKED_ROW_CLASS}
                             rowId={(r) => r.id}
                         />

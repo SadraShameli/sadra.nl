@@ -78,7 +78,6 @@ export const dutchVisualizationMessages: Translated<
             'De visualisaties verschijnen zodra deze koppeling mutaties heeft.',
         emptyTitle: 'Geen mutaties beschikbaar',
         historyTitle: 'Boekingsgeschiedenis',
-        ledgersLoading: 'Grootboekmutaties laden',
         ledgersTitle: 'Grootboekmutaties',
         ledgersUnavailable:
             'Dit pakket levert mutatiegeschiedenis. Rapporten met grootboekmutaties zijn niet beschikbaar voor deze koppeling.',

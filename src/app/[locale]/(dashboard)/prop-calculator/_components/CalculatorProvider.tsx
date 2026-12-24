@@ -19,6 +19,11 @@ import {
 } from '~/lib/prop-calculator';
 import { useTRPC } from '~/trpc/react';
 
+import {
+    buildDefaultLabScenarios,
+    defaultCalculatorState,
+} from './calculatorReducer';
+import { buildSimInputs } from './calculatorSimInputs';
 import { ComputationCache } from './computationCache';
 import {
     isSlotWriteAllowed,
@@ -26,11 +31,13 @@ import {
     type LadderSlotEvent,
 } from './ladderResultSlot';
 import { type CalculatorState, ChartType } from './types';
-import { type EncodeStateOptions } from './urlState';
+import { encodeState, type EncodeStateOptions } from './urlState';
 import { type BaseSimulationRun, useBaseSimulation } from './useBaseSimulation';
 import {
     type CalculatorActions,
+    createCalculatorActions,
     ObjectiveOrigin,
+    objectiveUrlModeOf,
     type PinnedScenario,
     pinScenario,
     signedInAutomaticObjective,
@@ -87,9 +94,21 @@ export interface ObjectiveChoice {
     queryFailure: null | ObjectiveQueryFailure;
 }
 
+interface CalculatorContextValues {
+    actions: CalculatorProviderActions;
+    availableBankroll: AvailableBankroll;
+    baseResult: BaseSimulationRun;
+    cache: ComputationCache;
+    inputs: CalculatorInputs;
+    labSlots: CalculatorLabSlots;
+    objectiveChoice: ObjectiveChoice;
+}
+
 interface CalculatorProviderProperties {
     children: ReactNode;
 }
+
+const DEFAULT_CHART_TYPE = ChartType.DaysToPassHistogram;
 
 const NO_AVAILABLE_BANKROLL: AvailableBankroll = {
     availableCents: null,
@@ -118,9 +137,7 @@ export function CalculatorProvider({ children }: CalculatorProviderProperties) {
     const [cache] = useState(() => new ComputationCache());
     const [consumerCount, setConsumerCount] = useState(0);
     const [pinned, setPinned] = useState<null | PinnedScenario>(null);
-    const [chartType, setChartType] = useState<ChartType>(
-        ChartType.DaysToPassHistogram,
-    );
+    const [chartType, setChartType] = useState<ChartType>(DEFAULT_CHART_TYPE);
     const [ladderSlot, setLadderSlot] = useState<LadderResultSlot | null>(null);
 
     const base = useBaseSimulation(
@@ -279,26 +296,25 @@ export function CalculatorProvider({ children }: CalculatorProviderProperties) {
     );
 
     return (
-        <ComputationCacheContext.Provider value={cache}>
-            <CalculatorActionsContext.Provider value={actions}>
-                <CalculatorInputsContext.Provider value={inputs}>
-                    <BaseResultContext.Provider value={baseResult}>
-                        <LabSlotsContext.Provider value={labSlots}>
-                            <AvailableBankrollContext.Provider
-                                value={availableBankroll}
-                            >
-                                <ObjectiveChoiceContext.Provider
-                                    value={objectiveChoice}
-                                >
-                                    {children}
-                                </ObjectiveChoiceContext.Provider>
-                            </AvailableBankrollContext.Provider>
-                        </LabSlotsContext.Provider>
-                    </BaseResultContext.Provider>
-                </CalculatorInputsContext.Provider>
-            </CalculatorActionsContext.Provider>
-        </ComputationCacheContext.Provider>
+        <CalculatorContexts
+            actions={actions}
+            availableBankroll={availableBankroll}
+            baseResult={baseResult}
+            cache={cache}
+            inputs={inputs}
+            labSlots={labSlots}
+            objectiveChoice={objectiveChoice}
+        >
+            {children}
+        </CalculatorContexts>
     );
+}
+
+export function PendingCalculatorProvider({
+    children,
+}: CalculatorProviderProperties) {
+    const [contexts] = useState(pendingCalculatorContexts);
+    return <CalculatorContexts {...contexts}>{children}</CalculatorContexts>;
 }
 
 export function useAvailableBankroll(): AvailableBankroll {
@@ -330,12 +346,88 @@ export function useObjectiveChoice(): ObjectiveChoice {
     return useContext(ObjectiveChoiceContext);
 }
 
+function CalculatorContexts({
+    actions,
+    availableBankroll,
+    baseResult,
+    cache,
+    children,
+    inputs,
+    labSlots,
+    objectiveChoice,
+}: CalculatorContextValues & CalculatorProviderProperties) {
+    return (
+        <ComputationCacheContext.Provider value={cache}>
+            <CalculatorActionsContext.Provider value={actions}>
+                <CalculatorInputsContext.Provider value={inputs}>
+                    <BaseResultContext.Provider value={baseResult}>
+                        <LabSlotsContext.Provider value={labSlots}>
+                            <AvailableBankrollContext.Provider
+                                value={availableBankroll}
+                            >
+                                <ObjectiveChoiceContext.Provider
+                                    value={objectiveChoice}
+                                >
+                                    {children}
+                                </ObjectiveChoiceContext.Provider>
+                            </AvailableBankrollContext.Provider>
+                        </LabSlotsContext.Provider>
+                    </BaseResultContext.Provider>
+                </CalculatorInputsContext.Provider>
+            </CalculatorActionsContext.Provider>
+        </ComputationCacheContext.Provider>
+    );
+}
+
+function noop(): void {
+    return;
+}
+
 function objectiveQueryFailure(
     isSummaryFailed: boolean,
     isRulebookFailed: boolean,
 ): null | ObjectiveQueryFailure {
     if (isSummaryFailed) return ObjectiveQueryFailure.BankrollSummary;
     return isRulebookFailed ? ObjectiveQueryFailure.Rulebook : null;
+}
+
+function pendingCalculatorContexts(): CalculatorContextValues {
+    const state = defaultCalculatorState(
+        buildDefaultLabScenarios((name) => name),
+    );
+    const encodeOptions: EncodeStateOptions = {
+        objectiveUrl: objectiveUrlModeOf(ObjectiveOrigin.Default),
+    };
+    return {
+        actions: {
+            ...createCalculatorActions(noop),
+            pinScenario: noop,
+            registerBaseResultConsumer: () => noop,
+            setChartType: noop,
+            unpinScenario: noop,
+            writeLadderSlot: noop,
+        },
+        availableBankroll: NO_AVAILABLE_BANKROLL,
+        baseResult: { error: null, isPending: true, result: null },
+        cache: new ComputationCache(),
+        inputs: {
+            debouncedQuery: encodeState(state, encodeOptions).toString(),
+            encodeOptions,
+            firms: ALL_FIRMS,
+            planOptIns: {
+                takesFundedReset: state.takesFundedReset,
+                takesOneTimeEarlyWithdrawal: state.takesOneTimeEarlyWithdrawal,
+            },
+            simInputs: buildSimInputs(state),
+            state,
+        },
+        labSlots: {
+            chartType: DEFAULT_CHART_TYPE,
+            ladderSlot: null,
+            pinned: null,
+        },
+        objectiveChoice: NO_OBJECTIVE_CHOICE,
+    };
 }
 
 function required<T>(value: null | T, hook: string): T {

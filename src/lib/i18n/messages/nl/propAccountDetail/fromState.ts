@@ -13,7 +13,6 @@ export const dutchAccountDetailFromStateMessages: Translated<
         title: 'Positie in de waardeketen van het plan',
         unavailable: 'Niet beschikbaar: {step}: {reason}',
     },
-    computing: 'Cijfers vanaf deze stand berekenen',
     notModeled:
         'Het plan van dit account is niet gemodelleerd door de engine, dus er kunnen geen cijfers vanaf deze stand worden berekend.',
     pathTitle: 'Weg naar de volgende payout',

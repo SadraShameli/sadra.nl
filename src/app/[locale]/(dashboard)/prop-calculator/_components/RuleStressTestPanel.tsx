@@ -1,18 +1,17 @@
 'use client';
 
 import { ShieldAlert } from 'lucide-react';
-import { useMemo } from 'react';
+import { lazy, useMemo } from 'react';
 
 import { packInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/simulationInputs';
-import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { MissingValue } from '~/components/MissingValue';
+import { NearViewport } from '~/components/NearViewport';
 import {
     DataTable,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
@@ -21,9 +20,12 @@ import {
     simInputsSizingIssue,
 } from '~/lib/prop-calculator/simulator';
 
-import RuleStressBarChartView from './charts/RuleStressBarChartView';
+import { PlotPlaceholder } from './charts/PlotPlaceholder';
 import { ComputationId } from './ComputationId';
-import { type StressScenarioKind } from './ruleStressScenarios';
+import {
+    buildStressScenarios,
+    type StressScenarioKind,
+} from './ruleStressScenarios';
 import { runSimulation } from './runSimulation';
 import { formatSignedPercent } from './signedPercent';
 import { simInputsCacheKey } from './simInputsCacheKey';
@@ -45,10 +47,17 @@ const MAX_TRIALS = 500;
 
 const DEBOUNCE_MS = 500;
 
+const NEAR_PX = 300;
+
+const RuleStressBarChartView = lazy(
+    () => import('./charts/RuleStressBarChartView'),
+);
+
 export default function RuleStressTestPanel({
     baseInputs,
 }: RuleStressTestPanelProperties) {
     const { format, t } = useText('propTools');
+    const chartText = useText('propToolPages.chart');
     const key = buildCacheKey(baseInputs);
     const {
         error,
@@ -183,37 +192,46 @@ export default function RuleStressTestPanel({
         [baseline, format, t],
     );
 
+    const scenarioCount = useMemo(
+        () => buildStressScenarios(baseInputs.plan).length,
+        [baseInputs.plan],
+    );
+    const placeholder = (
+        <PlotPlaceholder yAxisLabel={chartText.t('axis.monthlyNet')} />
+    );
+
     return (
         <div className="app-prop-calculator__rule-stress-test flex flex-col gap-4">
-            {rows.length === 0 ? (
-                error === null ? (
-                    pending ? (
-                        <div className="flex flex-col gap-4">
-                            <ChartSkeleton />
-                            <Skeleton className="h-40 w-full rounded-md" />
-                        </div>
-                    ) : (
-                        <EmptyState
-                            description={t('ruleStress.emptyDescription')}
-                            icon={ShieldAlert}
-                            size={EmptyStateSize.Compact}
-                            title={t('noDataTitle')}
-                        />
-                    )
+            {error === null ? (
+                !pending && rows.length === 0 ? (
+                    <EmptyState
+                        description={t('ruleStress.emptyDescription')}
+                        icon={ShieldAlert}
+                        size={EmptyStateSize.Compact}
+                        title={t('noDataTitle')}
+                    />
                 ) : (
-                    <SimulationFailureNotice message={error} />
+                    <>
+                        <NearViewport fallback={placeholder} margin={NEAR_PX}>
+                            {rows.length === 0 ? (
+                                placeholder
+                            ) : (
+                                <RuleStressBarChartView rows={chartRows} />
+                            )}
+                        </NearViewport>
+                        <DataTable<ScenarioRow>
+                            className="app-prop-calculator__rule-stress-table tabular-nums"
+                            columns={columns}
+                            data={rows}
+                            isLoading={rows.length === 0}
+                            kind={DataTableKind.Comparison}
+                            rowId={(r) => r.kind}
+                            skeletonRows={scenarioCount}
+                        />
+                    </>
                 )
             ) : (
-                <div className="flex flex-col gap-4">
-                    <RuleStressBarChartView rows={chartRows} />
-                    <DataTable<ScenarioRow>
-                        className="app-prop-calculator__rule-stress-table tabular-nums"
-                        columns={columns}
-                        data={rows}
-                        kind={DataTableKind.Comparison}
-                        rowId={(r) => r.kind}
-                    />
-                </div>
+                <SimulationFailureNotice message={error} />
             )}
         </div>
     );

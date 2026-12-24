@@ -34,7 +34,6 @@ import {
     type LoadedQuery,
     LoadNotice,
 } from '~/components/LoadedContent';
-import { TitledCardSkeleton } from '~/components/PageSkeleton';
 import {
     deleteRowAction,
     editRowAction,
@@ -63,7 +62,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import {
     MATCH_TYPES,
@@ -88,6 +87,7 @@ import { type TaxCodeOption, useTaxCodes } from './useTaxCodes';
 
 const VAT_NONE = '__none__';
 const BACKTEST_LOOKBACK_DAYS = 90;
+const PLACEHOLDER_BANK_ACCOUNTS = 3;
 const toastError = (error: { message: string }) => toast.error(error.message);
 
 export interface RuleFormDialogPrefill {
@@ -497,7 +497,6 @@ export function RuleFormDialog({
 }
 
 export function RulesManager() {
-    const t = useTranslations('accounting.rules');
     const loads = useTranslations('accounting.labels.loads');
     const api = useTRPC();
     const { accounting, connections, isError, isLoading, source } =
@@ -521,12 +520,7 @@ export function RulesManager() {
 
     return (
         <div className="flex flex-col gap-6">
-            {isLoading ? (
-                <>
-                    <TitledCardSkeleton title={t('banks.title')} />
-                    <TitledCardSkeleton title={t('list.title')} />
-                </>
-            ) : credentialId ? (
+            {isLoading || credentialId ? (
                 <>
                     <LoadNotice noun={loads('ledgers')} query={ledgersQ} />
                     <BankAccountsCard
@@ -565,12 +559,13 @@ function BacktestPreview({
     const days = String(BACKTEST_LOOKBACK_DAYS);
     if (query.isFetching && !query.data) {
         return (
-            <Skeleton
+            <InfoNote
                 aria-busy
                 aria-label={t('checking', { days })}
-                className="h-12 w-full rounded-lg"
                 role="status"
-            />
+            >
+                <SkeletonText className="w-64" />
+            </InfoNote>
         );
     }
     if (!query.data) {
@@ -716,7 +711,10 @@ function BankAccountsCard({
     const api = useTRPC();
     const queryClient = useQueryClient();
     const banksQ = useQuery(
-        api.accounting.bankAccounts.list.queryOptions({ credentialId }),
+        api.accounting.bankAccounts.list.queryOptions(
+            { credentialId },
+            { enabled: !!credentialId },
+        ),
     );
     const del = useMutation(
         api.accounting.bankAccounts.delete.mutationOptions({
@@ -825,6 +823,7 @@ function BankAccountsCard({
                         initialSorting={[{ desc: false, id: 'currency' }]}
                         isLoading={banksQ.isPending}
                         rowId={(r) => r.id}
+                        skeletonRows={PLACEHOLDER_BANK_ACCOUNTS}
                     />
                 )}
             </LoadedContent>
@@ -955,7 +954,10 @@ function RulesCard({
     const { labelOf } = useTaxCodes(credentialId);
     const queryClient = useQueryClient();
     const rulesQ = useQuery(
-        api.accounting.rules.list.queryOptions({ credentialId }),
+        api.accounting.rules.list.queryOptions(
+            { credentialId },
+            { enabled: !!credentialId },
+        ),
     );
     const del = useMutation(
         api.accounting.rules.delete.mutationOptions({

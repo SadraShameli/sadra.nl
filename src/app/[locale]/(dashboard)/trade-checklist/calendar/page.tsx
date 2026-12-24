@@ -4,8 +4,10 @@ import { Suspense } from 'react';
 
 import type { LightAssessment } from '~/lib/trading/analytics';
 
-import { CalendarView } from '~/app/[locale]/(dashboard)/trade-checklist/_components/CalendarView';
-import { TradeChecklistDataSkeleton } from '~/app/[locale]/(dashboard)/trade-checklist/_components/TradeChecklistDataSkeleton';
+import {
+    CalendarView,
+    PendingCalendar,
+} from '~/app/[locale]/(dashboard)/trade-checklist/_components/CalendarView';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
@@ -33,7 +35,7 @@ export default async function TradeCalendarPage({
                     lead={t('pages.calendar.lead')}
                     title={t('pages.calendar.title')}
                 />
-                <Suspense fallback={<TradeChecklistDataSkeleton />}>
+                <Suspense fallback={<PendingCalendar />}>
                     <TradeCalendarContent searchParams={searchParams} />
                 </Suspense>
             </div>

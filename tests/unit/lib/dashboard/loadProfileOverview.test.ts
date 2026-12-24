@@ -12,10 +12,12 @@ import {
     type IssuedQuery,
 } from '../../server/fakeDatabase';
 
-const ENGLISH = textIn(Locale.English, 'lifting');
+const ENGLISH = {
+    accounts: textIn(Locale.English, 'propAccounts'),
+    lifting: textIn(Locale.English, 'lifting'),
+};
 const USER_ID = 'user-overview';
 const NOW = new Date('2026-12-23T03:00:00Z');
-const TOTALS_TABLE = 'from "sadranl_user"';
 const LARGE_COLUMNS = /"(?:answers|plan_snapshot|result)"/;
 
 const fake = vi.hoisted(() => ({
@@ -26,20 +28,14 @@ const fake = vi.hoisted(() => ({
 vi.mock('~/server/db', async () => {
     const { createFakeDatabase } = await import('../../server/fakeDatabase');
     const lifting = await import('~/server/db/schemas/lifting');
+    const prop = await import('~/server/db/schemas/prop');
     const trading = await import('~/server/db/schemas/trading');
     const { database, queries } = createFakeDatabase((query) =>
         fake.respond(query),
     );
     fake.queries = queries;
-    return { ...lifting, ...trading, db: database };
+    return { ...lifting, ...prop, ...trading, db: database };
 });
-
-const TOTALS_ROW: FakeRow = {
-    devices: '2',
-    sessions: '1',
-    trading_plans: '3',
-    workouts: '42',
-};
 
 const PLAN_ROW: FakeRow = {
     config: DEFAULT_PLAN,
@@ -54,7 +50,6 @@ const PLAN_ROW: FakeRow = {
 
 function respondWith(tables: Readonly<Record<string, FakeRow[]>>) {
     fake.respond = (query) => {
-        if (query.text.includes(TOTALS_TABLE)) return [TOTALS_ROW];
         const table = /from "sadranl_(\w+)"/.exec(query.text)?.[1] ?? '';
         return tables[table] ?? [];
     };
@@ -68,7 +63,6 @@ describe('loadProfileOverview', () => {
 
     it('scopes every query to the user and leaves the large columns unread', async () => {
         await loadProfileOverview(ENGLISH, {
-            isAdmin: false,
             now: NOW,
             userId: USER_ID,
         });
@@ -82,7 +76,6 @@ describe('loadProfileOverview', () => {
     it('reads the weight unit the user chose for the lifting tools', async () => {
         respondWith({ lifting_settings: [{ unit_weight: 'lb' }] });
         const overview = await loadProfileOverview(ENGLISH, {
-            isAdmin: false,
             now: NOW,
             userId: USER_ID,
         });
@@ -91,74 +84,54 @@ describe('loadProfileOverview', () => {
 
     it('is empty for a new user', async () => {
         const overview = await loadProfileOverview(ENGLISH, {
-            isAdmin: false,
             now: NOW,
             userId: USER_ID,
         });
         expect(overview).toMatchObject({
-            activity: [],
             assessments: [],
             attention: [],
+            payouts: [],
             prep: null,
-            records: [],
+            program: null,
+            propAccounts: { active: 0, stages: '' },
+            record: null,
             workouts: [],
         });
-        expect(overview.totals.devices).toBeNull();
     });
 
-    it('counts only rows of the user in every total', async () => {
-        await loadProfileOverview(ENGLISH, {
-            isAdmin: false,
+    it('counts paid payouts only and leaves out one without a pay day', async () => {
+        const payout = {
+            gross_cents: 100_000,
+            label: 'Funded 50K',
+            net_cents: 90_000,
+            paid_on: '2026-12-20',
+            status: 'paid',
+        };
+        respondWith({
+            prop_payout: [payout, { ...payout, paid_on: null }],
+        });
+        const { payouts } = await loadProfileOverview(ENGLISH, {
             now: NOW,
             userId: USER_ID,
         });
-        const query = fake.queries.find(({ text }) =>
-            text.includes(TOTALS_TABLE),
-        );
-        const owned = query?.text.match(/"(?:user_)?id" = \$\d+/g) ?? [];
-        expect(owned).toHaveLength(4);
-        expect(
-            query?.params.filter((parameter) => parameter === USER_ID),
-        ).toHaveLength(4);
-    });
-
-    it('counts devices for an admin only', async () => {
-        const overview = await loadProfileOverview(ENGLISH, {
-            isAdmin: true,
-            now: NOW,
-            userId: USER_ID,
-        });
-        expect(overview.totals.devices).toBe(2);
-    });
-
-    it('picks the newest finished workouts before it counts their sets', async () => {
-        await loadProfileOverview(ENGLISH, {
-            isAdmin: false,
-            now: NOW,
-            userId: USER_ID,
-        });
-        const query = fake.queries.find(({ text }) =>
-            /"ended_at" is not null/i.test(text),
-        );
-        expect(query?.text).toMatch(
-            /"id" in \(select "id" from "sadranl_lifting_workout" where .*"ended_at" is not null.* order by .*"ended_at" desc limit \$\d+\)/i,
-        );
-        expect(
-            query?.params.filter((parameter) => parameter === USER_ID),
-        ).toHaveLength(2);
+        expect(payouts).toEqual([
+            {
+                accountLabel: 'Funded 50K',
+                cents: 90_000,
+                paidOn: '2026-12-20',
+            },
+        ]);
     });
 
     it('opens every check when today has no preparation', async () => {
         respondWith({ trading_plan: [PLAN_ROW] });
         const { prep } = await loadProfileOverview(ENGLISH, {
-            isAdmin: false,
             now: NOW,
             userId: USER_ID,
         });
         expect(prep).toEqual({
             date: '2026-12-22',
             openChecks: [...PREP_CHECK_KEYS],
-            planName: 'My trading plan',
             totalChecks: PREP_CHECK_KEYS.length,
         });
     });
@@ -172,7 +145,6 @@ describe('loadProfileOverview', () => {
             trading_plan: [PLAN_ROW],
         });
         const { prep } = await loadProfileOverview(ENGLISH, {
-            isAdmin: false,
             now: NOW,
             userId: USER_ID,
         });

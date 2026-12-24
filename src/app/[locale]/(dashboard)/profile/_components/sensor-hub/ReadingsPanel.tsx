@@ -246,7 +246,7 @@ export function ReadingsPanel() {
                     noun={t('sensors.noun')}
                     query={sensors}
                 />
-                {!readings.isLoading && !scope.isActive && rows.length === 0 ? (
+                {!readings.isPending && !scope.isActive && rows.length === 0 ? (
                     <ProfileCollectionEmpty
                         description={t('readings.emptyDescription')}
                         icon={Activity}
@@ -272,7 +272,7 @@ export function ReadingsPanel() {
                                 sensors={sensors.data ?? []}
                             />
                         }
-                        isLoading={readings.isLoading}
+                        isLoading={readings.isPending}
                         onResetFilters={scope.reset}
                         onRowSelectionChange={setSelected}
                         rowId={(r) => String(r.id)}

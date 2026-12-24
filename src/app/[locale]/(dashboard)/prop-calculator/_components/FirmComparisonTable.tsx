@@ -152,6 +152,14 @@ export default function FirmComparisonTable({
     const { format, t } = toolsText;
     const pagesText = useText('propToolPages');
     const key = buildCacheKey(baseInputs, targetAccountSize, planOptIns);
+    const candidates = useMemo(
+        () =>
+            firms.flatMap((firm) => {
+                const plan = pickPlan(firm, targetAccountSize);
+                return plan ? { firm, plan } : [];
+            }),
+        [firms, targetAccountSize],
+    );
     const {
         error,
         pending,
@@ -161,12 +169,8 @@ export default function FirmComparisonTable({
         key,
         DEBOUNCE_MS,
         (signal) => {
-            const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            const candidates = firms.flatMap((firm) => {
-                const plan = pickPlan(firm, targetAccountSize);
-                return plan ? { firm, plan } : [];
-            });
             if (candidates.length === 0) return [];
+            const trials = Math.min(MAX_TRIALS, baseInputs.trials);
             return runSimulation(
                 signal,
                 'batch',
@@ -199,6 +203,7 @@ export default function FirmComparisonTable({
 
     const openInSimulator = useOpenInSimulator(planOptIns);
     useSectionComputing(pending);
+    const isFirstRun = pending && rows.length === 0;
 
     const {
         accountsPerSession,
@@ -342,7 +347,7 @@ export default function FirmComparisonTable({
                 />
             ) : null}
             <ComparisonRankingNote ranked={ranked} />
-            {rows.length === 0 ? null : (
+            {!isFirstRun && rows.length === 0 ? null : (
                 <p className="m-0 text-xs text-muted-foreground">
                     {shownRows.length < ranked.rows.length
                         ? t('comparison.firmClosestShown', {
@@ -368,9 +373,10 @@ export default function FirmComparisonTable({
                         />
                     }
                     isCurrentRow={(r) => r.firm.id === activeFirmId}
-                    isLoading={pending && rows.length === 0}
+                    isLoading={isFirstRun}
                     kind={DataTableKind.Comparison}
                     rowId={(r) => r.firm.id}
+                    skeletonRows={candidates.length}
                 />
             ) : (
                 <SimulationFailureNotice message={error} />

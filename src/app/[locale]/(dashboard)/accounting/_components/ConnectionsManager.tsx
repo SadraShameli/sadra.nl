@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, KeyRound, Star } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useMemo, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { useForm, useFormState, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -13,7 +13,6 @@ import type { CredentialKind } from '~/lib/accounting/credentials/registry';
 
 import { FormDialog } from '~/components/FormDialog';
 import { LoadNotice } from '~/components/LoadedContent';
-import { TitledCardSkeleton } from '~/components/PageSkeleton';
 import {
     deleteRowAction,
     editRowAction,
@@ -33,6 +32,7 @@ import {
     DialogTitle,
 } from '~/components/ui/dialog';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
 import {
     useDisplayDate,
@@ -68,6 +68,11 @@ const ROLE_ORDER: readonly CredentialRole[] = [
     CredentialRole.Accounting,
     CredentialRole.Transactions,
 ];
+
+const PLACEHOLDER_ROWS: Readonly<Record<CredentialRole, readonly string[]>> = {
+    [CredentialRole.Accounting]: ['first'],
+    [CredentialRole.Transactions]: ['first', 'second'],
+};
 
 export function ConnectionsManager() {
     const t = useTranslations('accounting.connections.manager');
@@ -192,15 +197,9 @@ export function ConnectionsManager() {
             }),
         ];
         return (
-            <li
-                className="flex items-start justify-between gap-4 border-b border-line-faint py-4 first:pt-0 last:border-b-0 last:pb-0"
-                key={cred.id}
-            >
-                <div className="flex min-w-0 flex-col gap-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <span className="type-small font-medium text-ink">
-                            {cred.label}
-                        </span>
+            <ConnectionRow
+                badges={
+                    <>
                         <CredentialBadge kind={cred.kind} />
                         {isActive && <Badge>{t('active')}</Badge>}
                         <MetaSummaryBadges
@@ -210,35 +209,31 @@ export function ConnectionsManager() {
                         {(isTesting || isActivating || isDeleting) && (
                             <Spinner className="size-3" />
                         )}
-                    </div>
-                    <div className="text-xs text-ink-muted">
-                        {cred.lastUsedAt
-                            ? t('addedAndUsed', {
-                                  date: formatDate(cred.createdAt),
-                                  lastUsed: formatDateTime(cred.lastUsedAt),
-                              })
-                            : t('added', { date: formatDate(cred.createdAt) })}
-                    </div>
-                </div>
-                <RowActionsMenu
-                    actions={actions}
-                    isPending={isDeleting}
-                    label={cred.label}
-                />
-            </li>
+                    </>
+                }
+                detail={
+                    cred.lastUsedAt
+                        ? t('addedAndUsed', {
+                              date: formatDate(cred.createdAt),
+                              lastUsed: formatDateTime(cred.lastUsedAt),
+                          })
+                        : t('added', { date: formatDate(cred.createdAt) })
+                }
+                key={cred.id}
+                label={cred.label}
+                menu={
+                    <RowActionsMenu
+                        actions={actions}
+                        isPending={isDeleting}
+                        label={cred.label}
+                    />
+                }
+            />
         );
     };
 
     return (
         <div className="flex flex-col gap-6">
-            {credentialsQ.isPending &&
-                ROLE_ORDER.map((role) => (
-                    <TitledCardSkeleton
-                        key={role}
-                        title={t(`sectionTitle.${role}`)}
-                    />
-                ))}
-
             <LoadNotice noun={loads('connections')} query={credentialsQ} />
             {credentialsQ.data?.length === 0 && (
                 <EmptyStatePanel
@@ -250,7 +245,7 @@ export function ConnectionsManager() {
 
             {ROLE_ORDER.map((role) => {
                 const group = grouped[role];
-                if (group.length === 0) return null;
+                if (!credentialsQ.isPending && group.length === 0) return null;
                 const activeId =
                     group.find((c) => c.isActive)?.id ?? group[0]?.id;
                 return (
@@ -260,6 +255,22 @@ export function ConnectionsManager() {
                         title={t(`sectionTitle.${role}`)}
                     >
                         <ul className="m-0 flex list-none flex-col p-0">
+                            {credentialsQ.isPending &&
+                                PLACEHOLDER_ROWS[role].map((row) => (
+                                    <ConnectionRow
+                                        badges={
+                                            <Badge className="h-5.5">
+                                                <SkeletonText className="w-16" />
+                                            </Badge>
+                                        }
+                                        detail={
+                                            <SkeletonText className="w-40" />
+                                        }
+                                        key={row}
+                                        label={<SkeletonText />}
+                                        menu={<SkeletonText className="w-4" />}
+                                    />
+                                ))}
                             {group.map((cred) =>
                                 renderCard(
                                     cred,
@@ -278,6 +289,33 @@ export function ConnectionsManager() {
                 onSaved={refresh}
             />
         </div>
+    );
+}
+
+function ConnectionRow({
+    badges,
+    detail,
+    label,
+    menu,
+}: {
+    readonly badges: ReactNode;
+    readonly detail: ReactNode;
+    readonly label: ReactNode;
+    readonly menu: ReactNode;
+}) {
+    return (
+        <li className="flex items-start justify-between gap-4 border-b border-line-faint py-4 first:pt-0 last:border-b-0 last:pb-0">
+            <div className="flex min-w-0 flex-col gap-1">
+                <div className="flex flex-wrap items-center gap-2">
+                    <span className="type-small font-medium text-ink">
+                        {label}
+                    </span>
+                    {badges}
+                </div>
+                <div className="text-xs text-ink-muted">{detail}</div>
+            </div>
+            {menu}
+        </li>
     );
 }
 

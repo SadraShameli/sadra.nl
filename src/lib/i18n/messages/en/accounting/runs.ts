@@ -25,12 +25,12 @@ export const runMessages = {
     detail: {
         bookings: 'Bookings',
         bookingsDescription:
-            '{count, plural, one {# booking} other {# bookings}} in this run. Edits are saved as you make them.',
+            '<number>{count, plural, one {# booking} other {# bookings}}</number> in this run. Edits are saved as you make them.',
         interruptedDetail: 'Continue it below to post what is missing.',
         interruptedTitle: 'This run stopped while it was posting',
         skipped: 'Skipped',
         summary:
-            'Created {created} · transactions since {since} · target <target></target>',
+            'Created <moment>{created}</moment> · transactions since <moment>{since}</moment> · target <target></target>',
         total: 'Total',
         unknown: 'Unknown txns',
     },

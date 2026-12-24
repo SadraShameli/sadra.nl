@@ -6,8 +6,9 @@ export function columnWhenAnyRow<TRow extends RowData>(
     rows: readonly TRow[],
     hasValue: (row: TRow) => boolean,
     column: DataTableColumn<TRow>,
+    isExpected = false,
 ): DataTableColumn<TRow>[] {
-    return rows.some(hasValue) ? [column] : [];
+    return isExpected || rows.some(hasValue) ? [column] : [];
 }
 
 export function labelledColumn<TRow extends RowData>({

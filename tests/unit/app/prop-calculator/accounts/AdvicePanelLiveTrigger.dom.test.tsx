@@ -95,6 +95,8 @@ const harness = vi.hoisted(() => {
 
 const adviceBox = vi.hoisted(() => ({ inputs: [] as unknown[] }));
 
+vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock(

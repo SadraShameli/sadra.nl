@@ -4,7 +4,7 @@ import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_com
 import { ToolSection } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolSection';
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ValueOrMissing';
 import { DetailList } from '~/components/DetailList';
-import { type PageTab, UrlPageTabs } from '~/components/PageTabs';
+import { type PageTab } from '~/components/PageTabs';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { serverText } from '~/lib/i18n/serverText';
@@ -17,6 +17,8 @@ import {
 } from '~/lib/prop-calculator';
 import { describePlanRules } from '~/lib/prop-calculator/describe';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
+
+import { RulesTabs } from './RulesTabs';
 
 export enum RulesUrlParameter {
     Firm = 'rfirm',
@@ -42,7 +44,7 @@ export async function RulesView() {
     return (
         <>
             <ToolPageHeading toolId={ToolId.Rules} />
-            <UrlPageTabs
+            <RulesTabs
                 className="app-prop-calculator__rules mb-10"
                 defaultValue={DEFAULT_RULES_FIRM_ID}
                 searchParameter={RulesUrlParameter.Firm}

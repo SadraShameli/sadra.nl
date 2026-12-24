@@ -1,6 +1,6 @@
 'use client';
 
-import { useContext, useState } from 'react';
+import { type ReactNode, useContext, useState } from 'react';
 import {
     Bar,
     BarChart,
@@ -15,6 +15,8 @@ import {
 
 import type { TitleTag } from '~/components/ui/title-tag';
 
+import { ChartSkeleton } from '~/components/ChartSkeleton';
+import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import {
@@ -28,6 +30,7 @@ import {
     ChartTooltipContent,
 } from '~/components/ui/chart';
 import { Progress } from '~/components/ui/progress';
+import { SkeletonText } from '~/components/ui/skeleton';
 import {
     Table,
     TableBody,
@@ -50,6 +53,7 @@ import {
 } from './AccountingChartTypeSelect';
 
 const VISIBLE_ITEMS = 8;
+const PLACEHOLDER_ITEMS = 4;
 const FULL_SCALE = 100;
 const BAR_ROW_HEIGHT = 24;
 const BAR_CHART_PADDING = 72;
@@ -81,6 +85,8 @@ interface ShareItem extends RankedItem {
     readonly magnitude: number;
 }
 
+const RANKING_LIST_CLASS = 'm-0 flex list-none flex-col gap-3 p-0';
+
 const RANK_KEY = 'rank' satisfies keyof RankedItem;
 const VALUE_KEY = 'value' satisfies keyof RankedItem;
 const MAGNITUDE_KEY = 'magnitude' satisfies keyof ShareItem;
@@ -102,6 +108,7 @@ export function AccountingRanking({
 }) {
     const text = useText('accounting.visualizations.chart');
     const { t } = text;
+    const isPending = useIsPagePending();
     const [expanded, setExpanded] = useState(false);
     const preference = useContext(AccountingChartViewContext);
     const view =
@@ -118,34 +125,25 @@ export function AccountingRanking({
     const visible = expanded ? sorted : sorted.slice(0, VISIBLE_ITEMS);
     return (
         <ToolPanel description={description} title={title} titleAs={titleAs}>
-            {visible.length === 0 ? (
+            {isPending ? (
+                <PendingRanking isChart={view !== undefined} />
+            ) : visible.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                     {t('rankingEmpty')}
                 </p>
             ) : view === undefined ? (
-                <ol className="m-0 flex list-none flex-col gap-3 p-0">
+                <ol className={RANKING_LIST_CLASS}>
                     {visible.map(({ id, label, value }) => (
-                        <li className="flex flex-col gap-1.5" key={id}>
-                            <div className="flex items-baseline justify-between gap-3 text-sm">
-                                <span className="min-w-0 wrap-break-word">
-                                    {label}
-                                </span>
-                                <span className="shrink-0 font-mono tabular-nums">
-                                    {formatMetric(text, unit, value)}
-                                </span>
-                            </div>
-                            <div aria-hidden>
-                                <Progress
-                                    className="h-1.5"
-                                    value={
-                                        maximum === 0
-                                            ? 0
-                                            : (Math.abs(value) / maximum) *
-                                              FULL_SCALE
-                                    }
-                                />
-                            </div>
-                        </li>
+                        <RankingRow
+                            key={id}
+                            label={label}
+                            share={
+                                maximum === 0
+                                    ? 0
+                                    : (Math.abs(value) / maximum) * FULL_SCALE
+                            }
+                            value={formatMetric(text, unit, value)}
+                        />
                     ))}
                 </ol>
             ) : (
@@ -172,6 +170,23 @@ export function AccountingRanking({
                 </Button>
             )}
         </ToolPanel>
+    );
+}
+
+function PendingRanking({ isChart }: { readonly isChart: boolean }) {
+    return isChart ? (
+        <ChartSkeleton />
+    ) : (
+        <ol className={RANKING_LIST_CLASS}>
+            {Array.from({ length: PLACEHOLDER_ITEMS }, (_, index) => (
+                <RankingRow
+                    key={index}
+                    label={<SkeletonText className="w-32" />}
+                    share={0}
+                    value={<SkeletonText className="w-16" />}
+                />
+            ))}
+        </ol>
     );
 }
 
@@ -389,5 +404,27 @@ function RankingChart({
                 </TableBody>
             </Table>
         </>
+    );
+}
+
+function RankingRow({
+    label,
+    share,
+    value,
+}: {
+    readonly label: ReactNode;
+    readonly share: number;
+    readonly value: ReactNode;
+}) {
+    return (
+        <li className="flex flex-col gap-1.5">
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+                <span className="min-w-0 wrap-break-word">{label}</span>
+                <span className="shrink-0 font-mono tabular-nums">{value}</span>
+            </div>
+            <div aria-hidden>
+                <Progress className="h-1.5" value={share} />
+            </div>
+        </li>
     );
 }

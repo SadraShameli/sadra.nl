@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Calendar, ExternalLink, Play } from 'lucide-react';
+import { Calendar, ExternalLink } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -18,7 +18,6 @@ import {
     ProfileDatePrecision,
     sortByText,
 } from '~/app/[locale]/(dashboard)/profile/_components/ProfileTable';
-import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { ListLimitNote } from '~/components/ListLimitNote';
 import { LoadedContent } from '~/components/LoadedContent';
@@ -29,7 +28,6 @@ import {
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
 import { Badge } from '~/components/ui/badge';
-import { Button } from '~/components/ui/button';
 import {
     DataTable,
     type DataTableColumn,
@@ -45,7 +43,6 @@ import { FilterSelect } from '~/components/ui/filter-select';
 import { Input } from '~/components/ui/input';
 import { Textarea } from '~/components/ui/textarea';
 import { useToday } from '~/components/useToday';
-import { Link } from '~/lib/i18n/navigation';
 import { useLocaleFormat, useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
 import { WorkoutDuration } from '~/lib/lifting/workout-duration';
@@ -201,14 +198,6 @@ export function WorkoutsManager() {
 
     return (
         <>
-            <DashboardActions>
-                <Button asChild>
-                    <Link href={routes.lifting.log}>
-                        <Play />
-                        {t('start')}
-                    </Link>
-                </Button>
-            </DashboardActions>
             <LoadedContent noun={t('noun')} query={workouts}>
                 {!workouts.isPending && rows.length === 0 ? (
                     <ProfileCollectionEmpty

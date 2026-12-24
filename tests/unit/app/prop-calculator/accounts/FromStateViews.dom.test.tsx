@@ -55,6 +55,8 @@ import { infoContent, infoText, withInfoTexts } from '../infoPopover';
 import { detailListEntries } from './detailListEntries';
 import { NextPayoutSectionWithWorker } from './NextPayoutSectionWithWorker';
 
+vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+
 vi.mock('next/navigation', () => ({
     usePathname: () => '/prop-calculator/accounts/x',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -738,14 +740,14 @@ describe('from-state views', () => {
                     rulebookError={null}
                 />,
             );
-            const status = container.querySelector(
-                '[role="status"][aria-label="Computing the figures from this state"]',
-            );
-            expect(status).not.toBeNull();
             expect(
-                container
-                    .querySelector('[role="status"]:not([aria-label])')
-                    ?.textContent.includes('Comparing with a fresh account'),
+                container.querySelector('[role="status"]')?.textContent,
+            ).toBe('Loading');
+            expect(
+                [...container.querySelectorAll('[role="status"]')].some(
+                    ({ textContent }) =>
+                        textContent.includes('Comparing with a fresh account'),
+                ),
             ).toBe(true);
         });
 

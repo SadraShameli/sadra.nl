@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate';
 import { DetailList } from '~/components/DetailList';
 import { LoadNotice } from '~/components/LoadedContent';
 import {
@@ -38,15 +39,12 @@ import {
     SelectContent,
     SelectItem,
     SelectTrigger,
-    SelectValue,
 } from '~/components/ui/select';
-import { Skeleton } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { errorMessage } from '~/lib/errorMessage';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
-import { localIsoDate } from '~/lib/localDate';
 import {
     AccountStage,
     accountStageLabel,
@@ -75,6 +73,7 @@ import { accountsMessage, accountsPartText } from '~/lib/prop-accounts/core';
 import {
     findFirm,
     FirmId,
+    NO_PLAN_OPT_INS,
     parseFirmId,
     type Plan,
     type PlanOptIns,
@@ -123,6 +122,7 @@ import {
     type CreateExternalFirm,
     ExternalFirmPicker,
 } from './ExternalFirmPicker';
+import { PendingSentence } from './PendingSentence';
 import { PersonalRulesFields } from './PersonalRulesFields';
 import {
     ErrorNoticeTitle,
@@ -148,6 +148,11 @@ import {
 } from './snapshotFieldRules';
 import { SnapshotFields } from './SnapshotFields';
 import { type SnapshotPlausibilityContext } from './snapshotPlausibilityIssues';
+import {
+    StoredFormValues,
+    StoredSelectValue,
+    useAreStoredValuesPending,
+} from './StoredFormValues';
 
 type AccountDraft = z.output<typeof accountCreateSchema>;
 
@@ -366,6 +371,7 @@ export function AccountCreator({
         initialPlan,
         initialOptIns,
     );
+    const today = useTodayIsoDate();
     const plan = planOf(selection);
     const [stage] =
         plan === null ? [] : accountStageOptions(accountsText, plan);
@@ -380,29 +386,11 @@ export function AccountCreator({
                 }}
             />
             <AccountForm
-                defaults={{
-                    ...selection,
-                    copyGroupId: NONE,
-                    dashboardConvention: DashboardBalanceConvention.Nominal,
-                    externalAlias: '',
-                    firstFundedTradeOn: '',
-                    fundedOn: '',
-                    label: '',
-                    ledgerExternalFirmId: '',
-                    ledgerFirmId: '',
-                    ledgerSize: '',
-                    liveStartBalanceCents: '',
-                    notes: '',
-                    overrideRoundBudget: false,
-                    personalRules: EMPTY_PERSONAL_RULES_TEXT,
-                    planLabel: '',
-                    purchasedOn: localIsoDate(new Date()),
-                    replacesAccountId: NONE,
-                    roundId: NONE,
-                    stage: stage?.stage ?? AccountStage.Funded,
-                    tags: '',
-                    tracking: AccountTracking.Modeled,
-                }}
+                defaults={blankAccountValues(
+                    selection,
+                    stage?.stage ?? AccountStage.Funded,
+                    today,
+                )}
                 externalFirms={externalFirms.firms ?? []}
                 onCreateExternalFirm={externalFirms.create}
                 stored={null}
@@ -413,21 +401,13 @@ export function AccountCreator({
 
 export function AccountEditor({ id }: { id: string }) {
     const text = useText('propAccountDetail');
-    const { t } = text;
     const accountsText = useText('propAccounts');
     const api = useTRPC();
     const accountQuery = useQuery(
         api.propAccounts.account.get.queryOptions({ id }),
     );
     const externalFirms = useExternalFirms();
-    if (accountQuery.isPending)
-        return (
-            <Skeleton
-                aria-label={t('form.loading')}
-                className="h-96 w-full"
-                role="status"
-            />
-        );
+    if (accountQuery.isPending) return <PendingAccountForm />;
     if (accountQuery.data === undefined) {
         return (
             <QueryErrorNotice
@@ -439,13 +419,7 @@ export function AccountEditor({ id }: { id: string }) {
     }
     const account = trackedAccountOf(accountQuery.data);
     if (externalFirms.isPending && account.externalFirmId !== null) {
-        return (
-            <Skeleton
-                aria-label={t('form.loading')}
-                className="h-96 w-full"
-                role="status"
-            />
-        );
+        return <PendingAccountForm />;
     }
     if (
         externalFirms.error !== null &&
@@ -550,7 +524,8 @@ function AccountForm({
         resolver: zodResolver(accountFormSchema, undefined, { raw: true }),
     });
 
-    const isCreate = stored === null;
+    const isPending = useAreStoredValuesPending();
+    const isCreate = stored === null && !isPending;
     const selection: AccountPlanSelection = {
         accountSize: useWatch({ control: form.control, name: 'accountSize' }),
         firmId: useWatch({ control: form.control, name: 'firmId' }),
@@ -588,7 +563,9 @@ function AccountForm({
 
     return (
         <form
+            aria-busy={isPending || undefined}
             className="app-prop-accounts__form flex flex-col gap-6"
+            inert={isPending}
             noValidate
             onSubmit={submit.onSubmit}
         >
@@ -629,7 +606,10 @@ function AccountForm({
             {isCreate && <InitialSnapshotCard submit={submit} />}
 
             <div className="flex flex-wrap items-center gap-2">
-                <Button disabled={submit.isSaving || isOutdated} type="submit">
+                <Button
+                    disabled={submit.isSaving || isOutdated || isPending}
+                    type="submit"
+                >
                     {t(isCreate ? 'form.create' : 'form.save')}
                 </Button>
                 <Button asChild type="button" variant="ghost">
@@ -648,6 +628,36 @@ function AccountForm({
             </div>
         </form>
     );
+}
+
+function blankAccountValues(
+    selection: AccountPlanSelection,
+    stage: AccountStage,
+    purchasedOn: string,
+): AccountFormValues {
+    return {
+        ...selection,
+        copyGroupId: NONE,
+        dashboardConvention: DashboardBalanceConvention.Nominal,
+        externalAlias: '',
+        firstFundedTradeOn: '',
+        fundedOn: '',
+        label: '',
+        ledgerExternalFirmId: '',
+        ledgerFirmId: '',
+        ledgerSize: '',
+        liveStartBalanceCents: '',
+        notes: '',
+        overrideRoundBudget: false,
+        personalRules: EMPTY_PERSONAL_RULES_TEXT,
+        planLabel: '',
+        purchasedOn,
+        replacesAccountId: NONE,
+        roundId: NONE,
+        stage,
+        tags: '',
+        tracking: AccountTracking.Modeled,
+    };
 }
 
 function DashboardConventionField({
@@ -671,9 +681,9 @@ function DashboardConventionField({
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-dashboardConvention`}
                         >
-                            <SelectValue>
+                            <StoredSelectValue>
                                 {t(`form.convention.option.${field.value}`)}
-                            </SelectValue>
+                            </StoredSelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             {Object.values(DashboardBalanceConvention).map(
@@ -841,14 +851,14 @@ function DetailsCard({
                                     aria-invalid={fieldState.invalid}
                                     id={`${formId}-copyGroupId`}
                                 >
-                                    <SelectValue>
+                                    <StoredSelectValue>
                                         {field.value === NONE
                                             ? t('form.details.copyGroupNone')
                                             : groups.find(
                                                   (group) =>
                                                       group.id === field.value,
                                               )?.name}
-                                    </SelectValue>
+                                    </StoredSelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value={NONE}>
@@ -888,13 +898,13 @@ function DetailsCard({
                                 aria-invalid={fieldState.invalid}
                                 id={`${formId}-roundId`}
                             >
-                                <SelectValue>
+                                <StoredSelectValue>
                                     {roundOptionLabel(
                                         text,
                                         field.value,
                                         rounds,
                                     )}
-                                </SelectValue>
+                                </StoredSelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value={NONE}>
@@ -957,14 +967,14 @@ function DetailsCard({
                                 aria-invalid={fieldState.invalid}
                                 id={`${formId}-replacesAccountId`}
                             >
-                                <SelectValue>
+                                <StoredSelectValue>
                                     {field.value === NONE
                                         ? t('form.details.replacesNone')
                                         : otherAccounts.find(
                                               (account) =>
                                                   account.id === field.value,
                                           )?.label}
-                                </SelectValue>
+                                </StoredSelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value={NONE}>
@@ -1383,6 +1393,23 @@ function overrideCentsOf(text: string): undefined | UsdCents {
         : undefined;
 }
 
+function PendingAccountForm() {
+    return (
+        <StoredFormValues isPending>
+            <AccountForm
+                defaults={blankAccountValues(
+                    initialPlanSelection(null, null, NO_PLAN_OPT_INS),
+                    AccountStage.Funded,
+                    '',
+                )}
+                externalFirms={[]}
+                onCreateExternalFirm={null}
+                stored={null}
+            />
+        </StoredFormValues>
+    );
+}
+
 function PlanCard({
     externalFirms,
     form,
@@ -1401,13 +1428,14 @@ function PlanCard({
     const text = useText('propAccountDetail');
     const { t } = text;
     const accountsText = useText('propAccounts');
+    const isPending = useAreStoredValuesPending();
     const errors = form.formState.errors;
     const stage = useWatch({ control: form.control, name: 'stage' });
     const isLedgerOnly =
         useWatch({ control: form.control, name: 'tracking' }) ===
         AccountTracking.LedgerOnly;
     const intent =
-        stored === null
+        stored === null && !isPending
             ? AccountPlanIntent.NewPurchase
             : AccountPlanIntent.ExistingAccount;
     const planErrors = [
@@ -1451,7 +1479,7 @@ function PlanCard({
         <ToolPanel contentClassName="gap-4" title={t('form.plan.title')}>
             <LedgerOnlySwitch
                 form={form}
-                isLocked={stored !== null}
+                isLocked={stored !== null || isPending}
                 onModeled={() => {
                     setSelection(
                         initialPlanSelection(
@@ -1480,7 +1508,7 @@ function PlanCard({
                     value={selection}
                 />
             )}
-            {stored === null ? (
+            {stored === null && !isPending ? (
                 <StageField
                     form={form}
                     isInstantFunded={plan?.isInstantFunded === true}
@@ -1489,13 +1517,25 @@ function PlanCard({
             ) : (
                 <div className="flex flex-col gap-1 text-sm">
                     <span className="font-medium">
-                        {t('form.plan.stageAndStatus', {
-                            stage: accountStageLabel(
-                                accountsText,
-                                stored.stage,
-                            ),
-                            status: accountStatusLabel(text, stored.status),
-                        })}
+                        {stored === null ? (
+                            <PendingSentence
+                                className="w-16"
+                                write={(gap) =>
+                                    t('form.plan.stageAndStatus', {
+                                        stage: gap,
+                                        status: gap,
+                                    })
+                                }
+                            />
+                        ) : (
+                            t('form.plan.stageAndStatus', {
+                                stage: accountStageLabel(
+                                    accountsText,
+                                    stored.stage,
+                                ),
+                                status: accountStatusLabel(text, stored.status),
+                            })
+                        )}
                     </span>
                     <span className="text-muted-foreground">
                         {t('form.plan.stageHint')}
@@ -1694,14 +1734,14 @@ function StageField({
                             aria-invalid={fieldState.invalid}
                             id={`${formId}-stage`}
                         >
-                            <SelectValue>
+                            <StoredSelectValue>
                                 {
                                     options.find(
                                         (option) =>
                                             option.stage === field.value,
                                     )?.label
                                 }
-                            </SelectValue>
+                            </StoredSelectValue>
                         </SelectTrigger>
                         <SelectContent>
                             {options.map((option) => (
@@ -1870,9 +1910,10 @@ function useAccountFormSubmit({
     const snapshotCreation = useMutation(
         api.propAccounts.snapshot.create.mutationOptions(),
     );
+    const today = useTodayIsoDate();
     const [includeSnapshot, setIncludeSnapshot] = useState(true);
     const [snapshotValues, setSnapshotValues] = useState<SnapshotFormValues>(
-        () => emptySnapshotFormValues(localIsoDate(new Date())),
+        () => emptySnapshotFormValues(today),
     );
     const [isSnapshotChecked, setIsSnapshotChecked] = useState(false);
     const isLedgerOnlySnapshot =

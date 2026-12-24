@@ -1,11 +1,12 @@
 'use client';
 
-import { ClipboardList, Trash2 } from 'lucide-react';
+import { ClipboardList, MoreHorizontal, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 
 import { ListLimitNote } from '~/components/ListLimitNote';
+import { useIsPagePending } from '~/components/PendingPage';
 import { RelativeTime } from '~/components/RelativeTime';
 import { deleteRowAction, RowActionsMenu } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -21,6 +22,7 @@ import {
     ItemTitle,
 } from '~/components/ui/item';
 import { ScrollArea } from '~/components/ui/scroll-area';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { useText } from '~/lib/i18n/useText';
@@ -55,6 +57,11 @@ const SORT_MODES: readonly SortMode[] = [
     SortMode.Grade,
 ];
 
+const PENDING_ROWS = 8;
+
+const HISTORY_ITEM_CLASS =
+    'h-auto min-w-0 flex-1 justify-start rounded-lg border-line text-left font-normal whitespace-normal hover:bg-muted/40';
+
 export function HistoryPanel({
     history,
     isDeletePending,
@@ -70,12 +77,14 @@ export function HistoryPanel({
 }) {
     const { t } = useText('tradeChecklist');
     const [sortMode, setSortMode] = useState(SortMode.Newest);
+    const isPending = useIsPagePending();
     const count = history.length;
+    const isEmpty = !isPending && count === 0;
 
     return (
         <ToolPanel
             actions={
-                count > 0 && (
+                !isEmpty && (
                     <ConfirmDialog
                         confirmLabel={t('history.deleteAll')}
                         description={t('history.deleteAllDescription')}
@@ -96,10 +105,12 @@ export function HistoryPanel({
                 )
             }
             className="app-trade-checklist__history"
-            description={t('history.count', { count })}
+            description={
+                isPending ? <SkeletonText /> : t('history.count', { count })
+            }
             title={t('history.recent')}
         >
-            {count === 0 ? (
+            {isEmpty ? (
                 <EmptyState
                     description={t('history.emptyDescription')}
                     icon={ClipboardList}
@@ -132,6 +143,13 @@ export function HistoryPanel({
                                 'gap-2 px-1',
                             )}
                         >
+                            {isPending &&
+                                Array.from(
+                                    { length: PENDING_ROWS },
+                                    (_, index) => (
+                                        <PendingHistoryRow key={index} />
+                                    ),
+                                )}
                             {sortedRows(history, sortMode).map((row) => (
                                 <HistoryRow
                                     key={row.id}
@@ -169,7 +187,7 @@ function HistoryRow({
         <div className="flex items-center gap-1">
             <Item
                 asChild
-                className="h-auto min-w-0 flex-1 justify-start rounded-lg border-line text-left font-normal whitespace-normal hover:bg-muted/40"
+                className={HISTORY_ITEM_CLASS}
                 size="sm"
                 variant="outline"
             >
@@ -213,6 +231,35 @@ function HistoryRow({
                 ]}
                 label={assessmentLabel({ format, t }, row, displayDateTime)}
             />
+        </div>
+    );
+}
+
+function PendingHistoryRow() {
+    return (
+        <div className="flex items-center gap-1">
+            <Item className={HISTORY_ITEM_CLASS} size="sm" variant="outline">
+                <ItemMedia>
+                    <GradeTile grade="" />
+                </ItemMedia>
+                <ItemContent className="min-w-0">
+                    <ItemTitle className="flex-wrap">
+                        <SkeletonText />
+                    </ItemTitle>
+                    <ItemDescription>
+                        <SkeletonText className="w-20" />
+                    </ItemDescription>
+                </ItemContent>
+            </Item>
+            <Button
+                aria-hidden
+                size="icon-sm"
+                tabIndex={-1}
+                type="button"
+                variant="ghost"
+            >
+                <MoreHorizontal />
+            </Button>
         </div>
     );
 }

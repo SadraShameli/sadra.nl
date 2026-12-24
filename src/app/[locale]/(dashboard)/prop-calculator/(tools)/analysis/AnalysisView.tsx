@@ -1,53 +1,26 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import dynamic from 'next/dynamic';
 
 import {
     useBaseResult,
     useCalculatorInputs,
 } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
 import { DeferredPanel } from '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel';
+import DrawdownDurationPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/DrawdownDurationPanel';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary';
 import { panelDescription } from '~/app/[locale]/(dashboard)/prop-calculator/_components/kpiDescriptions';
-import { PanelSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/_components/PanelSkeleton';
+import ResiliencePanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/ResiliencePanel';
+import RuleStressTestPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/RuleStressTestPanel';
 import { currentBaseFailure } from '~/app/[locale]/(dashboard)/prop-calculator/_components/simulationFailure';
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/prop-calculator/_components/SimulationFailureNotice';
+import StrategyAnalysis from '~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyAnalysis';
+import TailRiskPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/TailRiskPanel';
 import { ToolId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
 import { ToolSection } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolSection';
 import { useText } from '~/lib/i18n/useText';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
-
-const StrategyAnalysis = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/StrategyAnalysis'),
-    { loading: () => <PanelSkeleton /> },
-);
-
-const TailRiskPanel = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/TailRiskPanel'),
-    { loading: () => <PanelSkeleton /> },
-);
-
-const DrawdownDurationPanel = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/DrawdownDurationPanel'),
-    { loading: () => <PanelSkeleton /> },
-);
-
-const ResiliencePanel = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/ResiliencePanel'),
-    { loading: () => <PanelSkeleton /> },
-);
-
-const RuleStressTestPanel = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/RuleStressTestPanel'),
-    { loading: () => <PanelSkeleton /> },
-);
 
 export function AnalysisView() {
     const t = useTranslations('propToolPages.section.analysis');
@@ -59,6 +32,7 @@ export function AnalysisView() {
         isPending,
         result,
     });
+    const current = isPending ? null : result;
     const failureNotice =
         failure === null ? null : <SimulationFailureNotice message={failure} />;
 
@@ -75,15 +49,12 @@ export function AnalysisView() {
                     isPanel
                     title={t('strategy')}
                 >
-                    {failureNotice ??
-                        (result === null || isPending ? (
-                            <PanelSkeleton />
-                        ) : (
-                            <StrategyAnalysis
-                                baseInputs={simInputs}
-                                result={result}
-                            />
-                        ))}
+                    {failureNotice ?? (
+                        <StrategyAnalysis
+                            baseInputs={simInputs}
+                            result={current}
+                        />
+                    )}
                 </ToolSection>
 
                 <ToolSection
@@ -93,14 +64,7 @@ export function AnalysisView() {
                     isPanel
                     title={t('tailRisk')}
                 >
-                    {failureNotice ??
-                        (result === null || isPending ? (
-                            <PanelSkeleton />
-                        ) : (
-                            <DeferredPanel>
-                                <TailRiskPanel result={result} />
-                            </DeferredPanel>
-                        ))}
+                    {failureNotice ?? <TailRiskPanel result={current} />}
                 </ToolSection>
 
                 <ToolSection
@@ -110,14 +74,9 @@ export function AnalysisView() {
                     isPanel
                     title={t('drawdown')}
                 >
-                    {failureNotice ??
-                        (result === null || isPending ? (
-                            <PanelSkeleton />
-                        ) : (
-                            <DeferredPanel>
-                                <DrawdownDurationPanel result={result} />
-                            </DeferredPanel>
-                        ))}
+                    {failureNotice ?? (
+                        <DrawdownDurationPanel result={current} />
+                    )}
                 </ToolSection>
 
                 <ToolSection
@@ -127,17 +86,12 @@ export function AnalysisView() {
                     isPanel
                     title={t('resilience')}
                 >
-                    {failureNotice ??
-                        (result === null || isPending ? (
-                            <PanelSkeleton />
-                        ) : (
-                            <DeferredPanel>
-                                <ResiliencePanel
-                                    baseInputs={simInputs}
-                                    result={result}
-                                />
-                            </DeferredPanel>
-                        ))}
+                    {failureNotice ?? (
+                        <ResiliencePanel
+                            baseInputs={simInputs}
+                            result={current}
+                        />
+                    )}
                 </ToolSection>
 
                 <ToolSection

@@ -12,6 +12,7 @@ import type {
 } from '~/lib/accounting/visualization';
 
 import { ChartSize } from '~/components/ChartSkeleton';
+import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { ToolSectionHeading } from '~/components/ToolSectionHeading';
 import { Button } from '~/components/ui/button';
@@ -22,6 +23,8 @@ import {
 import { FilterMultiSelect } from '~/components/ui/filter-multi-select';
 import InfoPopover from '~/components/ui/info-popover';
 import { Label } from '~/components/ui/label';
+import { SkeletonText } from '~/components/ui/skeleton';
+import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { LedgerMovementCategory } from '~/lib/accounting/core/LedgerMovement';
 import { Eur } from '~/lib/accounting/core/money';
 import { type Translator } from '~/lib/i18n/Translator';
@@ -58,11 +61,20 @@ interface LedgerScopeProperties {
     readonly accounts: readonly LedgerMovement[];
     readonly catalog: readonly LedgerMovement[];
     readonly disabled?: boolean;
+    readonly isLoading: boolean;
     readonly ledgers: MutationHistory['ledgerNames'];
     readonly onChangeScope: (scope: ReturnScope) => void;
     readonly onResetScope: (() => void) | undefined;
     readonly scope: ReturnScope;
 }
+
+const PLACEHOLDER_OPTION = 'pending';
+const PLACEHOLDER_OPTIONS = [
+    {
+        label: <SkeletonText className="w-20" />,
+        value: PLACEHOLDER_OPTION,
+    },
+];
 
 type LedgerText = Translator<'accounting.visualizations.ledgers'>;
 
@@ -141,6 +153,7 @@ export function AccountingLedgerCharts({
     const format = useLocaleFormat();
     const metrics = ledgerMetrics(t);
     const cashHeadingId = useId();
+    const isPending = useIsPagePending();
     const names = ledgerNamesByCode(ledgers);
     return (
         <div className="grid gap-8">
@@ -151,7 +164,11 @@ export function AccountingLedgerCharts({
                             {metrics.netResult.label}
                         </p>
                         <p className="m-0 font-mono text-2xl font-semibold text-ink tabular-nums">
-                            {format.euros(view.total.profitLoss)}
+                            {isPending ? (
+                                <SkeletonText />
+                            ) : (
+                                format.euros(view.total.profitLoss)
+                            )}
                         </p>
                     </div>
                 }
@@ -323,10 +340,12 @@ export function AccountingReturnCharts({
 }
 
 export function AccountingReturnControls({
+    isRateLoading,
     onRetry,
     rate,
     ...properties
 }: LedgerScopeProperties & {
+    readonly isRateLoading: boolean;
     readonly onRetry?: () => void;
     readonly rate: null | number;
 }) {
@@ -339,7 +358,11 @@ export function AccountingReturnControls({
                 <p className="m-0 flex min-w-0 flex-col gap-0.5 text-xs text-ink-muted md:flex-row md:items-baseline md:gap-1">
                     <span>{t('returnOnSpending')}</span>
                     <strong className="min-w-20 font-medium text-ink tabular-nums">
-                        {formatMetric(chartText, MetricUnit.Percent, rate)}
+                        {isRateLoading ? (
+                            <SkeletonText className="w-16" />
+                        ) : (
+                            formatMetric(chartText, MetricUnit.Percent, rate)
+                        )}
                     </strong>
                 </p>
                 <div className="flex items-center gap-1.5">
@@ -391,6 +414,10 @@ function accountRanks(
                   )
                 : balance,
         }));
+}
+
+function ignoreChange(): void {
+    return;
 }
 
 function ledgerMetrics(
@@ -490,6 +517,7 @@ function LedgerScopeFilters({
     accounts,
     catalog,
     disabled,
+    isLoading,
     ledgers,
     onChangeScope,
     onResetScope,
@@ -547,15 +575,27 @@ function LedgerScopeFilters({
                         <Label className={FILTER_LABEL_CLASS} htmlFor={id}>
                             {field.label}
                         </Label>
-                        <FilterMultiSelect
-                            {...field}
-                            className={cn(
-                                FILTER_FIELD_WIDTH,
-                                'grow justify-between px-3 text-left',
-                            )}
-                            disabled={disabled}
-                            id={id}
-                        />
+                        {isLoading ? (
+                            <ToolbarSelect
+                                className={FILTER_FIELD_WIDTH}
+                                disabled
+                                id={id}
+                                label={field.label}
+                                onValueChange={ignoreChange}
+                                options={PLACEHOLDER_OPTIONS}
+                                value={PLACEHOLDER_OPTION}
+                            />
+                        ) : (
+                            <FilterMultiSelect
+                                {...field}
+                                className={cn(
+                                    FILTER_FIELD_WIDTH,
+                                    'grow justify-between px-3 text-left',
+                                )}
+                                disabled={disabled}
+                                id={id}
+                            />
+                        )}
                     </div>
                 );
             })}

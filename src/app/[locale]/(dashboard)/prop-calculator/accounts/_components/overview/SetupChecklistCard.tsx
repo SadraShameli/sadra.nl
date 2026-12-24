@@ -2,10 +2,11 @@ import { CircleAlert, CircleCheck, CircleDashed, CircleX } from 'lucide-react';
 import { memo } from 'react';
 
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { useIsPagePending } from '~/components/PendingPage';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { Progress } from '~/components/ui/progress';
-import { Skeleton } from '~/components/ui/skeleton';
+import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 
@@ -84,8 +85,9 @@ function SetupCount({ model }: { readonly model: SetupChecklistCardModel }) {
 }
 
 function SetupProgress({ model }: { readonly model: SetupChecklistCardModel }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
-    if (model.isCounting) {
+    if (isPending || model.isCounting) {
         return (
             <div aria-busy="true" className="flex flex-col gap-2">
                 <span className="sr-only" role="status">
@@ -105,26 +107,39 @@ function SetupProgress({ model }: { readonly model: SetupChecklistCardModel }) {
 }
 
 function SetupStepItem({ step }: { readonly step: SetupStepModel }) {
-    const isOpen = OPEN_STATUSES.has(step.status);
+    const isPending = useIsPagePending();
+    const isOpen = !isPending && OPEN_STATUSES.has(step.status);
     return (
         <li className="flex flex-col gap-3 p-3">
             <div className="flex items-start gap-3">
-                <StepIcon status={step.status} />
+                <StepIcon
+                    status={isPending ? SetupRowStatus.NotChecked : step.status}
+                />
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <p className="text-sm font-medium text-foreground">
-                        <span className="sr-only">{step.statusLabel}: </span>
+                        {!isPending && (
+                            <span className="sr-only">
+                                {step.statusLabel}:{' '}
+                            </span>
+                        )}
                         {step.label}
                     </p>
-                    {step.detail !== null && (
+                    {isPending && (
+                        <p className="text-xs">
+                            <SkeletonText className="w-56" />
+                        </p>
+                    )}
+                    {!isPending && step.detail !== null && (
                         <p className="text-xs text-muted-foreground">
                             {step.detail}
                         </p>
                     )}
-                    {step.status === SetupRowStatus.NotApplicable && (
-                        <p className="text-xs text-muted-foreground">
-                            {step.statusLabel}
-                        </p>
-                    )}
+                    {!isPending &&
+                        step.status === SetupRowStatus.NotApplicable && (
+                            <p className="text-xs text-muted-foreground">
+                                {step.statusLabel}
+                            </p>
+                        )}
                 </div>
                 {isOpen && (
                     <Button

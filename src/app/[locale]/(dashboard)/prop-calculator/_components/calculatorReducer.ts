@@ -188,14 +188,16 @@ export type CalculatorAction =
     | { type: CalculatorActionType.SetTrials; value: number }
     | { type: CalculatorActionType.SetWinrate; value: number };
 
-export function buildDefaultLabScenarios(): LabScenario[] {
+export function buildDefaultLabScenarios(
+    idOf: (name: LabScenarioName) => string = freshId,
+): LabScenario[] {
     return [
         {
             accounts: 10,
             correlation: CorrelationMode.Copy,
             dayStop: { kind: DayStopRuleKind.None },
             groups: 1,
-            id: freshId(),
+            id: idOf(LabScenarioName.RiskScale),
             instrument: null,
             label: LabScenarioName.RiskScale,
             riskPerTrade: 500,
@@ -209,7 +211,7 @@ export function buildDefaultLabScenarios(): LabScenario[] {
             correlation: CorrelationMode.Copy,
             dayStop: { kind: DayStopRuleKind.None },
             groups: 1,
-            id: freshId(),
+            id: idOf(LabScenarioName.FrequencyScale),
             instrument: null,
             label: LabScenarioName.FrequencyScale,
             riskPerTrade: 250,
@@ -223,7 +225,7 @@ export function buildDefaultLabScenarios(): LabScenario[] {
             correlation: CorrelationMode.Grouped,
             dayStop: { kind: DayStopRuleKind.None },
             groups: 2,
-            id: freshId(),
+            id: idOf(LabScenarioName.GroupSplit),
             instrument: null,
             label: LabScenarioName.GroupSplit,
             riskPerTrade: 250,

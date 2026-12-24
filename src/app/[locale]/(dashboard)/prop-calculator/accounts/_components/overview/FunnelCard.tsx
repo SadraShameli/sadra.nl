@@ -3,17 +3,16 @@ import { memo } from 'react';
 
 import { figureColumns } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 
 import { type FunnelCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum FunnelByFirmColumn {
     Fees = 'fees',
@@ -39,11 +38,14 @@ enum FunnelByStageColumn {
     Stage = 'stage',
 }
 
+const PENDING_STAGES = 5;
+
 export const FunnelCard = memo(function FunnelCard({
     model,
 }: {
     readonly model: FunnelCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     return (
@@ -51,14 +53,14 @@ export const FunnelCard = memo(function FunnelCard({
             info={infoLinesOf(model.disclosures)}
             section={OverviewSectionId.Funnel}
         >
-            {model.rows.length === 0 ? (
+            {!isPending && model.rows.length === 0 ? (
                 <EmptyState
                     icon={Filter}
                     size={EmptyStateSize.Compact}
                     title={t('shared.noModeledAccount')}
                 />
             ) : (
-                <DataTable
+                <OverviewTable
                     columns={figureColumns(
                         [
                             {
@@ -170,18 +172,19 @@ export const FunnelCard = memo(function FunnelCard({
                             },
                         ],
                         model.rows,
+                        { isLoading: isPending },
                     )}
                     data={[...model.rows]}
                     kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}
-            {model.stageDollars.length > 0 && (
+            {(isPending || model.stageDollars.length > 0) && (
                 <div className="flex flex-col gap-2">
                     <PanelSubheading>
                         {t('funnel.dollarsTitle')}
                     </PanelSubheading>
-                    <DataTable
+                    <OverviewTable
                         columns={figureColumns(
                             [
                                 {
@@ -215,10 +218,12 @@ export const FunnelCard = memo(function FunnelCard({
                                 },
                             ],
                             model.stageDollars,
+                            { isLoading: isPending },
                         )}
                         data={[...model.stageDollars]}
                         kind={DataTableKind.Sequence}
                         rowId={(row) => row.key}
+                        skeletonRows={PENDING_STAGES}
                     />
                 </div>
             )}
@@ -228,7 +233,11 @@ export const FunnelCard = memo(function FunnelCard({
                 </p>
             )}
             <p className="text-xs text-muted-foreground">
-                {model.biggestWeakness}
+                {isPending ? (
+                    <SkeletonText className="w-80" />
+                ) : (
+                    model.biggestWeakness
+                )}
             </p>
             {model.weaknesses.length > 0 && (
                 <ul

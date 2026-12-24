@@ -299,7 +299,7 @@ export function DevicesPanel() {
                         noun={t('locations.noun')}
                         query={locations}
                     />
-                    {!devices.isLoading && allRows.length === 0 ? (
+                    {!devices.isPending && allRows.length === 0 ? (
                         <ProfileCollectionEmpty
                             description={t('devices.emptyDescription')}
                             icon={Cpu}
@@ -325,7 +325,7 @@ export function DevicesPanel() {
                                     placeholder={t('scope.allLocations')}
                                 />
                             )}
-                            isLoading={devices.isLoading}
+                            isLoading={devices.isPending}
                             rowId={(r) => String(r.id)}
                         />
                     )}
@@ -608,7 +608,7 @@ function ManageSensorsDialog({
                         onCheckedChange={() => toggle(s.id)}
                     />
                 ))}
-                {allSensors.isLoading &&
+                {allSensors.isPending &&
                     Array.from(
                         { length: SENSOR_SKELETON_CARDS },
                         (_, index) => (

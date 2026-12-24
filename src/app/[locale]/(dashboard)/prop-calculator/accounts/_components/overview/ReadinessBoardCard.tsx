@@ -4,11 +4,8 @@ import { memo } from 'react';
 import { EnterBalancesButton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/EnterBalancesButton';
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/sentenceText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import {
@@ -17,6 +14,7 @@ import {
 } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
 enum ReadinessBoardCardColumn {
@@ -39,8 +37,13 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
 }: {
     readonly model: ReadinessBoardCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
-    if (model.rows.length === 0 && isAwaitingOnlySnapshots(model.unavailable)) {
+    if (
+        !isPending &&
+        model.rows.length === 0 &&
+        isAwaitingOnlySnapshots(model.unavailable)
+    ) {
         return (
             <OverviewEmptyPanel
                 action={
@@ -89,7 +92,7 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
             }
             section={OverviewSectionId.ReadinessBoard}
         >
-            <DataTable
+            <OverviewTable
                 columns={[
                     {
                         accessorFn: (row) => row.account,

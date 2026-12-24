@@ -6,11 +6,10 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { z } from 'zod';
 
-import { AccountingDataSkeleton } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingDataSkeleton';
 import { NoConnectionPanel } from '~/app/[locale]/(dashboard)/accounting/_components/NoConnectionPanel';
 import { useActiveCredentials } from '~/app/[locale]/(dashboard)/accounting/_components/useActiveCredentials';
-import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { LoadErrorNotice, LoadNotice } from '~/components/LoadedContent';
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import {
     type StaleCheckQuery,
     StaleDataNotice,
@@ -18,8 +17,10 @@ import {
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { EmptyState } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
+import { MutationHistoryCoverage } from '~/lib/accounting/providers/provider';
 import {
     accountingChartPeriods,
     type AccountingDateRange,
@@ -73,6 +74,22 @@ interface Selection {
 }
 
 const NO_RETURN_SCOPE: ReturnScope = { income: [], spending: [] };
+const PLACEHOLDER_SCOPE: ReturnScope = {
+    income: ['income'],
+    spending: ['spending'],
+};
+const PLACEHOLDER_VIEW = analyzeLedgerMovements([], PLACEHOLDER_SCOPE);
+const PLACEHOLDER_BOUNDS: AccountingDateRange = {
+    from: '2026-01-01',
+    to: '2026-12-31',
+};
+const PLACEHOLDER_HISTORY: MutationHistory = {
+    activity: [],
+    canReadLedgerMovements: true,
+    coverage: MutationHistoryCoverage.AllMutations,
+    ledgerNames: [],
+};
+const PLACEHOLDER_QUERY: StaleCheckQuery = { data: undefined, error: null };
 const ANALYTICS_QUERY_OPTIONS = {
     refetchOnWindowFocus: false,
     retry: false,
@@ -92,7 +109,7 @@ export function AccountingVisualizations() {
     const loads = useTranslations('accounting.labels.loads');
     const { accounting, connections, isError, isLoading } =
         useActiveCredentials();
-    if (isLoading) return <AccountingDataSkeleton />;
+    if (isLoading) return <LoadingVisualizations />;
     if (isError)
         return <LoadNotice noun={loads('connections')} query={connections} />;
     if (accounting === undefined)
@@ -102,6 +119,19 @@ export function AccountingVisualizations() {
         <ConnectedVisualizations
             credentialId={accounting.id}
             key={accounting.id}
+        />
+    );
+}
+
+export function PendingVisualizations() {
+    return (
+        <VisualizationDashboard
+            bounds={PLACEHOLDER_BOUNDS}
+            credentialId=""
+            history={PLACEHOLDER_HISTORY}
+            historyQuery={PLACEHOLDER_QUERY}
+            isRefreshing={false}
+            refresh={ignoreRefresh}
         />
     );
 }
@@ -121,7 +151,7 @@ function ConnectedVisualizations({
             ANALYTICS_QUERY_OPTIONS,
         ),
     );
-    if (historyQuery.isPending) return <AccountingDataSkeleton />;
+    if (historyQuery.isPending) return <LoadingVisualizations />;
     const refresh = () => {
         void historyQuery.refetch();
         void queryClient.invalidateQueries(
@@ -170,6 +200,10 @@ function ConnectedVisualizations({
     );
 }
 
+function ignoreRefresh(): void {
+    return;
+}
+
 function LedgerVisualizations({
     history,
     lifetime,
@@ -185,7 +219,6 @@ function LedgerVisualizations({
     readonly scope: ReturnScope;
     readonly view: LedgerView | null;
 }) {
-    const t = useTranslations('accounting.visualizations.dashboard');
     const loads = useTranslations('accounting.labels.loads');
     const missing = (returns ? [movements, lifetime] : [movements]).filter(
         (query) => query.isError && query.data === undefined,
@@ -202,14 +235,26 @@ function LedgerVisualizations({
     }
     if (view === null || (returns && lifetime.isPending)) {
         return (
-            <ToolPanel
-                aria-busy="true"
-                role="status"
-                title={t(returns ? 'returns' : 'profitLoss')}
-            >
-                <span className="sr-only">{t('ledgersLoading')}</span>
-                <ChartSkeleton />
-            </ToolPanel>
+            <PendingPage>
+                {returns ? (
+                    <AccountingReturnCharts
+                        ledgers={history.ledgerNames}
+                        scope={PLACEHOLDER_SCOPE}
+                        view={PLACEHOLDER_VIEW}
+                    />
+                ) : (
+                    <AccountingLedgerCharts
+                        incomeAndSpending={
+                            <AccountingBookedFlowCharts
+                                scope={PLACEHOLDER_SCOPE}
+                                view={PLACEHOLDER_VIEW}
+                            />
+                        }
+                        ledgers={history.ledgerNames}
+                        view={PLACEHOLDER_VIEW}
+                    />
+                )}
+            </PendingPage>
         );
     }
     if (returns) {
@@ -230,7 +275,12 @@ function LedgerVisualizations({
             }}
         />
     ) : (
-        <AccountingDataSkeleton />
+        <PendingPage>
+            <AccountingBookedFlowCharts
+                scope={PLACEHOLDER_SCOPE}
+                view={PLACEHOLDER_VIEW}
+            />
+        </PendingPage>
     );
     return (
         <AccountingLedgerCharts
@@ -244,6 +294,14 @@ function LedgerVisualizations({
             ledgers={history.ledgerNames}
             view={view}
         />
+    );
+}
+
+function LoadingVisualizations() {
+    return (
+        <PendingPage>
+            <PendingVisualizations />
+        </PendingPage>
     );
 }
 
@@ -264,6 +322,7 @@ function VisualizationDashboard({
 }) {
     const { format, t } = useText('accounting.visualizations.dashboard');
     const api = useTRPC();
+    const isPending = useIsPagePending();
     const [selection, setSelection] = useState<Selection>();
     const [tab, setTab] = useState(VisualizationTab.Overview);
     const [scope, setScope] = useState<null | ReturnScope>(null);
@@ -351,7 +410,11 @@ function VisualizationDashboard({
                                     aria-live="polite"
                                     className="min-w-0 text-xs font-medium text-ink"
                                 >
-                                    {format.dateRange(range.from, range.to)}
+                                    {isPending ? (
+                                        <SkeletonText className="w-36" />
+                                    ) : (
+                                        format.dateRange(range.from, range.to)
+                                    )}
                                     {isAllHistory ? null : (
                                         <span className="sr-only">
                                             {' · '}{' '}
@@ -396,6 +459,10 @@ function VisualizationDashboard({
                                 ) ?? []
                             }
                             disabled={lifetime.data === undefined}
+                            isLoading={lifetime.isPending}
+                            isRateLoading={
+                                movements.isPending || lifetime.isPending
+                            }
                             ledgers={history.ledgerNames}
                             onChangeScope={setScope}
                             onResetScope={

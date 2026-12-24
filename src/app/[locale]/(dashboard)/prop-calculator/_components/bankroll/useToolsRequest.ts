@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
+import { useIsComputationHeld } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationHold';
 import {
     type ToolsWorker,
     ToolsWorkerPhase,
@@ -13,6 +14,7 @@ export function useToolsRequest(
     requestKey: null | string,
     buildRequest: (runId: number) => null | ToolsWorkerRequest,
 ): ToolsWorker {
+    const isHeld = useIsComputationHeld();
     const worker = useToolsWorker();
     const runIdReference = useRef(0);
     const requestedKeyReference = useRef<null | string>(null);
@@ -26,6 +28,7 @@ export function useToolsRequest(
 
     useEffect(() => {
         if (
+            isHeld ||
             requestKey === null ||
             requestedKeyReference.current === requestKey
         ) {
@@ -36,7 +39,7 @@ export function useToolsRequest(
         requestedKeyReference.current = requestKey;
         runIdReference.current = request.runId;
         worker.run(request);
-    }, [buildRequest, requestKey, worker]);
+    }, [buildRequest, isHeld, requestKey, worker]);
 
     return requestKey === null
         ? { ...worker, state: { phase: ToolsWorkerPhase.Idle } }

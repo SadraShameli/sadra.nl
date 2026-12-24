@@ -65,7 +65,6 @@ export const dutchAccountDetailFormMessages: Translated<
         hint: 'Het saldo waarmee het live account begon of is overgezet.',
         label: 'Live-startsaldo ($)',
     },
-    loading: 'Account laden',
     noun: {
         accounts: 'je accounts',
         copyGroups: 'je copy groups',

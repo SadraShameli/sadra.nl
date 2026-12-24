@@ -5,7 +5,7 @@ import { CalculatorProvider } from '~/app/[locale]/(dashboard)/prop-calculator/_
 import { CalculatorQueryPublisher } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorQueryPublisher';
 import { RecentToolRecorder } from '~/app/[locale]/(dashboard)/prop-calculator/_components/hub/HubRecentTools';
 import { LinkParameterNotice } from '~/app/[locale]/(dashboard)/prop-calculator/_components/LinkParameterNotice';
-import { ToolsPageSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolsSkeleton';
+import { PendingCalculator } from '~/app/[locale]/(dashboard)/prop-calculator/_components/PendingCalculator';
 import { ScopedMessages } from '~/components/ScopedMessages';
 
 export const instant: Instant = true;
@@ -22,7 +22,13 @@ export default function PropCalculatorToolsLayout({
                 'propTools',
             ]}
         >
-            <Suspense fallback={<ToolsPageSkeleton />}>
+            <Suspense
+                fallback={
+                    <PendingCalculator>
+                        <div className="app-prop-calculator">{children}</div>
+                    </PendingCalculator>
+                }
+            >
                 <CalculatorProvider>
                     <RecentToolRecorder />
                     <CalculatorQueryPublisher />

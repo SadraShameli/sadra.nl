@@ -7,7 +7,6 @@ export const accountDetailFromStateMessages = {
         title: 'Position in the value chain of the plan',
         unavailable: 'Not available: {step}: {reason}',
     },
-    computing: 'Computing the figures from this state',
     notModeled:
         'The plan of this account is not modeled by the engine, so no figures from this state can be computed.',
     pathTitle: 'Path to the next payout',

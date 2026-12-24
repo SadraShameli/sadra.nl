@@ -1,6 +1,5 @@
 export const accountDetailStateMessages = {
     alerts: {
-        loading: 'Loading the alerts',
         notChecked: {
             dayLoss:
                 'The alert for a large day loss is not checked here because your fees and bankroll deposits and withdrawals are not loaded on this page.',
@@ -23,7 +22,6 @@ export const accountDetailStateMessages = {
         },
         title: 'Bust diagnosis',
     },
-    computingHeader: 'Computing the value and next action',
     consistency: {
         evaluated:
             'Best day {bestDay} of {total} total profit against {rule}{violated, select, yes {, violated} other {}}{note, select, none {} other { ({note})}}.',
@@ -82,7 +80,6 @@ export const accountDetailStateMessages = {
     },
     liveNotModeled:
         'No live stage is modeled for this plan, so the floor and lock are not reconstructed.',
-    loading: 'Loading the account state',
     lock: 'Lock',
     locked: 'locked',
     noFirmAccount:
@@ -138,6 +135,7 @@ export const accountDetailStateMessages = {
     rulebookConsequence:
         "The account state is not shown, because a live account is sized from your rulebook's live cushion percent.",
     section: {
+        accountState: 'Account state',
         alerts: 'Alerts',
         events: 'Events',
         fees: 'Fees',
@@ -145,6 +143,7 @@ export const accountDetailStateMessages = {
         liveRules: 'Live rules',
         payouts: 'Payouts',
         performance: 'Performance',
+        planRules: 'Plan rules',
         replacement: 'Replacement chain',
         simulate: 'Simulate this account',
         snapshots: 'Snapshot history',

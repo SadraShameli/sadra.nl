@@ -1,24 +1,21 @@
 import { subDays } from 'date-fns';
-import {
-    and,
-    count,
-    desc,
-    eq,
-    gte,
-    inArray,
-    isNotNull,
-    isNull,
-    type SQL,
-    sql,
-} from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, sql } from 'drizzle-orm';
 import 'server-only';
 
 import type { UnitWeight } from '~/lib/lifting/types';
 
-import { activeSessionFilter } from '~/lib/auth/activeSessionFilter';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { workoutName } from '~/lib/lifting/workout-name';
-import { PayoutStatus } from '~/lib/prop-accounts';
+import { localIsoDate } from '~/lib/localDate';
+import {
+    AccountStage,
+    accountStageBreakdown,
+    type AccountStageCount,
+    type AccountsText,
+    isActiveAccountRow,
+    paidPayoutCash,
+    PayoutStatus,
+} from '~/lib/prop-accounts/core';
 import {
     PropAccountRepo,
     withPlanRulesChanged,
@@ -35,100 +32,87 @@ import {
     db,
     liftingExercise,
     liftingPersonalRecord,
+    liftingProgram,
     liftingSet,
     liftingSettings,
+    liftingUserProgram,
     liftingWorkout,
     liftingWorkoutExercise,
     tradeAssessments,
-    tradingPlans,
 } from '~/server/db';
-import { session, user } from '~/server/db/schemas/auth';
-import { device } from '~/server/db/schemas/iot';
 import { propAccount, propPayout } from '~/server/db/schemas/prop';
 
 import type {
     OverviewAssessment,
+    OverviewPayout,
     OverviewPrep,
+    OverviewProgram,
     OverviewRecord,
-    OverviewTotals,
     OverviewWorkout,
     ProfileOverview,
 } from './overview';
 
-import { ACTIVITY_LIMIT, mergeActivity, type PaidPayout } from './ActivityFeed';
 import { listAttention } from './AttentionList';
 
-const ASSESSMENT_WINDOW_DAYS = 92;
-const WORKOUT_WINDOW_DAYS = 8;
-const RECORD_LIMIT = 3;
+const WINDOW_DAYS = 92;
 
-type LiftingText = TextContext<'lifting'>;
+interface OverviewTexts {
+    readonly accounts: AccountsText;
+    readonly lifting: TextContext<'lifting'>;
+}
 
 interface ProfileOverviewRequest {
-    readonly isAdmin: boolean;
     readonly now: Date;
     readonly userId: string;
 }
 
-class OverviewUserMissingError extends Error {
-    constructor() {
-        super('The signed-in user has no row in the user table');
-        this.name = 'OverviewUserMissingError';
-    }
-}
-
 export async function loadProfileOverview(
-    text: LiftingText,
-    { isAdmin, now, userId }: ProfileOverviewRequest,
+    { accounts, lifting }: OverviewTexts,
+    { now, userId }: ProfileOverviewRequest,
 ): Promise<ProfileOverview> {
-    const assessmentsSince = subDays(now, ASSESSMENT_WINDOW_DAYS);
-    const workoutsSince = subDays(now, WORKOUT_WINDOW_DAYS);
+    const since = subDays(now, WINDOW_DAYS);
     const [
-        prep,
         assessments,
         missingOutcome,
-        workouts,
-        finishedWorkouts,
         openWorkout,
-        records,
         payouts,
+        prep,
+        program,
         propAccounts,
-        totals,
+        record,
         unitWeight,
+        workouts,
     ] = await Promise.all([
-        loadPrep(userId, now),
-        loadAssessments(userId, assessmentsSince),
+        loadAssessments(userId, since),
         loadMissingOutcome(userId),
-        loadWorkouts(
-            text,
-            userId,
-            gte(liftingWorkout.startedAt, workoutsSince),
-        ),
-        loadFinishedWorkouts(text, userId),
         loadOpenWorkout(userId),
-        loadRecords(userId),
-        loadPaidPayouts(userId),
+        loadPayouts(userId, since),
+        loadPrep(userId, now),
+        loadProgram(userId),
         loadPropAccounts(userId),
-        loadTotals({ isAdmin, now, userId }),
+        loadNewestRecord(userId),
         loadUnitWeight(userId),
+        loadWorkouts(lifting, userId, since),
     ]);
+    const active = propAccounts.filter((account) =>
+        isActiveAccountRow(account),
+    );
 
     return {
-        activity: mergeActivity({
-            assessments: assessments.filter((row) => row.outcome !== null),
-            payouts,
-            records,
-            workouts: finishedWorkouts,
-        }),
         assessments,
-        attention: listAttention(text, {
+        attention: listAttention(lifting, {
             missingOutcome,
             openWorkout,
             propAccounts,
         }),
+        payouts,
         prep,
-        records: records.slice(0, RECORD_LIMIT),
-        totals: { ...totals, propAccounts: propAccounts.length },
+        program,
+        propAccounts: {
+            active: active.length,
+            stages: accountStageBreakdown(accounts, stageCountsOf(active)),
+        },
+        record,
         unitWeight,
         workouts,
     };
@@ -146,6 +130,7 @@ async function loadAssessments(
             grade: tradeAssessments.grade,
             id: tradeAssessments.id,
             outcome: tradeAssessments.outcome,
+            outcomeR: tradeAssessments.outcomeR,
         })
         .from(tradeAssessments)
         .where(
@@ -160,29 +145,6 @@ async function loadAssessments(
         executionDeviations:
             readExecutionDeviations(row.executionDeviations) ?? [],
     }));
-}
-
-async function loadFinishedWorkouts(
-    text: LiftingText,
-    userId: string,
-): Promise<OverviewWorkout[]> {
-    const newest = db
-        .select({ id: liftingWorkout.id })
-        .from(liftingWorkout)
-        .where(
-            and(
-                eq(liftingWorkout.userId, userId),
-                isNotNull(liftingWorkout.endedAt),
-            ),
-        )
-        .orderBy(desc(liftingWorkout.endedAt))
-        .limit(ACTIVITY_LIMIT);
-    return namedWorkouts(
-        text,
-        await workoutQuery(userId, inArray(liftingWorkout.id, newest)).orderBy(
-            desc(liftingWorkout.endedAt),
-        ),
-    );
 }
 
 async function loadMissingOutcome(userId: string) {
@@ -204,6 +166,35 @@ async function loadMissingOutcome(userId: string) {
     return newest;
 }
 
+async function loadNewestRecord(
+    userId: string,
+): Promise<null | OverviewRecord> {
+    const [record] = await db
+        .select({
+            achievedAt: liftingPersonalRecord.achievedAt,
+            exerciseName: liftingExercise.name,
+            exerciseSlug: liftingExercise.slug,
+            id: sql<string>`min(${liftingPersonalRecord.id}::text)`.as('id'),
+            reps: liftingPersonalRecord.reps,
+            weightKg: liftingPersonalRecord.weightKg,
+        })
+        .from(liftingPersonalRecord)
+        .innerJoin(
+            liftingExercise,
+            eq(liftingExercise.id, liftingPersonalRecord.exerciseId),
+        )
+        .where(eq(liftingPersonalRecord.userId, userId))
+        .groupBy(
+            liftingExercise.id,
+            liftingPersonalRecord.achievedAt,
+            liftingPersonalRecord.reps,
+            liftingPersonalRecord.weightKg,
+        )
+        .orderBy(desc(liftingPersonalRecord.achievedAt))
+        .limit(1);
+    return record ?? null;
+}
+
 async function loadOpenWorkout(userId: string) {
     const [open] = await db
         .select({
@@ -223,13 +214,18 @@ async function loadOpenWorkout(userId: string) {
     return open;
 }
 
-async function loadPaidPayouts(userId: string): Promise<PaidPayout[]> {
-    return db
+async function loadPayouts(
+    userId: string,
+    since: Date,
+): Promise<OverviewPayout[]> {
+    const firstDay = localIsoDate(since);
+    const rows = await db
         .select({
-            accountId: propPayout.accountId,
             accountLabel: propAccount.label,
-            id: propPayout.id,
-            paidOn: sql<string>`${propPayout.paidOn}`.as('paid_on'),
+            grossCents: propPayout.grossCents,
+            netCents: propPayout.netCents,
+            paidOn: propPayout.paidOn,
+            status: propPayout.status,
         })
         .from(propPayout)
         .innerJoin(
@@ -243,10 +239,15 @@ async function loadPaidPayouts(userId: string): Promise<PaidPayout[]> {
             and(
                 eq(propPayout.userId, userId),
                 eq(propPayout.status, PayoutStatus.Paid),
+                gte(propPayout.paidOn, firstDay),
             ),
         )
-        .orderBy(desc(propPayout.paidOn), desc(propPayout.createdAt))
-        .limit(ACTIVITY_LIMIT);
+        .orderBy(desc(propPayout.paidOn), desc(propPayout.createdAt));
+    return rows.flatMap(({ accountLabel, ...payout }) => {
+        const cash = paidPayoutCash(payout);
+        if (!cash?.paidOn) return [];
+        return { accountLabel, cents: cash.cents, paidOn: cash.paidOn };
+    });
 }
 
 async function loadPrep(
@@ -270,9 +271,31 @@ async function loadPrep(
     return {
         date,
         openChecks: readOpenPrepChecks(preparation?.checks),
-        planName: plan.name,
         totalChecks: PREP_CHECK_KEYS.length,
     };
+}
+
+async function loadProgram(userId: string): Promise<null | OverviewProgram> {
+    const [program] = await db
+        .select({
+            day: liftingUserProgram.currentDay,
+            name: liftingProgram.name,
+            week: liftingUserProgram.currentWeek,
+        })
+        .from(liftingUserProgram)
+        .innerJoin(
+            liftingProgram,
+            eq(liftingProgram.id, liftingUserProgram.programId),
+        )
+        .where(
+            and(
+                eq(liftingUserProgram.userId, userId),
+                eq(liftingUserProgram.status, 'active'),
+            ),
+        )
+        .orderBy(desc(liftingUserProgram.updatedAt))
+        .limit(1);
+    return program ?? null;
 }
 
 async function loadPropAccounts(userId: string) {
@@ -281,57 +304,6 @@ async function loadPropAccounts(userId: string) {
             includeArchived: false,
         }),
     );
-}
-
-async function loadRecords(userId: string): Promise<OverviewRecord[]> {
-    return db
-        .select({
-            achievedAt: liftingPersonalRecord.achievedAt,
-            exerciseName: liftingExercise.name,
-            exerciseSlug: liftingExercise.slug,
-            id: sql<string>`min(${liftingPersonalRecord.id}::text)`.as('id'),
-            reps: liftingPersonalRecord.reps,
-            weightKg: liftingPersonalRecord.weightKg,
-        })
-        .from(liftingPersonalRecord)
-        .innerJoin(
-            liftingExercise,
-            eq(liftingExercise.id, liftingPersonalRecord.exerciseId),
-        )
-        .where(eq(liftingPersonalRecord.userId, userId))
-        .groupBy(
-            liftingExercise.id,
-            liftingPersonalRecord.achievedAt,
-            liftingPersonalRecord.reps,
-            liftingPersonalRecord.weightKg,
-        )
-        .orderBy(desc(liftingPersonalRecord.achievedAt))
-        .limit(ACTIVITY_LIMIT);
-}
-
-async function loadTotals({
-    isAdmin,
-    now,
-    userId,
-}: ProfileOverviewRequest): Promise<Omit<OverviewTotals, 'propAccounts'>> {
-    const [totals] = await db
-        .select({
-            devices: db.$count(device).as('devices'),
-            sessions: db
-                .$count(session, activeSessionFilter(userId, now))
-                .as('sessions'),
-            tradingPlans: db
-                .$count(tradingPlans, eq(tradingPlans.userId, userId))
-                .as('trading_plans'),
-            workouts: db
-                .$count(liftingWorkout, eq(liftingWorkout.userId, userId))
-                .as('workouts'),
-        })
-        .from(user)
-        .where(eq(user.id, userId))
-        .limit(1);
-    if (totals === undefined) throw new OverviewUserMissingError();
-    return { ...totals, devices: isAdmin ? totals.devices : null };
 }
 
 async function loadUnitWeight(userId: string): Promise<UnitWeight> {
@@ -344,29 +316,11 @@ async function loadUnitWeight(userId: string): Promise<UnitWeight> {
 }
 
 async function loadWorkouts(
-    text: LiftingText,
+    text: TextContext<'lifting'>,
     userId: string,
-    condition: SQL,
+    since: Date,
 ): Promise<OverviewWorkout[]> {
-    return namedWorkouts(
-        text,
-        await workoutQuery(userId, condition).orderBy(
-            desc(liftingWorkout.startedAt),
-        ),
-    );
-}
-
-function namedWorkouts(
-    text: LiftingText,
-    rows: readonly (Omit<OverviewWorkout, 'name'> & {
-        readonly name: null | string;
-    })[],
-): OverviewWorkout[] {
-    return rows.map((row) => ({ ...row, name: workoutName(text, row) }));
-}
-
-function workoutQuery(userId: string, condition: SQL) {
-    return db
+    const rows = await db
         .select({
             endedAt: liftingWorkout.endedAt,
             id: liftingWorkout.id,
@@ -383,6 +337,24 @@ function workoutQuery(userId: string, condition: SQL) {
             liftingSet,
             eq(liftingSet.workoutExerciseId, liftingWorkoutExercise.id),
         )
-        .where(and(eq(liftingWorkout.userId, userId), condition))
-        .groupBy(liftingWorkout.id);
+        .where(
+            and(
+                eq(liftingWorkout.userId, userId),
+                gte(liftingWorkout.startedAt, since),
+            ),
+        )
+        .groupBy(liftingWorkout.id)
+        .orderBy(desc(liftingWorkout.startedAt));
+    return rows.map((row) => ({ ...row, name: workoutName(text, row) }));
+}
+
+function stageCountsOf(
+    accounts: readonly { readonly stage: AccountStage }[],
+): AccountStageCount[] {
+    return Object.values(AccountStage)
+        .map((stage) => ({
+            count: accounts.filter((account) => account.stage === stage).length,
+            stage,
+        }))
+        .filter((entry) => entry.count > 0);
 }

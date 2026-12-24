@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeftRight } from 'lucide-react';
+import { ArrowLeftRight, CalendarIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
@@ -16,6 +16,7 @@ import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import {
     DataTable,
     DataTableAlign,
@@ -23,11 +24,15 @@ import {
     hasActiveTableFilter,
 } from '~/components/ui/data-table';
 import { EmptyState } from '~/components/ui/empty-state';
+import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
+import { SkeletonText } from '~/components/ui/skeleton';
+import { useToday } from '~/components/useToday';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import { useText } from '~/lib/i18n/useText';
 import { localIsoDate } from '~/lib/localDate';
+import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
@@ -44,9 +49,8 @@ const MATCHED = '__matched__';
 const UNKNOWN = '__unknown__';
 const LOOKBACK_DAYS = 90;
 
-const defaultRange = (): DateRange => {
-    const to = new Date();
-    const from = new Date();
+const lookbackUntil = (to: Date): DateRange => {
+    const from = new Date(to);
     from.setDate(from.getDate() - LOOKBACK_DAYS);
     return { from, to };
 };
@@ -67,19 +71,25 @@ export function TransactionsBrowser() {
     } = useActiveCredentials();
     const credentialId = source?.id ?? '';
     const accountingCredentialId = accounting?.id ?? '';
-    const [initialDateRange] = useState<DateRange>(defaultRange);
-    const [dateRange, setDateRange] = useState<DateRange | undefined>(
-        initialDateRange,
+    const today = useToday();
+    const initialDateRange = useMemo(
+        () => (today === undefined ? undefined : lookbackUntil(today)),
+        [today],
     );
+    const [chosenDateRange, setChosenDateRange] = useState<
+        DateRange | null | undefined
+    >(null);
+    const dateRange =
+        chosenDateRange === null ? initialDateRange : chosenDateRange;
 
     const range = useMemo(() => {
-        return dateRange?.from
+        return today && dateRange?.from
             ? {
                   from: localIsoDate(dateRange.from),
-                  to: localIsoDate(dateRange.to ?? new Date()),
+                  to: localIsoDate(dateRange.to ?? today),
               }
             : null;
-    }, [dateRange]);
+    }, [dateRange, today]);
 
     const txnsQ = useQuery(
         api.accounting.transactions.list.queryOptions(
@@ -95,8 +105,10 @@ export function TransactionsBrowser() {
 
     const rows = useMemo(() => txnsQ.data ?? [], [txnsQ.data]);
     const isLoading =
-        isCredentialsLoading || (!!credentialId && txnsQ.isPending);
-    const hasExternalFilters = dateRange !== initialDateRange;
+        isCredentialsLoading ||
+        (!!credentialId &&
+            (today === undefined || (range !== null && txnsQ.isPending)));
+    const hasExternalFilters = chosenDateRange !== null;
 
     const columns = useMemo<DataTableColumn<TxnRow>[]>(
         () => [
@@ -202,10 +214,12 @@ export function TransactionsBrowser() {
                     <span className="inline-flex flex-wrap gap-x-4">
                         <ActiveConnectionNote
                             credential={source}
+isLoading={isCredentialsLoading}
                             role={CredentialRole.Transactions}
                         />
                         <ActiveConnectionNote
                             credential={accounting}
+isLoading={isCredentialsLoading}
                             role={CredentialRole.Accounting}
                         />
                     </span>
@@ -277,18 +291,34 @@ export function TransactionsBrowser() {
                                         ?.getFilterValue() as string | undefined
                                 }
                             />
-                            <FilterDateRange
-                                align="end"
-                                label={t('dateFilter')}
-                                onChange={setDateRange}
-                                placeholder={t('anyDate')}
-                                value={dateRange}
-                            />
+                            {today === undefined ? (
+                                <Button
+                                    aria-label={t('dateFilter')}
+                                    className={cn(
+                                        FILTER_CONTROL_CLASS,
+                                        'justify-start gap-2 px-3 font-normal has-[>svg]:px-3',
+                                    )}
+                                    disabled
+                                    type="button"
+                                    variant="outline"
+                                >
+                                    <CalendarIcon className="size-4 text-muted-foreground" />
+                                    <SkeletonText className="w-40" />
+                                </Button>
+                            ) : (
+                                <FilterDateRange
+                                    align="end"
+                                    label={t('dateFilter')}
+                                    onChange={setChosenDateRange}
+                                    placeholder={t('anyDate')}
+                                    value={dateRange}
+                                />
+                            )}
                         </div>
                     )}
                     initialSorting={[{ desc: true, id: 'date' }]}
                     isLoading={isLoading}
-                    onResetFilters={() => setDateRange(initialDateRange)}
+                    onResetFilters={() => setChosenDateRange(null)}
                     rowId={(r) => r.txnId}
                 />
             ) : null}

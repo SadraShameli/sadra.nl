@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import dynamic from 'next/dynamic';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
 import type { RunId } from '~/lib/accounting/core/ids';
@@ -22,6 +22,7 @@ import type {
 import type { CredentialDescriptor } from '~/lib/accounting/credentials/index';
 import type { ImportEvent, Stage } from '~/lib/accounting/runner-types';
 
+import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { LoadNotice } from '~/components/LoadedContent';
 import { PanelErrorBoundary } from '~/components/PanelErrorBoundary';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -51,10 +52,10 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '~/components/ui/popover';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Switch } from '~/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
-import { useIsClient } from '~/components/useIsClient';
+import { useToday } from '~/components/useToday';
 import {
     CredentialRegistry,
     CredentialRole,
@@ -90,7 +91,7 @@ const ResultsCharts = dynamic(
         return charts.ResultsCharts;
     },
     {
-        loading: () => <Skeleton aria-busy="true" className="h-64 w-full" />,
+        loading: PendingResultsCharts,
     },
 );
 
@@ -127,9 +128,13 @@ async function loadFileContent(
     );
 }
 
+const PLACEHOLDER_SOURCES = ['first', 'second'] as const;
+
 const IDLE_STAGE_STATE = { status: 'idle' as const };
 
-const defaultStart = () => `${new Date().getFullYear()}-01-01`;
+const startOfYear = (day: Date) => `${String(day.getFullYear())}-01-01`;
+
+const SOURCE_LINE_CLASS = 'flex h-9.5 items-center justify-between gap-3';
 
 const START_DATE_TRIGGER_CLASS = cn(
     FILTER_CONTROL_CLASS,
@@ -174,14 +179,17 @@ export function AccountingDashboard() {
         latestDateQuery,
         setStartDate,
         startDate,
-    } = useRunStartDate(accountingCredentialId);
+    } = useRunStartDate(accountingCredentialId, isLoading);
     const [result, setResult] = useState<ConversionResult | null>(null);
     const [runId, setRunId] = useState<null | RunId>(null);
     const [pushOpen, setPushOpen] = useState(false);
 
     const stream = useImportStream<ImportEvent>();
 
-    const [apiCredentialIds, setApiCredentialIds] = useState<string[]>([]);
+    const [chosenSourceIds, setChosenSourceIds] = useState<null | string[]>(
+        null,
+    );
+    const apiCredentialIds = chosenSourceIds ?? (source ? [source.id] : []);
     const [fileContents, setFileContents] = useState<Map<string, LoadedFile>>(
         new Map(),
     );
@@ -194,11 +202,11 @@ export function AccountingDashboard() {
             return next;
         });
     };
-    const sourceSelectionTouched = useRef(false);
     const toggleSource = (id: string, isChecked: boolean) => {
-        sourceSelectionTouched.current = true;
-        setApiCredentialIds((previous) =>
-            isChecked ? [...previous, id] : previous.filter((x) => x !== id),
+        setChosenSourceIds(
+            isChecked
+                ? [...apiCredentialIds, id]
+                : apiCredentialIds.filter((x) => x !== id),
         );
         if (isChecked) {
             return;
@@ -217,10 +225,6 @@ export function AccountingDashboard() {
             return next;
         });
     };
-    useEffect(() => {
-        if (!source || sourceSelectionTouched.current) return;
-        setApiCredentialIds([source.id]);
-    }, [source]);
 
     const stageState = useMemo<Record<Stage, StageState>>(() => {
         const init = Object.fromEntries(
@@ -239,6 +243,7 @@ export function AccountingDashboard() {
 
     const logLines = useMemo<LogLine[]>(() => {
         const out: LogLine[] = [];
+        if (stream.events.length === 0) return out;
         let ts = Date.now();
         for (const event of stream.events) {
             ts += 1;
@@ -307,6 +312,7 @@ export function AccountingDashboard() {
         stream.running ||
         isStartDateResolving ||
         isStartDateUnknown ||
+        startDate === undefined ||
         apiCredentialIds.length === 0 ||
         isMissingFileContent;
 
@@ -365,19 +371,11 @@ export function AccountingDashboard() {
                         >
                             {t('startDate')}
                         </span>
-                        {isStartDateResolving ? (
-                            <Skeleton
-                                aria-busy
-                                aria-label={t('resolvingStart')}
-                                className="h-10 w-full rounded-md"
-                                role="status"
-                            />
-                        ) : (
-                            <StartDatePicker
-                                onChange={setStartDate}
-                                value={startDate}
-                            />
-                        )}
+                        <StartDatePicker
+                            isLoading={isStartDateResolving}
+                            onChange={setStartDate}
+                            value={startDate}
+                        />
                         <LoadNotice
                             noun={loads('latestBooking')}
                             query={latestDateQuery}
@@ -392,8 +390,17 @@ export function AccountingDashboard() {
                             noun={loads('connections')}
                             query={connections}
                         />
-                        {sources.length > 0 && (
+                        {(isLoading || sources.length > 0) && (
                             <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] items-start gap-3 p-0">
+                                {isLoading &&
+                                    PLACEHOLDER_SOURCES.map((id) => (
+                                        <SourceItem key={id}>
+                                            <div className={SOURCE_LINE_CLASS}>
+                                                <SkeletonText />
+                                                <SkeletonText className="w-8" />
+                                            </div>
+                                        </SourceItem>
+                                    ))}
                                 {sources.map((s) => (
                                     <SourceOption
                                         file={fileContents.get(s.id)}
@@ -471,6 +478,23 @@ export function AccountingDashboard() {
                     setPushOpen={setPushOpen}
                 />
             )}
+        </div>
+    );
+}
+
+function PendingResultsCharts() {
+    const t = useTranslations('accounting.bookings.charts');
+    return (
+        <div aria-busy="true" className="grid gap-6 lg:grid-cols-2">
+            <ToolPanel
+                description={t('perDayDescription')}
+                title={t('perDayTitle')}
+            >
+                <ChartSkeleton />
+            </ToolPanel>
+            <ToolPanel description={t('topDescription')} title={t('topTitle')}>
+                <SkeletonText className="w-full" />
+            </ToolPanel>
         </div>
     );
 }
@@ -696,9 +720,11 @@ function ResultsView({
                     )}
                 </ToolPanel>
             </PanelErrorBoundary>
-            <PanelErrorBoundary section={t('charts')}>
-                <ResultsCharts result={result} />
-            </PanelErrorBoundary>
+            {result.bookings.length > 0 && (
+                <PanelErrorBoundary section={t('charts')}>
+                    <ResultsCharts result={result} />
+                </PanelErrorBoundary>
+            )}
         </div>
     );
 }
@@ -751,6 +777,14 @@ function RunProgress({
     );
 }
 
+function SourceItem({ children }: { readonly children: ReactNode }) {
+    return (
+        <li className="flex min-w-0 flex-col gap-3 rounded-md border border-line bg-background px-3 transition-colors hover:border-line-hover">
+            {children}
+        </li>
+    );
+}
+
 function SourceOption({
     file,
     isChecked,
@@ -774,8 +808,13 @@ function SourceOption({
 }) {
     const t = useTranslations('accounting.runs.plan');
     return (
-        <li className="flex min-w-0 flex-col gap-3 rounded-md border border-line bg-background px-3 transition-colors hover:border-line-hover">
-            <Label className="flex h-9.5 cursor-pointer items-center justify-between gap-3 font-normal text-ink">
+        <SourceItem>
+            <Label
+                className={cn(
+                    SOURCE_LINE_CLASS,
+                    'cursor-pointer font-normal text-ink',
+                )}
+            >
                 <span className="truncate">{source.label}</span>
                 <Switch checked={isChecked} onCheckedChange={onToggle} />
             </Label>
@@ -798,38 +837,52 @@ function SourceOption({
                     />
                 </div>
             )}
-        </li>
+        </SourceItem>
     );
 }
 
 function StartDatePicker({
+    isLoading,
     onChange,
     value,
 }: {
+    isLoading: boolean;
     onChange: (iso: string) => void;
-    value: string;
+    value: string | undefined;
 }) {
     const { format, t } = useText('accounting.runs.plan');
     const [open, setOpen] = useState(false);
-    const isClient = useIsClient();
-    const date = parseIsoDate(value);
-    const today = new Date();
+    const today = useToday();
+    const date = value === undefined ? undefined : parseIsoDate(value);
     return (
         <Popover onOpenChange={setOpen} open={open}>
             <PopoverTrigger asChild>
                 <Button
+                    aria-busy={isLoading || undefined}
                     className={START_DATE_TRIGGER_CLASS}
+                    disabled={isLoading}
                     type="button"
                     variant="outline"
                 >
-                    {date ? isClient && format.date(date) : t('pickDate')}
+                    {isLoading ? (
+                        <>
+                            <SkeletonText />
+                            <span className="sr-only" role="status">
+                                {t('resolvingStart')}
+                            </span>
+                        </>
+                    ) : date ? (
+                        format.date(date)
+                    ) : (
+                        t('pickDate')
+                    )}
                     <CalendarDays className="ml-auto size-4 text-ink-muted" />
                 </Button>
             </PopoverTrigger>
             <PopoverContent align="start" className="w-auto p-0">
                 <Calendar
                     captionLayout="dropdown"
-                    disabled={{ after: today }}
+                    disabled={today && { after: today }}
                     mode="single"
                     onSelect={(picked) => {
                         if (!picked) return;
@@ -843,8 +896,12 @@ function StartDatePicker({
     );
 }
 
-function useRunStartDate(accountingCredentialId: string) {
+function useRunStartDate(
+    accountingCredentialId: string,
+    isConnectionsLoading: boolean,
+) {
     const api = useTRPC();
+    const today = useToday();
     const latestDateQ = useQuery(
         api.accounting.mutations.latestDate.queryOptions(
             { credentialId: accountingCredentialId },
@@ -854,9 +911,13 @@ function useRunStartDate(accountingCredentialId: string) {
     const [chosenStartDate, setChosenStartDate] = useState<null | string>(null);
     const latest = latestDateQ.data;
     const suggestedStartDate =
-        (latest ? dayAfter(latest) : undefined) ?? defaultStart();
+        (latest ? dayAfter(latest) : undefined) ??
+        (today && startOfYear(today));
     return {
-        isResolving: !!accountingCredentialId && latestDateQ.isPending,
+        isResolving:
+            isConnectionsLoading ||
+            today === undefined ||
+            (!!accountingCredentialId && latestDateQ.isPending),
         isUnknown:
             latestDateQ.isError &&
             latestDateQ.data === undefined &&

@@ -78,7 +78,7 @@ describe('recently used tools on the hub', () => {
 
     it('gives the loading row, the empty state and the tool list one row height, so nothing below it moves once it mounts', () => {
         const placeholderHeight = rowHeightClasses(serverPlaceholder());
-        expect(placeholderHeight).toEqual(['min-h-9']);
+        expect(placeholderHeight).toEqual(['h-9']);
         renderHub();
         const empty = container.querySelector('[data-slot="empty"]');
         expect(rowHeightClasses(empty)).toEqual(placeholderHeight);

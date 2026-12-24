@@ -15,6 +15,7 @@ export default function RulesPage() {
     return (
         <AccountingPageFrame
             className="app-accounting__rules"
+            pending={<RulesManager />}
             section={AccountingSection.Rules}
         >
             <RulesContent />

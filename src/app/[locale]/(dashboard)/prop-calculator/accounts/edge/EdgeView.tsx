@@ -2,17 +2,18 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { NotebookPen } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 
 import { defaultCalculatorState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import { pageEncodeOptions } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorUrlSync';
 import { encodeState } from '~/app/[locale]/(dashboard)/prop-calculator/_components/urlState';
 import { SampleBadge } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/SampleBadge';
+import { PendingBadge } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingBadge';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
 import { MissingValue } from '~/components/MissingValue';
-import { CardSkeleton } from '~/components/PageSkeleton';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -24,7 +25,7 @@ import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
 import { FieldError } from '~/components/ui/field';
 import { FilterIsoDateRange } from '~/components/ui/filter-iso-date-range';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -143,16 +144,7 @@ export function EdgeView() {
                 ))}
             </div>
             {rangeCheck.isValid && summaryQuery.isPending && (
-                <div
-                    aria-busy="true"
-                    aria-label={t('loading')}
-                    className="flex flex-col gap-6"
-                    role="status"
-                >
-                    <Skeleton className="h-24 w-full rounded-lg" />
-                    <CardSkeleton rows={2} />
-                    <CardSkeleton rows={2} />
-                </div>
+                <PendingEdgeResult />
             )}
             <StaleDataNotice queries={[summaryQuery]} subject="journal edge" />
             {summaryQuery.isError && summaryQuery.data === undefined && (
@@ -179,7 +171,7 @@ function EdgeMetricPanel({
     metric,
     title,
 }: {
-    readonly description: string;
+    readonly description: ReactNode;
     readonly format: (value: number) => string;
     readonly formatError: (value: number) => string;
     readonly intervalText?: null | string;
@@ -389,6 +381,95 @@ function measuredRewardToRiskWithinCalculatorBounds(
         measuredRewardToRisk.value <= max
         ? measuredRewardToRisk
         : null;
+}
+
+function PendingEdgeMetricPanel({
+    className,
+    description,
+    title,
+}: {
+    readonly className?: string;
+    readonly description: ReactNode;
+    readonly title: string;
+}) {
+    const { t } = useText('propAccountPages.edge');
+    return (
+        <ToolPanel
+            actions={
+                <PendingBadge className="w-16" />
+            }
+            description={description}
+            title={title}
+            titleAs="h3"
+        >
+            <StatStrip
+                className={className}
+                isLoading
+                items={[
+                    {
+                        caption: '',
+                        id: 'observed',
+                        label: t('metric.observed'),
+                        value: null,
+                    },
+                    {
+                        id: 'assumed',
+                        label: t('metric.assumed'),
+                        value: null,
+                    },
+                ]}
+            />
+        </ToolPanel>
+    );
+}
+
+function PendingEdgeResult() {
+    const { t } = useText('propAccountPages.edge');
+    return (
+        <div aria-busy="true" className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                <p>
+                    {t.rich('basis', {
+                        count: 2,
+                        sampleSize: '',
+                        strong: () => <SkeletonText className="w-6" />,
+                    })}
+                </p>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+                <PendingEdgeMetricPanel
+                    className="pb-4"
+                    description={t('winRate.description')}
+                    title={t('winRate.title')}
+                />
+                <PendingEdgeMetricPanel
+                    description={
+                        <PendingSentence
+                            className="w-6"
+                            write={(rr) => t('expectancy.description', { rr })}
+                        />
+                    }
+                    title={t('expectancy.title')}
+                />
+            </div>
+            <div className="flex flex-col gap-1">
+                <Button
+                    className="self-start"
+                    disabled
+                    type="button"
+                    variant="outline"
+                >
+                    {t('tryMeasured')}
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                    <PendingSentence
+                        className="w-6"
+                        write={(rr) => t('carriesWinRate', { rr })}
+                    />
+                </p>
+            </div>
+        </div>
+    );
 }
 
 function winRateIntervalText(

@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import type { LightAssessment } from '~/lib/trading/analytics';
 
 import { FilterToolbar } from '~/components/FilterToolbar';
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
@@ -39,6 +40,7 @@ export function AnalyticsDashboard({
     unreadableCount,
 }: AnalyticsDashboardProperties) {
     const t = useTranslations('tradeChecklist');
+    const isPending = useIsPagePending();
     const [planFilter, setPlanFilter] = useState<string>(ALL_PLANS);
 
     const filtered = useMemo(() => {
@@ -47,7 +49,7 @@ export function AnalyticsDashboard({
             : assessments.filter((a) => a.planId === planFilter);
     }, [assessments, planFilter]);
 
-    return assessments.length === 0 ? (
+    return !isPending && assessments.length === 0 ? (
         <EmptyStatePanel
             action={
                 <Button asChild>
@@ -68,16 +70,7 @@ export function AnalyticsDashboard({
                 'flex flex-col gap-6',
             )}
         >
-            {unreadableCount > 0 && (
-                <StatusRow
-                    detail={t('analytics.unreadableDetail')}
-                    title={t('analytics.unreadableTitle', {
-                        count: unreadableCount,
-                    })}
-                    tone={StatusTone.Warn}
-                />
-            )}
-            {plans.length > 1 && (
+            {(isPending || plans.length > 1) && (
                 <FilterToolbar label={t('analytics.filters')}>
                     <FilterSelect
                         label={t('shared.plan')}
@@ -114,6 +107,16 @@ export function AnalyticsDashboard({
                 <GradeCalibrationChart assessments={filtered} />
             </ToolPanel>
 
+            {unreadableCount > 0 && (
+                <StatusRow
+                    detail={t('analytics.unreadableDetail')}
+                    title={t('analytics.unreadableTitle', {
+                        count: unreadableCount,
+                    })}
+                    tone={StatusTone.Warn}
+                />
+            )}
+
             <ToolPanel title={t('analytics.windowsTitle')}>
                 <PerWindowChart assessments={filtered} />
             </ToolPanel>
@@ -129,5 +132,17 @@ export function AnalyticsDashboard({
                 <ExecutionImpactPanel assessments={filtered} />
             </ToolPanel>
         </div>
+    );
+}
+
+export function PendingAnalytics() {
+    return (
+        <PendingPage>
+            <AnalyticsDashboard
+                assessments={[]}
+                plans={[]}
+                unreadableCount={0}
+            />
+        </PendingPage>
     );
 }

@@ -2,8 +2,8 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsPageHeader';
-import { RulebookSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { ScopedMessages } from '~/components/ScopedMessages';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -30,7 +30,13 @@ export default async function PropRulebookPage() {
                         description={t('lead')}
                         title={t('title')}
                     />
-                    <Suspense fallback={<RulebookSkeleton />}>
+                    <Suspense
+                        fallback={
+                            <PendingPage>
+                                <RulebookView tradingPlan={null} />
+                            </PendingPage>
+                        }
+                    >
                         <PropRulebookContent />
                     </Suspense>
                 </div>

@@ -3,8 +3,8 @@ import { type ReactNode, Suspense } from 'react';
 
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 
-import { AccountingDataSkeleton } from './AccountingDataSkeleton';
 import {
     type AccountingSection,
     accountingSectionPage,
@@ -15,12 +15,14 @@ export function AccountingPageFrame({
     children,
     className,
     compact = false,
+    pending,
     section,
 }: {
     readonly actions?: ReactNode;
     readonly children: ReactNode;
     readonly className: string;
     readonly compact?: boolean;
+    readonly pending: ReactNode;
     readonly section: AccountingSection;
 }) {
     const t = useTranslations('navigation');
@@ -41,7 +43,7 @@ export function AccountingPageFrame({
                     lead={compact ? undefined : leadOf(section)}
                     title={t(page.titleKey)}
                 />
-                <Suspense fallback={<AccountingDataSkeleton />}>
+                <Suspense fallback={<PendingPage>{pending}</PendingPage>}>
                     {children}
                 </Suspense>
             </div>

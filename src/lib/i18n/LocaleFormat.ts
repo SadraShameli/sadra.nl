@@ -240,10 +240,13 @@ export class LocaleFormat {
         `${this.plain(value * 100, fractionDigits)}%`;
 
     readonly r = (value: number, fractionDigits = 2): string =>
-        `${value > 0 ? '+' : ''}${this.plain(value, fractionDigits)}R`;
+        `${this.signed(value, fractionDigits)}R`;
 
     readonly ratio = (value: number, fractionDigits = 2): string =>
         Number.isFinite(value) ? `${this.plain(value, fractionDigits)}x` : '∞';
+
+    readonly signed = (value: number, fractionDigits = 2): string =>
+        `${value > 0 ? '+' : ''}${this.plain(value, fractionDigits)}`;
 
     readonly simulatedShare = (
         share: number,

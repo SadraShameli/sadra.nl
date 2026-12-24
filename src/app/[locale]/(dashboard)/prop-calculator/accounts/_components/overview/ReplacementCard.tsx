@@ -2,17 +2,15 @@ import { RefreshCw } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type ReplacementCardModel } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { SampleBadge } from './SampleBadge';
 
 enum ReplacementCardColumn {
@@ -29,18 +27,19 @@ export const ReplacementCard = memo(function ReplacementCard({
 }: {
     readonly model: ReplacementCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     return (
         <OverviewPanel section={OverviewSectionId.Replacement}>
-            {model.rows.length === 0 ? (
+            {!isPending && model.rows.length === 0 ? (
                 <EmptyState
                     icon={RefreshCw}
                     size={EmptyStateSize.Compact}
                     title={t('shared.noModeledAccount')}
                 />
             ) : (
-                <DataTable
+                <OverviewTable
                     columns={[
                         {
                             accessorFn: (row) => row.plan,

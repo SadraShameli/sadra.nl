@@ -46,7 +46,7 @@ vi.mock('~/trpc/server', () => {
 
 vi.mock(
     '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/OverviewView',
-    () => ({ OverviewView: () => null }),
+    () => ({ OverviewView: () => null, PendingOverview: () => null }),
 );
 
 const { default: PropAccountsLayout, generateMetadata } =

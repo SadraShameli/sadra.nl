@@ -22,6 +22,7 @@ import { FormTextField } from '~/components/FormFields';
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import { PageHeader } from '~/components/PageHeader';
+import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
@@ -39,6 +40,7 @@ import { SEARCH_FIELD_CLASS } from '~/components/ui/filter-control';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { FilterToggle } from '~/components/ui/filter-toggle';
 import { Input } from '~/components/ui/input';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { useRouter } from '~/lib/i18n/navigation';
@@ -89,6 +91,7 @@ const routineNameSchema = routineInputSchema.pick({ name: true });
 export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
     const formatDateTime = useDisplayDateTime();
     const { format, t } = useText('lifting');
+    const isPending = useIsPagePending();
     type WorkoutExercise = WorkoutDetail['exercises'][number];
     const api = useTRPC();
     const router = useRouter();
@@ -96,7 +99,7 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
     const workout = useQuery(
         api.lifting.workout.get.queryOptions(
             { id: initial.id },
-            { initialData: initial },
+            { initialData: isPending ? undefined : initial },
         ),
     );
     const remove = useMutation(
@@ -115,7 +118,7 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
     const unitWeight = settings.data?.unitWeight ?? 'kg';
     const unitDistance = settings.data?.unitDistance ?? 'm';
 
-    const w = workout.data;
+    const w = workout.data ?? initial;
     const exercises = w.exercises;
 
     const [exerciseFilter, setExerciseFilter] = useState<string>(FILTER_ALL);
@@ -318,17 +321,35 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
                     }}
                     className="mb-0"
                     lead={w.notes ?? undefined}
-                    title={workoutName({ t }, w)}
+                    title={
+                        isPending ? (
+                            <SkeletonText className="w-20 md:w-48" />
+                        ) : (
+                            workoutName({ t }, w)
+                        )
+                    }
                 />
                 <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1 tabular-nums">
                         <Clock className="size-3" />
-                        {formatDateTime(w.startedAt)}
+                        {isPending ? (
+                            <span>
+                                <SkeletonText className="w-32" />
+                            </span>
+                        ) : (
+                            formatDateTime(w.startedAt)
+                        )}
                     </span>
                     {durationSeconds !== null && (
                         <span className="inline-flex items-center gap-1 tabular-nums">
                             <Flame className="size-3" />
-                            {DurationFormat.seconds(format, durationSeconds)}
+                            {isPending ? (
+                                <span>
+                                    <SkeletonText className="w-12" />
+                                </span>
+                            ) : (
+                                DurationFormat.seconds(format, durationSeconds)
+                            )}
                         </span>
                     )}
                     {w.bodyweightKg && (
@@ -434,7 +455,13 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
                             <li key={wex.id}>
                                 <ToolPanel
                                     className="gap-2 py-4"
-                                    title={wex.exercise.name}
+                                    title={
+                                        isPending ? (
+                                            <SkeletonText className="w-40" />
+                                        ) : (
+                                            wex.exercise.name
+                                        )
+                                    }
                                 >
                                     <DataTable
                                         columns={workoutSetColumns}
@@ -489,6 +516,7 @@ function emptySetColumns(sets: readonly SetRow[]): Record<string, boolean> {
 
 function SaveAsRoutineButton({ workout }: { workout: WorkoutDetail }) {
     const { t } = useText('lifting');
+    const isPending = useIsPagePending();
     type RoutineNameValues = z.infer<typeof routineNameSchema>;
     const api = useTRPC();
     const [isOpen, setIsOpen] = useState(false);
@@ -525,7 +553,7 @@ function SaveAsRoutineButton({ workout }: { workout: WorkoutDetail }) {
             <DialogTrigger asChild>
                 <Button
                     className="shrink-0 gap-2"
-                    disabled={blocks.length === 0}
+                    disabled={!isPending && blocks.length === 0}
                     type="button"
                     variant="outline"
                 >

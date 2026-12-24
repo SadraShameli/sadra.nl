@@ -10,6 +10,8 @@ import {
 
 export const DEFAULT_GRANULARITY: Granularity = 'hour';
 
+export const DEFAULT_PERIOD: ReadingsPeriod = { count: 24, unit: 'hour' };
+
 export const SENSOR_READING_FRACTION_DIGITS = 3;
 
 export function earliestReadingDay(now: Date): Date {

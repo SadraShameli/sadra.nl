@@ -6,6 +6,7 @@ import {
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 
 import {
@@ -22,6 +23,26 @@ enum RiskCandidateColumn {
     Note = 'note',
     Rank = 'rank',
     Risk = 'risk',
+}
+
+export function PendingRiskCandidates() {
+    const text = useText('propAccountDetail');
+    return (
+        <div className="flex flex-col gap-2">
+            <p className="text-sm">
+                <SkeletonText className="w-full" />
+            </p>
+            <p className="text-sm text-muted-foreground">
+                {text.t('advicePanel.candidates.documentedStays')}
+            </p>
+            <DataTable
+                columns={riskCandidateColumns(text, true)}
+                data={[]}
+                isLoading
+                kind={DataTableKind.Comparison}
+            />
+        </div>
+    );
 }
 
 export function RiskCandidatesTable({

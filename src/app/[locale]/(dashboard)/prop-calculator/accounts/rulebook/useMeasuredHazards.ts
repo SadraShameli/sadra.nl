@@ -9,6 +9,7 @@ import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+import { useIsPagePending } from '~/components/PendingPage';
 import { useSession } from '~/lib/auth/client';
 import { useText } from '~/lib/i18n/useText';
 import { firmKeyId, PortfolioLedger } from '~/lib/prop-accounts';
@@ -95,8 +96,10 @@ export function useMeasuredHazards(): MeasuredHazardsState {
         feesQuery.isError ||
         payoutsQuery.isError;
 
+    const isHeld = useIsPagePending();
     const today = useTodayIsoDate();
     return useMemo(() => {
+        if (isHeld) return PENDING;
         if (
             accounts === undefined ||
             events === undefined ||
@@ -123,6 +126,7 @@ export function useMeasuredHazards(): MeasuredHazardsState {
         accounts,
         events,
         fees,
+        isHeld,
         isQueryFailed,
         isSessionPending,
         payouts,

@@ -10,6 +10,7 @@ import { toast } from 'sonner';
 import { ProfileFormFooter } from '~/app/[locale]/(dashboard)/profile/_components/ProfileFormFooter';
 import { SettingsSection } from '~/components/dashboard';
 import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
+import { useIsPagePending } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel, FieldSet } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
@@ -21,6 +22,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { WeightUnit } from '~/lib/lifting/format';
 import {
@@ -41,6 +43,7 @@ type Settings = RouterOutputs['lifting']['settings']['get'];
 
 export function LiftingSettingsForm({ initial }: { initial: Settings }) {
     const { format, t } = useText('profile.liftingSettings');
+    const isPending = useIsPagePending();
     const api = useTRPC();
     const queryClient = useQueryClient();
     const update = useMutation(
@@ -159,7 +162,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
                                     aria-invalid={fieldState.invalid}
                                     id={`${formId}-unitWeight`}
                                 >
-                                    <SelectValue>{field.value}</SelectValue>
+                                    <SelectValue>{isPending ? <SkeletonText className="w-8" /> : field.value}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {UNIT_WEIGHT_VALUES.map((v) => (
@@ -189,7 +192,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
                                     aria-invalid={fieldState.invalid}
                                     id={`${formId}-unitLength`}
                                 >
-                                    <SelectValue>{field.value}</SelectValue>
+                                    <SelectValue>{isPending ? <SkeletonText className="w-8" /> : field.value}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {UNIT_LENGTH_VALUES.map((v) => (
@@ -219,7 +222,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
                                     aria-invalid={fieldState.invalid}
                                     id={`${formId}-unitDistance`}
                                 >
-                                    <SelectValue>{field.value}</SelectValue>
+                                    <SelectValue>{isPending ? <SkeletonText className="w-8" /> : field.value}</SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>
                                     {UNIT_DISTANCE_VALUES.map((v) => (
@@ -262,7 +265,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
                                 ref={field.ref}
                                 step="any"
                                 type="number"
-                                value={Number(
+                                value={isPending ? '' : Number(
                                     WeightUnit.toDisplay(
                                         field.value,
                                         unitWeight,
@@ -331,7 +334,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
                                     type="button"
                                     variant="outline"
                                 >
-                                    {display}
+                                    {isPending ? <SkeletonText className="w-4" /> : display}
                                     <X data-icon="inline-end" />
                                 </Button>
                             );
@@ -366,7 +369,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
                                 ref={field.ref}
                                 step="1"
                                 type="number"
-                                value={field.value}
+                                value={isPending ? '' : field.value}
                             />
                             <FieldError errors={[fieldState.error]} />
                         </Field>
@@ -389,7 +392,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
                                     id={`${formId}-weekStart`}
                                 >
                                     <SelectValue>
-                                        {t(`weekStarts.${field.value}`)}
+                                        {isPending ? <SkeletonText className="w-16" /> : t(`weekStarts.${field.value}`)}
                                     </SelectValue>
                                 </SelectTrigger>
                                 <SelectContent>

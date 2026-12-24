@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Copy, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useMemo } from 'react';
+import { useEffect, useId, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -12,10 +12,12 @@ import type { ProgramBlock } from '~/lib/lifting/types';
 
 import { InfoNote } from '~/components/InfoNote';
 import { LoadNotice } from '~/components/LoadedContent';
+import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { WeightUnit } from '~/lib/lifting/format';
 import {
     type EnrollProgramInput,
@@ -26,12 +28,15 @@ import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 type Program = RouterOutputs['lifting']['program']['get'];
 
+const NO_WEEKS: Program['schedule']['weeks'] = [];
+
 interface ProgramEnrollCardProperties {
-    program: Program;
+    program: Program | undefined;
 }
 
 export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
     const t = useTranslations('lifting');
+    const isPagePending = useIsPagePending();
     const api = useTRPC();
     const formId = useId();
     const queryClient = useQueryClient();
@@ -41,12 +46,12 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
     const isEnrolled = Boolean(
         mine.data?.enrollments.some(
             (enrollment) =>
-                enrollment.programId === program.id &&
+                enrollment.programId === program?.id &&
                 enrollment.status === 'active',
         ),
     );
     const isCloned = Boolean(
-        mine.data?.owned.some((p) => p.name === program.name),
+        mine.data?.owned.some((p) => p.name === program?.name),
     );
     const enroll = useMutation(
         api.lifting.program.enroll.mutationOptions({
@@ -71,11 +76,12 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
         }),
     );
 
-    const schedule = program.schedule;
+    const weeks = program?.schedule.weeks ?? NO_WEEKS;
+    const programId = program?.id ?? '';
 
     const liftSlugs = useMemo(() => {
         const lifts = new Set<string>();
-        for (const w of schedule.weeks) {
+        for (const w of weeks) {
             for (const d of w.days) {
                 for (const slug of collectLiftsNeedingOneRm(d.blocks)) {
                     lifts.add(slug);
@@ -83,16 +89,20 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
             }
         }
         return [...lifts].toSorted((a, b) => a.localeCompare(b));
-    }, [schedule]);
+    }, [weeks]);
 
     const enrollForm = useForm<EnrollProgramInput>({
         defaultValues: {
             oneRepMaxes: Object.fromEntries(liftSlugs.map((k) => [k, 0])),
-            programId: program.id,
-            startDate: localIsoDate(new Date()),
+            programId,
+            startDate: '',
         },
         resolver: zodResolver(enrollProgramInputSchema),
     });
+
+    useEffect(() => {
+        enrollForm.setValue('startDate', localIsoDate(new Date()));
+    }, [enrollForm]);
 
     const onEnroll = enrollForm.handleSubmit((values) => {
         enroll.mutate(values);
@@ -104,7 +114,13 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
             <LoadNotice noun={t('nouns.programs')} query={mine} />
             <form className="flex flex-col gap-4" onSubmit={onEnroll}>
                 {liftSlugs.length === 0 ? (
-                    <InfoNote>{t('programs.noOneRepMax')}</InfoNote>
+                    <InfoNote>
+                        {program === undefined ? (
+                            <SkeletonText className="w-64" />
+                        ) : (
+                            t('programs.noOneRepMax')
+                        )}
+                    </InfoNote>
                 ) : (
                     <div className="grid grid-cols-2 gap-4">
                         {liftSlugs.map((k) => (
@@ -175,7 +191,7 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
                     <Button
                         className="gap-2"
                         disabled={
-                            mine.data === undefined ||
+                            (!isPagePending && mine.data === undefined) ||
                             enroll.isPending ||
                             isEnrolled
                         }
@@ -200,11 +216,11 @@ export function ProgramEnrollCard({ program }: ProgramEnrollCardProperties) {
                     <Button
                         className="gap-2"
                         disabled={
-                            mine.data === undefined ||
+                            (!isPagePending && mine.data === undefined) ||
                             clone.isPending ||
                             isCloned
                         }
-                        onClick={() => clone.mutate({ id: program.id })}
+                        onClick={() => clone.mutate({ id: programId })}
                         type="button"
                         variant="outline"
                     >

@@ -28,7 +28,7 @@ export function KpiStrip({ assessments }: { assessments: LightAssessment[] }) {
 
     return (
         <StatStrip
-            className="app-trade-checklist__kpi-strip"
+            className="app-trade-checklist__kpi-strip [&_dd+dd]:min-h-8"
             items={[
                 {
                     caption: t('analytics.outcomesWithR', {

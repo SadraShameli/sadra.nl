@@ -2,8 +2,8 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingPageHeader';
-import { TodayHeroSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
@@ -27,7 +27,13 @@ export default async function LiftingTodayPage() {
                     description={t('pages.today.lead')}
                     title={t('pages.today.title')}
                 />
-                <Suspense fallback={<TodayHeroSkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <TodayHero />
+                        </PendingPage>
+                    }
+                >
                     <LiftingTodayContent />
                 </Suspense>
             </div>

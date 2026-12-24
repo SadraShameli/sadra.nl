@@ -1,19 +1,19 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useCallback, useMemo } from 'react';
+import { lazy, Suspense, useCallback, useMemo } from 'react';
 
+import { PlotPlaceholder } from '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/PlotPlaceholder';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPagesText';
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
-import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { Separator } from '~/components/ui/separator';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
-import { fraction } from '~/lib/prop-calculator';
+import { fraction, TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator';
 import { type ProjectionMonthEnd } from '~/lib/prop-calculator/economics';
 import {
     bankrollPolicyText,
@@ -63,9 +63,7 @@ interface ProjectionCardProperties {
     state: BankrollViewState;
 }
 
-const MonthEndChart = dynamic(() => import('./MonthEndChart'), {
-    loading: () => <ChartSkeleton />,
-});
+const MonthEndChart = lazy(() => import('./MonthEndChart'));
 
 export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
     const toolText = useText('propToolPages');
@@ -258,7 +256,19 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                                     isLoading
                                     items={projectionItems(toolText, null)}
                                 />
-                                <ChartSkeleton />
+                                <p className="text-xs">
+                                    <SkeletonText className="w-full" />
+                                </p>
+                                <p className="text-xs">
+                                    <SkeletonText className="w-full" />
+                                </p>
+                                <MonthEndBands
+                                    monthCount={Math.ceil(
+                                        (state.horizonDays ?? 0) /
+                                            TRADING_DAYS_PER_MONTH,
+                                    )}
+                                    monthEnds={null}
+                                />
                             </>
                         }
                         state={worker.state}
@@ -332,16 +342,28 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
 }
 
 function MonthEndBands({
+    monthCount,
     monthEnds,
 }: {
-    monthEnds: readonly ProjectionMonthEnd[];
+    monthCount?: number;
+    monthEnds: null | readonly ProjectionMonthEnd[];
 }) {
     const { format, t } = useText('propToolPages.bankroll.projection');
-    if (monthEnds.length === 0) return null;
+    const chartText = useText('propToolPages.chart');
+    if (monthEnds?.length === 0) return null;
+    const placeholder = (
+        <PlotPlaceholder xAxisLabel={chartText.t('axis.months')} />
+    );
     return (
         <div className="flex flex-col gap-3">
             <PanelSubheading>{t('monthEnds')}</PanelSubheading>
-            <MonthEndChart monthEnds={monthEnds} />
+            {monthEnds === null ? (
+                placeholder
+            ) : (
+                <Suspense fallback={placeholder}>
+                    <MonthEndChart monthEnds={monthEnds} />
+                </Suspense>
+            )}
             <DataTable
                 aria-label={t('monthEndTable')}
                 columns={[
@@ -411,9 +433,11 @@ function MonthEndBands({
                         id: ProjectionCardColumn.SpendP50,
                     },
                 ]}
-                data={[...monthEnds]}
+                data={[...(monthEnds ?? [])]}
+                isLoading={monthEnds === null}
                 kind={DataTableKind.Sequence}
                 rowId={(row) => String(row.month)}
+                skeletonRows={monthCount}
             />
         </div>
     );

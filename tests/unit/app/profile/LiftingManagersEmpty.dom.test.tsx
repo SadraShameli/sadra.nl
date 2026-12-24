@@ -74,7 +74,7 @@ describe('empty lifting collections on the profile', () => {
         );
     }
 
-    it('offers Start workout once and hides the workouts toolbar and table', () => {
+    it('leaves Start workout to the header and hides the workouts toolbar and table', () => {
         act(() => {
             root.render(
                 <DashboardPage description="" title="Workouts">
@@ -82,7 +82,7 @@ describe('empty lifting collections on the profile', () => {
                 </DashboardPage>,
             );
         });
-        expect(linkTexts()).toEqual(['Start workout']);
+        expect(linkTexts()).toEqual([]);
         expect(container.textContent).toContain('No workouts yet');
         expect(container.querySelector('input')).toBeNull();
         expect(container.querySelector('table')).toBeNull();
@@ -100,7 +100,7 @@ describe('empty lifting collections on the profile', () => {
                 ),
             );
         });
-        expect(linkTexts()).toEqual(['Training starten']);
+        expect(linkTexts()).toEqual([]);
         expect(container.textContent).toContain('Nog geen trainingen');
     });
 
@@ -116,12 +116,12 @@ describe('empty lifting collections on the profile', () => {
                 ),
             );
         });
-        expect(linkTexts()).toEqual(['Programma’s bekijken']);
+        expect(linkTexts()).toEqual([]);
         expect(container.textContent).toContain('Nog geen eigen programma’s');
         expect(container.textContent).toContain('Nog geen inschrijvingen');
     });
 
-    it('links the programs page once across custom programs and enrollments', () => {
+    it('leaves the programs link to the header for custom programs and enrollments', () => {
         act(() => {
             root.render(
                 <DashboardPage description="" title="Programs">
@@ -129,7 +129,7 @@ describe('empty lifting collections on the profile', () => {
                 </DashboardPage>,
             );
         });
-        expect(linkTexts()).toEqual(['Browse programs']);
+        expect(linkTexts()).toEqual([]);
         expect(container.textContent).toContain('No custom programs yet');
         expect(container.textContent).toContain('No enrollments yet');
         expect(container.querySelector('input')).toBeNull();

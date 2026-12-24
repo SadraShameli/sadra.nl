@@ -1,11 +1,13 @@
 'use client';
 
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, type LucideIcon } from 'lucide-react';
 
 import type { LightAssessment } from '~/lib/trading/analytics';
 
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
@@ -21,8 +23,7 @@ interface CalendarViewProperties {
 
 export function CalendarView({ assessments, month }: CalendarViewProperties) {
     const { format, t } = useText('tradeChecklist');
-    const previousMonth = shiftMonth(month, -1);
-    const nextMonth = shiftMonth(month, 1);
+    const isPending = useIsPagePending();
 
     return (
         <div
@@ -36,19 +37,25 @@ export function CalendarView({ assessments, month }: CalendarViewProperties) {
             <ToolPanel
                 actions={
                     <div className="flex items-center gap-1">
-                        <Button asChild size="icon" variant="ghost">
-                            <Link href={`?month=${previousMonth}`}>
-                                <ChevronLeft className="size-4" />
-                            </Link>
-                        </Button>
-                        <Button asChild size="icon" variant="ghost">
-                            <Link href={`?month=${nextMonth}`}>
-                                <ChevronRight className="size-4" />
-                            </Link>
-                        </Button>
+                        <MonthArrow
+                            delta={-1}
+                            icon={ChevronLeft}
+                            month={month}
+                        />
+                        <MonthArrow
+                            delta={1}
+                            icon={ChevronRight}
+                            month={month}
+                        />
                     </div>
                 }
-                title={format.month(month)}
+                title={
+                    isPending ? (
+                        <SkeletonText className="w-28" />
+                    ) : (
+                        format.month(month)
+                    )
+                }
             >
                 <CalendarHeatmap assessments={assessments} month={month} />
             </ToolPanel>
@@ -57,6 +64,37 @@ export function CalendarView({ assessments, month }: CalendarViewProperties) {
                 <DayOfWeekChart assessments={assessments} />
             </ToolPanel>
         </div>
+    );
+}
+
+export function PendingCalendar() {
+    return (
+        <PendingPage>
+            <CalendarView assessments={[]} month="" />
+        </PendingPage>
+    );
+}
+
+function MonthArrow({
+    delta,
+    icon: Icon,
+    month,
+}: {
+    readonly delta: number;
+    readonly icon: LucideIcon;
+    readonly month: string;
+}) {
+    const isPending = useIsPagePending();
+    return isPending ? (
+        <Button size="icon" type="button" variant="ghost">
+            <Icon className="size-4" />
+        </Button>
+    ) : (
+        <Button asChild size="icon" variant="ghost">
+            <Link href={`?month=${shiftMonth(month, delta)}`}>
+                <Icon className="size-4" />
+            </Link>
+        </Button>
     );
 }
 

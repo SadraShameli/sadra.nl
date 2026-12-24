@@ -1,5 +1,6 @@
 import { type ReactNode, useId, useState } from 'react';
 
+import { useIsPagePending } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
 import {
     FILTER_FIELD_WIDTH,
@@ -10,6 +11,7 @@ import {
     type IsoDateRange,
 } from '~/components/ui/filter-iso-date-range';
 import { Label } from '~/components/ui/label';
+import { SkeletonText } from '~/components/ui/skeleton';
 import {
     ToolbarSelect,
     type ToolbarSelectProperties,
@@ -80,6 +82,7 @@ export function AccountingDateControls({
     const text = useText('accounting.visualizations.dates');
     const periodText = useText('accounting.visualizations.periods');
     const { t } = text;
+    const isPending = useIsPagePending();
     const [state, setState] = useState<SelectionState>(() => ({
         bounds,
         range,
@@ -268,7 +271,11 @@ export function AccountingDateControls({
                         );
                 }}
                 options={groupings.map((option) => ({
-                    label: t(`groupings.${option}`),
+                    label: isPending ? (
+                        <SkeletonText className="w-16" />
+                    ) : (
+                        t(`groupings.${option}`)
+                    ),
                     value: option,
                 }))}
                 value={activeGrouping}

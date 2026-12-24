@@ -2,12 +2,12 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
-import { AccountsDataSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { ScopedMessages } from '~/components/ScopedMessages';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -29,7 +29,13 @@ export default function PropAccountsCopyGroupsPage() {
                 namespaces={['propAccountPages', 'propToolPages', 'propTools']}
             >
                 <div className="app-prop-accounts__copy-groups">
-                    <Suspense fallback={<AccountsDataSkeleton />}>
+                    <Suspense
+                        fallback={
+                            <PendingPage>
+                                <CopyGroupsView userId="" />
+                            </PendingPage>
+                        }
+                    >
                         <PropAccountsCopyGroupsContent />
                     </Suspense>
                 </div>

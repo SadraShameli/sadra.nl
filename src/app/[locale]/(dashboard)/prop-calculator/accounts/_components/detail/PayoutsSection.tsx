@@ -49,6 +49,8 @@ import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import {
     AddRecordButton,
+    hasListRows,
+    isListPending,
     type ListQuery,
     ListQueryStatus,
 } from './DetailParts';
@@ -119,7 +121,7 @@ export function PayoutsSection({
                     title={t('ledgerRecords.payouts.empty')}
                 />
             )}
-            {rows !== undefined && rows.length > 0 && (
+            {hasListRows(query) && (
                 <>
                     <DataTable
                         columns={[
@@ -239,12 +241,13 @@ export function PayoutsSection({
                                     }),
                             }),
                         ]}
-                        data={[...rows]}
+                        data={[...(rows ?? [])]}
                         initialSorting={NEWEST_FIRST}
+                        isLoading={isListPending(query)}
                         rowId={(row) => row.id}
                     />
                     <GrossOnlyPayoutsNote
-                        count={summarizeCash([], rows).grossOnlyPayouts}
+                        count={summarizeCash([], rows ?? []).grossOnlyPayouts}
                     />
                 </>
             )}

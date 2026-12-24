@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import {
     readRecentTools,
@@ -14,7 +14,11 @@ import { type ToolCatalogEntry } from '~/app/[locale]/(dashboard)/prop-calculato
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
+import {
+    scrollStripFadeClass,
+    useScrollStrip,
+} from '~/components/useScrollStrip';
 import { Link, usePathname } from '~/lib/i18n/navigation';
 import { cn } from '~/lib/utilities';
 
@@ -24,13 +28,18 @@ interface RecentToolsState {
 }
 
 const RECENT_TOOL_PLACEHOLDERS = ['first', 'second', 'third'] as const;
-const RECENT_ROW_HEIGHT_CLASS = 'min-h-9';
-const RECENT_ROW_CLASS = cn('flex flex-wrap gap-2', RECENT_ROW_HEIGHT_CLASS);
+const RECENT_ROW_CLASS = 'flex h-9 w-max gap-2';
+const RECENT_LINK_SELECTOR = 'a';
 
 export function HubRecentTools() {
     const hub = useTranslations('propToolPages.hub');
     const t = useTranslations('navigation');
     const [recent, setRecent] = useState<null | RecentToolsState>(null);
+    const stripReference = useRef<HTMLDivElement>(null);
+    const edges = useScrollStrip(stripReference, {
+        activeKey: undefined,
+        activeSelector: RECENT_LINK_SELECTOR,
+    });
 
     useEffect(() => {
         setRecent({
@@ -46,48 +55,56 @@ export function HubRecentTools() {
                 title={hub('recent.title')}
                 titleId="hub-recent-tools"
             >
-                {recent === null ? (
-                    <div aria-hidden className={RECENT_ROW_CLASS}>
-                        {RECENT_TOOL_PLACEHOLDERS.map((key) => (
-                            <Skeleton
-                                className="h-9 w-36 rounded-md"
-                                key={key}
-                            />
-                        ))}
-                    </div>
-                ) : recent.tools.length === 0 ? (
-                    <EmptyState
-                        className={cn(RECENT_ROW_HEIGHT_CLASS, 'p-0 md:p-0')}
-                        size={EmptyStateSize.Compact}
-                        title={hub('recent.empty')}
-                    />
-                ) : (
-                    <ul className={RECENT_ROW_CLASS}>
-                        {recent.tools.map((entry) => {
-                            const Icon = entry.icon;
-                            return (
-                                <li key={entry.id}>
-                                    <Button asChild variant="outline">
-                                        <Link
-                                            className="app-prop-calculator__recent-tool"
-                                            href={hubCardHref(
-                                                entry,
-                                                recent.lastQuery ?? undefined,
-                                            )}
-                                            prefetch={false}
-                                        >
-                                            <Icon
-                                                aria-hidden
-                                                className="text-primary"
-                                            />
-                                            {t(entry.labelKey)}
-                                        </Link>
-                                    </Button>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                )}
+                <div
+                    className={cn(
+                        '-m-1 scrollbar-none overflow-x-auto p-1',
+                        scrollStripFadeClass(edges),
+                    )}
+                    ref={stripReference}
+                >
+                    {recent === null ? (
+                        <div aria-hidden className={RECENT_ROW_CLASS}>
+                            {RECENT_TOOL_PLACEHOLDERS.map((key) => (
+                                <Button disabled key={key} variant="outline">
+                                    <SkeletonText className="w-24" />
+                                </Button>
+                            ))}
+                        </div>
+                    ) : recent.tools.length === 0 ? (
+                        <EmptyState
+                            className="h-9 p-0 md:p-0"
+                            size={EmptyStateSize.Compact}
+                            title={hub('recent.empty')}
+                        />
+                    ) : (
+                        <ul className={RECENT_ROW_CLASS}>
+                            {recent.tools.map((entry) => {
+                                const Icon = entry.icon;
+                                return (
+                                    <li key={entry.id}>
+                                        <Button asChild variant="outline">
+                                            <Link
+                                                className="app-prop-calculator__recent-tool"
+                                                href={hubCardHref(
+                                                    entry,
+                                                    recent.lastQuery ??
+                                                        undefined,
+                                                )}
+                                                prefetch={false}
+                                            >
+                                                <Icon
+                                                    aria-hidden
+                                                    className="text-primary"
+                                                />
+                                                {t(entry.labelKey)}
+                                            </Link>
+                                        </Button>
+                                    </li>
+                                );
+                            })}
+                        </ul>
+                    )}
+                </div>
             </ToolPanel>
         </section>
     );

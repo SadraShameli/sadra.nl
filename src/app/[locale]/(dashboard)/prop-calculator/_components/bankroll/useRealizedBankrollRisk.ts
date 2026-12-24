@@ -9,6 +9,7 @@ import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+import { useIsPagePending } from '~/components/PendingPage';
 import { type StaleCheckQuery } from '~/components/StaleDataNotice';
 import { IsoDateError, PortfolioLedger } from '~/lib/prop-accounts';
 import {
@@ -63,6 +64,7 @@ export function useRealizedBankrollRisk({
     userId,
 }: RealizedBankrollRiskInputs): RealizedBankrollRiskState {
     const api = useTRPC();
+    const isPagePending = useIsPagePending();
     const today = useTodayIsoDate();
     const accountsQuery = useQuery(
         api.propAccounts.account.list.queryOptions(ACCOUNT_LIST_INPUT),
@@ -91,6 +93,7 @@ export function useRealizedBankrollRisk({
     const outcome = useMemo((): RealizedBankrollRiskOutcome => {
         if (hasFailure) return { status: RealizedBankrollRiskStatus.Failed };
         if (
+            isPagePending ||
             accounts === undefined ||
             events === undefined ||
             fees === undefined ||
@@ -135,6 +138,7 @@ export function useRealizedBankrollRisk({
         events,
         fees,
         hasFailure,
+        isPagePending,
         lossThreshold,
         payouts,
         samples,

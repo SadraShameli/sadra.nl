@@ -47,7 +47,6 @@ import { Field, FieldDescription, FieldLabel } from '~/components/ui/field';
 import { FilePicker } from '~/components/ui/file-picker';
 import InfoPopover from '~/components/ui/info-popover';
 import { ScrollArea } from '~/components/ui/scroll-area';
-import { Skeleton } from '~/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { Textarea } from '~/components/ui/textarea';
 import { type FullTextContext } from '~/lib/i18n/Translator';
@@ -160,18 +159,12 @@ export function ImportView() {
         api.propAccounts.account.list.queryOptions(ACCOUNT_LIST_INPUT),
     );
 
-    if (accountsQuery.data === undefined) {
-        return accountsQuery.isError ? (
+    if (accountsQuery.isError && accountsQuery.data === undefined) {
+        return (
             <QueryErrorNotice
                 consequence={t('consequence.accounts')}
                 query={accountsQuery}
                 title={ErrorNoticeTitle.Accounts}
-            />
-        ) : (
-            <Skeleton
-                aria-label={t('loadingAccounts')}
-                className="h-64 w-full"
-                role="status"
             />
         );
     }
@@ -274,8 +267,8 @@ function AccountImport({
     externalFirms,
     isOutdated,
 }: {
-    accounts: readonly ExistingAccountLabel[];
-    externalFirms: readonly ExternalFirmName[];
+    accounts: readonly ExistingAccountLabel[] | undefined;
+    externalFirms: readonly ExternalFirmName[] | undefined;
     isOutdated: boolean;
 }) {
     const pageText = useText('propAccountPages.import');
@@ -302,6 +295,8 @@ function AccountImport({
     );
     const preview = useMemo(
         () =>
+            accounts === undefined ||
+            externalFirms === undefined ||
             deferredText.trim() === ''
                 ? null
                 : previewAccountCsv(deferredText, accounts, externalFirms),
@@ -342,7 +337,7 @@ function AccountImportTab({
     accounts,
     isOutdated,
 }: {
-    accounts: readonly ExistingAccountLabel[];
+    accounts: readonly ExistingAccountLabel[] | undefined;
     isOutdated: boolean;
 }) {
     const { t } = useText('propAccountPages.import');
@@ -350,34 +345,28 @@ function AccountImportTab({
     const externalFirmsQuery = useQuery(
         api.propAccounts.externalFirm.list.queryOptions(),
     );
-    if (externalFirmsQuery.data !== undefined) {
+    if (externalFirmsQuery.isError && externalFirmsQuery.data === undefined) {
         return (
-            <>
-                <StaleDataNotice
-                    className="mb-4"
-                    queries={[externalFirmsQuery]}
-                    subject="firm list"
-                />
-                <AccountImport
-                    accounts={accounts}
-                    externalFirms={externalFirmsQuery.data}
-                    isOutdated={isOutdated || externalFirmsQuery.isError}
-                />
-            </>
+            <QueryErrorNotice
+                consequence={t('consequence.firms')}
+                query={externalFirmsQuery}
+                title={ErrorNoticeTitle.Firms}
+            />
         );
     }
-    return externalFirmsQuery.isError ? (
-        <QueryErrorNotice
-            consequence={t('consequence.firms')}
-            query={externalFirmsQuery}
-            title={ErrorNoticeTitle.Firms}
-        />
-    ) : (
-        <Skeleton
-            aria-label={t('loadingFirms')}
-            className="h-64 w-full"
-            role="status"
-        />
+    return (
+        <>
+            <StaleDataNotice
+                className="mb-4"
+                queries={[externalFirmsQuery]}
+                subject="firm list"
+            />
+            <AccountImport
+                accounts={accounts}
+                externalFirms={externalFirmsQuery.data}
+                isOutdated={isOutdated || externalFirmsQuery.isError}
+            />
+        </>
     );
 }
 
@@ -865,7 +854,7 @@ function SnapshotImport({
     accounts,
     isOutdated,
 }: {
-    accounts: readonly SnapshotCsvAccount[];
+    accounts: readonly SnapshotCsvAccount[] | undefined;
     isOutdated: boolean;
 }) {
     const pageText = useText('propAccountPages.import');
@@ -896,31 +885,27 @@ function SnapshotImport({
     );
     const preview = useMemo(
         () =>
-            stored === undefined || deferredText.trim() === ''
+            accounts === undefined ||
+            stored === undefined ||
+            deferredText.trim() === ''
                 ? null
                 : previewSnapshotCsv(deferredText, accounts, stored),
         [deferredText, accounts, stored],
     );
     const warnings = useMemo(
         () =>
-            preview === null
+            preview === null || accounts === undefined
                 ? NO_CSV_WARNINGS
                 : snapshotCsvWarnings(preview, accounts),
         [preview, accounts],
     );
 
-    if (stored === undefined) {
-        return storedQuery.isError ? (
+    if (stored === undefined && storedQuery.isError) {
+        return (
             <QueryErrorNotice
                 consequence={t('consequence.snapshots')}
                 query={storedQuery}
                 title={t('snapshotsLoadFailed')}
-            />
-        ) : (
-            <Skeleton
-                aria-label={t('loadingSnapshots')}
-                className="h-64 w-full"
-                role="status"
             />
         );
     }

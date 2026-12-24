@@ -1,38 +1,21 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import dynamic from 'next/dynamic';
-import { lazy } from 'react';
 
 import { useBankrollVariant } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useBankrollVariant';
 import { useCalculatorInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
 import { DeferredPanel } from '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary';
-import { PanelSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/_components/PanelSkeleton';
+import OptimalRiskTable from '~/app/[locale]/(dashboard)/prop-calculator/_components/OptimalRiskTable';
 import { riskDollarsToPercent } from '~/app/[locale]/(dashboard)/prop-calculator/_components/riskConversion';
+import SensitivityHeatmap from '~/app/[locale]/(dashboard)/prop-calculator/_components/SensitivityHeatmap';
+import TakeProfitWhatIf from '~/app/[locale]/(dashboard)/prop-calculator/_components/TakeProfitWhatIf';
 import { ToolId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
 import { ToolSection } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolSection';
 import { SizingMode } from '~/app/[locale]/(dashboard)/prop-calculator/_components/types';
 import { CENTS_PER_DOLLAR, dollars } from '~/lib/prop-calculator';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
-
-const OptimalRiskTable = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/OptimalRiskTable'),
-    { loading: () => <PanelSkeleton /> },
-);
-
-const SensitivityHeatmap = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/SensitivityHeatmap'),
-    { loading: () => <PanelSkeleton /> },
-);
-
-const TakeProfitWhatIf = lazy(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/TakeProfitWhatIf'),
-);
 
 export function SizingView() {
     const t = useTranslations('propToolPages.section.sizing');
@@ -83,13 +66,7 @@ export function SizingView() {
                     </DeferredPanel>
                 </ToolSection>
 
-                <DeferredPanel
-                    heading={{
-                        as: 'h2',
-                        id: 'take-profit-what-if-heading',
-                        title: t('takeProfitWhatIf'),
-                    }}
-                >
+                <DeferredPanel>
                     <TakeProfitWhatIf />
                 </DeferredPanel>
             </div>

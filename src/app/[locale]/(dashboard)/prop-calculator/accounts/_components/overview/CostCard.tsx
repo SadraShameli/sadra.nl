@@ -6,17 +6,15 @@ import {
     FigureText,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type CostCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { SampleBadge } from './SampleBadge';
 
 enum AttemptsByFirmColumn {
@@ -69,6 +67,7 @@ export const CostCard = memo(function CostCard({
 }: {
     readonly model: CostCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     return (
@@ -79,14 +78,14 @@ export const CostCard = memo(function CostCard({
         >
             <div className="flex flex-col gap-2">
                 <PanelSubheading>{t('costs.netSpendByFirm')}</PanelSubheading>
-                {model.byFirm.length === 0 ? (
+                {!isPending && model.byFirm.length === 0 ? (
                     <EmptyState
                         icon={Receipt}
                         size={EmptyStateSize.Compact}
                         title={t('costs.noFee')}
                     />
                 ) : (
-                    <DataTable
+                    <OverviewTable
                         columns={figureColumns(
                             [
                                 {
@@ -105,6 +104,7 @@ export const CostCard = memo(function CostCard({
                                 },
                             ],
                             model.byFirm,
+                            { isLoading: isPending },
                         )}
                         data={[...model.byFirm]}
                         kind={DataTableKind.Comparison}
@@ -112,12 +112,12 @@ export const CostCard = memo(function CostCard({
                     />
                 )}
             </div>
-            {model.byKind.length > 0 && (
+            {(isPending || model.byKind.length > 0) && (
                 <div className="flex flex-col gap-2">
                     <PanelSubheading>
                         {t('costs.netSpendByKind')}
                     </PanelSubheading>
-                    <DataTable
+                    <OverviewTable
                         columns={figureColumns(
                             [
                                 {
@@ -136,6 +136,7 @@ export const CostCard = memo(function CostCard({
                                 },
                             ],
                             model.byKind,
+                            { isLoading: isPending },
                         )}
                         data={[...model.byKind]}
                         kind={DataTableKind.Comparison}
@@ -145,14 +146,14 @@ export const CostCard = memo(function CostCard({
             )}
             <div className="flex flex-col gap-2">
                 <PanelSubheading>{t('costs.costPerFunded')}</PanelSubheading>
-                {model.perPlan.length === 0 ? (
+                {!isPending && model.perPlan.length === 0 ? (
                     <EmptyState
                         icon={Receipt}
                         size={EmptyStateSize.Compact}
                         title={t('shared.noModeledAccount')}
                     />
                 ) : (
-                    <DataTable
+                    <OverviewTable
                         columns={[
                             {
                                 accessorFn: (row) => row.plan,
@@ -316,12 +317,12 @@ export const CostCard = memo(function CostCard({
                     />
                 )}
             </div>
-            {model.byAccountSize.length > 0 && (
+            {(isPending || model.byAccountSize.length > 0) && (
                 <div className="flex flex-col gap-2">
                     <PanelSubheading>
                         {t('costs.byAccountSize')}
                     </PanelSubheading>
-                    <DataTable
+                    <OverviewTable
                         columns={[
                             {
                                 accessorFn: (row) => row.sortValues.accountSize,
@@ -390,10 +391,10 @@ export const CostCard = memo(function CostCard({
                     />
                 </div>
             )}
-            {model.byFirmAttemptCost.length > 0 && (
+            {(isPending || model.byFirmAttemptCost.length > 0) && (
                 <div className="flex flex-col gap-2">
                     <PanelSubheading>{t('costs.byFirm')}</PanelSubheading>
-                    <DataTable
+                    <OverviewTable
                         columns={[
                             {
                                 accessorFn: (row) => row.firm,
@@ -477,7 +478,7 @@ export const CostCard = memo(function CostCard({
                 <div className="flex flex-col gap-2">
                     <PanelSubheading>{t('costs.discounts')}</PanelSubheading>
                     {model.discountsByFirm.length > 0 && (
-                        <DataTable
+                        <OverviewTable
                             columns={figureColumns(
                                 [
                                     {
@@ -505,6 +506,7 @@ export const CostCard = memo(function CostCard({
                                     },
                                 ],
                                 model.discountsByFirm,
+                                { isLoading: isPending },
                             )}
                             data={[...model.discountsByFirm]}
                             kind={DataTableKind.Comparison}

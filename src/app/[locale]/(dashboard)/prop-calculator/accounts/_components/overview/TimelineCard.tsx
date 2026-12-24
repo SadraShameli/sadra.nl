@@ -2,12 +2,14 @@ import { History } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import { type TimelineCardModel } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum TimelineCardColumn {
     Account = 'account',
@@ -21,8 +23,9 @@ export const TimelineCard = memo(function TimelineCard({
 }: {
     readonly model: TimelineCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
-    if (model.entries.length === 0) {
+    if (!isPending && model.entries.length === 0) {
         return (
             <OverviewEmptyPanel
                 icon={History}
@@ -36,7 +39,7 @@ export const TimelineCard = memo(function TimelineCard({
             info={t('timeline.info')}
             section={OverviewSectionId.Timeline}
         >
-            <DataTable
+            <OverviewTable
                 columns={[
                     {
                         accessorFn: (row) => row.on,

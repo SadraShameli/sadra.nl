@@ -7,7 +7,7 @@ import {
     type DataTableAlign,
     type DataTableColumn,
 } from '~/components/ui/data-table';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 
 import { hasFigure, isMissingFigure, isPendingFigure } from './figureValues';
 
@@ -26,8 +26,8 @@ export interface FigureColumn<Row extends RowData> {
 export function ComputingFigure() {
     const t = useTranslations('common.status');
     return (
-        <span className="inline-flex">
-            <Skeleton aria-hidden className="h-4 w-16" />
+        <span>
+            <SkeletonText className="w-16" />
             <span className="sr-only">{t('computing')}</span>
         </span>
     );
@@ -36,14 +36,17 @@ export function ComputingFigure() {
 export function figureColumns<Row extends RowData>(
     columns: readonly FigureColumn<Row>[],
     rows: readonly Row[],
+    { isLoading = false }: { readonly isLoading?: boolean } = {},
 ): DataTableColumn<Row>[] {
     return columns
-        .filter((column) =>
-            rows.some(
-                (row) =>
-                    hasFigure(column.textOf(row)) ||
-                    (column.reasonOf?.(row) ?? null) !== null,
-            ),
+        .filter(
+            (column) =>
+                isLoading ||
+                rows.some(
+                    (row) =>
+                        hasFigure(column.textOf(row)) ||
+                        (column.reasonOf?.(row) ?? null) !== null,
+                ),
         )
         .map((column) => ({
             cell: ({ row }) => (

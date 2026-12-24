@@ -11,11 +11,13 @@ import type { DailyPreparationRow } from '~/lib/schemas/tradingRows';
 import { InfoNote } from '~/components/InfoNote';
 import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { useIsPagePending } from '~/components/PendingPage';
 import { reportActionFailure } from '~/components/reportActionFailure';
 import { SwitchCard } from '~/components/ToggleCard';
 import { Button } from '~/components/ui/button';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { Progress } from '~/components/ui/progress';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
@@ -53,6 +55,7 @@ export function PrepChecklist({
     type PrepFormValues = z.infer<typeof prepFormSchema>;
     const { format, t } = useText('tradeChecklist');
     const router = useRouter();
+    const isPagePending = useIsPagePending();
     const [pending, startTransition] = useTransition();
 
     const form = useForm<PrepFormValues>({
@@ -121,8 +124,14 @@ export function PrepChecklist({
                         {t('prep.disciplineScore')}
                     </PanelSubheading>
                     <span className="font-mono text-sm">
-                        {completed} / {PREP_CHECK_KEYS.length} ·{' '}
-                        {format.decimal(score, 0)}%
+                        {isPagePending ? (
+                            <SkeletonText className="w-20" />
+                        ) : (
+                            <>
+                                {completed} / {PREP_CHECK_KEYS.length} ·{' '}
+                                {format.decimal(score, 0)}%
+                            </>
+                        )}
                     </span>
                 </div>
                 <Progress className="mt-2 h-2" value={score} />

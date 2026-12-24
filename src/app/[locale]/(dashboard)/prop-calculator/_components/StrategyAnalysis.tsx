@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
@@ -17,9 +17,11 @@ import {
     EconomicsDisclosure,
     requiredR,
 } from '~/lib/prop-calculator/economics';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { standardDeviation } from '~/lib/prop-calculator/stats';
 import { cn } from '~/lib/utilities';
 
+import { readyValue } from './bankroll/bankrollStatItems';
 import { attemptEconomicsCardModel } from './economics/attemptEconomicsModel';
 import {
     averageTradeSize,
@@ -29,6 +31,7 @@ import {
 } from './kellySizing';
 import { panelDescription } from './kpiDescriptions';
 import { formatSignedPercent } from './signedPercent';
+import { type ToolPagesText } from './ToolPagesText';
 import { type ToolsText } from './ToolsText';
 import { ValueOrMissing } from './ValueOrMissing';
 
@@ -55,16 +58,18 @@ enum ZLevel {
     Weak = 'weak',
 }
 
+type EdgeFigures = ReturnType<typeof edgeFigures>;
+
 interface RatioItemOptions {
-    bench: string;
+    bench: ReactNode;
     id: string;
     label: string;
-    value: string;
+    value: ReactNode;
 }
 
 interface StrategyAnalysisProperties {
     baseInputs: SimInputs;
-    result: SimOutputs;
+    result: null | SimOutputs;
 }
 
 export default function StrategyAnalysis({
@@ -75,9 +80,7 @@ export default function StrategyAnalysis({
     const { format, t } = toolsText;
     const pagesText = useText('propToolPages');
     const engineText = useText('propEngine');
-    const { copyAccounts, fundedHorizonDays, plan, rrRatio, winrate } =
-        baseInputs;
-    const accounts = resolveCopyAccounts(copyAccounts);
+    const { plan, rrRatio, winrate } = baseInputs;
     const drawdownAmount = plan.drawdown.amount;
     const drawdownBasis = t('strategyAnalysis.drawdownBasis', {
         amount: format.currency(drawdownAmount),
@@ -92,200 +95,16 @@ export default function StrategyAnalysis({
                   percent: format.percent(fractionOfDrawdown),
               })
             : t('strategyAnalysis.noEdge');
-    const kelly = useMemo(
+    const figures = useMemo(
         () =>
-            kellySizing(baseInputs, {
-                averageRiskPerTrade: result.averageRiskPerTrade,
-                riskBasis: drawdownAmount,
-            }),
-        [baseInputs, drawdownAmount, result.averageRiskPerTrade],
+            result === null
+                ? null
+                : strategyFigures(pagesText, engineText, baseInputs, result),
+        [baseInputs, engineText, pagesText, result],
     );
-    const averageTrade = useMemo(
-        () => averageTradeSize(baseInputs, result),
-        [baseInputs, result],
-    );
-    const edge = useMemo(() => {
-        const breakEvenWR = 1 / (1 + rrRatio);
-        const edgeMargin = winrate - breakEvenWR;
-
-        const hasEdge = edgeMargin > 0;
-        const N = result.tradesPerSuccessfulAttempt;
-        const denom = breakEvenWR * (1 - breakEvenWR);
-        const zScore =
-            hasEdge && N > 0 && denom > 0
-                ? edgeMargin / Math.sqrt(denom / N)
-                : null;
-        const minTrades =
-            hasEdge && denom > 0
-                ? Math.ceil((1.645 / edgeMargin) ** 2 * denom)
-                : null;
-
-        return {
-            breakEvenWR,
-            edgeMargin,
-            minTrades,
-            zScore,
-        };
-    }, [winrate, rrRatio, result.tradesPerSuccessfulAttempt]);
-
-    const edgeLeverage = useMemo(() => {
-        const model = attemptEconomicsCardModel(
-            pagesText,
-            engineText,
-            result,
-            fundedHorizonDays,
-        );
-        return model.economics === null || model.economics.attemptCost <= 0
-            ? null
-            : model.economics.expectedNetPerAttempt.value /
-                  model.economics.attemptCost;
-    }, [engineText, fundedHorizonDays, pagesText, result]);
-
-    const netRToPass = useMemo(() => {
-        if (plan.isInstantFunded) return null;
-        const required = requiredR(
-            dollars(result.profitTarget),
-            dollars(baseInputs.riskPerTrade),
-        );
-        return required.value;
-    }, [plan.isInstantFunded, result.profitTarget, baseInputs.riskPerTrade]);
-
-    const ratios = useMemo(() => {
-        const {
-            accountSize,
-            expectedMonthlyNet,
-            expectedNet,
-            finalBalances,
-            maxDrawdownP50,
-            profitFactor,
-        } = result;
-        const perAccountMonthlyNet = expectedMonthlyNet / accounts;
-        const perAccountNet = expectedNet / accounts;
-
-        const monthsInHorizon = fundedHorizonDays / 21;
-        const monthlyReturns = finalBalances.map(
-            (b) => (b - accountSize) / accountSize / monthsInHorizon,
-        );
-        const meanMonthly =
-            monthlyReturns.reduce((s, v) => s + v, 0) /
-            (monthlyReturns.length || 1);
-        const sdMonthly = standardDeviation(monthlyReturns);
-        const sharpe =
-            sdMonthly > 0 ? (meanMonthly / sdMonthly) * Math.sqrt(12) : 0;
-
-        const annualizedReturn = (perAccountMonthlyNet / accountSize) * 12;
-        const maxDDFraction = maxDrawdownP50 / accountSize;
-        const calmar = maxDDFraction > 0 ? annualizedReturn / maxDDFraction : 0;
-        const recovery =
-            maxDrawdownP50 > 0 ? perAccountNet / maxDrawdownP50 : 0;
-
-        const gains = finalBalances.reduce(
-            (s, b) => s + Math.max(b - accountSize, 0),
-            0,
-        );
-        const losses = finalBalances.reduce(
-            (s, b) => s + Math.max(accountSize - b, 0),
-            0,
-        );
-        const omega = losses > 0 ? gains / losses : gains > 0 ? Infinity : 1;
-
-        const downsideSumSq = monthlyReturns.reduce(
-            (s, r) => s + (r < 0 ? r * r : 0),
-            0,
-        );
-        const downsideDevelopment = Math.sqrt(
-            downsideSumSq / (monthlyReturns.length || 1),
-        );
-        const sortino =
-            downsideDevelopment > 0
-                ? (meanMonthly / downsideDevelopment) * Math.sqrt(12)
-                : 0;
-
-        const sumPos = monthlyReturns.reduce((s, r) => s + Math.max(r, 0), 0);
-        const sumNeg = monthlyReturns.reduce(
-            (s, r) => s + Math.abs(Math.min(r, 0)),
-            0,
-        );
-        const gainToPain =
-            sumNeg > 0 ? sumPos / sumNeg : sumPos > 0 ? Infinity : 1;
-
-        const ulcerSquares: number[] = [];
-        for (const curve of result.sampleEquityCurves) {
-            let peak = curve[0] ?? accountSize;
-            for (const b of curve) {
-                if (b > peak) peak = b;
-                const ddPct = peak > 0 ? ((peak - b) / peak) * 100 : 0;
-                ulcerSquares.push(ddPct * ddPct);
-            }
-        }
-        const ulcerIndex =
-            ulcerSquares.length > 0
-                ? Math.sqrt(
-                      ulcerSquares.reduce((s, v) => s + v, 0) /
-                          ulcerSquares.length,
-                  )
-                : 0;
-
-        return {
-            calmar,
-            gainToPain,
-            omega,
-            profitFactor,
-            recovery,
-            sharpe,
-            sortino,
-            ulcerIndex,
-        };
-    }, [result, fundedHorizonDays, accounts]);
-
-    const breakdown = useMemo(() => {
-        const accountSize = plan.accountSize;
-        const perAccountMonthlyNet = result.expectedMonthlyNet / accounts;
-        const yearlyPct = (perAccountMonthlyNet * 12) / accountSize;
-        const monthlyPct = perAccountMonthlyNet / accountSize;
-        const weeklyPct = monthlyPct / 4.2;
-        const perTradePct = result.expectancyDollars / accountSize;
-
-        const tradesPerPass = Math.round(result.tradesPerSuccessfulAttempt);
-        const wins = Math.round(tradesPerPass * winrate);
-        const losses = tradesPerPass - wins;
-        const sumR = result.expectancyR * tradesPerPass;
-
-        let minBal = Infinity;
-        let maxBal = -Infinity;
-        for (const b of result.finalBalances) {
-            if (b < minBal) minBal = b;
-            if (b > maxBal) maxBal = b;
-        }
-        if (!Number.isFinite(minBal)) minBal = accountSize;
-        if (!Number.isFinite(maxBal)) maxBal = accountSize;
-
-        return {
-            losses,
-            maxBal,
-            minBal,
-            monthlyPct,
-            perTradePct,
-            sumR,
-            tradesPerPass,
-            weeklyPct,
-            wins,
-            yearlyPct,
-        };
-    }, [
-        plan.accountSize,
-        result.expectedMonthlyNet,
-        result.expectancyDollars,
-        result.expectancyR,
-        result.tradesPerSuccessfulAttempt,
-        result.finalBalances,
-        winrate,
-        accounts,
-    ]);
-
-    const omegaString = Number.isFinite(ratios.omega)
-        ? format.fixed(ratios.omega, 2)
-        : '∞';
+    const show = (write: (ready: NonNullable<typeof figures>) => ReactNode) =>
+        readyValue(figures, write);
+    const hasEdge = winrate > breakEvenWinRate(rrRatio);
 
     return (
         <div className="app-prop-calculator__strategy-analysis flex flex-col gap-6">
@@ -298,11 +117,11 @@ export default function StrategyAnalysis({
                     title={t('strategyAnalysis.returnsBreakdown')}
                 />
                 <StatStrip
+                    isLoading={figures === null}
                     items={[
                         {
-                            caption: t(
-                                'strategyAnalysis.annualizedRoiCaption',
-                                {
+                            caption: show(({ breakdown }) =>
+                                t('strategyAnalysis.annualizedRoiCaption', {
                                     month: formatSignedPercent(
                                         format,
                                         breakdown.monthlyPct,
@@ -318,17 +137,19 @@ export default function StrategyAnalysis({
                                         breakdown.weeklyPct,
                                         2,
                                     ),
-                                },
+                                }),
                             ),
                             id: 'annualized-roi',
                             label: t('strategyAnalysis.annualizedRoi'),
-                            value: t('strategyAnalysis.annualizedRoiValue', {
-                                percent: formatSignedPercent(
-                                    format,
-                                    breakdown.yearlyPct,
-                                    2,
-                                ),
-                            }),
+                            value: show(({ breakdown }) =>
+                                t('strategyAnalysis.annualizedRoiValue', {
+                                    percent: formatSignedPercent(
+                                        format,
+                                        breakdown.yearlyPct,
+                                        2,
+                                    ),
+                                }),
+                            ),
                         },
                         {
                             caption: t('strategyAnalysis.avgTradeSizeCaption', {
@@ -336,7 +157,7 @@ export default function StrategyAnalysis({
                             }),
                             id: 'avg-trade-size',
                             label: t('strategyAnalysis.avgTradeSize'),
-                            value: (
+                            value: show(({ averageTrade }) => (
                                 <ValueOrMissing
                                     reason={t('missingReason.noTrade')}
                                     value={
@@ -345,10 +166,10 @@ export default function StrategyAnalysis({
                                             : `+${format.currency(averageTrade.win)} / −${format.currency(averageTrade.loss)}`
                                     }
                                 />
-                            ),
+                            )),
                         },
                         {
-                            caption:
+                            caption: show(({ breakdown }) =>
                                 breakdown.tradesPerPass > 0
                                     ? t(
                                           'strategyAnalysis.tradesPerPassCaption',
@@ -359,9 +180,10 @@ export default function StrategyAnalysis({
                                           },
                                       )
                                     : t('strategyAnalysis.noPassingTrials'),
+                            ),
                             id: 'trades-per-pass',
                             label: t('strategyAnalysis.tradesPerPass'),
-                            value: (
+                            value: show(({ breakdown }) => (
                                 <ValueOrMissing
                                     reason={t('missingReason.noPass')}
                                     value={
@@ -377,7 +199,7 @@ export default function StrategyAnalysis({
                                             : null
                                     }
                                 />
-                            ),
+                            )),
                         },
                         {
                             caption: t('strategyAnalysis.sumRCaption', {
@@ -386,7 +208,7 @@ export default function StrategyAnalysis({
                             }),
                             id: 'sum-r-per-pass',
                             label: t('strategyAnalysis.sumR'),
-                            value: (
+                            value: show(({ breakdown }) => (
                                 <ValueOrMissing
                                     reason={t('missingReason.noPass')}
                                     value={
@@ -395,33 +217,44 @@ export default function StrategyAnalysis({
                                             : null
                                     }
                                 />
+                            )),
+                        },
+                        {
+                            caption: show(({ result }) =>
+                                t('strategyAnalysis.drawdownWorst', {
+                                    percent: format.percent(
+                                        result.maxDrawdownP95 /
+                                            plan.accountSize,
+                                        2,
+                                    ),
+                                }),
+                            ),
+                            id: 'drawdown-percent',
+                            label: t('strategyAnalysis.drawdownPercent'),
+                            value: show(({ result }) =>
+                                t('strategyAnalysis.drawdownAvg', {
+                                    percent: format.percent(
+                                        result.maxDrawdownP50 /
+                                            plan.accountSize,
+                                        2,
+                                    ),
+                                }),
                             ),
                         },
                         {
-                            caption: t('strategyAnalysis.drawdownWorst', {
-                                percent: format.percent(
-                                    result.maxDrawdownP95 / plan.accountSize,
-                                    2,
-                                ),
-                            }),
-                            id: 'drawdown-percent',
-                            label: t('strategyAnalysis.drawdownPercent'),
-                            value: t('strategyAnalysis.drawdownAvg', {
-                                percent: format.percent(
-                                    result.maxDrawdownP50 / plan.accountSize,
-                                    2,
-                                ),
-                            }),
-                        },
-                        {
-                            caption: t('strategyAnalysis.balanceRangeCaption', {
-                                count: format.count(
-                                    result.finalBalances.length,
-                                ),
-                            }),
+                            caption: show(({ result }) =>
+                                t('strategyAnalysis.balanceRangeCaption', {
+                                    count: format.count(
+                                        result.finalBalances.length,
+                                    ),
+                                }),
+                            ),
                             id: 'balance-range',
                             label: t('strategyAnalysis.balanceRange'),
-                            value: `${format.compactCurrency(breakdown.minBal)} – ${format.compactCurrency(breakdown.maxBal)}`,
+                            value: show(
+                                ({ breakdown }) =>
+                                    `${format.compactCurrency(breakdown.minBal)} – ${format.compactCurrency(breakdown.maxBal)}`,
+                            ),
                         },
                     ]}
                 />
@@ -437,76 +270,111 @@ export default function StrategyAnalysis({
                     title={t('strategyAnalysis.riskAdjusted')}
                 />
                 <StatStrip
+                    isLoading={figures === null}
                     items={[
                         ratioItem({
-                            bench: t(
-                                `strategyAnalysis.bench.${pfBench(ratios.profitFactor)}`,
+                            bench: show(({ ratios }) =>
+                                t(
+                                    `strategyAnalysis.bench.${pfBench(ratios.profitFactor)}`,
+                                ),
                             ),
                             id: 'profit-factor',
                             label: t('strategyAnalysis.profitFactor'),
-                            value: Number.isFinite(ratios.profitFactor)
-                                ? format.fixed(ratios.profitFactor, 2)
-                                : '∞',
+                            value: show(({ ratios }) =>
+                                Number.isFinite(ratios.profitFactor)
+                                    ? format.fixed(ratios.profitFactor, 2)
+                                    : '∞',
+                            ),
                         }),
                         ratioItem({
-                            bench: t(
-                                `strategyAnalysis.bench.${riskAdjustedRatioBench(ratios.sharpe)}`,
+                            bench: show(({ ratios }) =>
+                                t(
+                                    `strategyAnalysis.bench.${riskAdjustedRatioBench(ratios.sharpe)}`,
+                                ),
                             ),
                             id: 'sharpe',
                             label: t('strategyAnalysis.sharpe'),
-                            value: format.fixed(ratios.sharpe, 2),
+                            value: show(({ ratios }) =>
+                                format.fixed(ratios.sharpe, 2),
+                            ),
                         }),
                         ratioItem({
-                            bench: t(
-                                `strategyAnalysis.bench.${riskAdjustedRatioBench(ratios.sortino)}`,
+                            bench: show(({ ratios }) =>
+                                t(
+                                    `strategyAnalysis.bench.${riskAdjustedRatioBench(ratios.sortino)}`,
+                                ),
                             ),
                             id: 'sortino',
                             label: t('strategyAnalysis.sortino'),
-                            value: format.fixed(ratios.sortino, 2),
+                            value: show(({ ratios }) =>
+                                format.fixed(ratios.sortino, 2),
+                            ),
                         }),
                         ratioItem({
-                            bench: t(
-                                `strategyAnalysis.bench.${calmarBench(ratios.calmar)}`,
+                            bench: show(({ ratios }) =>
+                                t(
+                                    `strategyAnalysis.bench.${calmarBench(ratios.calmar)}`,
+                                ),
                             ),
                             id: 'calmar',
                             label: t('strategyAnalysis.calmar'),
-                            value: format.fixed(ratios.calmar, 2),
+                            value: show(({ ratios }) =>
+                                format.fixed(ratios.calmar, 2),
+                            ),
                         }),
                         ratioItem({
-                            bench: t(
-                                ratios.recovery > 1
-                                    ? 'strategyAnalysis.bench.netAboveDrawdown'
-                                    : 'strategyAnalysis.bench.netBelowDrawdown',
+                            bench: show(({ ratios }) =>
+                                t(
+                                    ratios.recovery > 1
+                                        ? 'strategyAnalysis.bench.netAboveDrawdown'
+                                        : 'strategyAnalysis.bench.netBelowDrawdown',
+                                ),
                             ),
                             id: 'recovery-factor',
                             label: t('strategyAnalysis.recoveryFactor'),
-                            value: format.fixed(ratios.recovery, 2),
+                            value: show(({ ratios }) =>
+                                format.fixed(ratios.recovery, 2),
+                            ),
                         }),
                         ratioItem({
-                            bench: t(
-                                `strategyAnalysis.bench.${omegaBench(ratios.omega)}`,
+                            bench: show(({ ratios }) =>
+                                t(
+                                    `strategyAnalysis.bench.${omegaBench(ratios.omega)}`,
+                                ),
                             ),
                             id: 'omega',
                             label: t('strategyAnalysis.omega'),
-                            value: omegaString,
+                            value: show(({ ratios }) =>
+                                Number.isFinite(ratios.omega)
+                                    ? format.fixed(ratios.omega, 2)
+                                    : '∞',
+                            ),
                         }),
                         ratioItem({
-                            bench: t(
-                                `strategyAnalysis.bench.${gainToPainBench(ratios.gainToPain)}`,
+                            bench: show(({ ratios }) =>
+                                t(
+                                    `strategyAnalysis.bench.${gainToPainBench(ratios.gainToPain)}`,
+                                ),
                             ),
                             id: 'gain-to-pain',
                             label: t('strategyAnalysis.gainToPain'),
-                            value: Number.isFinite(ratios.gainToPain)
-                                ? format.fixed(ratios.gainToPain, 2)
-                                : '∞',
+                            value: show(({ ratios }) =>
+                                Number.isFinite(ratios.gainToPain)
+                                    ? format.fixed(ratios.gainToPain, 2)
+                                    : '∞',
+                            ),
                         }),
                         ratioItem({
-                            bench: t(
-                                `strategyAnalysis.bench.${ulcerBench(ratios.ulcerIndex)}`,
+                            bench: show(({ ratios }) =>
+                                t(
+                                    `strategyAnalysis.bench.${ulcerBench(ratios.ulcerIndex)}`,
+                                ),
                             ),
                             id: 'ulcer-index',
                             label: t('strategyAnalysis.ulcer'),
-                            value: format.fixed(ratios.ulcerIndex, 1),
+                            value: show(({ ratios }) =>
+                                format.fixed(ratios.ulcerIndex, 1),
+                            ),
                         }),
                     ]}
                 />
@@ -525,30 +393,40 @@ export default function StrategyAnalysis({
                             {t('strategyAnalysis.expectancy')}
                         </PanelSubheading>
                         <StatStrip
+                            isLoading={figures === null}
                             items={[
                                 {
                                     id: 'per-trade-r',
                                     label: t('strategyAnalysis.perTradeR'),
-                                    value: format.r(result.expectancyR),
+                                    value: show(({ result }) =>
+                                        format.r(result.expectancyR),
+                                    ),
                                 },
                                 {
                                     id: 'per-trade-dollars',
                                     label: t(
                                         'strategyAnalysis.perTradeDollars',
                                     ),
-                                    value: format.currency(
-                                        result.expectancyDollars,
+                                    value: show(({ result }) =>
+                                        format.currency(
+                                            result.expectancyDollars,
+                                        ),
                                     ),
                                 },
                                 {
                                     id: 'break-even-wr',
                                     label: t('strategyAnalysis.breakEvenWr'),
-                                    value: format.percent(edge.breakEvenWR),
+                                    value: format.percent(
+                                        breakEvenWinRate(rrRatio),
+                                    ),
                                 },
                                 {
                                     id: 'edge-margin',
                                     label: t('strategyAnalysis.edgeMargin'),
-                                    value: `${edge.edgeMargin > 0 ? '+' : ''}${format.fixed(edge.edgeMargin * 100, 1)}pp`,
+                                    value: show(
+                                        ({ edge }) =>
+                                            `${edge.edgeMargin > 0 ? '+' : ''}${format.fixed(edge.edgeMargin * 100, 1)}pp`,
+                                    ),
                                 },
                                 {
                                     caption: t(
@@ -556,7 +434,7 @@ export default function StrategyAnalysis({
                                     ),
                                     id: 'edge-leverage',
                                     label: t('strategyAnalysis.edgeLeverage'),
-                                    value: (
+                                    value: show(({ edgeLeverage }) => (
                                         <ValueOrMissing
                                             reason={t(
                                                 'missingReason.pricedAttempt',
@@ -567,12 +445,12 @@ export default function StrategyAnalysis({
                                                     : `${format.fixed(edgeLeverage, 2)}×`
                                             }
                                         />
-                                    ),
+                                    )),
                                 },
                                 {
                                     id: 'net-r-to-pass',
                                     label: t('strategyAnalysis.netRToPass'),
-                                    value: (
+                                    value: show(({ netRToPass }) => (
                                         <ValueOrMissing
                                             reason={t(
                                                 'missingReason.riskPerPass',
@@ -583,7 +461,7 @@ export default function StrategyAnalysis({
                                                     : `${format.fixed(netRToPass, 1)}R`
                                             }
                                         />
-                                    ),
+                                    )),
                                 },
                             ]}
                         />
@@ -593,20 +471,23 @@ export default function StrategyAnalysis({
                             {t('strategyAnalysis.edgeConfidence')}
                         </PanelSubheading>
                         <StatStrip
+                            isLoading={figures === null}
                             items={[
                                 {
                                     id: 'trades-per-eval',
                                     label: t('strategyAnalysis.tradesPerEval'),
-                                    value: String(
-                                        Math.round(
-                                            result.tradesPerSuccessfulAttempt,
+                                    value: show(({ result }) =>
+                                        String(
+                                            Math.round(
+                                                result.tradesPerSuccessfulAttempt,
+                                            ),
                                         ),
                                     ),
                                 },
                                 ...zScoreItems(
                                     toolsText,
-                                    edge.zScore,
-                                    edge.minTrades,
+                                    figures?.edge ?? null,
+                                    hasEdge,
                                 ),
                             ]}
                         />
@@ -623,24 +504,29 @@ export default function StrategyAnalysis({
                             })}
                         </p>
                         <StatStrip
+                            isLoading={figures === null}
                             items={[
                                 {
                                     caption: drawdownBasis,
                                     id: 'full-kelly',
                                     label: t('strategyAnalysis.fullKelly'),
-                                    value: kellyFractionText(kelly.fullKelly),
+                                    value: show(({ kelly }) =>
+                                        kellyFractionText(kelly.fullKelly),
+                                    ),
                                 },
                                 {
                                     caption: drawdownBasis,
                                     id: 'half-kelly',
                                     label: t('strategyAnalysis.halfKelly'),
-                                    value: kellyFractionText(kelly.halfKelly),
+                                    value: show(({ kelly }) =>
+                                        kellyFractionText(kelly.halfKelly),
+                                    ),
                                 },
                                 {
                                     caption: averageRiskBasis,
                                     id: 'average-risk',
                                     label: t('strategyAnalysis.averageRisk'),
-                                    value: (
+                                    value: show(({ kelly }) => (
                                         <ValueOrMissing
                                             reason={t('missingReason.noTrade')}
                                             value={
@@ -652,14 +538,15 @@ export default function StrategyAnalysis({
                                                       )
                                             }
                                         />
-                                    ),
+                                    )),
                                 },
                                 kellyIndexItem(
                                     toolsText,
                                     t('strategyAnalysis.kellyIndexBasis', {
                                         amount: format.currency(drawdownAmount),
                                     }),
-                                    kelly.kellyIndex,
+                                    figures?.kelly.kellyIndex ?? null,
+                                    hasEdge,
                                 ),
                             ]}
                         />
@@ -670,22 +557,117 @@ export default function StrategyAnalysis({
     );
 }
 
+function breakdownFigures(
+    { copyAccounts, plan, winrate }: SimInputs,
+    result: SimOutputs,
+) {
+    const accounts = resolveCopyAccounts(copyAccounts);
+    const accountSize = plan.accountSize;
+    const perAccountMonthlyNet = result.expectedMonthlyNet / accounts;
+    const yearlyPct = (perAccountMonthlyNet * 12) / accountSize;
+    const monthlyPct = perAccountMonthlyNet / accountSize;
+    const weeklyPct = monthlyPct / 4.2;
+    const perTradePct = result.expectancyDollars / accountSize;
+
+    const tradesPerPass = Math.round(result.tradesPerSuccessfulAttempt);
+    const wins = Math.round(tradesPerPass * winrate);
+    const losses = tradesPerPass - wins;
+    const sumR = result.expectancyR * tradesPerPass;
+
+    let minBal = Infinity;
+    let maxBal = -Infinity;
+    for (const b of result.finalBalances) {
+        if (b < minBal) minBal = b;
+        if (b > maxBal) maxBal = b;
+    }
+    if (!Number.isFinite(minBal)) minBal = accountSize;
+    if (!Number.isFinite(maxBal)) maxBal = accountSize;
+
+    return {
+        losses,
+        maxBal,
+        minBal,
+        monthlyPct,
+        perTradePct,
+        sumR,
+        tradesPerPass,
+        weeklyPct,
+        wins,
+        yearlyPct,
+    };
+}
+
+function breakEvenWinRate(rrRatio: number): number {
+    return 1 / (1 + rrRatio);
+}
+
 function calmarBench(v: number): RatioBench {
     if (v > 3) return RatioBench.Excellent;
     if (v > 2) return RatioBench.Good;
     return v > 1 ? RatioBench.Acceptable : RatioBench.Poor;
 }
 
+function edgeFigures(
+    { rrRatio, winrate }: SimInputs,
+    result: Pick<SimOutputs, 'tradesPerSuccessfulAttempt'>,
+) {
+    const breakEvenWR = breakEvenWinRate(rrRatio);
+    const edgeMargin = winrate - breakEvenWR;
+
+    const hasEdge = edgeMargin > 0;
+    const N = result.tradesPerSuccessfulAttempt;
+    const denom = breakEvenWR * (1 - breakEvenWR);
+    const zScore =
+        hasEdge && N > 0 && denom > 0
+            ? edgeMargin / Math.sqrt(denom / N)
+            : null;
+    const minTrades =
+        hasEdge && denom > 0
+            ? Math.ceil((1.645 / edgeMargin) ** 2 * denom)
+            : null;
+
+    return {
+        breakEvenWR,
+        edgeMargin,
+        minTrades,
+        zScore,
+    };
+}
+function edgeLeverageOf(
+    pagesText: ToolPagesText,
+    engineText: EngineText,
+    fundedHorizonDays: number,
+    result: SimOutputs,
+): null | number {
+    const model = attemptEconomicsCardModel(
+        pagesText,
+        engineText,
+        result,
+        fundedHorizonDays,
+    );
+    return model.economics === null || model.economics.attemptCost <= 0
+        ? null
+        : model.economics.expectedNetPerAttempt.value /
+              model.economics.attemptCost;
+}
 function gainToPainBench(v: number): RatioBench {
     if (v > 1.5) return RatioBench.Strong;
     return v > 1 ? RatioBench.Acceptable : RatioBench.Losing;
 }
-
 function kellyIndexItem(
     { format, t }: ToolsText,
     basis: string,
-    index: KellyIndex,
+    index: KellyIndex | null,
+    hasEdge: boolean,
 ): StatStripItem {
+    if (index === null) {
+        return {
+            caption: hasEdge ? basis : undefined,
+            id: 'kelly-index',
+            label: t('strategyAnalysis.kellyIndex'),
+            value: null,
+        };
+    }
     switch (index.status) {
         case KellyIndexStatus.NoEdge: {
             return {
@@ -713,15 +695,116 @@ function kellyIndexItem(
         }
     }
 }
-
+function netRToPassOf(
+    { plan, riskPerTrade }: SimInputs,
+    result: Pick<SimOutputs, 'profitTarget'>,
+): null | number {
+    if (plan.isInstantFunded) return null;
+    const required = requiredR(
+        dollars(result.profitTarget),
+        dollars(riskPerTrade),
+    );
+    return required.value;
+}
 function omegaBench(v: number): RatioBench {
     if (v > 2) return RatioBench.Strong;
     return v > 1 ? RatioBench.Acceptable : RatioBench.Losing;
 }
+
 function pfBench(v: number): RatioBench {
     if (v > 1.5) return RatioBench.Healthy;
     return v > 1 ? RatioBench.Marginal : RatioBench.Losing;
 }
+
+function ratioFigures(
+    { copyAccounts, fundedHorizonDays }: SimInputs,
+    result: SimOutputs,
+) {
+    const accounts = resolveCopyAccounts(copyAccounts);
+    const {
+        accountSize,
+        expectedMonthlyNet,
+        expectedNet,
+        finalBalances,
+        maxDrawdownP50,
+        profitFactor,
+    } = result;
+    const perAccountMonthlyNet = expectedMonthlyNet / accounts;
+    const perAccountNet = expectedNet / accounts;
+
+    const monthsInHorizon = fundedHorizonDays / 21;
+    const monthlyReturns = finalBalances.map(
+        (b) => (b - accountSize) / accountSize / monthsInHorizon,
+    );
+    const meanMonthly =
+        monthlyReturns.reduce((s, v) => s + v, 0) /
+        (monthlyReturns.length || 1);
+    const sdMonthly = standardDeviation(monthlyReturns);
+    const sharpe =
+        sdMonthly > 0 ? (meanMonthly / sdMonthly) * Math.sqrt(12) : 0;
+
+    const annualizedReturn = (perAccountMonthlyNet / accountSize) * 12;
+    const maxDDFraction = maxDrawdownP50 / accountSize;
+    const calmar = maxDDFraction > 0 ? annualizedReturn / maxDDFraction : 0;
+    const recovery = maxDrawdownP50 > 0 ? perAccountNet / maxDrawdownP50 : 0;
+
+    const gains = finalBalances.reduce(
+        (s, b) => s + Math.max(b - accountSize, 0),
+        0,
+    );
+    const losses = finalBalances.reduce(
+        (s, b) => s + Math.max(accountSize - b, 0),
+        0,
+    );
+    const omega = losses > 0 ? gains / losses : gains > 0 ? Infinity : 1;
+
+    const downsideSumSq = monthlyReturns.reduce(
+        (s, r) => s + (r < 0 ? r * r : 0),
+        0,
+    );
+    const downsideDevelopment = Math.sqrt(
+        downsideSumSq / (monthlyReturns.length || 1),
+    );
+    const sortino =
+        downsideDevelopment > 0
+            ? (meanMonthly / downsideDevelopment) * Math.sqrt(12)
+            : 0;
+
+    const sumPos = monthlyReturns.reduce((s, r) => s + Math.max(r, 0), 0);
+    const sumNeg = monthlyReturns.reduce(
+        (s, r) => s + Math.abs(Math.min(r, 0)),
+        0,
+    );
+    const gainToPain = sumNeg > 0 ? sumPos / sumNeg : sumPos > 0 ? Infinity : 1;
+
+    const ulcerSquares: number[] = [];
+    for (const curve of result.sampleEquityCurves) {
+        let peak = curve[0] ?? accountSize;
+        for (const b of curve) {
+            if (b > peak) peak = b;
+            const ddPct = peak > 0 ? ((peak - b) / peak) * 100 : 0;
+            ulcerSquares.push(ddPct * ddPct);
+        }
+    }
+    const ulcerIndex =
+        ulcerSquares.length > 0
+            ? Math.sqrt(
+                  ulcerSquares.reduce((s, v) => s + v, 0) / ulcerSquares.length,
+              )
+            : 0;
+
+    return {
+        calmar,
+        gainToPain,
+        omega,
+        profitFactor,
+        recovery,
+        sharpe,
+        sortino,
+        ulcerIndex,
+    };
+}
+
 function ratioItem({
     bench,
     id,
@@ -735,11 +818,13 @@ function ratioItem({
         value,
     };
 }
+
 function riskAdjustedRatioBench(v: number): RatioBench {
     if (v > 2) return RatioBench.Excellent;
     if (v > 1) return RatioBench.Good;
     return v > 0.5 ? RatioBench.Acceptable : RatioBench.Poor;
 }
+
 function SectionHeader({
     description,
     title,
@@ -749,6 +834,33 @@ function SectionHeader({
 }) {
     return <PanelSubheading info={description}>{title}</PanelSubheading>;
 }
+
+function strategyFigures(
+    pagesText: ToolPagesText,
+    engineText: EngineText,
+    baseInputs: SimInputs,
+    result: SimOutputs,
+) {
+    return {
+        averageTrade: averageTradeSize(baseInputs, result),
+        breakdown: breakdownFigures(baseInputs, result),
+        edge: edgeFigures(baseInputs, result),
+        edgeLeverage: edgeLeverageOf(
+            pagesText,
+            engineText,
+            baseInputs.fundedHorizonDays,
+            result,
+        ),
+        kelly: kellySizing(baseInputs, {
+            averageRiskPerTrade: result.averageRiskPerTrade,
+            riskBasis: baseInputs.plan.drawdown.amount,
+        }),
+        netRToPass: netRToPassOf(baseInputs, result),
+        ratios: ratioFigures(baseInputs, result),
+        result,
+    };
+}
+
 function ulcerBench(v: number): UlcerBench {
     if (v < 3) return UlcerBench.LowPain;
     return v < 8 ? UlcerBench.Moderate : UlcerBench.HighPain;
@@ -761,9 +873,28 @@ function zLevel(z: number): ZLevel {
 
 function zScoreItems(
     { format, t }: ToolsText,
-    zScore: null | number,
-    minTrades: null | number,
+    edge: null | Pick<EdgeFigures, 'minTrades' | 'zScore'>,
+    hasEdge: boolean,
 ): StatStripItem[] {
+    if (edge === null) {
+        return [
+            {
+                id: 'z-score',
+                label: t('strategyAnalysis.zScore'),
+                value: null,
+            },
+            ...(hasEdge
+                ? [
+                      {
+                          id: 'min-trades',
+                          label: t('strategyAnalysis.minTrades'),
+                          value: null,
+                      },
+                  ]
+                : []),
+        ];
+    }
+    const { minTrades, zScore } = edge;
     if (zScore === null) {
         return [
             {

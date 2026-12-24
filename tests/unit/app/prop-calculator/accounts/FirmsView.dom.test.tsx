@@ -50,8 +50,9 @@ function isScaleGateBusy(scope: HTMLElement): boolean {
         (candidate) => candidate.textContent === 'Scale gate',
     );
     return (
-        heading?.closest('[data-slot="card"]')?.getAttribute('aria-busy') ===
-        'true'
+        (heading
+            ?.closest('[data-slot="card"]')
+            ?.querySelector('[data-slot="skeleton"]') ?? null) !== null
     );
 }
 
@@ -492,28 +493,27 @@ describe('FirmsView', () => {
         expect(harness.set).not.toHaveBeenCalled();
     });
 
-    it('never saves a status change while the firm-status query is still loading, even though the account, event, fee and payout queries resolved', async () => {
+    it('offers no status and no status change while the firm-status query is still loading', () => {
         harness.queries.set(
             'account.list',
             answer([account(ALPHA_ID, 'Alpha')]),
         );
         harness.queries.set('firmEngagement.list', loading());
         render();
-        expect(container.textContent).toContain(FIRST_FIRM.displayName);
-        expect(container.textContent).toContain('still loading');
-        openFirmForm();
-        const save = element(firmStatusForm(), 'button[type="submit"]');
-        expect((save as HTMLButtonElement).disabled).toBe(true);
-        await submitFirmForm();
-        expect(harness.set).not.toHaveBeenCalled();
+        expect(container.textContent).toContain('Firm roster');
+        expect(container.textContent).not.toContain(FIRST_FIRM.displayName);
+        expect(
+            container.querySelectorAll(':scope tbody [data-slot="skeleton"]')
+                .length,
+        ).toBeGreaterThan(0);
     });
 
-    it('shows the loaded status once the firm-status query resolves after the row has already rendered', async () => {
+    it('shows the loaded status once a failed firm-status query resolves after the row has already rendered', async () => {
         harness.queries.set(
             'account.list',
             answer([account(ALPHA_ID, 'Alpha')]),
         );
-        harness.queries.set('firmEngagement.list', loading());
+        harness.queries.set('firmEngagement.list', failed('status down'));
         render();
         openFirmForm();
         expect(firmStatusSelect().value).toBe('active');
@@ -531,12 +531,12 @@ describe('FirmsView', () => {
         );
     });
 
-    it('disables every status-form field, not only Save, while the firm-status query is loading', () => {
+    it('disables every status-form field, not only Save, when the firm-status query failed', () => {
         harness.queries.set(
             'account.list',
             answer([account(ALPHA_ID, 'Alpha')]),
         );
-        harness.queries.set('firmEngagement.list', loading());
+        harness.queries.set('firmEngagement.list', failed('status down'));
         render();
         openFirmForm();
         const form = firmStatusForm();
@@ -640,7 +640,7 @@ describe('FirmsView', () => {
         expect(reasons).toContain('No funded account-months yet.');
     });
 
-    it('shows a loading note instead of an unmet condition while the rulebook is still loading', () => {
+    it('holds the scale gate back instead of an unmet condition while the rulebook is still loading', () => {
         harness.queries.set('rulebook.get', loading());
         render();
         expect(container.textContent).toContain('Scale gate');
@@ -650,7 +650,7 @@ describe('FirmsView', () => {
         );
     });
 
-    it('shows a loading note instead of an unmet journal-trades condition while the journal is still loading, then the gate once it settles', () => {
+    it('holds the scale gate back instead of an unmet journal-trades condition while the journal is still loading, then the gate once it settles', () => {
         harness.queries.set(
             'rulebook.get',
             answer({
@@ -681,7 +681,7 @@ describe('FirmsView', () => {
         );
     });
 
-    it('shows no loading note once both the rulebook and the journal have answered', () => {
+    it('shows the scale gate once both the rulebook and the journal have answered', () => {
         render();
         expect(isScaleGateBusy(container)).toBe(false);
         expect(container.textContent).toContain('Sample thresholds not set');

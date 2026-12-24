@@ -110,12 +110,15 @@ describe('ReadingSection', () => {
         expect(readingsInputs[0]).toMatchObject({ location_id: LOCATION.id });
     });
 
-    it('holds the full panel height with a skeleton until readings arrive, even while the query waits', () => {
+    it('keeps the figure labels and holds back only the values until readings arrive', () => {
         readingsState.hasData = false;
 
         const html = renderToString(<ReadingSection />);
 
         expect(html).toContain('aria-label="Loading readings"');
-        expect(html).not.toContain('Latest');
+        expect(html).toContain('Latest');
+        expect(html).toContain('24h high');
+        expect(html).toContain('data-slot="skeleton"');
+        expect(html).not.toContain('data-slot="empty"');
     });
 });

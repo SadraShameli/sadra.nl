@@ -4,10 +4,12 @@ import { type Metadata } from 'next';
 import { type ReactNode, Suspense } from 'react';
 
 import { ExerciseProgress } from '~/app/[locale]/(dashboard)/lifting/_components/ExerciseProgress';
-import { LiftingDetailHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingDetailHeader';
-import { LiftingDetailSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
-import { TitledCardSkeleton } from '~/components/PageSkeleton';
+import {
+    LiftingDetailHeader,
+    PendingDetailHeader,
+} from '~/app/[locale]/(dashboard)/lifting/_components/LiftingDetailHeader';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -21,6 +23,12 @@ import { loadOrNotFound } from '~/trpc/loadOrNotFound';
 import { caller, HydrateClient, prefetch, trpc } from '~/trpc/server';
 
 type ExercisePageProperties = PageProps<'/[locale]/lifting/exercises/[slug]'>;
+
+const PENDING_TREND = {
+    exerciseId: '',
+    from: new Date(0),
+    to: new Date(0),
+};
 
 export async function generateMetadata({
     params,
@@ -44,7 +52,7 @@ export default function LiftingExerciseDetailPage({
     return (
         <PageTransition>
             <div className="app-lifting__exercise-detail">
-                <Suspense fallback={<LiftingDetailSkeleton />}>
+                <Suspense fallback={<PendingExerciseDetail />}>
                     <LiftingExerciseDetailContent params={params} />
                 </Suspense>
             </div>
@@ -126,22 +134,6 @@ async function ExerciseOverview({
     );
 }
 
-async function ExerciseProgressSkeleton() {
-    const { t } = await serverText('lifting');
-    return (
-        <>
-            <TitledCardSkeleton
-                bodyClassName="h-48"
-                title={t('exercises.trendTitle')}
-            />
-            <TitledCardSkeleton
-                bodyClassName="h-64"
-                title={t('exercises.personalRecords')}
-            />
-        </>
-    );
-}
-
 async function LiftingExerciseDetailContent({
     params,
 }: Pick<ExercisePageProperties, 'params'>) {
@@ -149,11 +141,35 @@ async function LiftingExerciseDetailContent({
     const official = await loadOfficialExercise(slug);
     return official ? (
         <ExerciseOverview exercise={official}>
-            <Suspense fallback={<ExerciseProgressSkeleton />}>
+            <Suspense
+                fallback={
+                    <PendingPage>
+                        <ExerciseProgress initialTrend={PENDING_TREND} />
+                    </PendingPage>
+                }
+            >
                 <ExerciseData exerciseId={official.id} />
             </Suspense>
         </ExerciseOverview>
     ) : (
         <CustomExerciseDetail slug={slug} />
+    );
+}
+
+async function PendingExerciseDetail() {
+    const { t } = await serverText('lifting');
+    return (
+        <PendingPage>
+            <div className="flex flex-col gap-8">
+                <PendingDetailHeader
+                    backLink={{
+                        href: routes.lifting.exercises,
+                        label: t('pages.exercises.title'),
+                    }}
+                    metaWidths={['w-10', 'w-8']}
+                />
+                <ExerciseProgress initialTrend={PENDING_TREND} />
+            </div>
+        </PendingPage>
     );
 }

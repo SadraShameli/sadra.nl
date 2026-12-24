@@ -102,23 +102,17 @@ describe('the dashboard navigation', () => {
         await render(Locale.English);
         expect(navigationLinks()).toEqual([
             'Overview',
-            'Account',
-            'Prop calculator',
-            'Prop accounts',
             'Trade checklist',
-            'Trading plans',
+            'Prop accounts',
+            'Prop calculator',
             'Lifting tracker',
-            'Workouts',
-            'Programs',
-            'Exercises',
-            'Lifting settings',
             'Accounting',
-            'Users',
             'Sensor Hub',
+            'Users',
             'Resumes',
         ]);
         expect(container.querySelector('header')?.textContent).toBe(
-            'ProfileLifting settingsView siteen',
+            'Lifting trackerSettingsView siteen',
         );
     });
 
@@ -126,25 +120,19 @@ describe('the dashboard navigation', () => {
         await render(Locale.Dutch);
         expect(navigationLinks()).toEqual([
             'Overzicht',
-            'Account',
-            'Prop-calculator',
-            'Prop-accounts',
             'Trade-checklist',
-            'Tradingplannen',
+            'Prop-accounts',
+            'Prop-calculator',
             'Trainingstracker',
-            'Trainingen',
-            'Programma’s',
-            'Oefeningen',
-            'Instellingen krachttraining',
             'Boekhouding',
-            'Gebruikers',
             'Sensor Hub',
+            'Gebruikers',
             'Cv’s',
         ]);
-        expect(container.textContent).toContain('Werkruimte');
+        expect(container.textContent).not.toContain('Werkruimte');
         expect(container.textContent).toContain('Beheer');
         expect(container.querySelector('header')?.textContent).toBe(
-            'ProfielInstellingen krachttrainingNaar sitenl',
+            'TrainingstrackerInstellingenNaar sitenl',
         );
     });
 
@@ -195,7 +183,11 @@ describe('the dashboard navigation', () => {
     });
 
     it('opens and closes the pages of another tool without leaving the page', async () => {
+        navigation.pathname = routes.profile.index;
         await render(Locale.English);
+        expect(container.querySelector('header')?.textContent).toBe(
+            'OverviewView siteen',
+        );
         const toggle = container.querySelector<HTMLButtonElement>(
             ':scope [aria-label="Pages of Trade checklist"]',
         );
@@ -213,6 +205,7 @@ describe('the dashboard navigation', () => {
             'Analytics',
             'Calendar',
             'Pre-market',
+            'Trading plans',
         ]);
         act(() => toggle?.click());
         expect(pages()).toEqual([]);

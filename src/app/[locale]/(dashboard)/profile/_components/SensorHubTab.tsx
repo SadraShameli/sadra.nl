@@ -5,9 +5,11 @@ import { type ReactNode } from 'react';
 
 import {
     type PageTab,
+    PageTabs,
     PageTabsVariant,
     UrlPageTabs,
 } from '~/components/PageTabs';
+import { PendingPage } from '~/components/PendingPage';
 import {
     DEFAULT_SENSOR_HUB_TAB,
     SENSOR_HUB_TAB_PARAMETER,
@@ -39,13 +41,22 @@ const TAB_ORDER: readonly SensorHubTabId[] = [
     SensorHubTabId.Subscriptions,
 ];
 
+export function PendingSensorHub() {
+    const tabs = useSensorHubTabs();
+    return (
+        <PendingPage>
+            <PageTabs
+                className="app-profile__sensor-hub"
+                defaultValue={DEFAULT_SENSOR_HUB_TAB}
+                tabs={tabs}
+                variant={PageTabsVariant.Underlined}
+            />
+        </PendingPage>
+    );
+}
+
 export function SensorHubTab() {
-    const t = useTranslations('sensorHub.tabs');
-    const tabs: readonly PageTab<SensorHubTabId>[] = TAB_ORDER.map((tab) => ({
-        content: PANELS[tab],
-        label: t(tab),
-        value: tab,
-    }));
+    const tabs = useSensorHubTabs();
     return (
         <UrlPageTabs
             className="app-profile__sensor-hub"
@@ -55,4 +66,13 @@ export function SensorHubTab() {
             variant={PageTabsVariant.Underlined}
         />
     );
+}
+
+function useSensorHubTabs(): readonly PageTab<SensorHubTabId>[] {
+    const t = useTranslations('sensorHub.tabs');
+    return TAB_ORDER.map((tab) => ({
+        content: PANELS[tab],
+        label: t(tab),
+        value: tab,
+    }));
 }

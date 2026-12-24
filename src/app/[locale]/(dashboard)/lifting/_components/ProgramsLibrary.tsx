@@ -21,10 +21,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { PENDING_ENROLLMENT } from '~/app/[locale]/(dashboard)/lifting/_components/pendingRecords';
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { LoadNotice } from '~/components/LoadedContent';
-import { TitledCardSkeleton } from '~/components/PageSkeleton';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
     deleteRowAction,
     linkRowAction,
@@ -45,7 +46,7 @@ import { SEARCH_FIELD_CLASS } from '~/components/ui/filter-control';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Input } from '~/components/ui/input';
 import { Progress } from '~/components/ui/progress';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { Link } from '~/lib/i18n/navigation';
 import { type Translator } from '~/lib/i18n/Translator';
@@ -82,12 +83,14 @@ export function ProgramsLibrary({
     type SortKey = (typeof SORT_VALUES)[number];
     type DaysFilter = (typeof DAYS_FILTER_VALUES)[number];
     const t = useTranslations('lifting');
+    const isPagePending = useIsPagePending();
     const api = useTRPC();
     const official = useQuery(
         api.lifting.program.listOfficial.queryOptions(undefined, {
-            initialData: officialPrograms,
+            initialData: isPagePending ? undefined : officialPrograms,
         }),
     );
+    const officialRows = official.data ?? officialPrograms;
     const mine = useQuery(api.lifting.program.listMine.queryOptions());
 
     const [search, setSearch] = useState('');
@@ -117,17 +120,15 @@ export function ProgramsLibrary({
 
     const programsById = useMemo(() => {
         const map = new Map<string, ProgramReference>();
-        const officialPrograms = official.data;
         const ownedPrograms = mine.data?.owned ?? [];
-        for (const p of officialPrograms) map.set(p.id, p);
+        for (const p of officialRows) map.set(p.id, p);
         for (const p of ownedPrograms) map.set(p.id, p);
         return map;
-    }, [official.data, mine.data?.owned]);
+    }, [officialRows, mine.data?.owned]);
 
     const filtered = useMemo(() => {
-        const rows = official.data;
         const q = debouncedSearch.trim().toLowerCase();
-        const out = rows.filter((p) => {
+        const out = officialRows.filter((p) => {
             if (
                 (category !== 'all' && p.category !== category) ||
                 (days !== 'all' && p.daysPerWeek !== Number(days))
@@ -149,7 +150,7 @@ export function ProgramsLibrary({
                 : a.name.localeCompare(b.name);
         });
         return out;
-    }, [official.data, debouncedSearch, category, days, sort, t]);
+    }, [officialRows, debouncedSearch, category, days, sort, t]);
 
     const activeEnrollments = (mine.data?.enrollments ?? []).filter(
         (enrollment) => enrollment.status === 'active',
@@ -164,7 +165,7 @@ export function ProgramsLibrary({
     const isMineUnavailable = mine.isError && mine.data === undefined;
     const totalEnrollments = mine.data?.enrollments.length ?? 0;
     const ownedCount = mine.data?.owned.length ?? 0;
-    const officialCount = official.data.length;
+    const officialCount = officialRows.length;
 
     return (
         <div className="flex flex-col gap-6">
@@ -172,7 +173,7 @@ export function ProgramsLibrary({
             <LoadNotice noun={t('nouns.officialPrograms')} query={official} />
             {!isMineUnavailable && (
                 <StatStrip
-                    isLoading={mine.isLoading}
+                    isLoading={mine.isPending}
                     items={[
                         {
                             id: 'active',
@@ -198,24 +199,28 @@ export function ProgramsLibrary({
                 />
             )}
 
-            {mine.isLoading ? (
-                <TitledCardSkeleton title={t('shared.active')} />
-            ) : (
-                activeEnrollments.length > 0 && (
-                    <ToolPanel title={t('shared.active')}>
-                        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-                            {activeEnrollments.map((enrollment) => (
-                                <ActiveEnrollmentCard
-                                    enrollment={enrollment}
-                                    key={enrollment.id}
-                                    program={programsById.get(
-                                        enrollment.programId,
-                                    )}
-                                />
-                            ))}
-                        </div>
-                    </ToolPanel>
-                )
+            {(mine.isPending || activeEnrollments.length > 0) && (
+                <ToolPanel title={t('shared.active')}>
+                    <div
+                        className="grid grid-cols-1 gap-3 lg:grid-cols-2"
+                        inert={mine.isPending}
+                    >
+                        {mine.isPending && (
+                            <ActiveEnrollmentCard
+                                enrollment={PENDING_ENROLLMENT}
+                                isPending
+                                program={undefined}
+                            />
+                        )}
+                        {activeEnrollments.map((enrollment) => (
+                            <ActiveEnrollmentCard
+                                enrollment={enrollment}
+                                key={enrollment.id}
+                                program={programsById.get(enrollment.programId)}
+                            />
+                        ))}
+                    </div>
+                </ToolPanel>
             )}
 
             {(otherEnrollments.length > 0 ||
@@ -352,9 +357,11 @@ export function ProgramsLibrary({
 
 function ActiveEnrollmentCard({
     enrollment,
+    isPending = false,
     program,
 }: {
     enrollment: Enrollment;
+    isPending?: boolean;
     program: ProgramReference | undefined;
 }) {
     const t = useTranslations('lifting');
@@ -363,7 +370,10 @@ function ActiveEnrollmentCard({
     const [previewOpen, setPreviewOpen] = useState(false);
 
     const nextDay = useQuery(
-        api.lifting.program.nextDay.queryOptions({ id: enrollment.id }),
+        api.lifting.program.nextDay.queryOptions(
+            { id: enrollment.id },
+            { enabled: !isPending },
+        ),
     );
 
     const invalidate = () =>
@@ -429,17 +439,25 @@ function ActiveEnrollmentCard({
                     <div className="flex flex-col gap-1">
                         <Badge className="w-fit">{t('shared.active')}</Badge>
                         <PanelSubheading className="text-lg font-semibold">
-                            <ProgramTitle
-                                fallback={programName(t, program)}
-                                program={program}
-                            />
+                            {isPending ? (
+                                <SkeletonText className="w-40" />
+                            ) : (
+                                <ProgramTitle
+                                    fallback={programName(t, program)}
+                                    program={program}
+                                />
+                            )}
                         </PanelSubheading>
                         <p className="text-xs text-muted-foreground tabular-nums">
-                            {t('programs.position', {
-                                day: enrollment.currentDay,
-                                week: enrollment.currentWeek,
-                                weeks: String(program?.lengthWeeks ?? '-'),
-                            })}
+                            {isPending ? (
+                                <SkeletonText className="w-28" />
+                            ) : (
+                                t('programs.position', {
+                                    day: enrollment.currentDay,
+                                    week: enrollment.currentWeek,
+                                    weeks: String(program?.lengthWeeks ?? '-'),
+                                })
+                            )}
                         </p>
                     </div>
                     <div className="flex items-center gap-1">
@@ -477,11 +495,15 @@ function ActiveEnrollmentCard({
                         <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
                             <span>{t('programs.progress')}</span>
                             <span>
-                                {t('programs.progressDetail', {
-                                    completed: completedDays,
-                                    percent: Math.round(pct),
-                                    total: totalDays,
-                                })}
+                                {isPending ? (
+                                    <SkeletonText className="w-24" />
+                                ) : (
+                                    t('programs.progressDetail', {
+                                        completed: completedDays,
+                                        percent: Math.round(pct),
+                                        total: totalDays,
+                                    })
+                                )}
                             </span>
                         </div>
                         <Progress value={pct} />
@@ -521,7 +543,7 @@ function ActiveEnrollmentCard({
                                     query={nextDay}
                                 />
                             ) : (
-                                <Skeleton className="h-4 w-48" />
+                                <SkeletonText className="w-48" />
                             )
                         ) : upcomingDay === null ? (
                             <p className="text-xs text-muted-foreground">

@@ -315,6 +315,9 @@ function stateWith(patch: Partial<CalculatorState>): CalculatorState {
     return { ...defaultCalculatorState(), trials: SMALL_TRIALS, ...patch };
 }
 
+const BASE_RESULT_PLACEHOLDER =
+    '.app-prop-calculator__section-simulator .animate-pulse, .app-prop-calculator__section-charts .animate-pulse';
+
 describe('refused sizing in the web panels (PT-11f)', () => {
     let container: HTMLDivElement;
     let root: Root;
@@ -427,15 +430,15 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             await render(<SimulatorView />);
             const issue = requiredIssue(buildSimInputs(state));
             expect(notices()).toEqual([issue, issue]);
-            expect(container.querySelector('.animate-pulse')).toBeNull();
+            expect(container.querySelector(BASE_RESULT_PLACEHOLDER)).toBeNull();
         });
 
-        it('the analysis page shows the refusal in every base result section', async () => {
+        it('the analysis page shows the refusal in every section', async () => {
             const state = refusedState();
             provide(state);
             await render(<AnalysisView />);
             const issue = requiredIssue(buildSimInputs(state));
-            expect(notices()).toEqual([issue, issue, issue, issue]);
+            expect(notices()).toEqual([issue, issue, issue, issue, issue]);
         });
 
         it('the default inputs still show the skeleton while the result is pending', async () => {
@@ -449,7 +452,7 @@ describe('refused sizing in the web panels (PT-11f)', () => {
             provide(stateWith({}), FAILED_BASE);
             await render(<SimulatorView />);
             expect(notices()).toEqual([BASE_FAILURE_TEXT, BASE_FAILURE_TEXT]);
-            expect(container.querySelector('.animate-pulse')).toBeNull();
+            expect(container.querySelector(BASE_RESULT_PLACEHOLDER)).toBeNull();
         });
 
         it('the analysis page shows a failure message in every base result section when a run gave no result', async () => {

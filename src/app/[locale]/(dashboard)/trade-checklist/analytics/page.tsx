@@ -4,8 +4,10 @@ import { Suspense } from 'react';
 
 import type { LightAssessment } from '~/lib/trading/analytics';
 
-import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AnalyticsDashboard';
-import { TradeChecklistDataSkeleton } from '~/app/[locale]/(dashboard)/trade-checklist/_components/TradeChecklistDataSkeleton';
+import {
+    AnalyticsDashboard,
+    PendingAnalytics,
+} from '~/app/[locale]/(dashboard)/trade-checklist/_components/AnalyticsDashboard';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
@@ -33,7 +35,7 @@ export default async function TradeAnalyticsPage() {
                     lead={t('pages.analytics.lead')}
                     title={t('pages.analytics.title')}
                 />
-                <Suspense fallback={<TradeChecklistDataSkeleton />}>
+                <Suspense fallback={<PendingAnalytics />}>
                     <TradeAnalyticsContent />
                 </Suspense>
             </div>

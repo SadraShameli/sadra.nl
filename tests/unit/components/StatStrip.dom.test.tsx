@@ -90,6 +90,27 @@ describe('the stat strip', () => {
         ).toHaveLength(2);
     });
 
+    it('shows a value that is already known while the others load', () => {
+        act(() => {
+            root.render(
+                <StatStrip
+                    isLoading
+                    items={[
+                        {
+                            id: 'risk',
+                            isKnown: true,
+                            label: 'Risk',
+                            value: '$200',
+                        },
+                        { id: 'pass', label: 'Pass rate', value: '0%' },
+                    ]}
+                />,
+            );
+        });
+        expect(container.textContent).toContain('$200');
+        expect(container.textContent).not.toContain('0%');
+    });
+
     it('mutes a secondary figure without colour coding it, and names the strip as a group', () => {
         act(() => {
             root.render(

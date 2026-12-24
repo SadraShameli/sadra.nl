@@ -43,7 +43,6 @@ export const dutchLedgerPageMessages: Translated<typeof ledgerPageMessages> = {
     grossAmount: '{amount} bruto',
     lead: 'Elke payout en alle kosten van je accounts. Filter ze en exporteer precies wat je ziet als CSV.',
     loadFailed: 'Het kasboek kon niet worden geladen',
-    loading: 'Je payouts en kosten worden geladen',
     metaDescription:
         'Elke payout en alle kosten van je prop firms, te filteren en te exporteren.',
     metaTitle: 'Kasboek',
@@ -55,7 +54,6 @@ export const dutchLedgerPageMessages: Translated<typeof ledgerPageMessages> = {
         daysWithError: '{days} dagen (SE {error}, n = {sampleSize})',
         firm: 'Firm',
         loadFailed: 'De wachttijd op payouts kon niet worden geladen',
-        loading: 'De wachttijd op payouts wordt geladen',
         noDates: 'Nog geen payout van deze firm heeft beide datums.',
         noSession: 'Je sessie kon niet worden gelezen.',
         requestToApproval: 'Van aanvraag tot goedkeuring',

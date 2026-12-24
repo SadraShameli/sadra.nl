@@ -2,9 +2,12 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
-import { AccountDetailSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { AdvicePanel } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AdvicePanel';
-import { AccountDetailView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/AccountDetailView';
+import { PendingAdvice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/PendingAdvice';
+import {
+    AccountDetailView,
+    PendingAccountDetail,
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/AccountDetailView';
 import { openAccountPage } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/accountIdParameter';
 import {
     EVENT_LIST_INPUT,
@@ -27,9 +30,17 @@ export default function PropAccountDetailPage({
     return (
         <PageTransition>
             <div className="app-prop-accounts__detail">
-                <Suspense fallback={<AccountDetailSkeleton />}>
-                    <PropAccountDetailContent params={params} />
-                </Suspense>
+                <ScopedMessages
+                    namespaces={['propOverview', 'propToolPages', 'propTools']}
+                >
+                    <Suspense
+                        fallback={
+                            <PendingAccountDetail advice={<PendingAdvice />} />
+                        }
+                    >
+                        <PropAccountDetailContent params={params} />
+                    </Suspense>
+                </ScopedMessages>
             </div>
         </PageTransition>
     );
@@ -79,15 +90,11 @@ async function PropAccountDetailContent({
     ]);
     return (
         <HydrateClient>
-            <ScopedMessages
-                namespaces={['propOverview', 'propToolPages', 'propTools']}
-            >
-                <AccountDetailView
-                    advice={<AdvicePanel id={id} />}
-                    id={id}
-                    userId={userId}
-                />
-            </ScopedMessages>
+            <AccountDetailView
+                advice={<AdvicePanel id={id} />}
+                id={id}
+                userId={userId}
+            />
         </HydrateClient>
     );
 }

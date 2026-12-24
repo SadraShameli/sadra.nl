@@ -537,8 +537,10 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
         });
         enterProjectionInputs();
         expect(
-            container.querySelector('table[aria-label="Month-end projection"]'),
-        ).toBeNull();
+            container.querySelectorAll(
+                ':scope table[aria-label="Month-end projection"] tbody [data-slot="skeleton"]',
+            ).length,
+        ).toBeGreaterThan(0);
         await act(async () => {
             succeedProjection();
             await import('~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/MonthEndChart');

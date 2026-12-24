@@ -2,13 +2,10 @@ import { and, eq, isNotNull, ne } from 'drizzle-orm';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { AccountDetailsForm } from '~/app/[locale]/(dashboard)/profile/_components/AccountDetailsForm';
-import { DashboardPageSkeleton } from '~/app/[locale]/(dashboard)/profile/_components/DashboardPageSkeleton';
-import { DeleteAccountDialog } from '~/app/[locale]/(dashboard)/profile/_components/DeleteAccountDialog';
-import { SessionsList } from '~/app/[locale]/(dashboard)/profile/_components/SessionsList';
-import { DashboardPage, SettingsSection } from '~/components/dashboard';
+import { AccountScreen } from '~/app/[locale]/(dashboard)/profile/_components/AccountScreen';
+import { DashboardPage } from '~/components/dashboard';
 import { FlashToast } from '~/components/FlashToast';
-import { PanelSubheading } from '~/components/PanelSubheading';
+import { PendingPage } from '~/components/PendingPage';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -44,7 +41,18 @@ export default async function AccountPage({
     const { t } = await serverText('profile.pages.account');
     return (
         <DashboardPage description={t('description')} title={t('title')}>
-            <Suspense fallback={<DashboardPageSkeleton />}>
+            <Suspense
+                fallback={
+                    <PendingPage>
+                        <AccountScreen
+                            currentName=""
+                            email={null}
+                            hasPassword
+                            userId=""
+                        />
+                    </PendingPage>
+                }
+            >
                 <AccountContent searchParams={searchParams} />
             </Suspense>
         </DashboardPage>
@@ -75,28 +83,12 @@ async function AccountContent({
             {confirmation !== undefined && (
                 <FlashToast message={t(`successes.${confirmation}`)} />
             )}
-            <AccountDetailsForm
+            <AccountScreen
                 currentName={user.name}
                 email={user.email}
                 hasPassword={hasPassword}
+                userId={user.id}
             />
-            <SettingsSection
-                description={t('sessionsHint')}
-                title={t('sessions')}
-            >
-                <SessionsList userId={user.id} />
-            </SettingsSection>
-            <SettingsSection title={t('dangerZone')}>
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                        <PanelSubheading>{t('deletion.title')}</PanelSubheading>
-                        <p className="m-0 type-dashboard-detail text-ink-muted">
-                            {t('deletion.description')}
-                        </p>
-                    </div>
-                    <DeleteAccountDialog />
-                </div>
-            </SettingsSection>
         </HydrateClient>
     );
 }

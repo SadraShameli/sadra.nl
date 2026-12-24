@@ -7,17 +7,15 @@ import {
     figureColumns,
     FigureText,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type EvSourcesCardModel } from './overviewModel';
 import { InfoLines, InfoStack, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
 enum ConversionEvColumn {
@@ -99,9 +97,12 @@ export const EvSourcesCard = memo(function EvSourcesCard({
 }: {
     readonly model: EvSourcesCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
-    const planColumns = figureColumns(evPlanColumns(t, toolsT), model.plans);
+    const planColumns = figureColumns(evPlanColumns(t, toolsT), model.plans, {
+        isLoading: isPending,
+    });
     const hasPlanFigures = planColumns.some(
         (column) => column.id !== ConversionEvColumn.Plan,
     );
@@ -124,7 +125,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
             }
             section={OverviewSectionId.EvSources}
         >
-            {!hasPlanFigures || model.plans.length === 0 ? (
+            {!isPending && (!hasPlanFigures || model.plans.length === 0) ? (
                 <EmptyState
                     icon={Sigma}
                     size={EmptyStateSize.Compact}
@@ -135,7 +136,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                     )}
                 />
             ) : (
-                <DataTable
+                <OverviewTable
                     aria-label={t('evSources.plansLabel')}
                     columns={planColumns}
                     data={[...model.plans]}
@@ -144,7 +145,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                 />
             )}
             {model.accounts.length > 0 && (
-                <DataTable
+                <OverviewTable
                     aria-label={t('evSources.accountsLabel')}
                     columns={[
                         {

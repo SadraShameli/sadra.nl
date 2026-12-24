@@ -28,6 +28,7 @@ import {
     simInputsSizingIssue,
 } from '~/lib/prop-calculator/simulator';
 
+import { CAPTIONED_ROWS_CLASS } from './CaptionedFigure';
 import { ComputationId } from './ComputationId';
 import {
     ComparisonRankingLabel,
@@ -94,6 +95,10 @@ export default function PlanComparisonTable({
     const { format, t } = toolsText;
     const pagesText = useText('propToolPages');
     const key = buildCacheKey(baseInputs, firm.id, planOptIns);
+    const comparedPlans = useMemo(
+        () => rankablePlans(firm.plans, false),
+        [firm.plans],
+    );
     const {
         error,
         pending,
@@ -104,7 +109,7 @@ export default function PlanComparisonTable({
         DEBOUNCE_MS,
         (signal) => {
             const trials = Math.min(MAX_TRIALS, baseInputs.trials);
-            const candidates = rankablePlans(firm.plans, false).map((plan) => ({
+            const candidates = comparedPlans.map((plan) => ({
                 plan,
                 ptdd: planPtdd(plan),
             }));
@@ -144,6 +149,7 @@ export default function PlanComparisonTable({
 
     const openInSimulator = useOpenInSimulator(planOptIns);
     useSectionComputing(pending);
+    const isFirstRun = pending && rows.length === 0;
 
     const {
         accountsPerSession,
@@ -294,9 +300,19 @@ export default function PlanComparisonTable({
                 />
             ) : null}
             <ComparisonRankingNote ranked={ranked} />
-            {rows.length === 0 ? null : (
+            {!isFirstRun && rows.length === 0 ? null : (
                 <p className="m-0 text-xs text-muted-foreground">
-                    {planCountText(toolsText, shownRows.length, rows.length)}
+                    {isFirstRun
+                        ? planCountText(
+                              toolsText,
+                              comparedPlans.length,
+                              comparedPlans.length,
+                          )
+                        : planCountText(
+                              toolsText,
+                              shownRows.length,
+                              rows.length,
+                          )}
                 </p>
             )}
             {error === null ? (
@@ -312,9 +328,13 @@ export default function PlanComparisonTable({
                         />
                     }
                     isCurrentRow={(r) => r.plan === activePlan}
-                    isLoading={pending && rows.length === 0}
+                    isLoading={isFirstRun}
                     kind={DataTableKind.Comparison}
                     rowId={(r) => JSON.stringify(r.plan.id)}
+                    skeletonRows={comparedPlans.length}
+                    tableClassName={
+                        isFirstRun ? CAPTIONED_ROWS_CLASS : undefined
+                    }
                 />
             ) : (
                 <SimulationFailureNotice message={error} />

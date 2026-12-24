@@ -1,14 +1,13 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import { useCallback, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useMemo, useState } from 'react';
 
+import { PlotPlaceholder } from '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/PlotPlaceholder';
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
 import {
     type SpendPayoutCurveRow,
     ToolsResponseKind,
 } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
-import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { FieldError } from '~/components/ui/field';
 import { type TextContext } from '~/lib/i18n/Translator';
@@ -46,12 +45,11 @@ enum CurveColumn {
 
 const MAX_BUDGETS = 10;
 
-const CurveChart = dynamic(() => import('./CurveChart'), {
-    loading: () => <ChartSkeleton />,
-});
+const CurveChart = lazy(() => import('./CurveChart'));
 
 export function SpendPayoutCurveCard() {
     const { t } = useText('propToolPages.bankroll.curve');
+    const chartText = useText('propToolPages.chart');
     const { variant } = useBankrollVariant();
     const [budgetsText, setBudgetsText] = useState('');
 
@@ -86,6 +84,10 @@ export function SpendPayoutCurveCard() {
             ? worker.state.result.rows
             : null;
 
+    const placeholder = (
+        <PlotPlaceholder xAxisLabel={chartText.t('axis.budget')} />
+    );
+
     return (
         <BankrollSection
             headingId="bankroll-spend-payout-curve-heading"
@@ -119,15 +121,21 @@ export function SpendPayoutCurveCard() {
                         isRequested={requestBudgets !== null}
                         skeleton={
                             <>
-                                <ChartSkeleton />
-                                <CurveTable isLoading rows={[]} />
+                                {placeholder}
+                                <CurveTable
+                                    isLoading
+                                    rows={[]}
+                                    skeletonRows={requestBudgets?.length}
+                                />
                             </>
                         }
                         state={worker.state}
                     />
                 ) : (
                     <>
-                        <CurveChart rows={rows} />
+                        <Suspense fallback={placeholder}>
+                            <CurveChart rows={rows} />
+                        </Suspense>
                         <CurveTable isLoading={false} rows={rows} />
                     </>
                 )
@@ -140,9 +148,11 @@ export function SpendPayoutCurveCard() {
 function CurveTable({
     isLoading,
     rows,
+    skeletonRows,
 }: {
     readonly isLoading: boolean;
     readonly rows: readonly SpendPayoutCurveRow[];
+    readonly skeletonRows?: number;
 }) {
     const engineText = useText('propEngine');
     const text = useText('propToolPages.bankroll.curve');
@@ -260,6 +270,7 @@ function CurveTable({
                     </span>
                 ) : undefined
             }
+            skeletonRows={skeletonRows}
         />
     );
 }

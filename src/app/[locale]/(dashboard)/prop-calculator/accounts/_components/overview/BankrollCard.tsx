@@ -4,9 +4,11 @@ import { memo, type ReactNode, useId, useState } from 'react';
 
 import { hasFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { ScaleAtMultipleKind } from '~/lib/prop-accounts/bankroll';
 
@@ -98,10 +100,17 @@ function LossRiskBlock({
 }: {
     readonly lossRisk: BankrollCardModel['lossRisk'];
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     if (lossRisk.kind === BankrollLossRiskKind.Unavailable) {
         return (
-            <p className="text-sm text-muted-foreground">{lossRisk.reason}</p>
+            <p className="text-sm text-muted-foreground">
+                {isPending ? (
+                    <SkeletonText className="w-80" />
+                ) : (
+                    lossRisk.reason
+                )}
+            </p>
         );
     }
     return (
@@ -196,9 +205,14 @@ function ScaleAtMultipleLine({
 }
 
 function ScaleLine({ scale }: { readonly scale: BankrollCardModel['scale'] }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     if (scale.kind === ScaleAtMultipleKind.Unavailable) {
-        return <p className="text-sm text-muted-foreground">{scale.reason}</p>;
+        return (
+            <p className="text-sm text-muted-foreground">
+                {isPending ? <SkeletonText className="w-72" /> : scale.reason}
+            </p>
+        );
     }
     return (
         <div className="flex flex-col gap-1">

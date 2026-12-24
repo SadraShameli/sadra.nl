@@ -1,16 +1,11 @@
 'use client';
 
 import { CircleAlert, CircleCheck } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
 import { type ReactNode, useMemo, useState } from 'react';
 
 import { DEFAULT_FUNDED_HORIZON_DAYS } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
 import { ComputationId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationId';
 import FirmPlanPicker from '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmPlanPicker';
-import {
-    PanelSkeleton,
-    PanelSkeletonSize,
-} from '~/app/[locale]/(dashboard)/prop-calculator/_components/PanelSkeleton';
 import {
     payoutBlockReasonText,
     payoutFirmMinimumMessage,
@@ -41,6 +36,7 @@ import {
 import { ToolId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPagesText';
+import { ToolSearch } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolSearch';
 import {
     type CachedWorkerJob,
     useCachedWorkerTask,
@@ -67,11 +63,13 @@ import {
 import { payoutStakeViewOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import { type AssumptionView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import { AssumptionsList } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/AssumptionsList';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
 import { DetailList } from '~/components/DetailList';
 import { InfoNote } from '~/components/InfoNote';
 import { InputsBesideResults } from '~/components/InputsBesideResults';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -83,6 +81,7 @@ import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
 import { Input } from '~/components/ui/input';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
+import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
 import {
     type LocaleFormat,
     simulatedShareError,
@@ -135,6 +134,8 @@ const SWEEP_HEADING_ID = 'payout-planner-sweep-heading';
 const ASSUMPTIONS_HEADING_ID = 'payout-planner-assumptions-heading';
 const MID_SIZE_BAND_MIN = 1000;
 const MID_SIZE_BAND_MAX = 2000;
+const PENDING_PATH_GATES = 12;
+const PENDING_SWEEP_SIZES = 7;
 const SWEEP_SEED = 42;
 const SWEEP_TRIALS = 2000;
 enum SweepColumn {
@@ -167,285 +168,16 @@ interface SweepNote {
     readonly text: string;
 }
 
+interface SweepOutcome {
+    readonly documentedSize: number;
+    readonly optimum: PayoutSizeSweepOptimum;
+}
+
 export function PayoutPlannerView() {
-    const engineText = useText('propEngine');
-    const toolText = useText('propToolPages');
-    const { t } = toolText;
-    const searchParameters = useSearchParams();
-    const [initialParameters] = useState(
-        () => new URLSearchParams(searchParameters.toString()),
-    );
-    const [typedState, setTypedState] = useState(() =>
-        decodePayoutPlannerUrlState(initialParameters),
-    );
-    const [isRequestTyped, setIsRequestTyped] = useState(() =>
-        hasPayoutPlannerUrlRequest(initialParameters),
-    );
-    const [invalidFields, setInvalidFields] = useState<
-        ReadonlySet<PayoutPlannerUrlParameter>
-    >(() => new Set());
-    const isInputValid = invalidFields.size === 0;
-    const isRequestSizeValid = !invalidFields.has(
-        PayoutPlannerUrlParameter.RequestSize,
-    );
-    const { rulebook: toolRulebook, status: rulebookStatus } =
-        useToolRulebook();
-    const rulebook =
-        rulebookStatus === ToolRulebookStatus.Ready ? toolRulebook : null;
-    const isRulebookFailed = rulebookStatus === ToolRulebookStatus.Failed;
-    const isRulebookLoading = rulebook === null && !isRulebookFailed;
-    const rulebookRequest =
-        rulebook === null ? null : payoutPlannerRulebookRequest(rulebook);
-    const state = useMemo(
-        (): PayoutPlannerUrlState =>
-            isRequestTyped || rulebookRequest === null
-                ? typedState
-                : { ...typedState, requestSize: rulebookRequest },
-        [typedState, isRequestTyped, rulebookRequest],
-    );
-    const rulebookRequestKey = String(rulebookRequest);
-    const [requestFieldKey, setRequestFieldKey] = useState(rulebookRequestKey);
-    if (!isRequestTyped && requestFieldKey !== rulebookRequestKey) {
-        setRequestFieldKey(rulebookRequestKey);
-        setInvalidFields((current) =>
-            invalidFieldsWith(
-                current,
-                PayoutPlannerUrlParameter.RequestSize,
-                true,
-            ),
-        );
-    }
-    const asOf = useTodayIsoDate();
-
-    const policy = useMemo(
-        () =>
-            rulebook === null
-                ? null
-                : policyFor(state.plan, rulebook, state.stored),
-        [state.plan, state.stored, rulebook],
-    );
-    const result = useMemo(
-        () =>
-            rulebook === null
-                ? null
-                : planPayoutReadiness(
-                      toolText,
-                      engineText,
-                      accountInputFor(state, rulebook, asOf),
-                  ),
-        [toolText, engineText, state, rulebook, asOf],
-    );
-
-    const sweepJob = useMemo((): CachedWorkerJob<PayoutSweepRequest> | null => {
-        if (policy === null || !isRequestSizeValid) return null;
-        const request = sweepRequestFor(
-            state.plan,
-            state.requestSize,
-            policy.spec,
-        );
-        return { key: payoutSweepCacheKey(request), request };
-    }, [policy, isRequestSizeValid, state.plan, state.requestSize]);
-    const { state: sweepTask } = useCachedWorkerTask<
-        ComputationId.PayoutSweep,
-        PayoutSweepRequest
-    >({
-        createWorker: createPayoutWorker,
-        debounceMs: SIM_DEBOUNCE_MS,
-        id: ComputationId.PayoutSweep,
-        job: sweepJob,
-    });
-
-    const outlookJob =
-        useMemo((): CachedWorkerJob<PayoutOutlookRequest> | null => {
-            if (
-                !isInputValid ||
-                policy === null ||
-                result === null ||
-                !isPlanned(result)
-            ) {
-                return null;
-            }
-            const request = outlookRequestFor(
-                state,
-                policy.spec,
-                result.kind === PayoutPlannerResultKind.Ready,
-                asOf,
-            );
-            return { key: payoutOutlookCacheKey(request), request };
-        }, [policy, result, isInputValid, state, asOf]);
-    const { state: outlookTask } = useCachedWorkerTask<
-        ComputationId.PayoutOutlook,
-        PayoutOutlookRequest
-    >({
-        createWorker: createPayoutWorker,
-        debounceMs: SIM_DEBOUNCE_MS,
-        id: ComputationId.PayoutOutlook,
-        job: outlookJob,
-    });
-
-    const changeValidity: FieldValidityChange = (field, isValid) => {
-        setInvalidFields((current) =>
-            invalidFieldsWith(current, field, isValid),
-        );
-    };
-
-    const change = (patch: Partial<PayoutPlannerUrlState>) => {
-        if (patch.requestSize !== undefined) setIsRequestTyped(true);
-        const next = {
-            ...typedState,
-            ...patch,
-            ...(patch.plan !== undefined && { stored: null }),
-        };
-        setTypedState(next);
-        setInvalidFields((current) => readFieldsOf(current, next));
-    };
-
     return (
-        <>
-            <ToolPageHeading
-                ownQuery={encodePayoutPlannerUrlState(state, [
-                    ...invalidFields,
-                ])}
-                toolId={ToolId.PayoutPlanner}
-            />
-            <InputsBesideResults
-                className="app-prop-calculator__payout-planner mb-10"
-                inputs={
-                    <section aria-labelledby={INPUTS_HEADING_ID}>
-                        <ToolPanel
-                            title={t('payoutPlanner.input.title')}
-                            titleId={INPUTS_HEADING_ID}
-                        >
-                            <PayoutPlannerInputs
-                                onChange={change}
-                                onValidityChange={changeValidity}
-                                requestFieldKey={requestFieldKey}
-                                state={state}
-                            />
-                        </ToolPanel>
-                    </section>
-                }
-                results={
-                    <>
-                        <section aria-labelledby={READINESS_HEADING_ID}>
-                            <ToolPanel
-                                info={
-                                    result === null || !isInputValid
-                                        ? undefined
-                                        : payoutReadinessNotes(toolText, result)
-                                }
-                                isComputing={isRulebookLoading}
-                                title={t('payoutPlanner.readiness.title')}
-                                titleId={READINESS_HEADING_ID}
-                            >
-                                {rulebook === null || result === null ? (
-                                    <RulebookStatusNotice
-                                        isFailed={isRulebookFailed}
-                                    />
-                                ) : isInputValid ? (
-                                    <PayoutPlannerReadinessSummary
-                                        isPeakAssumed={isPeakAssumed(state)}
-                                        result={result}
-                                    />
-                                ) : (
-                                    <StatusRow
-                                        title={t('payoutPlanner.fixField')}
-                                        tone={StatusTone.Warn}
-                                    />
-                                )}
-                            </ToolPanel>
-                        </section>
-                        <section aria-labelledby={OUTLOOK_HEADING_ID}>
-                            <ToolPanel
-                                info={
-                                    result === null || !isInputValid
-                                        ? undefined
-                                        : payoutOutlookNotes(
-                                              toolText,
-                                              engineText,
-                                              outlookTask,
-                                          )
-                                }
-                                isComputing={
-                                    isRulebookLoading ||
-                                    (isInputValid &&
-                                        result !== null &&
-                                        isPlanned(result) &&
-                                        isAwaitingTaskResult(outlookTask))
-                                }
-                                title={t('payoutPlanner.outlook.title')}
-                                titleId={OUTLOOK_HEADING_ID}
-                            >
-                                {result === null ? (
-                                    <RulebookStatusNotice
-                                        isFailed={isRulebookFailed}
-                                    />
-                                ) : isInputValid ? (
-                                    <PayoutPlannerOutlookSection
-                                        outlookTask={outlookTask}
-                                        result={result}
-                                    />
-                                ) : (
-                                    <StatusRow
-                                        title={t('payoutPlanner.fixField')}
-                                        tone={StatusTone.Warn}
-                                    />
-                                )}
-                            </ToolPanel>
-                        </section>
-                        <section aria-labelledby={SWEEP_HEADING_ID}>
-                            <ToolPanel
-                                description={t('payoutPlanner.sweep.basis')}
-                                info={
-                                    rulebook === null ||
-                                    !isRequestSizeValid ? undefined : (
-                                        <PayoutSweepNotes task={sweepTask} />
-                                    )
-                                }
-                                isComputing={
-                                    isRulebookLoading ||
-                                    (rulebook !== null &&
-                                        isRequestSizeValid &&
-                                        isAwaitingTaskResult(sweepTask))
-                                }
-                                title={t('payoutPlanner.sweep.title')}
-                                titleId={SWEEP_HEADING_ID}
-                            >
-                                {rulebook === null ? (
-                                    <RulebookStatusNotice
-                                        isFailed={isRulebookFailed}
-                                    />
-                                ) : isRequestSizeValid ? (
-                                    <PayoutSweepOutcome
-                                        documentedRequestDollars={
-                                            rulebook.payout.requestCents /
-                                            CENTS_PER_DOLLAR
-                                        }
-                                        enteredRequest={state.requestSize}
-                                        plan={state.plan}
-                                        task={sweepTask}
-                                    />
-                                ) : (
-                                    <StatusRow
-                                        title={t('payoutPlanner.fixField')}
-                                        tone={StatusTone.Warn}
-                                    />
-                                )}
-                            </ToolPanel>
-                        </section>
-                        {policy === null ? null : (
-                            <section aria-labelledby={ASSUMPTIONS_HEADING_ID}>
-                                <PayoutPlannerAssumptions
-                                    headingId={ASSUMPTIONS_HEADING_ID}
-                                    isPeakAssumed={isPeakAssumed(state)}
-                                    policy={policy}
-                                />
-                            </section>
-                        )}
-                    </>
-                }
-            />
-        </>
+        <ToolSearch>
+            {(search) => <PayoutPlannerTool search={search} />}
+        </ToolSearch>
     );
 }
 
@@ -677,10 +409,12 @@ function payoutOutlookNotes(
 function PayoutPlannerAssumptions({
     headingId,
     isPeakAssumed: isPeakAssumedForState,
+    isPending,
     policy,
 }: {
     headingId: string;
     isPeakAssumed: boolean;
+    isPending: boolean;
     policy: PayoutPolicy;
 }) {
     const engineText = useText('propEngine');
@@ -698,27 +432,57 @@ function PayoutPlannerAssumptions({
     ];
     return (
         <ToolPanel
-            description={t('assumptions.lead', {
-                cushion: format.wholeOrCentsCurrency(
-                    payout.retainedCushionCents / CENTS_PER_DOLLAR,
-                ),
-                horizon: String(fundedHorizonDays),
-                ratio: format.exact(strategy.rr),
-                risk: format.wholeOrCentsCurrency(
-                    funded.riskCents / CENTS_PER_DOLLAR,
-                ),
-                seed: String(seed),
-                takeProfit: format.wholeOrCentsCurrency(
-                    funded.takeProfitCents / CENTS_PER_DOLLAR,
-                ),
-                trades: String(funded.tradesPerDayMax),
-                trials: String(trials),
-                winrate: format.percent(strategy.winrate),
-            })}
+            description={
+                isPending ? (
+                    <PendingSentence
+                        write={(gap) =>
+                            t('assumptions.lead', {
+                                cushion: gap,
+                                horizon: String(fundedHorizonDays),
+                                ratio: gap,
+                                risk: gap,
+                                seed: String(seed),
+                                takeProfit: gap,
+                                trades: gap,
+                                trials: String(trials),
+                                winrate: gap,
+                            })
+                        }
+                    />
+                ) : (
+                    t('assumptions.lead', {
+                        cushion: format.wholeOrCentsCurrency(
+                            payout.retainedCushionCents / CENTS_PER_DOLLAR,
+                        ),
+                        horizon: String(fundedHorizonDays),
+                        ratio: format.exact(strategy.rr),
+                        risk: format.wholeOrCentsCurrency(
+                            funded.riskCents / CENTS_PER_DOLLAR,
+                        ),
+                        seed: String(seed),
+                        takeProfit: format.wholeOrCentsCurrency(
+                            funded.takeProfitCents / CENTS_PER_DOLLAR,
+                        ),
+                        trades: String(funded.tradesPerDayMax),
+                        trials: String(trials),
+                        winrate: format.percent(strategy.winrate),
+                    })
+                )
+            }
             title={t('assumptions.title')}
             titleId={headingId}
         >
-            <AssumptionsList assumptions={views} />
+            {isPending ? (
+                <ul className="flex flex-col gap-1 text-sm">
+                    {views.map(({ text }) => (
+                        <li key={text}>
+                            <SkeletonText className="w-full max-w-2xl" />
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <AssumptionsList assumptions={views} />
+            )}
         </ToolPanel>
     );
 }
@@ -1031,7 +795,7 @@ function PayoutPlannerOutlookOffThread({
         );
     }
     if (task.phase !== WorkerTaskPhase.Done) {
-        return <PanelSkeleton />;
+        return <PendingOutlookFigures />;
     }
     const { projection, stakeComparison } = task.result;
     const timingKind = nextPayoutTimingOf(projection).kind;
@@ -1287,6 +1051,302 @@ function PayoutPlannerReadinessSummary({
     }
 }
 
+function PayoutPlannerTool({ search }: { readonly search: string }) {
+    const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const { t } = toolText;
+    const isPagePending = useIsPagePending();
+    const [initialParameters] = useState(() => new URLSearchParams(search));
+    const [typedState, setTypedState] = useState(() =>
+        decodePayoutPlannerUrlState(initialParameters),
+    );
+    const [isRequestTyped, setIsRequestTyped] = useState(() =>
+        hasPayoutPlannerUrlRequest(initialParameters),
+    );
+    const [invalidFields, setInvalidFields] = useState<
+        ReadonlySet<PayoutPlannerUrlParameter>
+    >(() => new Set());
+    const isInputValid = invalidFields.size === 0;
+    const isRequestSizeValid = !invalidFields.has(
+        PayoutPlannerUrlParameter.RequestSize,
+    );
+    const { rulebook: toolRulebook, status: rulebookStatus } =
+        useToolRulebook();
+    const rulebook =
+        !isPagePending && rulebookStatus === ToolRulebookStatus.Ready
+            ? toolRulebook
+            : null;
+    const isRulebookFailed = rulebookStatus === ToolRulebookStatus.Failed;
+    const isRulebookLoading = rulebook === null && !isRulebookFailed;
+    const rulebookRequest =
+        rulebook === null ? null : payoutPlannerRulebookRequest(rulebook);
+    const state = useMemo(
+        (): PayoutPlannerUrlState =>
+            isRequestTyped || rulebookRequest === null
+                ? typedState
+                : { ...typedState, requestSize: rulebookRequest },
+        [typedState, isRequestTyped, rulebookRequest],
+    );
+    const rulebookRequestKey = String(rulebookRequest);
+    const [requestFieldKey, setRequestFieldKey] = useState(rulebookRequestKey);
+    if (!isRequestTyped && requestFieldKey !== rulebookRequestKey) {
+        setRequestFieldKey(rulebookRequestKey);
+        setInvalidFields((current) =>
+            invalidFieldsWith(
+                current,
+                PayoutPlannerUrlParameter.RequestSize,
+                true,
+            ),
+        );
+    }
+    const asOf = useTodayIsoDate();
+
+    const policy = useMemo(
+        () =>
+            rulebook === null
+                ? null
+                : policyFor(state.plan, rulebook, state.stored),
+        [state.plan, state.stored, rulebook],
+    );
+    const result = useMemo(
+        () =>
+            rulebook === null
+                ? null
+                : planPayoutReadiness(
+                      toolText,
+                      engineText,
+                      accountInputFor(state, rulebook, asOf),
+                  ),
+        [toolText, engineText, state, rulebook, asOf],
+    );
+
+    const sweepJob = useMemo((): CachedWorkerJob<PayoutSweepRequest> | null => {
+        if (policy === null || !isRequestSizeValid) return null;
+        const request = sweepRequestFor(
+            state.plan,
+            state.requestSize,
+            policy.spec,
+        );
+        return { key: payoutSweepCacheKey(request), request };
+    }, [policy, isRequestSizeValid, state.plan, state.requestSize]);
+    const { state: sweepTask } = useCachedWorkerTask<
+        ComputationId.PayoutSweep,
+        PayoutSweepRequest
+    >({
+        createWorker: createPayoutWorker,
+        debounceMs: SIM_DEBOUNCE_MS,
+        id: ComputationId.PayoutSweep,
+        job: sweepJob,
+    });
+
+    const outlookJob =
+        useMemo((): CachedWorkerJob<PayoutOutlookRequest> | null => {
+            if (
+                !isInputValid ||
+                policy === null ||
+                result === null ||
+                !isPlanned(result)
+            ) {
+                return null;
+            }
+            const request = outlookRequestFor(
+                state,
+                policy.spec,
+                result.kind === PayoutPlannerResultKind.Ready,
+                asOf,
+            );
+            return { key: payoutOutlookCacheKey(request), request };
+        }, [policy, result, isInputValid, state, asOf]);
+    const { state: outlookTask } = useCachedWorkerTask<
+        ComputationId.PayoutOutlook,
+        PayoutOutlookRequest
+    >({
+        createWorker: createPayoutWorker,
+        debounceMs: SIM_DEBOUNCE_MS,
+        id: ComputationId.PayoutOutlook,
+        job: outlookJob,
+    });
+
+    const changeValidity: FieldValidityChange = (field, isValid) => {
+        setInvalidFields((current) =>
+            invalidFieldsWith(current, field, isValid),
+        );
+    };
+
+    const change = (patch: Partial<PayoutPlannerUrlState>) => {
+        if (patch.requestSize !== undefined) setIsRequestTyped(true);
+        const next = {
+            ...typedState,
+            ...patch,
+            ...(patch.plan !== undefined && { stored: null }),
+        };
+        setTypedState(next);
+        setInvalidFields((current) => readFieldsOf(current, next));
+    };
+
+    return (
+        <>
+            <ToolPageHeading
+                ownQuery={encodePayoutPlannerUrlState(state, [
+                    ...invalidFields,
+                ])}
+                toolId={ToolId.PayoutPlanner}
+            />
+            <InputsBesideResults
+                className="app-prop-calculator__payout-planner mb-10"
+                inputs={
+                    <section aria-labelledby={INPUTS_HEADING_ID}>
+                        <ToolPanel
+                            title={t('payoutPlanner.input.title')}
+                            titleId={INPUTS_HEADING_ID}
+                        >
+                            <PayoutPlannerInputs
+                                onChange={change}
+                                onValidityChange={changeValidity}
+                                requestFieldKey={requestFieldKey}
+                                state={state}
+                            />
+                        </ToolPanel>
+                    </section>
+                }
+                results={
+                    <>
+                        <section aria-labelledby={READINESS_HEADING_ID}>
+                            <ToolPanel
+                                info={
+                                    result === null || !isInputValid
+                                        ? undefined
+                                        : payoutReadinessNotes(toolText, result)
+                                }
+                                isComputing={isRulebookLoading}
+                                title={t('payoutPlanner.readiness.title')}
+                                titleId={READINESS_HEADING_ID}
+                            >
+                                {rulebook === null || result === null ? (
+                                    <RulebookStatusNotice
+                                        isFailed={isRulebookFailed}
+                                    >
+                                        <PendingStatusRow />
+                                    </RulebookStatusNotice>
+                                ) : isInputValid ? (
+                                    <PayoutPlannerReadinessSummary
+                                        isPeakAssumed={isPeakAssumed(state)}
+                                        result={result}
+                                    />
+                                ) : (
+                                    <StatusRow
+                                        title={t('payoutPlanner.fixField')}
+                                        tone={StatusTone.Warn}
+                                    />
+                                )}
+                            </ToolPanel>
+                        </section>
+                        <section aria-labelledby={OUTLOOK_HEADING_ID}>
+                            <ToolPanel
+                                info={
+                                    result === null || !isInputValid
+                                        ? undefined
+                                        : payoutOutlookNotes(
+                                              toolText,
+                                              engineText,
+                                              outlookTask,
+                                          )
+                                }
+                                isComputing={
+                                    isRulebookLoading ||
+                                    (isInputValid &&
+                                        result !== null &&
+                                        isPlanned(result) &&
+                                        isAwaitingTaskResult(outlookTask))
+                                }
+                                title={t('payoutPlanner.outlook.title')}
+                                titleId={OUTLOOK_HEADING_ID}
+                            >
+                                {result === null ? (
+                                    <RulebookStatusNotice
+                                        isFailed={isRulebookFailed}
+                                    >
+                                        <PendingOutlook />
+                                    </RulebookStatusNotice>
+                                ) : isInputValid ? (
+                                    <PayoutPlannerOutlookSection
+                                        outlookTask={outlookTask}
+                                        result={result}
+                                    />
+                                ) : (
+                                    <StatusRow
+                                        title={t('payoutPlanner.fixField')}
+                                        tone={StatusTone.Warn}
+                                    />
+                                )}
+                            </ToolPanel>
+                        </section>
+                        <section aria-labelledby={SWEEP_HEADING_ID}>
+                            <ToolPanel
+                                description={t('payoutPlanner.sweep.basis')}
+                                info={
+                                    rulebook === null ||
+                                    !isRequestSizeValid ? undefined : (
+                                        <PayoutSweepNotes task={sweepTask} />
+                                    )
+                                }
+                                isComputing={
+                                    isRulebookLoading ||
+                                    (rulebook !== null &&
+                                        isRequestSizeValid &&
+                                        isAwaitingTaskResult(sweepTask))
+                                }
+                                title={t('payoutPlanner.sweep.title')}
+                                titleId={SWEEP_HEADING_ID}
+                            >
+                                {rulebook === null ? (
+                                    <RulebookStatusNotice
+                                        isFailed={isRulebookFailed}
+                                    >
+                                        <PendingSweep />
+                                    </RulebookStatusNotice>
+                                ) : isRequestSizeValid ? (
+                                    <PayoutSweepOutcome
+                                        documentedRequestDollars={
+                                            rulebook.payout.requestCents /
+                                            CENTS_PER_DOLLAR
+                                        }
+                                        enteredRequest={state.requestSize}
+                                        plan={state.plan}
+                                        task={sweepTask}
+                                    />
+                                ) : (
+                                    <StatusRow
+                                        title={t('payoutPlanner.fixField')}
+                                        tone={StatusTone.Warn}
+                                    />
+                                )}
+                            </ToolPanel>
+                        </section>
+                        {policy === null && isRulebookFailed ? null : (
+                            <section aria-labelledby={ASSUMPTIONS_HEADING_ID}>
+                                <PayoutPlannerAssumptions
+                                    headingId={ASSUMPTIONS_HEADING_ID}
+                                    isPeakAssumed={isPeakAssumed(state)}
+                                    isPending={policy === null}
+                                    policy={
+                                        policy ??
+                                        policyFor(
+                                            state.plan,
+                                            toolRulebook,
+                                            state.stored,
+                                        )
+                                    }
+                                />
+                            </section>
+                        )}
+                    </>
+                }
+            />
+        </>
+    );
+}
+
 function payoutReadinessNotes(
     text: ToolPagesText,
     result: PayoutReadinessResult,
@@ -1431,8 +1491,6 @@ function PayoutSweepOutcome({
 }) {
     const writeError = useErrorText();
     const text = useText('propToolPages');
-    const { format } = text;
-    const { t } = useText('propToolPages.payoutPlanner.sweep');
     if (task.phase === WorkerTaskPhase.Failed) {
         return (
             <Alert variant="destructive">
@@ -1441,7 +1499,7 @@ function PayoutSweepOutcome({
         );
     }
     if (task.phase !== WorkerTaskPhase.Done) {
-        return <PanelSkeleton />;
+        return <PendingSweep />;
     }
     const { result } = task;
     if (result.kind === PayoutSizeSweepResultKind.NoOptimum) {
@@ -1457,141 +1515,9 @@ function PayoutSweepOutcome({
         plan,
         documentedRequestDollars,
     );
-    const isTransferPriced =
-        optimum.liveTransfer !== undefined ||
-        optimum.cumulativePayoutTrigger !== undefined;
     return (
         <div className="flex flex-col gap-2">
-            <DataTable
-                caption={t('caption')}
-                columns={[
-                    {
-                        cell: ({ row: { original: row } }) => (
-                            <>
-                                <span className="flex flex-wrap items-center gap-2">
-                                    {format.wholeOrCentsCurrency(
-                                        row.requestSize,
-                                    )}
-                                    {sweepRowTags(
-                                        row,
-                                        optimum,
-                                        documentedSize,
-                                    ).map((tag) => (
-                                        <Badge key={tag}>
-                                            {t(`tag.${tag}`)}
-                                        </Badge>
-                                    ))}
-                                </span>
-                                {row.firmMinimumAboveRequest === null ? null : (
-                                    <div className="text-xs font-normal">
-                                        {t('firmMinimum', {
-                                            minimum:
-                                                format.wholeOrCentsCurrency(
-                                                    row.firmMinimumAboveRequest
-                                                        .minimum,
-                                                ),
-                                            requested:
-                                                format.wholeOrCentsCurrency(
-                                                    row.firmMinimumAboveRequest
-                                                        .requested,
-                                                ),
-                                        })}
-                                    </div>
-                                )}
-                                {row.requestedSizes.length > 1 ? (
-                                    <div className="text-xs font-normal">
-                                        {t('covers', {
-                                            sizes: row.requestedSizes
-                                                .map((size) =>
-                                                    format.wholeOrCentsCurrency(
-                                                        size,
-                                                    ),
-                                                )
-                                                .join(', '),
-                                        })}
-                                    </div>
-                                ) : null}
-                            </>
-                        ),
-                        header: t('requestSize'),
-                        id: SweepColumn.RequestSize,
-                        meta: { isRowHeader: true },
-                    },
-                    {
-                        cell: ({ row: { original: row } }) => (
-                            <span className="tabular-nums">
-                                {format.wholeOrCentsCurrency(
-                                    creditInclusiveOf(row),
-                                )}
-                                {standardErrorText(
-                                    creditInclusiveStandardErrorOf(row),
-                                    format.wholeOrCentsCurrency,
-                                )}
-                            </span>
-                        ),
-                        header: t('creditInclusive'),
-                        id: SweepColumn.CreditInclusive,
-                    },
-                    {
-                        cell: ({ row: { original: row } }) => (
-                            <span className="tabular-nums">
-                                {format.wholeOrCentsCurrency(creditFreeOf(row))}
-                                {standardErrorText(
-                                    creditFreeStandardErrorOf(row),
-                                    format.wholeOrCentsCurrency,
-                                )}
-                            </span>
-                        ),
-                        header: t('creditFree'),
-                        id: SweepColumn.CreditFree,
-                    },
-                    {
-                        cell: ({ row: { original: row } }) => (
-                            <span className="tabular-nums">
-                                {shareOfTrialsText(
-                                    format,
-                                    row.out,
-                                    row.out.fundedBustProbability,
-                                )}
-                                {standardErrorText(
-                                    simulatedShareError(
-                                        row.out.fundedBustProbability,
-                                        row.out.estimates.fundedBustProbability
-                                            .standardError,
-                                    ),
-                                    format.percent,
-                                )}
-                            </span>
-                        ),
-                        header: t('bustProbability'),
-                        id: SweepColumn.BustProbability,
-                    },
-                    ...(isTransferPriced
-                        ? [
-                              {
-                                  cell: ({
-                                      row: { original: row },
-                                  }: {
-                                      row: { original: PayoutSizeSweepRow };
-                                  }) => (
-                                      <span className="tabular-nums">
-                                          {shareOfTrialsText(
-                                              format,
-                                              row.out,
-                                              row.out.liveTransferProbability,
-                                          )}
-                                      </span>
-                                  ),
-                                  header: t('sentLive'),
-                                  id: SweepColumn.SentLive,
-                              },
-                          ]
-                        : []),
-                ]}
-                data={[...optimum.rows]}
-                kind={DataTableKind.Sequence}
-                rowId={(row) => String(row.requestSize)}
-            />
+            <SweepTable outcome={{ documentedSize, optimum }} />
             <ul className="flex flex-col gap-1 text-xs text-muted-foreground">
                 {sweepOptimumNotes(text, optimum, documentedSize).map(
                     (note) => (
@@ -1606,6 +1532,75 @@ function PayoutSweepOutcome({
                     override={optimum.personalOverride}
                 />
             )}
+        </div>
+    );
+}
+
+function PendingOutlook() {
+    return (
+        <div className="flex flex-col gap-3 text-sm">
+            <ul className="flex flex-col gap-1.5">
+                {Array.from({ length: PENDING_PATH_GATES }, (_, index) => (
+                    <li className="flex items-start gap-2" key={index}>
+                        <Skeleton className="mt-0.5 size-4 shrink-0 rounded-full" />
+                        <span className="flex-1">
+                            <SkeletonText className="w-full max-w-md" />
+                        </span>
+                    </li>
+                ))}
+            </ul>
+            <PendingOutlookFigures />
+        </div>
+    );
+}
+
+function PendingOutlookFigures() {
+    const engineText = useText('propEngine');
+    const { t } = useText('propToolPages.payoutPlanner.outlook');
+    return (
+        <StatStrip
+            isLoading
+            items={[
+                {
+                    caption: '',
+                    id: 'days-to-next-payout',
+                    label: t('daysToPayoutAmongPaying', {
+                        amongPaying: engineText.t(
+                            'advisor.nextPayout.amongPaying',
+                        ),
+                    }),
+                    value: null,
+                },
+                {
+                    id: 'lost-before-next-payout',
+                    label: t('lostBeforePayout'),
+                    value: null,
+                },
+            ]}
+        />
+    );
+}
+
+function PendingStatusRow() {
+    return (
+        <StatusRow
+            detail={<SkeletonText className="w-40" />}
+            title={<SkeletonText className="w-full max-w-sm" />}
+            tone={StatusTone.Neutral}
+        />
+    );
+}
+
+function PendingSweep() {
+    return (
+        <div className="flex flex-col gap-2">
+            <SweepTable outcome={null} />
+            <p className="text-xs">
+                <SkeletonText className="w-full" />
+            </p>
+            <p className="text-xs">
+                <SkeletonText className="w-full" />
+            </p>
         </div>
     );
 }
@@ -1710,14 +1705,20 @@ function readFieldsOf(
     return fields.isDisjointFrom(hidden) ? fields : fields.difference(hidden);
 }
 
-function RulebookStatusNotice({ isFailed }: { isFailed: boolean }) {
+function RulebookStatusNotice({
+    children,
+    isFailed,
+}: {
+    children: ReactNode;
+    isFailed: boolean;
+}) {
     const { t } = useText('propToolPages.payoutPlanner');
     return isFailed ? (
         <Alert variant="destructive">
             <AlertDescription>{t('rulebookFailed')}</AlertDescription>
         </Alert>
     ) : (
-        <PanelSkeleton size={PanelSkeletonSize.Bar} />
+        children
     );
 }
 
@@ -1850,13 +1851,145 @@ function sweepRequestFor(
 
 function sweepRowTags(
     row: PayoutSizeSweepRow,
-    optimum: PayoutSizeSweepOptimum,
-    documentedSize: number,
+    outcome: null | SweepOutcome,
 ): SweepTag[] {
+    if (outcome === null) return [];
+    const { documentedSize, optimum } = outcome;
     return [
         ...(row.requestSize === documentedSize ? [SweepTag.Documented] : []),
         ...(row.requestSize === optimum.winner.requestSize
             ? [SweepTag.Optimum]
             : []),
     ];
+}
+
+function SweepTable({ outcome }: { outcome: null | SweepOutcome }) {
+    const { format, t } = useText('propToolPages.payoutPlanner.sweep');
+    const isTransferPriced =
+        outcome !== null &&
+        (outcome.optimum.liveTransfer !== undefined ||
+            outcome.optimum.cumulativePayoutTrigger !== undefined);
+    return (
+        <DataTable
+            caption={t('caption')}
+            columns={[
+                {
+                    cell: ({ row: { original: row } }) => (
+                        <>
+                            <span className="flex flex-wrap items-center gap-2">
+                                {format.wholeOrCentsCurrency(row.requestSize)}
+                                {sweepRowTags(row, outcome).map((tag) => (
+                                    <Badge key={tag}>{t(`tag.${tag}`)}</Badge>
+                                ))}
+                            </span>
+                            {row.firmMinimumAboveRequest === null ? null : (
+                                <div className="text-xs font-normal">
+                                    {t('firmMinimum', {
+                                        minimum: format.wholeOrCentsCurrency(
+                                            row.firmMinimumAboveRequest.minimum,
+                                        ),
+                                        requested: format.wholeOrCentsCurrency(
+                                            row.firmMinimumAboveRequest
+                                                .requested,
+                                        ),
+                                    })}
+                                </div>
+                            )}
+                            {row.requestedSizes.length > 1 ? (
+                                <div className="text-xs font-normal">
+                                    {t('covers', {
+                                        sizes: row.requestedSizes
+                                            .map((size) =>
+                                                format.wholeOrCentsCurrency(
+                                                    size,
+                                                ),
+                                            )
+                                            .join(', '),
+                                    })}
+                                </div>
+                            ) : null}
+                        </>
+                    ),
+                    header: t('requestSize'),
+                    id: SweepColumn.RequestSize,
+                    meta: { isRowHeader: true },
+                },
+                {
+                    cell: ({ row: { original: row } }) => (
+                        <span className="tabular-nums">
+                            {format.wholeOrCentsCurrency(
+                                creditInclusiveOf(row),
+                            )}
+                            {standardErrorText(
+                                creditInclusiveStandardErrorOf(row),
+                                format.wholeOrCentsCurrency,
+                            )}
+                        </span>
+                    ),
+                    header: t('creditInclusive'),
+                    id: SweepColumn.CreditInclusive,
+                },
+                {
+                    cell: ({ row: { original: row } }) => (
+                        <span className="tabular-nums">
+                            {format.wholeOrCentsCurrency(creditFreeOf(row))}
+                            {standardErrorText(
+                                creditFreeStandardErrorOf(row),
+                                format.wholeOrCentsCurrency,
+                            )}
+                        </span>
+                    ),
+                    header: t('creditFree'),
+                    id: SweepColumn.CreditFree,
+                },
+                {
+                    cell: ({ row: { original: row } }) => (
+                        <span className="tabular-nums">
+                            {shareOfTrialsText(
+                                format,
+                                row.out,
+                                row.out.fundedBustProbability,
+                            )}
+                            {standardErrorText(
+                                simulatedShareError(
+                                    row.out.fundedBustProbability,
+                                    row.out.estimates.fundedBustProbability
+                                        .standardError,
+                                ),
+                                format.percent,
+                            )}
+                        </span>
+                    ),
+                    header: t('bustProbability'),
+                    id: SweepColumn.BustProbability,
+                },
+                ...(isTransferPriced
+                    ? [
+                          {
+                              cell: ({
+                                  row: { original: row },
+                              }: {
+                                  row: { original: PayoutSizeSweepRow };
+                              }) => (
+                                  <span className="tabular-nums">
+                                      {shareOfTrialsText(
+                                          format,
+                                          row.out,
+                                          row.out.liveTransferProbability,
+                                      )}
+                                  </span>
+                              ),
+                              header: t('sentLive'),
+                              id: SweepColumn.SentLive,
+                          },
+                      ]
+                    : []),
+            ]}
+            data={[...(outcome?.optimum.rows ?? [])]}
+            isLoading={outcome === null}
+            kind={DataTableKind.Sequence}
+            rowId={(row) => String(row.requestSize)}
+            skeletonRows={PENDING_SWEEP_SIZES}
+        />
+    );
 }

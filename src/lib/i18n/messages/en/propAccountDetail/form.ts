@@ -57,7 +57,6 @@ export const accountDetailFormMessages = {
         hint: 'The balance the live account started with or was moved over with.',
         label: 'Live start balance ($)',
     },
-    loading: 'Loading the account',
     noun: {
         accounts: 'your accounts',
         copyGroups: 'your copy groups',

@@ -3,11 +3,7 @@ import { type LucideIcon } from 'lucide-react';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
 
 import { ExpectedNetStatus } from './overviewModel';
-import {
-    OverviewComputingPanel,
-    OverviewEmptyPanel,
-    OverviewPanel,
-} from './OverviewPanel';
+import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { type OverviewSectionId } from './overviewSections';
 
 export function ModelFailureNote({
@@ -32,7 +28,7 @@ export function ModelStatusPanel({
     readonly emptyTitle: string;
     readonly icon: LucideIcon;
     readonly section: OverviewSectionId;
-    readonly status: ExpectedNetStatus;
+    readonly status: Exclude<ExpectedNetStatus, ExpectedNetStatus.Pending>;
     readonly statusNote: null | string;
 }) {
     switch (status) {
@@ -53,9 +49,6 @@ export function ModelStatusPanel({
                     title={emptyTitle}
                 />
             );
-        }
-        case ExpectedNetStatus.Pending: {
-            return <OverviewComputingPanel section={section} />;
         }
     }
 }

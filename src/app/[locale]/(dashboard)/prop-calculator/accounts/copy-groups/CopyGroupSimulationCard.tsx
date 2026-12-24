@@ -21,7 +21,6 @@ import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { Button } from '~/components/ui/button';
-import { Skeleton } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { assumptionText } from '~/lib/prop-calculator/advisor';
 import { CopyGroupSimulationRejectionKind } from '~/lib/prop-calculator/simulator';
@@ -216,17 +215,14 @@ function ReadyCard({ plan }: { readonly plan: ReadyPlan }) {
                     {t(hasRun ? 'simulation.runAgain' : 'simulation.run')}
                 </Button>
             </div>
-            <div role="status">
+            <div aria-busy={isRunning} role="status">
                 {isStale && (
                     <p className="text-muted-foreground">
                         {t('simulation.changed')}
                     </p>
                 )}
                 {isRunning && (
-                    <div aria-busy="true" className="flex flex-col gap-2">
-                        <ComputingIndicator />
-                        <Skeleton className="h-24 w-full" />
-                    </div>
+                    <ComputingIndicator />
                 )}
                 {state.phase === WorkerTaskPhase.Done &&
                     state.result.kind ===

@@ -7,11 +7,8 @@ import {
     figureColumns,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { hasFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import { type AttemptEconomicsCardModel } from './overviewModel';
@@ -22,6 +19,7 @@ import {
     OverviewPanel,
 } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
 enum AttemptEconomicsCardColumn {
@@ -200,9 +198,10 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
 }: {
     readonly model: AttemptEconomicsCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
-    if (model.rows.length === 0) {
+    if (!isPending && model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
                 icon={Calculator}
@@ -234,10 +233,13 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
             }
             section={OverviewSectionId.AttemptEconomics}
         >
-            <DataTable
+            <OverviewTable
                 columns={figureColumns(
                     attemptEconomicsColumns(t, toolsT),
                     model.rows,
+                    {
+                        isLoading: isPending,
+                    },
                 )}
                 data={[...model.rows]}
                 kind={DataTableKind.Comparison}

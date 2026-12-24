@@ -1,8 +1,10 @@
 export const connectionMessages = {
     active: {
         set: {
-            accounting: 'Accounting: {descriptor} · {label}',
-            transactions: 'Source: {descriptor} · {label}',
+            accounting:
+                'Accounting: <connection>{descriptor} · {label}</connection>',
+            transactions:
+                'Source: <connection>{descriptor} · {label}</connection>',
         },
         unset: {
             accounting: 'No accounting credential set.',

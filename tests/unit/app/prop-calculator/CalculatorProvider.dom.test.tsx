@@ -88,6 +88,8 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
+const BASE_RESULT_PLACEHOLDER =
+    '.app-prop-calculator__section-simulator .animate-pulse, .app-prop-calculator__section-charts .animate-pulse';
 const NOTICE = '.app-prop-calculator__simulation-failure';
 const ENGINE_FAILURES = [
     [
@@ -168,12 +170,12 @@ describe('CalculatorProvider mount', () => {
             await settle(SIM_DEBOUNCE_MS + 1);
             expect(simulate).toHaveBeenCalled();
             expect(notices()).toEqual([shown, shown]);
-            expect(document.querySelector('.animate-pulse')).toBeNull();
+            expect(document.querySelector(BASE_RESULT_PLACEHOLDER)).toBeNull();
         },
     );
 
     it.each(ENGINE_FAILURES)(
-        'the analysis page shows the exact text of %s in every base result section (PT-11g)',
+        'the analysis page shows the exact text of %s in every section (PT-11g)',
         async (_, thrown, shown) => {
             vi.mocked(simulate).mockImplementation(() => {
                 throw new Error(thrown);
@@ -183,7 +185,7 @@ describe('CalculatorProvider mount', () => {
             await settle(SIM_DEBOUNCE_MS + 1);
             await settle(SIM_DEBOUNCE_MS + 1);
             expect(simulate).toHaveBeenCalled();
-            expect(notices()).toEqual([shown, shown, shown, shown]);
+            expect(notices()).toEqual([shown, shown, shown, shown, shown]);
         },
     );
 

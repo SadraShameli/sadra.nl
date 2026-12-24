@@ -2,16 +2,25 @@ import { ValueOrMissing } from '~/app/[locale]/(dashboard)/prop-calculator/_comp
 import { DetailList } from '~/components/DetailList';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { Card, CardContent } from '~/components/ui/card';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
-import { fundedValueToAttemptCostLabel } from '~/lib/prop-calculator/economics';
+import {
+    fundedValueToAttemptCostLabel,
+    NetBasis,
+} from '~/lib/prop-calculator/economics';
 
-import { type AttemptEconomicsCardModel } from './attemptEconomicsModel';
+import {
+    type AttemptEconomicsCardModel,
+    attemptEconomicsLabels,
+} from './attemptEconomicsModel';
 
 interface AttemptEconomicsCardProperties {
-    model: AttemptEconomicsCardModel;
+    fundedHorizonDays: number;
+    model: AttemptEconomicsCardModel | null;
 }
 
 export default function AttemptEconomicsCard({
+    fundedHorizonDays,
     model,
 }: AttemptEconomicsCardProperties) {
     const engineText = useText('propEngine');
@@ -24,7 +33,11 @@ export default function AttemptEconomicsCard({
         >
             <CardContent className="flex flex-col gap-1.5 px-0">
                 <PanelSubheading as="h4">{t('title')}</PanelSubheading>
-                {model.reason === null ? (
+                {model === null ? (
+                    <PendingAttemptEconomics
+                        fundedHorizonDays={fundedHorizonDays}
+                    />
+                ) : model.reason === null ? (
                     <>
                         <DetailList
                             className="mt-1 tabular-nums"
@@ -63,5 +76,34 @@ export default function AttemptEconomicsCard({
                 )}
             </CardContent>
         </Card>
+    );
+}
+
+function PendingAttemptEconomics({
+    fundedHorizonDays,
+}: Pick<AttemptEconomicsCardProperties, 'fundedHorizonDays'>) {
+    const toolText = useText('propToolPages');
+    return (
+        <>
+            <DetailList
+                className="mt-1 tabular-nums"
+                items={attemptEconomicsLabels(toolText, {
+                    basis: NetBasis.CreditFree,
+                    fundedHorizonDays,
+                    hasLiveTransfer: false,
+                }).map((row) => ({
+                    id: row.id,
+                    info: row.infoText,
+                    label: row.label,
+                    value: <SkeletonText className="w-40" />,
+                }))}
+            />
+            <p className="mt-1 text-xs">
+                <SkeletonText className="w-full" />
+            </p>
+            <p className="text-xs">
+                <SkeletonText className="w-56" />
+            </p>
+        </>
     );
 }

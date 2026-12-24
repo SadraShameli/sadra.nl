@@ -2,17 +2,15 @@ import { Radar } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type LiveProximityCardModel } from './overviewModel';
 import { InfoStack, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum FirmWideTriggerColumn {
     Firm = 'firm',
@@ -39,8 +37,10 @@ export const LiveProximityCard = memo(function LiveProximityCard({
 }: {
     readonly model: LiveProximityCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
     const isEmpty =
+        !isPending &&
         model.firms.length === 0 &&
         model.accounts.length === 0 &&
         model.singleDayFacts.length === 0 &&
@@ -68,8 +68,8 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                     )}
                 />
             )}
-            {model.firms.length > 0 && (
-                <DataTable
+            {(isPending || model.firms.length > 0) && (
+                <OverviewTable
                     aria-label={t('liveProximity.firmsLabel')}
                     columns={[
                         {
@@ -148,7 +148,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                 />
             )}
             {model.accounts.length > 0 && (
-                <DataTable
+                <OverviewTable
                     aria-label={t('liveProximity.accountsLabel')}
                     columns={[
                         {

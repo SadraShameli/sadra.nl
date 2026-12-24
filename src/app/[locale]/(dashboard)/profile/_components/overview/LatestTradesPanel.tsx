@@ -1,0 +1,114 @@
+import { ListChecks } from 'lucide-react';
+import { useMemo } from 'react';
+
+import {
+    DataTable,
+    DataTableAlign,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
+import { type OverviewAssessment } from '~/lib/dashboard';
+import { Link } from '~/lib/i18n/navigation';
+import { useText } from '~/lib/i18n/useText';
+import { routes, withQuery } from '~/lib/site/routes';
+import { dateKey, GRADE_RANK } from '~/lib/trading/analytics';
+
+import { OverviewEmpty } from './OverviewEmpty';
+import { OverviewPanel } from './OverviewPanel';
+
+const SHOWN_TRADES = 6;
+const NEWEST_FIRST = [{ desc: true, id: 'when' }];
+
+export function LatestTradesPanel({
+    assessments,
+    now,
+}: {
+    readonly assessments: readonly OverviewAssessment[];
+    readonly now: Date | null;
+}) {
+    const { format, t } = useText('profile.overview.trades');
+    const checklist = useText('tradeChecklist');
+    const columns = useMemo<DataTableColumn<OverviewAssessment>[]>(
+        () => [
+            {
+                accessorFn: ({ grade }) => -(GRADE_RANK[grade] ?? 0),
+                cell: ({ row: { original: trade } }) => (
+                    <Link
+                        className="font-medium underline-offset-4 hover:underline"
+                        href={withQuery(routes.tradeChecklist.journal, {
+                            date: dateKey(trade.createdAt),
+                        })}
+                    >
+                        {trade.grade}
+                    </Link>
+                ),
+                header: t('grade'),
+                id: 'grade',
+                meta: { isRowHeader: true },
+            },
+            {
+                accessorFn: ({ outcomeR }) => outcomeR,
+                cell: ({ row: { original: trade } }) =>
+                    trade.outcome === null
+                        ? t('open')
+                        : trade.outcomeR === null
+                          ? checklist.t(`labels.outcomes.${trade.outcome}`)
+                          : format.r(trade.outcomeR, 1),
+                header: t('result'),
+                id: 'result',
+                meta: { align: DataTableAlign.End },
+            },
+            {
+                accessorFn: ({ executionDeviations, followedPlan }) =>
+                    followedPlan === null
+                        ? undefined
+                        : executionDeviations.length,
+                cell: ({ row: { original: trade } }) => {
+                    const [deviation] = trade.executionDeviations;
+                    if (trade.followedPlan === null) return t('notJudged');
+                    if (trade.followedPlan) return t('followed');
+                    return deviation === undefined
+                        ? t('deviated')
+                        : checklist.t(`labels.deviations.${deviation}`);
+                },
+                header: t('plan'),
+                id: 'plan',
+            },
+            {
+                accessorFn: ({ createdAt }) => createdAt.getTime(),
+                cell: ({ row: { original: trade } }) => (
+                    <span className="text-muted-foreground tabular-nums">
+                        {format.dayMonthTime(trade.createdAt)}
+                    </span>
+                ),
+                header: t('when'),
+                id: 'when',
+                meta: { align: DataTableAlign.End },
+            },
+        ],
+        [checklist, format, t],
+    );
+    return (
+        <OverviewPanel href={routes.tradeChecklist.journal} title={t('title')}>
+            {now !== null && assessments.length === 0 ? (
+                <OverviewEmpty
+                    description={t('emptyHint')}
+                    icon={ListChecks}
+                    title={t('emptyTitle')}
+                />
+            ) : (
+                <DataTable
+                    columns={columns}
+                    data={
+                        now === null ? [] : assessments.slice(0, SHOWN_TRADES)
+                    }
+                    initialSorting={NEWEST_FIRST}
+                    isLoading={now === null}
+                    kind={DataTableKind.Comparison}
+                    rowId={({ id }) => id}
+                    skeletonRows={SHOWN_TRADES}
+                />
+            )}
+        </OverviewPanel>
+    );
+}

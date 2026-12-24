@@ -240,7 +240,7 @@ export function SensorsPanel() {
                         noun={t('mappingsNoun')}
                         query={mappings}
                     />
-                    {!sensors.isLoading &&
+                    {!sensors.isPending &&
                     !scope.isActive &&
                     rows.length === 0 ? (
                         <EmptyState
@@ -266,7 +266,7 @@ export function SensorsPanel() {
                                     locations={locations.data ?? []}
                                 />
                             }
-                            isLoading={sensors.isLoading}
+                            isLoading={sensors.isPending}
                             onResetFilters={scope.reset}
                             rowId={(r) => String(r.id)}
                             toolbarEnd={manageUnits}

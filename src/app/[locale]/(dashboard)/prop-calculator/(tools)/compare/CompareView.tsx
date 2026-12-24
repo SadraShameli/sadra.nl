@@ -1,8 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import dynamic from 'next/dynamic';
-import { lazy } from 'react';
 
 import {
     useAvailableBankroll,
@@ -11,14 +9,16 @@ import {
     useObjectiveChoice,
 } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
 import { CalculatorActionType } from '~/app/[locale]/(dashboard)/prop-calculator/_components/calculatorReducer';
+import CopySplitSection from '~/app/[locale]/(dashboard)/prop-calculator/_components/CopySplitSection';
 import { DeferredPanel } from '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel';
+import FirmComparisonTable from '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmComparisonTable';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary';
 import {
     objectiveChoiceNotes,
     ObjectiveNotes,
     ObjectiveSelect,
 } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ObjectiveChip';
-import { PanelSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/_components/PanelSkeleton';
+import PlanComparisonTable from '~/app/[locale]/(dashboard)/prop-calculator/_components/PlanComparisonTable';
 import {
     ScreenHourInputs,
     useScreenHourFilters,
@@ -30,23 +30,6 @@ import { FilterToolbar } from '~/components/FilterToolbar';
 import { Card } from '~/components/ui/card';
 import { useText } from '~/lib/i18n/useText';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
-
-const PlanComparisonTable = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/PlanComparisonTable'),
-    { loading: () => <PanelSkeleton /> },
-);
-
-const CopySplitSection = lazy(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/CopySplitSection'),
-);
-
-const FirmComparisonTable = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/FirmComparisonTable'),
-    { loading: () => <PanelSkeleton /> },
-);
 
 export function CompareView() {
     const t = useTranslations('propToolPages.section.compare');
@@ -127,13 +110,7 @@ export function CompareView() {
                         />
                     </DeferredPanel>
                 </ToolSection>
-                <DeferredPanel
-                    heading={{
-                        as: 'h2',
-                        id: 'copy-split-heading',
-                        title: t('copySplit'),
-                    }}
-                >
+                <DeferredPanel>
                     <CopySplitSection />
                 </DeferredPanel>
             </div>

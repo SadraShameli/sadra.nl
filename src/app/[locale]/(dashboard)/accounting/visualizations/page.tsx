@@ -6,7 +6,10 @@ import { AccountingSection } from '~/app/[locale]/(dashboard)/accounting/_compon
 import { requireRootUser } from '~/lib/auth/guards';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
 
-import { AccountingVisualizations } from './_components/AccountingVisualizations';
+import {
+    AccountingVisualizations,
+    PendingVisualizations,
+} from './_components/AccountingVisualizations';
 
 const SECTION = AccountingSection.Visualizations;
 
@@ -15,6 +18,7 @@ export default function AccountingVisualizationsPage() {
         <AccountingPageFrame
             className="app-accounting__visualizations"
             compact
+            pending={<PendingVisualizations />}
             section={SECTION}
         >
             <VisualizationsContent />

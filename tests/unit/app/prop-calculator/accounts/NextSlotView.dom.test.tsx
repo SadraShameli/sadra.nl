@@ -433,7 +433,7 @@ describe('NextSlotView', () => {
         expect(status?.textContent).toMatch(/\d+ of \d+ engine runs done/);
     });
 
-    it('holds the page on a skeleton while the journal is loading so the scale gate never uses a zero trade count', () => {
+    it('ranks nothing while the journal is loading so the scale gate never uses a zero trade count', () => {
         answerEverything();
         verifyEveryFirm();
         harness.queries.set('edge.summary', {
@@ -444,9 +444,13 @@ describe('NextSlotView', () => {
         });
         render();
         expect(container.querySelector('[aria-busy="true"]')).not.toBeNull();
+        expect(container.querySelector('h2')?.textContent).toBe('Ranked');
         expect(
-            container.querySelectorAll('section[aria-labelledby]'),
-        ).toHaveLength(0);
+            [...container.querySelectorAll(':scope tbody th')].filter(
+                ({ textContent }) => textContent !== '',
+            ),
+        ).toEqual([]);
+        expect(container.querySelector('[data-slot="empty"]')).toBeNull();
     });
 
     it.each(['account.list', 'edge.summary', 'rulebook.get'])(

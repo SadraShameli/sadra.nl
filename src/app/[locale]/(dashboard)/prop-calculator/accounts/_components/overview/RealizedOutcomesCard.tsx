@@ -2,17 +2,15 @@ import { ListChecks } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type OutcomesCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum RealizedOutcomesCardColumn {
     FundedSurvival = 'funded-survival',
@@ -30,6 +28,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
 }: {
     readonly model: OutcomesCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     return (
@@ -37,14 +36,14 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
             info={infoLinesOf(model.disclosures)}
             section={OverviewSectionId.Outcomes}
         >
-            {model.rows.length === 0 ? (
+            {!isPending && model.rows.length === 0 ? (
                 <EmptyState
                     icon={ListChecks}
                     size={EmptyStateSize.Compact}
                     title={t('shared.noModeledAccount')}
                 />
             ) : (
-                <DataTable
+                <OverviewTable
                     columns={[
                         {
                             accessorFn: (row) => row.plan,

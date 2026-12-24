@@ -7,7 +7,8 @@ import { useRef } from 'react';
 
 import { LoadedContent } from '~/components/LoadedContent';
 import { Button } from '~/components/ui/button';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
+import { useIsNearViewport } from '~/components/useIsNearViewport';
 import { type LoopingVideo } from '~/lib/site/content';
 import { cn } from '~/lib/utilities';
 import { useTRPC } from '~/trpc/react';
@@ -20,6 +21,8 @@ import { RecordingList } from './RecordingList';
 import { useAudioPlayer } from './useAudioPlayer';
 import { VolumeControls } from './VolumeControls';
 
+const EARLY_PX = 6000;
+
 export default function RecordingSection({
     decorVideo,
 }: {
@@ -28,11 +31,14 @@ export default function RecordingSection({
     const t = useTranslations('sensorHub.player');
     const hub = useTranslations('sensorHub');
     const api = useTRPC();
+    const controls = useRef<HTMLDivElement>(null);
+    const isNear = useIsNearViewport(controls, { early: EARLY_PX });
     const recordings = useQuery(
-        api.recording.getRecordingsNoFile.queryOptions(),
+        api.recording.getRecordingsNoFile.queryOptions(undefined, {
+            enabled: isNear,
+        }),
     );
 
-    const controls = useRef<HTMLDivElement>(null);
     const {
         audioRef,
         currentRecording,
@@ -77,18 +83,18 @@ export default function RecordingSection({
                         <p className="m-0 type-micro text-camel">
                             {t('nowPlaying')}
                         </p>
-                        {recordings.isPending ? (
-                            <Skeleton className="h-7.5 w-56 max-w-full" />
-                        ) : (
-                            <p className="m-0 animate-in truncate font-serif text-3xl leading-none font-normal tracking-[-0.02em] text-ink duration-300 fade-in">
-                                {currentRecording?.file_name ??
-                                    t(
-                                        recordings.data === undefined
-                                            ? 'unavailable'
-                                            : 'emptyTitle',
-                                    )}
-                            </p>
-                        )}
+                        <p className="m-0 truncate font-serif text-3xl leading-none font-normal tracking-[-0.02em] text-ink">
+                            {recordings.isPending ? (
+                                <SkeletonText className="w-56" />
+                            ) : (
+                                (currentRecording?.file_name ??
+                                t(
+                                    recordings.data === undefined
+                                        ? 'unavailable'
+                                        : 'emptyTitle',
+                                ))
+                            )}
+                        </p>
                     </div>
                     <Button
                         aria-label={t('download')}

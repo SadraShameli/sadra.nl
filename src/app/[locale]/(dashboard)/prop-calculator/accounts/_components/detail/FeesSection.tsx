@@ -53,6 +53,8 @@ import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import {
     AddRecordButton,
+    hasListRows,
+    isListPending,
     type ListQuery,
     ListQueryStatus,
 } from './DetailParts';
@@ -121,7 +123,7 @@ export function FeesSection({
                     title={t('ledgerRecords.fees.empty')}
                 />
             )}
-            {rows !== undefined && rows.length > 0 && (
+            {hasListRows(query) && (
                 <DataTable
                     columns={[
                         {
@@ -249,8 +251,9 @@ export function FeesSection({
                                 }),
                         }),
                     ]}
-                    data={[...rows]}
+                    data={[...(rows ?? [])]}
                     initialSorting={NEWEST_FIRST}
+                    isLoading={isListPending(query)}
                     rowId={(row) => row.id}
                 />
             )}

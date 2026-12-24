@@ -112,6 +112,8 @@ const harness = vi.hoisted(() => {
     };
 });
 
+vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
 }));
@@ -2575,15 +2577,18 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             expect(container.textContent).toContain('Sizing advice');
         });
 
-        it('says it is loading while the stored solves are pending', () => {
+        it('shows no empty state while the stored solves are pending', () => {
             readyFundedAdviceWith({
                 'dpAdvice.listForAccount': pendingQuery(),
             });
             render();
 
-            expect(container.textContent).toContain(
-                'Loading the stored DP solves.',
+            const section = [...container.querySelectorAll('section')].find(
+                (candidate) =>
+                    candidate.querySelector('p[aria-busy="true"]') !== null,
             );
+            expect(section).toBeDefined();
+            expect(section?.querySelector('[data-slot="empty"]')).toBeNull();
         });
 
         it('does not show the DP solves on the stale advice view', () => {

@@ -2,9 +2,9 @@ import { ShieldCheck } from 'lucide-react';
 import { memo } from 'react';
 
 import { hasFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
+import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import {
-    DataTable,
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
@@ -16,6 +16,7 @@ import { type AccountsText, ruleViolationKindLabel } from '~/lib/prop-accounts';
 import { type ViolationsCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
 enum ViolationKindColumn {
@@ -58,6 +59,7 @@ export const ViolationsCard = memo(function ViolationsCard({
 }: {
     readonly model: ViolationsCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
     const accountsText = useText('propAccounts');
     return (
@@ -65,7 +67,7 @@ export const ViolationsCard = memo(function ViolationsCard({
             info={infoLinesOf(model.disclosures)}
             section={OverviewSectionId.Violations}
         >
-            {model.byKind.length === 0 ? (
+            {!isPending && model.byKind.length === 0 ? (
                 <EmptyState
                     icon={ShieldCheck}
                     size={EmptyStateSize.Compact}
@@ -97,9 +99,9 @@ export const ViolationsCard = memo(function ViolationsCard({
                                 label: t('violations.detected'),
                                 value: format.count(model.detectedCount),
                             },
-                        ].filter((item) => hasFigure(item.value))}
+                        ].filter((item) => isPending || hasFigure(item.value))}
                     />
-                    <DataTable
+                    <OverviewTable
                         columns={violationKindColumns(t, accountsText)}
                         data={[...model.byKind]}
                         kind={DataTableKind.Comparison}

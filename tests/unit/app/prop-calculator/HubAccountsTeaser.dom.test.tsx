@@ -715,8 +715,9 @@ describe('HubAccountsTeaser', () => {
         it('waits for the alert inputs before showing totals', async () => {
             harness.queries.delete('rulebook.get');
             await render();
-            expect(statValue('Alerts')).toBeNull();
-            expect(statValue('Spend')).toBeNull();
+            expect(statValue('Alerts')).toBe('');
+            expect(statValue('Spend')).toBe('');
+            expect(container.textContent).toContain('Open your accounts');
         });
 
         it('keeps the cash totals and marks only the alert count unavailable when an alert input fails', async () => {

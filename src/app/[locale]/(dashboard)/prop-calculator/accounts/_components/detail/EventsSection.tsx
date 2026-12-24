@@ -39,6 +39,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { useText } from '~/lib/i18n/useText';
@@ -59,7 +60,7 @@ import { type FirmId, parseFirmId } from '~/lib/prop-calculator';
 import { eventRecordSchema } from '~/lib/schemas/propAccounts';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
-import { type ListQuery, ListQueryStatus } from './DetailParts';
+import { isListPending, type ListQuery, ListQueryStatus } from './DetailParts';
 import {
     type EventOption,
     eventOptions,
@@ -135,6 +136,16 @@ export function EventsSection({
                     size={EmptyStateSize.Compact}
                     title={t('ledgerRecords.events.empty')}
                 />
+            )}
+            {isListPending(query) && (
+                <ol className="flex flex-col gap-2 text-sm">
+                    <li className="flex flex-col">
+                        <span>
+                            <SkeletonText className="w-20" />{' '}
+                            <SkeletonText className="w-32" />
+                        </span>
+                    </li>
+                </ol>
             )}
             {rows !== undefined && rows.length > 0 && (
                 <ol className="flex flex-col gap-2 text-sm">

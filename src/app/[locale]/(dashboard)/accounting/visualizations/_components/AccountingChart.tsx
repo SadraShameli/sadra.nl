@@ -16,7 +16,8 @@ import {
 import type { TitleTag } from '~/components/ui/title-tag';
 import type { AccountingChartPeriod } from '~/lib/accounting/visualization';
 
-import { ChartSize } from '~/components/ChartSkeleton';
+import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
+import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import {
@@ -132,6 +133,7 @@ export function AccountingChart<T extends AccountingChartPeriod>({
 }) {
     const text = useText('accounting.visualizations.chart');
     const { format, t } = text;
+    const isPending = useIsPagePending();
     const headingId = useId();
     const descriptionId = useId();
     const preference = useContext(AccountingChartViewContext);
@@ -196,7 +198,9 @@ export function AccountingChart<T extends AccountingChartPeriod>({
                     ))}
                 </ToggleGroup>
             )}
-            {hasChart ? (
+            {isPending ? (
+                <ChartSkeleton size={size} />
+            ) : hasChart ? (
                 <ChartContainer
                     aria-describedby={descriptionId}
                     aria-labelledby={headingId}

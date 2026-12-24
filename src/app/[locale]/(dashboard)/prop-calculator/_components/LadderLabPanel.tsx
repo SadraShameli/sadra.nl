@@ -2,12 +2,19 @@
 
 import { Check, FlaskConical, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import dynamic from 'next/dynamic';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+    lazy,
+    Suspense,
+    useEffect,
+    useId,
+    useMemo,
+    useRef,
+    useState,
+} from 'react';
 import { z } from 'zod';
 
 import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHeight';
-import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
+import { ChartSize } from '~/components/ChartSkeleton';
 import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import {
@@ -63,6 +70,7 @@ import {
     useCalculatorInputs,
     useLabSlots,
 } from './CalculatorProvider';
+import { PlotPlaceholder } from './charts/PlotPlaceholder';
 import DayStopRulePicker from './DayStopRulePicker';
 import { instrumentPointValueLabel } from './instrumentLabels';
 import { describeLadderIgnoredInputs } from './ladderIgnoredInputs';
@@ -102,9 +110,8 @@ import { type ToolsText } from './ToolsText';
 import { useLadderSearch } from './useLadderSearch';
 import { ValueOrMissing } from './ValueOrMissing';
 
-const LadderFrontierChartView = dynamic(
+const LadderFrontierChartView = lazy(
     () => import('./charts/LadderFrontierChartView'),
-    { loading: () => <ChartSkeleton size={ChartSize.Compact} /> },
 );
 
 interface LadderLabPanelProperties {
@@ -150,6 +157,7 @@ export default function LadderLabPanel({
         [t],
     );
     const writeError = useErrorText();
+    const chartText = useText('propToolPages.chart');
     const engineText = useText('propEngine');
     const {
         idleDayProbability,
@@ -690,9 +698,20 @@ export default function LadderLabPanel({
                             <PanelSubheading as="h4">
                                 {t('ladderLab.frontier')}
                             </PanelSubheading>
-                            <LadderFrontierChartView
-                                frontier={scored.result.frontier}
-                            />
+                            <Suspense
+                                fallback={
+                                    <PlotPlaceholder
+                                        size={ChartSize.Compact}
+                                        xAxisLabel={chartText.t(
+                                            'axis.daysToFunded',
+                                        )}
+                                    />
+                                }
+                            >
+                                <LadderFrontierChartView
+                                    frontier={scored.result.frontier}
+                                />
+                            </Suspense>
                         </div>
 
                         <div className="flex flex-col gap-2">

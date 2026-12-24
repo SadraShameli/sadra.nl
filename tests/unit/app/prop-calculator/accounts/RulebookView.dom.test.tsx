@@ -750,7 +750,9 @@ describe('RulebookView when the rulebook cannot be read', () => {
         expect(container.textContent).not.toContain(
             'Saving replaces your stored rulebook',
         );
-        expect(fundedRiskInput()).toBeNull();
+        expect(fundedRiskInput()?.value).toBe('');
+        expect(container.querySelector('form')?.inert).toBe(true);
+        expect(requireButton(container, 'Save rulebook').disabled).toBe(true);
     });
 
     it('drops the overwrite form for the load error when the refetch fails for another reason before any rulebook was read', () => {

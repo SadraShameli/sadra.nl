@@ -40,16 +40,6 @@ export const accountDetailRecordsMessages = {
         'firm payouts': 'The firm payouts could not be loaded: {reason}',
         'ledger events': 'The ledger events could not be loaded: {reason}',
     },
-    loading: {
-        'account events': 'Loading the account events',
-        accounts: 'Loading the accounts',
-        balances: 'Loading the balances',
-        'deposits and withdrawals': 'Loading the deposits and withdrawals',
-        fees: 'Loading the fees',
-        'firm statements': 'Loading the firm statements',
-        payouts: 'Loading the payouts',
-        'rule violations': 'Loading the rule violations',
-    },
     refreshFailed: {
         account: 'The account could not be refreshed',
         'account events': 'The account events could not be refreshed',

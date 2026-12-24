@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, type ReactNode, use } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +8,7 @@ import {
     accountingSectionPage,
 } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingSection';
 import { routes } from '~/lib/site/routes';
+import { TRPCReactProvider } from '~/trpc/react';
 
 import { navigationLabel } from '../navigationLabel';
 
@@ -17,20 +18,33 @@ vi.mock('next/navigation', () => ({
     usePathname: () => navigation.pathname,
 }));
 
+const NEVER = new Promise<never>(() => undefined);
+
+function Waiting() {
+    return use(NEVER);
+}
+
 describe('AccountingPageFrame', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    function render(section: AccountingSection, pathname: string) {
+    function render(
+        section: AccountingSection,
+        pathname: string,
+        content: ReactNode = <p>content</p>,
+    ) {
         navigation.pathname = pathname;
         act(() => {
             root.render(
+                <TRPCReactProvider>
                 <AccountingPageFrame
                     className="frame-under-test"
+                    pending={<p>pending screen</p>}
                     section={section}
                 >
-                    <p>content</p>
-                </AccountingPageFrame>,
+                    {content}
+                </AccountingPageFrame>
+                </TRPCReactProvider>,
             );
         });
     }
@@ -55,6 +69,18 @@ describe('AccountingPageFrame', () => {
         expect(container.querySelector('h1')?.textContent).toBe('Mutations');
         expect(container.querySelector('nav')).toBeNull();
         expect(container.querySelector('main')).toBeNull();
+    });
+
+    it('shows the pending screen of the page under its real title while it loads', () => {
+        render(
+            AccountingSection.Mutations,
+            routes.accounting.mutations,
+            <Waiting />,
+        );
+        expect(container.querySelector('h1')?.textContent).toBe('Mutations');
+        expect(
+            container.querySelector('[data-slot="pending-page"]')?.textContent,
+        ).toBe('pending screen');
     });
 
     it('gives the run detail page its back link to the runs page and no menu of its own', () => {

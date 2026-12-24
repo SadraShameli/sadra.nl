@@ -12,6 +12,7 @@ import {
     DataTableNarrowLayout,
 } from '~/components/ui/data-table';
 import { HEAT_STEP_CLASSES, HeatScale } from '~/components/ui/heat-scale';
+import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
 import {
     Tooltip,
     TooltipContent,
@@ -64,9 +65,11 @@ const HEATMAP_TABLE_CLASS = cn(
     'max-md:[&_tr>*:first-child]:sticky max-md:[&_tr>*:first-child]:left-0 max-md:[&_tr>*:first-child]:z-10 max-md:[&_tr>*:first-child]:bg-background max-md:[&_tr>*:first-child]:px-2',
 );
 
+const PENDING_ROWS_CLASS = '[&_tbody_tr]:h-[3.0625rem]';
+
 interface HeatLegendProperties {
-    high: string;
-    low: string;
+    high: null | string;
+    low: null | string;
 }
 
 interface HeatmapCardProperties {
@@ -190,9 +193,15 @@ function HeatLegend({ high, low }: HeatLegendProperties) {
     const { t } = useText('propTools');
     return (
         <span className="app-prop-calculator__heat-legend flex items-center gap-2 text-xs tabular-nums">
-            <span data-heat-legend-end>{low}</span>
+            <span data-heat-legend-end>
+                {low ?? <SkeletonText className="w-8" />}
+            </span>
             <span
-                aria-label={t('sensitivity.legend', { high, low })}
+                aria-label={
+                    high === null || low === null
+                        ? undefined
+                        : t('sensitivity.legend', { high, low })
+                }
                 className="flex h-2 w-24 overflow-hidden rounded-full border border-line-faint"
                 role="img"
             >
@@ -203,7 +212,9 @@ function HeatLegend({ high, low }: HeatLegendProperties) {
                     />
                 ))}
             </span>
-            <span data-heat-legend-end>{high}</span>
+            <span data-heat-legend-end>
+                {high ?? <SkeletonText className="w-8" />}
+            </span>
         </span>
     );
 }
@@ -218,21 +229,28 @@ function HeatmapCard({
 }: HeatmapCardProperties) {
     const { format, t } = useText('propTools');
     const scale = useMemo(() => metricScale(cells, metric), [cells, metric]);
+    const isScaleKnown = cells.length > 0 || scale === HeatScale.PROBABILITY;
     return (
         <ToolPanel
             className={`app-prop-calculator__sensitivity-${metric}`}
             description={
-                cells.length === 0 ? undefined : (
-                    <HeatLegend
-                        high={formatMetricValue(
-                            format,
-                            scale.high,
-                            metric,
-                            null,
-                        )}
-                        low={formatMetricValue(format, scale.low, metric, null)}
-                    />
-                )
+                <HeatLegend
+                    high={
+                        isScaleKnown
+                            ? formatMetricValue(
+                                  format,
+                                  scale.high,
+                                  metric,
+                                  null,
+                              )
+                            : null
+                    }
+                    low={
+                        isScaleKnown
+                            ? formatMetricValue(format, scale.low, metric, null)
+                            : null
+                    }
+                />
             }
             info={description}
             isComputing={pending}
@@ -312,7 +330,8 @@ function HeatmapCells({
                               winrate: format.percent(row.original.winrate, 0),
                           })
                         : '';
-                    if (!cell) return <span className="flex h-9 w-12" />;
+                    if (!cell)
+                        return <Skeleton className="h-9 w-12 rounded-sm" />;
                     const value = metricValue(cell, metric);
                     return (
                         <Tooltip>
@@ -347,12 +366,14 @@ function HeatmapCells({
         <DataTable<HeatmapRow>
             columns={columns}
             data={rows}
-            isLoading={cells.length === 0}
             kind={DataTableKind.Sequence}
             narrowLayout={DataTableNarrowLayout.Scroll}
             rowId={(r) => String(r.winrate)}
             skeletonRows={WINRATES.length}
-            tableClassName={HEATMAP_TABLE_CLASS}
+            tableClassName={cn(
+                HEATMAP_TABLE_CLASS,
+                cells.length === 0 && PENDING_ROWS_CLASS,
+            )}
         />
     );
 }

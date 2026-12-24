@@ -11,6 +11,8 @@ import {
     YAxis,
 } from 'recharts';
 
+import { ChartSkeleton } from '~/components/ChartSkeleton';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
     CHART_BAR_PROPS,
     CHART_REFERENCE_LINE_PROPS,
@@ -32,6 +34,7 @@ export function GradeCalibrationChart({
     assessments: LightAssessment[];
 }) {
     const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const chartConfig: ChartConfig = {
         avgR: { color: 'var(--chart-2)', label: t('analytics.averageOutcome') },
     };
@@ -39,6 +42,8 @@ export function GradeCalibrationChart({
         () => gradeCalibration(assessments).filter((d) => d.count > 0),
         [assessments],
     );
+
+    if (isPending) return <ChartSkeleton />;
 
     return data.length === 0 ? (
         <EmptyState

@@ -9,6 +9,7 @@ import type {
 } from '~/lib/accounting/visualization';
 
 import { InfoNote } from '~/components/InfoNote';
+import { useIsPagePending } from '~/components/PendingPage';
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState } from '~/components/ui/empty-state';
 import { MutationHistoryCoverage } from '~/lib/accounting/providers/provider';
@@ -171,7 +172,9 @@ export function AccountingOverview({ view }: { readonly view: MutationView }) {
         },
     ];
     const { series, total } = view;
-    const hasCashAmounts = total.cashCount > total.missingCashAmounts;
+    const isPending = useIsPagePending();
+    const hasCashAmounts =
+        isPending || total.cashCount > total.missingCashAmounts;
     return (
         <div className="grid gap-6">
             <AccountingStats

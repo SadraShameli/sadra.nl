@@ -2,36 +2,41 @@ import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { expect, it, vi } from 'vitest';
 
+import { useIsComputationHeld } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationHold';
 import { DeferredPanel } from '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel';
 
 vi.unmock(
     '~/app/[locale]/(dashboard)/prop-calculator/_components/DeferredPanel',
 );
 
+function Panel() {
+    return (
+        <>
+            <h2 id="review-panel">Review panel</h2>
+            <p>{useIsComputationHeld() ? 'held' : 'running'}</p>
+        </>
+    );
+}
+
 it.each(['Tab', 'find', 'print', 'anchor'])(
-    'exposes an accessible heading before activation by %s',
+    'shows its panel at once and only holds the computation until %s',
     (trigger) => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         const container = document.createElement('div');
         document.body.append(container);
         const root = createRoot(container);
-        const heading = { id: 'review-panel', title: 'Review panel' };
         try {
             act(() =>
                 root.render(
-                    <DeferredPanel heading={heading}>
-                        <h2 id={heading.id}>{heading.title}</h2>
-                        <p>Calculated result</p>
+                    <DeferredPanel>
+                        <Panel />
                     </DeferredPanel>,
                 ),
             );
             expect(container.querySelector('h2')?.textContent).toBe(
-                heading.title,
+                'Review panel',
             );
-            expect(
-                container.querySelector('[aria-busy="true"]'),
-            ).not.toBeNull();
-            expect(container.textContent).not.toContain('Calculated result');
+            expect(container.querySelector('p')?.textContent).toBe('held');
             act(() => {
                 if (trigger === 'anchor') {
                     window.history.replaceState(null, '', '#review-panel');
@@ -46,11 +51,7 @@ it.each(['Tab', 'find', 'print', 'anchor'])(
                         }),
                     );
             });
-            expect(
-                container.querySelectorAll('h2[id="review-panel"]'),
-            ).toHaveLength(1);
-            expect(container.textContent).toContain('Calculated result');
-            expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+            expect(container.querySelector('p')?.textContent).toBe('running');
         } finally {
             act(() => root.unmount());
             window.history.replaceState(null, '', '/');

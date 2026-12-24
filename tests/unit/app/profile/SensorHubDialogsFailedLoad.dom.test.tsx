@@ -24,7 +24,7 @@ const harness = vi.hoisted(() => {
                 return {
                     data: isMissing ? undefined : data,
                     isError: state.failing.has(name),
-                    isLoading: state.pending.has(name),
+                    isPending: state.pending.has(name),
                     refetch: vi.fn(),
                 };
             },

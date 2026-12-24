@@ -1,9 +1,10 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { LiftingDetailSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
+import { PENDING_WORKOUT } from '~/app/[locale]/(dashboard)/lifting/_components/pendingRecords';
 import { WorkoutDetailView } from '~/app/[locale]/(dashboard)/lifting/_components/WorkoutDetail';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { loadOrNotFound, routeIdOrNotFound } from '~/trpc/loadOrNotFound';
@@ -26,7 +27,13 @@ export default function LiftingWorkoutDetailPage({
     return (
         <PageTransition>
             <div className="app-lifting__workout-detail">
-                <Suspense fallback={<LiftingDetailSkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <WorkoutDetailView initial={PENDING_WORKOUT} />
+                        </PendingPage>
+                    }
+                >
                     <LiftingWorkoutDetailContent params={params} />
                 </Suspense>
             </div>

@@ -82,7 +82,7 @@ export function AddExerciseSheet({
                     query={exercises}
                 />
                 <CommandList>
-                    {exercises.isLoading ? (
+                    {open && exercises.isPending ? (
                         <div className="flex flex-col gap-2 p-2">
                             {Array.from({ length: 6 }, (_, index) => (
                                 <Skeleton

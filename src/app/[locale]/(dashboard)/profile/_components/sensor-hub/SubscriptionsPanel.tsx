@@ -27,6 +27,8 @@ import { useLocaleFormat } from '~/lib/i18n/useText';
 import { EVENT_TYPES, type EventType } from '~/lib/notify/types';
 import { useTRPC } from '~/trpc/react';
 
+import { NoItemAction } from './NewItemAction';
+
 const ICONS: Record<EventType, LucideIcon> = {
     device_created: Cpu,
     location_created: MapPin,
@@ -132,14 +134,17 @@ export function SubscriptionsPanel() {
     );
 
     return (
-        <LoadedContent noun={t('noun')} query={prefs}>
-            <DataTable
-                columns={columns}
-                data={rows}
-                isLoading={prefs.isLoading}
-                rowId={(r) => r.eventType}
-                skeletonRows={EVENT_TYPES.length}
-            />
-        </LoadedContent>
+        <>
+            <NoItemAction />
+            <LoadedContent noun={t('noun')} query={prefs}>
+                <DataTable
+                    columns={columns}
+                    data={rows}
+                    isLoading={prefs.isPending}
+                    rowId={(r) => r.eventType}
+                    skeletonRows={EVENT_TYPES.length}
+                />
+            </LoadedContent>
+        </>
     );
 }

@@ -17,6 +17,7 @@ import {
     BlockableLink,
     useAskBeforeLosingChanges,
 } from '~/components/NavigationBlocker';
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { reportActionFailure } from '~/components/reportActionFailure';
 import { Button } from '~/components/ui/button';
 import { Card, CardContent } from '~/components/ui/card';
@@ -25,6 +26,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '~/components/ui/popover';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { routes } from '~/lib/site/routes';
 import {
     deleteAllAssessments,
@@ -32,6 +34,7 @@ import {
     setActiveTradingPlan,
 } from '~/lib/trading/actions';
 import { type GradeTallies, outcomeTally } from '~/lib/trading/analytics';
+import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 import { hasUnreadableDetails } from '~/lib/trading/storedAssessment';
 import { cn } from '~/lib/utilities';
 
@@ -41,6 +44,17 @@ import { AssessmentDetailDialog } from './journal/AssessmentDetailDialog';
 import { WizardStepper } from './WizardStepper';
 
 const NO_OUTCOMES = outcomeTally([]);
+
+const PENDING_PLAN: TradingPlanRow = {
+    config: DEFAULT_PLAN,
+    createdAt: new Date(0),
+    id: '',
+    isActive: true,
+    name: '',
+    sortOrder: 0,
+    updatedAt: new Date(0),
+    userId: '',
+};
 
 export function ChecklistShell({
     activePlan,
@@ -195,6 +209,19 @@ export function ChecklistShell({
     );
 }
 
+export function PendingChecklist() {
+    return (
+        <PendingPage>
+            <ChecklistShell
+                activePlan={PENDING_PLAN}
+                gradeTallies={{}}
+                history={[]}
+                plans={[]}
+            />
+        </PendingPage>
+    );
+}
+
 function PlanHeader({
     activePlan,
     plans,
@@ -203,6 +230,7 @@ function PlanHeader({
     plans: TradingPlanRow[];
 }) {
     const t = useTranslations('tradeChecklist');
+    const isPagePending = useIsPagePending();
     const [pending, startTransition] = useTransition();
 
     const askBeforeLosing = useAskBeforeLosingChanges();
@@ -226,10 +254,14 @@ function PlanHeader({
                 <div className="min-w-0">
                     <Eyebrow as="p">{t('history.activePlan')}</Eyebrow>
                     <p className="mt-0.5 text-lg font-semibold wrap-anywhere text-foreground">
-                        {activePlan.name}
+                        {isPagePending ? (
+                            <SkeletonText className="w-40" />
+                        ) : (
+                            activePlan.name
+                        )}
                     </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex w-full flex-wrap items-center gap-2 md:w-auto md:flex-row-reverse">
                     <Button asChild size="sm" variant="outline">
                         <BlockableLink href={routes.profile.tradingPlans}>
                             <Pencil className="size-3.5" />

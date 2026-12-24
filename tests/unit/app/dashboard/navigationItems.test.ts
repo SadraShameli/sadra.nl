@@ -26,6 +26,15 @@ function hrefsFor(role: Role): string[] {
     );
 }
 
+function pagesFor(role: Role): string[] {
+    return dashboardGroupsFor(role).flatMap((group) =>
+        group.items.flatMap((entry) => [
+            entry.href,
+            ...entry.pages('').map((page) => page.href),
+        ]),
+    );
+}
+
 function whereIs(pathname: string): null | readonly (null | string)[] {
     const found = dashboardLocation(pathname);
     return found === null ? null : [found.item.label, found.page?.href ?? null];
@@ -59,7 +68,8 @@ describe('dashboardGroupsFor', () => {
                 (entry) => entry.isDirectory() && !entry.name.startsWith('_'),
             )
             .map((entry) => `${routes.profile.index}/${entry.name}`);
-        expect(hrefsFor(ROLE.ROOT)).toEqual(expect.arrayContaining(pages));
+        expect(pagesFor(ROLE.ROOT)).toEqual(expect.arrayContaining(pages));
+        expect(pagesFor(ROLE.USER)).toContain(routes.lifting.settings);
     });
 
     it('opens the calculator to everyone and keeps the rest behind the login', () => {
@@ -81,9 +91,14 @@ describe('dashboardLocation', () => {
     it('finds a profile page', () => {
         expect(whereIs(routes.profile.index)).toEqual(['overview', null]);
         expect(whereIs(routes.lifting.settings)).toEqual([
-            'liftingSettings',
-            null,
+            'liftingTracker',
+            routes.lifting.settings,
         ]);
+        expect(whereIs(routes.profile.tradingPlans)).toEqual([
+            'tradeChecklist',
+            routes.profile.tradingPlans,
+        ]);
+        expect(whereIs(routes.profile.account)).toEqual(['account', null]);
         expect(whereIs('/profile/unknown')).toBeNull();
     });
 

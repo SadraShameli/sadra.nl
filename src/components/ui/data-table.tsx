@@ -19,6 +19,7 @@ import { useIsPagePending } from '~/components/PendingPage';
 import { hideableColumnsOf } from '~/components/ui/data-table-columns-menu';
 import {
     DataTableClientPagination,
+    DataTablePendingPager,
     DataTableServerPaginationControls,
 } from '~/components/ui/data-table-pagination';
 import { isFoundBySearch } from '~/components/ui/data-table-search';
@@ -188,7 +189,11 @@ export function DataTable<TData extends RowData>({
         (kind === DataTableKind.Records
             ? isLoading || data.length > 0 || search !== undefined
             : kind === DataTableKind.Comparison &&
-              data.length > DATA_TABLE_SMALLEST_PAGE_SIZE);
+              (isLoading ? skeletonRows : data.length) >
+                  DATA_TABLE_SMALLEST_PAGE_SIZE);
+    const pendingRows = hasTools
+        ? Math.min(skeletonRows, page.size)
+        : skeletonRows;
     const changeSorting = (next: SortingState) => {
         setSorting(next);
         showFirstPage();
@@ -367,7 +372,7 @@ export function DataTable<TData extends RowData>({
                         key={isLoading ? 'skeleton' : 'data'}
                     >
                         {isLoading ? (
-                            Array.from({ length: skeletonRows }, (_, index) => (
+                            Array.from({ length: pendingRows }, (_, index) => (
                                 <TableRow
                                     className={
                                         isCards
@@ -548,22 +553,15 @@ export function DataTable<TData extends RowData>({
                     </TableBody>
                 </Table>
             </div>
-            {serverPagination === undefined ? (
-                hasTools &&
-                (isLoading ? (
-                    <div
-                        aria-hidden
-                        className="flex h-9 items-center text-sm"
-                        data-slot="data-table-pager"
-                    >
-                        <SkeletonText />
-                    </div>
-                ) : (
+            {isLoading ? (
+                (isServerPaged || hasTools) && <DataTablePendingPager />
+            ) : serverPagination === undefined ? (
+                hasTools && (
                     <DataTableClientPagination
                         onPageSizeChange={(size) => setPage({ index: 0, size })}
                         table={table}
                     />
-                ))
+                )
             ) : (
                 <DataTableServerPaginationControls
                     pagination={serverPagination}

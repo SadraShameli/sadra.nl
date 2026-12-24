@@ -3,11 +3,8 @@ import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
@@ -17,6 +14,7 @@ import {
 } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum DiversificationCardColumn {
     Amount = 'amount',
@@ -29,8 +27,13 @@ export const DiversificationCard = memo(function DiversificationCard({
 }: {
     readonly model: DiversificationCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
-    if (model.funding.length === 0 && model.payouts.length === 0) {
+    if (
+        !isPending &&
+        model.funding.length === 0 &&
+        model.payouts.length === 0
+    ) {
         return (
             <OverviewEmptyPanel
                 description={t('diversification.emptyDescription')}
@@ -68,14 +71,15 @@ function ShareTable({
     readonly rows: readonly FirmShareRow[];
     readonly title: string;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     return (
         <div className="flex flex-col gap-2">
             <PanelSubheading>{title}</PanelSubheading>
-            {rows.length === 0 ? (
+            {!isPending && rows.length === 0 ? (
                 <EmptyState size={EmptyStateSize.Compact} title={emptyTitle} />
             ) : (
-                <DataTable
+                <OverviewTable
                     columns={[
                         {
                             accessorFn: (row) => row.firm,

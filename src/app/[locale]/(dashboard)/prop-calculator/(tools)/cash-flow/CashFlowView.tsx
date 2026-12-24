@@ -1,21 +1,14 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import dynamic from 'next/dynamic';
 
 import { useCalculatorInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
+import CashFlowPanel from '~/app/[locale]/(dashboard)/prop-calculator/_components/CashFlowPanel';
 import { InputsSummary } from '~/app/[locale]/(dashboard)/prop-calculator/_components/InputsSummary';
-import { PanelSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/_components/PanelSkeleton';
 import { ToolId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
 import { ToolSection } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolSection';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
-
-const CashFlowPanel = dynamic(
-    () =>
-        import('~/app/[locale]/(dashboard)/prop-calculator/_components/CashFlowPanel'),
-    { loading: () => <PanelSkeleton /> },
-);
 
 export function CashFlowView() {
     const t = useTranslations('propToolPages.section.cashFlow');

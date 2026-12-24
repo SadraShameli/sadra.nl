@@ -35,12 +35,14 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import {
     useDisplayDate,
     useDisplayDateTime,
 } from '~/components/useDisplayDateTime';
+import { useToday } from '~/components/useToday';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { type TextContext, type Translator } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -88,6 +90,7 @@ interface Stats {
 
 export function BodyView() {
     const { t } = useText('lifting');
+    const today = useToday();
     const api = useTRPC();
     const queryClient = useQueryClient();
     const settings = useQuery(api.lifting.settings.get.queryOptions());
@@ -128,6 +131,7 @@ export function BodyView() {
         <div className="flex flex-col gap-6">
             <LoadNotice noun={t('nouns.unitSettings')} query={settings} />
             <AddMeasurementCard
+                isUnitPending={settings.isPending}
                 onCreate={(v) => create.mutate(v)}
                 pending={create.isPending}
                 unitLength={unitLength}
@@ -136,7 +140,7 @@ export function BodyView() {
 
             {!areMeasurementsUnavailable && (
                 <BodyStatStrip
-                    isLoading={measurements.isLoading}
+                    isLoading={measurements.isPending}
                     stats={stats}
                 />
             )}
@@ -151,7 +155,7 @@ export function BodyView() {
                 title={t('body.history')}
             >
                 <LoadedContent noun={t('body.noun')} query={measurements}>
-                    {!measurements.isLoading && rows.length === 0 ? (
+                    {!measurements.isPending && rows.length === 0 ? (
                         <EmptyState
                             description={t('body.emptyDescription')}
                             icon={Ruler}
@@ -179,12 +183,12 @@ export function BodyView() {
                                     <DataTableDateRange
                                         column={table.getColumn('takenAt')}
                                         label={t('body.loggedDate')}
-                                        maxDate={new Date()}
+                                        maxDate={today}
                                         placeholder={t('shared.anyTime')}
                                     />
                                 </>
                             )}
-                            isLoading={measurements.isLoading}
+                            isLoading={measurements.isPending}
                             onDelete={(id) => remove.mutate({ id })}
                             rows={rows}
                         />
@@ -196,22 +200,24 @@ export function BodyView() {
 }
 
 function AddMeasurementCard({
+    isUnitPending,
     onCreate,
     pending,
     unitLength,
     unitWeight,
 }: {
+    isUnitPending: boolean;
     onCreate: (v: CreateMeasurementInput) => void;
     pending: boolean;
     unitLength: UnitLength;
     unitWeight: UnitWeight;
 }) {
     const { t } = useText('lifting');
+    const today = useToday();
     const form = useForm<CreateMeasurementInput>({
         defaultValues: {
             kind: 'weight',
             notes: '',
-            takenAt: new Date(),
             unit: defaultUnitFor('weight', unitWeight, unitLength),
             valueNumeric: 0,
         },
@@ -224,6 +230,10 @@ function AddMeasurementCard({
     useEffect(() => {
         form.setValue('unit', defaultUnitFor(kind, unitWeight, unitLength));
     }, [kind, unitWeight, unitLength, form]);
+
+    useEffect(() => {
+        form.setValue('takenAt', new Date());
+    }, [form]);
 
     const onSubmit = form.handleSubmit((values) => {
         onCreate({
@@ -334,7 +344,13 @@ function AddMeasurementCard({
                                         aria-invalid={fieldState.invalid}
                                         id={`${formId}-unit`}
                                     >
-                                        <SelectValue>{field.value}</SelectValue>
+                                        <SelectValue>
+                                            {isUnitPending ? (
+                                                <SkeletonText className="w-8" />
+                                            ) : (
+                                                field.value
+                                            )}
+                                        </SelectValue>
                                     </SelectTrigger>
                                     <SelectContent>
                                         {MEASUREMENT_UNIT_VALUES.map((u) => (
@@ -362,11 +378,17 @@ function AddMeasurementCard({
                                 <DatePicker
                                     className="w-full"
                                     id={`${formId}-takenAt`}
-                                    maxDate={new Date()}
+                                    maxDate={today}
                                     onChange={(d) =>
                                         field.onChange(d ?? undefined)
                                     }
-                                    value={field.value ?? undefined}
+                                    placeholder={
+                                        field.value === undefined &&
+                                        !fieldState.isDirty
+                                            ? ''
+                                            : undefined
+                                    }
+                                    value={field.value}
                                 />
                                 <FieldError errors={[fieldState.error]} />
                             </Field>
@@ -434,7 +456,7 @@ function BodyStatStrip({
                 {
                     caption: stats.weight
                         ? formatDate(stats.weight.takenAt)
-                        : undefined,
+                        : '\u{A0}',
                     id: 'latest-weight',
                     label: t('body.latestWeight'),
                     value: stats.weight ? (
@@ -446,7 +468,7 @@ function BodyStatStrip({
                 {
                     caption: stats.bodyfat
                         ? formatDate(stats.bodyfat.takenAt)
-                        : undefined,
+                        : '\u{A0}',
                     id: 'latest-bodyfat',
                     label: t('body.latestBodyfat'),
                     value: stats.bodyfat ? (
@@ -652,7 +674,7 @@ function MeasurementTrendChart({
                 />
             </FilterToolbar>
             <LoadedContent noun={t('nouns.trend')} query={trendData}>
-                {trendData.isLoading ? (
+                {trendData.isPending ? (
                     <ChartSkeleton />
                 ) : chartPoints.length === 0 ? (
                     <EmptyState

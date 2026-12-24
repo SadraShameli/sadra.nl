@@ -228,7 +228,6 @@ export const dutchCommonMessages: Translated<typeof commonMessages> = {
     status: {
         computing: 'Berekenen',
         loading: 'Laden',
-        loadingPanel: 'Paneel laden',
         notAvailable: 'Niet beschikbaar',
     },
     table: {

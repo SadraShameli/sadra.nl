@@ -237,7 +237,7 @@ export function RecordingsPanel() {
                         noun={t('devices.noun')}
                         query={devices}
                     />
-                    {!recordings.isLoading &&
+                    {!recordings.isPending &&
                     !scope.isActive &&
                     rows.length === 0 ? (
                         <ProfileCollectionEmpty
@@ -265,7 +265,7 @@ export function RecordingsPanel() {
                                     locations={locations.data ?? []}
                                 />
                             }
-                            isLoading={recordings.isLoading}
+                            isLoading={recordings.isPending}
                             onResetFilters={scope.reset}
                             renderExpanded={(row) => (
                                 <div className="py-3">

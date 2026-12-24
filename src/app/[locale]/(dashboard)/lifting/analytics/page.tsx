@@ -2,15 +2,15 @@ import { subMonths } from 'date-fns';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import {
-    AnalyticsDashboard,
-    AnalyticsDashboardSkeleton,
-} from '~/app/[locale]/(dashboard)/lifting/_components/AnalyticsDashboard';
+import { AnalyticsDashboard } from '~/app/[locale]/(dashboard)/lifting/_components/AnalyticsDashboard';
 import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingPageHeader';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
+
+const PENDING_RANGE = { from: new Date(0), to: new Date(0) };
 
 export async function generateMetadata(): Promise<Metadata> {
     const { t } = await serverText('lifting');
@@ -29,7 +29,13 @@ export default async function LiftingAnalyticsPage() {
                     description={t('pages.analytics.lead')}
                     title={t('pages.analytics.title')}
                 />
-                <Suspense fallback={<AnalyticsDashboardSkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <AnalyticsDashboard range={PENDING_RANGE} />
+                        </PendingPage>
+                    }
+                >
                     <LiftingAnalyticsContent />
                 </Suspense>
             </div>

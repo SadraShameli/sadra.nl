@@ -25,7 +25,7 @@ import {
     SidebarMenuItem,
     useSidebar,
 } from '~/components/ui/sidebar';
-import { ROLE } from '~/lib/auth/roles';
+import { type Role, ROLE } from '~/lib/auth/roles';
 import { usePathname } from '~/lib/i18n/navigation';
 import { routes } from '~/lib/site/routes';
 import { SITE_NAME } from '~/lib/site/siteName';
@@ -51,7 +51,7 @@ interface SignedInProperties {
     readonly user: Promise<DashboardUser | null>;
 }
 
-const EVERYONE_GROUPS = dashboardGroupsFor(ROLE.USER);
+const EVERYONE_GROUPS = sidebarGroupsFor(ROLE.USER);
 
 export function DashboardNavigation({ user }: SignedInProperties) {
     const t = useTranslations('profile');
@@ -149,6 +149,19 @@ function NavigationGroup({
     const t = useTranslations('profile.navigation.groups');
     const { state } = useSidebar();
     const [isOpen, setIsOpen] = useState(true);
+    const items = (
+        <SidebarMenu className="gap-0">
+            {group.items.map((entry) => (
+                <NavigationItem
+                    entry={entry}
+                    key={entry.href}
+                    location={location}
+                />
+            ))}
+        </SidebarMenu>
+    );
+    if (group.id === DashboardGroupId.Workspace)
+        return <SidebarGroup className="px-0 py-1.5">{items}</SidebarGroup>;
     return (
         <Collapsible
             className="group/collapsible"
@@ -168,17 +181,7 @@ function NavigationGroup({
                         />
                     </CollapsibleTrigger>
                 </SidebarGroupLabel>
-                <CollapsibleContent>
-                    <SidebarMenu className="gap-0">
-                        {group.items.map((entry) => (
-                            <NavigationItem
-                                entry={entry}
-                                key={entry.href}
-                                location={location}
-                            />
-                        ))}
-                    </SidebarMenu>
-                </CollapsibleContent>
+                <CollapsibleContent>{items}</CollapsibleContent>
             </SidebarGroup>
         </Collapsible>
     );
@@ -300,6 +303,13 @@ function NavigationTool({
             </SidebarMenuItem>
         </Collapsible>
     );
+}
+
+function sidebarGroupsFor(role: Role): readonly DashboardGroup[] {
+    return dashboardGroupsFor(role).map((group) => ({
+        ...group,
+        items: group.items.filter((entry) => !entry.isInAccountMenu),
+    }));
 }
 
 function SignedInAccountMenu({ user }: SignedInProperties) {

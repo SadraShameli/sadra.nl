@@ -15,6 +15,7 @@ export default function MutationsPage() {
     return (
         <AccountingPageFrame
             className="app-accounting__mutations"
+            pending={<MutationsBrowser />}
             section={AccountingSection.Mutations}
         >
             <MutationsContent />

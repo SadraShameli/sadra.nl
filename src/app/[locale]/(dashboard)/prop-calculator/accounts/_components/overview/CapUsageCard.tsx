@@ -2,17 +2,15 @@ import { Layers } from 'lucide-react';
 import { memo } from 'react';
 
 import { figureColumns } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
 import { type CapUsageCardModel } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum CapUsageCardColumn {
     Cap = 'cap',
@@ -27,20 +25,21 @@ export const CapUsageCard = memo(function CapUsageCard({
 }: {
     readonly model: CapUsageCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     return (
         <OverviewPanel
             info={model.disclosure}
             section={OverviewSectionId.CapUsage}
         >
-            {model.rows.length === 0 ? (
+            {!isPending && model.rows.length === 0 ? (
                 <EmptyState
                     icon={Layers}
                     size={EmptyStateSize.Compact}
                     title={t('caps.emptyTitle')}
                 />
             ) : (
-                <DataTable
+                <OverviewTable
                     columns={figureColumns(
                         [
                             {
@@ -79,6 +78,7 @@ export const CapUsageCard = memo(function CapUsageCard({
                             },
                         ],
                         model.rows,
+                        { isLoading: isPending },
                     )}
                     data={[...model.rows]}
                     kind={DataTableKind.Comparison}

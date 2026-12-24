@@ -21,6 +21,7 @@ import {
 } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingLoadNotices';
 import { DetailList } from '~/components/DetailList';
 import { FormDialog } from '~/components/FormDialog';
+import { useIsPagePending } from '~/components/PendingPage';
 import { editRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatStrip } from '~/components/StatStrip';
 import { SwitchCard } from '~/components/ToggleCard';
@@ -125,6 +126,7 @@ export function BookingsTable({
     const [taxCode, setTaxCode] = useState<string>(ALL);
     const [dateRange, setDateRange] = useState<DateRange | undefined>();
     const [editing, setEditing] = useState<Booking | null>(null);
+    const isPending = useIsPagePending();
 
     const rows = useMemo(
         () =>
@@ -247,7 +249,7 @@ export function BookingsTable({
         [bookingLocks, directionLabel, format, labelOf, t],
     );
 
-    return bookings.length === 0 ? (
+    return !isPending && bookings.length === 0 ? (
         <EmptyState
             description={t('emptyDescription')}
             title={t('emptyTitle')}

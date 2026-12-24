@@ -1,9 +1,10 @@
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { DashboardPageSkeleton } from '~/app/[locale]/(dashboard)/profile/_components/DashboardPageSkeleton';
+import { PENDING_SETTINGS } from '~/app/[locale]/(dashboard)/lifting/_components/pendingRecords';
 import { LiftingSettingsForm } from '~/app/[locale]/(dashboard)/profile/_components/LiftingSettingsForm';
 import { DashboardPage } from '~/components/dashboard';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { caller } from '~/trpc/server';
@@ -17,7 +18,7 @@ export default async function LiftingSettingsPage() {
     const { t } = await serverText('profile.pages.liftingSettings');
     return (
         <DashboardPage description={t('description')} title={t('title')}>
-            <Suspense fallback={<DashboardPageSkeleton />}>
+            <Suspense fallback={<PendingPage><LiftingSettingsForm initial={PENDING_SETTINGS} /></PendingPage>}>
                 <LiftingSettingsContent />
             </Suspense>
         </DashboardPage>

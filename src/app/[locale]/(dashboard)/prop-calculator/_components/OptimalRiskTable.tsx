@@ -4,6 +4,7 @@ import { Target } from 'lucide-react';
 import { useMemo, useRef } from 'react';
 
 import { packInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/simulationInputs';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
 import { InfoNote } from '~/components/InfoNote';
 import {
     DataTable,
@@ -125,6 +126,14 @@ export default function OptimalRiskTable({
 
     const cardReference = useRef<HTMLDivElement>(null);
     useSectionComputing(pending);
+    const isFirstRun = pending && rows.length === 0;
+    const engineOptimumText = (percent: string) =>
+        t('optimalRisk.engineOptimum', {
+            objective: engineText.t(
+                `advisor.objective.label.${objectiveView.effective}`,
+            ),
+            percent,
+        });
 
     const starred = useMemo(
         () =>
@@ -255,14 +264,15 @@ export default function OptimalRiskTable({
             </InfoNote>
             <RulebookSourceNotice source={rulebookSource} />
             <CalculatorObjectiveChip />
-            {bestRow === null ? null : (
+            {bestRow === null && !isFirstRun ? null : (
                 <p className="m-0 text-xs text-muted-foreground">
-                    {t('optimalRisk.engineOptimum', {
-                        objective: engineText.t(
-                            `advisor.objective.label.${objectiveView.effective}`,
-                        ),
-                        percent: format.percent(bestRow.riskPct / 100, 2),
-                    })}
+                    {bestRow === null ? (
+                        <PendingSentence write={engineOptimumText} />
+                    ) : (
+                        engineOptimumText(
+                            format.percent(bestRow.riskPct / 100, 2),
+                        )
+                    )}
                 </p>
             )}
             <AppliedEvalLadderNotice
@@ -290,9 +300,10 @@ export default function OptimalRiskTable({
                 }
                 initialSorting={[{ desc: false, id: 'risk' }]}
                 isCurrentRow={(r) => r.riskPct === closestRiskPct}
-                isLoading={pending && rows.length === 0}
+                isLoading={isFirstRun}
                 kind={DataTableKind.Comparison}
                 rowId={(r) => String(r.riskPct)}
+                skeletonRows={levels.accepted.length}
             />
         </div>
     );

@@ -5,12 +5,12 @@ import { Dumbbell, History, Play } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import { RoutinesViewSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
 import { LoadedContent, LoadNotice } from '~/components/LoadedContent';
 import { deleteRowAction, RowActionsMenu } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Spinner } from '~/components/ui/spinner';
 import { Link, useRouter } from '~/lib/i18n/navigation';
 import { routes } from '~/lib/site/routes';
@@ -18,18 +18,26 @@ import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 type Routine = RouterOutputs['lifting']['routine']['list'][number];
 
+const ROUTINE_GRID_CLASS = 'grid grid-cols-1 gap-3 md:grid-cols-2';
+
 export function RoutinesView() {
     const t = useTranslations('lifting');
     const api = useTRPC();
     const routines = useQuery(api.lifting.routine.list.queryOptions());
 
-    if (routines.isLoading) {
-        return <RoutinesViewSkeleton />;
+    if (routines.isPending) {
+        return (
+            <ul className={ROUTINE_GRID_CLASS}>
+                <li inert>
+                    <PendingRoutine />
+                </li>
+            </ul>
+        );
     }
     if (routines.isError && routines.data === undefined) {
         return <LoadNotice noun={t('nouns.routines')} query={routines} />;
     }
-    return !routines.data || routines.data.length === 0 ? (
+    return routines.data.length === 0 ? (
         <EmptyStatePanel
             action={
                 <Button asChild className="gap-2">
@@ -47,6 +55,36 @@ export function RoutinesView() {
         <LoadedContent noun={t('nouns.routines')} query={routines}>
             <RoutinesList routines={routines.data} />
         </LoadedContent>
+    );
+}
+
+function ignoreDeletion(): void {
+    return;
+}
+
+function PendingRoutine() {
+    const t = useTranslations('lifting');
+    return (
+        <ToolPanel
+            actions={
+                <RowActionsMenu
+                    actions={[
+                        deleteRowAction({
+                            description: '',
+                            onDelete: ignoreDeletion,
+                            title: t('routines.deleteTitle'),
+                        }),
+                    ]}
+                    label=""
+                />
+            }
+            description={<SkeletonText />}
+            title={<SkeletonText className="w-40" />}
+        >
+            <Button className="w-full gap-2" type="button">
+                <Play className="size-4" /> {t('routines.start')}
+            </Button>
+        </ToolPanel>
     );
 }
 
@@ -72,7 +110,7 @@ function RoutinesList({ routines }: { routines: readonly Routine[] }) {
     );
 
     return (
-        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <ul className={ROUTINE_GRID_CLASS}>
             {routines.map((r) => {
                 const isStarting =
                     startWorkout.isPending &&

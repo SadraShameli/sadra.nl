@@ -2,8 +2,8 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsPageHeader';
-import { AccountsDataSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { ScopedMessages } from '~/components/ScopedMessages';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -29,7 +29,13 @@ export default async function PropAccountsEdgePage() {
                         description={t('lead')}
                         title={t('title')}
                     />
-                    <Suspense fallback={<AccountsDataSkeleton />}>
+                    <Suspense
+                        fallback={
+                            <PendingPage>
+                                <EdgeView />
+                            </PendingPage>
+                        }
+                    >
                         <PropAccountsEdgeContent />
                     </Suspense>
                 </div>

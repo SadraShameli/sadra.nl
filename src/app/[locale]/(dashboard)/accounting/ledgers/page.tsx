@@ -15,6 +15,7 @@ export default function LedgersPage() {
     return (
         <AccountingPageFrame
             className="app-accounting__ledgers"
+            pending={<LedgersBrowser />}
             section={AccountingSection.Ledgers}
         >
             <LedgersContent />

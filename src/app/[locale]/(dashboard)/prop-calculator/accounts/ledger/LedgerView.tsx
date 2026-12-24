@@ -11,6 +11,8 @@ import { z } from 'zod';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
 import {
     AddRecordButton,
+    hasListRows,
+    isListPending,
     ListQueryStatus,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/DetailParts';
 import {
@@ -73,7 +75,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { Skeleton } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
 import { errorText } from '~/lib/i18n/ErrorText';
 import { type TextContext } from '~/lib/i18n/Translator';
@@ -161,6 +162,8 @@ enum TransferColumn {
 const NEWEST_ENTRY_FIRST = [{ desc: true, id: LedgerColumn.Date }];
 
 const NEWEST_TRANSFER_FIRST = [{ desc: true, id: TransferColumn.Date }];
+
+const PENDING_FIGURE = '…';
 
 const CSV_MIME_TYPE = 'text/csv;charset=utf-8';
 
@@ -251,6 +254,8 @@ export function LedgerView() {
             ),
         [accountsText, entries, filters, search, text],
     );
+    const isLedgerPending =
+        accountsQuery.isPending || payoutsQuery.isPending || feesQuery.isPending;
     const accountOptions = useMemo(
         () => accountFilterOptions(text, accounts ?? []),
         [accounts, text],
@@ -272,16 +277,9 @@ export function LedgerView() {
                 />
             );
         }
-        if (externalFirms === undefined || session.isPending) {
-            return (
-                <Skeleton
-                    aria-label={t('payoutLag.loading')}
-                    className="h-24 w-full"
-                    role="status"
-                />
-            );
-        }
-        if (userId === undefined) {
+        const isPending =
+            isLedgerPending || externalFirms === undefined || session.isPending;
+        if (!isPending && userId === undefined) {
             return (
                 <QueryErrorNotice
                     canRetry
@@ -291,7 +289,7 @@ export function LedgerView() {
                 />
             );
         }
-        return <PayoutLagCard rows={payoutLagRows} />;
+        return <PayoutLagCard isLoading={isPending} rows={payoutLagRows} />;
     }
 
     function payoutsAndFeesBody() {
@@ -301,20 +299,7 @@ export function LedgerView() {
         if (failed?.error) {
             return <QueryErrorNotice query={failed} title={t('loadFailed')} />;
         }
-        if (
-            accountsQuery.isPending ||
-            payoutsQuery.isPending ||
-            feesQuery.isPending
-        ) {
-            return (
-                <Skeleton
-                    aria-label={t('loading')}
-                    className="h-64 w-full"
-                    role="status"
-                />
-            );
-        }
-        if (entries.length === 0) {
+        if (!isLedgerPending && entries.length === 0) {
             return (
                 <EmptyState
                     description={t('emptyDescription')}
@@ -333,11 +318,12 @@ export function LedgerView() {
                         title={ErrorNoticeTitle.Firms}
                     />
                 )}
-                <LedgerTotals entries={visible} />
+                <LedgerTotals entries={visible} isLoading={isLedgerPending} />
                 <LedgerTable
                     accountOptions={accountOptions}
                     entries={visible}
                     filters={filters}
+                    isLoading={isLedgerPending}
                     onFiltersChange={setFilters}
                     onSearchChange={setSearch}
                     search={search}
@@ -362,7 +348,9 @@ export function LedgerView() {
                                 <Download />
                                 {t('export.button', {
                                     count: visible.length,
-                                    rows: String(visible.length),
+                                    rows: isLedgerPending
+                                        ? PENDING_FIGURE
+                                        : String(visible.length),
                                 })}
                             </Button>
                             <InfoPopover title={t('export.title')}>
@@ -478,7 +466,7 @@ function DepositsWithdrawalsSection() {
                         title={t('transfer.emptyTitle')}
                     />
                 )}
-                {rows !== undefined && rows.length > 0 && (
+                {hasListRows(transfersQuery) && (
                     <DataTable
                         columns={[
                             {
@@ -556,8 +544,9 @@ function DepositsWithdrawalsSection() {
                                     }),
                             }),
                         ]}
-                        data={[...rows]}
+                        data={[...(rows ?? [])]}
                         initialSorting={NEWEST_TRANSFER_FIRST}
+                        isLoading={isListPending(transfersQuery)}
                         rowId={(row) => row.id}
                     />
                 )}
@@ -728,6 +717,12 @@ function FirmReconciliationSection({
         session.data?.user.id,
         statementsQuery.data,
     ]);
+    const isPending =
+        entries === null &&
+        (session.isPending || session.data !== null) &&
+        [accountsQuery, payoutsQuery, statementsQuery].every(
+            (query) => query.error === null,
+        );
 
     return (
         <section aria-labelledby="prop-reconciliation-heading">
@@ -753,7 +748,7 @@ function FirmReconciliationSection({
                     query={statementsQuery}
                     subject="firm statements"
                 />
-                {entries !== null && entries.length > 0 && (
+                {(isPending || (entries !== null && entries.length > 0)) && (
                     <DataTable
                         columns={[
                             {
@@ -896,7 +891,8 @@ function FirmReconciliationSection({
                                     }),
                             }),
                         ]}
-                        data={[...entries]}
+                        data={[...(entries ?? [])]}
+                        isLoading={isPending}
                         rowId={(entry) => entry.id}
                     />
                 )}
@@ -1106,6 +1102,7 @@ function LedgerTable({
     accountOptions,
     entries,
     filters,
+    isLoading,
     onFiltersChange,
     onSearchChange,
     search,
@@ -1114,6 +1111,7 @@ function LedgerTable({
     readonly accountOptions: readonly AccountFilterOption[];
     readonly entries: readonly LedgerEntry[];
     readonly filters: LedgerFilters;
+    readonly isLoading: boolean;
     readonly onFiltersChange: (next: LedgerFilters) => void;
     readonly onSearchChange: (next: string) => void;
     readonly search: string;
@@ -1145,6 +1143,7 @@ function LedgerTable({
                 />
             }
             initialSorting={NEWEST_ENTRY_FIRST}
+            isLoading={isLoading}
             onResetFilters={() => {
                 onFiltersChange(DEFAULT_LEDGER_FILTERS);
             }}
@@ -1155,7 +1154,13 @@ function LedgerTable({
     );
 }
 
-function LedgerTotals({ entries }: { entries: readonly LedgerEntry[] }) {
+function LedgerTotals({
+    entries,
+    isLoading,
+}: {
+    readonly entries: readonly LedgerEntry[];
+    readonly isLoading: boolean;
+}) {
     const { format, t } = useText('propAccountPages.ledger');
     const cash = useMemo(
         () =>
@@ -1172,18 +1177,23 @@ function LedgerTotals({ entries }: { entries: readonly LedgerEntry[] }) {
     return (
         <div className="flex flex-col gap-2">
             <StatStrip
+                isLoading={isLoading}
                 items={[
                     {
                         id: 'payouts',
                         label: t('totals.payouts', {
-                            paid: String(cash.paidPayouts),
+                            paid: isLoading
+                                ? PENDING_FIGURE
+                                : String(cash.paidPayouts),
                         }),
                         value: usdCentsText(format, cash.payouts),
                     },
                     {
                         id: 'spend',
                         label: t('totals.spend', {
-                            refunds: usdCentsText(format, cash.refunds),
+                            refunds: isLoading
+                                ? PENDING_FIGURE
+                                : usdCentsText(format, cash.refunds),
                         }),
                         value: usdCentsText(format, cash.spend),
                     },
@@ -1216,9 +1226,15 @@ function parsedReportedPayoutCents(
     return null;
 }
 
-function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
+function PayoutLagCard({
+    isLoading,
+    rows,
+}: {
+    readonly isLoading: boolean;
+    readonly rows: readonly PayoutLagRow[];
+}) {
     const { t } = useText('propAccountPages.ledger');
-    if (rows.every((row) => !row.hasEstimate)) return null;
+    if (!isLoading && rows.every((row) => !row.hasEstimate)) return null;
     return (
         <div className="flex flex-col gap-2">
             <PanelSubheading>{t('payoutLag.title')}</PanelSubheading>
@@ -1257,8 +1273,10 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                     },
                 ]}
                 data={[...rows]}
+                isLoading={isLoading}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
+                skeletonRows={1}
             />
         </div>
     );

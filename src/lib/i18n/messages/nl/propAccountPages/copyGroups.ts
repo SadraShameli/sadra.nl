@@ -33,7 +33,6 @@ export const dutchCopyGroupsPageMessages: Translated<
     emptyTitle: 'Nog geen copy groups',
     lead: 'Accounts die je samen handelt via een trade copier. Alle leden van een groep moeten in dezelfde fase zitten, ook inactieve en gearchiveerde leden. De sizing van de actieve leden wordt samen bepaald, als één gecorreleerde positie.',
     loadFailed: 'Je copy groups konden niet worden geladen',
-    loading: 'Je copy groups worden geladen',
     members: {
         accountToAdd: 'Account om aan {group} toe te voegen',
         add: 'Toevoegen',

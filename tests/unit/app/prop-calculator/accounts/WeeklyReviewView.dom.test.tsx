@@ -90,6 +90,8 @@ const harness = vi.hoisted(() => {
     };
 });
 
+vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
 }));

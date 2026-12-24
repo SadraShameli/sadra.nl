@@ -46,7 +46,9 @@ vi.mock('~/trpc/react', async () => {
 const { DecisionLog } =
     await import('~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/DecisionLog');
 
-type DecisionRow = ComponentProps<typeof DecisionLog>['decisions'][number];
+type DecisionRow = NonNullable<
+    ComponentProps<typeof DecisionLog>['decisions']
+>[number];
 
 const STEP_CENTS = 5000;
 

@@ -1,6 +1,5 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 
 import {
@@ -24,19 +23,26 @@ import {
     ToolId,
 } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
+import { ToolSearch } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolSearch';
+import { useIsPagePending } from '~/components/PendingPage';
 
 export function BankrollView() {
-    const searchParameters = useSearchParams();
+    return (
+        <ToolSearch>{(search) => <BankrollTool search={search} />}</ToolSearch>
+    );
+}
+
+function BankrollTool({ search }: { readonly search: string }) {
+    const isPending = useIsPagePending();
     const { rulebookSource } = useBankrollVariant();
     const [state, setState] = useState<BankrollViewState>(() =>
-        decodeBankrollViewState(
-            new URLSearchParams(searchParameters.toString()),
-        ),
+        decodeBankrollViewState(new URLSearchParams(search)),
     );
 
     const pageQuery = useMemo(() => encodeBankrollViewState(state), [state]);
 
     useEffect(() => {
+        if (isPending) return;
         const url = new URL(window.location.href);
         replacePageParameters(
             url.searchParams,
@@ -46,7 +52,7 @@ export function BankrollView() {
         if (url.href !== window.location.href) {
             window.history.replaceState(null, '', url.href);
         }
-    }, [pageQuery]);
+    }, [isPending, pageQuery]);
 
     const change = (patch: Partial<BankrollViewState>): void => {
         setState((current) => ({ ...current, ...patch }));

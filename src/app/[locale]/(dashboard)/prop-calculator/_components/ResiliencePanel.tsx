@@ -8,15 +8,21 @@ import {
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
 
-import { resilienceFigures, type ResilienceRow } from './resilienceModel';
+import { readyValue } from './bankroll/bankrollStatItems';
+import {
+    listedStreaks,
+    resilienceFigures,
+    type ResilienceRow,
+} from './resilienceModel';
 import { ValueOrMissing } from './ValueOrMissing';
 
 interface ResiliencePanelProperties {
     baseInputs: SimInputs;
-    result: SimOutputs;
+    result: null | SimOutputs;
 }
 
 export default function ResiliencePanel({
@@ -25,64 +31,85 @@ export default function ResiliencePanel({
 }: ResiliencePanelProperties) {
     const { format, t } = useText('propTools');
     const data = useMemo(
-        () => resilienceFigures(baseInputs, result),
+        () => (result === null ? null : resilienceFigures(baseInputs, result)),
         [baseInputs, result],
     );
 
-    const buffer = data.lossToler - data.p95;
+    const buffer = readyValue(data, (ready) => ready.lossToler - ready.p95);
 
     return (
         <div className="app-prop-calculator__resilience flex flex-col gap-4">
             <StatStrip
+                isLoading={data === null}
                 items={[
                     {
                         caption: t('resilience.lossToleranceCaption'),
                         id: 'loss-tolerance',
                         label: t('resilience.lossTolerance'),
-                        value: data.lossToler,
+                        value: readyValue(data, (ready) => ready.lossToler),
                     },
                     {
                         caption: t('resilience.worstStreakCaption'),
                         id: 'p95-worst-streak',
                         label: t('resilience.worstStreak'),
-                        value: data.p95,
+                        value: readyValue(data, (ready) => ready.p95),
                     },
                     {
-                        caption: t(
-                            buffer >= 0
-                                ? 'resilience.safeMargin'
-                                : 'resilience.atRisk',
+                        caption: readyValue(buffer, (ready) =>
+                            t(
+                                ready >= 0
+                                    ? 'resilience.safeMargin'
+                                    : 'resilience.atRisk',
+                            ),
                         ),
                         id: 'buffer',
                         label: t('resilience.buffer'),
-                        value: buffer >= 0 ? `+${buffer}` : buffer,
+                        value: readyValue(buffer, (ready) =>
+                            ready >= 0 ? `+${ready}` : ready,
+                        ),
                     },
                 ]}
             />
 
-            <ResilienceTable rows={data.rows} />
+            <ResilienceTable
+                rows={data?.rows ?? null}
+                skeletonRows={listedStreaks(baseInputs).length}
+            />
 
-            {data.p95 > 0 && (
-                <p className="m-0 text-xs text-muted-foreground">
-                    {t.rich('resilience.safeRisk', {
-                        losses: String(data.p95),
-                        percent: format.percent(data.safeRiskPct / 100, 2),
-                        risk: format.wholeOrCentsCurrency(data.safeRisk),
-                        strong: (chunks) => (
-                            <span className="font-mono font-semibold text-foreground">
-                                {chunks}
-                            </span>
-                        ),
-                    })}
+            {data === null ? (
+                <p className="m-0 text-xs">
+                    <SkeletonText className="w-full max-w-xl" />
                 </p>
+            ) : (
+                data.p95 > 0 && (
+                    <p className="m-0 text-xs text-muted-foreground">
+                        {t.rich('resilience.safeRisk', {
+                            losses: String(data.p95),
+                            percent: format.percent(data.safeRiskPct / 100, 2),
+                            risk: format.wholeOrCentsCurrency(data.safeRisk),
+                            strong: (chunks) => (
+                                <span className="font-mono font-semibold text-foreground">
+                                    {chunks}
+                                </span>
+                            ),
+                        })}
+                    </p>
+                )
             )}
         </div>
     );
 }
 
-function ResilienceTable({ rows }: { rows: readonly ResilienceRow[] }) {
+function ResilienceTable({
+    rows,
+    skeletonRows,
+}: {
+    rows: null | readonly ResilienceRow[];
+    skeletonRows: number;
+}) {
     const { format, t } = useText('propTools');
-    const hasProbability = rows.some((row) => row.prob !== null);
+    const hasProbability =
+        rows === null || rows.some((row) => row.prob !== null);
     const columns = useMemo<DataTableColumn<ResilienceRow>[]>(
         () => [
             {
@@ -146,10 +173,12 @@ function ResilienceTable({ rows }: { rows: readonly ResilienceRow[] }) {
     return (
         <DataTable<ResilienceRow>
             columns={columns}
-            data={[...rows]}
+            data={[...(rows ?? [])]}
             initialSorting={[{ desc: false, id: 'streak' }]}
+            isLoading={rows === null}
             kind={DataTableKind.Comparison}
             rowId={(r) => String(r.n)}
+            skeletonRows={skeletonRows}
             tableClassName="app-prop-calculator__resilience-table tabular-nums"
         />
     );

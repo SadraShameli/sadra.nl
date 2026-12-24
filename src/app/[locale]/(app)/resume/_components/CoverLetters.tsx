@@ -17,7 +17,6 @@ import { Button } from '~/components/ui/button';
 import { Dialog } from '~/components/ui/dialog';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
-import { Skeleton } from '~/components/ui/skeleton';
 import { type Locale } from '~/lib/i18n/Locale';
 import { useText } from '~/lib/i18n/useText';
 import { ResumePdfKind } from '~/lib/resume';
@@ -44,7 +43,12 @@ const RichTextEditor = dynamic(
         return editor.RichTextEditor;
     },
     {
-        loading: () => <Skeleton aria-busy="true" className="h-48 w-full" />,
+        loading: () => (
+            <div
+                aria-busy="true"
+                className="min-h-90 w-full rounded-md border border-line"
+            />
+        ),
     },
 );
 

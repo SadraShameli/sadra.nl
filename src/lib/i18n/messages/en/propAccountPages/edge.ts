@@ -33,7 +33,6 @@ export const edgePageMessages = {
     },
     lead: "Your journal's win rate and expectancy next to the win rate and reward to risk your rulebook assumes.",
     loadFailed: 'The journal edge could not be loaded',
-    loading: 'Loading your journal edge',
     metaDescription:
         'Your trade journal win rate and expectancy next to the rulebook assumptions, display only.',
     metaTitle: 'Journal edge',

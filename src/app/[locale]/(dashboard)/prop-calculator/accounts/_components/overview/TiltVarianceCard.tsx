@@ -2,11 +2,8 @@ import { Scale } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
@@ -14,6 +11,7 @@ import { useText } from '~/lib/i18n/useText';
 import { type TiltVarianceCardModel } from './overviewModel';
 import { OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum TiltVarianceCardColumn {
     Firm = 'firm',
@@ -28,20 +26,21 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
 }: {
     readonly model: TiltVarianceCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
     return (
         <OverviewPanel
             info={model.disclosure}
             section={OverviewSectionId.TiltVariance}
         >
-            {model.rows.length === 0 ? (
+            {!isPending && model.rows.length === 0 ? (
                 <EmptyState
                     icon={Scale}
                     size={EmptyStateSize.Compact}
                     title={t('tilt.emptyTitle')}
                 />
             ) : (
-                <DataTable
+                <OverviewTable
                     columns={[
                         {
                             accessorFn: (row) => row.firm,

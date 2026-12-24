@@ -3,8 +3,10 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { DefaultTradingPlanSetup } from '~/app/[locale]/(dashboard)/trade-checklist/_components/DefaultTradingPlanSetup';
-import { PrepView } from '~/app/[locale]/(dashboard)/trade-checklist/_components/PrepView';
-import { TradeChecklistDataSkeleton } from '~/app/[locale]/(dashboard)/trade-checklist/_components/TradeChecklistDataSkeleton';
+import {
+    PendingPrep,
+    PrepView,
+} from '~/app/[locale]/(dashboard)/trade-checklist/_components/PrepView';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
@@ -32,7 +34,7 @@ export default async function PreMarketPrepPage() {
                     lead={t('pages.prep.lead')}
                     title={t('pages.prep.title')}
                 />
-                <Suspense fallback={<TradeChecklistDataSkeleton />}>
+                <Suspense fallback={<PendingPrep />}>
                     <PreMarketPrepContent />
                 </Suspense>
             </div>
@@ -61,7 +63,13 @@ async function PreMarketPrepContent() {
             .orderBy(desc(dailyPreparations.date)),
     ]);
 
-    if (!activePlan) return <DefaultTradingPlanSetup />;
+    if (!activePlan) {
+        return (
+            <DefaultTradingPlanSetup>
+                <PendingPrep />
+            </DefaultTradingPlanSetup>
+        );
+    }
 
     const history = recent.map((row) => readStoredPreparation(row));
 

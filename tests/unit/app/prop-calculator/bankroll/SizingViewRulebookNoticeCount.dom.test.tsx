@@ -208,6 +208,12 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
         vi.unstubAllGlobals();
     });
 
+    function ownStatuses(): string[] {
+        return [...container.querySelectorAll('[role="status"]')]
+            .map((status) => status.textContent)
+            .filter((text) => text !== 'Computing');
+    }
+
     it('mounts the real optimal risk table and the take-profit card', async () => {
         await renderPage();
         expect(
@@ -228,14 +234,14 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
         harness.userId = 'user-1';
         const text = await renderPage();
         expect(occurrences(text, LOADING_TEXT ?? '')).toBe(1);
-        expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
+        expect(ownStatuses()).toHaveLength(1);
     });
 
     it('prints one status while the session is pending', async () => {
         harness.sessionPending = true;
         const text = await renderPage();
         expect(occurrences(text, SESSION_PENDING_TEXT ?? '')).toBe(1);
-        expect(container.querySelectorAll('[role="status"]')).toHaveLength(1);
+        expect(ownStatuses()).toHaveLength(1);
     });
 
     it('prints one alert when the session request failed', async () => {
@@ -249,7 +255,7 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
         const signedOut = await renderPage();
         expect(signedOut).not.toContain('rulebook is used');
         expect(container.querySelector('[role="alert"]')).toBeNull();
-        expect(container.querySelector('[role="status"]')).toBeNull();
+        expect(ownStatuses()).toEqual([]);
         act(() => {
             root.unmount();
         });
@@ -259,6 +265,6 @@ describe('the whole sizing page says which rulebook it used exactly once (PT-63e
         const loaded = await renderPage();
         expect(loaded).not.toContain('rulebook is used');
         expect(container.querySelector('[role="alert"]')).toBeNull();
-        expect(container.querySelector('[role="status"]')).toBeNull();
+        expect(ownStatuses()).toEqual([]);
     });
 });

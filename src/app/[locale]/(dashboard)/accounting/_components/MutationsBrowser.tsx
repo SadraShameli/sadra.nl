@@ -22,7 +22,7 @@ import {
 import { EmptyState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { CredentialRole } from '~/lib/accounting/credentials/index';
 import {
     MUTATION_TYPE_LABEL,
@@ -172,7 +172,7 @@ export function MutationsBrowser() {
                 accessorFn: (r) => ledgerLabelById.get(r.ledgerId) ?? '',
                 cell: ({ row }) => {
                     if (isLedgersPending) {
-                        return <Skeleton className="h-4 w-32" />;
+                        return <SkeletonText className="w-32" />;
                     }
                     if (ledgersErrorMessage !== null) {
                         return (
@@ -215,6 +215,7 @@ export function MutationsBrowser() {
                     header: t('amount'),
                     meta: { align: DataTableAlign.End },
                 },
+                isLoading,
             ),
             ...columnWhenAnyRow<Mutation>(
                 allMutations,
@@ -247,6 +248,7 @@ export function MutationsBrowser() {
             allMutations,
             format,
             isLedgersPending,
+            isLoading,
             ledgerLabelById,
             ledgersErrorMessage,
             mutationTypeLabel,
@@ -267,6 +269,7 @@ export function MutationsBrowser() {
                 isConnectionsFailed ? undefined : (
                     <ActiveConnectionNote
                         credential={accounting}
+isLoading={isCredentialsLoading}
                         role={CredentialRole.Accounting}
                     />
                 )

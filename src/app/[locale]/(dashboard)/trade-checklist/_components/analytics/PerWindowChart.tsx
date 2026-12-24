@@ -4,6 +4,8 @@ import { ChartColumn } from 'lucide-react';
 import { useMemo } from 'react';
 import { Bar, BarChart, XAxis, YAxis } from 'recharts';
 
+import { ChartSkeleton } from '~/components/ChartSkeleton';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
     CHART_BAR_PROPS,
     CHART_X_AXIS_PROPS,
@@ -26,6 +28,7 @@ export function PerWindowChart({
     assessments: LightAssessment[];
 }) {
     const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const chartConfig: ChartConfig = {
         winRate: { color: 'var(--chart-1)', label: t('shared.winRate') },
     };
@@ -33,6 +36,8 @@ export function PerWindowChart({
         () => perWindowStats(assessments).filter((d) => d.count > 0),
         [assessments],
     );
+
+    if (isPending) return <ChartSkeleton />;
 
     return data.length === 0 ? (
         <EmptyState

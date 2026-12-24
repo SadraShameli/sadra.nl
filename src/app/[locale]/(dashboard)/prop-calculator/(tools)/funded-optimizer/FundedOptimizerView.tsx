@@ -19,7 +19,6 @@ import {
     ObjectiveSelect,
     useCalculatorObjectiveChip,
 } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ObjectiveChip';
-import { PanelSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/_components/PanelSkeleton';
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/prop-calculator/_components/SimulationFailureNotice';
 import { ToolId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
@@ -37,6 +36,7 @@ import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { type FullTextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
+    DEFAULT_FUNDED_FLAT_CANDIDATES,
     FundedCandidateBuildKind,
     FundedCandidateRefusal,
     type FundedCandidateRefusalDetail,
@@ -231,22 +231,8 @@ function FundedOptimizerResult({
     const engineText = useText('propEngine');
     const text = useText('propToolPages.fundedOptimizer');
     if (reason !== null) return <SimulationFailureNotice message={reason} />;
-    if (result === null || state === WorkerTaskPhase.Running) {
-        return (
-            <div className="flex flex-col gap-2">
-                {progress !== null && (
-                    <p className="text-xs text-muted-foreground" role="status">
-                        {text.t('progress', {
-                            completed: String(progress.completed),
-                            total: String(progress.total),
-                        })}
-                    </p>
-                )}
-                <PanelSkeleton />
-            </div>
-        );
-    }
-    if (result.kind === FundedCandidateBuildKind.Refused) {
+    const isPending = result === null || state === WorkerTaskPhase.Running;
+    if (!isPending && result.kind === FundedCandidateBuildKind.Refused) {
         return (
             <StatusRow
                 title={describeFundedSweepRefusal(text, result.refusal)}
@@ -254,45 +240,60 @@ function FundedOptimizerResult({
             />
         );
     }
-    const rows = fundedOptimizerRows(
-        engineText,
-        result.rows,
-        sort,
-        request.base.trials,
-    );
+    const rows =
+        isPending || result.kind === FundedCandidateBuildKind.Refused
+            ? []
+            : fundedOptimizerRows(
+                  engineText,
+                  result.rows,
+                  sort,
+                  request.base.trials,
+              );
     return (
-        <DataTable
-            columns={fundedRowHeaders(engineText).map((label, index) => ({
-                accessorFn: (row: (typeof rows)[number]) =>
-                    row.sortValues[index],
-                cell: ({
-                    row: { original: row },
-                }: {
-                    row: { original: (typeof rows)[number] };
-                }) => {
-                    const standardError = row.standardErrors[index] ?? null;
-                    return (
-                        <span className="whitespace-nowrap tabular-nums">
-                            {standardError === null
-                                ? row.cells[index]
-                                : text.t('standardError', {
-                                      standardError,
-                                      value: row.cells[index] ?? '',
-                                  })}
-                        </span>
-                    );
-                },
-                header: label,
-                id: fundedColumnId(index),
-                meta: { isRowHeader: index === POLICY_COLUMN_INDEX },
-            }))}
-            data={[...rows]}
-            initialSorting={[
-                { desc: true, id: fundedColumnId(SORT_COLUMN_INDEX[sort]) },
-            ]}
-            key={sort}
-            kind={DataTableKind.Comparison}
-            rowId={(row) => row.id}
-        />
+        <>
+            <DataTable
+                columns={fundedRowHeaders(engineText).map((label, index) => ({
+                    accessorFn: (row: (typeof rows)[number]) =>
+                        row.sortValues[index],
+                    cell: ({
+                        row: { original: row },
+                    }: {
+                        row: { original: (typeof rows)[number] };
+                    }) => {
+                        const standardError = row.standardErrors[index] ?? null;
+                        return (
+                            <span className="whitespace-nowrap tabular-nums">
+                                {standardError === null
+                                    ? row.cells[index]
+                                    : text.t('standardError', {
+                                          standardError,
+                                          value: row.cells[index] ?? '',
+                                      })}
+                            </span>
+                        );
+                    },
+                    header: label,
+                    id: fundedColumnId(index),
+                    meta: { isRowHeader: index === POLICY_COLUMN_INDEX },
+                }))}
+                data={[...rows]}
+                initialSorting={[
+                    { desc: true, id: fundedColumnId(SORT_COLUMN_INDEX[sort]) },
+                ]}
+                isLoading={isPending}
+                key={sort}
+                kind={DataTableKind.Comparison}
+                rowId={(row) => row.id}
+                skeletonRows={DEFAULT_FUNDED_FLAT_CANDIDATES.length}
+            />
+            {isPending && progress !== null && (
+                <p className="text-xs text-muted-foreground" role="status">
+                    {text.t('progress', {
+                        completed: String(progress.completed),
+                        total: String(progress.total),
+                    })}
+                </p>
+            )}
+        </>
     );
 }

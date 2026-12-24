@@ -5,7 +5,6 @@ export const dutchAccountDetailStateMessages: Translated<
     typeof accountDetailStateMessages
 > = {
     alerts: {
-        loading: 'Meldingen laden',
         notChecked: {
             dayLoss:
                 'De melding voor een groot dagverlies wordt hier niet gecontroleerd omdat je kosten en de stortingen en opnames van je bankroll niet op deze pagina zijn geladen.',
@@ -28,7 +27,6 @@ export const dutchAccountDetailStateMessages: Translated<
         },
         title: 'Waarom het account verloren ging',
     },
-    computingHeader: 'Waarde en volgende actie berekenen',
     consistency: {
         evaluated:
             'Beste dag {bestDay} van {total} totale winst, tegenover {rule}{violated, select, yes {, overtreden} other {}}{note, select, none {} other { ({note})}}.',
@@ -88,7 +86,6 @@ export const dutchAccountDetailStateMessages: Translated<
     },
     liveNotModeled:
         'Voor dit plan is geen livefase gemodelleerd, dus de ondergrens en de lock worden niet gereconstrueerd.',
-    loading: 'Accountstand laden',
     lock: 'Lock',
     locked: 'vastgezet',
     noFirmAccount:
@@ -144,6 +141,7 @@ export const dutchAccountDetailStateMessages: Translated<
     rulebookConsequence:
         'De accountstand wordt niet getoond, omdat de sizing van een live account uitgaat van het percentage van de livecushion in je regelboek.',
     section: {
+        accountState: 'Accountstand',
         alerts: 'Meldingen',
         events: 'Gebeurtenissen',
         fees: 'Kosten',
@@ -151,6 +149,7 @@ export const dutchAccountDetailStateMessages: Translated<
         liveRules: 'Liveregels',
         payouts: 'Payouts',
         performance: 'Prestaties',
+        planRules: 'Planregels',
         replacement: 'Vervangingsketen',
         simulate: 'Dit account simuleren',
         snapshots: 'Snapshotgeschiedenis',

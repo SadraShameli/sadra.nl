@@ -8,12 +8,13 @@ import {
     hasFigure,
     isPendingFigure,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/sentenceText';
 import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
-    DataTable,
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
@@ -30,6 +31,7 @@ import {
     OverviewPanel,
 } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
 enum FundedPayoutsColumn {
@@ -153,9 +155,10 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
 }: {
     readonly model: FundedPayoutsCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
-    if (model.rows.length === 0) {
+    if (!isPending && model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
                 icon={HandCoins}
@@ -169,13 +172,14 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
             info={infoLinesOf(model.disclosures)}
             section={OverviewSectionId.FundedPayouts}
         >
-            <DataTable
+            <OverviewTable
                 columns={fundedPayoutsColumns(
                     t,
                     toolsT,
                     model.payoutCountCap,
                 ).filter(
                     (column) =>
+                        isPending ||
                         column.id !== FundedPayoutsColumn.RealizedFundedValue ||
                         model.rows.some((row) =>
                             hasFigure(row.realizedFundedValue),
@@ -187,6 +191,7 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
                 rowId={(line) => `${line.row.key}-${line.kind}`}
             />
             <div className="flex flex-col gap-4">
+                {isPending && <PendingDistributionPair />}
                 {model.rows.map((row) => (
                     <DistributionPair key={row.key} row={row} />
                 ))}
@@ -259,5 +264,22 @@ function NoModeledDistribution({
             {t('fundedPayouts.modeledUnavailable')}{' '}
             <MissingValue reason={sentenceOf(row.modeledUnavailableReason)} />
         </p>
+    );
+}
+
+function PendingDistributionPair() {
+    const { t } = useText('propOverview');
+    return (
+        <div className="flex flex-col gap-2">
+            <PanelSubheading>
+                <PendingSentence
+                    className="w-40"
+                    write={(plan) =>
+                        t('fundedPayouts.distributionTitle', { plan })
+                    }
+                />
+            </PanelSubheading>
+            <ChartSkeleton size={ChartSize.Compact} />
+        </div>
     );
 }

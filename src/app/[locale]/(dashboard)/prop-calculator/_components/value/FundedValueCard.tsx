@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 
+import { isAwaitingToolsResult } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/BankrollRunStatus';
 import { useToolsRequest } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useToolsRequest';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPagesText';
 import { type ToolsText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolsText';
@@ -102,8 +103,7 @@ export function FundedValueCard({
         ? toolsWorkerCancelledText(toolText, worker.state)
         : null;
     const isComputing =
-        shouldShowWorkerOutput &&
-        worker.state.phase === ToolsWorkerPhase.Running;
+        shouldShowWorkerOutput && isAwaitingToolsResult(worker.state);
 
     return (
         <section aria-labelledby="funded-value-heading">
@@ -242,7 +242,7 @@ function fundedValueItems(
     const { format, t } = toolText;
     const trialsCaption =
         result === null
-            ? undefined
+            ? ''
             : t('fundedValue.trials', { count: String(result.trials) });
     const hasSampleSize = sampleSize !== null;
     return [
@@ -260,7 +260,7 @@ function fundedValueItems(
                   {
                       caption:
                           result === null
-                              ? undefined
+                              ? ''
                               : sampleRangeCaption(
                                     toolText,
                                     engineText,
@@ -308,7 +308,7 @@ function fundedValueItems(
                   {
                       caption:
                           result === null
-                              ? undefined
+                              ? ''
                               : sampleRangeCaption(
                                     toolText,
                                     engineText,

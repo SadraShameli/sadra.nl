@@ -12,7 +12,6 @@ import type { propFirmEngagementOutputSchema } from '~/lib/schemas/propRecordOut
 
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate';
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
-import { FirmsSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
     nullIfBlank,
     parsedOrIssues,
@@ -21,6 +20,7 @@ import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+import { PendingBadge } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingBadge';
 import {
     EngagementsErrorNotice,
     JournalErrorNotice,
@@ -31,6 +31,7 @@ import {
 import { sentenceOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/sentenceText';
 import { FormDialog } from '~/components/FormDialog';
 import { MissingValue } from '~/components/MissingValue';
+import { useIsPagePending } from '~/components/PendingPage';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -47,7 +48,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -145,11 +146,12 @@ export function FirmsView() {
         !engagementsQuery.isError && !areEngagementsLoading;
     const rulebook = rulebookQuery.data ?? DEFAULT_RULEBOOK;
     const trades = edgeQuery.data?.summary.sampleSize ?? 0;
-    const isScaleGateLoading = rulebookQuery.isPending || edgeQuery.isPending;
+    const isHeld = useIsPagePending();
     const [editing, setEditing] = useState<FirmRosterEntry | null>(null);
 
     const model = useMemo(() => {
         if (
+            isHeld ||
             session.data?.user.id === undefined ||
             accountsQuery.data === undefined ||
             eventsQuery.data === undefined ||
@@ -176,12 +178,16 @@ export function FirmsView() {
         engagements,
         eventsQuery.data,
         feesQuery.data,
+        isHeld,
         payoutsQuery.data,
         rulebook,
         session.data?.user.id,
         today,
         trades,
     ]);
+
+    const isRosterLoading =
+        model === null || areEngagementsLoading || externalFirmsQuery.isPending;
 
     if (model === null) {
         const failed = [
@@ -193,7 +199,6 @@ export function FirmsView() {
         if (failed?.error) {
             return <QueryErrorNotice query={failed} title={t('loadFailed')} />;
         }
-        return <FirmsSkeleton />;
     }
 
     return (
@@ -229,11 +234,6 @@ export function FirmsView() {
                         message={engagementsQuery.error.message}
                     />
                 )}
-            {areEngagementsLoading && (
-                <p className="text-xs text-muted-foreground">
-                    {t('statusesLoading')}
-                </p>
-            )}
             {rulebookQuery.isError && rulebookQuery.data === undefined && (
                 <RulebookErrorNotice message={rulebookQuery.error.message} />
             )}
@@ -241,11 +241,14 @@ export function FirmsView() {
                 <JournalErrorNotice message={edgeQuery.error.message} />
             )}
             <ScaleGateCard
-                isLoading={isScaleGateLoading}
-                scaleGate={model.scaleGate}
+                scaleGate={
+                    rulebookQuery.isPending || edgeQuery.isPending
+                        ? null
+                        : (model?.scaleGate ?? null)
+                }
             />
             <ToolPanel title={t('rosterTitle')}>
-                {model.roster.firms.length === 0 ? (
+                {model?.roster.firms.length === 0 ? (
                     <EmptyState
                         description={t('emptyDescription')}
                         icon={Building2}
@@ -351,14 +354,14 @@ export function FirmsView() {
                                         accountsText,
                                         transferRateFor(
                                             entry.firmKey,
-                                            model.transferRate.perFirm,
+                                            model?.transferRate.perFirm ?? [],
                                         )?.perPaidPayout ?? null,
                                     ),
                                 cell: ({ row: { original: entry } }) => (
                                     <TransferRateCell
                                         transferRate={transferRateFor(
                                             entry.firmKey,
-                                            model.transferRate.perFirm,
+                                            model?.transferRate.perFirm ?? [],
                                         )}
                                     />
                                 ),
@@ -384,7 +387,8 @@ export function FirmsView() {
                                     ),
                             }),
                         ]}
-                        data={[...model.roster.firms]}
+                        data={[...(model?.roster.firms ?? [])]}
+                        isLoading={isRosterLoading}
                         rowId={(entry) => firmKeyId(entry.firmKey)}
                     />
                 )}
@@ -703,18 +707,18 @@ function formatRate(
 }
 
 function ScaleGateCard({
-    isLoading,
     scaleGate,
 }: {
-    readonly isLoading: boolean;
-    readonly scaleGate: ScaleGate;
+    readonly scaleGate: null | ScaleGate;
 }) {
     const accountsText = useText('propAccounts');
     const { t } = useText('propAccountPages.firms');
     return (
         <ToolPanel
             actions={
-                isLoading ? undefined : (
+                scaleGate === null ? (
+                    <PendingBadge className="w-28" />
+                ) : (
                     <Badge>
                         {accountsPartText(
                             accountsText,
@@ -723,11 +727,13 @@ function ScaleGateCard({
                     </Badge>
                 )
             }
-            isComputing={isLoading}
             title={t('scaleGate.title')}
         >
-            {isLoading ? (
-                <Skeleton className="h-5 w-full max-w-md" />
+            {scaleGate === null ? (
+                <p className="text-sm">
+                    <SkeletonText className="w-96" />{' '}
+                    <SkeletonText className="w-40 md:hidden" />
+                </p>
             ) : scaleGate.status === ScaleGateStatus.ThresholdsNotSet ? (
                 <p className="text-sm text-muted-foreground">
                     {t('scaleGate.thresholdsNotSet')}

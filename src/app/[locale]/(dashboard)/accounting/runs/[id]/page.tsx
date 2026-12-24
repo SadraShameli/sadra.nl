@@ -14,6 +14,7 @@ export default function AccountingRunDetailPage({
     return (
         <AccountingPageFrame
             className="app-accounting__run-detail"
+            pending={<RunDetail initial={undefined} />}
             section={AccountingSection.RunDetail}
         >
             <AccountingRunDetailContent params={params} />

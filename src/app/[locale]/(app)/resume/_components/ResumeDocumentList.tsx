@@ -26,6 +26,7 @@ import {
     ItemSeparator,
     ItemTitle,
 } from '~/components/ui/item';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Locale } from '~/lib/i18n/Locale';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -67,6 +68,8 @@ interface LanguageAdditionRequest {
     readonly locales: readonly Locale[];
     readonly version: ResumeDocumentVersion;
 }
+
+const PENDING_TITLE_WIDTHS = ['w-64', 'w-48', 'w-56'] as const;
 
 const languageAdditionSchema = resumeTranslateSchema.pick({ locale: true });
 
@@ -163,17 +166,12 @@ export function ResumeDocumentList({
     parameter: ResumePdfParameter;
     resumeName: string;
 }) {
-    const { t } = useText('resume');
     const [addition, setAddition] = useState<LanguageAdditionRequest | null>(
         null,
     );
+    if (isLoading) return <PendingDocuments />;
     if (items.length === 0) {
-        return (
-            <EmptyState
-                icon={FileText}
-                title={isLoading ? t('documents.loading') : emptyTitle}
-            />
-        );
+        return <EmptyState icon={FileText} title={emptyTitle} />;
     }
 
     return (
@@ -250,6 +248,37 @@ function LanguageAdditionForm({
                 )}
             />
         </FormDialog>
+    );
+}
+
+function PendingDocuments() {
+    const { t } = useText('resume');
+    return (
+        <>
+            <span className="sr-only" role="status">
+                {t('documents.loading')}
+            </span>
+            <ItemGroup aria-busy="true">
+                {PENDING_TITLE_WIDTHS.map((width, index) => (
+                    <Fragment key={width}>
+                        {index > 0 && <ItemSeparator />}
+                        <Item
+                            className="px-0 py-4 first:pt-0 last:pb-0"
+                            role="listitem"
+                        >
+                            <ItemContent className="min-w-0 basis-56">
+                                <ItemTitle className="text-base">
+                                    <SkeletonText className={width} />
+                                </ItemTitle>
+                                <ItemDescription>
+                                    <SkeletonText className="w-24" />
+                                </ItemDescription>
+                            </ItemContent>
+                        </Item>
+                    </Fragment>
+                ))}
+            </ItemGroup>
+        </>
     );
 }
 

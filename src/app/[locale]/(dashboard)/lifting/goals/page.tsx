@@ -3,8 +3,8 @@ import { Suspense } from 'react';
 
 import { GoalsView } from '~/app/[locale]/(dashboard)/lifting/_components/GoalsView';
 import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingPageHeader';
-import { GoalsViewSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
@@ -26,7 +26,13 @@ export default async function LiftingGoalsPage() {
                     description={t('pages.goals.lead')}
                     title={t('pages.goals.title')}
                 />
-                <Suspense fallback={<GoalsViewSkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <GoalsView />
+                        </PendingPage>
+                    }
+                >
                     <LiftingGoalsContent />
                 </Suspense>
             </div>

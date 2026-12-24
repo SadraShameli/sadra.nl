@@ -13,7 +13,7 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { DataTable } from '~/components/ui/data-table';
 import { EmptyState, NoMatchesState } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useIsClient } from '~/components/useIsClient';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
@@ -92,7 +92,14 @@ export function TodayHero() {
                 <LoadNotice noun={t('nouns.activeWorkout')} query={active} />
                 <div className="flex flex-wrap gap-3">
                     {active.isPending ? (
-                        <Skeleton className="h-9 w-40" />
+                        <Button
+                            className="gap-2"
+                            inert
+                            type="button"
+                        >
+                            <Play className="size-4" />
+                            <SkeletonText className="w-24 bg-current/30" />
+                        </Button>
                     ) : active.data ? (
                         <Button asChild className="gap-2">
                             <Link href={routes.lifting.log}>
@@ -155,7 +162,7 @@ export function TodayHero() {
                             headerActions={
                                 <PrFiltersToolbar filters={prFilters} />
                             }
-                            isLoading={summary.isLoading}
+                            isLoading={summary.isPending}
                             onResetFilters={prFilters.reset}
                             rowId={(r) => r.id}
                             skeletonRows={3}

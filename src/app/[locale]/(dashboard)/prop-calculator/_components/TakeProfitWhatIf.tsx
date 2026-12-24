@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 
+import { isAwaitingToolsResult } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/BankrollRunStatus';
 import { useBankrollVariant } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useBankrollVariant';
 import { useToolsRequest } from '~/app/[locale]/(dashboard)/prop-calculator/_components/bankroll/useToolsRequest';
 import { useCalculatorInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/CalculatorProvider';
@@ -64,7 +65,7 @@ export default function TakeProfitWhatIf() {
             ? worker.state.reason
             : null;
     const isComputing =
-        worker.state.phase === ToolsWorkerPhase.Running ||
+        isAwaitingToolsResult(worker.state) ||
         requestKey !== debouncedRequestKey;
 
     return (
@@ -159,6 +160,7 @@ export default function TakeProfitWhatIf() {
                         isLoading={rows === null}
                         kind={DataTableKind.Sequence}
                         rowId={(row) => String(row.rrRatio)}
+                        skeletonRows={cardInputs.rrCandidates.length}
                     />
                 )}
             </ToolPanel>

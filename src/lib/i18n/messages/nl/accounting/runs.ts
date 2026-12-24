@@ -29,13 +29,13 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
     detail: {
         bookings: 'Boekingen',
         bookingsDescription:
-            '{count, plural, one {# boeking} other {# boekingen}} in deze run. Wijzigingen worden meteen opgeslagen.',
+            '<number>{count, plural, one {# boeking} other {# boekingen}}</number> in deze run. Wijzigingen worden meteen opgeslagen.',
         interruptedDetail:
             'Ga hieronder verder om te boeken wat nog ontbreekt.',
         interruptedTitle: 'Deze run is tijdens het boeken gestopt',
         skipped: 'Overgeslagen',
         summary:
-            'Aangemaakt {created} · transacties vanaf {since} · doel <target></target>',
+            'Aangemaakt <moment>{created}</moment> · transacties vanaf <moment>{since}</moment> · doel <target></target>',
         total: 'Totaal',
         unknown: 'Onbekende transacties',
     },

@@ -16,9 +16,11 @@ import {
     type AccountValues,
     hasPendingValues,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/useAccountValues';
+import { PendingPage } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
-import { Skeleton } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
+
+import { PendingHeaderFigures } from './PendingDetailParts';
 
 export function DetailHeaderFigures({
     accountId,
@@ -39,13 +41,9 @@ export function DetailHeaderFigures({
     }
     if (columns === undefined) {
         return (
-            <div
-                aria-busy="true"
-                aria-label={t('state.computingHeader')}
-                role="status"
-            >
-                <Skeleton className="h-16 w-full" />
-            </div>
+            <PendingPage>
+                <PendingHeaderFigures />
+            </PendingPage>
         );
     }
     const { action, expectedPayouts, nextPayout } = columns;

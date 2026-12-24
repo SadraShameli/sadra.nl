@@ -4,11 +4,13 @@ import { Plus, Trash2 } from 'lucide-react';
 import { type ReactNode } from 'react';
 
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { StaleDataNotice } from '~/components/StaleDataNotice';
+import {
+    StaleDataNotice,
+    type StaleSubject,
+} from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
-import { Skeleton } from '~/components/ui/skeleton';
 import { type Messages } from '~/lib/i18n/messages';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
@@ -19,7 +21,7 @@ export interface ListQuery<Row> {
 }
 
 export type RecordSubject =
-    keyof Messages['propAccountDetail']['records']['loading'];
+    keyof Messages['propAccountDetail']['records']['loadFailed'] & StaleSubject;
 
 export function AddRecordButton({
     isDisabled,
@@ -71,6 +73,16 @@ export function DetailSection({
     );
 }
 
+export function hasListRows<Row>(query: ListQuery<Row>): boolean {
+    return query.data === undefined
+        ? isListPending(query)
+        : query.data.length > 0;
+}
+
+export function isListPending<Row>(query: ListQuery<Row>): boolean {
+    return query.data === undefined && query.error === null;
+}
+
 export function ListQueryStatus<Row>({
     query,
     subject,
@@ -79,21 +91,15 @@ export function ListQueryStatus<Row>({
     readonly subject: RecordSubject;
 }) {
     const { t } = useText('propAccountDetail');
-    if (query.error !== null) {
-        return query.data === undefined ? (
-            <QueryErrorNotice
-                query={query}
-                title={t(`records.loadFailed.${subject}`)}
-            />
-        ) : (
-            <StaleDataNotice queries={[query]} subject={subject} />
-        );
-    }
+    if (query.error === null) return null;
     return query.data === undefined ? (
-        <div aria-busy="true" aria-label={t(`records.loading.${subject}`)}>
-            <Skeleton className="h-24 w-full" />
-        </div>
-    ) : null;
+        <QueryErrorNotice
+            query={query}
+            title={t(`records.loadFailed.${subject}`)}
+        />
+    ) : (
+        <StaleDataNotice queries={[query]} subject={subject} />
+    );
 }
 
 export function RemoveRecordDialog({

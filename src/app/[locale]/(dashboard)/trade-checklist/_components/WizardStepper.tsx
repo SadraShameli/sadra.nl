@@ -20,6 +20,7 @@ import type { AccountType, ConfluenceKey } from '~/lib/trading/types';
 
 import Eyebrow from '~/components/Eyebrow';
 import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
+import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard, SwitchCard } from '~/components/ToggleCard';
@@ -115,8 +116,16 @@ export function WizardStepper({
     plan: TradingPlanRow;
 }) {
     const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const methods = useForm<FormValues>({
-        defaultValues: useMemo(() => buildDefaults(plan), [plan]),
+        defaultValues: useMemo(
+            () =>
+                buildDefaults(
+                    plan,
+                    isPending ? null : findCurrentWindow(plan.config),
+                ),
+            [isPending, plan],
+        ),
         mode: 'onChange',
         resolver: zodResolver(answersSchema),
     });
@@ -167,7 +176,7 @@ export function WizardStepper({
                         </p>
                     </div>
 
-                    <AnimatePresence mode="wait">
+                    <AnimatePresence initial={false} mode="wait">
                         <motion.div
                             animate={{ opacity: 1, x: 0 }}
                             exit={{ opacity: 0, x: -24 }}
@@ -318,7 +327,10 @@ function BiasStep() {
     );
 }
 
-function buildDefaults(plan: TradingPlanRow): FormValues {
+function buildDefaults(
+    plan: TradingPlanRow,
+    windowId: null | string,
+): FormValues {
     return {
         bias: {
             conviction: 5,
@@ -330,7 +342,7 @@ function buildDefaults(plan: TradingPlanRow): FormValues {
         },
         context: {
             accountType: 'funded',
-            windowId: findCurrentWindow(plan.config),
+            windowId,
             windowQuotaUsed: false,
         },
         dol: { bothSided: false, distanceR: 2, singular: false, type: 'None' },

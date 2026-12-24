@@ -3,12 +3,12 @@ import { Suspense } from 'react';
 
 import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
 import { AccountsPageHeader } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsPageHeader';
-import { RoundsSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { ScopedMessages } from '~/components/ScopedMessages';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
@@ -33,7 +33,13 @@ export default async function PropAccountsRoundsPage() {
                         description={t('lead')}
                         title={t('title')}
                     />
-                    <Suspense fallback={<RoundsSkeleton />}>
+                    <Suspense
+                        fallback={
+                            <PendingPage>
+                                <RoundsView />
+                            </PendingPage>
+                        }
+                    >
                         <PropAccountsRoundsContent />
                     </Suspense>
                 </div>

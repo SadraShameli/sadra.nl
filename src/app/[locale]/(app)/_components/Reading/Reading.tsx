@@ -3,7 +3,7 @@
 import { keepPreviousData, skipToken, useQuery } from '@tanstack/react-query';
 import { AreaChart as ChartIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useMemo, useRef, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 
 import type { location } from '~/server/db/schemas/iot';
@@ -11,15 +11,16 @@ import type { location } from '~/server/db/schemas/iot';
 import { ListLimitNote } from '~/components/ListLimitNote';
 import { LoadNotice } from '~/components/LoadedContent';
 import { StatStrip, StatStripSize } from '~/components/StatStrip';
-import AreaChartNew from '~/components/ui/chart/area-chart-new';
 import { timeAxisOf } from '~/components/ui/chart/time-axis';
 import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
 import { EmptyState } from '~/components/ui/empty-state';
 import { FilterDateRange } from '~/components/ui/filter-date-range';
 import { FilterSelect } from '~/components/ui/filter-select';
+import { Skeleton, SkeletonText } from '~/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { useIsNearViewport } from '~/components/useIsNearViewport';
+import { useToday } from '~/components/useToday';
 import { useLocaleFormat, useText } from '~/lib/i18n/useText';
 import {
     finestGranularityForRange,
@@ -33,20 +34,27 @@ import { useTRPC } from '~/trpc/react';
 
 import {
     DEFAULT_GRANULARITY,
+    DEFAULT_PERIOD,
     earliestReadingDay,
     readingsPeriodText,
     readingsWindowOf,
     SENSOR_READING_FRACTION_DIGITS,
 } from './helpers';
-import { ReadingBodySkeleton, ReadingChartSkeleton } from './ReadingSkeleton';
 
-const CHART_EARLY_PX = 6000;
+const AreaChartNew = lazy(() => import('~/components/ui/chart/area-chart-new'));
+
+const EARLY_PX = 6000;
+const PENDING_LOCATION = 'pending';
+const PENDING_SENSOR_WIDTHS = ['w-20', 'w-16', 'w-24'] as const;
 
 export default function ReadingSection() {
     const text = useText('sensorHub.series');
     const { format, t } = text;
     const hub = useTranslations('sensorHub');
     const api = useTRPC();
+    const today = useToday();
+    const section = useRef<HTMLDivElement>(null);
+    const isNear = useIsNearViewport(section, { early: EARLY_PX });
     const [date, setDate] = useState<DateRange>();
     const [chosenLocation, setChosenLocation] =
         useState<typeof location.$inferSelect>();
@@ -55,7 +63,11 @@ export default function ReadingSection() {
     const [granularity, setGranularity] =
         useState<Granularity>(DEFAULT_GRANULARITY);
 
-    const locations = useQuery(api.location.getLocations.queryOptions());
+    const locations = useQuery(
+        api.location.getLocations.queryOptions(undefined, {
+            enabled: isNear,
+        }),
+    );
     const defaultLocation = locations.data?.data.at(-1);
     const activeLocation = chosenLocation ?? defaultLocation;
 
@@ -77,7 +89,7 @@ export default function ReadingSection() {
 
     const body = useRef<HTMLDivElement>(null);
     const isChartNear = useIsNearViewport(body, {
-        early: CHART_EARLY_PX,
+        early: EARLY_PX,
         isWaiting: currentReading.data !== undefined,
         margin: 0,
     });
@@ -110,6 +122,23 @@ export default function ReadingSection() {
         [currentReading.data, activeSensor],
     );
 
+    const isAwaitingReadings =
+        currentReading.data === undefined &&
+        !locations.isError &&
+        !currentReading.isError &&
+        (locations.data === undefined || activeLocation !== undefined);
+    const locationOptions = locations.isPending
+        ? [
+              {
+                  label: <SkeletonText className="w-20" />,
+                  value: PENDING_LOCATION,
+              },
+          ]
+        : (locations.data?.data ?? []).map((loc) => ({
+              label: loc.location_name,
+              value: String(loc.id),
+          }));
+
     const unit = currentSensorData?.sensor.unit;
     const hasFilters =
         date !== undefined ||
@@ -130,6 +159,7 @@ export default function ReadingSection() {
                 'app-reading',
                 'overflow-hidden rounded-xl border border-line bg-surface-sunken',
             )}
+            ref={section}
         >
             <Tabs
                 onValueChange={(value) => setChosenSensor(Number(value))}
@@ -146,11 +176,12 @@ export default function ReadingSection() {
                             setChosenLocation(loc);
                             setCurrentDevice(undefined);
                         }}
-                        options={(locations.data?.data ?? []).map((loc) => ({
-                            label: loc.location_name,
-                            value: String(loc.id),
-                        }))}
-                        value={String(activeLocation?.id ?? '')}
+                        options={locationOptions}
+                        value={
+                            locations.isPending
+                                ? PENDING_LOCATION
+                                : String(activeLocation?.id ?? '')
+                        }
                     />
 
                     <FilterSelect
@@ -195,8 +226,8 @@ export default function ReadingSection() {
                     />
                     <FilterDateRange
                         label={t('readingDate')}
-                        maxDate={new Date()}
-                        minDate={earliestReadingDay(new Date())}
+                        maxDate={today}
+                        minDate={today && earliestReadingDay(today)}
                         onChange={(range) => {
                             const { date_from, date_to } =
                                 readingsWindowOf(range);
@@ -315,46 +346,48 @@ export default function ReadingSection() {
                             />
 
                             {isChartNear ? (
-                                <AreaChartNew
-                                    area={{
-                                        dataKey: 'value',
-                                    }}
-                                    className={cn(
-                                        'app-reading__chart',
-                                        'm-6 w-auto',
-                                    )}
-                                    config={{
-                                        location: {
-                                            label: activeLocation?.location_name,
-                                        },
-                                        sensor: {
-                                            label: activeSensor?.name,
-                                        },
-                                    }}
-                                    data={reading.readings}
-                                    tooltip={{
-                                        labelKey: 'location',
-                                        nameKey: 'sensor',
-                                        valueFormatter: (value) =>
-                                            `${format.number(value, SENSOR_READING_FRACTION_DIGITS)} ${reading.sensor.unit}`,
-                                    }}
-                                    xAxis={{
-                                        dataKey: 'at',
-                                        time:
-                                            timeAxisOf(
-                                                format,
-                                                reading.readings.map(
-                                                    (point) => point.at,
-                                                ),
-                                            ) ?? undefined,
-                                    }}
-                                    yAxis={{
-                                        tickFormatter: (value: number) =>
-                                            `${format.decimal(value, SENSOR_READING_FRACTION_DIGITS)} ${unit ?? ''}`,
-                                    }}
-                                />
+                                <Suspense fallback={<ReadingPlot />}>
+                                    <AreaChartNew
+                                        area={{
+                                            dataKey: 'value',
+                                        }}
+                                        className={cn(
+                                            'app-reading__chart',
+                                            'm-6 w-auto',
+                                        )}
+                                        config={{
+                                            location: {
+                                                label: activeLocation?.location_name,
+                                            },
+                                            sensor: {
+                                                label: activeSensor?.name,
+                                            },
+                                        }}
+                                        data={reading.readings}
+                                        tooltip={{
+                                            labelKey: 'location',
+                                            nameKey: 'sensor',
+                                            valueFormatter: (value) =>
+                                                `${format.number(value, SENSOR_READING_FRACTION_DIGITS)} ${reading.sensor.unit}`,
+                                        }}
+                                        xAxis={{
+                                            dataKey: 'at',
+                                            time:
+                                                timeAxisOf(
+                                                    format,
+                                                    reading.readings.map(
+                                                        (point) => point.at,
+                                                    ),
+                                                ) ?? undefined,
+                                        }}
+                                        yAxis={{
+                                            tickFormatter: (value: number) =>
+                                                `${format.decimal(value, SENSOR_READING_FRACTION_DIGITS)} ${unit ?? ''}`,
+                                        }}
+                                    />
+                                </Suspense>
                             ) : (
-                                <ReadingChartSkeleton />
+                                <ReadingPlot />
                             )}
                             {reading.is_truncated && (
                                 <ListLimitNote
@@ -370,6 +403,7 @@ export default function ReadingSection() {
                 </div>
             </Tabs>
 
+            {isAwaitingReadings && <PendingReadings />}
             {activeLocation === undefined && locations.data !== undefined ? (
                 <EmptyState
                     className="m-6 min-h-64"
@@ -377,11 +411,8 @@ export default function ReadingSection() {
                     icon={ChartIcon}
                     title={t('noLocationsTitle')}
                 />
-            ) : currentReading.data === undefined ? (
-                locations.isError || currentReading.isError ? null : (
-                    <ReadingBodySkeleton />
-                )
-            ) : currentReading.data.data ? null : (
+            ) : currentReading.data === undefined ||
+              currentReading.data.data ? null : (
                 <div className="m-6 flex min-h-64 items-center justify-center rounded-md border border-line-faint chart-well">
                     <EmptyState
                         className="rounded-md bg-surface-sunken p-6 md:p-6"
@@ -395,6 +426,38 @@ export default function ReadingSection() {
                     />
                 </div>
             )}
+        </div>
+    );
+}
+
+function PendingReadings() {
+    const text = useText('sensorHub.series');
+    const { t } = text;
+    const period = readingsPeriodText(text, DEFAULT_PERIOD);
+    return (
+        <div aria-busy="true" aria-label={t('loading')} role="group">
+            <div className="border-b border-line-faint px-4 py-3">
+                <Tabs value="">
+                    <TabsList className="flex w-fit max-w-full scrollbar-none justify-start overflow-x-auto">
+                        {PENDING_SENSOR_WIDTHS.map((width) => (
+                            <TabsTrigger disabled key={width} value={width}>
+                                <SkeletonText className={width} />
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                </Tabs>
+            </div>
+            <StatStrip
+                className="m-6 mb-0"
+                isLoading
+                items={[
+                    { id: 'latest', label: t('latest'), value: null },
+                    { id: 'high', label: t('high', { period }), value: null },
+                    { id: 'low', label: t('low', { period }), value: null },
+                ]}
+                size={StatStripSize.Large}
+            />
+            <ReadingPlot />
         </div>
     );
 }
@@ -413,4 +476,8 @@ function ReadingFigure({
             <span className="text-2xl text-ink-muted italic"> {unit}</span>
         </>
     );
+}
+
+function ReadingPlot() {
+    return <Skeleton className="m-6 h-64 rounded-md lg:h-80" />;
 }

@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
 import { ComputationCache, initialFor } from './computationCache';
+import { useIsComputationHeld } from './ComputationHold';
 import { type ComputationId, type ComputationResultMap } from './ComputationId';
 import { describeSimulationFailure } from './simulationFailure';
 
@@ -24,6 +25,7 @@ export function useDebouncedComputation<Id extends ComputationId>(
     initial: ComputationResultMap[Id],
     refusal: null | string = null,
 ): DebouncedComputation<ComputationResultMap[Id]> {
+    const isHeld = useIsComputationHeld();
     const sharedCache = useContext(ComputationCacheContext);
     const [localCache] = useState(() => new ComputationCache());
     const cache = sharedCache ?? localCache;
@@ -56,7 +58,7 @@ export function useDebouncedComputation<Id extends ComputationId>(
         }
         setPending(true);
         setError(null);
-        if (debouncedKey !== key) return;
+        if (isHeld || debouncedKey !== key) return;
         const controller = new AbortController();
         const { signal } = controller;
         const calculate = async () => {
@@ -85,7 +87,7 @@ export function useDebouncedComputation<Id extends ComputationId>(
             controller.abort();
             clearTimeout(handle);
         };
-    }, [cache, debouncedKey, id, key, refusal]);
+    }, [cache, debouncedKey, id, isHeld, key, refusal]);
 
     return refusal === null
         ? { error, pending, result }

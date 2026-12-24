@@ -5,11 +5,8 @@ import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { PanelErrorBoundary } from '~/components/PanelErrorBoundary';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
 import { useText } from '~/lib/i18n/useText';
 
@@ -17,6 +14,7 @@ import { MonthlyPayoutChart } from './MonthlyPayoutChart';
 import { type StatementCardModel } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 import { PurchaseCohortsView } from './PurchaseCohortsView';
 
@@ -38,13 +36,16 @@ enum StatementView {
     CashByMonth = 'cash-by-month',
 }
 
+const PENDING_MONTHS = 2;
+
 export const StatementCard = memo(function StatementCard({
     model,
 }: {
     readonly model: StatementCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
-    return model.months.length === 0 ? (
+    return !isPending && model.months.length === 0 ? (
         <OverviewEmptyPanel
             icon={CalendarRange}
             section={OverviewSectionId.Statement}
@@ -95,7 +96,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
     const { t: toolsT } = useText('propTools');
     const { format, t } = text;
     return (
-        <DataTable
+        <OverviewTable
             columns={[
                 {
                     cell: ({ row }) => (
@@ -199,6 +200,7 @@ function CashByMonthTable({ model }: { readonly model: StatementCardModel }) {
             data={[...model.months]}
             kind={DataTableKind.Sequence}
             rowId={(row) => row.key}
+            skeletonRows={PENDING_MONTHS}
         />
     );
 }

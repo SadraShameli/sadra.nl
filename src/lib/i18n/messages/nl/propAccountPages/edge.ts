@@ -36,7 +36,6 @@ export const dutchEdgePageMessages: Translated<typeof edgePageMessages> = {
     },
     lead: 'Het winstpercentage en de expectancy uit je journal naast het winstpercentage en de reward:risk waar je regelboek van uitgaat.',
     loadFailed: 'De edge uit je journal kon niet worden geladen',
-    loading: 'De edge uit je journal wordt geladen',
     metaDescription:
         'Het winstpercentage en de expectancy uit je tradejournal naast de aannames in je regelboek, alleen ter informatie.',
     metaTitle: 'Edge uit je journal',

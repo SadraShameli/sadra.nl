@@ -17,6 +17,8 @@ const probe = vi.hoisted(() => ({
     seen: [] as (ComputationCache | null)[],
 }));
 
+vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+
 vi.mock('next/cache', async (importOriginal) => {
     const stubs = await import('../../nextRequestStubs');
     return stubs.nextCacheWithoutCacheComponents(importOriginal);
@@ -61,6 +63,7 @@ vi.mock(
     () => ({
         AccountDetailView: ({ advice }: { readonly advice: ReactNode }) =>
             advice,
+        PendingAccountDetail: () => null,
     }),
 );
 

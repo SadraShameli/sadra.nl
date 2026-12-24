@@ -8,7 +8,8 @@ import {
     WIN_RATE_CHART_TOP_MARGIN,
     WinRateBarLabels,
 } from '~/app/[locale]/(dashboard)/trade-checklist/_components/analytics/WinRateBarLabels';
-import { ChartSize } from '~/components/ChartSkeleton';
+import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
     CHART_BAR_PROPS,
     CHART_X_AXIS_PROPS,
@@ -26,6 +27,7 @@ export function DayOfWeekChart({
     assessments: LightAssessment[];
 }) {
     const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const chartConfig: ChartConfig = {
         winRate: { color: 'var(--chart-1)', label: t('shared.winRate') },
     };
@@ -37,9 +39,10 @@ export function DayOfWeekChart({
             })),
         [assessments, format],
     );
-    const hasData = data.some((d) => d.count > 0);
 
-    return hasData ? (
+    if (isPending) return <ChartSkeleton size={ChartSize.Compact} />;
+
+    return data.some((d) => d.count > 0) ? (
         <ChartContainer
             className="app-trade-checklist__day-of-week-chart"
             config={chartConfig}

@@ -4,8 +4,8 @@ import { Suspense } from 'react';
 import { ExercisesBrowser } from '~/app/[locale]/(dashboard)/lifting/_components/ExercisesBrowser';
 import { INITIAL_EXERCISES } from '~/app/[locale]/(dashboard)/lifting/_components/initialQueries';
 import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingPageHeader';
-import { ExercisesBrowserSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
@@ -27,7 +27,13 @@ export default async function LiftingExercisesPage() {
                     description={t('pages.exercises.lead')}
                     title={t('pages.exercises.title')}
                 />
-                <Suspense fallback={<ExercisesBrowserSkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <ExercisesBrowser />
+                        </PendingPage>
+                    }
+                >
                     <LiftingExercisesContent />
                 </Suspense>
             </div>

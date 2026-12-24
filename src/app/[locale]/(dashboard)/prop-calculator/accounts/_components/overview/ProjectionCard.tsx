@@ -4,12 +4,12 @@ import { memo } from 'react';
 import CashFlowBandChartView from '~/app/[locale]/(dashboard)/prop-calculator/_components/charts/CashFlowBandChartView';
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/prop-calculator/_components/SimulationFailureNotice';
 import { figureColumns } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
+import { isPendingFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
+import { ChartSize, ChartSkeleton } from '~/components/ChartSkeleton';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
@@ -20,6 +20,7 @@ import {
 } from './overviewModel';
 import { InfoLines, InfoStack, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum ProjectionCardColumn {
     Accounts = 'accounts',
@@ -39,9 +40,14 @@ export const ProjectionCard = memo(function ProjectionCard({
 }: {
     readonly model: ProjectionCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
-    if (model.rows.length === 0) {
+    if (
+        !isPending &&
+        model.rows.length === 0 &&
+        model.status !== ExpectedNetStatus.Pending
+    ) {
         return (
             <ModelStatusPanel
                 emptyTitle={t('projection.emptyTitle')}
@@ -69,14 +75,16 @@ export const ProjectionCard = memo(function ProjectionCard({
                     <InfoLines lines={model.disclosures} />
                 </InfoStack>
             }
-            isComputing={model.status === ExpectedNetStatus.Pending}
+            isComputing={
+                !isPending && model.status === ExpectedNetStatus.Pending
+            }
             section={OverviewSectionId.FreshStartProjection}
         >
             <ModelFailureNote
                 status={model.status}
                 statusNote={model.statusNote}
             />
-            <DataTable
+            <OverviewTable
                 columns={figureColumns(
                     [
                         {
@@ -161,11 +169,14 @@ export const ProjectionCard = memo(function ProjectionCard({
                         },
                     ],
                     model.rows,
+                    { isLoading: model.rows.length === 0 },
                 )}
                 data={[...model.rows]}
+                isLoading={model.rows.length === 0}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
+            {model.rows.length === 0 && <PendingProjectionDetail />}
             {model.rows.map((row) => (
                 <ProjectionDetail key={row.key} row={row} />
             ))}
@@ -179,10 +190,33 @@ export const ProjectionCard = memo(function ProjectionCard({
     );
 });
 
+function PendingProjectionDetail() {
+    const { t } = useText('propOverview');
+    return (
+        <div className="flex flex-col gap-2">
+            <PanelSubheading>
+                <PendingSentence
+                    className="w-40"
+                    write={(plan) => t('projection.chartTitle', { plan })}
+                />
+            </PanelSubheading>
+            <ChartSkeleton size={ChartSize.Tall} />
+        </div>
+    );
+}
+
 function ProjectionDetail({ row }: { readonly row: ProjectionRow }) {
     const { t } = useText('propOverview');
     return (
         <div className="flex flex-col gap-2">
+            {row.result === null && isPendingFigure(row.finalNet.p50) && (
+                <>
+                    <PanelSubheading>
+                        {t('projection.chartTitle', { plan: row.plan })}
+                    </PanelSubheading>
+                    <ChartSkeleton size={ChartSize.Tall} />
+                </>
+            )}
             {row.result !== null && (
                 <>
                     <PanelSubheading>

@@ -105,6 +105,8 @@ const harness = vi.hoisted(() => {
     };
 });
 
+vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+
 vi.mock('next/navigation', () => ({
     usePathname: () => '/prop-calculator/accounts',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -523,7 +525,7 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
 
         expect(vi.mocked(stateCardOf)).not.toHaveBeenCalled();
         expect(
-            container.querySelector('[aria-label="Loading the account state"]'),
+            container.querySelector(':scope dd [data-slot="skeleton"]'),
         ).not.toBeNull();
     });
 

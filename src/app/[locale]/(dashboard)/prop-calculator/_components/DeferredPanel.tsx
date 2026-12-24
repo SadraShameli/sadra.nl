@@ -1,36 +1,19 @@
 'use client';
 
-import { type ReactNode } from 'react';
+import { type ReactNode, useRef } from 'react';
 
-import { NearViewport } from '~/components/NearViewport';
-import { ToolSectionHeading } from '~/components/ToolSectionHeading';
+import { useIsNearViewport } from '~/components/useIsNearViewport';
 
-import { PanelSkeleton } from './PanelSkeleton';
+import { ComputationHold } from './ComputationHold';
 
-export function DeferredPanel({
-    children,
-    heading,
-}: {
-    readonly children: ReactNode;
-    readonly heading?: {
-        readonly as?: 'h2' | 'h3';
-        readonly id: string;
-        readonly title: string;
-    };
-}) {
-    const fallback = heading ? (
-        <section aria-labelledby={heading.id}>
-            <ToolSectionHeading as={heading.as} id={heading.id}>
-                {heading.title}
-            </ToolSectionHeading>
-            <PanelSkeleton />
-        </section>
-    ) : (
-        <PanelSkeleton />
-    );
+const NEAR_PX = 300;
+
+export function DeferredPanel({ children }: { readonly children: ReactNode }) {
+    const container = useRef<HTMLDivElement>(null);
+    const isNear = useIsNearViewport(container, { margin: NEAR_PX });
     return (
-        <NearViewport fallback={fallback} margin={300}>
-            {children}
-        </NearViewport>
+        <div className="min-w-0" ref={container}>
+            <ComputationHold isHeld={!isNear}>{children}</ComputationHold>
+        </div>
     );
 }

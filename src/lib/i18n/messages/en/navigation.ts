@@ -85,10 +85,14 @@ export const navigationMessages = {
         goals: 'Goals',
         history: 'History',
         log: 'Log',
+        manageExercises: 'Manage exercises',
+        managePrograms: 'Manage programs',
+        manageWorkouts: 'Manage workouts',
         plans: 'Plans',
         programs: 'Programs',
         progress: 'Progress',
         routines: 'Routines',
+        settings: 'Settings',
         today: 'Today',
     },
     menu: {
@@ -163,5 +167,6 @@ export const navigationMessages = {
         checklist: 'Checklist',
         journal: 'Journal',
         preMarket: 'Pre-market',
+        tradingPlans: 'Trading plans',
     },
 } as const;

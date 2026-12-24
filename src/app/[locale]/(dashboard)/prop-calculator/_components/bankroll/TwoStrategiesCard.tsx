@@ -8,6 +8,7 @@ import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { Separator } from '~/components/ui/separator';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import {
     type Dollars,
@@ -252,6 +253,9 @@ export function TwoStrategiesCard({
                             isRequested={canRun}
                             skeleton={
                                 <>
+                                    <p className="text-xs">
+                                        <SkeletonText className="w-full" />
+                                    </p>
                                     <StrategySummary label="A" summary={null} />
                                     <StrategySummary label="B" summary={null} />
                                 </>
@@ -363,10 +367,16 @@ function StrategySummary({
                     ...growthStatItems(text, summary),
                 ]}
             />
-            {assumptions !== undefined && (
-                <p className="text-xs text-muted-foreground">
-                    {projectionAssumptionsText(engineText, assumptions)}
+            {summary === null ? (
+                <p className="text-xs">
+                    <SkeletonText className="w-full" />
                 </p>
+            ) : (
+                assumptions !== undefined && (
+                    <p className="text-xs text-muted-foreground">
+                        {projectionAssumptionsText(engineText, assumptions)}
+                    </p>
+                )
             )}
         </div>
     );

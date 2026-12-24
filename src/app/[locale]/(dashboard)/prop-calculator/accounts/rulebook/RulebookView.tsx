@@ -7,9 +7,14 @@ import { type Control, Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { STICKY_ACTION_BAR_PROPS } from '~/app/[locale]/(app)/_components/ScrollToTop';
-import { RulebookSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
+import { PendingBadge } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingBadge';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { ruleSourceListText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/ruleSourceText';
+import {
+    StoredFormValues,
+    StoredSelectValue,
+    useAreStoredValuesPending,
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/StoredFormValues';
 import {
     BlockableLink,
     useBlockNavigationWhile,
@@ -36,8 +41,8 @@ import {
     SelectContent,
     SelectItem,
     SelectTrigger,
-    SelectValue,
 } from '~/components/ui/select';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { errorMessage } from '~/lib/errorMessage';
 import { TypedNumberShape, writeTypedNumber } from '~/lib/i18n/typedNumber';
@@ -127,7 +132,7 @@ const WEEKDAY_ORDER: readonly ReviewWeekday[] = [
 export function RulebookView({
     tradingPlan,
 }: {
-    tradingPlan: TradingPlanSource;
+    tradingPlan: null | TradingPlanSource;
 }) {
     const api = useTRPC();
     const rulebookQuery = useQuery(
@@ -145,6 +150,7 @@ export function RulebookView({
                 />
                 <RulebookForm
                     isOutdated={rulebookQuery.isError}
+                    key="stored"
                     stored={rulebookQuery.data}
                     tradingPlan={tradingPlan}
                 />
@@ -159,7 +165,16 @@ export function RulebookView({
         return <OverwriteRulebook tradingPlan={tradingPlan} />;
     }
     if (rulebookQuery.isPending) {
-        return <RulebookSkeleton />;
+        return (
+            <StoredFormValues isPending>
+                <RulebookForm
+                    isOutdated
+                    key="pending"
+                    stored={DEFAULT_RULEBOOK}
+                    tradingPlan={tradingPlan}
+                />
+            </StoredFormValues>
+        );
     }
     if (!isInvalidStoredRecord(rulebookQuery.error, PropRecord.Rulebook)) {
         return <RulebookLoadError message={rulebookQuery.error.message} />;
@@ -235,7 +250,9 @@ function BankrollCard({ control }: { control: Control<RulebookFormValues> }) {
 function DeviationCard({ parsed }: { parsed: null | RulebookParameters }) {
     const { t } = useText('propAccountPages.rulebook');
     const engineText = useText('propEngine');
-    const deviation = parsed === null ? null : rulebookDeviation(parsed);
+    const isPending = useAreStoredValuesPending();
+    const deviation =
+        parsed === null || isPending ? null : rulebookDeviation(parsed);
     return (
         <ToolPanel
             contentClassName="gap-3 text-sm"
@@ -250,7 +267,13 @@ function DeviationCard({ parsed }: { parsed: null | RulebookParameters }) {
             }
             title={t('deviation.title')}
         >
-            {deviation === null && (
+            {isPending && (
+                <p>
+                    <PendingBadge className="w-24" />{' '}
+                    <SkeletonText className="w-64" />
+                </p>
+            )}
+            {deviation === null && !isPending && (
                 <p className="text-muted-foreground">
                     {t('deviation.fixFields')}
                 </p>
@@ -318,9 +341,9 @@ function DisplayCard({ control }: { control: Control<RulebookFormValues> }) {
                                 aria-invalid={fieldState.invalid}
                                 id={`${formId}-display.riskUnit`}
                             >
-                                <SelectValue>
+                                <StoredSelectValue>
                                     {t(`riskUnit.option.${field.value}`)}
-                                </SelectValue>
+                                </StoredSelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(RiskDisplayUnit).map((unit) => (
@@ -399,9 +422,9 @@ function EvalCard({ control }: { control: Control<RulebookFormValues> }) {
                                 aria-invalid={fieldState.invalid}
                                 id={`${formId}-eval.mode`}
                             >
-                                <SelectValue>
+                                <StoredSelectValue>
                                     {t(`eval.modeOption.${field.value}`)}
-                                </SelectValue>
+                                </StoredSelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(EvalSizingMode).map((option) => (
@@ -441,11 +464,11 @@ function EvalCard({ control }: { control: Control<RulebookFormValues> }) {
                                 aria-invalid={fieldState.invalid}
                                 id={`${formId}-eval.ladderFractionSource`}
                             >
-                                <SelectValue>
+                                <StoredSelectValue>
                                     {t(
                                         `eval.ladderSourceOption.${field.value}`,
                                     )}
-                                </SelectValue>
+                                </StoredSelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(LadderFractionSource).map(
@@ -524,9 +547,9 @@ function FundedCard({ control }: { control: Control<RulebookFormValues> }) {
                                 aria-invalid={fieldState.invalid}
                                 id={`${formId}-funded.stopRule.kind`}
                             >
-                                <SelectValue>
+                                <StoredSelectValue>
                                     {toolsText.t(`dayStop.kind.${field.value}`)}
-                                </SelectValue>
+                                </StoredSelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {Object.values(DayStopRuleKind).map((kind) => (
@@ -604,7 +627,7 @@ function ImportCard({
 }: {
     onApply: (imported: TradingPlanImport) => void;
     parsed: null | RulebookParameters;
-    tradingPlan: TradingPlanSource;
+    tradingPlan: null | TradingPlanSource;
 }) {
     const { t } = useText('propAccountPages.rulebook');
     const [isPreviewOpen, setIsPreviewOpen] = useState(false);
@@ -620,13 +643,25 @@ function ImportCard({
         <ToolPanel
             contentClassName="gap-3 text-sm"
             info={
-                tradingPlan.kind === TradingPlanSourceKind.Ready ? (
+                tradingPlan === null ? (
+                    <SkeletonText />
+                ) : tradingPlan.kind === TradingPlanSourceKind.Ready ? (
                     <p>{t('import.info', { plan: tradingPlan.name })}</p>
                 ) : undefined
             }
             title={t('import.title')}
         >
-            {tradingPlan.kind === TradingPlanSourceKind.Missing && (
+            {tradingPlan === null && (
+                <>
+                    <div>
+                        <Button disabled type="button" variant="outline">
+                            {t('import.preview')}
+                        </Button>
+                    </div>
+                    <div />
+                </>
+            )}
+            {tradingPlan?.kind === TradingPlanSourceKind.Missing && (
                 <p className="text-muted-foreground">
                     {t.rich('import.missing', {
                         link: (chunks) => (
@@ -640,13 +675,13 @@ function ImportCard({
                     })}
                 </p>
             )}
-            {tradingPlan.kind === TradingPlanSourceKind.Unreadable && (
+            {tradingPlan?.kind === TradingPlanSourceKind.Unreadable && (
                 <QueryErrorNotice
                     message={t('import.unreadableDetail')}
                     title={t('import.unreadable', { plan: tradingPlan.name })}
                 />
             )}
-            {tradingPlan.kind === TradingPlanSourceKind.Ready && (
+            {tradingPlan?.kind === TradingPlanSourceKind.Ready && (
                 <>
                     <div>
                         <Button
@@ -913,7 +948,7 @@ function MeasuredHazardNote({
 function OverwriteRulebook({
     tradingPlan,
 }: {
-    tradingPlan: TradingPlanSource;
+    tradingPlan: null | TradingPlanSource;
 }) {
     const { t } = useText('propAccountPages.rulebook');
     return (
@@ -1063,9 +1098,9 @@ function ReviewCard({ control }: { control: Control<RulebookFormValues> }) {
                                 aria-invalid={fieldState.invalid}
                                 id={`${formId}-review.weekday`}
                             >
-                                <SelectValue>
+                                <StoredSelectValue>
                                     {t(`weekday.${field.value}`)}
-                                </SelectValue>
+                                </StoredSelectValue>
                             </SelectTrigger>
                             <SelectContent>
                                 {WEEKDAY_ORDER.map((weekday) => (
@@ -1134,7 +1169,7 @@ function RulebookForm({
 }: {
     isOutdated: boolean;
     stored: StoredRulebook;
-    tradingPlan: TradingPlanSource;
+    tradingPlan: null | TradingPlanSource;
 }) {
     const { t } = useText('propAccountPages.rulebook');
     const api = useTRPC();
@@ -1151,6 +1186,7 @@ function RulebookForm({
     const values = useWatch({ control: form.control });
     const current = rulebookFormSchema.safeParse(values);
     const parsed = current.success ? current.data : null;
+    const isPending = useAreStoredValuesPending();
     const isSaving = upsert.isPending || rulebookReset.isPending;
 
     const onSubmit = form.handleSubmit(
@@ -1192,7 +1228,9 @@ function RulebookForm({
 
     return (
         <form
+            aria-busy={isPending || undefined}
             className="app-prop-accounts__rulebook-form flex flex-col gap-6"
+            inert={isPending}
             noValidate
             onSubmit={(event) => {
                 void onSubmit(event);
@@ -1337,6 +1375,7 @@ function SpecField({
     const text = useText('propAccountPages.rulebook');
     const engineText = useText('propEngine');
     const formId = useId();
+    const isPending = useAreStoredValuesPending();
     const defaultComparable = comparableText(
         spec.kind,
         spec.read(DEFAULT_FORM_VALUES),
@@ -1376,6 +1415,7 @@ function SpecField({
                             }
                             shape={typedShapeOf(spec.kind)}
                             {...field}
+                            value={isPending ? '' : field.value}
                         />
                         <FieldDescription>{copy.hint}</FieldDescription>
                         {renderFooter?.(field.onChange)}
@@ -1404,14 +1444,17 @@ function StrategyCard({ control }: { control: Control<RulebookFormValues> }) {
         control,
         name: 'strategy.tradesPerDayMax',
     });
-    const note = rulebookEdgePlausibilityNote(
-        engineText,
-        winrateText,
-        rrText,
-        typicalText,
-        strongText,
-        tradesPerDayText,
-    );
+    const isPending = useAreStoredValuesPending();
+    const note = isPending
+        ? null
+        : rulebookEdgePlausibilityNote(
+              engineText,
+              winrateText,
+              rrText,
+              typicalText,
+              strongText,
+              tradesPerDayText,
+          );
     return (
         <SectionCard title={t('section.strategy')}>
             <TextField control={control} name="strategy.winrate" />

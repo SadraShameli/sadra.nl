@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { type ReactNode, useMemo } from 'react';
 
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate';
 import {
@@ -9,10 +9,10 @@ import {
     JournalErrorNotice,
     QueryErrorNotice,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
+import { useIsPagePending } from '~/components/PendingPage';
 import { StatStrip } from '~/components/StatStrip';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { Skeleton } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { PortfolioLedger } from '~/lib/prop-accounts';
@@ -21,13 +21,76 @@ import { routes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
 
 import {
+    type FirmsTileModel,
     firmsTileModelOf,
     ledgerOrDateFailure,
     OverviewSectionStatus,
     type PortfolioLoad,
 } from './overviewModel';
 
-export function FirmsTile({
+export function FirmsTile(properties: {
+    readonly load: PortfolioLoad;
+    readonly userId: string;
+}) {
+    return useIsPagePending() ? (
+        <FirmsSummary model={null} />
+    ) : (
+        <LoadedFirmsTile {...properties} />
+    );
+}
+
+function FirmsSummary({
+    children,
+    model,
+}: {
+    readonly children?: ReactNode;
+    readonly model: FirmsTileModel | null;
+}) {
+    const { t } = useText('propOverview');
+    return (
+        <div className="flex flex-col gap-3">
+            <StatStrip
+                isLoading={model === null}
+                items={[
+                    {
+                        id: 'firms-used',
+                        label: t('firms.used'),
+                        value: model?.firmsUsed,
+                    },
+                    {
+                        id: 'active',
+                        label: t('firms.active'),
+                        value: model?.activeFirms,
+                    },
+                    {
+                        id: 'sent-live',
+                        label: t('firms.sentLive'),
+                        value: model?.sentLive,
+                    },
+                    {
+                        caption:
+                            model !== null && model.unmetConditions > 0
+                                ? t('firms.unmet', {
+                                      count: String(model.unmetConditions),
+                                  })
+                                : undefined,
+                        id: 'scale-gate',
+                        label: t('firms.scaleGate'),
+                        value: <Badge>{model?.scaleGateLabel}</Badge>,
+                    },
+                ]}
+            />
+            {children}
+            <Button asChild className="self-start" size="sm" variant="outline">
+                <Link href={routes.propCalculator.accounts.firms}>
+                    {t('firms.openRoster')}
+                </Link>
+            </Button>
+        </div>
+    );
+}
+
+function LoadedFirmsTile({
     load,
     userId,
 }: {
@@ -77,7 +140,7 @@ export function FirmsTile({
         engagementsQuery.isPending ||
         edgeQuery.isPending
     ) {
-        return <Skeleton className="h-24 w-full" />;
+        return <FirmsSummary model={null} />;
     }
     if (computed.kind !== OverviewSectionStatus.Ready) {
         return (
@@ -87,39 +150,8 @@ export function FirmsTile({
             />
         );
     }
-    const model = computed.value;
     return (
-        <div className="flex flex-col gap-3">
-            <StatStrip
-                items={[
-                    {
-                        id: 'firms-used',
-                        label: t('firms.used'),
-                        value: String(model.firmsUsed),
-                    },
-                    {
-                        id: 'active',
-                        label: t('firms.active'),
-                        value: String(model.activeFirms),
-                    },
-                    {
-                        id: 'sent-live',
-                        label: t('firms.sentLive'),
-                        value: String(model.sentLive),
-                    },
-                    {
-                        caption:
-                            model.unmetConditions > 0
-                                ? t('firms.unmet', {
-                                      count: String(model.unmetConditions),
-                                  })
-                                : undefined,
-                        id: 'scale-gate',
-                        label: t('firms.scaleGate'),
-                        value: <Badge>{model.scaleGateLabel}</Badge>,
-                    },
-                ]}
-            />
+        <FirmsSummary model={computed.value}>
             {engagementsQuery.isError && engagements === undefined && (
                 <EngagementsErrorNotice
                     message={engagementsQuery.error.message}
@@ -128,11 +160,6 @@ export function FirmsTile({
             {edgeQuery.isError && edgeQuery.data === undefined && (
                 <JournalErrorNotice message={edgeQuery.error.message} />
             )}
-            <Button asChild className="self-start" size="sm" variant="outline">
-                <Link href={routes.propCalculator.accounts.firms}>
-                    {t('firms.openRoster')}
-                </Link>
-            </Button>
-        </div>
+        </FirmsSummary>
     );
 }

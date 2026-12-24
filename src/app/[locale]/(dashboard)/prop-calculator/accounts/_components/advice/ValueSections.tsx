@@ -4,7 +4,6 @@ import { type ReactNode } from 'react';
 
 import { InfoNote } from '~/components/InfoNote';
 import { Button } from '~/components/ui/button';
-import { Skeleton } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 
 import { type AdviceValueView, ValueSectionKind } from './adviceValueModel';
@@ -81,11 +80,13 @@ export function RiskCandidates({
 export function ValuesNotice({
     children,
     isLive,
+    pending,
     runNote = null,
     values,
 }: {
     readonly children: ReactNode;
     readonly isLive: boolean;
+    readonly pending: ReactNode;
     readonly runNote?: null | string;
     readonly values: AdviceValuesState;
 }) {
@@ -119,7 +120,7 @@ export function ValuesNotice({
                     aria-busy="true"
                     aria-label={t('advicePanel.values.computing')}
                 >
-                    <Skeleton className="h-16 w-full" />
+                    {pending}
                 </div>
             );
         }

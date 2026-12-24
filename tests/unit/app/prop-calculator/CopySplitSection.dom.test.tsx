@@ -577,9 +577,13 @@ describe('CopySplitSection (PT-63, F-V24, VD-24)', () => {
         expect(hasComputingIndicator(container)).toBe(true);
     });
 
-    it('shows no computing status when idle', () => {
+    it('shows the table frame and the computing status before the worker starts, and no status once done', () => {
         render();
-        expect(container.querySelector('[role="status"]')).toBeNull();
+        expect(hasComputingIndicator(container)).toBe(true);
+        expect(container.querySelector('thead')).not.toBeNull();
+        harness.result = succeeded();
+        render();
+        expect(hasComputingIndicator(container)).toBe(false);
     });
 
     it('drops the Contracts column when no split places contracts, instead of a column of n/a', () => {

@@ -1,6 +1,6 @@
 export const profileNavigationMessages = {
     groups: {
-        admin: 'Admin',
+        admin: 'Manage',
         lifting: 'Lifting',
         trading: 'Trading',
         workspace: 'Workspace',
@@ -8,18 +8,13 @@ export const profileNavigationMessages = {
     items: {
         account: 'Account',
         accounting: 'Accounting',
-        exercises: 'Exercises',
-        liftingSettings: 'Lifting settings',
         liftingTracker: 'Lifting tracker',
         overview: 'Overview',
-        programs: 'Programs',
         propAccounts: 'Prop accounts',
         propCalculator: 'Prop calculator',
         resumes: 'Resumes',
         sensorHub: 'Sensor Hub',
         tradeChecklist: 'Trade checklist',
-        tradingPlans: 'Trading plans',
         users: 'Users',
-        workouts: 'Workouts',
     },
 } as const;

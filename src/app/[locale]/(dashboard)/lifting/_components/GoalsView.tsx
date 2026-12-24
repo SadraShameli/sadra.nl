@@ -37,9 +37,9 @@ import { toast } from 'sonner';
 
 import {
     DayHeatmap,
-    DayHeatmapSkeleton,
     type HeatmapDays,
     heatmapDays,
+    PendingDayHeatmap,
 } from '~/app/[locale]/(dashboard)/lifting/_components/shared/DayHeatmap';
 import { labelColumn } from '~/app/[locale]/(dashboard)/lifting/_components/shared/labelColumn';
 import { DisplayDate } from '~/components/DisplayDate';
@@ -75,8 +75,9 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useIsClient } from '~/components/useIsClient';
+import { useToday } from '~/components/useToday';
 import { Locale } from '~/lib/i18n/Locale';
 import { Link } from '~/lib/i18n/navigation';
 import { type TextContext, type Translator } from '~/lib/i18n/Translator';
@@ -100,6 +101,9 @@ type GoalRow = RouterOutputs['lifting']['goal']['list'][number];
 const EXERCISE_NONE = '__none__';
 
 const HEATMAP_PAST_DAYS = 364;
+const HEATMAP_WEEKS = 53;
+const PENDING_MONTH = new Date(2026, 11, 15);
+const PENDING_TODAY = new Date(0);
 
 const WEIGHT_KIND: ReadonlySet<GoalKind> = new Set([
     'bodyweight',
@@ -167,7 +171,7 @@ export function GoalsView() {
     const queryClient = useQueryClient();
     const goalsQuery = useQuery(api.lifting.goal.list.queryOptions({}));
     const settings = useQuery(api.lifting.settings.get.queryOptions());
-    const isClient = useIsClient();
+    const today = useToday();
     const unitWeight = settings.data?.unitWeight ?? 'kg';
     const goals = useMemo<GoalRow[]>(
         () => goalsQuery.data ?? [],
@@ -218,10 +222,13 @@ export function GoalsView() {
         },
         resolver: zodResolver(goalInputSchema),
     });
-    const [calendarMonth, setCalendarMonth] = useState<Date>(new Date());
+    const [calendarMonth, setCalendarMonth] = useState<Date>();
 
     const stats = useMemo(() => computeStats(goals), [goals]);
-    const calendarMarkers = useMemo(() => buildCalendarMarkers(goals), [goals]);
+    const calendarMarkers = useMemo(
+        () => today && buildCalendarMarkers(goals, today),
+        [goals, today],
+    );
 
     const exerciseNameById = useMemo(() => {
         const map = new Map<string, string>();
@@ -397,7 +404,7 @@ export function GoalsView() {
             <LoadNotice noun={t('goals.noun')} query={goalsQuery} />
             {!areGoalsUnavailable && (
                 <StatStrip
-                    isLoading={goalsQuery.isLoading}
+                    isLoading={goalsQuery.isPending}
                     items={[
                         {
                             id: 'active',
@@ -410,7 +417,7 @@ export function GoalsView() {
                                     ? t('goals.achievementRateCaption', {
                                           rate: achievementRate,
                                       })
-                                    : undefined,
+                                    : '\u{A0}',
                             id: 'achieved',
                             label: t('labels.goalStatuses.achieved'),
                             value: stats.achieved,
@@ -427,22 +434,6 @@ export function GoalsView() {
                         },
                     ]}
                 />
-            )}
-
-            {stats.total > 0 && (
-                <ToolPanel
-                    contentClassName="gap-3"
-                    title={t('goals.achievementRate')}
-                >
-                    <span className="text-muted-foreground tabular-nums">
-                        {t('goals.achievementRateDetail', {
-                            achieved: stats.achieved,
-                            rate: achievementRate,
-                            total: stats.total,
-                        })}
-                    </span>
-                    <Progress className="h-2" value={achievementRate} />
-                </ToolPanel>
             )}
 
             <ToolPanel title={t('goals.newGoal')}>
@@ -531,7 +522,7 @@ export function GoalsView() {
                                     <DatePicker
                                         className="w-full"
                                         id={`${formId}-targetDate`}
-                                        minDate={startOfDay(new Date())}
+                                        minDate={today && startOfDay(today)}
                                         onChange={(d) =>
                                             field.onChange(
                                                 d ? localIsoDate(d) : null,
@@ -574,7 +565,8 @@ export function GoalsView() {
                     >
                         <AchievementHeatmap
                             goals={goals}
-                            isLoading={!isClient || goalsQuery.isLoading}
+                            isLoading={goalsQuery.isPending}
+                            today={today}
                             weekStart={settings.data?.weekStart ?? 'mon'}
                         />
                     </ToolPanel>
@@ -582,7 +574,17 @@ export function GoalsView() {
                         contentClassName="flex flex-col items-center gap-3"
                         title={t('goals.targetCalendar')}
                     >
-                        {isClient ? (
+                        {today === undefined ? (
+                            <Calendar
+                                components={{
+                                    CaptionLabel: PendingCaption,
+                                    DayButton: PendingCalendarDay,
+                                }}
+                                mode="single"
+                                month={PENDING_MONTH}
+                                today={PENDING_TODAY}
+                            />
+                        ) : (
                             <Calendar
                                 components={{
                                     DayButton: GoalCalendarDayButton,
@@ -590,12 +592,10 @@ export function GoalsView() {
                                 labels={{ labelDayButton: labelCalendarDay }}
                                 mode="single"
                                 modifiers={calendarMarkers}
-                                month={calendarMonth}
+                                month={calendarMonth ?? today}
                                 onMonthChange={setCalendarMonth}
                                 selected={undefined}
                             />
-                        ) : (
-                            <Skeleton className="h-72 w-64" />
                         )}
                         <CalendarLegend />
                     </ToolPanel>
@@ -604,7 +604,7 @@ export function GoalsView() {
 
             {!areGoalsUnavailable && (
                 <ToolPanel title={t('goals.allGoals')}>
-                    {!goalsQuery.isLoading && goals.length === 0 ? (
+                    {!goalsQuery.isPending && goals.length === 0 ? (
                         <EmptyState
                             description={t('goals.emptyDescription')}
                             icon={Target}
@@ -650,18 +650,38 @@ export function GoalsView() {
                                     />
                                 </>
                             )}
-                            isLoading={goalsQuery.isLoading}
+                            isLoading={goalsQuery.isPending}
                             rowId={(r) => r.id}
                         />
                     )}
+                </ToolPanel>
+            )}
+
+            {stats.total > 0 && (
+                <ToolPanel
+                    contentClassName="gap-3"
+                    title={t('goals.achievementRate')}
+                >
+                    <span className="text-muted-foreground tabular-nums">
+                        {t('goals.achievementRateDetail', {
+                            achieved: stats.achieved,
+                            rate: achievementRate,
+                            total: stats.total,
+                        })}
+                    </span>
+                    <Progress className="h-2" value={achievementRate} />
                 </ToolPanel>
             )}
         </div>
     );
 }
 
-function achievementDays(goals: GoalRow[], weekStart: WeekStart): HeatmapDays {
-    const today = startOfDay(new Date());
+function achievementDays(
+    goals: GoalRow[],
+    now: Date,
+    weekStart: WeekStart,
+): HeatmapDays {
+    const today = startOfDay(now);
     const valueByDate = new Map<string, number>();
     for (const { achievedAt } of goals) {
         if (!achievedAt) continue;
@@ -679,19 +699,28 @@ function achievementDays(goals: GoalRow[], weekStart: WeekStart): HeatmapDays {
 function AchievementHeatmap({
     goals,
     isLoading,
+    today,
     weekStart,
 }: {
     readonly goals: GoalRow[];
     readonly isLoading: boolean;
+    readonly today: Date | undefined;
     readonly weekStart: WeekStart;
 }) {
     const { t } = useText('lifting');
     const days = useMemo(
-        () => achievementDays(goals, weekStart),
-        [goals, weekStart],
+        () => today && achievementDays(goals, today, weekStart),
+        [goals, today, weekStart],
     );
 
-    if (isLoading) return <DayHeatmapSkeleton />;
+    if (isLoading || days === undefined) {
+        return (
+            <PendingDayHeatmap
+                weekCount={HEATMAP_WEEKS}
+                weekStart={weekStart}
+            />
+        );
+    }
 
     return days.hasAny ? (
         <DayHeatmap
@@ -710,8 +739,8 @@ function AchievementHeatmap({
     );
 }
 
-function buildCalendarMarkers(goals: GoalRow[]): CalendarMarkers {
-    const today = startOfDay(new Date());
+function buildCalendarMarkers(goals: GoalRow[], now: Date): CalendarMarkers {
+    const today = startOfDay(now);
     const markers: CalendarMarkers = {
         [GoalCalendarMarker.Achieved]: [],
         [GoalCalendarMarker.TargetOverdue]: [],
@@ -867,6 +896,22 @@ function labelGoalCalendarDay(
             t(`goals.markers.${marker}`),
         ),
     ].join(', ');
+}
+
+function PendingCalendarDay({
+    'aria-label': _dateLabel,
+    children: _date,
+    ...properties
+}: ComponentProps<typeof CalendarDayButton>) {
+    return (
+        <CalendarDayButton {...properties}>
+            <SkeletonText className="w-4" />
+        </CalendarDayButton>
+    );
+}
+
+function PendingCaption() {
+    return <SkeletonText className="w-28" />;
 }
 
 function TargetDateCell({

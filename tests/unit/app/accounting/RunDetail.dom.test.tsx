@@ -17,7 +17,7 @@ import {
     confirmRowAction,
 } from '../../components/rowActionsMenu';
 
-type Run = ComponentProps<typeof RunDetail>['initial'];
+type Run = NonNullable<ComponentProps<typeof RunDetail>['initial']>;
 
 const harness = vi.hoisted(() => {
     const page: { run: unknown } = { run: null };

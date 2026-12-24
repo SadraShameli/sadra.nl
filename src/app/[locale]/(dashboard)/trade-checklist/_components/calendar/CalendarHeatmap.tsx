@@ -3,6 +3,8 @@
 import { useMemo } from 'react';
 
 import { GradeTile } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AssessmentBadges';
+import { useIsPagePending } from '~/components/PendingPage';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { type Translator } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -16,6 +18,13 @@ import { cn } from '~/lib/utilities';
 
 const WEEKDAYS_FROM_MONDAY: readonly number[] = [1, 2, 3, 4, 5, 6, 0];
 
+const DAYS_PER_WEEK = 7;
+
+const PENDING_WEEKS = 5;
+
+const DAY_CLASS =
+    'flex h-12 flex-col justify-between gap-1 rounded-sm border p-1 transition-colors md:h-24 md:rounded-lg md:p-2.5';
+
 interface CalendarHeatmapProperties {
     assessments: LightAssessment[];
     month: string;
@@ -26,9 +35,10 @@ export function CalendarHeatmap({
     month,
 }: CalendarHeatmapProperties) {
     const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const weeks = useMemo(
-        () => dayCellGrid(month, assessments),
-        [month, assessments],
+        () => (isPending ? [] : dayCellGrid(month, assessments)),
+        [assessments, isPending, month],
     );
 
     return (
@@ -46,6 +56,7 @@ export function CalendarHeatmap({
                 ))}
             </div>
             <div className="flex flex-col gap-1">
+                {isPending && <PendingWeeks />}
                 {weeks.map((week, wi) => (
                     <div className="grid grid-cols-7 gap-1" key={wi}>
                         {week.map((cell) => {
@@ -56,7 +67,7 @@ export function CalendarHeatmap({
                             const inner = (
                                 <div
                                     className={cn(
-                                        'flex h-12 flex-col justify-between gap-1 rounded-sm border p-1 transition-colors md:h-24 md:rounded-lg md:p-2.5',
+                                        DAY_CLASS,
                                         isTraded
                                             ? 'border-line-strong bg-muted/40 group-hover:border-ink-muted/60 group-hover:bg-muted/60'
                                             : 'border-line',
@@ -127,6 +138,18 @@ export function CalendarHeatmap({
             </div>
         </div>
     );
+}
+
+function PendingWeeks() {
+    return Array.from({ length: PENDING_WEEKS }, (_, week) => (
+        <div className="grid grid-cols-7 gap-1" key={week}>
+            {Array.from({ length: DAYS_PER_WEEK }, (_, day) => (
+                <div className={cn(DAY_CLASS, 'border-line')} key={day}>
+                    <SkeletonText className="w-4" />
+                </div>
+            ))}
+        </div>
+    ));
 }
 
 function tally(t: Translator<'tradeChecklist'>, cell: DayCell): string {

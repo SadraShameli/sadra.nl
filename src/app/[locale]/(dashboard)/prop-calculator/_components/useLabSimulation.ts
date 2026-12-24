@@ -18,6 +18,7 @@ import { errorText } from '~/lib/i18n/ErrorText';
 import { type Plan, type RungSizing } from '~/lib/prop-calculator';
 
 import { ComputationCache, initialFor } from './computationCache';
+import { useIsComputationHeld } from './ComputationHold';
 import { ComputationId } from './ComputationId';
 import {
     describeSimulationFailure,
@@ -110,6 +111,7 @@ export function useLabSimulation(arguments_: Arguments): {
         stopPoints: sc.stopPoints ?? undefined,
     }));
 
+    const isHeld = useIsComputationHeld();
     const sharedCache = useContext(ComputationCacheContext);
     const [localCache] = useState(() => new ComputationCache());
     const cache = sharedCache ?? localCache;
@@ -152,6 +154,7 @@ export function useLabSimulation(arguments_: Arguments): {
         }
         setPending(true);
         setError(null);
+        if (isHeld) return;
         const computedKey = keyReference.current;
         const labRun = runReference.current;
         const queue = [...acceptedReference.current];
@@ -241,7 +244,7 @@ export function useLabSimulation(arguments_: Arguments): {
             workerReference.current?.terminate();
             workerReference.current = null;
         };
-    }, [cache, debouncedKey]);
+    }, [cache, debouncedKey, isHeld]);
 
     const isPending = scenarios.length > 0 && pending;
     const visibleResults = scenarios.length === 0 ? EMPTY_RESULTS : results;

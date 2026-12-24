@@ -1,8 +1,16 @@
-import { BellOff, CircleAlert, Info, TriangleAlert } from 'lucide-react';
+import {
+    BellOff,
+    CircleAlert,
+    CircleDashed,
+    Info,
+    TriangleAlert,
+} from 'lucide-react';
 
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { useIsPagePending } from '~/components/PendingPage';
 import { Badge } from '~/components/ui/badge';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { AlertSeverity } from '~/lib/prop-accounts';
 
@@ -10,12 +18,16 @@ import { type AlertGroup, groupAlertsByKind } from './AlertGroups';
 import { AlertSubjectLabel, AlertSubjectsTable } from './AlertSubjectsTable';
 import { type OverviewAlert } from './overviewModel';
 
+const PENDING_ALERTS = 3;
+
 export function AlertsCenter({
     alerts,
 }: {
     readonly alerts: readonly OverviewAlert[];
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
+    if (isPending) return <PendingAlerts />;
     if (alerts.length === 0) {
         return (
             <EmptyState
@@ -87,4 +99,32 @@ function AlertIcon({ severity }: { readonly severity: AlertSeverity }) {
             return <TriangleAlert aria-hidden className={className} />;
         }
     }
+}
+
+function PendingAlerts() {
+    return (
+        <ul className="flex flex-col divide-y divide-border rounded-lg border">
+            {Array.from({ length: PENDING_ALERTS }, (_, index) => (
+                <li className="flex flex-col gap-3 p-3" key={index}>
+                    <div className="flex items-center gap-3">
+                        <CircleDashed aria-hidden className="size-4 shrink-0" />
+                        <PanelSubheading className="min-w-0 flex-1">
+                            <SkeletonText className="w-36" />
+                        </PanelSubheading>
+                        <Badge>
+                            <SkeletonText className="w-12" />
+                        </Badge>
+                    </div>
+                    <div className="flex flex-col gap-0.5 pl-7 text-sm">
+                        <span>
+                            <SkeletonText className="w-32" />
+                        </span>
+                        <p className="text-xs">
+                            <SkeletonText className="w-80" />
+                        </p>
+                    </div>
+                </li>
+            ))}
+        </ul>
+    );
 }

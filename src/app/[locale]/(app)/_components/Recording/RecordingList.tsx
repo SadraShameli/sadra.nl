@@ -6,7 +6,7 @@ import { Button } from '~/components/ui/button';
 import { EmptyState } from '~/components/ui/empty-state';
 import { Input } from '~/components/ui/input';
 import { ScrollArea } from '~/components/ui/scroll-area';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
 import { RECORDINGS_PAGE_MAX_LIMIT } from '~/lib/schemas/sensor';
@@ -73,15 +73,19 @@ export function RecordingList({
                     <ul
                         aria-busy="true"
                         aria-label={t('loading')}
-                        className="flex flex-col gap-1 pr-3"
+                        className="flex flex-col pr-3"
                     >
                         {LOADING_ROWS.map((width) => (
                             <li
                                 className="flex items-center gap-3 px-2 py-1.5"
                                 key={width}
                             >
-                                <Skeleton className={cn('h-4', width)} />
-                                <Skeleton className="ml-auto h-3 w-10" />
+                                <span className="min-w-0 flex-1 text-sm">
+                                    <SkeletonText className={width} />
+                                </span>
+                                <span className="text-xs">
+                                    <SkeletonText className="w-8" />
+                                </span>
                             </li>
                         ))}
                     </ul>

@@ -1,11 +1,9 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight } from 'lucide-react';
 import { useMemo } from 'react';
 
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate';
-import { ValueOrMissing } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ValueOrMissing';
 import {
     ACCOUNT_LIST_INPUT,
     type AccountListAccount,
@@ -21,10 +19,7 @@ import {
 import { SetupChecklistCompact } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
-import { StatStrip } from '~/components/StatStrip';
 import { Alert, AlertDescription } from '~/components/ui/alert';
-import { Button } from '~/components/ui/button';
-import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
     isActiveAccount,
@@ -35,10 +30,14 @@ import {
     type UsdCents,
     usdCentsText,
 } from '~/lib/prop-accounts';
-import { routes } from '~/lib/site/routes';
 import { useTRPC } from '~/trpc/react';
 
-import { TeaserFrame, TeaserSkeleton } from './TeaserFrame';
+import {
+    AccountTotals,
+    OpenAccountsButton,
+    PendingTeaser,
+} from './AccountTotals';
+import { TeaserFrame } from './TeaserFrame';
 
 interface HubAccountsInputs {
     readonly accounts: readonly (AccountListAccount & LedgerAccountRow)[];
@@ -64,7 +63,6 @@ export default function SignedInTeaser({
 }) {
     const accountsText = useText('propAccounts');
     const overviewText = useText('propOverview');
-    const toolsText = useText('propTools');
     const { format, t, writeError } = useText('propToolPages.hub.accounts');
     const api = useTRPC();
     const accountsQuery = useQuery(
@@ -190,19 +188,10 @@ export default function SignedInTeaser({
             </TeaserFrame>
         );
     }
-    if (summary === null) return <TeaserSkeleton />;
+    if (summary === null) return <PendingTeaser />;
 
     return (
-        <TeaserFrame
-            action={
-                <Button asChild size="sm" variant="outline">
-                    <Link href={routes.propCalculator.accounts.index}>
-                        {t('open')}
-                        <ArrowRight aria-hidden />
-                    </Link>
-                </Button>
-            }
-        >
+        <TeaserFrame action={<OpenAccountsButton />}>
             <StaleDataNotice
                 queries={[
                     accountsQuery,
@@ -217,45 +206,17 @@ export default function SignedInTeaser({
                 ]}
                 subject="account totals"
             />
-            <StatStrip
-                items={[
-                    {
-                        id: 'spend',
-                        label: t('spend'),
-                        value: usdCentsText(format, summary.spend),
-                    },
-                    {
-                        id: 'payouts-received',
-                        label: t('payoutsReceived'),
-                        value: usdCentsText(format, summary.payouts),
-                    },
-                    {
-                        id: 'net',
-                        label: t('net'),
-                        value: usdCentsText(format, summary.net),
-                    },
-                    {
-                        id: 'active-accounts',
-                        label: t('activeAccounts'),
-                        value: String(summary.activeAccounts),
-                    },
-                    {
-                        id: 'alerts',
-                        label: t('alerts'),
-                        value: (
-                            <ValueOrMissing
-                                reason={toolsText.t(
-                                    'missingReason.workspaceAlerts',
-                                )}
-                                value={
-                                    summary.alertCount === null
-                                        ? null
-                                        : String(summary.alertCount)
-                                }
-                            />
-                        ),
-                    },
-                ]}
+            <AccountTotals
+                totals={{
+                    activeAccounts: String(summary.activeAccounts),
+                    alertCount:
+                        summary.alertCount === null
+                            ? null
+                            : String(summary.alertCount),
+                    net: usdCentsText(format, summary.net),
+                    payouts: usdCentsText(format, summary.payouts),
+                    spend: usdCentsText(format, summary.spend),
+                }}
             />
             {alertFailure !== null && (
                 <Alert variant="destructive">

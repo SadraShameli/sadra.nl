@@ -4,8 +4,8 @@ import { memo } from 'react';
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { isMissingFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
 import { MissingValue } from '~/components/MissingValue';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
-    DataTable,
     type DataTableColumn,
     DataTableKind,
 } from '~/components/ui/data-table';
@@ -13,6 +13,7 @@ import { useText } from '~/lib/i18n/useText';
 
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 import {
     type PayoutTimingCardModel,
@@ -76,8 +77,9 @@ export const PayoutTimingCard = memo(function PayoutTimingCard({
 }: {
     readonly model: PayoutTimingCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
-    if (!model.rows.some(hasObservedTiming)) {
+    if (!isPending && !model.rows.some(hasObservedTiming)) {
         return (
             <OverviewEmptyPanel
                 description={t('payoutTiming.emptyDescription')}
@@ -92,7 +94,7 @@ export const PayoutTimingCard = memo(function PayoutTimingCard({
             info={model.explanation}
             section={OverviewSectionId.PayoutTiming}
         >
-            <DataTable
+            <OverviewTable
                 columns={payoutTimingColumns(t)}
                 data={[...model.rows]}
                 initialSorting={[{ desc: false, id: PayoutTimingColumn.Plan }]}

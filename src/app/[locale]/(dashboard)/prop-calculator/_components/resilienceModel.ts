@@ -26,6 +26,12 @@ export interface ResilienceRow {
 const BASE_STREAKS = [3, 4, 5, 6, 7, 8, 10] as const;
 const MAX_LISTED_TOLERANCE = 20;
 
+export function listedStreaks(
+    inputs: Pick<SimInputs, 'plan' | 'riskPerTrade'>,
+): readonly number[] {
+    return streaksAround(lossTolerance(inputs));
+}
+
 export function resilienceFigures(
     inputs: Pick<SimInputs, 'plan' | 'riskPerTrade' | 'winrate'>,
     result: Pick<
@@ -36,9 +42,8 @@ export function resilienceFigures(
     const { plan, riskPerTrade, winrate } = inputs;
     const { accountSize, drawdown } = plan;
     const dd = drawdown.amount;
-    const canSurvive = (loss: number): boolean =>
-        drawdown.survivesLossFromStart(accountSize, loss);
-    const lossToler = survivingLossCount(dd, riskPerTrade, canSurvive);
+    const canSurvive = survivalOf(plan);
+    const lossToler = lossTolerance(inputs);
     const p95 = Math.round(result.maxLosingStreakP95);
     const q = 1 - winrate;
     const exposure =
@@ -48,17 +53,7 @@ export function resilienceFigures(
               )
             : null;
 
-    const streaks: number[] = [...BASE_STREAKS];
-    if (
-        lossToler > 0 &&
-        lossToler <= MAX_LISTED_TOLERANCE &&
-        !streaks.includes(lossToler)
-    ) {
-        streaks.push(lossToler);
-        streaks.sort((a, b) => a - b);
-    }
-
-    const rows = streaks.map((n) => ({
+    const rows = streaksAround(lossToler).map((n) => ({
         damage: Math.min(n * riskPerTrade, dd),
         isTolerance: n === lossToler,
         n,
@@ -81,6 +76,37 @@ function largestSurvivingRisk(
     return canSurvive(losses * evenSplit)
         ? evenSplit
         : Math.max(0, floorToWholeCents(evenSplit - ONE_CENT));
+}
+
+function lossTolerance({
+    plan,
+    riskPerTrade,
+}: Pick<SimInputs, 'plan' | 'riskPerTrade'>): number {
+    return survivingLossCount(
+        plan.drawdown.amount,
+        riskPerTrade,
+        survivalOf(plan),
+    );
+}
+
+function streaksAround(lossToler: number): readonly number[] {
+    const streaks: number[] = [...BASE_STREAKS];
+    if (
+        lossToler > 0 &&
+        lossToler <= MAX_LISTED_TOLERANCE &&
+        !streaks.includes(lossToler)
+    ) {
+        streaks.push(lossToler);
+        streaks.sort((a, b) => a - b);
+    }
+    return streaks;
+}
+
+function survivalOf({
+    accountSize,
+    drawdown,
+}: SimInputs['plan']): (loss: number) => boolean {
+    return (loss) => drawdown.survivesLossFromStart(accountSize, loss);
 }
 
 function survivingLossCount(

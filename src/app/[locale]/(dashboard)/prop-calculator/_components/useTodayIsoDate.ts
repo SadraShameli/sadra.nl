@@ -3,6 +3,7 @@
 import { startOfTomorrow } from 'date-fns';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
+import { useIsPagePending } from '~/components/PendingPage';
 import { localIsoDate } from '~/lib/localDate';
 
 export function useFollowToday({
@@ -28,7 +29,8 @@ export function useFollowToday({
 }
 
 export function useTodayIsoDate(): string {
-    const [nowMs, setNowMs] = useState(() => Date.now());
+    const isPending = useIsPagePending();
+    const [nowMs, setNowMs] = useState(() => (isPending ? 0 : Date.now()));
     useEffect(() => {
         const timer = setTimeout(() => {
             setNowMs(Date.now());
@@ -55,5 +57,5 @@ export function useTodayIsoDate(): string {
             window.removeEventListener('focus', resync);
         };
     }, []);
-    return localIsoDate(new Date(nowMs));
+    return isPending ? '' : localIsoDate(new Date(nowMs));
 }

@@ -78,9 +78,6 @@ export const dutchImportPageMessages: Translated<typeof importPageMessages> = {
             '{count, plural, one {{rows} snapshot} other {{rows} snapshots}} geïmporteerd',
     },
     lead: 'Plak of upload een CSV met accounts of snapshots van je saldo. Elke rij wordt gecontroleerd voordat er iets wordt opgeslagen, en er wordt niets opgeslagen zolang een rij een probleem heeft.',
-    loadingAccounts: 'Je accounts worden geladen',
-    loadingFirms: 'Je firms worden geladen',
-    loadingSnapshots: 'Je laatste snapshots worden geladen',
     metaDescription:
         'Importeer accounts en saldosnapshots van prop firms uit een CSV.',
     metaTitle: 'Accounts importeren',

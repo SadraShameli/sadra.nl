@@ -13,6 +13,7 @@ import { type ToolsText } from '~/app/[locale]/(dashboard)/prop-calculator/_comp
 import { ToolsWorkerPhase } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolsWorker';
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ValueOrMissing';
 import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { MissingValue } from '~/components/MissingValue';
@@ -173,6 +174,8 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
             : bankrollBudgetPricing(out, budget, batch);
 
     const availableCents = bankrollSummaryQuery.data?.availableCents ?? null;
+    const isAvailablePending =
+        session.isPending || (hasSession && bankrollSummaryQuery.isPending);
     const isBasePending = out === null && baseResult.error === null;
     const isBatchPending =
         baseResult.isPending ||
@@ -208,6 +211,21 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
                                     : String(state.budget)
                             }
                         />
+                        {isAvailablePending && (
+                            <Button
+                                className="w-fit px-0"
+                                disabled
+                                size="sm"
+                                type="button"
+                                variant="link"
+                            >
+                                <PendingSentence
+                                    write={(amount) =>
+                                        t('useAvailable', { amount })
+                                    }
+                                />
+                            </Button>
+                        )}
                         {availableCents === null ||
                         availableCents <= 0 ? null : (
                             <Button
@@ -306,6 +324,9 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
                         />
                     ) : null}
                     <BankrollRunFailure state={worker.state} />
+                    {isBasePending && (session.isPending || hasSession) && (
+                        <RealizedFigures costPerAttempt={0} risk={null} />
+                    )}
                     {out === null || userId === undefined ? null : (
                         <RealizedRiskSection
                             budget={budget}

@@ -2,9 +2,9 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingPageHeader';
-import { ProgramsLibrarySkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
 import { ProgramsLibrary } from '~/app/[locale]/(dashboard)/lifting/_components/ProgramsLibrary';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import {
@@ -31,7 +31,13 @@ export default async function LiftingProgramsPage() {
                     description={t('pages.programs.lead')}
                     title={t('pages.programs.title')}
                 />
-                <Suspense fallback={<ProgramsLibrarySkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <ProgramsLibrary officialPrograms={officialPrograms} />
+                        </PendingPage>
+                    }
+                >
                     <LiftingProgramsContent
                         officialPrograms={officialPrograms}
                     />

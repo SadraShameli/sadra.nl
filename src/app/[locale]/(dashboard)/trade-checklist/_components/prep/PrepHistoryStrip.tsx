@@ -2,8 +2,10 @@
 
 import type { DailyPreparationRow } from '~/lib/schemas/tradingRows';
 
+import { useIsPagePending } from '~/components/PendingPage';
 import { Button } from '~/components/ui/button';
 import { HeatScale } from '~/components/ui/heat-scale';
+import { Skeleton } from '~/components/ui/skeleton';
 import {
     Tooltip,
     TooltipContent,
@@ -11,6 +13,11 @@ import {
 } from '~/components/ui/tooltip';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
+
+const SHOWN_DAYS = 30;
+
+const DAY_CLASS =
+    'app-trade-checklist__prep-history-day aspect-square h-auto w-full rounded-xl';
 
 const NO_PREP_CLASS = 'bg-card/40 border-border/20 text-muted-foreground';
 
@@ -35,8 +42,9 @@ export function PrepHistoryStrip({
     today,
 }: PrepHistoryStripProperties) {
     const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const map = new Map(history.map((h) => [h.date, h]));
-    const days = lastDays(today, 30).toReversed();
+    const days = isPending ? [] : lastDays(today, SHOWN_DAYS).toReversed();
 
     return (
         <div
@@ -45,6 +53,10 @@ export function PrepHistoryStrip({
                 'grid grid-cols-6 gap-1.5 md:grid-cols-15 lg:grid-cols-30',
             )}
         >
+            {isPending &&
+                Array.from({ length: SHOWN_DAYS }, (_, index) => (
+                    <Skeleton className={DAY_CLASS} key={index} />
+                ))}
             {days.map((d) => {
                 const row = map.get(d) ?? null;
                 const score = row?.score ?? null;
@@ -65,8 +77,8 @@ export function PrepHistoryStrip({
                                 aria-label={t('prep.dayScoreLabel', day)}
                                 aria-pressed={isSelected}
                                 className={cn(
-                                    'app-trade-checklist__prep-history-day',
-                                    'aspect-square h-auto w-full rounded-xl border p-0 font-mono text-xs',
+                                    DAY_CLASS,
+                                    'border p-0 font-mono text-xs',
                                     scoreTone(score),
                                     isSelected && 'ring-2 ring-foreground',
                                     isToday &&

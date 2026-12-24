@@ -1,7 +1,6 @@
 'use client';
 
 import { Crosshair } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 
 import FirmPlanPicker from '~/app/[locale]/(dashboard)/prop-calculator/_components/FirmPlanPicker';
@@ -35,6 +34,7 @@ import { formatRiskDisplay } from '~/app/[locale]/(dashboard)/prop-calculator/_c
 import { ToolId } from '~/app/[locale]/(dashboard)/prop-calculator/_components/toolCatalog';
 import { ToolPageHeading } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPageHeading';
 import { type ToolPagesText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolPagesText';
+import { ToolSearch } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolSearch';
 import { type ToolsText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolsText';
 import { useToolRulebook } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useToolRulebook';
 import { ValueOrMissing } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ValueOrMissing';
@@ -94,122 +94,10 @@ interface NumberFieldProperties<T extends number> {
 type PositionSizeChange = (patch: Partial<PositionSizeInput>) => void;
 
 export function PositionSizeView() {
-    const engineText = useText('propEngine');
-    const toolText = useText('propToolPages');
-    const toolsText = useText('propTools');
-    const { t } = toolText;
-    const searchParameters = useSearchParams();
-    const { userRulebook } = useToolRulebook();
-    const savedUnit = userRulebook?.display.riskUnit ?? null;
-    const [isUnitChosen, setIsUnitChosen] = useState(
-        () =>
-            parsePositionSizeUnit(
-                searchParameters.get(PositionSizeUrlParameter.Unit) ?? '',
-            ) !== null,
-    );
-    const [inputs, setInputs] = useState(() =>
-        decodePositionSize(new URLSearchParams(searchParameters.toString())),
-    );
-    const state = useMemo(
-        () => ({
-            ...inputs,
-            unit: isUnitChosen || savedUnit === null ? inputs.unit : savedUnit,
-        }),
-        [inputs, isUnitChosen, savedUnit],
-    );
-    const [invalidFields, setInvalidFields] = useState<
-        ReadonlySet<PositionSizeUrlParameter>
-    >(() => new Set());
-    const result = useMemo(
-        () => positionSizeFor(toolText, toolsText, engineText, state),
-        [engineText, state, toolText, toolsText],
-    );
-    const activeInvalidFields = [...invalidFields].filter((field) =>
-        isActiveField(field, state.phase),
-    );
-    const isInputValid = activeInvalidFields.length === 0;
-    const omittedFromLink = [
-        ...activeInvalidFields,
-        ...(isUnitChosen ? [] : [PositionSizeUrlParameter.Unit]),
-    ];
-    const changeValidity: FieldValidityChange = (field, isValid) => {
-        setInvalidFields((current) => {
-            if (current.has(field) !== isValid) return current;
-            const next = new Set(current);
-            if (isValid) next.delete(field);
-            else next.add(field);
-            return next;
-        });
-    };
-    const change: PositionSizeChange = (patch) => {
-        if (patch.unit !== undefined) setIsUnitChosen(true);
-        const isRetryFeeReset =
-            patch.plan !== undefined && patch.retryFee === undefined;
-        if (isRetryFeeReset) {
-            changeValidity(PositionSizeUrlParameter.RetryFee, true);
-        }
-        setInputs((current) => {
-            const withPlanRetryFee: Partial<PositionSizeInput> =
-                isRetryFeeReset && patch.plan !== undefined
-                    ? { ...patch, retryFee: dollars(patch.plan.retryFee()) }
-                    : patch;
-            return normalizePositionSizeInput({
-                ...current,
-                ...withPlanRetryFee,
-            });
-        });
-    };
-
     return (
-        <>
-            <ToolPageHeading
-                ownQuery={encodePositionSize(state, omittedFromLink)}
-                toolId={ToolId.PositionSize}
-            />
-            <InputsBesideResults
-                className="app-prop-calculator__position-size mb-10"
-                inputs={
-                    <section aria-labelledby={INPUTS_HEADING_ID}>
-                        <ToolPanel
-                            title={t('positionSize.input.title')}
-                            titleId={INPUTS_HEADING_ID}
-                        >
-                            <PositionSizeInputs
-                                onChange={change}
-                                onValidityChange={changeValidity}
-                                state={state}
-                            />
-                        </ToolPanel>
-                    </section>
-                }
-                results={
-                    <section aria-labelledby={RESULT_HEADING_ID}>
-                        <ToolPanel
-                            title={t('positionSize.summary.title')}
-                            titleId={RESULT_HEADING_ID}
-                        >
-                            <p className="sr-only" role="status">
-                                {isInputValid
-                                    ? positionSizeStatusText(
-                                          toolText,
-                                          state,
-                                          result,
-                                      )
-                                    : t('positionSize.unavailable.lead')}
-                            </p>
-                            {isInputValid ? (
-                                <PositionSizeSummary
-                                    result={result}
-                                    state={state}
-                                />
-                            ) : (
-                                <PositionSizeUnavailable />
-                            )}
-                        </ToolPanel>
-                    </section>
-                }
-            />
-        </>
+        <ToolSearch>
+            {(search) => <PositionSizeTool search={search} />}
+        </ToolSearch>
     );
 }
 
@@ -707,6 +595,126 @@ function PositionSizeSummary({
                 </p>
             ))}
         </div>
+    );
+}
+
+function PositionSizeTool({ search }: { readonly search: string }) {
+    const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const toolsText = useText('propTools');
+    const { t } = toolText;
+    const [initialParameters] = useState(() => new URLSearchParams(search));
+    const { userRulebook } = useToolRulebook();
+    const savedUnit = userRulebook?.display.riskUnit ?? null;
+    const [isUnitChosen, setIsUnitChosen] = useState(
+        () =>
+            parsePositionSizeUnit(
+                initialParameters.get(PositionSizeUrlParameter.Unit) ?? '',
+            ) !== null,
+    );
+    const [inputs, setInputs] = useState(() =>
+        decodePositionSize(initialParameters),
+    );
+    const state = useMemo(
+        () => ({
+            ...inputs,
+            unit: isUnitChosen || savedUnit === null ? inputs.unit : savedUnit,
+        }),
+        [inputs, isUnitChosen, savedUnit],
+    );
+    const [invalidFields, setInvalidFields] = useState<
+        ReadonlySet<PositionSizeUrlParameter>
+    >(() => new Set());
+    const result = useMemo(
+        () => positionSizeFor(toolText, toolsText, engineText, state),
+        [engineText, state, toolText, toolsText],
+    );
+    const activeInvalidFields = [...invalidFields].filter((field) =>
+        isActiveField(field, state.phase),
+    );
+    const isInputValid = activeInvalidFields.length === 0;
+    const omittedFromLink = [
+        ...activeInvalidFields,
+        ...(isUnitChosen ? [] : [PositionSizeUrlParameter.Unit]),
+    ];
+    const changeValidity: FieldValidityChange = (field, isValid) => {
+        setInvalidFields((current) => {
+            if (current.has(field) !== isValid) return current;
+            const next = new Set(current);
+            if (isValid) next.delete(field);
+            else next.add(field);
+            return next;
+        });
+    };
+    const change: PositionSizeChange = (patch) => {
+        if (patch.unit !== undefined) setIsUnitChosen(true);
+        const isRetryFeeReset =
+            patch.plan !== undefined && patch.retryFee === undefined;
+        if (isRetryFeeReset) {
+            changeValidity(PositionSizeUrlParameter.RetryFee, true);
+        }
+        setInputs((current) => {
+            const withPlanRetryFee: Partial<PositionSizeInput> =
+                isRetryFeeReset && patch.plan !== undefined
+                    ? { ...patch, retryFee: dollars(patch.plan.retryFee()) }
+                    : patch;
+            return normalizePositionSizeInput({
+                ...current,
+                ...withPlanRetryFee,
+            });
+        });
+    };
+
+    return (
+        <>
+            <ToolPageHeading
+                ownQuery={encodePositionSize(state, omittedFromLink)}
+                toolId={ToolId.PositionSize}
+            />
+            <InputsBesideResults
+                className="app-prop-calculator__position-size mb-10"
+                inputs={
+                    <section aria-labelledby={INPUTS_HEADING_ID}>
+                        <ToolPanel
+                            title={t('positionSize.input.title')}
+                            titleId={INPUTS_HEADING_ID}
+                        >
+                            <PositionSizeInputs
+                                onChange={change}
+                                onValidityChange={changeValidity}
+                                state={state}
+                            />
+                        </ToolPanel>
+                    </section>
+                }
+                results={
+                    <section aria-labelledby={RESULT_HEADING_ID}>
+                        <ToolPanel
+                            title={t('positionSize.summary.title')}
+                            titleId={RESULT_HEADING_ID}
+                        >
+                            <p className="sr-only" role="status">
+                                {isInputValid
+                                    ? positionSizeStatusText(
+                                          toolText,
+                                          state,
+                                          result,
+                                      )
+                                    : t('positionSize.unavailable.lead')}
+                            </p>
+                            {isInputValid ? (
+                                <PositionSizeSummary
+                                    result={result}
+                                    state={state}
+                                />
+                            ) : (
+                                <PositionSizeUnavailable />
+                            )}
+                        </ToolPanel>
+                    </section>
+                }
+            />
+        </>
     );
 }
 

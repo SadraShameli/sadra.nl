@@ -5,8 +5,8 @@ import { memo, useMemo } from 'react';
 
 import { type ToolsText } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ToolsText';
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
-    DataTable,
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
@@ -16,6 +16,7 @@ import { useText } from '~/lib/i18n/useText';
 import { type FirmReturnsCardModel } from './overviewModel';
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 import { SampleBadge } from './SampleBadge';
 
@@ -174,6 +175,7 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
 }: {
     readonly model: FirmReturnsCardModel;
 }) {
+    const isPending = useIsPagePending();
     const text = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     const { t } = text;
@@ -181,7 +183,7 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
         () => firmReturnsColumns(text, toolsT),
         [text, toolsT],
     );
-    if (model.rows.length === 0) {
+    if (!isPending && model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
                 icon={Building2}
@@ -193,7 +195,7 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
     const noted = model.rows.filter((row) => row.coverageNote !== null);
     return (
         <OverviewPanel section={OverviewSectionId.FirmReturns}>
-            <DataTable
+            <OverviewTable
                 columns={columns}
                 data={[...model.rows]}
                 initialSorting={[{ desc: false, id: FirmReturnsColumn.Firm }]}

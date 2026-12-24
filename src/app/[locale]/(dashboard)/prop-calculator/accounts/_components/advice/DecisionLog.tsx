@@ -87,7 +87,7 @@ export function DecisionLog({
 }: {
     readonly accountId: string;
     readonly decidedOn: string;
-    readonly decisions: readonly DecisionRow[];
+    readonly decisions: readonly DecisionRow[] | undefined;
     readonly stepCents: number;
     readonly suggestion: DecisionSuggestion | null;
 }) {
@@ -125,16 +125,19 @@ export function DecisionLog({
         }),
     );
 
-    const adherence = decisionAdherenceOf(decisions, stepCents);
+    const adherence = decisionAdherenceOf(decisions ?? [], stepCents);
     const stepDollars = usdCentsToDollars(usdCents(stepCents));
     const isAlreadyAccepted =
-        suggestion !== null && isSuggestionAccepted(suggestion, decisions);
+        suggestion !== null && isSuggestionAccepted(suggestion, decisions ?? []);
 
     return (
         <div className="flex flex-col gap-4">
             <Button
                 disabled={
-                    suggestion === null || isAlreadyAccepted || create.isPending
+                    suggestion === null ||
+                    decisions === undefined ||
+                    isAlreadyAccepted ||
+                    create.isPending
                 }
                 onClick={() => {
                     if (suggestion === null) return;
@@ -167,7 +170,7 @@ export function DecisionLog({
                     })}
                 </p>
             )}
-            {decisions.length === 0 ? (
+            {decisions?.length === 0 ? (
                 <EmptyState
                     icon={NotebookPen}
                     size={EmptyStateSize.Compact}
@@ -202,8 +205,9 @@ export function DecisionLog({
                                 }),
                         }),
                     ]}
-                    data={[...decisions]}
+                    data={[...(decisions ?? [])]}
                     initialSorting={NEWEST_FIRST}
+                    isLoading={decisions === undefined}
                     rowId={(decision) => decision.id}
                 />
             )}

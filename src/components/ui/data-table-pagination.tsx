@@ -25,10 +25,13 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 
 const SHOWN_PAGES = 5;
 const PAGES_BEFORE_CURRENT = 2;
+const PAGER_CLASS =
+    'flex min-h-8 flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground';
 
 interface PagerProperties {
     readonly hasNextPage: boolean;
@@ -74,6 +77,14 @@ export function DataTableClientPagination<TData extends RowData>({
     );
 }
 
+export function DataTablePendingPager() {
+    return (
+        <div aria-hidden className={PAGER_CLASS} data-slot="data-table-pager">
+            <SkeletonText />
+        </div>
+    );
+}
+
 export function DataTableServerPaginationControls({
     pagination,
     rowCount,
@@ -113,10 +124,7 @@ function DataTablePager({
 }: PagerProperties) {
     const t = useTranslations('common');
     return (
-        <div
-            className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground"
-            data-slot="data-table-pager"
-        >
+        <div className={PAGER_CLASS} data-slot="data-table-pager">
             <span aria-live="polite" className="mr-auto tabular-nums">
                 {label}
             </span>

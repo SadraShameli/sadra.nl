@@ -18,9 +18,9 @@ import {
     DataTableAlign,
     type DataTableColumn,
 } from '~/components/ui/data-table';
-import { EmptyState, EmptyStatePanel } from '~/components/ui/empty-state';
+import { EmptyState } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import {
     CredentialRegistry,
@@ -167,7 +167,7 @@ export function RunsBrowser() {
                     const id = row.original.accountingCredentialId;
                     if (id === null) return <MissingValue />;
                     return isTargetPending ? (
-                        <Skeleton className="h-4 w-24" />
+                        <SkeletonText />
                     ) : (
                         <span className="text-muted-foreground">
                             {labelByCredentialId.get(id) ?? id}
@@ -241,11 +241,18 @@ export function RunsBrowser() {
         ],
     );
 
-    if (isCollectionEmpty && !runsQ.isError)
-        return (
-            <>
-                <LoadNotice noun={loads('connections')} query={credentialsQ} />
-                <EmptyStatePanel
+    return (
+        <ToolPanel title={t('title')}>
+            <LoadNotice noun={loads('connections')} query={credentialsQ} />
+            <StaleDataNotice queries={[runsQ]} subject="runs" />
+            {runsQ.error && runsQ.data === undefined ? (
+                <EmptyState
+                    action={<RetryFailedLoads />}
+                    description={runsQ.error.message}
+                    title={t('fetchFailed')}
+                />
+            ) : isCollectionEmpty ? (
+                <EmptyState
                     action={
                         <Button asChild variant="outline">
                             <Link href={routes.accounting.index}>
@@ -256,19 +263,6 @@ export function RunsBrowser() {
                     description={t('emptyDescription')}
                     icon={History}
                     title={t('emptyTitle')}
-                />
-            </>
-        );
-
-    return (
-        <ToolPanel title={t('title')}>
-            <LoadNotice noun={loads('connections')} query={credentialsQ} />
-            <StaleDataNotice queries={[runsQ]} subject="runs" />
-            {runsQ.error && runsQ.data === undefined ? (
-                <EmptyState
-                    action={<RetryFailedLoads />}
-                    description={runsQ.error.message}
-                    title={t('fetchFailed')}
                 />
             ) : (
                 <DataTable

@@ -39,7 +39,6 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
         notModeled: 'Risicokandidaten zijn niet gemodelleerd voor dit account.',
     },
     computeFailed: 'Het advies kon niet worden berekend',
-    computing: 'Advies berekenen',
     dailyPlan: {
         cannotPlace:
             '{count, plural, one {Trade} other {Trades}} {trades} {count, plural, one {is} other {zijn}} niet te plaatsen: onder één contract bij deze stop.',
@@ -90,7 +89,6 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
         emptyHint:
             'Voer prop advise --dp --store uit op de opdrachtregel om er een toe te voegen.',
         loadFailed: 'De opgeslagen DP-oplossingen konden niet worden geladen',
-        loading: 'De opgeslagen DP-oplossingen laden.',
         notValidated: 'Niet gevalideerd',
         sample: '{label}, cushion {cushion}: {risks}',
         stale: 'Verouderd',
@@ -107,7 +105,6 @@ export const dutchAccountDetailAdvicePanelMessages: Translated<
         title: 'Geen advies voor dit account',
     },
     instrument: 'Instrument',
-    loading: 'Advies laden',
     nextAction: 'Volgende actie: {action}',
     noSnapshot: {
         description: 'Het sizingadvies wordt berekend uit het laatste saldo.',

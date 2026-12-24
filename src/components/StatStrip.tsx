@@ -22,6 +22,7 @@ export interface StatStripItem {
     readonly caption?: ReactNode;
     readonly id: string;
     readonly info?: ReactNode;
+    readonly isKnown?: boolean;
     readonly isLoading?: boolean;
     readonly label: string;
     readonly tone?: StatTone;
@@ -68,11 +69,14 @@ export function StatStrip({
                 'min-w-0 overflow-hidden rounded-lg border border-line-faint',
                 className,
             )}
+            data-size={size}
             role={label === undefined ? undefined : 'group'}
         >
             <dl className="-mr-px -mb-px flex flex-wrap">
                 {items.map((item) => {
-                    const isItemLoading = isLoading || item.isLoading === true;
+                    const isItemLoading =
+                        item.isKnown !== true &&
+                        (isLoading || item.isLoading === true);
                     return (
                         <div
                             className={cn(

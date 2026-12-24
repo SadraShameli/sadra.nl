@@ -14,7 +14,6 @@ import { InfoNote } from '~/components/InfoNote';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
-import { Skeleton } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import {
     type AccountSnapshotInput,
@@ -35,6 +34,7 @@ import {
     RetireViewKind,
     retireViewOf,
 } from './fromStateDetail';
+import { PendingFromState } from './PendingDetailParts';
 
 export function NextPayoutSection({
     account,
@@ -66,15 +66,7 @@ export function NextPayoutSection({
     }
     switch (detail.kind) {
         case FromStateDetailKind.Pending: {
-            return (
-                <div
-                    aria-busy="true"
-                    aria-label={t('fromState.computing')}
-                    role="status"
-                >
-                    <Skeleton className="h-24 w-full" />
-                </div>
-            );
+            return <PendingFromState />;
         }
         case FromStateDetailKind.Ready: {
             return (
@@ -161,22 +153,13 @@ function ChainPosition({ view }: { readonly view: ChainPositionView }) {
 }
 
 function FromStateBlock({ view }: { readonly view: AccountFromStateView }) {
-    const { t } = useText('propAccountDetail');
     switch (view.kind) {
         case AccountFromStateViewKind.Failed:
         case AccountFromStateViewKind.Refused: {
             return <SimulationFailureNotice message={view.reason} />;
         }
         case AccountFromStateViewKind.Pending: {
-            return (
-                <div
-                    aria-busy="true"
-                    aria-label={t('fromState.computing')}
-                    role="status"
-                >
-                    <Skeleton className="h-24 w-full" />
-                </div>
-            );
+            return <PendingFromState />;
         }
         case AccountFromStateViewKind.Ready: {
             return <AccountFromStateDetails model={view.model} />;

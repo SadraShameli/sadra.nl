@@ -23,7 +23,7 @@ import {
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useErrorText, useLocaleFormat, useText } from '~/lib/i18n/useText';
 import {
     CorrelationMode,
@@ -47,11 +47,9 @@ import { cn } from '~/lib/utilities';
 
 import { nextLabScenario } from './calculatorReducer';
 import { DeferredDistributionChart } from './DeferredDistributionChart';
-import { DeferredPanel } from './DeferredPanel';
 import { DayStopRuleStyle, describeDayStopRule } from './describeDayStopRule';
 import { LabScenarioDialog } from './LabScenarioDialog';
 import { labScenarioLabel } from './labScenarioLabel';
-import { PanelSkeleton, PanelSkeletonSize } from './PanelSkeleton';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { type ToolsText } from './ToolsText';
 import { type LabLinkOutcome, LabLinkStatus, type LabScenario } from './types';
@@ -301,7 +299,6 @@ export default function StrategyLabPanel({
                         setEditing({ isNew: false, scenario })
                     }
                     onRemove={onRemove}
-                    pending={pending}
                     rows={scenarios.map((sc) => ({
                         isComputing: isAwaitingResult(sc.id),
                         isVerdict: verdict?.id === sc.id,
@@ -311,6 +308,13 @@ export default function StrategyLabPanel({
                     }))}
                 />
 
+                {verdict === null && pending && (
+                    <StatusRow
+                        detail={<SkeletonText className="w-full max-w-md" />}
+                        title={<SkeletonText className="w-64" />}
+                        tone={StatusTone.Neutral}
+                    />
+                )}
                 {verdict && verdictScenario && verdictResult && (
                     <StatusRow
                         detail={
@@ -474,6 +478,7 @@ function LabScenarioChartPanel({
 }) {
     const toolsText = useText('propTools');
     const { format, t } = toolsText;
+    const poolingGap = result?.lifetimeCapPoolingGap ?? null;
     return (
         <ToolPanel
             className="app-prop-calculator__lab-scenario-chart"
@@ -490,55 +495,49 @@ function LabScenarioChartPanel({
             title={labScenarioLabel(toolsText, scenario.label)}
             titleAs="h3"
         >
-            {result === undefined ? (
-                isComputing ? (
-                    <PanelSkeleton size={PanelSkeletonSize.Bar} />
-                ) : (
-                    <EmptyState
-                        description={t('lab.notSimulated')}
-                        icon={ChartColumn}
-                        size={EmptyStateSize.Compact}
-                        title={t('lab.noChart')}
-                    />
-                )
+            {result === undefined && !isComputing ? (
+                <EmptyState
+                    description={t('lab.notSimulated')}
+                    icon={ChartColumn}
+                    size={EmptyStateSize.Compact}
+                    title={t('lab.noChart')}
+                />
             ) : (
                 <>
-                    {result.lifetimeCapPoolingGap !== null && (
+                    {poolingGap !== null && (
                         <SimulationFailureNotice
                             message={t('lab.lifetimeCapPooled', {
-                                cap: format.currency(
-                                    result.lifetimeCapPoolingGap,
-                                ),
+                                cap: format.currency(poolingGap),
                                 plan: plan.label,
                             })}
                         />
                     )}
-                    <DeferredPanel>
-                        <DeferredDistributionChart
-                            distribution={result.accountsPassDistribution}
-                        />
-                        <StatStrip
-                            items={[
-                                {
-                                    id: 'expected-max-loss-streak',
-                                    label: t('lab.expectedMaxLossStreak'),
-                                    value: format.fixed(
+                    <DeferredDistributionChart
+                        distribution={result?.accountsPassDistribution ?? null}
+                    />
+                    <StatStrip
+                        isLoading={result === undefined}
+                        items={[
+                            {
+                                id: 'expected-max-loss-streak',
+                                label: t('lab.expectedMaxLossStreak'),
+                                value:
+                                    result &&
+                                    format.fixed(
                                         result.expectedMaxLossStreak,
                                         1,
                                     ),
-                                },
-                                {
-                                    id: 'actual-trades-per-day',
-                                    label: t('lab.actualTradesPerDay'),
-                                    value: format.fixed(
-                                        result.meanTradesPerDay,
-                                        2,
-                                    ),
-                                },
-                            ]}
-                            size={StatStripSize.Compact}
-                        />
-                    </DeferredPanel>
+                            },
+                            {
+                                id: 'actual-trades-per-day',
+                                label: t('lab.actualTradesPerDay'),
+                                value:
+                                    result &&
+                                    format.fixed(result.meanTradesPerDay, 2),
+                            },
+                        ]}
+                        size={StatStripSize.Compact}
+                    />
                 </>
             )}
         </ToolPanel>
@@ -571,7 +570,7 @@ function ResultCell({
         return <MonoCell className={className}>{children(value)}</MonoCell>;
     }
     return isComputing ? (
-        <Skeleton className="h-4 w-12" />
+        <SkeletonText className="w-12" />
     ) : (
         <MissingValue reason={t('notSimulated')} />
     );
@@ -581,13 +580,11 @@ function StrategyLabTable({
     isHazardPriced,
     onEdit,
     onRemove,
-    pending,
     rows,
 }: {
     isHazardPriced: boolean;
     onEdit: (scenario: LabScenario) => void;
     onRemove: (id: string) => void;
-    pending: boolean;
     rows: StrategyLabRow[];
 }) {
     const toolsText = useText('propTools');
@@ -961,7 +958,6 @@ function StrategyLabTable({
         <DataTable<StrategyLabRow>
             columns={columns}
             data={rows}
-            isLoading={pending && rows.every((row) => !row.result)}
             kind={DataTableKind.Comparison}
             rowId={(r) => r.scenario.id}
             skeletonRows={rows.length}

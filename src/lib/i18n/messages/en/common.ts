@@ -211,7 +211,6 @@ export const commonMessages = {
     status: {
         computing: 'Computing',
         loading: 'Loading',
-        loadingPanel: 'Loading panel',
         notAvailable: 'Not available',
     },
     table: {

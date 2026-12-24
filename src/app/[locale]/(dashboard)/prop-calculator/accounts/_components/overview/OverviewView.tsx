@@ -5,7 +5,6 @@ import { memo, type ReactNode, useMemo, useState } from 'react';
 
 import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHeight';
 import { useTodayIsoDate } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useTodayIsoDate';
-import { OverviewSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { AccountsTableWithValues } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsTable';
 import {
     ErrorNoticeTitle,
@@ -13,13 +12,17 @@ import {
     LoadFailuresNotice,
     QueryErrorNotice,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { useAccountValuesWithEngine } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/useAccountValues';
+import {
+    type AccountValues,
+    useAccountValuesWithEngine,
+} from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/useAccountValues';
 import { InfoNote } from '~/components/InfoNote';
-import { type PageTab, UrlPageTabs } from '~/components/PageTabs';
+import { type PageTab, PageTabs, UrlPageTabs } from '~/components/PageTabs';
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { Button } from '~/components/ui/button';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -78,6 +81,7 @@ import {
     type OverviewTab,
     overviewTabSections,
 } from './overviewSections';
+import { type OverviewText } from './OverviewText';
 import { PayoutSizesCard } from './PayoutSizesCard';
 import { PayoutTimingCard } from './PayoutTimingCard';
 import { PooledCapCard } from './PooledCapCard';
@@ -91,6 +95,7 @@ import { SetupChecklistCard } from './SetupChecklistCard';
 import { StatementCard } from './StatementCard';
 import { TiltVarianceCard } from './TiltVarianceCard';
 import { TimelineCard } from './TimelineCard';
+import { PENDING_LOAD, usePendingOverview } from './usePendingOverview';
 import { usePortfolioQueries } from './usePortfolioData';
 import { ViolationsCard } from './ViolationsCard';
 
@@ -99,6 +104,12 @@ const LEDGER_FREE_SECTIONS = [
     OverviewSectionId.Alerts,
     OverviewSectionId.Violations,
 ] as const;
+
+const PENDING_VALUES: AccountValues = {
+    boards: null,
+    columns: new Map(),
+    notice: null,
+};
 
 type LedgerFreeSectionId = (typeof LEDGER_FREE_SECTIONS)[number];
 
@@ -152,14 +163,7 @@ export function OverviewView({ userId }: { readonly userId: string }) {
         ),
     );
     const accountsTable = useMemo(
-        () => (
-            <div
-                className={HEADER_SCROLL_MARGIN}
-                id={overviewSectionAnchor(OverviewSectionId.Accounts)}
-            >
-                <AccountsTableWithValues values={values} />
-            </div>
-        ),
+        () => <AccountsSection values={values} />,
         [values],
     );
     return (
@@ -180,7 +184,11 @@ export function OverviewView({ userId }: { readonly userId: string }) {
                 />
             )}
             {load.accounts.status === OverviewSectionStatus.Pending && (
-                <OverviewSkeleton />
+                <UrlPageTabs
+                    defaultValue={OVERVIEW_DEFAULT_TAB}
+                    searchParameter={OVERVIEW_TAB_PARAMETER}
+                    tabs={pendingTabs(t)}
+                />
             )}
             {model.hasAccounts ? (
                 <OverviewSections
@@ -197,24 +205,39 @@ export function OverviewView({ userId }: { readonly userId: string }) {
     );
 }
 
-function AlertsSection({ alerts }: { readonly alerts: OverviewAlerts }) {
+export function PendingOverview() {
     const { t } = useText('propOverview');
     return (
+        <div className="contents" inert>
+            <PageTabs
+                defaultValue={OVERVIEW_DEFAULT_TAB}
+                tabs={pendingTabs(t)}
+            />
+        </div>
+    );
+}
+
+function AccountsSection({ values }: { readonly values: AccountValues }) {
+    return (
+        <div
+            className={HEADER_SCROLL_MARGIN}
+            id={overviewSectionAnchor(OverviewSectionId.Accounts)}
+        >
+            <AccountsTableWithValues values={values} />
+        </div>
+    );
+}
+
+function AlertsSection({ alerts }: { readonly alerts: OverviewAlerts }) {
+    return alerts.kind === OverviewSectionStatus.Ready ? (
         <OverviewPanel section={OverviewSectionId.Alerts}>
-            {alerts.kind === OverviewSectionStatus.Ready ? (
-                <>
-                    {alerts.accountStatesCaveat !== null && (
-                        <InfoNote>{alerts.accountStatesCaveat}</InfoNote>
-                    )}
-                    <AlertsCenter alerts={alerts.alerts} />
-                </>
-            ) : (
-                <SectionGap
-                    gap={alerts}
-                    loadingLabel={t('view.loading.alerts')}
-                />
+            {alerts.accountStatesCaveat !== null && (
+                <InfoNote>{alerts.accountStatesCaveat}</InfoNote>
             )}
+            <AlertsCenter alerts={alerts.alerts} />
         </OverviewPanel>
+    ) : (
+        <SectionGapPanel gap={alerts} section={OverviewSectionId.Alerts} />
     );
 }
 
@@ -227,17 +250,9 @@ function isLedgerFreeSection(
 }
 
 function isSetupShown(setup: OverviewSetup): boolean {
-    switch (setup.kind) {
-        case OverviewSectionStatus.Failed: {
-            return true;
-        }
-        case OverviewSectionStatus.Pending: {
-            return false;
-        }
-        case OverviewSectionStatus.Ready: {
-            return !setup.model.isComplete;
-        }
-    }
+    return (
+        setup.kind !== OverviewSectionStatus.Ready || !setup.model.isComplete
+    );
 }
 
 function LedgerFreeSection({
@@ -336,11 +351,18 @@ function NoticeList({
 }: {
     readonly notices: readonly OverviewNotice[];
 }) {
+    const isPending = useIsPagePending();
     return (
         <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
-            {notices.map((notice) => (
-                <li key={notice.kind}>{notice.message}</li>
-            ))}
+            {isPending ? (
+                <li>
+                    <SkeletonText className="w-96" />
+                </li>
+            ) : (
+                notices.map((notice) => (
+                    <li key={notice.kind}>{notice.message}</li>
+                ))
+            )}
         </ul>
     );
 }
@@ -413,13 +435,20 @@ function OverviewTabSections({
         }
         case OverviewSectionStatus.Pending: {
             return (
-                <LedgerGapSections
-                    accountsTable={accountsTable}
-                    model={model}
-                    tab={tab}
-                >
-                    <SectionSkeleton label={t('view.loading.ledger')} />
-                </LedgerGapSections>
+                <>
+                    {overviewTabSections(tab).map((section) =>
+                        isLedgerFreeSection(section) ? (
+                            <LedgerFreeSection
+                                accountsTable={accountsTable}
+                                key={section}
+                                model={model}
+                                section={section}
+                            />
+                        ) : (
+                            <PendingSection key={section} section={section} />
+                        ),
+                    )}
+                </>
             );
         }
         case OverviewSectionStatus.Ready: {
@@ -448,6 +477,47 @@ function OverviewTabSections({
     }
 }
 
+function PendingSection({ section }: { readonly section: OverviewSectionId }) {
+    return (
+        <PendingPage>
+            <PendingSections sections={[section]} />
+        </PendingPage>
+    );
+}
+
+function PendingSections({
+    sections,
+}: {
+    readonly sections: readonly OverviewSectionId[];
+}) {
+    const { cards, model } = usePendingOverview();
+    return sections.map((section) => (
+        <ReadySection
+            accountsTable={<AccountsSection values={PENDING_VALUES} />}
+            cards={cards}
+            key={section}
+            load={PENDING_LOAD}
+            model={model}
+            section={section}
+            userId=""
+        />
+    ));
+}
+
+function pendingTabs(t: OverviewText['t']): readonly PageTab<OverviewTab>[] {
+    return OVERVIEW_TABS.map((tab) => ({
+        content: (
+            <PendingPage>
+                <div className="flex flex-col gap-8">
+                    <PendingSections sections={overviewTabSections(tab)} />
+                </div>
+            </PendingPage>
+        ),
+        label: t(`tab.${tab}`),
+        value: tab,
+    }));
+}
+
 function ReadySection({
     accountsTable,
     cards,
@@ -463,7 +533,6 @@ function ReadySection({
     readonly section: OverviewSectionId;
     readonly userId: string;
 }) {
-    const { t } = useText('propOverview');
     switch (section) {
         case OverviewSectionId.Accounts:
         case OverviewSectionId.Alerts:
@@ -496,11 +565,7 @@ function ReadySection({
             return boards.kind === OverviewSectionStatus.Ready ? (
                 <CushionBoardCard model={boards.cushion} />
             ) : (
-                <SectionGapPanel
-                    gap={boards}
-                    loadingLabel={t('view.loading.cushion')}
-                    section={section}
-                />
+                <SectionGapPanel gap={boards} section={section} />
             );
         }
         case OverviewSectionId.DataNotes: {
@@ -518,11 +583,7 @@ function ReadySection({
             return evSources.kind === OverviewSectionStatus.Ready ? (
                 <EvSourcesCard model={evSources.model} />
             ) : (
-                <SectionGapPanel
-                    gap={evSources}
-                    loadingLabel={t('view.loading.evSources')}
-                    section={section}
-                />
+                <SectionGapPanel gap={evSources} section={section} />
             );
         }
         case OverviewSectionId.ExpectedNet: {
@@ -533,11 +594,7 @@ function ReadySection({
             return exposure.kind === OverviewSectionStatus.Ready ? (
                 <ExposureCard model={exposure.model} />
             ) : (
-                <SectionGapPanel
-                    gap={exposure}
-                    loadingLabel={t('view.loading.exposure')}
-                    section={section}
-                />
+                <SectionGapPanel gap={exposure} section={section} />
             );
         }
         case OverviewSectionId.FirmReturns: {
@@ -555,11 +612,7 @@ function ReadySection({
             return projection.kind === OverviewSectionStatus.Ready ? (
                 <ProjectionCard model={projection.model} />
             ) : (
-                <SectionGapPanel
-                    gap={projection}
-                    loadingLabel={t('view.loading.projection')}
-                    section={section}
-                />
+                <SectionGapPanel gap={projection} section={section} />
             );
         }
         case OverviewSectionId.FundedPayouts: {
@@ -583,11 +636,7 @@ function ReadySection({
             return nextPayout.kind === OverviewSectionStatus.Ready ? (
                 <NextPayoutCard model={nextPayout.model} />
             ) : (
-                <SectionGapPanel
-                    gap={nextPayout}
-                    loadingLabel={t('view.loading.nextPayout')}
-                    section={section}
-                />
+                <SectionGapPanel gap={nextPayout} section={section} />
             );
         }
         case OverviewSectionId.Outcomes: {
@@ -607,11 +656,7 @@ function ReadySection({
             return concentration.kind === OverviewSectionStatus.Ready ? (
                 <ProfitConcentrationCard model={concentration.model} />
             ) : (
-                <SectionGapPanel
-                    gap={concentration}
-                    loadingLabel={t('view.loading.concentration')}
-                    section={section}
-                />
+                <SectionGapPanel gap={concentration} section={section} />
             );
         }
         case OverviewSectionId.ReadinessBoard: {
@@ -619,11 +664,7 @@ function ReadySection({
             return boards.kind === OverviewSectionStatus.Ready ? (
                 <ReadinessBoardCard model={boards.readiness} />
             ) : (
-                <SectionGapPanel
-                    gap={boards}
-                    loadingLabel={t('view.loading.readiness')}
-                    section={section}
-                />
+                <SectionGapPanel gap={boards} section={section} />
             );
         }
         case OverviewSectionId.Repeatability: {
@@ -661,65 +702,33 @@ function RulebookRepairLink() {
     );
 }
 
-function SectionGap({
-    gap,
-    loadingLabel,
-}: {
-    readonly gap: OverviewSectionGap;
-    readonly loadingLabel: string;
-}) {
-    switch (gap.kind) {
-        case OverviewSectionStatus.Failed: {
-            return <QueryErrorNotice message={gap.message} />;
-        }
-        case OverviewSectionStatus.Pending: {
-            return <SectionSkeleton label={loadingLabel} />;
-        }
-    }
-}
-
 function SectionGapPanel({
     gap,
-    loadingLabel,
     section,
 }: {
     readonly gap: OverviewSectionGap;
-    readonly loadingLabel: string;
     readonly section: OverviewSectionId;
 }) {
-    return (
-        <OverviewPanel section={section}>
-            <SectionGap gap={gap} loadingLabel={loadingLabel} />
-        </OverviewPanel>
-    );
-}
-
-function SectionSkeleton({ label }: { readonly label: string }) {
-    return (
-        <div aria-busy="true" aria-label={label} role="status">
-            <Skeleton className="h-64 w-full" />
-        </div>
-    );
-}
-
-function SetupSection({ setup }: { readonly setup: OverviewSetup }) {
-    switch (setup.kind) {
+    switch (gap.kind) {
         case OverviewSectionStatus.Failed: {
             return (
-                <OverviewPanel section={OverviewSectionId.Setup}>
-                    <QueryErrorNotice message={setup.message} />
+                <OverviewPanel section={section}>
+                    <QueryErrorNotice message={gap.message} />
                 </OverviewPanel>
             );
         }
         case OverviewSectionStatus.Pending: {
-            return null;
-        }
-        case OverviewSectionStatus.Ready: {
-            return setup.model.isComplete ? null : (
-                <SetupChecklistCard model={setup.model} />
-            );
+            return <PendingSection section={section} />;
         }
     }
+}
+
+function SetupSection({ setup }: { readonly setup: OverviewSetup }) {
+    return setup.kind === OverviewSectionStatus.Ready ? (
+        <SetupChecklistCard model={setup.model} />
+    ) : (
+        <SectionGapPanel gap={setup} section={OverviewSectionId.Setup} />
+    );
 }
 
 function StaleLoads({
@@ -789,13 +798,11 @@ function ViolationsSummarySection({
 }: {
     readonly violations: OverviewViolations;
 }) {
-    const { t } = useText('propOverview');
     return violations.kind === OverviewSectionStatus.Ready ? (
         <ViolationsCard model={violations.model} />
     ) : (
         <SectionGapPanel
             gap={violations}
-            loadingLabel={t('view.loading.violations')}
             section={OverviewSectionId.Violations}
         />
     );

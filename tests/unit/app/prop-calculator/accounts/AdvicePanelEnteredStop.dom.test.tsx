@@ -98,6 +98,8 @@ const adviceBox = vi.hoisted(() => ({
     loading: false,
 }));
 
+vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock(
@@ -499,17 +501,17 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         expect(text).toContain("Today's plan");
         expect(text).toContain('Trade');
         expect(
-            container.querySelector('[aria-label="Computing the advice"]'),
+            container.querySelector('[data-slot="pending-page"]'),
         ).toBeNull();
     });
 
-    it('shows the skeleton, not stale advice, when no advice has been computed yet', () => {
+    it('holds the figures back, not stale advice, when no advice has been computed yet', () => {
         adviceBox.loading = true;
 
         render();
 
         expect(
-            container.querySelector('[aria-label="Computing the advice"]'),
+            container.querySelector('[data-slot="pending-page"]'),
         ).not.toBeNull();
         expect(container.textContent).not.toContain('Recomputing');
     });

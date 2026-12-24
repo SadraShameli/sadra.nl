@@ -61,8 +61,6 @@ export const dutchFirmsPageMessages: Translated<typeof firmsPageMessages> = {
                 'Het aantal trades in je journal ligt onder je drempel',
         },
     },
-    statusesLoading:
-        'Je firmstatussen worden nog geladen; opslaan kan pas als ze er zijn.',
     statusesOutdated:
         'Je firmstatussen kunnen verouderd zijn, dus opslaan is uitgeschakeld tot ze weer geladen zijn.',
     title: 'Firms',

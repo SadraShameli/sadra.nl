@@ -3,68 +3,59 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OverviewView } from '~/app/[locale]/(dashboard)/profile/_components/overview/OverviewView';
 import {
-    ActivityKind,
-    AttentionKind,
-    type OverviewAssessment,
-    type OverviewWorkout,
-    type ProfileOverview,
-} from '~/lib/dashboard';
+    OverviewView,
+    PendingOverview,
+} from '~/app/[locale]/(dashboard)/profile/_components/overview/OverviewView';
+import { AttentionKind, type ProfileOverview } from '~/lib/dashboard';
 import { Locale } from '~/lib/i18n/Locale';
+import { usdCents } from '~/lib/prop-accounts/core';
 
 import { withPageMessages } from '../../../../stubs/withMessages';
+import {
+    assessment,
+    record,
+    workout,
+} from '../../../lib/dashboard/overviewFixtures';
 
 const NOW = new Date(2026, 11, 23, 14, 0);
 
 const router = vi.hoisted(() => ({ refresh: vi.fn<() => void>() }));
 
-vi.mock('next/navigation', () => ({ useRouter: () => router }));
+vi.mock('next/navigation', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    useRouter: () => router,
+}));
 
-const FOLLOWED: OverviewAssessment = {
-    createdAt: new Date(2026, 11, 23, 9, 35),
-    executionDeviations: [],
-    followedPlan: true,
-    grade: 'A-',
-    id: 'followed',
-    outcome: 'win',
-};
+vi.mock(
+    '~/components/PendingPage',
+    () => import('../../../../stubs/pendingPage'),
+);
 
-const DEVIATED: OverviewAssessment = {
-    createdAt: new Date(2026, 11, 22, 9, 45),
-    executionDeviations: ['entered-late'],
-    followedPlan: false,
-    grade: 'B',
-    id: 'deviated',
-    outcome: 'loss',
-};
-
-const LEG_DAY: OverviewWorkout = {
-    endedAt: new Date(2026, 11, 23, 8, 20),
-    id: 'leg-day',
-    name: 'Leg day',
-    setCount: 20,
-    startedAt: new Date(2026, 11, 23, 7, 5),
-};
-
-const RECORD = {
-    achievedAt: new Date(2026, 11, 21, 18),
-    exerciseName: 'Bench press',
-    exerciseSlug: 'bench-press',
-    id: 'record',
-    reps: 5,
-    weightKg: 92.5,
-};
+const PREP = {
+    date: '2026-12-23',
+    openChecks: [
+        'keyLevelsMarked',
+        'economicEventsChecked',
+        'mentalCheckIn',
+        'setupPlanWritten',
+    ],
+    totalChecks: 7,
+} satisfies ProfileOverview['prep'];
 
 const FULL: ProfileOverview = {
-    activity: [
-        {
-            assessment: FOLLOWED,
-            at: FOLLOWED.createdAt,
-            kind: ActivityKind.Assessment,
-        },
+    assessments: [
+        assessment({ createdAt: new Date(2026, 11, 23, 9, 35), id: 'win' }),
+        assessment({
+            createdAt: new Date(2026, 11, 22, 9, 45),
+            executionDeviations: ['entered-late'],
+            followedPlan: false,
+            grade: 'B',
+            id: 'loss',
+            outcome: 'loss',
+            outcomeR: -1,
+        }),
     ],
-    assessments: [FOLLOWED, DEVIATED],
     attention: [
         {
             at: new Date(2026, 11, 22, 16, 5),
@@ -73,45 +64,41 @@ const FULL: ProfileOverview = {
             kind: AttentionKind.MissingOutcome,
         },
     ],
-    prep: {
-        date: '2026-12-23',
-        openChecks: [
-            'keyLevelsMarked',
-            'economicEventsChecked',
-            'mentalCheckIn',
-            'setupPlanWritten',
-        ],
-        planName: 'Funded plan',
-        totalChecks: 7,
-    },
-    records: [RECORD],
-    totals: {
-        devices: 3,
-        propAccounts: 4,
-        sessions: 1,
-        tradingPlans: 3,
-        workouts: 148,
-    },
+    payouts: [
+        {
+            accountLabel: 'Funded 50K',
+            cents: usdCents(135_000),
+            paidOn: '2026-12-22',
+        },
+    ],
+    prep: PREP,
+    program: { day: 3, name: '5/3/1 BBB', week: 5 },
+    propAccounts: { active: 1, stages: '1 Funded' },
+    record: record(),
     unitWeight: 'kg',
-    workouts: [LEG_DAY],
+    workouts: [
+        workout({
+            endedAt: new Date(2026, 11, 23, 8, 20),
+            startedAt: new Date(2026, 11, 23, 7, 5),
+        }),
+    ],
 };
 
 const EMPTY: ProfileOverview = {
-    activity: [],
     assessments: [],
     attention: [],
+    payouts: [],
     prep: null,
-    records: [],
-    totals: {
-        devices: null,
-        propAccounts: 0,
-        sessions: 1,
-        tradingPlans: 0,
-        workouts: 0,
-    },
+    program: null,
+    propAccounts: { active: 0, stages: '' },
+    record: null,
     unitWeight: 'kg',
     workouts: [],
 };
+
+function skeletons(within: ParentNode): number {
+    return within.querySelectorAll('[data-slot="skeleton"]').length;
+}
 
 describe('OverviewView', () => {
     let container: HTMLDivElement;
@@ -120,6 +107,7 @@ describe('OverviewView', () => {
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         vi.useFakeTimers({ now: NOW });
+        router.refresh.mockClear();
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
@@ -132,63 +120,62 @@ describe('OverviewView', () => {
         vi.unstubAllGlobals();
     });
 
+    function show(overview: ProfileOverview): string {
+        act(() => root.render(<OverviewView overview={overview} />));
+        return container.textContent;
+    }
+
     function showInDutch(overview: ProfileOverview): string {
         act(() =>
             root.render(
                 withPageMessages(
                     Locale.Dutch,
                     ['profile', 'tradeChecklist'],
-                    <OverviewView
-                        isAdmin
-                        name="Ada Lovelace"
-                        overview={overview}
-                    />,
+                    <OverviewView overview={overview} />,
                 ),
             ),
         );
         return container.textContent;
     }
 
-    function show(overview: ProfileOverview, isAdmin = true): string {
-        act(() =>
-            root.render(
-                <OverviewView
-                    isAdmin={isAdmin}
-                    name="Ada Lovelace"
-                    overview={overview}
-                />,
-            ),
-        );
+    function chooseChart(label: string): string {
+        const control = [
+            ...container.querySelectorAll<HTMLElement>('[role="radio"]'),
+        ].find((element) => element.textContent === label);
+        if (control === undefined) throw new Error(`No chart "${label}"`);
+        act(() => control.click());
         return container.textContent;
     }
 
-    function choose(role: string, label: string): string {
-        const control = [
-            ...container.querySelectorAll<HTMLElement>(
-                `[role="${CSS.escape(role)}"]`,
-            ),
-        ].find((element) => element.textContent === label);
-        if (control === undefined) throw new Error(`No ${role} "${label}"`);
-        act(() => {
-            control.dispatchEvent(
-                new MouseEvent('mousedown', { bubbles: true, button: 0 }),
-            );
-            control.click();
-        });
-        return container.textContent;
-    }
+    it('keeps the title and headings on screen while the data loads', () => {
+        act(() => root.render(<PendingOverview />));
+        for (const expected of [
+            'Overview',
+            'Last 28 days',
+            'Win rate',
+            'Paid out',
+            'Needs you',
+            'Lifting',
+            'Result per day',
+            'Latest trades',
+        ]) {
+            expect(container.textContent).toContain(expected);
+        }
+        expect(skeletons(container)).toBeGreaterThan(0);
+        for (const wrong of ['$0', 'All caught up', 'No trades yet', '1970']) {
+            expect(container.textContent).not.toContain(wrong);
+        }
+    });
 
     it('leaves every local time out of the server HTML', () => {
-        const html = renderToString(
-            <OverviewView isAdmin name="Ada" overview={FULL} />,
-        );
-        expect(html).toContain('Loading your overview');
-        expect(html).not.toContain('Good ');
+        const html = renderToString(<OverviewView overview={FULL} />);
+        expect(html).toContain('Result per day');
         expect(html).not.toContain('23 Dec');
+        expect(html).not.toContain('09:35');
     });
 
     it('hydrates the server HTML without a mismatch', () => {
-        const view = <OverviewView isAdmin name="Ada" overview={FULL} />;
+        const view = <OverviewView overview={FULL} />;
         const host = document.createElement('div');
         host.innerHTML = renderToString(view);
         const onRecoverableError = vi.fn();
@@ -197,137 +184,89 @@ describe('OverviewView', () => {
             root = hydrateRoot(host, view, { onRecoverableError });
         });
         expect(onRecoverableError).not.toHaveBeenCalled();
-        expect(host.textContent).toContain('Good afternoon, Ada');
+        expect(host.textContent).toContain('Wednesday 23 Dec 2026');
     });
 
-    it('greets, then follows the clock', () => {
-        expect(show(FULL)).toContain('Good afternoon, Ada');
-        act(() => {
-            vi.setSystemTime(new Date(2026, 11, 23, 18, 0));
-            vi.advanceTimersByTime(5000);
-        });
-        expect(container.textContent).toContain('Good evening, Ada');
-    });
-
-    it('shows at most three open checks and the right counts', () => {
+    it('shows the numbers of the period', () => {
         const text = show(FULL);
-        expect(text).toContain('4 checks left');
+        for (const expected of [
+            '+1.0R2 trades',
+            '50%1 of 2 trades',
+            '11 Funded',
+            '$1,350Last on 22 Dec, Funded 50K',
+            '120 sets',
+        ]) {
+            expect(text).toContain(expected);
+        }
+    });
+
+    it('lists what needs doing and what was lifted', () => {
+        const text = show(FULL);
         expect(text).toContain('3 of 7 done today.');
-        expect(text).toContain('Mental check-in');
-        expect(text).not.toContain('Setup plan written');
         expect(text).toContain('Record 2 outcomes');
-        expect(text).toContain('1 active session');
+        expect(text).toContain('Week 5, day 3');
+        expect(text).toContain('20 sets, 1h 15m');
+        expect(text).toContain('92.5 kg for 5 reps');
+    });
+
+    it('links a traded day to its trades', () => {
+        show(FULL);
+        const day = container.querySelector('a[aria-label="22 Dec: -1.0R"]');
+        expect(day?.getAttribute('href')).toBe(
+            '/trade-checklist/journal?date=2026-12-22',
+        );
     });
 
     it('names an older prep day and asks for the new one', () => {
-        router.refresh.mockClear();
         show(FULL);
         expect(router.refresh).not.toHaveBeenCalled();
-        const { prep } = FULL;
-        if (prep === null) throw new TypeError('the sample has a prep');
-        const text = show({ ...FULL, prep: { ...prep, date: '2026-12-22' } });
+        const text = show({ ...FULL, prep: { ...PREP, date: '2026-12-22' } });
         expect(text).toContain('3 of 7 done for 22 Dec.');
         expect(router.refresh).toHaveBeenCalledTimes(1);
     });
 
-    it('shows finished prep', () => {
+    it('drops finished prep from the list', () => {
         const text = show({
             ...FULL,
-            prep: {
-                date: '2026-12-23',
-                openChecks: [],
-                planName: 'Funded plan',
-                totalChecks: 7,
-            },
+            attention: [],
+            prep: { ...PREP, openChecks: [] },
         });
-        expect(text).toContain('Ready for the open');
-        expect(text).toContain('7 of 7 done today.');
-        expect(text).toContain('View prep');
+        expect(text).not.toContain('Finish your pre-market prep');
+        expect(text).toContain('All caught up');
     });
 
-    it('switches day and filter', () => {
-        const today = show(FULL);
-        expect(today).toContain('1 trade assessed, 1 workout');
-        expect(choose('radio', 'Lifting')).not.toContain('Assessment, 09:35');
-        const hidden = choose('tab', 'Tue 22');
-        expect(hidden).toContain('No workouts this day');
-        expect(hidden).toContain('Hidden by the filter: 1 trade assessed.');
-        expect(hidden).not.toContain('Nothing logged');
-        expect(choose('tab', 'Mon 21')).toContain('Choose another day.');
-        choose('tab', 'Tue 22');
-        expect(choose('radio', 'All')).toContain('Assessment, 09:45');
-    });
-
-    it('switches activity to PRs', () => {
-        show(FULL);
-        expect(choose('radio', 'PRs')).toContain('92.5 kg for 5 reps');
-    });
-
-    it('describes the bars in text and lists deviations', () => {
-        const text = show(FULL);
-        expect(text).toContain('50%');
-        expect(text).toContain('Tue 22: 0 of 1 followed the plan');
-        expect(text).toContain('Mon 21: no trades');
-        expect(text).toContain('Entered late1 trade');
-        expect(choose('radio', '28 days')).toContain('Week from 17 Dec');
+    it('switches the chart', () => {
+        expect(show(FULL)).toContain('Your trades added up, in R.');
+        expect(chooseChart('Plan followed')).toContain(
+            'Most common slip: Entered late.',
+        );
+        expect(chooseChart('Workouts')).toContain('20 sets in this period.');
     });
 
     it('reads in Dutch on the Dutch site', () => {
         const text = showInDutch(FULL);
         for (const expected of [
-            'Goedemiddag, Ada',
             'woensdag 23 dec. 2026',
-            'Nog 4 checks',
             'Vandaag 3 van de 7 gedaan.',
-            'Belangrijke niveaus gemarkeerd',
-            '2 resultaten vastleggen',
-            'Laatste: beoordeling B+ om 16:05',
-            'Beoordeling met cijfer A-',
-            '1 trade beoordeeld, 1 training',
-            'Bij 1 van de 2 trades het plan gevolgd',
-            'di 22: bij 0 van de 1 het plan gevolgd',
-            'ma 21: geen trades',
-            'Te laat ingestapt1 trade',
-            '1 actieve sessie',
-        ]) {
-            expect(text).toContain(expected);
-        }
-        expect(choose('radio', 'PR’s')).toContain('92,5 kg voor 5 reps');
-        expect(choose('radio', '28 dagen')).toContain('Week vanaf 17 dec.');
-        const hidden = choose('tab', 'di 22');
-        expect(hidden).toContain('di 22');
-        expect(choose('radio', 'Krachttraining')).toContain(
-            'Verborgen door het filter: 1 trade beoordeeld.',
-        );
-    });
-
-    it('shows calm empty states in Dutch', () => {
-        const text = showInDutch(EMPTY);
-        for (const expected of [
-            'Nog geen tradingplan',
-            'Alles bijgewerkt',
-            'Niets gelogd',
-            'Nog geen activiteit',
-            'Geen trades in deze periode',
+            '92,5 kg voor 5 reps',
         ]) {
             expect(text).toContain(expected);
         }
     });
 
     it('shows calm empty states without a division by zero', () => {
-        const text = show(EMPTY, false);
+        const text = show(EMPTY);
         for (const expected of [
-            'No trading plan yet',
-            'All caught up',
-            'Nothing logged',
-            'No activity yet',
-            'No trades in this range',
+            'Create a trading plan',
+            'No workouts yet',
+            'Nothing in this period',
+            'No trades yet',
+            'None added yet',
+            'No payout in 90 days',
         ]) {
             expect(text).toContain(expected);
         }
         expect(text).not.toContain('NaN');
-        expect(text).not.toContain('Devices');
-        expect(text).not.toContain('Email subscriptions');
-        expect(choose('radio', 'PRs')).toContain('No PRs yet');
+        expect(skeletons(container)).toBe(0);
     });
 });

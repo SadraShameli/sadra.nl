@@ -4,11 +4,8 @@ import { memo } from 'react';
 import { EnterBalancesButton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/EnterBalancesButton';
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/sentenceText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import {
@@ -21,6 +18,7 @@ import {
     OverviewPanel,
 } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum AccountExposureColumn {
     Account = 'account',
@@ -50,9 +48,11 @@ export const ExposureCard = memo(function ExposureCard({
 }: {
     readonly model: ExposureCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { format, t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     if (
+        !isPending &&
         model.accounts.length === 0 &&
         model.groups.length === 0 &&
         isAwaitingOnlySnapshots(model.unavailable)
@@ -91,8 +91,8 @@ export const ExposureCard = memo(function ExposureCard({
             info={infoLinesOf(model.disclosures)}
             section={OverviewSectionId.Exposure}
         >
-            {accountRows.length > 0 && (
-                <DataTable
+            {(isPending || accountRows.length > 0) && (
+                <OverviewTable
                     columns={[
                         {
                             accessorFn: (row) => row.account,
@@ -172,7 +172,7 @@ export const ExposureCard = memo(function ExposureCard({
                 />
             )}
             {model.groups.length > 0 && (
-                <DataTable
+                <OverviewTable
                     aria-label={t('exposure.groupsLabel')}
                     columns={[
                         {

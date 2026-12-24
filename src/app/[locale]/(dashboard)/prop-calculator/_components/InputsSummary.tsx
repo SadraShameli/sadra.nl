@@ -42,6 +42,7 @@ export function InputsSummary({
                 items={inputsSummaryRows(toolsText, accountsText, state).map(
                     (row) => ({
                         id: row.field,
+                        isKnown: true,
                         label: row.label,
                         value: row.value,
                     }),

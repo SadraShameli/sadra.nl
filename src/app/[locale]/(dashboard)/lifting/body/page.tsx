@@ -4,8 +4,8 @@ import { Suspense } from 'react';
 import { BodyView } from '~/app/[locale]/(dashboard)/lifting/_components/BodyView';
 import { INITIAL_MEASUREMENT_KIND } from '~/app/[locale]/(dashboard)/lifting/_components/initialQueries';
 import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingPageHeader';
-import { BodyViewSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
@@ -27,7 +27,13 @@ export default async function LiftingBodyPage() {
                     description={t('pages.body.lead')}
                     title={t('pages.body.title')}
                 />
-                <Suspense fallback={<BodyViewSkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <BodyView />
+                        </PendingPage>
+                    }
+                >
                     <LiftingBodyContent />
                 </Suspense>
             </div>

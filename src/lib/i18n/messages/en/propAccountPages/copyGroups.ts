@@ -28,7 +28,6 @@ export const copyGroupsPageMessages = {
     emptyTitle: 'No copy groups yet',
     lead: 'Accounts you trade together through a trade copier. Every member of a group must be in one stage, inactive and archived members included. The active members are sized together as one correlated bet.',
     loadFailed: 'Your copy groups could not be loaded',
-    loading: 'Loading your copy groups',
     members: {
         accountToAdd: 'Account to add to {group}',
         add: 'Add',

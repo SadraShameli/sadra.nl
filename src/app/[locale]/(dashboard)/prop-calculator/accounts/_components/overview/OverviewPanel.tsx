@@ -4,7 +4,6 @@ import { type ReactNode } from 'react';
 import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHeight';
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
@@ -36,18 +35,6 @@ export function infoLinesOf(lines: readonly string[]): ReactNode {
 
 export function InfoStack({ children }: { readonly children: ReactNode }) {
     return <div className="flex flex-col gap-2">{children}</div>;
-}
-
-export function OverviewComputingPanel({
-    section,
-}: {
-    readonly section: OverviewSectionId;
-}) {
-    return (
-        <OverviewPanel isComputing section={section}>
-            <Skeleton className="h-40 w-full" />
-        </OverviewPanel>
-    );
 }
 
 export function OverviewEmptyPanel({

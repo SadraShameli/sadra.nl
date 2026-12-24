@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, RefreshCw } from 'lucide-react';
+import { ChartLine, Pencil, RefreshCw } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { type ReactNode, useCallback, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -23,7 +23,6 @@ import {
     upgradePlanSelection,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountPlanOptions';
 import { AccountPlanPicker } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountPlanPicker';
-import { AccountDetailSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { ArchiveAccountButton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsTable';
 import { reconstructedMaxRiskOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { DeleteAccountDialog } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/DeleteAccountDialog';
@@ -52,6 +51,7 @@ import { InfoNote } from '~/components/InfoNote';
 import { NearViewport } from '~/components/NearViewport';
 import { PageHeader } from '~/components/PageHeader';
 import { PanelSubheading } from '~/components/PanelSubheading';
+import { PendingPage } from '~/components/PendingPage';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import { deleteRowAction, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -60,12 +60,13 @@ import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { errorMessage } from '~/lib/errorMessage';
 import { type Messages } from '~/lib/i18n/messages';
 import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import {
+    type AccountLifecycleState,
     AccountStage,
     accountStageLabel,
     AccountStatus,
@@ -107,6 +108,8 @@ import { BustDiagnosisCard } from './BustDiagnosisCard';
 import { DetailHeaderFigures } from './DetailHeaderFigures';
 import {
     DetailSection,
+    hasListRows,
+    isListPending,
     type ListQuery,
     ListQueryStatus,
     RemoveRecordDialog,
@@ -131,6 +134,12 @@ import { LiveRulesCard } from './LiveRulesCard';
 import { LiveTransitionPreviewCard } from './LiveTransitionPreviewCard';
 import { NextPayoutSection } from './NextPayoutSection';
 import { PayoutsSection } from './PayoutsSection';
+import {
+    PendingAccountHeader,
+    PendingAccountState,
+    PendingHeaderFigures,
+    PendingPlanRules,
+} from './PendingDetailParts';
 import { PerformanceCard } from './PerformanceCard';
 import { PlanPayoutLink } from './PlanPayoutLink';
 import { LedgerOnlyPlanSummary, PlanRulesSummary } from './PlanRulesSummary';
@@ -153,6 +162,13 @@ enum AccountDetailViewColumn {
     HighestEndOfDay = 'highest-end-of-day',
     TradingDays = 'trading-days',
 }
+
+const PENDING_LIFECYCLE: AccountLifecycleState = {
+    stage: AccountStage.Funded,
+    status: AccountStatus.Active,
+};
+
+const PENDING_LIST = { data: undefined, error: null } as const;
 
 const NEWEST_SNAPSHOT_FIRST = [
     { desc: true, id: AccountDetailViewColumn.AsOf },
@@ -423,7 +439,7 @@ export function AccountDetailView({
 
     if (account === undefined) {
         return accountQuery.error === null ? (
-            <AccountDetailSkeleton />
+            <PendingAccountDetail advice={advice} />
         ) : (
             <QueryErrorNotice
                 query={accountQuery}
@@ -493,7 +509,7 @@ export function AccountDetailView({
                     values={accountValues}
                 />
             )}
-            <DetailSection id="rules" title={t('shared.skeleton.planRules')}>
+            <DetailSection id="rules" title={t('state.section.planRules')}>
                 {account.tracking === AccountTracking.LedgerOnly ? (
                     <>
                         <LedgerOnlyPlanSummary
@@ -523,7 +539,7 @@ export function AccountDetailView({
             {plan !== null && isModeledAccount(account) && (
                 <DetailSection
                     id="state"
-                    title={t('shared.skeleton.accountState')}
+                    title={t('state.section.accountState')}
                 >
                     <AccountStateSection
                         account={account}
@@ -627,17 +643,99 @@ export function AccountDetailView({
     );
 }
 
-function AccountAlerts({ alerts }: { readonly alerts: OverviewAlerts }) {
+export function PendingAccountDetail({
+    advice,
+}: {
+    readonly advice?: ReactNode;
+}) {
     const { t } = useText('propAccountDetail');
+    return (
+        <PendingPage>
+            <div className="flex flex-col gap-8">
+                <PendingAccountHeader />
+                <PendingHeaderFigures />
+                <DetailSection id="rules" title={t('state.section.planRules')}>
+                    <PendingPlanRules />
+                </DetailSection>
+                <DetailSection
+                    id="state"
+                    title={t('state.section.accountState')}
+                >
+                    <PendingAccountState />
+                </DetailSection>
+                {advice}
+                <DetailSection id="alerts" title={t('state.section.alerts')}>
+                    <AlertsCenter alerts={[]} />
+                </DetailSection>
+                <DetailSection
+                    id="snapshots"
+                    title={t('state.section.snapshots')}
+                >
+                    <SnapshotHistory
+                        eventsQuery={PENDING_LIST}
+                        onFailure={ignoreFailure}
+                        query={PENDING_LIST}
+                    />
+                </DetailSection>
+                <DetailSection id="payouts" title={t('state.section.payouts')}>
+                    <PayoutsSection
+                        accountId=""
+                        canRecord
+                        onFailure={ignoreFailure}
+                        query={PENDING_LIST}
+                    />
+                </DetailSection>
+                <DetailSection id="fees" title={t('state.section.fees')}>
+                    <FeesSection
+                        accountId=""
+                        canRecord
+                        onFailure={ignoreFailure}
+                        plan={null}
+                        query={PENDING_LIST}
+                    />
+                </DetailSection>
+                <DetailSection id="events" title={t('state.section.events')}>
+                    <EventsSection
+                        accountId=""
+                        onFailure={ignoreFailure}
+                        plan={LEDGER_ONLY_LIFECYCLE_FACTS}
+                        query={PENDING_LIST}
+                        state={PENDING_LIFECYCLE}
+                        tracking={AccountTracking.Modeled}
+                    />
+                </DetailSection>
+                <DetailSection
+                    id="violations"
+                    title={t('state.section.violations')}
+                >
+                    <ViolationsSection
+                        accountId=""
+                        canRecord
+                        onFailure={ignoreFailure}
+                        query={PENDING_LIST}
+                    />
+                </DetailSection>
+                <DetailSection
+                    id="replacement"
+                    title={t('state.section.replacement')}
+                >
+                    <PendingReplacement />
+                </DetailSection>
+            </div>
+        </PendingPage>
+    );
+}
+
+function AccountAlerts({ alerts }: { readonly alerts: OverviewAlerts }) {
     switch (alerts.kind) {
         case OverviewSectionStatus.Failed: {
             return <QueryErrorNotice message={alerts.message} />;
         }
         case OverviewSectionStatus.Pending: {
             return (
-                <div aria-busy="true" aria-label={t('state.alerts.loading')}>
-                    <Skeleton className="h-16 w-full" />
-                </div>
+                <PendingPage>
+                    <AlertsCenter alerts={[]} />
+                </PendingPage>
             );
         }
         case OverviewSectionStatus.Ready: {
@@ -897,9 +995,9 @@ function AccountStateSection({
                 {rulebookFailure}
             </>
         ) : (
-            <div aria-busy="true" aria-label={t('state.loading')} role="status">
-                <Skeleton className="h-24 w-full" />
-            </div>
+            <PendingPage>
+                <PendingAccountState />
+            </PendingPage>
         );
     }
 
@@ -1008,6 +1106,10 @@ function BustDiagnosisSubsection({
     );
 }
 
+function ignoreFailure(): void {
+    return;
+}
+
 function lagLineOf(
     { format, t, writeError }: AccountDetailText,
     line: null | RebuyLagLine,
@@ -1027,6 +1129,14 @@ function lagLineOf(
                   n: String(line.value.samples),
               }),
           };
+}
+
+function PendingReplacement() {
+    return (
+        <p className="text-sm">
+            <SkeletonText className="w-72" />
+        </p>
+    );
 }
 
 function ReplacedAccount({ account }: { readonly account: ListedAccount }) {
@@ -1081,6 +1191,9 @@ function ReplacementChain({
         <>
             <ListQueryStatus query={accountsQuery} subject="accounts" />
             <ListQueryStatus query={eventsQuery} subject="account events" />
+            {(isListPending(accountsQuery) || isListPending(eventsQuery)) && (
+                <PendingReplacement />
+            )}
             {view?.replaces === null &&
                 account.replacesAccountId === null &&
                 view.replacedBy.length === 0 &&
@@ -1174,8 +1287,13 @@ function SnapshotHistory({
     return (
         <>
             <ListQueryStatus query={query} subject="balances" />
-            {rows !== undefined && (
+            {(rows !== undefined || isListPending(query)) && (
                 <>
+                    {rows === undefined && (
+                        <p className="text-sm">
+                            <SkeletonText className="w-96" />
+                        </p>
+                    )}
                     {latest !== undefined && (
                         <p className="text-sm">
                             {t.rich('state.history.latest', {
@@ -1203,13 +1321,42 @@ function SnapshotHistory({
                             })}
                         </p>
                     )}
-                    <NearViewport
-                        fallback={<ChartSkeleton size={ChartSize.Compact} />}
-                        margin={240}
-                    >
-                        <SnapshotHistoryChart series={series} />
-                    </NearViewport>
-                    {rows.length > 0 && (
+                    <div className="flex flex-col gap-3">
+                        {rows === undefined ? (
+                            <ChartSkeleton size={ChartSize.Compact} />
+                        ) : series.points.length === 0 ? (
+                            <EmptyState
+                                icon={ChartLine}
+                                size={EmptyStateSize.Compact}
+                                title={t('state.history.empty')}
+                            />
+                        ) : (
+                            <NearViewport
+                                fallback={
+                                    <ChartSkeleton size={ChartSize.Compact} />
+                                }
+                                margin={240}
+                            >
+                                <SnapshotHistoryChart series={series} />
+                            </NearViewport>
+                        )}
+                        {series.markers.length > 0 && (
+                            <ul
+                                aria-label={t('state.history.lifecycleEvents')}
+                                className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground"
+                            >
+                                {series.markers.map((marker) => (
+                                    <li key={marker.id}>
+                                        <span className="tabular-nums">
+                                            {format.date(marker.on)}
+                                        </span>{' '}
+                                        {marker.label}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                    {hasListRows(query) && (
                         <DataTable
                             columns={[
                                 {
@@ -1286,8 +1433,9 @@ function SnapshotHistory({
                                         }),
                                 }),
                             ]}
-                            data={[...rows]}
+                            data={[...(rows ?? [])]}
                             initialSorting={NEWEST_SNAPSHOT_FIRST}
+                            isLoading={isListPending(query)}
                             rowId={(row) => row.id}
                         />
                     )}

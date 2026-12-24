@@ -1,12 +1,15 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useTransition } from 'react';
+import { type ReactNode, useEffect, useRef, useTransition } from 'react';
 
-import { InfoNote } from '~/components/InfoNote';
 import { createDefaultTradingPlan } from '~/lib/trading/actions';
 
-export function DefaultTradingPlanSetup() {
+export function DefaultTradingPlanSetup({
+    children,
+}: {
+    readonly children: ReactNode;
+}) {
     const t = useTranslations('tradeChecklist');
     const [, startTransition] = useTransition();
     const requested = useRef(false);
@@ -20,14 +23,14 @@ export function DefaultTradingPlanSetup() {
     }, []);
 
     return (
-        <div className="min-h-144">
-            <InfoNote
-                aria-busy="true"
-                className="app-trade-checklist__default-plan-setup"
+        <>
+            <p
+                className="app-trade-checklist__default-plan-setup sr-only"
                 role="status"
             >
                 {t('history.settingUp')}
-            </InfoNote>
-        </div>
+            </p>
+            {children}
+        </>
     );
 }

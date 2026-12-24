@@ -2,17 +2,16 @@ import { PieChart } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { useIsPagePending } from '~/components/PendingPage';
+import { DataTableAlign, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useText } from '~/lib/i18n/useText';
 
 import { type ProfitConcentrationCardModel } from './overviewModel';
 import { infoLinesOf, OverviewPanel } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 
 enum ProfitConcentrationCardColumn {
     Firm = 'firm',
@@ -28,22 +27,29 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
 }: {
     readonly model: ProfitConcentrationCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
     return (
         <OverviewPanel
-            description={model.thresholdNote}
+            description={
+                isPending ? (
+                    <SkeletonText className="w-72" />
+                ) : (
+                    model.thresholdNote
+                )
+            }
             info={infoLinesOf(model.disclosures)}
             section={OverviewSectionId.ProfitConcentration}
         >
-            {model.rows.length === 0 ? (
+            {!isPending && model.rows.length === 0 ? (
                 <EmptyState
                     icon={PieChart}
                     size={EmptyStateSize.Compact}
                     title={t('concentration.emptyTitle')}
                 />
             ) : (
-                <DataTable
+                <OverviewTable
                     columns={[
                         {
                             accessorFn: (row) => row.firm,

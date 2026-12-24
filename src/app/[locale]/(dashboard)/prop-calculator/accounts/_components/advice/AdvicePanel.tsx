@@ -35,7 +35,6 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import { EmptyStatePanel } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
 import { useSession } from '~/lib/auth/client';
 import { errorMessage } from '~/lib/errorMessage';
@@ -101,6 +100,7 @@ import {
 } from './OptimaTable';
 import { PayoutAdviceCard } from './PayoutAdviceCard';
 import { PayoutReadyBanner } from './PayoutReadyBanner';
+import { PendingAdvice, PendingNextTrade } from './PendingAdvice';
 import {
     buildSizingAdvisor,
     personalAdvisorOptionsOf,
@@ -112,6 +112,7 @@ import {
 import { ProposedRiskCheck } from './ProposedRiskCheck';
 import { ProvenanceLine } from './ProvenanceLine';
 import { ReasonsList } from './ReasonsList';
+import { PendingRiskCandidates } from './RiskCandidatesTable';
 import { RiskCheckInputKind } from './riskCheckModel';
 import {
     AccountAdvicePhase,
@@ -349,21 +350,20 @@ export function AdvicePanel({ id }: { readonly id: string }) {
 
     const built = useMemo(
         () =>
-            userId === undefined
-                ? { kind: BuiltKind.Loading as const }
-                : buildAdvisorInput(text, accountsText, {
-                      account,
-                      events: eventsQuery.data,
-                      firmPayoutCount,
-                      ledgerAccounts: accountsListQuery.data,
-                      ledgerEvents: ledgerEventsQuery.data,
-                      measuredRebuyLag,
-                      payouts: payoutsQuery.data,
-                      positionSizing,
-                      rulebook: rulebookQuery.data,
-                      snapshots: snapshotsQuery.data,
-                      today,
-                  }),
+            buildAdvisorInput(text, accountsText, {
+                account,
+                events: eventsQuery.data,
+                firmPayoutCount,
+                isSignedIn: userId !== undefined,
+                ledgerAccounts: accountsListQuery.data,
+                ledgerEvents: ledgerEventsQuery.data,
+                measuredRebuyLag,
+                payouts: payoutsQuery.data,
+                positionSizing,
+                rulebook: rulebookQuery.data,
+                snapshots: snapshotsQuery.data,
+                today,
+            }),
         [
             account,
             accountsListQuery.data,
@@ -382,10 +382,14 @@ export function AdvicePanel({ id }: { readonly id: string }) {
         ],
     );
 
-    if (session.isPending)
-        return <LoadingAdvice label={t('advicePanel.loading')} />;
+    const isWithoutAdvice =
+        built.kind === BuiltKind.Inactive ||
+        built.kind === BuiltKind.NoSnapshot;
 
-    if (userId === undefined) {
+    if (!isWithoutAdvice && session.isPending)
+        return <PendingAdvice />;
+
+    if (userId === undefined && !session.isPending) {
         return session.error === null ? (
             <StatusRow
                 detail={t('advicePanel.signIn.detail')}
@@ -443,7 +447,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
         );
     }
     if (accountQuery.isPending || rulebookQuery.isPending) {
-        return <LoadingAdvice label={t('advicePanel.loading')} />;
+        return <PendingAdvice />;
     }
 
     if (built.kind === BuiltKind.Inactive) {
@@ -477,7 +481,7 @@ export function AdvicePanel({ id }: { readonly id: string }) {
     }
 
     if (built.kind === BuiltKind.Loading) {
-        return <LoadingAdvice label={t('advicePanel.computing')} />;
+        return <PendingAdvice />;
     }
 
     const refreshFailureAlert =
@@ -574,6 +578,7 @@ function buildAdvisorInput(
         readonly account: AccountRow | undefined;
         readonly events: readonly EventRow[] | undefined;
         readonly firmPayoutCount: FirmPayoutCountOutcome;
+        readonly isSignedIn: boolean;
         readonly ledgerAccounts: readonly LedgerAccountRow[] | undefined;
         readonly ledgerEvents: readonly LedgerEventRow[] | undefined;
         readonly measuredRebuyLag: MeasuredRebuyLag | null;
@@ -591,6 +596,7 @@ function buildAdvisorInput(
         account,
         events,
         firmPayoutCount,
+        isSignedIn,
         ledgerAccounts,
         ledgerEvents,
         measuredRebuyLag,
@@ -625,7 +631,9 @@ function buildAdvisorInput(
             reason: accountsText.t('storedAccount.unreadablePersonalRules'),
         };
     }
+    if (snapshots?.length === 0) return { kind: BuiltKind.NoSnapshot };
     if (
+        !isSignedIn ||
         events === undefined ||
         snapshots === undefined ||
         payouts === undefined ||
@@ -787,7 +795,7 @@ function ComputedAdvice({
     });
 
     if (adviceState.phase === AccountAdvicePhase.Loading) {
-        return <LoadingAdvice label={t('advicePanel.computing')} />;
+        return <PendingAdvice />;
     }
 
     if (adviceState.phase === AccountAdvicePhase.Failed) {
@@ -809,7 +817,7 @@ function ComputedAdvice({
     }
 
     if (views === null)
-        return <LoadingAdvice label={t('advicePanel.computing')} />;
+        return <PendingAdvice />;
 
     const { valueView, view } = views;
 
@@ -986,6 +994,7 @@ function ComputedAdvice({
                 </PanelSubheading>
                 <ValuesNotice
                     isLive={built.phase === null}
+                    pending={<PendingNextTrade />}
                     runNote={runNote}
                     values={adviceState.values}
                 >
@@ -998,6 +1007,7 @@ function ComputedAdvice({
                 </PanelSubheading>
                 <ValuesNotice
                     isLive={built.phase === null}
+                    pending={<PendingRiskCandidates />}
                     runNote={candidatesRunNote}
                     values={adviceState.values}
                 >
@@ -1059,20 +1069,14 @@ function ComputedAdvice({
                 <DecisionLog
                     accountId={accountId}
                     decidedOn={built.today}
-                    decisions={decisions ?? []}
+                    decisions={
+                        decisionsError === null ? decisions : (decisions ?? [])
+                    }
                     stepCents={built.stepCents}
                     suggestion={suggestion}
                 />
             </section>
         </AdviceFrame>
-    );
-}
-
-function LoadingAdvice({ label }: { readonly label: string }) {
-    return (
-        <div aria-busy="true" aria-label={label}>
-            <Skeleton className="h-48 w-full" />
-        </div>
     );
 }
 

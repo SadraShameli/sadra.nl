@@ -40,7 +40,6 @@ export const ledgerPageMessages = {
     grossAmount: '{amount} gross',
     lead: 'Every payout and fee across your accounts. Filter it and export exactly what you see as CSV.',
     loadFailed: 'The ledger could not be loaded',
-    loading: 'Loading your payouts and fees',
     metaDescription:
         'Every prop firm payout and fee, filterable and exportable.',
     metaTitle: 'Ledger',
@@ -52,7 +51,6 @@ export const ledgerPageMessages = {
         daysWithError: '{days} days (SE {error}, n = {sampleSize})',
         firm: 'Firm',
         loadFailed: 'The payout lag could not be loaded',
-        loading: 'Loading payout lag',
         noDates: 'No payout of this firm has both dates yet.',
         noSession: 'Your session could not be read.',
         requestToApproval: 'Request to approval',

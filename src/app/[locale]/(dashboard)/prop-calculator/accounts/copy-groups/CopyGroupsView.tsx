@@ -22,12 +22,13 @@ import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
+import { PendingBadge } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingBadge';
 import {
     LoadFailuresNotice,
     QueryErrorNotice,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
 import { InfoNote } from '~/components/InfoNote';
-import { CardSkeleton } from '~/components/PageSkeleton';
+import { useIsPagePending } from '~/components/PendingPage';
 import { RowActionKind, RowActionsMenu } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -45,6 +46,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 import { type AccountsText } from '~/lib/prop-accounts/core';
@@ -96,14 +98,15 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
     );
     const headingReference = useRef<HTMLHeadingElement>(null);
     const today = useTodayIsoDate();
+    const isHeld = useIsPagePending();
     const groups = groupsQuery.data;
     const accounts = accountsQuery.data;
     const overview = useMemo(
         () =>
-            groups === undefined || accounts === undefined
+            isHeld || groups === undefined || accounts === undefined
                 ? null
                 : copyGroupRows(detailText, accountsText, groups, accounts),
-        [accountsText, detailText, groups, accounts],
+        [accountsText, detailText, groups, accounts, isHeld],
     );
     const isOutdated = groupsQuery.isError || accountsQuery.isError;
     const sizingQueries = [
@@ -199,16 +202,11 @@ export function CopyGroupsView({ userId }: { readonly userId: string }) {
                             : [],
                     )}
                 />
-                {(groupsQuery.isPending || accountsQuery.isPending) && (
-                    <div
-                        aria-busy="true"
-                        aria-label={t('loading')}
-                        className="flex flex-col gap-6"
-                        role="status"
-                    >
-                        <CardSkeleton rows={3} />
-                        <CardSkeleton rows={2} />
-                    </div>
+                {overview === null && !isOutdated && (
+                    <>
+                        <PendingGroupSection />
+                        <UnassignedSection members={null} />
+                    </>
                 )}
                 {overview !== null && (
                     <>
@@ -775,6 +773,32 @@ function mixedStageAdvice(
     });
 }
 
+function PendingGroupSection() {
+    return (
+        <ToolPanel
+            contentClassName="gap-4"
+            description={<SkeletonText className="w-40" />}
+            title={<SkeletonText className="w-40" />}
+        >
+            <PendingMembers />
+        </ToolPanel>
+    );
+}
+
+function PendingMembers() {
+    return (
+        <ul className="flex flex-col divide-y rounded-lg border">
+            <li className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <SkeletonText className="w-32" />
+                <PendingBadge className="w-12" />
+                <span className="text-xs">
+                    <SkeletonText className="w-16" />
+                </span>
+            </li>
+        </ul>
+    );
+}
+
 function RenameGroupForm({
     isOutdated,
     onClose,
@@ -860,14 +884,16 @@ function RenameGroupForm({
 function UnassignedSection({
     members,
 }: {
-    readonly members: readonly CopyGroupMember[];
+    readonly members: null | readonly CopyGroupMember[];
 }) {
     const { t } = useText('propAccountPages.copyGroups');
     const headingId = useId();
     return (
         <section aria-labelledby={headingId}>
             <ToolPanel title={t('unassignedTitle')} titleId={headingId}>
-                {members.length === 0 ? (
+                {members === null ? (
+                    <PendingMembers />
+                ) : members.length === 0 ? (
                     <p className="text-sm text-muted-foreground">
                         {t('unassignedEmpty')}
                     </p>

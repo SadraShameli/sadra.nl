@@ -3,6 +3,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 import { ComputationCache } from '~/app/[locale]/(dashboard)/prop-calculator/_components/computationCache';
+import { useIsComputationHeld } from '~/app/[locale]/(dashboard)/prop-calculator/_components/ComputationHold';
 import {
     type ComputationId,
     type ComputationResultMap,
@@ -60,6 +61,7 @@ export function useCachedWorkerTask<
     TProgress,
     ComputationResultMap[Id]
 > {
+    const isHeld = useIsComputationHeld();
     const sharedCache = useContext(ComputationCacheContext);
     const [localCache] = useState(() => new ComputationCache());
     const cache = sharedCache ?? localCache;
@@ -104,6 +106,7 @@ export function useCachedWorkerTask<
 
     useEffect(() => {
         if (
+            isHeld ||
             startJob === null ||
             startedKeyReference.current === startJob.key ||
             cache.get(id, startJob.key) !== undefined
@@ -112,7 +115,7 @@ export function useCachedWorkerTask<
         }
         startedKeyReference.current = startJob.key;
         runReference.current(startJob.request);
-    }, [cache, id, retryTick, startJob]);
+    }, [cache, id, isHeld, retryTick, startJob]);
 
     useEffect(() => {
         if (

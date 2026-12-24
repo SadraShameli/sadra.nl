@@ -10,7 +10,8 @@ import { Link } from '~/lib/i18n/navigation';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 
-import { TeaserFrame, TeaserSkeleton } from './TeaserFrame';
+import { PendingTeaser } from './AccountTotals';
+import { TeaserFrame } from './TeaserFrame';
 
 const SignedInTeaser = lazy(() => import('./SignedInTeaser'));
 
@@ -18,7 +19,7 @@ export function HubAccountsTeaser() {
     const common = useTranslations('common.actions');
     const t = useTranslations('propToolPages.hub.accounts');
     const session = useSession();
-    if (session.isPending) return <TeaserSkeleton />;
+    if (session.isPending) return <PendingTeaser />;
     if (session.error !== null) {
         return (
             <TeaserFrame>
@@ -37,7 +38,7 @@ export function HubAccountsTeaser() {
     return session.data?.user.id === undefined ? (
         <SignInCallToAction />
     ) : (
-        <Suspense fallback={<TeaserSkeleton />}>
+        <Suspense fallback={<PendingTeaser />}>
             <SignedInTeaser userId={session.data.user.id} />
         </Suspense>
     );

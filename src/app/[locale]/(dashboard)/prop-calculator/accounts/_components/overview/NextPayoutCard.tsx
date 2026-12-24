@@ -9,6 +9,8 @@ import {
     PENDING_FIGURE,
     UNAVAILABLE_FIGURE,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
+import { PendingSentence } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/PendingSentence';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
     Accordion,
     AccordionContent,
@@ -16,7 +18,6 @@ import {
     AccordionTrigger,
 } from '~/components/ui/accordion';
 import {
-    DataTable,
     DataTableAlign,
     type DataTableColumn,
     DataTableKind,
@@ -38,6 +39,7 @@ import {
     OverviewPanel,
 } from './OverviewPanel';
 import { OverviewSectionId } from './overviewSections';
+import { OverviewTable } from './OverviewTable';
 import { type OverviewText } from './OverviewText';
 
 export const NextPayoutCard = memo(function NextPayoutCard({
@@ -45,9 +47,10 @@ export const NextPayoutCard = memo(function NextPayoutCard({
 }: {
     readonly model: NextPayoutCardModel;
 }) {
+    const isPending = useIsPagePending();
     const { t } = useText('propOverview');
     const { t: toolsT } = useText('propTools');
-    if (model.rows.length === 0) {
+    if (!isPending && model.rows.length === 0) {
         return (
             <OverviewEmptyPanel
                 action={<EnterBalancesButton />}
@@ -66,13 +69,14 @@ export const NextPayoutCard = memo(function NextPayoutCard({
             )}
             section={OverviewSectionId.NextPayout}
         >
-            <DataTable
+            <OverviewTable
                 columns={nextPayoutColumns(t, toolsT)}
                 data={[...model.rows]}
                 kind={DataTableKind.Comparison}
                 rowId={(row) => row.accountId}
             />
             <Accordion type="multiple">
+                {isPending && <PendingRowNotes />}
                 {model.rows.map((row) => (
                     <NextPayoutRowNotes key={row.accountId} row={row} />
                 ))}
@@ -207,7 +211,13 @@ function NextPayoutRowNotes({ row }: { readonly row: NextPayoutCardRow }) {
             );
         }
         case AccountFromStateViewKind.Pending: {
-            return null;
+            return (
+                <AccordionItem disabled value={row.accountId}>
+                    <AccordionTrigger>
+                        {t('fromState.ownState', { account: row.label })}
+                    </AccordionTrigger>
+                </AccordionItem>
+            );
         }
         case AccountFromStateViewKind.Ready: {
             return (
@@ -222,6 +232,24 @@ function NextPayoutRowNotes({ row }: { readonly row: NextPayoutCardRow }) {
             );
         }
     }
+}
+
+function PendingRowNotes() {
+    const { t } = useText('propOverview');
+    return (
+        <AccordionItem disabled value="pending">
+            <AccordionTrigger>
+                <span>
+                    <PendingSentence
+                        className="w-28"
+                        write={(account) =>
+                            t('fromState.ownState', { account })
+                        }
+                    />
+                </span>
+            </AccordionTrigger>
+        </AccordionItem>
+    );
 }
 
 function readyCellsOf(t: OverviewText['t'], model: AccountFromStateModel) {

@@ -5,9 +5,11 @@ import { ChevronDown, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import { PlateVisualizer } from '~/app/[locale]/(dashboard)/lifting/_components/shared/PlateVisualizer';
+import { useIsPagePending } from '~/components/PendingPage';
 import { RowActionKind, RowActionsMenu } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
+import { SkeletonText } from '~/components/ui/skeleton';
 import {
     Tooltip,
     TooltipContent,
@@ -52,6 +54,7 @@ export function ExerciseCard({
     workoutExercise: wex,
 }: ExerciseCardProperties) {
     const { format, t } = useText('lifting');
+    const isPending = useIsPagePending();
     const api = useTRPC();
     const [platesOpen, setPlatesOpen] = useState(false);
     const queryClient = useQueryClient();
@@ -127,10 +130,10 @@ export function ExerciseCard({
                 type: 'working',
                 weightKg: values.weightKg,
             });
-            const isPending =
+            const isOpen =
                 wex.sets.find((candidate) => candidate.id === id)
                     ?.completedAt === null;
-            if (isPending) await completeSet.mutateAsync({ id });
+            if (isOpen) await completeSet.mutateAsync({ id });
             onRequestRest(targetRestSeconds);
         } catch {
             return;
@@ -192,7 +195,9 @@ export function ExerciseCard({
             className="gap-4 py-4"
             contentClassName="gap-0"
             description={
-                lastSet === undefined ? undefined : (
+                isPending ? (
+                    <SkeletonText className="w-32" />
+                ) : lastSet === undefined ? undefined : (
                     <span className="tabular-nums">
                         {t('log.lastSet', {
                             reps: String(lastSet.reps ?? '-'),
@@ -208,7 +213,13 @@ export function ExerciseCard({
                     </span>
                 )
             }
-            title={wex.exercise.name}
+            title={
+                isPending ? (
+                    <SkeletonText className="w-40" />
+                ) : (
+                    wex.exercise.name
+                )
+            }
         >
             {platesOpen && (
                 <div className="mb-3">

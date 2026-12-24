@@ -4,6 +4,8 @@ import { ChartLine } from 'lucide-react';
 import { useMemo } from 'react';
 import { Line, LineChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 
+import { ChartSkeleton } from '~/components/ChartSkeleton';
+import { useIsPagePending } from '~/components/PendingPage';
 import {
     CHART_REFERENCE_LINE_PROPS,
     CHART_STROKE_WIDTH,
@@ -25,10 +27,13 @@ export function CumulativeRChart({
     assessments: LightAssessment[];
 }) {
     const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const chartConfig: ChartConfig = {
         cumR: { color: 'var(--chart-1)', label: t('analytics.cumulativeR') },
     };
     const data = useMemo(() => cumulativeRSeries(assessments), [assessments]);
+
+    if (isPending) return <ChartSkeleton />;
 
     return data.length === 0 ? (
         <EmptyState

@@ -162,7 +162,18 @@ export function LeversCard() {
                     <BankrollRunStatus
                         emptyText={t('empty')}
                         isRequested={canRun}
-                        skeleton={<LeversTable isLoading rows={[]} />}
+                        skeleton={
+                            <LeversTable
+                                isLoading
+                                rows={[]}
+                                skeletonRows={
+                                    1 +
+                                    (candidates.risks?.length ?? 0) +
+                                    (candidates.tradesPerDay?.length ?? 0) +
+                                    (candidates.requestSizes?.length ?? 0)
+                                }
+                            />
+                        }
                         state={worker.state}
                     />
                 ) : (
@@ -199,9 +210,11 @@ function formatLeverValue(
 function LeversTable({
     isLoading,
     rows,
+    skeletonRows,
 }: {
     readonly isLoading: boolean;
     readonly rows: readonly BankrollLeverRowSummary[];
+    readonly skeletonRows?: number;
 }) {
     const toolsText = useText('propTools');
     const { format, t } = useText('propToolPages.bankroll.levers');
@@ -348,6 +361,7 @@ function LeversTable({
             data={[...rows]}
             isLoading={isLoading}
             kind={DataTableKind.Comparison}
+            skeletonRows={skeletonRows}
         />
     );
 }

@@ -4,8 +4,10 @@ import { type Translated } from '~/lib/i18n/messages/Translated';
 export const dutchConnectionMessages: Translated<typeof connectionMessages> = {
     active: {
         set: {
-            accounting: 'Boekhouding: {descriptor} · {label}',
-            transactions: 'Bron: {descriptor} · {label}',
+            accounting:
+                'Boekhouding: <connection>{descriptor} · {label}</connection>',
+            transactions:
+                'Bron: <connection>{descriptor} · {label}</connection>',
         },
         unset: {
             accounting: 'Geen boekhoudkoppeling ingesteld.',

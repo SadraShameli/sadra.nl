@@ -44,6 +44,8 @@ import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { infoContent } from '../infoPopover';
 
+vi.mock('~/components/PendingPage', () => import('../../../../stubs/pendingPage'));
+
 vi.mock('next/navigation', () => ({
     usePathname: () => '/prop-calculator/accounts/x',
     useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),

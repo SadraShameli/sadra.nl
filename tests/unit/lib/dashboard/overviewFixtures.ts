@@ -14,6 +14,7 @@ export function assessment(
         grade: 'A-',
         id: 'assessment',
         outcome: 'win',
+        outcomeR: 2,
         ...overrides,
     };
 }

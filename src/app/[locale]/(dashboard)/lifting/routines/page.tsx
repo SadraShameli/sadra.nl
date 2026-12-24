@@ -2,9 +2,9 @@ import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
 import { LiftingPageHeader } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingPageHeader';
-import { RoutinesViewSkeleton } from '~/app/[locale]/(dashboard)/lifting/_components/LiftingSkeletons';
 import { RoutinesView } from '~/app/[locale]/(dashboard)/lifting/_components/RoutinesView';
 import { PageTransition } from '~/components/PageTransition';
+import { PendingPage } from '~/components/PendingPage';
 import { requireSessionUser } from '~/lib/auth/guards';
 import { serverText } from '~/lib/i18n/serverText';
 import { HydrateClient, prefetch, trpc } from '~/trpc/server';
@@ -26,7 +26,13 @@ export default async function LiftingRoutinesPage() {
                     description={t('pages.routines.lead')}
                     title={t('pages.routines.title')}
                 />
-                <Suspense fallback={<RoutinesViewSkeleton />}>
+                <Suspense
+                    fallback={
+                        <PendingPage>
+                            <RoutinesView />
+                        </PendingPage>
+                    }
+                >
                     <LiftingRoutinesContent />
                 </Suspense>
             </div>
