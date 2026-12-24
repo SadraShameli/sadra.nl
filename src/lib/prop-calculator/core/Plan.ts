@@ -622,7 +622,7 @@ export abstract class Plan {
         this.payoutProfitShare = init.payoutProfitShare ?? null;
 
         if (
-            this.payoutProfitPool === PayoutProfitPool.AccountProfit &&
+            this.payoutProfitPool !== PayoutProfitPool.CycleProfit &&
             this.payoutProfitShare !== null
         ) {
             throw new Error(

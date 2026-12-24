@@ -1,15 +1,37 @@
 import { describe, expect, it } from 'vitest';
 
+import { dpValidationFor } from '~/lib/prop-calculator/advisor/dp';
 import {
     DailyLossLimitKind,
     dollars,
     FirmId,
     newFundedCycleTracker,
+    PayoutEvaluationKind,
+    PayoutGate,
     type Plan,
     PlanAvailability,
+    serializePlanId,
     TopStepVariant,
 } from '~/lib/prop-calculator/core';
 import { TopStep } from '~/lib/prop-calculator/firms/topstep/TopStep';
+
+function secondRequestAt(plan: Plan, profitNow: number) {
+    const state = plan.initialState();
+    plan.beginFundedPhase(state);
+    const tracker = newFundedCycleTracker(state);
+    tracker.payoutsIssued = 1;
+    tracker.lastPayoutBalance = plan.accountSize + 3000;
+    state.balance = plan.accountSize + profitNow;
+    state.threshold = plan.accountSize;
+    state.thresholdLocked = true;
+    state.qualifyingDays = 5;
+    return tracker.evaluatePayout({
+        minRetainedCushion: 0,
+        payoutRequestSize: undefined,
+        plan,
+        state,
+    });
+}
 
 function variant(v: TopStepVariant): Plan {
     const plan = new TopStep().findPlan({
@@ -130,5 +152,44 @@ describe('TopStep Pro Account availability (R1-34, live-confirmed 2026-09-23 on 
         const plan = variant(TopStepVariant.ProAccount);
         expect(plan.availability).toBe(PlanAvailability.CallUpOnly);
         expect(plan.isPurchasable).toBe(false);
+    });
+});
+
+describe('TopStep sizes a request on the whole balance and asks only for new profit (article 8284233, read 2026-12-24)', () => {
+    const XFA_PLANS = [
+        TopStepVariant.NoFeeStandard,
+        TopStepVariant.NoFeeStandardDll,
+        TopStepVariant.StandardStandard,
+        TopStepVariant.StandardStandardDll,
+    ];
+
+    it.each(XFA_PLANS)(
+        "allows half of the balance when less than that is new profit, as in the firm's own payout sequence: %s",
+        (v) => {
+            expect(secondRequestAt(variant(v), 3800)).toMatchObject({
+                debited: 1900,
+                kind: PayoutEvaluationKind.Eligible,
+            });
+        },
+    );
+
+    it.each(XFA_PLANS)(
+        'refuses a request without new profit since the last payout: %s',
+        (v) => {
+            expect(secondRequestAt(variant(v), 2900)).toMatchObject({
+                gate: PayoutGate.BelowMinPayoutProfit,
+                kind: PayoutEvaluationKind.Blocked,
+            });
+        },
+    );
+
+    it('withdraws the DP validation that ran on the old request size', () => {
+        for (const v of [
+            TopStepVariant.NoFeeStandard,
+            TopStepVariant.StandardStandard,
+        ]) {
+            const planSerial = serializePlanId(variant(v).id);
+            expect(dpValidationFor(planSerial).validated).toBe(false);
+        }
     });
 });

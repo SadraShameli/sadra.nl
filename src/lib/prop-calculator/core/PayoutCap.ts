@@ -13,6 +13,7 @@ export enum PayoutCapScheduleKind {
 
 export enum PayoutProfitPool {
     AccountProfit = 'account-profit',
+    AccountProfitAfterNewProfit = 'account-profit-after-new-profit',
     CycleProfit = 'cycle-profit',
 }
 

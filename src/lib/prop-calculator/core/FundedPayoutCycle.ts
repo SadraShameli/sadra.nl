@@ -87,6 +87,11 @@ export interface OneTimeEarlyWithdrawal {
 export type PayoutEvaluation =
     EligiblePayout | { gate: PayoutGate; kind: PayoutEvaluationKind.Blocked };
 
+export interface PayoutProfitBases {
+    readonly forMinimum: number;
+    readonly forRequest: number;
+}
+
 export type ValidFundedCycleSeed = z.output<typeof fundedCycleSeedSchema>;
 
 export interface WithdrawableNowOptions {
@@ -243,7 +248,7 @@ export class FundedCycleTracker {
         return {
             deniesIfUnaffordable: ladder?.deniesIfUnaffordable ?? false,
             ladderStep: ladderStepLookup(ladder, this.payoutsIssued),
-            poolLimit: payoutPoolProfit(plan, state, cycleProfit),
+            poolLimit: payoutProfitBases(plan, state, cycleProfit).forRequest,
             profitShareCap:
                 plan.payoutProfitShare === null
                     ? undefined
@@ -346,7 +351,8 @@ export class FundedCycleTracker {
             this.payoutsIssued === 0
                 ? plan.minPayoutProfit
                 : (plan.minPayoutProfitPerCycle ?? dollars(0));
-        if (payoutPoolProfit(plan, state, cycleProfit) < requiredProfit) {
+        const { forMinimum } = payoutProfitBases(plan, state, cycleProfit);
+        if (forMinimum < requiredProfit) {
             return this.evaluateEarlyWithdrawal(options, fullRequest);
         }
 
@@ -539,17 +545,21 @@ export function newFundedCycleTrackerAfterReset(
     return new FundedCycleTracker(state, fundedResetsUsed);
 }
 
-export function payoutPoolProfit(
+export function payoutProfitBases(
     plan: Plan,
     state: AccountState,
     cycleProfit: number,
-): number {
+): PayoutProfitBases {
+    const accountProfit = plan.accountProfit(state);
     switch (plan.payoutProfitPool) {
         case PayoutProfitPool.AccountProfit: {
-            return plan.accountProfit(state);
+            return { forMinimum: accountProfit, forRequest: accountProfit };
+        }
+        case PayoutProfitPool.AccountProfitAfterNewProfit: {
+            return { forMinimum: cycleProfit, forRequest: accountProfit };
         }
         case PayoutProfitPool.CycleProfit: {
-            return cycleProfit;
+            return { forMinimum: cycleProfit, forRequest: cycleProfit };
         }
     }
 }

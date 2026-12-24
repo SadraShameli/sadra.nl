@@ -11,9 +11,11 @@ import {
     LucidVariant,
     MffuVariant,
     PayoutCountTieredPayoutCap,
+    PayoutProfitPool,
     type Plan,
     type PlanInit,
     serializePlanId,
+    TopStepVariant,
     TradeifyVariant,
 } from '~/lib/prop-calculator/core';
 
@@ -118,6 +120,17 @@ const SEPTEMBER_OVERRIDES: ReadonlyMap<string, RuleOverride> = new Map<
                     variant,
                 }),
                 () => ({ maxLifetimePayouts: undefined }),
+            ] as const,
+    ),
+    ...Object.values(TopStepVariant).map(
+        (variant) =>
+            [
+                serializePlanId({
+                    accountSize: ACCOUNT_SIZE,
+                    firm: FirmId.TopStep,
+                    variant,
+                }),
+                () => ({ payoutProfitPool: PayoutProfitPool.CycleProfit }),
             ] as const,
     ),
     [

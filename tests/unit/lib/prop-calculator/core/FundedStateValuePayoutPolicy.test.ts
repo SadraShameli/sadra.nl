@@ -255,7 +255,7 @@ function topStepCoarseConfig(plan: Plan): FundedStateValueConfig {
 function topStepPlan(): Plan {
     const plan = new TopStep().plans[0];
     if (!plan) throw new Error('No TopStep plan registered');
-    return plan.withOverrides({});
+    return withSeptemberRules(plan).withOverrides({});
 }
 
 function uncappedToyPlan(): Plan {

@@ -13,6 +13,7 @@ const DESCRIPTIVE_KEYS: ReadonlySet<string> = new Set([
 
 const UNSTATED_RULES: ReadonlyMap<string, unknown> = new Map<string, unknown>(
     Object.entries({
+        activationWindowDays: null,
         feeRefundWithFirstPayout: 0,
         holdsOvernight: false,
         isSizedInContracts: true,

@@ -11,7 +11,8 @@ import {
     type PayoutEvaluation,
     PayoutEvaluationKind,
     PayoutGate,
-    payoutPoolProfit,
+    type PayoutProfitBases,
+    payoutProfitBases,
     payoutReferenceThreshold,
     PayoutRequestPolicy,
     perRequestCeiling,
@@ -338,7 +339,7 @@ export function payoutPath(
         deniesIfUnaffordable: plan.payoutLadder?.deniesIfUnaffordable ?? false,
         ladderStep,
         payoutRequestSize: undefined,
-        poolLimit: poolProfitOf(plan, state, tracker),
+        poolLimit: profitBasesOf(plan, state, tracker).forRequest,
         profitShareCap,
         withdrawable,
     });
@@ -451,12 +452,12 @@ export function payoutReadiness(
     }
 }
 
-export function poolProfitOf(
+export function profitBasesOf(
     plan: Plan,
     state: AccountState,
     tracker: FundedCycleTracker,
-): number {
-    return payoutPoolProfit(
+): PayoutProfitBases {
+    return payoutProfitBases(
         plan,
         state,
         state.balance - tracker.lastPayoutBalance,
@@ -526,10 +527,10 @@ function profitWaitOf(
         tracker.payoutsIssued === 0
             ? plan.minPayoutProfit
             : (plan.minPayoutProfitPerCycle ?? dollars(0));
-    const pool = poolProfitOf(plan, state, tracker);
+    const { forMinimum } = profitBasesOf(plan, state, tracker);
     return {
         basis: PayoutWaitBasis.Profit,
-        profitStillNeeded: Math.max(0, required - pool),
+        profitStillNeeded: Math.max(0, required - forMinimum),
     };
 }
 

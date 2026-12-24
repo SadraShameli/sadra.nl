@@ -38,7 +38,7 @@ import {
     type LiveTriggerCountLimit,
     type PayoutWait,
     PayoutWaitBasis,
-    poolProfitOf,
+    profitBasesOf,
 } from './PayoutReadiness';
 import {
     type FirmMinimumAboveRequestNotice,
@@ -288,12 +288,12 @@ export class PayoutRequestRule extends RulebookRule<PayoutRuleContext> {
             tracker.payoutsIssued === 0
                 ? plan.minPayoutProfit
                 : (plan.minPayoutProfitPerCycle ?? dollars(0));
-        const pool = poolProfitOf(plan, state, tracker);
-        if (pool < requiredProfit) {
+        const { forMinimum } = profitBasesOf(plan, state, tracker);
+        if (forMinimum < requiredProfit) {
             return waitDecision(
                 {
                     basis: PayoutWaitBasis.Profit,
-                    profitStillNeeded: Math.max(0, requiredProfit - pool),
+                    profitStillNeeded: Math.max(0, requiredProfit - forMinimum),
                 },
                 sources,
             );

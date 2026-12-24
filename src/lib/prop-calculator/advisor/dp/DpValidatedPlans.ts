@@ -17,8 +17,10 @@ export const DP_G2_RECORDED_ON: null | string = '2026-10-15';
 
 const RULES_REREAD_ON = '2026-12-23';
 
-export const DP_PLAN_RULES_CHANGED_ON: ReadonlyMap<string, string> = new Map(
-    [
+const TOPSTEP_REQUEST_REREAD_ON = '2026-12-24';
+
+export const DP_PLAN_RULES_CHANGED_ON: ReadonlyMap<string, string> = new Map([
+    ...[
         'e8futures-50000-zero-max-80',
         'e8futures-50000-zero-max-100',
         'e8futures-50000-zero-starter-80',
@@ -29,8 +31,14 @@ export const DP_PLAN_RULES_CHANGED_ON: ReadonlyMap<string, string> = new Map(
         'fundednext-50000-rapid-daily',
         'tradeify-50000-select-daily',
         'tradeify-50000-select-flex',
-    ].map((planSerial) => [planSerial, RULES_REREAD_ON]),
-);
+    ].map((planSerial) => [planSerial, RULES_REREAD_ON] as const),
+    ...[
+        'topstep-50000-no-fee-standard',
+        'topstep-50000-no-fee-standard-dll',
+        'topstep-50000-standard-standard',
+        'topstep-50000-standard-standard-dll',
+    ].map((planSerial) => [planSerial, TOPSTEP_REQUEST_REREAD_ON] as const),
+]);
 
 export const DP_GATE_RUNS: readonly DpGateRun[] = [
     {

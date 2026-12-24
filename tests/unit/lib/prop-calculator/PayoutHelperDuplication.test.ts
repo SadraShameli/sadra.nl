@@ -33,10 +33,10 @@ describe('payout helper duplication (PT-46b)', () => {
         ).toBe(1);
     });
 
-    it('wraps payoutPoolProfit with the cycle-since-last-payout profit in exactly one place', () => {
+    it('wraps payoutProfitBases with the cycle-since-last-payout profit in exactly one place', () => {
         expect(
             occurrencesAcrossOwnedFiles(
-                /payoutPoolProfit\(\s*plan,\s*state,\s*state\.balance - tracker\.lastPayoutBalance,?\s*\)/,
+                /payoutProfitBases\(\s*plan,\s*state,\s*state\.balance - tracker\.lastPayoutBalance,?\s*\)/,
             ),
         ).toBe(1);
     });
