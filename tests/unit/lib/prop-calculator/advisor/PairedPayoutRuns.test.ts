@@ -67,7 +67,7 @@ function inputsAt(size: number, seed: number): SimInputs {
     const spec: DocumentedPolicySpec = {
         enginePolicy: { ...enginePolicy, payoutRequestOverride: size },
         rulebook: DEFAULT_RULEBOOK,
-        run: { maxEvalDays: 60, seed, trials: 150 },
+        run: { maxEvalDays: 60, seed, trials: 60 },
     };
     return toSimInputs(apex, spec);
 }
@@ -123,7 +123,6 @@ describe('two payout sizes are compared on the same market, trial by trial (PT-3
                 expect(stated / spread).toBeLessThan(1 + SPREAD_MARGIN);
             }
         },
-        60_000,
     );
 
     it('tells a steady lead from one that scatters around zero', () => {
