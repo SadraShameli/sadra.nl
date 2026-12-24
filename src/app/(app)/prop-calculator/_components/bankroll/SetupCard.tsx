@@ -22,7 +22,11 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { useSession } from '~/lib/auth/client';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import {
+    formatPercent,
+    formatSimulatedShare,
+    formatWholeOrCentsCurrency,
+} from '~/lib/format';
 import {
     type RealizedLossRisk,
     RealizedSampleKind,
@@ -36,6 +40,8 @@ import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
 import {
     ECONOMICS_REASON_TEXT,
     EconomicsReason,
+    independentBatches,
+    LOSS_RISK_DRAWS,
     type Quantity,
 } from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
@@ -310,7 +316,10 @@ function attemptItems(
             id: 'attempt-pays',
             label: 'P(attempt pays)',
             value: readyValue(summary, (ready) =>
-                formatPercent(ready.attemptPaysProbability.value),
+                formatSimulatedShare(
+                    ready.attemptPaysProbability.value,
+                    ready.trials,
+                ),
             ),
         },
         {
@@ -360,7 +369,10 @@ function budgetItems(
                         ECONOMICS_REASON_TEXT[pricing.batchNetNegativeReason]
                     )
                 ) : (
-                    formatPercent(pricing.batchNetNegativeProbability)
+                    formatSimulatedShare(
+                        pricing.batchNetNegativeProbability,
+                        LOSS_RISK_DRAWS,
+                    )
                 ),
         },
         {
@@ -371,7 +383,11 @@ function budgetItems(
                 pricing.noPayoutProbability === null ? (
                     <MissingValue />
                 ) : (
-                    formatPercent(pricing.noPayoutProbability, 3)
+                    formatSimulatedShare(
+                        pricing.noPayoutProbability,
+                        pricing.noPayoutTrials,
+                        3,
+                    )
                 ),
         },
     ];
@@ -434,7 +450,13 @@ function realizedItems(
                           ready.batchLossProbability === null ? (
                               <MissingValue />
                           ) : (
-                              formatPercent(ready.batchLossProbability.value)
+                              formatSimulatedShare(
+                                  ready.batchLossProbability.value,
+                                  independentBatches(
+                                      ready.sampleCount,
+                                      ready.attempts ?? 1,
+                                  ),
+                              )
                           ),
                       ),
                   },
@@ -446,7 +468,14 @@ function realizedItems(
                           ready.noPayoutProbability === null ? (
                               <MissingValue />
                           ) : (
-                              formatPercent(ready.noPayoutProbability, 3)
+                              formatSimulatedShare(
+                                  ready.noPayoutProbability,
+                                  independentBatches(
+                                      ready.sampleCount,
+                                      ready.attempts ?? 1,
+                                  ),
+                                  3,
+                              )
                           ),
                       ),
                   },

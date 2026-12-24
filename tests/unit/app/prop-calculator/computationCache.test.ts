@@ -49,6 +49,7 @@ const cell: Cell = {
     fundedSurvival: 0.4,
     monthlyNet: 120,
     rr: 2,
+    trials: 2000,
     winrate: 0.4,
 };
 const cells: Cell[] = [cell];

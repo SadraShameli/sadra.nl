@@ -34,7 +34,11 @@ import {
     UnpricedTriggerSurface,
 } from '~/cli/commands/prop/unpricedTrigger';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+} from '~/lib/format';
 import {
     type AccountState,
     type CouponDiscounts,
@@ -86,6 +90,7 @@ import {
     warmFirmsRegistryCache,
     withRegistryPlanOptIns,
 } from '~/lib/prop-calculator/core/FundedStateValue';
+import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
 
 export interface DpArguments
     extends
@@ -318,9 +323,9 @@ export function empiricalSummaryLines(
 ): string[] {
     const monthlyNetPerSlot = out.expectedMonthlyNet / copyAccounts;
     const lines = [
-        `eventual eval pass within the ${EMPIRICAL_MAX_ATTEMPTS}-attempt retry cap: ${formatPercent(out.evalPassProbability)}`,
-        `funded survive: ${formatPercent(out.fundedSurvivalProbability)}`,
-        `funded bust probability: ${formatPercent(out.fundedBustProbability)}`,
+        `eventual eval pass within the ${EMPIRICAL_MAX_ATTEMPTS}-attempt retry cap: ${shareOfTrialsText(out, out.evalPassProbability)}`,
+        `funded survive: ${shareOfTrialsText(out, out.fundedSurvivalProbability)}`,
+        `funded bust probability: ${shareOfTrialsText(out, out.fundedBustProbability)}`,
         `expected monthly net per account slot: ${formatCurrency(monthlyNetPerSlot)}`,
         `expected monthly net per account slot without the horizon credit: ${formatCurrency(out.expectedMonthlyRealizedNet / copyAccounts)}`,
         `expected horizon credit per cycle: ${formatCurrency(out.expectedHorizonCredit / copyAccounts)}`,
@@ -336,9 +341,10 @@ export function empiricalSummaryLines(
 export function evalPassCrossCheckLine(
     predictedPerAttempt: number,
     realisedPerAttempt: number,
+    trials: number,
 ): string {
     const gapPoints = (realisedPerAttempt - predictedPerAttempt) * 100;
-    return `eval pass per attempt: the eval DP's own estimate for its policy is ${formatPercent(predictedPerAttempt)}, the simulator realises ${formatPercent(realisedPerAttempt)} at that policy (simulator minus DP: ${gapPoints.toFixed(1)} points)`;
+    return `eval pass per attempt: the eval DP's own estimate for its policy is ${formatPercent(predictedPerAttempt)}, the simulator realises ${formatSimulatedShare(realisedPerAttempt, trials)} at that policy (simulator minus DP: ${gapPoints.toFixed(1)} points)`;
 }
 
 export function fundedConsistencyGridNote(
@@ -903,6 +909,7 @@ const command = defineCommand({
                 `  ${evalPassCrossCheckLine(
                     solution.evalResult.policyPassProbability(),
                     out.attemptPassProbability,
+                    out.netValues.length,
                 )}`,
             );
             const gridSaturationShare =

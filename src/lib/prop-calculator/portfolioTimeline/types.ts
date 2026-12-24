@@ -109,6 +109,7 @@ export interface BankrollTimelineResult {
     payoutP50: number[];
     payoutP90: number[];
     pFinalNetNegative: Fraction0to1;
+    trials: number;
     withdrawnP10: number[];
     withdrawnP50: number[];
     withdrawnP90: number[];
@@ -213,6 +214,7 @@ export interface PortfolioTimelineResult {
     spendP10: number[];
     spendP50: number[];
     spendP90: number[];
+    trials: number;
 }
 
 export interface WaitingLimit {

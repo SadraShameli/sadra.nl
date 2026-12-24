@@ -5583,6 +5583,7 @@ function projectionTimeline(): PortfolioTimelineResult {
         spendP10: [0, 800, 1200],
         spendP50: [0, 450, 2000],
         spendP90: [0, 600, 1900],
+        trials: 2000,
     };
 }
 

@@ -10,8 +10,9 @@ import {
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import { formatSimulatedShare, formatWholeOrCentsCurrency } from '~/lib/format';
 import { type Dollars } from '~/lib/prop-calculator';
+import { LOSS_RISK_DRAWS } from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField } from './BankrollField';
@@ -137,7 +138,10 @@ function StrategyOutcome({
                             ready.noPayoutProbability === null ? (
                                 <MissingValue />
                             ) : (
-                                formatPercent(ready.noPayoutProbability)
+                                formatSimulatedShare(
+                                    ready.noPayoutProbability,
+                                    ready.noPayoutTrials,
+                                )
                             ),
                         ),
                     },
@@ -148,7 +152,10 @@ function StrategyOutcome({
                             ready.lossRisk === null ? (
                                 <MissingValue />
                             ) : (
-                                formatPercent(ready.lossRisk)
+                                formatSimulatedShare(
+                                    ready.lossRisk,
+                                    LOSS_RISK_DRAWS,
+                                )
                             ),
                         ),
                     },

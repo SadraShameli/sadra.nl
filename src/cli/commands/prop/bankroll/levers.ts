@@ -9,7 +9,7 @@ import {
     TradingInputs,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { formatCurrency, formatSimulatedShareWithError } from '~/lib/format';
 import {
     dollars,
     fraction,
@@ -25,6 +25,7 @@ import {
     bankrollLevers,
     type BankrollLeverVariant,
     type EconomicsEstimate,
+    LOSS_RISK_DRAWS,
 } from '~/lib/prop-calculator/economics';
 
 import {
@@ -85,7 +86,7 @@ const command = defineCommand({
             ]);
             table.printHeader();
             for (const row of rows) {
-                table.printRow(leverRowCells(row));
+                table.printRow(leverRowCells(row, inputs.trials));
             }
         } catch (error) {
             ui.fail(error instanceof Error ? error.message : String(error));
@@ -146,24 +147,31 @@ function changeCell(delta: null | number): string {
     return delta > 0 ? `+${points} pts` : `${points} pts`;
 }
 
-function estimateCell(estimate: EconomicsEstimate): string {
-    return estimate.standardError === null
-        ? formatPercent(estimate.value)
-        : `${formatPercent(estimate.value)} (SE ${formatPercent(estimate.standardError)})`;
+function estimateCell(estimate: EconomicsEstimate, trials: number): string {
+    return formatSimulatedShareWithError(
+        estimate.value,
+        estimate.standardError,
+        trials,
+    );
 }
 
-function leverRowCells(row: BankrollLeverRow): readonly string[] {
+function leverRowCells(
+    row: BankrollLeverRow,
+    trials: number,
+): readonly string[] {
     return [
         row.kind === BankrollLeverKind.Base
             ? 'base'
             : `${row.kind} ${row.value ?? ''}`.trim(),
-        estimateCell(row.passProbability),
+        estimateCell(row.passProbability, trials),
         changeCell(row.deltaPassProbability),
-        estimateCell(row.attemptPaysProbability),
+        estimateCell(row.attemptPaysProbability, trials),
         changeCell(row.deltaAttemptPaysProbability),
         formatCurrency(row.evPerAttempt.value),
         formatCurrency(row.monthlyNet.value),
-        row.lossRisk.value === null ? 'n/a' : estimateCell(row.lossRisk.value),
+        row.lossRisk.value === null
+            ? 'n/a'
+            : estimateCell(row.lossRisk.value, LOSS_RISK_DRAWS),
         changeCell(row.deltaLossProbability),
         row.label ?? '',
     ];

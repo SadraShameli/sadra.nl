@@ -242,6 +242,7 @@ describe('bankrollBudgetPricing', () => {
             batchNetNegativeReason: null,
             batchNetNegativeStandardError: null,
             noPayoutProbability: null,
+            noPayoutTrials: null,
         });
     });
 
@@ -349,6 +350,7 @@ describe('bankrollProjectionSummary', () => {
             payoutP50: [0, 0],
             payoutP90: [0, 0],
             pFinalNetNegative: fraction(0.1),
+            trials: 2000,
             withdrawnP10: [0, 0],
             withdrawnP50: [0, 0],
             withdrawnP90: [0, 0],
@@ -362,6 +364,7 @@ describe('bankrollProjectionSummary', () => {
             multiple: 1.2,
             pathRuin: fraction(0.05),
             pFinalNetNegative: fraction(0.1),
+            trials: 2000,
         });
     });
 
@@ -388,6 +391,7 @@ describe('bankrollProjectionSummary', () => {
             payoutP50: [0],
             payoutP90: [0],
             pFinalNetNegative: fraction(0),
+            trials: 2000,
             withdrawnP10: [0],
             withdrawnP50: [0],
             withdrawnP90: [0],
@@ -656,6 +660,7 @@ describe('bankrollTwoStrategiesRequest and bankrollTwoStrategiesSummary (PT-62b)
             payoutP50: [0, 0],
             payoutP90: [0, 0],
             pFinalNetNegative: fraction(0.1),
+            trials: 2000,
             withdrawnP10: [0, 0],
             withdrawnP50: [0, 0],
             withdrawnP90: [0, 0],

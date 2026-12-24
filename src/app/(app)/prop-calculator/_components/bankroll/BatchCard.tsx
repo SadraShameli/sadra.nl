@@ -9,8 +9,15 @@ import {
 } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { MissingValue } from '~/components/MissingValue';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
-import { ECONOMICS_REASON_TEXT } from '~/lib/prop-calculator/economics';
+import {
+    formatPercent,
+    formatSimulatedShare,
+    formatWholeOrCentsCurrency,
+} from '~/lib/format';
+import {
+    ECONOMICS_REASON_TEXT,
+    LOSS_RISK_DRAWS,
+} from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -125,7 +132,7 @@ function batchItems(
                         ECONOMICS_REASON_TEXT[ready.lossProbabilityReason]
                     )
                 ) : (
-                    formatPercent(ready.lossProbability)
+                    formatSimulatedShare(ready.lossProbability, LOSS_RISK_DRAWS)
                 ),
             ),
         },

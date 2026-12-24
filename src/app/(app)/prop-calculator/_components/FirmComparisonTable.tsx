@@ -10,7 +10,7 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import InfoPopover from '~/components/ui/info-popover';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { formatCurrency } from '~/lib/format';
 import {
     dollars,
     type FirmId,
@@ -27,7 +27,11 @@ import {
     netPerScreenHour,
     noPayoutProbabilityFromDistribution,
 } from '~/lib/prop-calculator/economics';
-import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
+import {
+    shareOfFundedText,
+    shareOfTrialsText,
+    simInputsSizingIssue,
+} from '~/lib/prop-calculator/simulator';
 
 import { ComputationId } from './ComputationId';
 import { panelDescriptions } from './kpiDescriptions';
@@ -248,14 +252,20 @@ export default function FirmComparisonTable({
             {
                 accessorFn: (r) => r.out.evalPassProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.evalPassProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.evalPassProbability,
+                    ),
                 header: 'Eval pass',
                 id: 'evalPass',
             },
             {
                 accessorFn: (r) => r.out.fundedSurvivalProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.fundedSurvivalProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.fundedSurvivalProbability,
+                    ),
                 header: 'Funded survive',
                 id: 'fundedSurvive',
             },
@@ -364,7 +374,11 @@ export function noPayoutColumn<
             return (
                 <ValueOrMissing
                     reason={NO_FUNDED_ACCOUNT_REASON}
-                    value={value === null ? null : formatPercent(value)}
+                    value={
+                        value === null
+                            ? null
+                            : shareOfFundedText(row.original.out, value)
+                    }
                 />
             );
         },

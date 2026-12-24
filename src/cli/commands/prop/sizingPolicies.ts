@@ -1,7 +1,11 @@
 import type { ArgsDef } from 'citty';
 
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShareWithError,
+} from '~/lib/format';
 import {
     type Fraction0to1,
     type Plan,
@@ -15,12 +19,7 @@ import { botConductOf } from '~/lib/prop-calculator/firms/BotConduct';
 import { ReplayTally } from '~/lib/prop-calculator/replay';
 
 import { takenText } from './replayFlags';
-import {
-    formatCurrencyWithSe,
-    formatPercentWithSe,
-    readFraction,
-    TablePrinter,
-} from './shared';
+import { formatCurrencyWithSe, readFraction, TablePrinter } from './shared';
 
 export interface RoomShareArguments {
     'funded-room-share'?: string;
@@ -113,9 +112,10 @@ function policyRow(
         plan.label,
         policy,
         verdict,
-        formatPercentWithSe(
+        formatSimulatedShareWithError(
             attemptPassProbability.value,
             attemptPassProbability.standardError,
+            out.netValues.length,
         ),
         formatCurrencyWithSe(
             expectedNetPerAttempt.value,

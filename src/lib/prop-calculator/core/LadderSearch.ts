@@ -58,6 +58,7 @@ export interface LadderAttemptStats {
     meanDaysOnPass: number;
     passRate: number;
     passRateStandardError: number;
+    trials: number;
 }
 
 export interface LadderGridConfig {
@@ -78,6 +79,7 @@ export interface LadderScore {
     meanDaysOnPass: number;
     passRate: number;
     passRateStandardError: number;
+    trials: number;
 }
 
 export interface LadderScoreConfig {
@@ -904,6 +906,7 @@ function summarizeAttempts(tally: AttemptTally, sims: number): AttemptSummary {
             meanDaysOnPass,
             passRate,
             passRateStandardError,
+            trials: sims,
         },
     };
 }

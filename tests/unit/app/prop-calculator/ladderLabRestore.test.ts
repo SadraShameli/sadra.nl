@@ -124,6 +124,7 @@ const score: LadderScore = {
     meanDaysOnPass: 9,
     passRate: 0.4,
     passRateStandardError: 0.01,
+    trials: 2000,
 };
 
 const run: LadderSearchRun = {

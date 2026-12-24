@@ -233,6 +233,7 @@ export function simulateBankrollTimeline(
         payoutP50,
         payoutP90,
         pFinalNetNegative: fraction(finalNetNegativeCount / trials),
+        trials,
         withdrawnP10,
         withdrawnP50,
         withdrawnP90,

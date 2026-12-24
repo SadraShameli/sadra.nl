@@ -1860,7 +1860,7 @@ describe('optimize dp empirical summary (D2)', () => {
 
 describe('optimize dp eval pass cross-check line (N-89)', () => {
     it('prints the eval DP pass estimate beside the simulator per-attempt pass rate and the signed gap in points', () => {
-        const line = evalPassCrossCheckLine(0.612, 0.6);
+        const line = evalPassCrossCheckLine(0.612, 0.6, 1000);
 
         expect(line).toContain('eval pass per attempt');
         expect(line).toContain('61.2%');
@@ -1870,7 +1870,7 @@ describe('optimize dp eval pass cross-check line (N-89)', () => {
     });
 
     it('prints a positive gap when the simulator passes more often than the DP estimates', () => {
-        expect(evalPassCrossCheckLine(0.4, 0.45)).toContain(
+        expect(evalPassCrossCheckLine(0.4, 0.45, 1000)).toContain(
             'simulator minus DP: 5.0 points',
         );
     });

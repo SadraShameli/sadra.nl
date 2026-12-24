@@ -12,6 +12,7 @@ import {
     bankrollRiskFigures,
     cohortOutcome,
     EconomicsReason,
+    independentBatches,
     LOSS_RISK_DRAWS,
     noPayoutProbability,
 } from '~/lib/prop-calculator/economics';
@@ -108,6 +109,10 @@ describe('bankrollRiskFigures', () => {
         expect(figures).toStrictEqual({
             lossProbability: risk.lossProbability?.value ?? null,
             noPayoutProbability: risk.noPayoutProbability,
+            noPayoutTrials: independentBatches(
+                RUN.netValues.length,
+                risk.attempts ?? 0,
+            ),
         });
         expect(figures.lossProbability).not.toBeNull();
     });
@@ -116,6 +121,7 @@ describe('bankrollRiskFigures', () => {
         expect(bankrollRiskFigures(RUN, dollars(10), 11)).toStrictEqual({
             lossProbability: null,
             noPayoutProbability: null,
+            noPayoutTrials: null,
         });
     });
 });

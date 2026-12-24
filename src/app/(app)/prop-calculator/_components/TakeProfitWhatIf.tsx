@@ -13,7 +13,11 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
 import { DataTable } from '~/components/ui/data-table';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import {
+    formatPercent,
+    formatSimulatedShare,
+    formatWholeOrCentsCurrency,
+} from '~/lib/format';
 import { stableJson } from '~/lib/stableJson';
 
 import {
@@ -101,8 +105,9 @@ export default function TakeProfitWhatIf() {
                             {
                                 cell: ({ row: { original: row } }) => (
                                     <span className="font-mono">
-                                        {formatPercent(
+                                        {formatSimulatedShare(
                                             row.attemptPassProbability,
+                                            row.trials,
                                         )}
                                     </span>
                                 ),

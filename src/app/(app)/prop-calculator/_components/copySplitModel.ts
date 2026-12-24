@@ -3,7 +3,7 @@ import {
     type CopySplitToolsRequest,
     ToolsRequestKind,
 } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { formatCurrency, formatSimulatedShare } from '~/lib/format';
 import {
     SIZING_OBJECTIVE_LABEL,
     type SizingObjective,
@@ -209,7 +209,7 @@ function rowView(row: CopySplitRow, isWithinNoise: boolean): CopySplitRowView {
             row.netPerFeeDollar === null
                 ? null
                 : row.netPerFeeDollar.toFixed(2),
-        passRate: formatPercent(row.passRate),
+        passRate: formatSimulatedShare(row.passRate, row.trials),
         refusal: null,
         splitCount: row.splitCount,
         totalFees: formatCurrency(row.totalFees),

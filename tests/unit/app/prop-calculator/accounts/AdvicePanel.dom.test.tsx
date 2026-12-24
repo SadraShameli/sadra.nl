@@ -2242,6 +2242,7 @@ describe('AdvicePanel (PT-34, F-131, F-132)', () => {
             overrideRequestSize: 750,
             retainedCushion: 2750,
             retainedCushionBasis: RetainedCushionBasis.RulebookSize,
+            trials: 2000,
         };
 
         it('builds the advisor of a Suspended account with the Suspended substate, so it is never sized (F-118)', () => {

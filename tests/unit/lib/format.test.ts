@@ -10,9 +10,44 @@ import {
     formatFixedNumber,
     formatNumber,
     formatOptionalPercent,
+    formatSimulatedShare,
+    formatSimulatedShareWithError,
     formatWholeOrCentsCurrency,
     NOT_APPLICABLE,
 } from '~/lib/format';
+
+describe('formatSimulatedShare: no simulated chance reads as certain', () => {
+    it.each([
+        [0, 500, 'under 0.6%'],
+        [0, 2000, 'under 0.15%'],
+        [0, 10_000, 'under 0.03%'],
+        [0, 20, 'under 14%'],
+        [1, 500, 'over 99.4%'],
+        [1, 2000, 'over 99.85%'],
+    ])('shows %s of %s trials as %s', (share, trials, text) => {
+        expect(formatSimulatedShare(share, trials)).toBe(text);
+    });
+
+    it('keeps a share that was seen, and never rounds it to none or all', () => {
+        expect(formatSimulatedShare(0.123, 500)).toBe('12.3%');
+        expect(formatSimulatedShare(1 / 4000, 4000)).toBe('under 0.1%');
+        expect(formatSimulatedShare(3999 / 4000, 4000)).toBe('over 99.9%');
+        expect(formatSimulatedShare(0.000001, null, 3)).toBe('under 0.001%');
+    });
+
+    it('keeps the exact figure of a share that no trials stand behind', () => {
+        expect(formatSimulatedShare(0, null)).toBe('0.0%');
+        expect(formatSimulatedShare(1, null)).toBe('100.0%');
+    });
+
+    it('drops the error of a bound and keeps it beside a seen share', () => {
+        expect(formatSimulatedShareWithError(0, 0, 500)).toBe('under 0.6%');
+        expect(formatSimulatedShareWithError(0.5, 0.02, 500)).toBe(
+            '50.0% (SE 2.0%)',
+        );
+        expect(formatSimulatedShareWithError(0.5, null, 500)).toBe('50.0%');
+    });
+});
 
 describe('formatCountOf', () => {
     it('counts in singular and plural', () => {

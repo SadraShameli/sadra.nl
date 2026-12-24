@@ -47,13 +47,13 @@ function textOf(relativePath: string): string {
 
 describe('filledEvFormulaText (F-V9, PT-94b)', () => {
     it('fills the pass, funded value and attempt cost terms and ends on the caller result text', () => {
-        expect(filledEvFormulaText(economicsOf(0), '$220 (SE $10)')).toBe(
+        expect(filledEvFormulaText(economicsOf(0), '$220 (SE $10)', 2000)).toBe(
             'pass 40.0% × funded value $900 − attempt cost $140 = $220 (SE $10)',
         );
     });
 
     it('adds the live transfer cash per attempt term only when it is not zero', () => {
-        expect(filledEvFormulaText(economicsOf(60), '$250')).toBe(
+        expect(filledEvFormulaText(economicsOf(60), '$250', 2000)).toBe(
             'pass 40.0% × funded value $900 + live transfer cash per attempt $30 − attempt cost $140 = $250',
         );
     });

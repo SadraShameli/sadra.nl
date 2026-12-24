@@ -1095,6 +1095,7 @@ describe('compare bankroll columns (PT-63, F-V15)', () => {
         const cells = compareRowCells(BASE, null, {
             lossProbability: 0.2,
             noPayoutProbability: null,
+            noPayoutTrials: null,
         });
         expect(cells.slice(-2)).toStrictEqual(['n/a', formatPercent(0.2)]);
     });
@@ -1121,6 +1122,7 @@ describe('compare bankroll columns (PT-63, F-V15)', () => {
         expect(bankrollRiskFigures(BASE, dollars(1), 1)).toStrictEqual({
             lossProbability: null,
             noPayoutProbability: null,
+            noPayoutTrials: null,
         });
     });
 
@@ -1145,7 +1147,11 @@ describe('compare bankroll columns (PT-63, F-V15)', () => {
         const small = dollars(1);
         expect(
             bankrollFiguresOf(BASE, small, priceBatchLoss(BASE, small, 1)),
-        ).toStrictEqual({ lossProbability: null, noPayoutProbability: null });
+        ).toStrictEqual({
+            lossProbability: null,
+            noPayoutProbability: null,
+            noPayoutTrials: null,
+        });
         const cheap = { ...BASE, costPerAttempt: 1 };
         const huge = dollars(50_000_000);
         const figures = bankrollFiguresOf(

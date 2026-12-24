@@ -13,7 +13,7 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
-import { formatCompactCurrency, formatPercent } from '~/lib/format';
+import { formatCompactCurrency, formatSimulatedShare } from '~/lib/format';
 import { type SimInputs, TRADING_DAYS_PER_YEAR } from '~/lib/prop-calculator';
 import { median } from '~/lib/prop-calculator/stats';
 
@@ -256,7 +256,10 @@ export default function CashFlowPanel({
                                 'share of trials with a negative final net',
                             id: 'p-final-net-negative',
                             label: 'P(ends net negative)',
-                            value: formatPercent(pFinalNetNegative),
+                            value: formatSimulatedShare(
+                                pFinalNetNegative,
+                                result?.trials ?? null,
+                            ),
                         },
                         {
                             caption: '90th percentile outcome',
@@ -283,7 +286,10 @@ export default function CashFlowPanel({
                             caption: 'within the horizon',
                             id: 'p-ever-break-even',
                             label: 'P(ever break-even)',
-                            value: formatPercent(pEverBreakEven),
+                            value: formatSimulatedShare(
+                                pEverBreakEven,
+                                result?.trials ?? null,
+                            ),
                         },
                         {
                             caption: 'median final net ÷ median spend',

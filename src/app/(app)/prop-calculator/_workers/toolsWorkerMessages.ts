@@ -256,6 +256,7 @@ export interface SameEvOutcome {
     readonly evPerAttemptStandardError: null | number;
     readonly lossRisk: null | number;
     readonly noPayoutProbability: null | number;
+    readonly noPayoutTrials: null | number;
 }
 
 export interface SameEvToolsRequest {
@@ -296,6 +297,7 @@ export interface TakeProfitRowSummary {
     readonly expectedNet: number;
     readonly label: string;
     readonly rrRatio: number;
+    readonly trials: number;
     readonly winrate: number;
 }
 
@@ -657,6 +659,7 @@ const labResultFields = {
     perAccountFundedSurvival: finiteNumberSchema,
     perAccountPass: finiteNumberSchema,
     pHitDDLimit: finiteNumberSchema,
+    trials: positiveIntSchema,
 };
 
 const labScenarioResultSchema = z.union([
@@ -833,6 +836,7 @@ const bankrollTimelineResultSchema = z.object({
     payoutP50: z.array(finiteNumberSchema),
     payoutP90: z.array(finiteNumberSchema),
     pFinalNetNegative: fractionSchema.transform(fraction),
+    trials: positiveIntSchema,
     withdrawnP10: z.array(finiteNumberSchema),
     withdrawnP50: z.array(finiteNumberSchema),
     withdrawnP90: z.array(finiteNumberSchema),
@@ -887,6 +891,7 @@ const takeProfitRowSummarySchema = z.object({
     expectedNet: finiteNumberSchema,
     label: z.string(),
     rrRatio: positiveNumberSchema,
+    trials: positiveIntSchema,
     winrate: fractionSchema,
 }) satisfies z.ZodType<TakeProfitRowSummary>;
 
@@ -895,6 +900,7 @@ const sameEvOutcomeSchema = z.object({
     evPerAttemptStandardError: nullableFiniteNumberSchema,
     lossRisk: z.union([fractionSchema, z.null()]),
     noPayoutProbability: nullableFiniteNumberSchema,
+    noPayoutTrials: z.union([positiveIntSchema, z.null()]),
 }) satisfies z.ZodType<SameEvOutcome>;
 
 const toolsResultSchema = z.discriminatedUnion('kind', [

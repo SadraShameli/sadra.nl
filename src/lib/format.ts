@@ -15,6 +15,10 @@ const COUNT_FORMAT = new Intl.NumberFormat('en-US', {
     maximumFractionDigits: 0,
 });
 
+const BOUND_ROUNDING_SLACK = 0.05;
+const MAX_BOUND_DECIMALS = 6;
+const UNSEEN_CHANCE = 0.05;
+
 const NUMBER_FORMATS = new Map<number, Intl.NumberFormat>();
 
 export function formatCompactCurrency(n: number): string {
@@ -121,6 +125,37 @@ export function formatRatio(ratio: number, digits = 2): string {
     return Number.isFinite(ratio) ? `${ratio.toFixed(digits)}x` : '∞';
 }
 
+export function formatSimulatedShare(
+    share: number,
+    trials: null | number,
+    fractionDigits = 1,
+): string {
+    if (trials !== null && trials > 0 && (share <= 0 || share >= 1)) {
+        const bound = unseenShareBound(trials);
+        return share <= 0
+            ? `under ${percentPointsText(bound)}%`
+            : `over ${percentPointsText(100 - bound)}%`;
+    }
+    const points = Number((share * 100).toFixed(fractionDigits));
+    const step = 10 ** -fractionDigits;
+    if (share > 0 && points <= 0) return `under ${percentPointsText(step)}%`;
+    if (share < 1 && points >= 100) {
+        return `over ${percentPointsText(100 - step)}%`;
+    }
+    return formatPercent(share, fractionDigits);
+}
+
+export function formatSimulatedShareWithError(
+    share: number,
+    standardError: null | number,
+    trials: null | number,
+): string {
+    const text = formatSimulatedShare(share, trials);
+    return standardError === null || share <= 0 || share >= 1
+        ? text
+        : `${text} (SE ${formatPercent(standardError)})`;
+}
+
 export function formatStreak(streak: number): string {
     return String(Math.round(streak));
 }
@@ -204,4 +239,15 @@ export function formatDisplayWeekdayDate(value: Date | string): string {
 
 function displayDateOf(value: Date | string): Date {
     return typeof value === 'string' ? parseISO(value) : value;
+}
+
+function percentPointsText(points: number): string {
+    return String(Number(points.toFixed(MAX_BOUND_DECIMALS)));
+}
+
+function unseenShareBound(trials: number): number {
+    const points = 100 * (1 - UNSEEN_CHANCE ** (1 / trials));
+    const decimals = Math.max(0, 1 - Math.floor(Math.log10(points)));
+    const scale = 10 ** Math.min(decimals, MAX_BOUND_DECIMALS);
+    return Math.ceil(points * scale - BOUND_ROUNDING_SLACK) / scale;
 }

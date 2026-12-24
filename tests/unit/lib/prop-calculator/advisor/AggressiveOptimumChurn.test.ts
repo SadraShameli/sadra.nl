@@ -206,6 +206,7 @@ function ladderWinner(
         meanDaysOnPass: 8,
         passRate: 0.4,
         passRateStandardError: 0.01,
+        trials: 2000,
     };
 }
 

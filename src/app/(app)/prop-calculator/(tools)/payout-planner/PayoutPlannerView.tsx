@@ -74,7 +74,11 @@ import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
 import { Input } from '~/components/ui/input';
 import { IsoDatePicker } from '~/components/ui/iso-date-picker';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import {
+    formatPercent,
+    formatSimulatedShare,
+    formatWholeOrCentsCurrency,
+} from '~/lib/format';
 import {
     ALL_FIRMS,
     CENTS_PER_DOLLAR,
@@ -115,6 +119,7 @@ import {
     ValueResultKind,
     ValueUnavailableReason,
 } from '~/lib/prop-calculator/advisor/value';
+import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
 import { noiseVerdict, NoiseVerdict } from '~/lib/prop-calculator/stats';
 import { PayoutPlannerUrlParameter } from '~/lib/schemas/payoutPlannerUrlParameter';
 
@@ -139,7 +144,7 @@ enum SweepColumn {
 const SENT_LIVE_COLUMN: DataTableColumn<PayoutSizeSweepRow> = {
     cell: ({ row: { original: row } }) => (
         <span className="tabular-nums">
-            {formatPercent(row.out.liveTransferProbability)}
+            {shareOfTrialsText(row.out, row.out.liveTransferProbability)}
         </span>
     ),
     header: 'Sent live',
@@ -948,9 +953,13 @@ function PayoutPlannerOutlookOffThread({
     const lostProbabilityText =
         projection.accountLostBeforeFirstPayoutProbability === null
             ? 'not applicable'
-            : formatPercent(projection.accountLostBeforeFirstPayoutProbability);
+            : formatSimulatedShare(
+                  projection.accountLostBeforeFirstPayoutProbability,
+                  projection.trials,
+              );
     const lostStandardErrorText =
-        projection.accountLostBeforeFirstPayoutStandardError === null
+        projection.accountLostBeforeFirstPayoutStandardError === null ||
+        projection.accountLostBeforeFirstPayoutStandardError === 0
             ? ''
             : ` (±${formatPercent(projection.accountLostBeforeFirstPayoutStandardError)})`;
     return (
@@ -1369,7 +1378,10 @@ function PayoutSweepOutcome({
                     {
                         cell: ({ row: { original: row } }) => (
                             <span className="tabular-nums">
-                                {formatPercent(row.out.fundedBustProbability)}
+                                {shareOfTrialsText(
+                                    row.out,
+                                    row.out.fundedBustProbability,
+                                )}
                                 {standardErrorText(
                                     row.out.estimates.fundedBustProbability
                                         .standardError,
@@ -1505,7 +1517,7 @@ function sweepOptimumNotes(
         ];
     }
     const notes = [
-        `Engine optimum: ${formatWholeOrCentsCurrency(winner.requestSize)} at ${creditInclusiveFigureText(winner)} a month credit-inclusive and ${formatPercent(winner.out.fundedBustProbability)} bust probability, against ${formatWholeOrCentsCurrency(documented.requestSize)} at ${creditInclusiveFigureText(documented)} a month credit-inclusive and ${formatPercent(documented.out.fundedBustProbability)} bust probability at the documented size.`,
+        `Engine optimum: ${formatWholeOrCentsCurrency(winner.requestSize)} at ${creditInclusiveFigureText(winner)} a month credit-inclusive and ${shareOfTrialsText(winner.out, winner.out.fundedBustProbability)} bust probability, against ${formatWholeOrCentsCurrency(documented.requestSize)} at ${creditInclusiveFigureText(documented)} a month credit-inclusive and ${shareOfTrialsText(documented.out, documented.out.fundedBustProbability)} bust probability at the documented size.`,
     ];
     if (optimum.isDocumentedWithinNoise === true) {
         notes.push(SWEEP_WITHIN_NOISE_TEXT);

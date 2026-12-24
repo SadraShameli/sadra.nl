@@ -547,6 +547,7 @@ function score(overrides: Partial<LadderScore>): LadderScore {
         meanDaysOnPass: 0,
         passRate: 1,
         passRateStandardError: 0,
+        trials: 2000,
         ...overrides,
     };
 }

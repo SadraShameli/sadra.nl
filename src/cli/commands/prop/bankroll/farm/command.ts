@@ -16,7 +16,6 @@ import { readEngineRef } from '~/cli/commands/prop/engineRef';
 import { edgeLine } from '~/cli/commands/prop/replayFlags';
 import {
     formatCurrencyWithSe,
-    formatPercentWithSe,
     monteCarloArguments,
     readInteger,
     readNonNegativeInteger,
@@ -24,7 +23,12 @@ import {
     TablePrinter,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+    formatSimulatedShareWithError,
+} from '~/lib/format';
 import {
     dayNumberOf,
     InstrumentSymbol,
@@ -264,15 +268,19 @@ function printFarm(
         ['payouts a month', formatCurrency(result.paidPerMonth)],
         [
             'losing month / after month 3',
-            `${formatPercent(losing.month)} / ${formatPercent(losing.monthAfterFirstQuarter)}`,
+            `${formatSimulatedShare(losing.month, settings.trials)} / ${formatSimulatedShare(losing.monthAfterFirstQuarter, settings.trials)}`,
         ],
         [
             'losing quarter / half year',
-            `${formatPercent(losing.quarter)} / ${formatPercent(losing.halfYear)}`,
+            `${formatSimulatedShare(losing.quarter, settings.trials)} / ${formatSimulatedShare(losing.halfYear, settings.trials)}`,
         ],
         [
             'losing year',
-            formatPercentWithSe(losing.year.value, losing.year.standardError),
+            formatSimulatedShareWithError(
+                losing.year.value,
+                losing.year.standardError,
+                settings.trials,
+            ),
         ],
         [
             'reserve needed, median / P95',
@@ -284,7 +292,10 @@ function printFarm(
                 ? 'none in half of the runs'
                 : String(result.firstPayoutDayP50),
         ],
-        ['no payout at all', formatPercent(result.noPayoutShare)],
+        [
+            'no payout at all',
+            formatSimulatedShare(result.noPayoutShare, settings.trials),
+        ],
         ['funded accounts held, mean', result.fundedAccountsHeld.toFixed(2)],
         [
             'most accounts lost on one day, mean',

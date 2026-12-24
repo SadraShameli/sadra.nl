@@ -10,9 +10,12 @@ import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { formatCurrency } from '~/lib/format';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
-import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
+import {
+    shareOfTrialsText,
+    simInputsSizingIssue,
+} from '~/lib/prop-calculator/simulator';
 
 import RuleStressBarChartView from './charts/RuleStressBarChartView';
 import { ComputationId } from './ComputationId';
@@ -133,21 +136,30 @@ export default function RuleStressTestPanel({
             {
                 accessorFn: (r) => r.out.evalPassProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.evalPassProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.evalPassProbability,
+                    ),
                 header: 'Eval pass',
                 id: 'evalPass',
             },
             {
                 accessorFn: (r) => r.out.fundedSurvivalProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.fundedSurvivalProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.fundedSurvivalProbability,
+                    ),
                 header: 'Funded survive',
                 id: 'fundedSurvive',
             },
             {
                 accessorFn: (r) => r.out.bustProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.bustProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.bustProbability,
+                    ),
                 header: 'Bust%',
                 id: 'bust',
             },

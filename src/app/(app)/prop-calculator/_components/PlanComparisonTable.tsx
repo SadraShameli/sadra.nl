@@ -8,7 +8,7 @@ import { InfoNote } from '~/components/InfoNote';
 import { Badge } from '~/components/ui/badge';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { formatCurrency } from '~/lib/format';
 import {
     type Plan,
     type PlanOptIns,
@@ -19,7 +19,10 @@ import {
     withPlanOptIns,
 } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
-import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
+import {
+    shareOfTrialsText,
+    simInputsSizingIssue,
+} from '~/lib/prop-calculator/simulator';
 
 import { ComputationId } from './ComputationId';
 import {
@@ -178,14 +181,20 @@ export default function PlanComparisonTable({
             {
                 accessorFn: (r) => r.out.evalPassProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.evalPassProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.evalPassProbability,
+                    ),
                 header: 'Eval pass',
                 id: 'evalPass',
             },
             {
                 accessorFn: (r) => r.out.fundedSurvivalProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.fundedSurvivalProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.fundedSurvivalProbability,
+                    ),
                 header: 'Funded survive',
                 id: 'fundedSurvive',
             },

@@ -9,7 +9,11 @@ import {
     TradingInputs,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShareWithError,
+} from '~/lib/format';
 import { dollars, type SimOutputs, simulate } from '~/lib/prop-calculator';
 import {
     attemptEconomicsOfRun,
@@ -107,7 +111,11 @@ function batchRows(
             'P(net < 0)',
             outcome === null
                 ? 'n/a'
-                : `${formatPercent(outcome.lossProbability.value)} (SE ${formatPercent(outcome.lossProbability.standardError ?? 0)})`,
+                : formatSimulatedShareWithError(
+                      outcome.lossProbability.value,
+                      outcome.lossProbability.standardError,
+                      LOSS_RISK_DRAWS,
+                  ),
         ],
         [
             'cross-check: assumes one value per paying attempt',

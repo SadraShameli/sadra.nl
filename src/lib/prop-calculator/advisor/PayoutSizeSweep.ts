@@ -124,6 +124,7 @@ export interface PersonalPayoutOverrideWarning {
     readonly retainedCushion: number;
     readonly retainedCushionBasis: RetainedCushionBasis;
     readonly startBasis: StartBasis;
+    readonly trials: number;
 }
 
 export function runPayoutSizeSweep(
@@ -361,6 +362,7 @@ function safeBandWarning(
         retainedCushion: cushion.amount,
         retainedCushionBasis: cushion.basis,
         startBasis: overrideRow.kind,
+        trials: overrideRow.out.netValues.length,
     };
 }
 

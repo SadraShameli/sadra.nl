@@ -20,6 +20,7 @@ import {
     formatCompactCurrency,
     formatCurrency,
     formatPercent,
+    formatSimulatedShare,
 } from '~/lib/format';
 import { type SimInputs } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
@@ -48,6 +49,7 @@ export interface Cell {
     fundedSurvival: number;
     monthlyNet: number;
     rr: number;
+    trials: number;
     winrate: number;
 }
 
@@ -160,14 +162,18 @@ function buildCacheKey(inputs: Omit<SimInputs, 'riskPerTrade'>): string {
 }
 
 function cellDisplay(cell: Cell, metric: SensitivityMetric): string {
-    return formatMetricValue(metricValue(cell, metric), metric);
+    return formatMetricValue(metricValue(cell, metric), metric, cell.trials);
 }
 
-function formatMetricValue(value: number, metric: SensitivityMetric): string {
+function formatMetricValue(
+    value: number,
+    metric: SensitivityMetric,
+    trials: null | number,
+): string {
     switch (metric) {
         case SensitivityMetric.EvalPass:
         case SensitivityMetric.FundedSurvival: {
-            return formatPercent(value, 0);
+            return formatSimulatedShare(value, trials, 0);
         }
         case SensitivityMetric.EvPerAttempt:
         case SensitivityMetric.MonthlyNet: {
@@ -213,8 +219,8 @@ function HeatmapCard({
             description={
                 cells.length === 0 ? undefined : (
                     <HeatLegend
-                        high={formatMetricValue(scale.high, metric)}
-                        low={formatMetricValue(scale.low, metric)}
+                        high={formatMetricValue(scale.high, metric, null)}
+                        low={formatMetricValue(scale.low, metric, null)}
                     />
                 )
             }
@@ -278,7 +284,7 @@ function HeatmapCells({
                         rr === closestRR;
                     const display = cell ? cellDisplay(cell, metric) : '';
                     const tooltip = cell
-                        ? `winrate ${formatPercent(row.original.winrate, 0)} · RR ${rr}:1\neval pass ${formatPercent(cell.evalPass)}\nfunded survive ${formatPercent(cell.fundedSurvival)}\nmonthly net ${formatCurrency(cell.monthlyNet)}\nEV per attempt ${formatCurrency(cell.evPerAttempt)}`
+                        ? `winrate ${formatPercent(row.original.winrate, 0)} · RR ${rr}:1\neval pass ${formatSimulatedShare(cell.evalPass, cell.trials)}\nfunded survive ${formatSimulatedShare(cell.fundedSurvival, cell.trials)}\nmonthly net ${formatCurrency(cell.monthlyNet)}\nEV per attempt ${formatCurrency(cell.evPerAttempt)}`
                         : '';
                     if (!cell) return <span className="flex h-9 w-12" />;
                     const value = metricValue(cell, metric);

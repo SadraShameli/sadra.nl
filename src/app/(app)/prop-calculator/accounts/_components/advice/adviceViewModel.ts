@@ -6,6 +6,7 @@ import {
     formatCurrency,
     formatDisplayDate,
     formatPercent,
+    formatSimulatedShare,
     formatWholeOrCentsCurrency,
 } from '~/lib/format';
 import {
@@ -805,17 +806,23 @@ function figureOf(
     unit: FigureUnit,
     value: number,
     standardError: null | number,
+    trials: null | number = null,
 ): OptimumFigureView {
     return {
         kind,
         label,
         standardError,
         standardErrorText:
-            standardError === null || !Number.isFinite(standardError)
+            standardError === null ||
+            !Number.isFinite(standardError) ||
+            (standardError === 0 && unit === FigureUnit.Percent)
                 ? null
                 : figureValueText(unit, standardError),
         value,
-        valueText: figureValueText(unit, value),
+        valueText:
+            unit === FigureUnit.Percent
+                ? formatSimulatedShare(value, trials)
+                : figureValueText(unit, value),
     };
 }
 
@@ -1228,6 +1235,7 @@ function payoutRowFiguresOf(row: PayoutSizeSweepRow): PayoutRowFigures {
         FigureUnit.Percent,
         row.out.bustProbability,
         null,
+        row.out.netValues.length,
     );
     return {
         figures: [monthly, free, bust],
@@ -1316,11 +1324,11 @@ function scoredLadderRowOf(
         : 'cost per funded';
     const fresh = isFromState ? winner.freshAttempt : undefined;
     const sentences = [
-        `Fastest-to-funded ladder ${ladderText(winner.ladder)}. Pass rate ${formatPercent(winner.passRate)}, ${winner.expectedDaysToFunded.toFixed(1)} days to funded, ${costLabel} ${formatCurrency(winner.costPerFunded, 2)}.`,
+        `Fastest-to-funded ladder ${ladderText(winner.ladder)}. Pass rate ${formatSimulatedShare(winner.passRate, winner.trials)}, ${winner.expectedDaysToFunded.toFixed(1)} days to funded, ${costLabel} ${formatCurrency(winner.costPerFunded, 2)}.`,
         ...(fresh === undefined
             ? []
             : [
-                  `A fresh attempt from scratch: pass rate ${formatPercent(fresh.passRate)}, ${fresh.meanDaysOnPass.toFixed(1)} days on a pass, ${fresh.meanDaysOnFail.toFixed(1)} days on a fail.`,
+                  `A fresh attempt from scratch: pass rate ${formatSimulatedShare(fresh.passRate, fresh.trials)}, ${fresh.meanDaysOnPass.toFixed(1)} days on a pass, ${fresh.meanDaysOnFail.toFixed(1)} days on a fail.`,
               ]),
         ...(isFromState && winner.passRate === 1
             ? [LADDER_CERTAIN_PASS_TEXT]
@@ -1335,6 +1343,7 @@ function scoredLadderRowOf(
                 FigureUnit.Percent,
                 winner.passRate,
                 winner.passRateStandardError,
+                winner.trials,
             ),
             figureOf(
                 OptimumFigureKind.DaysToFunded,
@@ -1361,6 +1370,7 @@ function scoredLadderRowOf(
                           FigureUnit.Percent,
                           fresh.passRate,
                           fresh.passRateStandardError,
+                          fresh.trials,
                       ),
                   ]),
         ],

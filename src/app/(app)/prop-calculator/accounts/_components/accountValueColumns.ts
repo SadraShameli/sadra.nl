@@ -501,10 +501,10 @@ function nextPayoutDisclosureOf(
         `${nextPayoutEvidenceText(projection)}.`,
         lost === null
             ? null
-            : `Account lost before the first payout: ${estimatePercent({ standardError: projection.accountLostBeforeFirstPayoutStandardError, value: lost })}.`,
+            : `Account lost before the first payout: ${estimatePercent({ standardError: projection.accountLostBeforeFirstPayoutStandardError, value: lost }, projection.trials)}.`,
         breach === null
             ? null
-            : `The first payout caused a breach: ${estimatePercent({ standardError: projection.firstPayoutCausedBreachStandardError, value: breach })}.`,
+            : `The first payout caused a breach: ${estimatePercent({ standardError: projection.firstPayoutCausedBreachStandardError, value: breach }, projection.payingTrials)}.`,
         payingShare < 1 ? AVERAGED_OVER_PAYING_TRIALS_TEXT : null,
         `Marked soon when the first payout is expected within ${String(options.highlightWithinDays)} calendar days and at least ${formatPercent(MIN_PAYING_SHARE_FOR_NEXT_PAYOUT_HIGHLIGHT)} of the simulated trials reach one.`,
     ]

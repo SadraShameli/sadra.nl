@@ -83,7 +83,10 @@ import {
     runFundedCandidateSweep,
     sortFundedResults,
 } from '~/lib/prop-calculator/optimize';
-import { liveTransferContinuationNotes } from '~/lib/prop-calculator/simulator';
+import {
+    liveTransferContinuationNotes,
+    shareOfTrialsText,
+} from '~/lib/prop-calculator/simulator';
 
 export interface FundedCandidateArguments {
     flat: string;
@@ -536,7 +539,7 @@ function takeProfitRowCells(row: TakeProfitWhatIfRow): string[] {
     return [
         `1:${row.rrRatio}`,
         formatPercent(row.winrate),
-        formatPercent(row.out.attemptPassProbability),
+        shareOfTrialsText(row.out, row.out.attemptPassProbability),
         row.out.daysToPassP50.toFixed(1),
         formatCurrency(row.out.expectedNet),
         formatCurrency(row.out.expectedMonthlyNet),

@@ -15,7 +15,7 @@ import { Alert, AlertDescription } from '~/components/ui/alert';
 import { FieldError } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { Label } from '~/components/ui/label';
-import { formatPercent } from '~/lib/format';
+import { formatSimulatedShare } from '~/lib/format';
 import {
     assumptionText,
     liveTransferAssumptionLines,
@@ -262,7 +262,10 @@ function fundedValueItems(
             value:
                 result === null
                     ? null
-                    : formatPercent(result.probabilityZeroPayouts.value),
+                    : formatSimulatedShare(
+                          result.probabilityZeroPayouts.value,
+                          result.trials,
+                      ),
         },
         ...(hasSampleSize
             ? [

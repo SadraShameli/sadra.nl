@@ -365,6 +365,7 @@ describe('runPayoutSizeSweep (PT-32)', () => {
             retainedCushion: documentedCushion.amount,
             retainedCushionBasis: documentedCushion.basis,
             startBasis: StartBasis.Fresh,
+            trials: overrideRow.out.netValues.length,
         });
     });
 

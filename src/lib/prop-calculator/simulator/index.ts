@@ -72,6 +72,7 @@ export {
     type ReplayGroupOutputs,
     simulateReplayGroup,
 } from './ReplayGroup';
+export { shareOfFundedText, shareOfTrialsText } from './shareText';
 export { resolveCopyAccounts, SIM_DEFAULTS } from './SimDefaults';
 export {
     assertPayoutRequestPolicy,

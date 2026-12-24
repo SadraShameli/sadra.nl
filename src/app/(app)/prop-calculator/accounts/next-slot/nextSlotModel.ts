@@ -19,6 +19,7 @@ import {
     formatCount,
     formatCurrency,
     formatPercent,
+    formatSimulatedShare,
     NOT_APPLICABLE,
 } from '~/lib/format';
 import {
@@ -62,6 +63,7 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 import { chooseObjective } from '~/lib/prop-calculator/advisor/actions';
+import { LOSS_RISK_DRAWS } from '~/lib/prop-calculator/economics';
 
 export interface NextSlotListedFirmGroup {
     readonly firm: string;
@@ -592,7 +594,7 @@ function optimumNoteOf(figures: NextSlotFigures): null | string {
     if (optimum === null) return null;
     return optimum.requestSize === documented.requestSize
         ? `The optimum asks the same ${formatCurrency(optimum.requestSize)} request as the documented rule.`
-        : `The optimum asks ${formatCurrency(optimum.requestSize)} instead of the documented ${formatCurrency(documented.requestSize)}: it ends in a funded bust in ${formatPercent(optimum.fundedBustProbability.value)} of all simulated attempts over ${String(optimum.evaluatedSizes)} sizes tried, against ${formatPercent(figures.documentedFundedBust.value)} of all simulated attempts at the documented request.`;
+        : `The optimum asks ${formatCurrency(optimum.requestSize)} instead of the documented ${formatCurrency(documented.requestSize)}: it ends in a funded bust in ${formatSimulatedShare(optimum.fundedBustProbability.value, figures.trials)} of all simulated attempts over ${String(optimum.evaluatedSizes)} sizes tried, against ${formatSimulatedShare(figures.documentedFundedBust.value, figures.trials)} of all simulated attempts at the documented request.`;
 }
 
 function rankedViewRowOf(
@@ -611,7 +613,10 @@ function rankedViewRowOf(
         batchLoss:
             figures.batchLossProbability === null
                 ? NOT_APPLICABLE
-                : formatPercent(figures.batchLossProbability),
+                : formatSimulatedShare(
+                      figures.batchLossProbability,
+                      LOSS_RISK_DRAWS,
+                  ),
         capacityNote:
             row.limitedBy === NextSlotExclusionReason.Capacity
                 ? CAPACITY_LIMIT_NOTE
@@ -640,7 +645,10 @@ function rankedViewRowOf(
         noPayout:
             figures.noPayoutProbability === null
                 ? NOT_APPLICABLE
-                : formatPercent(figures.noPayoutProbability),
+                : formatSimulatedShare(
+                      figures.noPayoutProbability,
+                      figures.trials,
+                  ),
         notes: [
             ...(figures.isBelowHardRule2
                 ? [
@@ -661,7 +669,10 @@ function rankedViewRowOf(
         optimumBust:
             figures.optimum === null
                 ? NOT_APPLICABLE
-                : formatPercent(figures.optimum.fundedBustProbability.value),
+                : formatSimulatedShare(
+                      figures.optimum.fundedBustProbability.value,
+                      figures.trials,
+                  ),
         optimumCreditFree: optimum.creditFree,
         optimumNet: optimum.creditInclusive,
         optimumNote: optimumNoteOf(figures),

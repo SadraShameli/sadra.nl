@@ -827,6 +827,7 @@ function bankrollTimelineResult(
         payoutP50: [0, 0],
         payoutP90: [0, 0],
         pFinalNetNegative: fraction(0.2),
+        trials: 2000,
         withdrawnP10: [0, 0],
         withdrawnP50: [0, 0],
         withdrawnP90: [0, 0],

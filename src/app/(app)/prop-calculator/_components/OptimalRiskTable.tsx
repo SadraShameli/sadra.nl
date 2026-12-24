@@ -9,8 +9,8 @@ import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import {
     formatCurrency,
-    formatOptionalPercent,
     formatPercent,
+    formatSimulatedShare,
     formatStreak,
 } from '~/lib/format';
 import {
@@ -19,7 +19,11 @@ import {
     type SimInputs,
     type SimOutputs,
 } from '~/lib/prop-calculator';
-import { type BankrollRiskFigures } from '~/lib/prop-calculator/economics';
+import {
+    type BankrollRiskFigures,
+    LOSS_RISK_DRAWS,
+} from '~/lib/prop-calculator/economics';
+import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
 
 import {
     AppliedEvalLadderNotice,
@@ -154,21 +158,30 @@ export default function OptimalRiskTable({
             {
                 accessorFn: (r) => r.out.evalPassProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.evalPassProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.evalPassProbability,
+                    ),
                 header: 'Eval pass',
                 id: 'evalPass',
             },
             {
                 accessorFn: (r) => r.out.fundedSurvivalProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.fundedSurvivalProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.fundedSurvivalProbability,
+                    ),
                 header: 'Funded survive',
                 id: 'fundedSurvive',
             },
             {
                 accessorFn: (r) => r.out.bustProbability,
                 cell: ({ row }) =>
-                    formatPercent(row.original.out.bustProbability),
+                    shareOfTrialsText(
+                        row.original.out,
+                        row.original.out.bustProbability,
+                    ),
                 header: 'Bust%',
                 id: 'bust',
             },
@@ -272,8 +285,9 @@ function bankrollColumns(): DataTableColumn<Row>[] {
             accessorFn: (r) => r.bankroll?.noPayoutProbability ?? undefined,
             cell: ({ row }) => (
                 <ValueOrMissing
-                    value={formatOptionalPercent(
+                    value={optionalShareText(
                         row.original.bankroll?.noPayoutProbability ?? null,
+                        row.original.bankroll?.noPayoutTrials ?? null,
                     )}
                 />
             ),
@@ -285,8 +299,9 @@ function bankrollColumns(): DataTableColumn<Row>[] {
             accessorFn: (r) => r.bankroll?.lossProbability ?? undefined,
             cell: ({ row }) => (
                 <ValueOrMissing
-                    value={formatOptionalPercent(
+                    value={optionalShareText(
                         row.original.bankroll?.lossProbability ?? null,
+                        LOSS_RISK_DRAWS,
                     )}
                 />
             ),
@@ -316,4 +331,11 @@ function nearestRisk(target: number): number {
     return RISK_LEVELS.reduce((best, v) =>
         Math.abs(v - target) < Math.abs(best - target) ? v : best,
     );
+}
+
+function optionalShareText(
+    share: null | number,
+    trials: null | number,
+): null | string {
+    return share === null ? null : formatSimulatedShare(share, trials);
 }

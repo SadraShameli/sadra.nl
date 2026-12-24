@@ -20,7 +20,11 @@ import {
     TradingInputs,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+} from '~/lib/format';
 import {
     bankrollCompoundingIllustration,
     projectionMonthEnds,
@@ -203,8 +207,11 @@ export function projectSummaryRows(
             'multiple (P50 cash / start)',
             multipleLabel(out.cashP50[0] ?? 0, out.cashP50[lastIndex] ?? 0),
         ],
-        ['path ruin', formatPercent(out.pathRuin)],
-        ['P(final net < 0)', formatPercent(out.pFinalNetNegative)],
+        ['path ruin', formatSimulatedShare(out.pathRuin, out.trials)],
+        [
+            'P(final net < 0)',
+            formatSimulatedShare(out.pFinalNetNegative, out.trials),
+        ],
         [
             'measured cycle days',
             out.measuredCycleDays === null

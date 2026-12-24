@@ -12,7 +12,11 @@ import {
     memberPolicyOverridesOf,
 } from '~/app/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { errorMessage } from '~/lib/errorMessage';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+} from '~/lib/format';
 import {
     CENTS_PER_DOLLAR,
     type Dollars,
@@ -113,8 +117,8 @@ export function copyGroupFigureRowsOf(
             label: 'At least one account busts',
             note: 'The share of trials in which any account of the group busts inside the horizon.',
             value: withStandardError(
-                formatPercent(outputs.pAnyBust.value),
-                formatPercent(outputs.pAnyBust.standardError),
+                formatSimulatedShare(outputs.pAnyBust.value, outputs.trials),
+                shareErrorText(outputs.pAnyBust),
             ),
         },
         {
@@ -122,8 +126,11 @@ export function copyGroupFigureRowsOf(
             label: 'Every account busts on the same day',
             note: 'The share of trials in which all accounts bust together on one day: the copied loss that takes the whole group out at once.',
             value: withStandardError(
-                formatPercent(outputs.pAllBustSameDay.value),
-                formatPercent(outputs.pAllBustSameDay.standardError),
+                formatSimulatedShare(
+                    outputs.pAllBustSameDay.value,
+                    outputs.trials,
+                ),
+                shareErrorText(outputs.pAllBustSameDay),
             ),
         },
         {
@@ -251,6 +258,14 @@ function documentedSpecOf(
             trials: COPY_GROUP_SIMULATION_TRIALS,
         },
     });
+}
+
+function shareErrorText(
+    share: CopyGroupSimulationOutputs['pAnyBust'],
+): null | string {
+    return share.standardError === 0
+        ? null
+        : formatPercent(share.standardError);
 }
 
 function unavailable(reason: string): CopyGroupSimulationPlan {

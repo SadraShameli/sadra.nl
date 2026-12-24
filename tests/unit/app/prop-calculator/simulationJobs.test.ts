@@ -159,6 +159,7 @@ it('keeps ladder, daily stop, per-entry sizing, copies and sensitivity results',
                     fundedSurvival: out.fundedSurvivalProbability,
                     monthlyNet: out.expectedMonthlyNet,
                     rr,
+                    trials: inputs.trials,
                     winrate,
                 };
             }),

@@ -177,6 +177,7 @@ export function simulatePortfolioTimeline(
         spendP10,
         spendP50,
         spendP90,
+        trials,
     };
 }
 

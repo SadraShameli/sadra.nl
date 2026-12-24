@@ -10,7 +10,11 @@ import {
     ToolsRequestKind,
 } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { DEFAULT_REALIZED_HORIZON_DAYS } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { formatPercent, NOT_APPLICABLE } from '~/lib/format';
+import {
+    formatPercent,
+    formatSimulatedShare,
+    NOT_APPLICABLE,
+} from '~/lib/format';
 import {
     accountRoundId,
     compareText,
@@ -520,8 +524,11 @@ function nextRoundOptionSummary(
         medianMonthlyNet: formatUsdCents(
             usdCentsFromDollars(medianMonthlyNetOf(result, dayBudget)),
         ),
-        pathRuin: `${(result.pathRuin * 100).toFixed(1)}%`,
-        pRoundNetNegative: `${(result.pFinalNetNegative * 100).toFixed(1)}%`,
+        pathRuin: formatSimulatedShare(result.pathRuin, result.trials),
+        pRoundNetNegative: formatSimulatedShare(
+            result.pFinalNetNegative,
+            result.trials,
+        ),
         scaleGateNote,
         startingBankroll: formatUsdCents(usdCentsFromDollars(startingBankroll)),
     };
@@ -628,11 +635,14 @@ function roundRow(
         likeThisEndsNetNegativeClosedForm:
             round.likeThisEndsNetNegativeClosedForm === null
                 ? NOT_APPLICABLE
-                : `${(round.likeThisEndsNetNegativeClosedForm * 100).toFixed(1)}%`,
+                : formatSimulatedShare(
+                      round.likeThisEndsNetNegativeClosedForm,
+                      null,
+                  ),
         likeThisEndsNetNegativeModeled:
             round.likeThisEndsNetNegative === null
                 ? (sampleNoteText ?? NOT_APPLICABLE)
-                : `${(round.likeThisEndsNetNegative.value.value * 100).toFixed(1)}% (bootstrap estimate over ${round.likeThisEndsNetNegative.attempts} attempt${round.likeThisEndsNetNegative.attempts === 1 ? '' : 's'}, ${round.likeThisEndsNetNegative.value.n} resamples)`,
+                : `${formatSimulatedShare(round.likeThisEndsNetNegative.value.value, round.likeThisEndsNetNegative.value.n)} (bootstrap estimate over ${round.likeThisEndsNetNegative.attempts} attempt${round.likeThisEndsNetNegative.attempts === 1 ? '' : 's'}, ${round.likeThisEndsNetNegative.value.n} resamples)`,
         netCents: formatUsdCents(usdCents(round.netCents)),
         openedOn: round.openedOn,
         openMemberCount: round.openMemberCount,

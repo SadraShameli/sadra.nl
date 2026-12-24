@@ -119,6 +119,7 @@ export function projectionResult(runId: number): ToolsWorkerResult {
             payoutP50: [0],
             payoutP90: [0],
             pFinalNetNegative: fraction(0),
+            trials: 2000,
             withdrawnP10: [0],
             withdrawnP50: [0],
             withdrawnP90: [0],

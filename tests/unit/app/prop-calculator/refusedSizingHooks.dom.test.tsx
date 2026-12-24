@@ -221,6 +221,7 @@ describe('the web never runs a simulation the engine refuses (PT-11f)', () => {
                 fundedSurvival: 0.5,
                 monthlyNet: 100,
                 rr: 2,
+                trials: 2000,
                 winrate,
             }));
         }

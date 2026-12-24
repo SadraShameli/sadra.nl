@@ -2,6 +2,7 @@ import {
     formatConjunctionList,
     formatCurrency,
     formatPercent,
+    formatSimulatedShare,
 } from '~/lib/format';
 import {
     ContractLimitKind,
@@ -79,7 +80,7 @@ export function fundedRowCells(
         formatCurrency(out.expectedHorizonCredit),
         formatCurrency(out.expectedMonthlyNet),
         formatCurrency(out.expectedMonthlyRealizedNet),
-        formatPercent(out.fundedBustProbability),
+        formatSimulatedShare(out.fundedBustProbability, trials),
         `${survivorCount(out, trials)}/${trials}`,
     ];
 }

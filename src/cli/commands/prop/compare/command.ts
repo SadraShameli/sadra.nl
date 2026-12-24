@@ -46,6 +46,7 @@ import {
     formatFiniteCurrency,
     formatOptionalPercent,
     formatPercent,
+    formatSimulatedShare,
     NOT_APPLICABLE,
 } from '~/lib/format';
 import {
@@ -84,6 +85,8 @@ import {
     type BatchLossPricing,
     BatchLossStatus,
     hasPositiveEvPerAttempt,
+    independentBatches,
+    LOSS_RISK_DRAWS,
     netPerScreenHour,
     noPayoutProbabilityFromDistribution,
     priceBatchLoss,
@@ -91,6 +94,10 @@ import {
     type RuinFirstFallback,
 } from '~/lib/prop-calculator/economics';
 import { type ReplayTally } from '~/lib/prop-calculator/replay';
+import {
+    shareOfFundedText,
+    shareOfTrialsText,
+} from '~/lib/prop-calculator/simulator';
 
 export enum CompareSortKey {
     Cost = 'cost',
@@ -443,8 +450,8 @@ export function compareRowCells(
     tally?: ReplayTally,
 ): string[] {
     const cells = [
-        formatPercent(out.evalPassProbability),
-        formatPercent(out.fundedSurvivalProbability),
+        shareOfTrialsText(out, out.evalPassProbability),
+        shareOfTrialsText(out, out.fundedSurvivalProbability),
         formatDaysToPass(out, out.daysToPassP50, 0),
         formatFiniteCurrency(out.costPerFundedAccount),
         formatCurrency(out.expectedTotalCost),
@@ -453,7 +460,7 @@ export function compareRowCells(
         formatCurrency(out.expectedNet),
         ...(tally === undefined ? [] : [formatPercent(tally.shares().taken)]),
         formatOptionalPercent(out.roiOnCost.value),
-        formatPercent(out.fundedBustProbability),
+        shareOfTrialsText(out, out.fundedBustProbability),
         formatNoPayoutProbability(out),
     ];
     if (screenTime !== null) {
@@ -461,8 +468,14 @@ export function compareRowCells(
     }
     if (bankroll !== null) {
         cells.push(
-            formatOptionalProbability(bankroll.noPayoutProbability),
-            formatOptionalProbability(bankroll.lossProbability),
+            formatOptionalProbability(
+                bankroll.noPayoutProbability,
+                bankroll.noPayoutTrials,
+            ),
+            formatOptionalProbability(
+                bankroll.lossProbability,
+                LOSS_RISK_DRAWS,
+            ),
         );
     }
     return cells;
@@ -628,7 +641,7 @@ export function splitTableRow(
                   placement.placedRiskPerAccount * row.splitCount,
                   2,
               ),
-        formatPercent(row.passRate),
+        formatSimulatedShare(row.passRate, row.trials),
         formatDaysToPass(
             { evalPassProbability: row.passRate },
             row.daysToPassP50,
@@ -694,6 +707,10 @@ export function bankrollFiguresOf(
             attempts === null || attempts < 1
                 ? null
                 : bankrollNoPayout(out, attempts),
+        noPayoutTrials:
+            attempts === null || attempts < 1
+                ? null
+                : independentBatches(out.netValues.length, attempts),
     };
 }
 
@@ -781,16 +798,24 @@ function compareRows(
 }
 
 function formatNoPayoutProbability(
-    out: Pick<SimOutputs, 'fundedPayoutCountDistribution'>,
+    out: Pick<
+        SimOutputs,
+        'fundedPayoutCountDistribution' | 'fundedPayoutValues'
+    >,
 ): string {
     const value = noPayoutProbabilityFromDistribution(
         out.fundedPayoutCountDistribution,
     );
-    return value === null ? NOT_APPLICABLE : formatPercent(value);
+    return value === null ? NOT_APPLICABLE : shareOfFundedText(out, value);
 }
 
-function formatOptionalProbability(value: null | number): string {
-    return value === null ? NOT_APPLICABLE : formatPercent(value);
+function formatOptionalProbability(
+    value: null | number,
+    trials: null | number,
+): string {
+    return value === null
+        ? NOT_APPLICABLE
+        : formatSimulatedShare(value, trials);
 }
 
 function formatScreenHour(

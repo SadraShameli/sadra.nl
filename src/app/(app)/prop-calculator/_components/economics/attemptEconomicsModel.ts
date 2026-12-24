@@ -1,5 +1,9 @@
 import { kpiDescriptions } from '~/app/(app)/prop-calculator/_components/kpiDescriptions';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+} from '~/lib/format';
 import {
     attemptEconomicsOfRun,
     ECONOMICS_REASON_TEXT,
@@ -89,7 +93,7 @@ export function attemptEconomicsCardModel(
             {
                 label: 'Per-attempt pass',
                 valueText: withStandardError(
-                    formatPercent(economics.passProbability),
+                    formatSimulatedShare(economics.passProbability, trialCount),
                     economics.passProbabilityStandardError,
                     formatPercent,
                 ),
@@ -97,7 +101,10 @@ export function attemptEconomicsCardModel(
             {
                 label: 'P(payout | funded)',
                 valueText: withUncertainty(
-                    formatPercent(outputs.anyPayoutGivenFundedProbability),
+                    formatSimulatedShare(
+                        outputs.anyPayoutGivenFundedProbability,
+                        fundedCount,
+                    ),
                     outputs.estimates.anyPayoutGivenFundedProbability
                         .standardError,
                     formatPercent,
@@ -151,6 +158,7 @@ export function attemptEconomicsCardModel(
                 economics.expectedNetPerAttempt.standardError,
                 formatCurrency,
             ),
+            trialCount,
         )}`,
         reason: null,
         reasonCode: null,

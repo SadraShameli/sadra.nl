@@ -38,6 +38,7 @@ import {
     bankrollRisk,
     batchLossClosedForm,
     empiricalPayingStatsOf,
+    independentBatches,
     LOSS_RISK_DRAWS,
     projectionMonthEnds,
     type Quantity,
@@ -375,6 +376,10 @@ function computeSameEvOutcome(
             out.estimates.expectedNetPerAttempt.standardError,
         lossRisk: risk.lossProbability?.value ?? null,
         noPayoutProbability: risk.noPayoutProbability,
+        noPayoutTrials:
+            risk.attempts === null
+                ? null
+                : independentBatches(out.netValues.length, risk.attempts),
     };
 }
 
@@ -761,6 +766,7 @@ function toTakeProfitRowSummary(
         expectedNet: row.out.expectedNet,
         label: row.label,
         rrRatio: row.rrRatio,
+        trials: row.out.netValues.length,
         winrate: row.winrate,
     };
 }

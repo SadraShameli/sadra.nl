@@ -312,6 +312,7 @@ describe('personalPayoutOverrideWarningText (PT-19i review, one text for every s
         retainedCushion: 2750,
         retainedCushionBasis: RetainedCushionBasis.RulebookSize,
         startBasis: StartBasis.Fresh,
+        trials: 2000,
     };
 
     it('names both request sizes, the funded horizon, both figures and the retained cushion with its basis', () => {
@@ -359,6 +360,7 @@ describe('personalPayoutOverrideWarningText names the basis of its figures (PT-1
         retainedCushion: 2750,
         retainedCushionBasis: RetainedCushionBasis.RulebookSize,
         startBasis: StartBasis.Fresh,
+        trials: 2000,
     };
 
     it('says credit-inclusive monthly net for a fresh-start sweep row', () => {

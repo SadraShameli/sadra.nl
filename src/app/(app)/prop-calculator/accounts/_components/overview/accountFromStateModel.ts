@@ -414,19 +414,25 @@ function nextPayoutModelOf(
             ? timing.kind === NextPayoutTimingKind.NeedsNewSnapshot
                 ? NOT_APPLICABLE
                 : NEXT_PAYOUT_NO_TRIAL_PAID_TEXT
-            : estimatePercent({
-                  standardError:
-                      projection.firstPayoutCausedBreachStandardError,
-                  value: projection.firstPayoutCausedBreachProbability,
-              });
+            : estimatePercent(
+                  {
+                      standardError:
+                          projection.firstPayoutCausedBreachStandardError,
+                      value: projection.firstPayoutCausedBreachProbability,
+                  },
+                  projection.payingTrials,
+              );
     const lost =
         projection.accountLostBeforeFirstPayoutProbability === null
             ? NOT_APPLICABLE
-            : estimatePercent({
-                  standardError:
-                      projection.accountLostBeforeFirstPayoutStandardError,
-                  value: projection.accountLostBeforeFirstPayoutProbability,
-              });
+            : estimatePercent(
+                  {
+                      standardError:
+                          projection.accountLostBeforeFirstPayoutStandardError,
+                      value: projection.accountLostBeforeFirstPayoutProbability,
+                  },
+                  projection.trials,
+              );
     return {
         accountLostBeforePayout: lost,
         breachAtFirstPayout: breach,

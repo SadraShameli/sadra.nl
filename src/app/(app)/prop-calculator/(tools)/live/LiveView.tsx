@@ -23,7 +23,7 @@ import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInput
 import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
-import { formatCurrency, formatDays, formatPercent } from '~/lib/format';
+import { formatCurrency, formatDays, formatSimulatedShare } from '~/lib/format';
 import { type LiveOutputs } from '~/lib/prop-calculator';
 
 const LIVE_DEBOUNCE_MS = 550;
@@ -134,7 +134,10 @@ function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
                     value:
                         out === null
                             ? null
-                            : formatPercent(out.liveBustProbability),
+                            : formatSimulatedShare(
+                                  out.liveBustProbability,
+                                  out.cumulativeWithdrawalsAtHorizon.length,
+                              ),
                 },
                 {
                     id: 'inactivity-closure',
@@ -142,8 +145,9 @@ function LiveResultSummary({ out }: { out: LiveOutputs | null }) {
                     value:
                         out === null
                             ? null
-                            : formatPercent(
+                            : formatSimulatedShare(
                                   out.liveInactivityClosureProbability,
+                                  out.cumulativeWithdrawalsAtHorizon.length,
                               ),
                 },
                 {

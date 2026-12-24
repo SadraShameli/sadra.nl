@@ -22,7 +22,6 @@ import {
     formatCurrency,
     formatDays,
     formatOptionalPercent,
-    formatPercent,
 } from '~/lib/format';
 import {
     annualisedRoiOnCost,
@@ -37,6 +36,7 @@ import {
     type TradingFirm,
     withPlanOptIns,
 } from '~/lib/prop-calculator';
+import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
 import { cn } from '~/lib/utilities';
 
 import { ComputationId } from './ComputationId';
@@ -538,7 +538,9 @@ function PortfolioTable({
                 accessorFn: (r) => r.sim?.out.evalPassProbability ?? -1,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
-                        {(out) => formatPercent(out.evalPassProbability)}
+                        {(out) =>
+                            shareOfTrialsText(out, out.evalPassProbability)
+                        }
                     </ComputedCell>
                 ),
                 header: 'Eval pass',
@@ -548,7 +550,12 @@ function PortfolioTable({
                 accessorFn: (r) => r.sim?.out.fundedSurvivalProbability ?? -1,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
-                        {(out) => formatPercent(out.fundedSurvivalProbability)}
+                        {(out) =>
+                            shareOfTrialsText(
+                                out,
+                                out.fundedSurvivalProbability,
+                            )
+                        }
                     </ComputedCell>
                 ),
                 header: 'Funded survive',

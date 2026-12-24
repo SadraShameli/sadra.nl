@@ -477,6 +477,7 @@ describe('FundedSizingAdvisor.assemble personal override payout warning (PT-19g 
         retainedCushion: 2000,
         retainedCushionBasis: RetainedCushionBasis.RulebookSize,
         startBasis: StartBasis.Fresh,
+        trials: 2000,
     };
 
     function withWarning(

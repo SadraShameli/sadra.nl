@@ -30,7 +30,11 @@ import {
     SelectTrigger,
     SelectValue,
 } from '~/components/ui/select';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+} from '~/lib/format';
 import {
     ALL_INSTRUMENTS,
     type DayPolicy,
@@ -318,11 +322,18 @@ export default function LadderLabPanel({
                 accessorFn: (r) => r.passRate,
                 cell: ({ row }) => (
                     <WithStandardError
-                        standardError={formatPercent(
-                            row.original.passRateStandardError,
-                            2,
+                        standardError={
+                            row.original.passRateStandardError === 0
+                                ? null
+                                : formatPercent(
+                                      row.original.passRateStandardError,
+                                      2,
+                                  )
+                        }
+                        value={formatSimulatedShare(
+                            row.original.passRate,
+                            row.original.trials,
                         )}
-                        value={formatPercent(row.original.passRate)}
                     />
                 ),
                 header: 'Eval pass',
@@ -851,13 +862,18 @@ function WithStandardError({
     standardError,
     value,
 }: {
-    standardError: string;
+    standardError: null | string;
     value: string;
 }) {
     return (
         <span>
             {value}
-            <span className="text-muted-foreground"> ± {standardError}</span>
+            {standardError !== null && (
+                <span className="text-muted-foreground">
+                    {' '}
+                    ± {standardError}
+                </span>
+            )}
         </span>
     );
 }

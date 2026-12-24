@@ -54,6 +54,8 @@ import {
     formatDisplayDate,
     formatOptionalPercent,
     formatPercent,
+    formatSimulatedShare,
+    formatSimulatedShareWithError,
     NOT_APPLICABLE,
 } from '~/lib/format';
 import {
@@ -318,6 +320,7 @@ import {
     EconomicsReason,
     filledEvFormulaText,
     fundedProgressValue,
+    independentBatches,
 } from '~/lib/prop-calculator/economics';
 import { payoutDebitDayOf } from '~/lib/prop-calculator/firms';
 import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
@@ -2897,6 +2900,7 @@ function attemptEconomicsRow(
                           liveTransferCashPerAttempt: dollars(0),
                       },
                       `${formatCurrency(decomposition.expectedNetPerAttempt)} per attempt`,
+                      null,
                   ),
         fundedValue: formatSampledCents(row.fundedValue),
         fundedValueToAttemptCost:
@@ -2913,10 +2917,13 @@ function attemptEconomicsRow(
             estimateCurrency(figures.expectedPayoutPerFundedAccount),
         ),
         modeledPassRate: engineText(modeled, (figures) =>
-            estimatePercent(figures.attemptPassProbability),
+            estimatePercent(figures.attemptPassProbability, figures.trials),
         ),
         modeledPayoutRate: engineText(modeled, (figures) =>
-            estimatePercent(figures.anyPayoutGivenFundedProbability),
+            estimatePercent(
+                figures.anyPayoutGivenFundedProbability,
+                figures.trials,
+            ),
         ),
         modeledPayoutsPerPaidFunded: engineText(modeled, (figures) => {
             const perPaid = payoutsPerPaidFundedOf(figures);
@@ -3076,7 +3083,11 @@ function bankrollLossRiskModelOf(
         batchLoss:
             batchLossProbability === null
                 ? NOT_APPLICABLE
-                : `${formatPercent(batchLossProbability.value)}${batchLossProbability.standardError === null ? '' : ` (SE ${formatPercent(batchLossProbability.standardError)})`}`,
+                : formatSimulatedShareWithError(
+                      batchLossProbability.value,
+                      batchLossProbability.standardError,
+                      independentBatches(risk.sampleCount, risk.attempts ?? 1),
+                  ),
         kind: BankrollLossRiskKind.Ready,
         minimumBudget:
             minimumBudget.value === null
@@ -3089,7 +3100,10 @@ function bankrollLossRiskModelOf(
         noPayout:
             risk.noPayoutProbability === null
                 ? NOT_APPLICABLE
-                : formatPercent(risk.noPayoutProbability),
+                : formatSimulatedShare(
+                      risk.noPayoutProbability,
+                      independentBatches(risk.sampleCount, risk.attempts ?? 1),
+                  ),
         sampleNote: `Measured from ${counted({ count: risk.sampleCount, plural: 'attempts', singular: 'attempt' })} (copied accounts count once) decided within ${risk.toFirstPayoutDays.toFixed(1)} days of funding (${risk.toFirstPayoutMeasured ? 'measured' : 'assumed'}).`,
     };
 }
@@ -3912,7 +3926,10 @@ function evSourcesCard(
                 key: group.policyKey,
                 modeledConversionEv: conversionEvText(documented, values),
                 passRate: engineText(documented, (figures) =>
-                    estimatePercent(figures.attemptPassProbability),
+                    estimatePercent(
+                        figures.attemptPassProbability,
+                        figures.trials,
+                    ),
                 ),
                 plan: policyNames.of(group.planSerial, group.optIns),
                 realizedConversionEv:
@@ -6071,14 +6088,17 @@ function outcomesCard(
             modeledFundedSurvival: engineText(
                 documentedSlotOf(engine, row.planSerial),
                 (figures) =>
-                    `${estimatePercent(figures.fundedSurvivalProbability)} over ${String(figures.fundedHorizonDays)} trading days`,
+                    `${estimatePercent(figures.fundedSurvivalProbability, figures.trials)} over ${String(figures.fundedHorizonDays)} trading days`,
             ),
             modeledPassRate: row.instantFunded
                 ? 'Instant funded'
                 : engineText(
                       documentedSlotOf(engine, row.planSerial),
                       (figures) =>
-                          estimatePercent(figures.attemptPassProbability),
+                          estimatePercent(
+                              figures.attemptPassProbability,
+                              figures.trials,
+                          ),
                   ),
             modeledSessionsToFunded: row.instantFunded
                 ? 'Instant funded'
@@ -6646,10 +6666,16 @@ function projectionRow(
                 : [],
         plan: names.of(request.planSerial, request.optIns),
         probabilityEverPositive: projectionFigureText(slot, (figures) =>
-            formatPercent(figures.timeline.pEverCashflowPositive),
+            formatSimulatedShare(
+                figures.timeline.pEverCashflowPositive,
+                figures.timeline.trials,
+            ),
         ),
         probabilityFinalNetNegative: projectionFigureText(slot, (figures) =>
-            formatPercent(figures.timeline.pFinalNetNegative),
+            formatSimulatedShare(
+                figures.timeline.pFinalNetNegative,
+                figures.timeline.trials,
+            ),
         ),
         result:
             slot.kind === EngineSlotKind.Ready ? slot.figures.timeline : null,

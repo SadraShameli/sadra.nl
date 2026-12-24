@@ -13,11 +13,14 @@ import { Badge } from '~/components/ui/badge';
 import { DataTable } from '~/components/ui/data-table';
 import {
     formatDelta,
-    formatPercent,
+    formatSimulatedShare,
     formatWholeOrCentsCurrency,
 } from '~/lib/format';
 import { type Dollars } from '~/lib/prop-calculator';
-import { BankrollLeverKind } from '~/lib/prop-calculator/economics';
+import {
+    BankrollLeverKind,
+    LOSS_RISK_DRAWS,
+} from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -260,7 +263,10 @@ function LeversTable({
                             {row.lossRisk === null ? (
                                 <MissingValue />
                             ) : (
-                                formatPercent(row.lossRisk)
+                                formatSimulatedShare(
+                                    row.lossRisk,
+                                    LOSS_RISK_DRAWS,
+                                )
                             )}
                         </span>
                     ),

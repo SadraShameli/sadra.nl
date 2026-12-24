@@ -11,7 +11,7 @@ import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { DataTable } from '~/components/ui/data-table';
 import { Separator } from '~/components/ui/separator';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
+import { formatSimulatedShare, formatWholeOrCentsCurrency } from '~/lib/format';
 import { fraction } from '~/lib/prop-calculator';
 import { type ProjectionMonthEnd } from '~/lib/prop-calculator/economics';
 import { bankrollPolicyText } from '~/lib/prop-calculator/portfolioTimeline';
@@ -380,14 +380,14 @@ function projectionItems(
             id: 'path-ruin',
             label: 'Path ruin',
             value: readyValue(summary, (ready) =>
-                formatPercent(ready.pathRuin),
+                formatSimulatedShare(ready.pathRuin, ready.trials),
             ),
         },
         {
             id: 'final-net-negative',
             label: 'P(final net < 0)',
             value: readyValue(summary, (ready) =>
-                formatPercent(ready.pFinalNetNegative),
+                formatSimulatedShare(ready.pFinalNetNegative, ready.trials),
             ),
         },
         {

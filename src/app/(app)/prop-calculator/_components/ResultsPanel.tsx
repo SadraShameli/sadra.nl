@@ -16,10 +16,10 @@ import {
     formatDelta,
     formatFiniteCurrency,
     formatOptionalPercent,
-    formatPercent,
     formatStreak,
 } from '~/lib/format';
 import { type Plan, type SimOutputs } from '~/lib/prop-calculator';
+import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
 
 import { DeferredDistributionChart } from './DeferredDistributionChart';
 import AttemptEconomicsCard from './economics/AttemptEconomicsCard';
@@ -174,21 +174,28 @@ export default function ResultsPanel({
                                 <>
                                     <p>{kpiDescriptions.evalPass}</p>
                                     <p className="mt-2 font-mono text-xs">
-                                        {formatPercent(
+                                        {shareOfTrialsText(
+                                            result,
                                             result.evalPassProbability,
                                         )}{' '}
                                         eval pass ·{' '}
-                                        {formatPercent(
+                                        {shareOfTrialsText(
+                                            result,
                                             result.fundedSurvivalProbability,
                                         )}{' '}
                                         funded survive ·{' '}
-                                        {formatPercent(
+                                        {shareOfTrialsText(
+                                            result,
                                             result.fundedBustProbability,
                                         )}{' '}
                                         busted funded ·{' '}
-                                        {formatPercent(result.bustProbability)}{' '}
+                                        {shareOfTrialsText(
+                                            result,
+                                            result.bustProbability,
+                                        )}{' '}
                                         bust eval ·{' '}
-                                        {formatPercent(
+                                        {shareOfTrialsText(
+                                            result,
                                             result.timeoutProbability,
                                         )}{' '}
                                         timeout
@@ -196,8 +203,11 @@ export default function ResultsPanel({
                                 </>
                             ),
                             label: 'Eval pass',
-                            sub: `${formatPercent(result.bustProbability)} bust · ${formatPercent(result.timeoutProbability)} timeout`,
-                            value: formatPercent(result.evalPassProbability),
+                            sub: `${shareOfTrialsText(result, result.bustProbability)} bust · ${shareOfTrialsText(result, result.timeoutProbability)} timeout`,
+                            value: shareOfTrialsText(
+                                result,
+                                result.evalPassProbability,
+                            ),
                         }),
                         kpiItem({
                             delta: dFundedSurvival,
@@ -206,11 +216,13 @@ export default function ResultsPanel({
                                 <>
                                     <p>{kpiDescriptions.fundedSurvival}</p>
                                     <p className="mt-2 font-mono text-xs">
-                                        {formatPercent(
+                                        {shareOfTrialsText(
+                                            result,
                                             result.fundedSurvivalProbability,
                                         )}{' '}
                                         survived ·{' '}
-                                        {formatPercent(
+                                        {shareOfTrialsText(
+                                            result,
                                             result.fundedBustProbability,
                                         )}{' '}
                                         busted after funding
@@ -218,8 +230,9 @@ export default function ResultsPanel({
                                 </>
                             ),
                             label: 'Funded survive',
-                            sub: `${formatPercent(result.fundedBustProbability)} busted after funding`,
-                            value: formatPercent(
+                            sub: `${shareOfTrialsText(result, result.fundedBustProbability)} busted after funding`,
+                            value: shareOfTrialsText(
+                                result,
                                 result.fundedSurvivalProbability,
                             ),
                         }),
@@ -391,7 +404,10 @@ export default function ResultsPanel({
                             info: <p>{kpiDescriptions.bustBeforePassing}</p>,
                             label: 'Bust before passing',
                             sub: 'same number as bust%',
-                            value: formatPercent(result.bustProbability),
+                            value: shareOfTrialsText(
+                                result,
+                                result.bustProbability,
+                            ),
                         }),
                         kpiItem({
                             id: 'risk-5-losses',
@@ -399,9 +415,12 @@ export default function ResultsPanel({
                             label: 'Risk of 5+ losses',
                             sub:
                                 result.risk10LossesPercent > 0.05
-                                    ? `10+: ${formatPercent(result.risk10LossesPercent)}`
+                                    ? `10+: ${shareOfTrialsText(result, result.risk10LossesPercent)}`
                                     : '10+: rare',
-                            value: formatPercent(result.risk5LossesPercent),
+                            value: shareOfTrialsText(
+                                result,
+                                result.risk5LossesPercent,
+                            ),
                         }),
                         kpiItem({
                             id: 'roi-on-cost',

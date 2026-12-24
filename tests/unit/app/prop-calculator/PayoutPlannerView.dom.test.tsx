@@ -1284,6 +1284,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                     retainedCushion: 2000,
                     retainedCushionBasis: RetainedCushionBasis.RulebookSize,
                     startBasis: StartBasis.Fresh,
+                    trials: 2000,
                 }),
             );
 
@@ -2294,6 +2295,7 @@ describe('PayoutPlannerView (PT-31e)', () => {
                 retainedCushion: 2000,
                 retainedCushionBasis: RetainedCushionBasis.RulebookSize,
                 startBasis: StartBasis.Fresh,
+                trials: 2000,
             };
 
             finish('sweep', sweepResultWithOverride(0.6, warning));

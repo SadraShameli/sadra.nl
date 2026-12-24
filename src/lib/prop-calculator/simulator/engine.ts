@@ -614,6 +614,7 @@ export function simulatePortfolio(
         perAccountFundedSurvival,
         perAccountPass,
         pHitDDLimit: bustTrials / trials,
+        trials,
     };
 }
 

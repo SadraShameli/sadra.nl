@@ -6,7 +6,6 @@ import {
     describeStopRule,
     formatCurrencyWithSe,
     formatNumberWithSe,
-    formatPercentWithSe,
     monteCarloArguments,
     planArguments,
     planResolver,
@@ -18,7 +17,12 @@ import {
     readPositiveNumber,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatPercent,
+    formatSimulatedShare,
+    formatSimulatedShareWithError,
+} from '~/lib/format';
 import { localIsoDate } from '~/lib/localDate';
 import {
     type AccountStage,
@@ -1324,7 +1328,7 @@ function ladderSearchLines(
     return [
         summary,
         ...gridLines,
-        `  fastest-to-funded ladder (eval-stage proxy for MonthlyNet under the documented maximum eval risk) [${winner.ladder.join(', ')}]: days to funded ${formatNumberWithSe(winner.expectedDaysToFunded, winner.expectedDaysToFundedStandardError, 1)}, pass rate ${formatPercentWithSe(winner.passRate, winner.passRateStandardError)}, cost/funded ${formatCurrencyWithSe(winner.costPerFunded, winner.costPerFundedStandardError)}`,
+        `  fastest-to-funded ladder (eval-stage proxy for MonthlyNet under the documented maximum eval risk) [${winner.ladder.join(', ')}]: days to funded ${formatNumberWithSe(winner.expectedDaysToFunded, winner.expectedDaysToFundedStandardError, 1)}, pass rate ${formatSimulatedShareWithError(winner.passRate, winner.passRateStandardError, winner.trials)}, cost/funded ${formatCurrencyWithSe(winner.costPerFunded, winner.costPerFundedStandardError)}`,
     ];
 }
 
@@ -1344,7 +1348,10 @@ function nextPayoutProjectionLine(projection: NextPayoutProjection): string {
     const probabilityText =
         projection.accountLostBeforeFirstPayoutProbability === null
             ? 'n/a'
-            : formatPercent(projection.accountLostBeforeFirstPayoutProbability);
+            : formatSimulatedShare(
+                  projection.accountLostBeforeFirstPayoutProbability,
+                  projection.trials,
+              );
     return `${timing}, account lost before first payout ${probabilityText}, ${evidence}`;
 }
 
@@ -1460,7 +1467,7 @@ function payoutSizeSweepLines(sweep: PayoutSizeSweepResult): string[] {
 }
 
 function payoutSweepRowFigures(row: PayoutSizeSweepRow): string {
-    const bust = `bust rate ${formatPercentWithSe(row.out.fundedBustProbability, row.out.estimates.fundedBustProbability.standardError)}`;
+    const bust = `bust rate ${formatSimulatedShareWithError(row.out.fundedBustProbability, row.out.estimates.fundedBustProbability.standardError, row.out.netValues.length)}`;
     if (row.kind === StartBasis.Fresh) {
         const { estimates, expectedMonthlyNet, expectedMonthlyRealizedNet } =
             row.out;

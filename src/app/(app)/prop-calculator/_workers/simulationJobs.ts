@@ -86,6 +86,7 @@ export const simulationJobs = {
                     fundedSurvival: result.fundedSurvivalProbability,
                     monthlyNet: result.expectedMonthlyNet,
                     rr,
+                    trials: inputs.trials,
                     winrate,
                 };
             }),

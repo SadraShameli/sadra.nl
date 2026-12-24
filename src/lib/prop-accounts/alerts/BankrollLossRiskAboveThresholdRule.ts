@@ -1,4 +1,4 @@
-import { formatPercent } from '~/lib/format';
+import { formatPercent, formatSimulatedShare } from '~/lib/format';
 import {
     type RealizedLossRisk,
     RealizedSampleKind,
@@ -6,7 +6,10 @@ import {
 } from '~/lib/prop-accounts/bankroll';
 import { formatUsdCents } from '~/lib/prop-accounts/core';
 import { roundCents } from '~/lib/prop-accounts/metrics';
-import { EconomicsReason } from '~/lib/prop-calculator/economics';
+import {
+    EconomicsReason,
+    independentBatches,
+} from '~/lib/prop-calculator/economics';
 
 import { type AccountAlert, AlertSubjectKind } from './AccountAlert';
 import { type AlertContext } from './AlertContext';
@@ -56,7 +59,7 @@ function messageOf(result: RealizedLossRisk, threshold: number): null | string {
     return batchLossProbability === null ||
         batchLossProbability.value <= threshold
         ? null
-        : `Your realized P(batch net < 0) is ${formatPercent(batchLossProbability.value)} at the ${String(result.attempts ?? 0)} attempts your available bankroll buys ${sample}, above your ${formatPercent(threshold)} threshold`;
+        : `Your realized P(batch net < 0) is ${formatSimulatedShare(batchLossProbability.value, independentBatches(result.sampleCount, result.attempts ?? 1))} at the ${String(result.attempts ?? 0)} attempts your available bankroll buys ${sample}, above your ${formatPercent(threshold)} threshold`;
 }
 
 function sampleNoteMessageOf(

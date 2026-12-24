@@ -365,6 +365,7 @@ export interface MultiAccountResult {
     perAccountFundedSurvival: number;
     perAccountPass: number;
     pHitDDLimit: number;
+    trials: number;
 }
 
 export interface PortfolioSimInputs extends SimInputs {

@@ -35,6 +35,7 @@ export interface BankrollRisk {
 export interface BankrollRiskFigures {
     readonly lossProbability: null | number;
     readonly noPayoutProbability: null | number;
+    readonly noPayoutTrials: null | number;
 }
 
 export type BankrollRiskOutputs = Pick<
@@ -124,11 +125,20 @@ export function bankrollRiskFigures(
 ): BankrollRiskFigures {
     const attempts = bankrollAttempts(out, bankroll);
     if (attempts === null || attempts < 1) {
-        return { lossProbability: null, noPayoutProbability: null };
+        return {
+            lossProbability: null,
+            noPayoutProbability: null,
+            noPayoutTrials: null,
+        };
     }
     const risk = bankrollRisk(out, bankroll, seed);
     return {
         lossProbability: risk.lossProbability?.value ?? null,
         noPayoutProbability: risk.noPayoutProbability,
+        noPayoutTrials: independentBatches(out.netValues.length, attempts),
     };
+}
+
+export function independentBatches(samples: number, attempts: number): number {
+    return Math.max(1, Math.floor(samples / Math.max(1, attempts)));
 }

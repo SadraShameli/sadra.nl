@@ -11,8 +11,14 @@ import {
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { DataTable } from '~/components/ui/data-table';
 import { FieldError } from '~/components/ui/field';
-import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
-import { ECONOMICS_REASON_TEXT } from '~/lib/prop-calculator/economics';
+import {
+    formatSimulatedShareWithError,
+    formatWholeOrCentsCurrency,
+} from '~/lib/format';
+import {
+    ECONOMICS_REASON_TEXT,
+    LOSS_RISK_DRAWS,
+} from '~/lib/prop-calculator/economics';
 import { stableJson } from '~/lib/stableJson';
 
 import { BankrollField, BankrollFieldKind } from './BankrollField';
@@ -258,7 +264,9 @@ function CurveTable({
 function lossProbabilityText(
     figures: NonNullable<SpendPayoutCurveRow['figures']>,
 ): string {
-    return figures.lossProbabilityStandardError === null
-        ? formatPercent(figures.lossProbability)
-        : `${formatPercent(figures.lossProbability)} (SE ${formatPercent(figures.lossProbabilityStandardError)})`;
+    return formatSimulatedShareWithError(
+        figures.lossProbability,
+        figures.lossProbabilityStandardError,
+        LOSS_RISK_DRAWS,
+    );
 }

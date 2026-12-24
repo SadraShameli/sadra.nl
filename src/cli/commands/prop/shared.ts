@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { type ReplayRun } from '~/cli/commands/prop/replayFlags';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent, NOT_APPLICABLE } from '~/lib/format';
+import { formatCurrency, NOT_APPLICABLE } from '~/lib/format';
 import {
     ALL_FIRMS,
     CFD_FIRMS,
@@ -1197,12 +1197,6 @@ export function formatNumberWithSe(
     return se === null
         ? value.toFixed(digits)
         : `${value.toFixed(digits)} (SE ${se.toFixed(digits)})`;
-}
-
-export function formatPercentWithSe(value: number, se: null | number): string {
-    return se === null
-        ? formatPercent(value)
-        : `${formatPercent(value)} (SE ${formatPercent(se)})`;
 }
 
 export function fundedResetFlagDescription(plans: readonly Plan[]): string {

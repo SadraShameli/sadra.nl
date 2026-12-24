@@ -24,6 +24,7 @@ export interface TakeProfitWhatIfRowView {
     readonly isAnchor: boolean;
     readonly label: string;
     readonly rrRatio: number;
+    readonly trials: number;
     readonly winrate: number;
 }
 
@@ -70,6 +71,7 @@ export function takeProfitWhatIfRowViews(
                     ? YOUR_DOCUMENTED_RR_LABEL
                     : takeProfitWhatIfNonAnchorLabel(anchorRrRatio),
             rrRatio: row.rrRatio,
+            trials: row.trials,
             winrate: row.winrate,
         }))
         .toSorted(

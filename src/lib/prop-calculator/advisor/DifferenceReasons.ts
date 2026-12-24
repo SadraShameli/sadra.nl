@@ -1,4 +1,8 @@
-import { formatCurrency, formatDisplayDate, formatPercent } from '~/lib/format';
+import {
+    formatCurrency,
+    formatDisplayDate,
+    formatSimulatedShare,
+} from '~/lib/format';
 import {
     type ConductPattern,
     PolicyVerification,
@@ -238,7 +242,7 @@ export function differenceReasonText(detail: DifferenceReasonDetail): string {
 export function personalPayoutOverrideWarningText(
     warning: PersonalPayoutOverrideWarning,
 ): string {
-    return `In the payout-size sweep over ${String(warning.horizonDays)} funded days, ${overrideComparisonClause(warning)}: ${creditInclusiveFigureLabel(warning.startBasis)} ${formatCurrency(warning.overrideMonthlyNet, 0)} at a ${formatCurrency(warning.overrideRequestSize, 0)} request against ${formatCurrency(warning.optimumMonthlyNet, 0)} at ${formatCurrency(warning.optimumRequestSize, 0)}, bust probability ${formatPercent(warning.overrideBustProbability)} against ${formatPercent(warning.optimumBustProbability)}, retaining ${formatCurrency(warning.retainedCushion, 0)} (${RETAINED_CUSHION_BASIS_TEXT[warning.retainedCushionBasis]}).`;
+    return `In the payout-size sweep over ${String(warning.horizonDays)} funded days, ${overrideComparisonClause(warning)}: ${creditInclusiveFigureLabel(warning.startBasis)} ${formatCurrency(warning.overrideMonthlyNet, 0)} at a ${formatCurrency(warning.overrideRequestSize, 0)} request against ${formatCurrency(warning.optimumMonthlyNet, 0)} at ${formatCurrency(warning.optimumRequestSize, 0)}, bust probability ${formatSimulatedShare(warning.overrideBustProbability, warning.trials)} against ${formatSimulatedShare(warning.optimumBustProbability, warning.trials)}, retaining ${formatCurrency(warning.retainedCushion, 0)} (${RETAINED_CUSHION_BASIS_TEXT[warning.retainedCushionBasis]}).`;
 }
 
 function conductPatternQuote(pattern: ConductPattern): string {

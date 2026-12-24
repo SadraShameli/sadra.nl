@@ -74,6 +74,7 @@ function attemptStats(score: LadderScore): LadderAttemptStats {
         meanDaysOnPass: score.meanDaysOnPass,
         passRate: score.passRate,
         passRateStandardError: score.passRateStandardError,
+        trials: score.trials,
     };
 }
 
@@ -149,6 +150,7 @@ const PINS = {
             meanDaysOnPass: 4.504559270516717,
             passRate: 0.658,
             passRateStandardError: 0.021214900423994452,
+            trials: SIMS,
         },
         search: {
             byCost: [[400], [600], [800], [200]],
@@ -166,6 +168,7 @@ const PINS = {
                 meanDaysOnPass: 16.376623376623378,
                 passRate: 0.308,
                 passRateStandardError: 0.020646355610615643,
+                trials: SIMS,
             },
             400: {
                 costPerFunded: 428.43620178041544,
@@ -177,6 +180,7 @@ const PINS = {
                 meanDaysOnPass: 11.077151335311573,
                 passRate: 0.674,
                 passRateStandardError: 0.020963015050321363,
+                trials: SIMS,
             },
             600: {
                 costPerFunded: 438.57317073170736,
@@ -188,6 +192,7 @@ const PINS = {
                 meanDaysOnPass: 6.432926829268292,
                 passRate: 0.656,
                 passRateStandardError: 0.02124448163641561,
+                trials: SIMS,
             },
             800: {
                 costPerFunded: 478.1919191919192,
@@ -199,6 +204,7 @@ const PINS = {
                 meanDaysOnPass: 4.589225589225589,
                 passRate: 0.594,
                 passRateStandardError: 0.021961967125009547,
+                trials: SIMS,
             },
         },
     },
@@ -213,6 +219,7 @@ const PINS = {
             meanDaysOnPass: 4.607142857142857,
             passRate: 0.672,
             passRateStandardError: 0.02099599961897504,
+            trials: SIMS,
         },
         search: {
             byCost: [[200], [400], [600], [800]],
@@ -230,6 +237,7 @@ const PINS = {
                 meanDaysOnPass: 28.607758620689655,
                 passRate: 0.928,
                 passRateStandardError: 0.0115599307956406,
+                trials: SIMS,
             },
             400: {
                 costPerFunded: 277.9255319148936,
@@ -241,6 +249,7 @@ const PINS = {
                 meanDaysOnPass: 12.77659574468085,
                 passRate: 0.752,
                 passRateStandardError: 0.019313000802568203,
+                trials: SIMS,
             },
             600: {
                 costPerFunded: 332.80254777070064,
@@ -252,6 +261,7 @@ const PINS = {
                 meanDaysOnPass: 9.449044585987261,
                 passRate: 0.628,
                 passRateStandardError: 0.021615549958305478,
+                trials: SIMS,
             },
             800: {
                 costPerFunded: 392.8571428571429,
@@ -263,6 +273,7 @@ const PINS = {
                 meanDaysOnPass: 8.962406015037594,
                 passRate: 0.532,
                 passRateStandardError: 0.022314838112789434,
+                trials: SIMS,
             },
         },
     },
@@ -599,6 +610,7 @@ describe('scoreLadder from a state feeds the sampled subscription to replacement
                 meanDaysOnPass: mean(CURRENT_DAYS.passDays),
                 passRate: 0.75,
                 passRateStandardError: score.passRateStandardError,
+                trials: score.trials,
             });
             expect(score.freshAttempt).toStrictEqual({
                 meanDaysOnFail: mean(FRESH_DAYS.failDays),
@@ -606,6 +618,7 @@ describe('scoreLadder from a state feeds the sampled subscription to replacement
                 passRate: 0.5,
                 passRateStandardError:
                     score.freshAttempt?.passRateStandardError,
+                trials: score.freshAttempt?.trials,
             });
             const costWith = (
                 current: AttemptDaySamples | undefined,

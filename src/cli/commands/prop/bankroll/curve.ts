@@ -9,9 +9,12 @@ import {
     TradingInputs,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { formatCurrency, formatSimulatedShareWithError } from '~/lib/format';
 import { type Dollars, type SimOutputs, simulate } from '~/lib/prop-calculator';
-import { spendPayoutCurveOfRun } from '~/lib/prop-calculator/economics';
+import {
+    LOSS_RISK_DRAWS,
+    spendPayoutCurveOfRun,
+} from '~/lib/prop-calculator/economics';
 
 import {
     assertSingleAttemptPricing,
@@ -92,9 +95,11 @@ export function curveRows(
             formatCurrency(point.value.expectedNet),
             formatCurrency(point.value.netP10),
             formatCurrency(point.value.netP90),
-            lossProbability.standardError === null
-                ? formatPercent(lossProbability.value)
-                : `${formatPercent(lossProbability.value)} (SE ${formatPercent(lossProbability.standardError)})`,
+            formatSimulatedShareWithError(
+                lossProbability.value,
+                lossProbability.standardError,
+                LOSS_RISK_DRAWS,
+            ),
         ];
     });
 }
