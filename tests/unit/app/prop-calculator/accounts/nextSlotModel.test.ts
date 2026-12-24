@@ -421,6 +421,11 @@ describe('nextSlotModelOf ranked rows', () => {
         expect(first.optimumRequest).toBe(formatCurrency(750));
         expect(first.optimumBust).toBe(formatPercent(0.4));
         expect(first.optimumRank).toMatch(/^\d+ of \d+$/);
+        expect(first.ranking.rank).toBe(1);
+        expect(first.ranking.figures.documented.creditInclusive.value).toBe(
+            300,
+        );
+        expect(first.ranking.figures.optimum?.requestSize).toBe(750);
         expect(first.sizing).toBe('Unsized, optimistic');
         expect(first.labels).toEqual(
             expect.arrayContaining([

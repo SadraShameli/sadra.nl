@@ -57,12 +57,14 @@ function attemptEconomicsColumns(
             header: t('columns.plan'),
             id: AttemptEconomicsCardColumn.Plan,
             isRowHeader: true,
+            sortValueOf: (row) => row.plan,
             textOf: (row) => row.plan,
         },
         {
             align: DataTableAlign.End,
             header: t('columns.attempts'),
             id: AttemptEconomicsCardColumn.Attempts,
+            sortValueOf: (row) => row.sortValues.attempts,
             textOf: (row) => row.attempts,
         },
         {
@@ -70,6 +72,7 @@ function attemptEconomicsColumns(
             header: t('columns.attemptCost'),
             id: AttemptEconomicsCardColumn.AttemptCost,
             missingReason: toolsT('missingReason.attemptCost'),
+            sortValueOf: (row) => row.sortValues.attemptCost,
             textOf: (row) => row.attemptCost,
         },
         {
@@ -77,6 +80,7 @@ function attemptEconomicsColumns(
             header: t('columns.passRate'),
             id: AttemptEconomicsCardColumn.PassRate,
             missingReason: toolsT('missingReason.attemptCost'),
+            sortValueOf: (row) => row.sortValues.passRate,
             textOf: (row) => row.passRate,
         },
         {
@@ -84,6 +88,7 @@ function attemptEconomicsColumns(
             header: t('columns.payoutRate'),
             id: AttemptEconomicsCardColumn.PayoutRate,
             missingReason: toolsT('missingReason.fundedDecided'),
+            sortValueOf: (row) => row.sortValues.payoutRate,
             textOf: (row) => row.payoutRate,
         },
         {
@@ -91,6 +96,7 @@ function attemptEconomicsColumns(
             header: t('attempts.payoutsPerPaidFunded'),
             id: AttemptEconomicsCardColumn.PayoutsPerPaidFunded,
             missingReason: toolsT('missingReason.averagePayout'),
+            sortValueOf: (row) => row.sortValues.payoutsPerPaidFunded,
             textOf: (row) => row.payoutsPerPaidFunded,
         },
         {
@@ -98,6 +104,7 @@ function attemptEconomicsColumns(
             header: t('attempts.averagePayout'),
             id: AttemptEconomicsCardColumn.AveragePayout,
             missingReason: toolsT('missingReason.averagePayout'),
+            sortValueOf: (row) => row.sortValues.averagePayout,
             textOf: (row) => row.averagePayout,
         },
         {
@@ -105,6 +112,7 @@ function attemptEconomicsColumns(
             header: t('attempts.fundedValue'),
             id: AttemptEconomicsCardColumn.FundedValue,
             missingReason: toolsT('missingReason.fundedDecided'),
+            sortValueOf: (row) => row.sortValues.fundedValue,
             textOf: (row) => row.fundedValue,
         },
         {
@@ -112,6 +120,7 @@ function attemptEconomicsColumns(
             header: t('attempts.fundedValueToCost'),
             id: AttemptEconomicsCardColumn.FundedValueAttemptCost,
             missingReason: toolsT('missingReason.attemptValue'),
+            sortValueOf: (row) => row.sortValues.fundedValueToAttemptCost,
             textOf: (row) => row.fundedValueToAttemptCost,
         },
         {
@@ -119,6 +128,7 @@ function attemptEconomicsColumns(
             header: t('attempts.breakevenPassRate'),
             id: AttemptEconomicsCardColumn.BreakevenPassRate,
             missingReason: toolsT('missingReason.attemptValue'),
+            sortValueOf: (row) => row.sortValues.breakevenPassRate,
             textOf: (row) => row.breakevenPassRate,
         },
         {
@@ -126,6 +136,7 @@ function attemptEconomicsColumns(
             header: t('attempts.realizedEv'),
             id: AttemptEconomicsCardColumn.RealizedEVPerAttempt,
             missingReason: toolsT('missingReason.attemptCost'),
+            sortValueOf: (row) => row.sortValues.realizedEvPerAttempt,
             textOf: (row) => row.realizedEvPerAttempt,
         },
         {
@@ -134,6 +145,7 @@ function attemptEconomicsColumns(
             header: t('attempts.modeledEv'),
             id: AttemptEconomicsCardColumn.ModeledEVPerAttempt,
             missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.modeledEvPerAttempt,
             textOf: (row) => row.modeledEvPerAttempt,
         },
         {
@@ -142,6 +154,7 @@ function attemptEconomicsColumns(
             header: t('columns.modeledPassRate'),
             id: AttemptEconomicsCardColumn.ModeledPassRate,
             missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.modeledPassRate,
             textOf: (row) => row.modeledPassRate,
         },
         {
@@ -150,6 +163,7 @@ function attemptEconomicsColumns(
             header: t('attempts.modeledPayoutRate'),
             id: AttemptEconomicsCardColumn.ModeledPayoutRate,
             missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.modeledPayoutRate,
             textOf: (row) => row.modeledPayoutRate,
         },
         {
@@ -158,6 +172,7 @@ function attemptEconomicsColumns(
             header: t('attempts.modeledPayoutsPerPaidFunded'),
             id: AttemptEconomicsCardColumn.ModeledPayoutsPerPaidFunded,
             missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.modeledPayoutsPerPaidFunded,
             textOf: (row) => row.modeledPayoutsPerPaidFunded,
         },
         {
@@ -166,6 +181,7 @@ function attemptEconomicsColumns(
             header: t('attempts.modeledFundedValue'),
             id: AttemptEconomicsCardColumn.ModeledFundedValue,
             missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.modeledFundedValue,
             textOf: (row) => row.modeledFundedValue,
         },
         {
@@ -173,6 +189,7 @@ function attemptEconomicsColumns(
             header: t('attempts.marginHeader'),
             id: AttemptEconomicsCardColumn.MarginAboveBreakeven,
             missingReason: toolsT('missingReason.attemptValue'),
+            sortValueOf: (row) => row.sortValues.marginAboveBreakeven,
             textOf: (row) => row.marginAboveBreakeven,
         },
     ];
@@ -223,7 +240,7 @@ export const AttemptEconomicsCard = memo(function AttemptEconomicsCard({
                     model.rows,
                 )}
                 data={[...model.rows]}
-                kind={DataTableKind.Sequence}
+                kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
         </OverviewPanel>

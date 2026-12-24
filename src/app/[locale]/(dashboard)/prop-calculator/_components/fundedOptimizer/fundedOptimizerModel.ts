@@ -42,6 +42,7 @@ import {
     DEFAULT_FUNDED_FLAT_CANDIDATES,
     FundedCandidateBuildKind,
     fundedCandidateKey,
+    FundedCandidateLabelKind,
     fundedCandidateLabelText,
     fundedPlacementNotes,
     fundedRowCells,
@@ -50,6 +51,7 @@ import {
     fundedSortOfObjective,
     type FundedSweepRow,
     sortFundedResults,
+    survivorCount,
 } from '~/lib/prop-calculator/optimize';
 import {
     liveTransferContinuationNotes,
@@ -83,6 +85,7 @@ export interface FundedOptimizerRanking {
 export interface FundedOptimizerRow {
     readonly cells: readonly string[];
     readonly id: string;
+    readonly sortValues: readonly (number | undefined)[];
     readonly standardErrors: readonly (null | string)[];
 }
 
@@ -226,6 +229,7 @@ export function fundedOptimizerRows(
             trials,
         ),
         id: fundedCandidateKey(row.candidate.label),
+        sortValues: fundedSortValuesOf(row, trials),
         standardErrors: fundedRowStandardErrors(engineText, row.out, trials),
     }));
 }
@@ -315,4 +319,21 @@ function fundedSortOf(objective: SizingObjective): FundedSortKey {
             return FundedSortKey.Monthly;
         }
     }
+}
+
+function fundedSortValuesOf(
+    { candidate, out }: FundedSweepRow,
+    trials: number,
+): readonly (number | undefined)[] {
+    return [
+        candidate.label.kind === FundedCandidateLabelKind.Flat
+            ? candidate.label.dollars
+            : undefined,
+        out.expectedNet,
+        out.expectedHorizonCredit,
+        out.expectedMonthlyNet,
+        out.expectedMonthlyRealizedNet,
+        out.fundedBustProbability,
+        survivorCount(out, trials),
+    ];
 }

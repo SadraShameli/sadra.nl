@@ -53,7 +53,12 @@ export function RiskCandidatesTable({
             <DataTable
                 columns={riskCandidateColumns(text, view.isRanked)}
                 data={[...view.rows]}
-                kind={DataTableKind.Sequence}
+                initialSorting={
+                    view.isRanked
+                        ? [{ desc: false, id: RiskCandidateColumn.Rank }]
+                        : undefined
+                }
+                kind={DataTableKind.Comparison}
                 rowId={(row) => String(row.rank)}
             />
             <LiveTransferNotesList
@@ -72,6 +77,7 @@ function riskCandidateColumns(
     const rank: DataTableColumn<RiskCandidateRowView>[] = isRanked
         ? [
               {
+                  accessorFn: (row) => row.rank,
                   cell: ({ row: { original: row } }) => row.rank,
                   header: t('advicePanel.candidates.column.rank'),
                   id: RiskCandidateColumn.Rank,
@@ -81,6 +87,7 @@ function riskCandidateColumns(
     return [
         ...rank,
         {
+            accessorFn: (row) => row.riskDollars,
             cell: ({ row: { original: row } }) => (
                 <>
                     {row.risk.text}
@@ -92,12 +99,14 @@ function riskCandidateColumns(
             meta: { align: DataTableAlign.End, isRowHeader: true },
         },
         {
+            accessorFn: (row) => row.contracts ?? undefined,
             cell: ({ row: { original: row } }) => row.contractsText ?? '',
             header: t('advicePanel.candidates.column.contracts'),
             id: RiskCandidateColumn.Contracts,
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) => row.continuation.value,
             cell: ({ row: { original: row } }) =>
                 uncertainCurrencyText(format, row.continuation),
             header: t('advicePanel.candidates.column.continuation'),
@@ -105,6 +114,7 @@ function riskCandidateColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) => row.netOfDurationCharge,
             cell: ({ row: { original: row } }) =>
                 format.wholeOrCentsCurrency(row.netOfDurationCharge),
             header: t('advicePanel.candidates.column.netOfDurationCharge'),
@@ -112,6 +122,7 @@ function riskCandidateColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) => row.creditFreeNetOfDurationCharge,
             cell: ({ row: { original: row } }) =>
                 format.wholeOrCentsCurrency(row.creditFreeNetOfDurationCharge),
             header: t('advicePanel.candidates.column.creditFree'),
@@ -119,6 +130,8 @@ function riskCandidateColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) =>
+                rowMarksOf(text, row, isRanked).join('; ') || undefined,
             cell: ({ row: { original: row } }) =>
                 rowMarksOf(text, row, isRanked).join('; '),
             header: t('advicePanel.candidates.column.note'),

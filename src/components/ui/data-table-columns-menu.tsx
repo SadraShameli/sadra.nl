@@ -35,7 +35,10 @@ export function DataTableColumnsMenu<TData extends RowData>({
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
                 <Button
-                    className={cn(FILTER_CONTROL_CLASS, 'shrink-0 px-3 table-cards:hidden')}
+                    className={cn(
+                        FILTER_CONTROL_CLASS,
+                        'shrink-0 px-3 table-cards:hidden',
+                    )}
                     type="button"
                     variant="outline"
                 >

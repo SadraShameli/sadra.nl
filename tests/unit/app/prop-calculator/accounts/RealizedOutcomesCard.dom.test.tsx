@@ -22,6 +22,15 @@ function row(overrides: Partial<Row> = {}): Row {
         passRateCounts: '3 attempts, 1 independent',
         plan: 'Alpha Prop $50K',
         sessionsToFunded: 'n/a',
+        sortValues: {
+            fundedSurvival: 1,
+            modeledFundedSurvival: null,
+            modeledPassRate: null,
+            modeledSessionsToFunded: 12.5,
+            openFunded: 0,
+            passRate: 1,
+            sessionsToFunded: null,
+        },
         ...overrides,
     };
 }

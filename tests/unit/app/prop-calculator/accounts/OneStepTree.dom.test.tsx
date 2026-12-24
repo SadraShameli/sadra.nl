@@ -13,6 +13,8 @@ import { EvSwingRow } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/
 import { OneStepTree } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/OneStepTree';
 import { RiskCandidatesTable } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/advice/RiskCandidatesTable';
 
+import { clickColumnHeader, columnTexts } from '../tableSorting';
+
 const DOCUMENTED_RUNG_MARK = 'Documented rung';
 
 const ENGINE_OPTIMUM_MARK = 'Engine optimum for this one step';
@@ -52,6 +54,7 @@ const CANDIDATES: RiskCandidatesView = {
     rows: [
         {
             continuation: { standardError: 6, value: 1500 },
+            contracts: 2,
             contractsText: '2 contracts',
             creditFreeNetOfDurationCharge: 1480,
             isDocumented: false,
@@ -69,6 +72,7 @@ const CANDIDATES: RiskCandidatesView = {
         },
         {
             continuation: { standardError: 6, value: 1100 },
+            contracts: null,
             contractsText: null,
             creditFreeNetOfDurationCharge: 1080,
             isDocumented: true,
@@ -305,6 +309,29 @@ describe('value views (PT-67)', () => {
             expect(container.textContent).toContain(
                 'Eval sizing is the maximum allowed risk under a daily cap.',
             );
+        });
+
+        it('sorts by the dollars of a value, not by its text', () => {
+            const [first, second] = CANDIDATES.rows;
+            if (first === undefined || second === undefined) {
+                throw new Error('expected two candidates');
+            }
+            render(
+                <RiskCandidatesTable
+                    view={{
+                        ...CANDIDATES,
+                        rows: [
+                            { ...first, netOfDurationCharge: 1000 },
+                            { ...second, netOfDurationCharge: 200 },
+                        ],
+                    }}
+                />,
+            );
+            clickColumnHeader(container, 'Net of duration charge');
+            expect(columnTexts(container, 'Net of duration charge')).toEqual([
+                '$200',
+                '$1,000',
+            ]);
         });
 
         it('shows each continuation value with its standard error', () => {

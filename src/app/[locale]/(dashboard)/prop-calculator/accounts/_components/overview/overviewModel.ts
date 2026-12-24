@@ -538,6 +538,7 @@ export interface FirmReturnsCardModel {
 
 export interface FirmShareRow extends FirmAmountRow {
     readonly share: string;
+    readonly sortValues: SortValues<'amount' | 'share'>;
 }
 
 export interface FirmsTileModel {
@@ -876,6 +877,17 @@ export interface ProjectionRow {
     readonly probabilityEverPositive: string;
     readonly probabilityFinalNetNegative: string;
     readonly result: null | PortfolioTimelineResult;
+    readonly sortValues: SortValues<
+        | 'accounts'
+        | 'breakEvenMonth'
+        | 'finalNetP10'
+        | 'finalNetP50'
+        | 'finalNetP90'
+        | 'finalPayoutMedian'
+        | 'finalSpendMedian'
+        | 'probabilityEverPositive'
+        | 'probabilityFinalNetNegative'
+    >;
 }
 
 export interface PurchaseCohortRow {
@@ -972,7 +984,6 @@ export interface TiltVarianceCardModel {
 
 export interface TimelineCardModel {
     readonly entries: readonly TimelineRow[];
-    readonly hiddenEntries: number;
 }
 
 export interface ViolationsCardModel {
@@ -1004,6 +1015,24 @@ interface AttemptEconomicsRow {
     readonly payoutsPerPaidFunded: string;
     readonly plan: string;
     readonly realizedEvPerAttempt: string;
+    readonly sortValues: SortValues<
+        | 'attemptCost'
+        | 'attempts'
+        | 'averagePayout'
+        | 'breakevenPassRate'
+        | 'fundedValue'
+        | 'fundedValueToAttemptCost'
+        | 'marginAboveBreakeven'
+        | 'modeledEvPerAttempt'
+        | 'modeledFundedValue'
+        | 'modeledPassRate'
+        | 'modeledPayoutRate'
+        | 'modeledPayoutsPerPaidFunded'
+        | 'passRate'
+        | 'payoutRate'
+        | 'payoutsPerPaidFunded'
+        | 'realizedEvPerAttempt'
+    >;
 }
 
 interface AttemptThroughputMonthRow {
@@ -1034,6 +1063,7 @@ interface CapUsageRow {
     readonly key: string;
     readonly note: null | string;
     readonly plan: string;
+    readonly sortValues: SortValues<'cap' | 'freeSlots' | 'used'>;
     readonly used: string;
 }
 
@@ -1049,6 +1079,7 @@ interface CushionBoardRow {
     readonly key: string;
     readonly rank: string;
     readonly ratio: string;
+    readonly sortValues: SortValues<'cushion' | 'floor' | 'rank' | 'ratio'>;
 }
 
 interface EvSourceAccountRow {
@@ -1057,6 +1088,9 @@ interface EvSourceAccountRow {
     readonly heldInFundedProgress: string;
     readonly key: string;
     readonly plan: string;
+    readonly sortValues: SortValues<
+        'freshFundedValue' | 'heldInFundedProgress' | 'valueNow'
+    >;
     readonly valueNow: string;
 }
 
@@ -1068,12 +1102,22 @@ interface EvSourcePlanRow {
     readonly passRate: string;
     readonly plan: string;
     readonly realizedConversionEv: string;
+    readonly sortValues: SortValues<
+        | 'attemptCost'
+        | 'freshFundedValue'
+        | 'modeledConversionEv'
+        | 'passRate'
+        | 'realizedConversionEv'
+    >;
 }
 
 interface ExpectedNetFigure {
     readonly creditFree: string;
     readonly creditInclusive: string;
     readonly requestSize: string;
+    readonly sortValues: SortValues<
+        'creditFree' | 'creditInclusive' | 'requestSize' | 'totalCreditFree'
+    >;
     readonly totalCreditFree: string;
 }
 
@@ -1104,6 +1148,9 @@ interface ExpectedNetRow {
     readonly policySensitiveNote: null | string;
     readonly rankDocumented: string;
     readonly rankOptimum: string;
+    readonly sortValues: SortValues<
+        'activeSlots' | 'rankDocumented' | 'rankOptimum'
+    >;
 }
 
 interface ExposureAccountRow {
@@ -1114,6 +1161,9 @@ interface ExposureAccountRow {
     readonly key: string;
     readonly maxDailyLoss: string;
     readonly shareOfCushionAtRisk: string;
+    readonly sortValues: SortValues<
+        'cushion' | 'firstTradeRisk' | 'maxDailyLoss' | 'shareOfCushionAtRisk'
+    >;
 }
 
 interface ExposureGroupRow {
@@ -1123,6 +1173,9 @@ interface ExposureGroupRow {
     readonly maxDailyLoss: string;
     readonly note: string;
     readonly shareOfCushionAtRisk: string;
+    readonly sortValues: SortValues<
+        'maxDailyLoss' | 'shareOfCushionAtRisk' | 'totalCushion'
+    >;
     readonly totalCushion: string;
 }
 
@@ -1130,12 +1183,14 @@ interface FeeKindAmountRow {
     readonly amount: string;
     readonly key: FeeKind;
     readonly kind: string;
+    readonly sortValues: SortValues<'amount'>;
 }
 
 interface FirmAmountRow {
     readonly amount: string;
     readonly firm: string;
     readonly key: string;
+    readonly sortValues: SortValues<'amount'>;
 }
 
 interface FirmAttemptCostRow {
@@ -1146,6 +1201,9 @@ interface FirmAttemptCostRow {
     readonly impliedAttempts: string;
     readonly key: string;
     readonly retryFeeAttempts: string;
+    readonly sortValues: SortValues<
+        'attempts' | 'costPerAttempt' | 'impliedAttempts' | 'retryFeeAttempts'
+    >;
 }
 
 interface FirmAttemptThroughputRow {
@@ -1153,6 +1211,7 @@ interface FirmAttemptThroughputRow {
     readonly key: string;
     readonly meanPerMonth: string;
     readonly months: readonly AttemptThroughputMonthRow[];
+    readonly sortValues: SortValues<'meanPerMonth'>;
 }
 
 interface FirmDiscountRow {
@@ -1160,6 +1219,7 @@ interface FirmDiscountRow {
     readonly feesChecked: string;
     readonly firm: string;
     readonly key: string;
+    readonly sortValues: SortValues<'discount' | 'feesChecked'>;
 }
 
 interface FirmReturnRow {
@@ -1183,9 +1243,12 @@ interface FirmReturnRow {
 }
 
 interface FirmReturnSortValues {
+    readonly accountsWithPayout: number;
     readonly attempts: number;
+    readonly firstPayoutOn: null | string;
     readonly fundedAccounts: number;
-    readonly multiple: number;
+    readonly lastPayoutOn: null | string;
+    readonly multiple: null | number;
     readonly net: number;
     readonly payouts: number;
     readonly spend: number;
@@ -1217,6 +1280,20 @@ interface FunnelRow {
     readonly passed: string;
     readonly payoutRate: string;
     readonly purchased: string;
+    readonly sortValues: SortValues<
+        | 'fees'
+        | 'firstPayout'
+        | 'funded'
+        | 'movedLive'
+        | 'net'
+        | 'netPayouts'
+        | 'passed'
+        | 'payoutRate'
+        | 'purchased'
+        | 'structuralBusts'
+        | 'unknownBusts'
+        | 'withinPlanBusts'
+    >;
     readonly structuralBusts: string;
     readonly unknownBusts: string;
     readonly withinPlanBusts: string;
@@ -1251,6 +1328,9 @@ interface LiveProximityAccountRow {
     readonly plan: string;
     readonly remaining: string;
     readonly requestedPayouts: string;
+    readonly sortValues: SortValues<
+        'paidPayouts' | 'remaining' | 'requestedPayouts' | 'trigger'
+    >;
     readonly sourceText: string;
     readonly trigger: string;
 }
@@ -1263,6 +1343,10 @@ interface LiveProximityFirmRow {
     readonly remaining: string;
     readonly requestedSinceLastLive: string;
     readonly since: string;
+    readonly sinceOn: null | string;
+    readonly sortValues: SortValues<
+        'paidSinceLastLive' | 'remaining' | 'requestedSinceLastLive' | 'trigger'
+    >;
     readonly sourceText: string;
     readonly trigger: string;
 }
@@ -1279,6 +1363,15 @@ interface OutcomesRow {
     readonly passRateCounts: string;
     readonly plan: string;
     readonly sessionsToFunded: string;
+    readonly sortValues: SortValues<
+        | 'fundedSurvival'
+        | 'modeledFundedSurvival'
+        | 'modeledPassRate'
+        | 'modeledSessionsToFunded'
+        | 'openFunded'
+        | 'passRate'
+        | 'sessionsToFunded'
+    >;
 }
 
 type OverviewBoards =
@@ -1316,6 +1409,7 @@ interface PayoutSizeFirmRow {
     readonly firm: string;
     readonly key: string;
     readonly mean: string;
+    readonly sortValues: SortValues<'count' | 'mean'>;
 }
 
 interface PayoutSizeGroupRow {
@@ -1323,6 +1417,7 @@ interface PayoutSizeGroupRow {
     readonly count: string;
     readonly key: string;
     readonly mean: string;
+    readonly sortValues: SortValues<'accountSize' | 'count' | 'mean'>;
 }
 
 interface PayoutSizeStageRow {
@@ -1347,6 +1442,18 @@ interface PlanCostRow {
     readonly pendingSpend: string;
     readonly plan: string;
     readonly realizedMinusModeled: string;
+    readonly sortValues: SortValues<
+        | 'acquisitionSpend'
+        | 'attempts'
+        | 'costPerAttempt'
+        | 'costPerFunded'
+        | 'fundedAccounts'
+        | 'impliedAttempts'
+        | 'modeled'
+        | 'pendingEvalAccounts'
+        | 'pendingSpend'
+        | 'realizedMinusModeled'
+    >;
 }
 
 interface PlanFunnelFinding {
@@ -1365,6 +1472,9 @@ interface PooledCapRow {
     readonly plan: string;
     readonly poolFreeSlots: string;
     readonly scope: PooledCapScope;
+    readonly sortValues: SortValues<
+        'cap' | 'freeSlots' | 'poolFreeSlots' | 'used'
+    >;
     readonly used: string;
 }
 
@@ -1385,6 +1495,13 @@ interface ProfitConcentrationRow {
     readonly key: string;
     readonly recentPayouts: string;
     readonly sinceMovedLive: string;
+    readonly sortValues: SortValues<
+        | 'inProfit'
+        | 'recentPayouts'
+        | 'sinceMovedLive'
+        | 'withdrawable'
+        | 'withdrawableShare'
+    >;
     readonly withdrawable: string;
     readonly withdrawableShare: string;
 }
@@ -1419,6 +1536,7 @@ interface ReadinessRow {
     readonly netAfterSplit: string;
     readonly note: null | string;
     readonly requested: string;
+    readonly sortValues: SortValues<'netAfterSplit' | 'requested'>;
     readonly status: string;
     readonly unlock: string;
 }
@@ -1441,6 +1559,9 @@ interface ReplacementRow {
     readonly lag: string;
     readonly plan: string;
     readonly rebuyLag: string;
+    readonly sortValues: SortValues<
+        'attempts' | 'attemptsPerFunded' | 'lag' | 'rebuyLag' | 'unmeasured'
+    >;
     readonly unmeasured: string;
 }
 
@@ -1480,8 +1601,13 @@ interface SizeCostRow {
     readonly attemptsSampleLevel: null | SampleLevel;
     readonly costPerAttempt: string;
     readonly key: string;
+    readonly sortValues: SortValues<
+        'accountSize' | 'attempts' | 'costPerAttempt' | 'spend'
+    >;
     readonly spend: string;
 }
+
+type SortValues<Key extends string> = Readonly<Record<Key, null | number>>;
 
 interface StatementRow {
     readonly cumulativeNet: string;
@@ -1505,12 +1631,16 @@ interface TiltVarianceCardRow {
     readonly month: string;
     readonly netCash: string;
     readonly netWithoutViolations: string;
+    readonly sortValues: SortValues<
+        'netCash' | 'netWithoutViolations' | 'violationCost'
+    >;
     readonly violationCost: string;
 }
 
 interface TimelineRow {
     readonly account: string;
     readonly amount: null | string;
+    readonly amountCents: null | number;
     readonly description: string;
     readonly key: string;
     readonly on: string;
@@ -1531,14 +1661,13 @@ interface UntestedFunnelGap {
 
 interface ViolationKindRow {
     readonly cost: string;
+    readonly costCents: number;
     readonly count: number;
     readonly key: string;
     readonly kind: RuleViolationKind;
 }
 
 export const NO_OVERVIEW_ENGINE: OverviewEngine = uniformSlotEngine(null);
-
-export const OVERVIEW_TIMELINE_LIMIT = 50;
 
 export const EVENT_LIST_INPUT: Readonly<z.input<typeof eventListSchema>> =
     Object.freeze({});
@@ -2874,6 +3003,51 @@ function attemptEconomicsRow(
                       text.format,
                       roundCents(row.realizedEvPerAttempt),
                   ),
+        sortValues: {
+            attemptCost: row.attemptCost,
+            attempts: row.attempts,
+            averagePayout: row.averagePayout?.value ?? null,
+            breakevenPassRate: decomposition?.breakevenPassRate.value ?? null,
+            fundedValue: row.fundedValue?.value ?? null,
+            fundedValueToAttemptCost: fundedValueToCost?.netToOne ?? null,
+            marginAboveBreakeven:
+                isPassRateMeasured && row.marginAboveBreakeven !== null
+                    ? Number(row.marginAboveBreakeven)
+                    : null,
+            modeledEvPerAttempt: engineSlotNumber(
+                modeled,
+                (figures) => figures.expectedNetPerAttempt.value,
+            ),
+            modeledFundedValue: engineSlotNumber(
+                modeled,
+                (figures) => figures.expectedPayoutPerFundedAccount.value,
+            ),
+            modeledPassRate: engineSlotNumber(
+                modeled,
+                (figures) => figures.attemptPassProbability.value,
+            ),
+            modeledPayoutRate: engineSlotNumber(
+                modeled,
+                (figures) => figures.anyPayoutGivenFundedProbability.value,
+            ),
+            modeledPayoutsPerPaidFunded: engineSlotNumber(
+                modeled,
+                payoutsPerPaidFundedOf,
+            ),
+            passRate: measuredRateOf(
+                row.passRate,
+                SampleKind.EvalAttempts,
+                sampleThresholds,
+            ),
+            payoutRate: measuredRateOf(
+                row.payoutRate,
+                SampleKind.FundedAccounts,
+                sampleThresholds,
+            ),
+            payoutsPerPaidFunded:
+                row.payoutsPerPaidFundedEstimate?.value ?? null,
+            realizedEvPerAttempt: row.realizedEvPerAttempt,
+        },
     };
 }
 
@@ -3184,6 +3358,11 @@ function boardsFor(
     };
 }
 
+function breakEvenMonthOf(timeline: PortfolioTimelineResult): null | number {
+    const months = timeline.breakEvenMonthValues;
+    return months.length === 0 ? null : percentile(months, 50);
+}
+
 function bustSplitDisclosureFor(
     text: OverviewText,
     violations: PortfolioLoad['violations'],
@@ -3256,6 +3435,11 @@ function capUsageCard(
             key: row.planSerial,
             note: capNote(text, row.used, row.cap, row.suspended),
             plan: names.of(row.planSerial),
+            sortValues: {
+                cap: row.cap,
+                freeSlots: row.freeSlots,
+                used: row.used,
+            },
             used: String(row.used),
         })),
         unresolvedNote: combinedNote(
@@ -3287,6 +3471,13 @@ function checkedCount(
     return status === LiveProximityCountStatus.NotChecked
         ? text.t('liveProximity.notChecked')
         : String(count);
+}
+
+function checkedCountOf(
+    status: LiveProximityCountStatus,
+    count: null | number,
+): null | number {
+    return status === LiveProximityCountStatus.NotChecked ? null : count;
 }
 
 function checksGapAlerts(
@@ -3395,6 +3586,13 @@ function concentrationCard(
                             ? 'never'
                             : text.format.date(since.since),
                 }),
+                sortValues: {
+                    inProfit: firm.inProfitAccounts,
+                    recentPayouts: recentPayouts.cents,
+                    sinceMovedLive: since.cents,
+                    withdrawable: firm.withdrawableCents,
+                    withdrawableShare: firm.withdrawableShare,
+                },
                 withdrawable: usdCentsText(text.format, firm.withdrawableCents),
                 withdrawableShare: text.format.optionalPercent(
                     firm.withdrawableShare,
@@ -3532,18 +3730,10 @@ function conversionEvText(
         documented.kind === EngineSlotKind.Ready &&
         values.kind === EngineSlotKind.Ready
     ) {
-        const conversion = conversionEvPerAttempt({
-            attemptCost: dollars(documented.figures.costPerAttempt.value),
-            attemptPassProbability: fraction(
-                documented.figures.attemptPassProbability.value,
-            ),
-            freshFundedValue: dollars(
-                values.figures.freshFundedValue.creditFree.value,
-            ),
-        });
-        return conversion.value === null
+        const conversion = modeledConversionEvOf(documented, values);
+        return conversion === null
             ? UNAVAILABLE_FIGURE
-            : text.format.currency(conversion.value);
+            : text.format.currency(conversion);
     }
     return documented.kind === EngineSlotKind.Pending ||
         values.kind === EngineSlotKind.Pending
@@ -3573,12 +3763,19 @@ function costCard(
             ),
             costPerAttempt: optionalCents(text, row.costPerAttempt),
             key: String(row.accountSize),
+            sortValues: {
+                accountSize: row.accountSize,
+                attempts: row.attempts,
+                costPerAttempt: row.costPerAttempt,
+                spend: row.spend,
+            },
             spend: usdCentsText(text.format, row.spend),
         })),
         byFirm: analytics.byFirm.map((row) => ({
             amount: usdCentsText(text.format, row.spend),
             firm: firms.of(row.firmKey),
             key: firmKeyId(row.firmKey),
+            sortValues: { amount: row.spend },
         })),
         byFirmAttemptCost: analytics.byFirmAttemptCost.map((row) => ({
             attempts: String(row.attempts),
@@ -3592,6 +3789,12 @@ function costCard(
             impliedAttempts: firmImpliedAttemptsText(text, row),
             key: firmKeyId(row.firmKey),
             retryFeeAttempts: String(row.retryFeeAttempts),
+            sortValues: {
+                attempts: row.attempts,
+                costPerAttempt: row.costPerAttempt,
+                impliedAttempts: row.impliedAttempts,
+                retryFeeAttempts: row.retryFeeAttempts,
+            },
         })),
         byKind: Object.values(FeeKind)
             .filter((kind) => analytics.byKind[kind] !== 0)
@@ -3599,6 +3802,7 @@ function costCard(
                 amount: usdCentsText(text.format, analytics.byKind[kind]),
                 key: kind,
                 kind: feeKindLabel(accountsText, kind),
+                sortValues: { amount: analytics.byKind[kind] },
             })),
         disclosures: [
             ...costCardDisclosures(text, analytics, engine),
@@ -3674,6 +3878,18 @@ function costCard(
                           documentedSlotOf(engine, row.planSerial),
                           (cents) => signedCash(text, cents),
                       ),
+            sortValues: {
+                acquisitionSpend: row.acquisitionSpend,
+                attempts: row.attempts,
+                costPerAttempt: row.costPerAttempt,
+                costPerFunded: row.costPerFundedAccount,
+                fundedAccounts: row.fundedAccounts,
+                impliedAttempts: row.impliedAttempts,
+                modeled: row.modeledCostPerFundedAccount,
+                pendingEvalAccounts: row.pendingEvalAccounts,
+                pendingSpend: row.pendingAcquisitionSpend,
+                realizedMinusModeled: row.realizedMinusModeled,
+            },
         })),
     };
 }
@@ -3745,6 +3961,12 @@ function cushionBoardRow(
                       basis: cushionRatioBasisOf(ratio),
                       ratio: text.format.fixed(ratio.ratio, 1),
                   }),
+        sortValues: {
+            cushion: row.cushionCents,
+            floor: row.floorCents,
+            rank: row.rank,
+            ratio: ratio.basisAmount === null ? null : ratio.ratio,
+        },
     };
 }
 
@@ -3796,6 +4018,13 @@ function engineRequestsOfLedger(
     return rulebook === null
         ? []
         : overviewRequestsFor(heldPlanInputsOf(ledger), rulebook);
+}
+
+function engineSlotNumber<Figures>(
+    slot: EngineSlot<Figures> | undefined,
+    read: (figures: Figures) => null | number,
+): null | number {
+    return slot?.kind === EngineSlotKind.Ready ? read(slot.figures) : null;
 }
 
 function engineSlotText<Figures>(
@@ -3984,6 +4213,20 @@ function evSourcesCard(
                 ),
                 key: entry.accountId,
                 plan: entry.plan,
+                sortValues: {
+                    freshFundedValue: engineSlotNumber(
+                        values,
+                        (figures) => figures.freshFundedValue.creditFree.value,
+                    ),
+                    heldInFundedProgress: heldInFundedProgressOf(
+                        values,
+                        fromState,
+                    ),
+                    valueNow: engineSlotNumber(
+                        fromState,
+                        (figures) => figures.valueNow.creditFree.value,
+                    ),
+                },
                 valueNow: engineSlotText(text, fromState, (figures) =>
                     estimateCurrency(text.format, figures.valueNow.creditFree),
                 ),
@@ -4026,6 +4269,25 @@ function evSourcesCard(
                     realizedEv === null
                         ? text.format.notApplicable
                         : usdCentsText(text.format, roundCents(realizedEv)),
+                sortValues: {
+                    attemptCost: engineSlotNumber(
+                        documented,
+                        (figures) => figures.costPerAttempt.value,
+                    ),
+                    freshFundedValue: engineSlotNumber(
+                        values,
+                        (figures) => figures.freshFundedValue.creditFree.value,
+                    ),
+                    modeledConversionEv: modeledConversionEvOf(
+                        documented,
+                        values,
+                    ),
+                    passRate: engineSlotNumber(
+                        documented,
+                        (figures) => figures.attemptPassProbability.value,
+                    ),
+                    realizedConversionEv: realizedEv,
+                },
             };
         }),
     };
@@ -4214,6 +4476,13 @@ function expectedNetFigure<Figures extends MonthlyNetFigures>(
                     figures.expectedMonthlyNet,
                 ),
                 requestSize: text.format.currency(requestSizeOf(figures)),
+                sortValues: {
+                    creditFree: figures.expectedMonthlyRealizedNet.value,
+                    creditInclusive: figures.expectedMonthlyNet.value,
+                    requestSize: requestSizeOf(figures),
+                    totalCreditFree:
+                        figures.expectedMonthlyRealizedNet.value * slotCount,
+                },
                 totalCreditFree: text.format.currency(
                     figures.expectedMonthlyRealizedNet.value * slotCount,
                 ),
@@ -4414,6 +4683,11 @@ function expectedNetRow(
                       rank: String(rank.optimumRank),
                       total: String(optimumCount),
                   }),
+        sortValues: {
+            activeSlots: slotCount,
+            rankDocumented: rank?.documentedRank ?? null,
+            rankOptimum: rank?.optimumRank ?? null,
+        },
     };
 }
 
@@ -4460,6 +4734,12 @@ function exposureAccountRow(
         shareOfCushionAtRisk: text.format.optionalPercent(
             row.shareOfCushionAtRisk,
         ),
+        sortValues: {
+            cushion: row.cushion,
+            firstTradeRisk: row.firstTradeRisk,
+            maxDailyLoss: row.maxDailyLoss,
+            shareOfCushionAtRisk: row.shareOfCushionAtRisk,
+        },
     };
 }
 
@@ -4590,6 +4870,11 @@ function exposureGroupRow(
         shareOfCushionAtRisk: text.format.optionalPercent(
             group.shareOfCushionAtRisk,
         ),
+        sortValues: {
+            maxDailyLoss: group.maxDailyLoss,
+            shareOfCushionAtRisk: group.shareOfCushionAtRisk,
+            totalCushion: group.totalCushion,
+        },
         totalCushion: text.format.currency(group.totalCushion),
     };
 }
@@ -4604,6 +4889,7 @@ function firmAttemptThroughputRow(
         key: firmKeyId(row.firmKey),
         meanPerMonth: text.format.fixed(row.meanPerMonth, 2),
         months: attemptThroughputMonthRows(row.months),
+        sortValues: { meanPerMonth: row.meanPerMonth },
     };
 }
 
@@ -4649,6 +4935,10 @@ function firmDiscountRow(
         feesChecked: String(row.feesChecked),
         firm: firms.of(row.firmKey),
         key: firmKeyId(row.firmKey),
+        sortValues: {
+            discount: row.discountCents,
+            feesChecked: row.feesChecked,
+        },
     };
 }
 
@@ -4719,9 +5009,12 @@ function firmReturnRow(
         net: usdCentsText(text.format, row.net),
         payouts: usdCentsText(text.format, row.payouts),
         sortValues: {
+            accountsWithPayout: row.accountsWithPayout,
             attempts: row.attempts,
+            firstPayoutOn: row.firstPayoutOn,
             fundedAccounts: row.fundedAccounts,
-            multiple: row.multiple ?? -Infinity,
+            lastPayoutOn: row.lastPayoutOn,
+            multiple: row.multiple,
             net: row.net,
             payouts: row.payouts,
             spend: row.spend,
@@ -5144,6 +5437,27 @@ function funnelCard(
                     row,
                     FunnelCohortStage.Purchased,
                 ),
+                sortValues: {
+                    fees: row.feesCents,
+                    firstPayout: row[FunnelCohortStage.FirstPayout],
+                    funded: row[FunnelCohortStage.Funded],
+                    movedLive: row[FunnelCohortStage.MovedLive],
+                    net: row.netCents,
+                    netPayouts: row.netPayoutsCents,
+                    passed: row[FunnelCohortStage.Passed],
+                    payoutRate: measuredRateOf(
+                        payoutRate,
+                        SampleKind.FundedAccounts,
+                        sampleThresholds,
+                    ),
+                    purchased: row[FunnelCohortStage.Purchased],
+                    structuralBusts:
+                        bustSplit === null ? null : busts.structuralBusts,
+                    unknownBusts:
+                        bustSplit === null ? null : busts.unknownBusts,
+                    withinPlanBusts:
+                        bustSplit === null ? null : busts.withinPlanBusts,
+                },
                 structuralBusts:
                     bustSplit === null
                         ? text.format.notApplicable
@@ -5392,6 +5706,24 @@ function hasPendingExpectedValue(
     });
 }
 
+function heldInFundedProgressOf(
+    values: EngineSlot<PlanValuesFigures> | undefined,
+    fromState: EngineSlot<AccountFromStateFigures>,
+): null | number {
+    if (
+        values?.kind !== EngineSlotKind.Ready ||
+        fromState.kind !== EngineSlotKind.Ready
+    ) {
+        return null;
+    }
+    return fundedProgressValue({
+        freshFundedValue: dollars(
+            values.figures.freshFundedValue.creditFree.value,
+        ),
+        valueNow: dollars(fromState.figures.valueNow.creditFree.value),
+    }).value;
+}
+
 function heldInFundedProgressText(
     text: OverviewText,
     values: EngineSlot<PlanValuesFigures> | undefined,
@@ -5402,15 +5734,10 @@ function heldInFundedProgressText(
         values.kind === EngineSlotKind.Ready &&
         fromState.kind === EngineSlotKind.Ready
     ) {
-        const progress = fundedProgressValue({
-            freshFundedValue: dollars(
-                values.figures.freshFundedValue.creditFree.value,
-            ),
-            valueNow: dollars(fromState.figures.valueNow.creditFree.value),
-        });
-        return progress.value === null
+        const progress = heldInFundedProgressOf(values, fromState);
+        return progress === null
             ? UNAVAILABLE_FIGURE
-            : text.format.currency(progress.value);
+            : text.format.currency(progress);
     }
     return values.kind === EngineSlotKind.Pending ||
         fromState.kind === EngineSlotKind.Pending
@@ -6137,6 +6464,21 @@ function liveProximityCard(
                           row.countStatus,
                           row.requestedPayouts,
                       ),
+                      sortValues: {
+                          paidPayouts: checkedCountOf(
+                              row.countStatus,
+                              row.paidPayouts,
+                          ),
+                          remaining: checkedCountOf(
+                              row.countStatus,
+                              row.remaining,
+                          ),
+                          requestedPayouts: checkedCountOf(
+                              row.countStatus,
+                              row.requestedPayouts,
+                          ),
+                          trigger: row.triggerCount,
+                      },
                       sourceText: policySourceText(
                           text,
                           confirmedTriggerSource(
@@ -6194,6 +6536,25 @@ function liveProximityCard(
                             : row.sinceOn === null
                               ? text.t('liveProximity.allTime')
                               : text.format.date(row.sinceOn),
+                    sinceOn:
+                        row.countStatus === LiveProximityCountStatus.NotChecked
+                            ? null
+                            : row.sinceOn,
+                    sortValues: {
+                        paidSinceLastLive: checkedCountOf(
+                            row.countStatus,
+                            row.paidPayoutsSinceLastLiveAccount,
+                        ),
+                        remaining: checkedCountOf(
+                            row.countStatus,
+                            row.remaining,
+                        ),
+                        requestedSinceLastLive: checkedCountOf(
+                            row.countStatus,
+                            row.requestedPayoutsSinceLastLiveAccount,
+                        ),
+                        trigger: row.triggerCount,
+                    },
                     sourceText:
                         row.status === LiveProximityStatus.Verified
                             ? policySourceText(
@@ -6305,6 +6666,16 @@ function marginAboveBreakevenLabel(
     );
 }
 
+function measuredRateOf(
+    estimate: null | SampledEstimate,
+    kind: SampleKind,
+    thresholds: SampleThresholds,
+): null | number {
+    return estimate !== null && isRateMeasured(estimate, kind, thresholds)
+        ? estimate.value
+        : null;
+}
+
 function minimumBudgetNoteOf(
     text: OverviewText,
     engineText: EngineText,
@@ -6317,6 +6688,27 @@ function minimumBudgetNoteOf(
                 : 'none',
         reason: economicsReasonText(engineText, reason),
     });
+}
+
+function modeledConversionEvOf(
+    documented: EngineSlot<DocumentedRunFigures> | undefined,
+    values: EngineSlot<PlanValuesFigures> | undefined,
+): null | number {
+    if (
+        documented?.kind !== EngineSlotKind.Ready ||
+        values?.kind !== EngineSlotKind.Ready
+    ) {
+        return null;
+    }
+    return conversionEvPerAttempt({
+        attemptCost: dollars(documented.figures.costPerAttempt.value),
+        attemptPassProbability: fraction(
+            documented.figures.attemptPassProbability.value,
+        ),
+        freshFundedValue: dollars(
+            values.figures.freshFundedValue.creditFree.value,
+        ),
+    }).value;
 }
 
 function modeledCostMap(
@@ -6643,6 +7035,40 @@ function outcomesCard(
             sessionsToFunded: row.instantFunded
                 ? text.t('outcomes.instantFunded')
                 : formatSessions(text, row.sessionsToFunded),
+            sortValues: {
+                fundedSurvival: measuredRateOf(
+                    row.fundedSurvival,
+                    SampleKind.FundedAccounts,
+                    sampleThresholds,
+                ),
+                modeledFundedSurvival: engineSlotNumber(
+                    documentedSlotOf(engine, row.planSerial),
+                    (figures) => figures.fundedSurvivalProbability.value,
+                ),
+                modeledPassRate: row.instantFunded
+                    ? null
+                    : engineSlotNumber(
+                          documentedSlotOf(engine, row.planSerial),
+                          (figures) => figures.attemptPassProbability.value,
+                      ),
+                modeledSessionsToFunded: row.instantFunded
+                    ? null
+                    : engineSlotNumber(
+                          documentedSlotOf(engine, row.planSerial),
+                          (figures) => figures.daysToPass?.value ?? null,
+                      ),
+                openFunded: row.openFundedAccounts,
+                passRate: row.instantFunded
+                    ? null
+                    : measuredRateOf(
+                          row.passRate,
+                          SampleKind.EvalAttempts,
+                          sampleThresholds,
+                      ),
+                sessionsToFunded: row.instantFunded
+                    ? null
+                    : (row.sessionsToFunded?.value ?? null),
+            },
         })),
     };
 }
@@ -6798,6 +7224,7 @@ function payoutSizeFirmRow(
         firm: firms.of(row.firmKey),
         key: firmKeyId(row.firmKey),
         mean: formatSampledCents(text, row.mean),
+        sortValues: { count: row.count, mean: row.mean?.value ?? null },
     };
 }
 
@@ -6810,6 +7237,11 @@ function payoutSizeGroupRow(
         count: String(row.count),
         key: String(row.accountSize),
         mean: formatSampledCents(text, row.mean),
+        sortValues: {
+            accountSize: row.accountSize,
+            count: row.count,
+            mean: row.mean?.value ?? null,
+        },
     };
 }
 
@@ -7010,6 +7442,12 @@ function pooledCapCard(
                         : text.t('caps.unverified')
                     : String(row.poolFreeSlots),
             scope: pooledCapScopeOf(row),
+            sortValues: {
+                cap: row.cap,
+                freeSlots: row.freeSlots,
+                poolFreeSlots: row.poolFreeSlots,
+                used: row.used,
+            },
             used: String(row.used),
         })),
         unverifiedFirms: usage.capScopeUnverifiedFirmIds.map((firmId) =>
@@ -7042,11 +7480,11 @@ function projectionBreakEvenText(
     text: OverviewText,
     timeline: PortfolioTimelineResult,
 ): string {
-    const months = timeline.breakEvenMonthValues;
-    return months.length === 0
+    const month = breakEvenMonthOf(timeline);
+    return month === null
         ? text.t('projection.notReached')
         : text.t('projection.breakEven', {
-              months: text.format.fixed(percentile(months, 50), 1),
+              months: text.format.fixed(month, 1),
           });
 }
 
@@ -7259,6 +7697,13 @@ function projectionRow(
                 ? text.format.notApplicable
                 : text.format.currency(last);
         });
+    const lastOf = (
+        series: (timeline: PortfolioTimelineResult) => readonly number[],
+    ) =>
+        engineSlotNumber(
+            slot,
+            (figures) => series(figures.timeline).at(-1) ?? null,
+        );
     return {
         accounts: projectionFigureText(text, slot, (figures) =>
             projectionAccountsText(text, figures),
@@ -7304,6 +7749,28 @@ function projectionRow(
         ),
         result:
             slot.kind === EngineSlotKind.Ready ? slot.figures.timeline : null,
+        sortValues: {
+            accounts: engineSlotNumber(
+                slot,
+                (figures) => figures.accountsSimulated,
+            ),
+            breakEvenMonth: engineSlotNumber(slot, (figures) =>
+                breakEvenMonthOf(figures.timeline),
+            ),
+            finalNetP10: lastOf((timeline) => timeline.netP10),
+            finalNetP50: lastOf((timeline) => timeline.netP50),
+            finalNetP90: lastOf((timeline) => timeline.netP90),
+            finalPayoutMedian: lastOf((timeline) => timeline.payoutP50),
+            finalSpendMedian: lastOf((timeline) => timeline.spendP50),
+            probabilityEverPositive: engineSlotNumber(
+                slot,
+                (figures) => figures.timeline.pEverCashflowPositive,
+            ),
+            probabilityFinalNetNegative: engineSlotNumber(
+                slot,
+                (figures) => figures.timeline.pFinalNetNegative,
+            ),
+        },
     };
 }
 
@@ -7399,6 +7866,7 @@ function readinessRow(
                               row.pendingAmountCents,
                           ),
                 requested: text.format.notApplicable,
+                sortValues: { netAfterSplit: null, requested: null },
                 status: text.t('boards.readiness.blocked'),
                 unlock:
                     row.pendingAmountCents === null
@@ -7451,6 +7919,10 @@ function readinessRow(
                         : text.t('boards.readiness.liveTriggersNotChecked'),
                 ),
                 requested: usdCentsText(text.format, row.requestedAmountCents),
+                sortValues: {
+                    netAfterSplit: row.traderReceivesCents,
+                    requested: row.requestedAmountCents,
+                },
                 status: text.t('boards.readiness.eligible'),
                 unlock: text.t('boards.readiness.ready'),
             };
@@ -8047,6 +8519,12 @@ function unavailableFigure(text: string): ExpectedNetFigure {
         creditFree: text,
         creditInclusive: text,
         requestSize: text,
+        sortValues: {
+            creditFree: null,
+            creditInclusive: null,
+            requestSize: null,
+            totalCreditFree: null,
+        },
         totalCreditFree: text,
     };
 }
@@ -8284,6 +8762,11 @@ function readyTiltVarianceCard(
                     text.format,
                     usdCents(row.netWithoutViolationsCents),
                 ),
+                sortValues: {
+                    netCash: row.netCashCents,
+                    netWithoutViolations: row.netWithoutViolationsCents,
+                    violationCost: row.violationCostCents,
+                },
                 violationCost:
                     row.unpricedViolations === 0
                         ? usdCentsText(
@@ -8389,6 +8872,13 @@ function replacementCard(
                               n: String(rebuyLag.samples),
                           })
                         : text.t('replacement.lagAssumed'),
+                sortValues: {
+                    attempts: row.attempts,
+                    attemptsPerFunded: row.attemptsPerFundedAccount,
+                    lag: row.lagSessions?.value ?? null,
+                    rebuyLag: rebuyLag.days,
+                    unmeasured: row.unmeasuredReplacements,
+                },
                 unmeasured: String(row.unmeasuredReplacements),
             };
         }),
@@ -8417,6 +8907,7 @@ function shareRow(
         firm: firms.of(share.firmKey),
         key: firmKeyId(share.firmKey),
         share: text.format.percent(share.share),
+        sortValues: { amount: share.cents, share: share.share },
     };
 }
 
@@ -8567,12 +9058,10 @@ function timelineCard(
     accountsText: AccountsText,
     ledger: PortfolioLedger,
 ): TimelineCardModel {
-    const entries = ledgerTimeline(ledger).toReversed();
     return {
-        entries: entries
-            .slice(0, OVERVIEW_TIMELINE_LIMIT)
+        entries: ledgerTimeline(ledger)
+            .toReversed()
             .map((entry) => timelineRow(text, accountsText, entry)),
-        hiddenEntries: Math.max(0, entries.length - OVERVIEW_TIMELINE_LIMIT),
     };
 }
 
@@ -8591,6 +9080,7 @@ function timelineRow(
             return {
                 ...base,
                 amount: null,
+                amountCents: null,
                 description: accountEventKindLabel(
                     accountsText,
                     entry.eventKind,
@@ -8601,6 +9091,7 @@ function timelineRow(
             return {
                 ...base,
                 amount: signedCash(text, usdCents(0 - entry.signedCents)),
+                amountCents: 0 - entry.signedCents,
                 description: feeKindLabel(accountsText, entry.feeKind),
             };
         }
@@ -8611,6 +9102,7 @@ function timelineRow(
                 return {
                     ...base,
                     amount: null,
+                    amountCents: null,
                     description: text.t('timeline.payoutNoCash', {
                         amount: usdCentsText(text.format, entry.grossCents),
                         status: label,
@@ -8620,6 +9112,7 @@ function timelineRow(
             return {
                 ...base,
                 amount: signedCash(text, cash.cents),
+                amountCents: cash.cents,
                 description: cash.grossOnly
                     ? text.t('timeline.payoutGrossCounted', { status: label })
                     : label,
@@ -8684,6 +9177,7 @@ function violationsCardOf(
     return {
         byKind: stats.byKind.map((row) => ({
             cost: usdCentsText(text.format, usdCents(row.costCents)),
+            costCents: row.costCents,
             count: row.count,
             key: row.kind,
             kind: row.kind,

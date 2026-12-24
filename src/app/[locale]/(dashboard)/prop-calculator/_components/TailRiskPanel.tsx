@@ -15,7 +15,6 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { percentile } from '~/lib/prop-calculator/stats';
-import { cn } from '~/lib/utilities';
 
 import { benchCaption } from './benchCaption';
 import { CaptionedFigure } from './CaptionedFigure';
@@ -182,10 +181,7 @@ function TailRiskTable({ rows }: { rows: TailRiskRow[] }) {
     const columns = useMemo<DataTableColumn<TailRiskRow>[]>(
         () => [
             {
-                accessorFn: (r) =>
-                    t('tailRisk.lose', {
-                        percent: format.percent(r.fractionOfCapital, 0),
-                    }),
+                accessorFn: (r) => r.fractionOfCapital,
                 cell: ({ row }) => (
                     <span className="text-foreground">
                         {t('tailRisk.lose', {
@@ -224,7 +220,7 @@ function TailRiskTable({ rows }: { rows: TailRiskRow[] }) {
                 id: 'lossP',
             },
             {
-                accessorFn: (r) => r.gainP ?? -1,
+                accessorFn: (r) => r.gainP ?? undefined,
                 cell: ({ row }) => {
                     const g = row.original.gainP;
                     return g === null ? (
@@ -248,12 +244,10 @@ function TailRiskTable({ rows }: { rows: TailRiskRow[] }) {
         <DataTable<TailRiskRow>
             columns={columns}
             data={rows}
+            initialSorting={[{ desc: false, id: 'scenario' }]}
             kind={DataTableKind.Comparison}
             rowId={(r) => String(r.fractionOfCapital)}
-            tableClassName={cn(
-                'app-prop-calculator__tail-risk-table',
-                'text-xs tabular-nums',
-            )}
+            tableClassName="app-prop-calculator__tail-risk-table tabular-nums"
         />
     );
 }

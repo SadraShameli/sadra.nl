@@ -49,10 +49,9 @@ export const nextSlotPageMessages = {
         request: 'Documented request',
     },
     controls: {
-        label: 'Ranking controls',
         objective: 'Objective',
+        rankBy: 'Rank by',
         screenHour: 'Net per screen hour',
-        sortBy: 'Sort by',
     },
     emptyDescription: 'Every plan is listed below with its reason.',
     emptyTitle: 'No plan to rank',
@@ -155,7 +154,7 @@ export const nextSlotPageMessages = {
     sort: {
         hour: 'Ranked by net per screen hour (monthly net times accounts per session, over trading days times session hours per day). Every plan uses the same hours, so this order equals the monthly net order. The documented and optimum ranks stay on monthly net, and the objective only breaks ties.',
         needsHours:
-            'Set accounts per session and session hours per day in your rulebook to sort by dollars per screen hour.',
+            'Set accounts per session and session hours per day in your rulebook to rank by dollars per screen hour.',
         objective: 'Ranked by the objective above.',
     },
     title: 'Next slot',

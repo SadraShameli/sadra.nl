@@ -25,6 +25,7 @@ const MODEL: AttemptThroughputCardModel = {
                 { attempts: '2', key: '2026-05', month: '2026-05' },
                 { attempts: '0', key: '2026-06', month: '2026-06' },
             ],
+            sortValues: { meanPerMonth: 0.4 },
         },
         {
             firm: 'Beta Prop',
@@ -34,6 +35,7 @@ const MODEL: AttemptThroughputCardModel = {
                 { attempts: '0', key: '2026-05', month: '2026-05' },
                 { attempts: '1', key: '2026-06', month: '2026-06' },
             ],
+            sortValues: { meanPerMonth: 0.2 },
         },
     ],
 };

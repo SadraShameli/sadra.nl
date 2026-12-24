@@ -83,9 +83,11 @@ describe('payoutTimingCardOf', () => {
         const row = card.rows[0];
         expect(row?.plan).toBe('Plan A');
         expect(row?.toFirstPayout.mean).toBe('25.0 days');
+        expect(row?.toFirstPayout.value).toBe(25);
         expect(row?.toFirstPayout.n).toBe(2);
         expect(row?.toFirstPayout.standardError).toBe('5.0 days');
         expect(row?.betweenPayouts.mean).toBe('14.0 days');
+        expect(row?.betweenPayouts.value).toBe(14);
         expect(row?.betweenPayouts.n).toBe(1);
         expect(row?.betweenPayouts.standardError).toBe('n/a');
     });

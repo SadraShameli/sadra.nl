@@ -69,6 +69,7 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
             note: null,
             reason: sentenceOf(row.reason),
             requested: format.notApplicable,
+            sortValues: { netAfterSplit: null, requested: null },
             status: format.notApplicable,
             unlock: format.notApplicable,
         })),
@@ -91,12 +92,15 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
             <DataTable
                 columns={[
                     {
+                        accessorFn: (row) => row.account,
                         cell: ({ row }) => <>{row.original.account}</>,
                         header: t('columns.account'),
                         id: ReadinessBoardCardColumn.Account,
                         meta: { isRowHeader: true },
                     },
                     {
+                        accessorFn: (row) =>
+                            row.reason === null ? row.status : null,
                         cell: ({ row }) => (
                             <FigureText
                                 reason={row.original.reason ?? undefined}
@@ -107,6 +111,7 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                         id: ReadinessBoardCardColumn.Status,
                     },
                     {
+                        accessorFn: (row) => row.sortValues.requested,
                         cell: ({ row }) => (
                             <FigureText
                                 reason={row.original.reason ?? undefined}
@@ -118,6 +123,7 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                         meta: { align: DataTableAlign.End },
                     },
                     {
+                        accessorFn: (row) => row.sortValues.netAfterSplit,
                         cell: ({ row }) => (
                             <FigureText
                                 reason={row.original.reason ?? undefined}
@@ -129,6 +135,8 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                         meta: { align: DataTableAlign.End },
                     },
                     {
+                        accessorFn: (row) =>
+                            row.reason === null ? row.unlock : null,
                         cell: ({ row }) => (
                             <>
                                 <FigureText
@@ -146,6 +154,8 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                         id: ReadinessBoardCardColumn.WhatUnlocksIt,
                     },
                     {
+                        accessorFn: (row) =>
+                            row.asOf === '' ? null : row.asOf,
                         cell: ({ row }) =>
                             row.original.asOf === ''
                                 ? null
@@ -155,7 +165,7 @@ export const ReadinessBoardCard = memo(function ReadinessBoardCard({
                     },
                 ]}
                 data={[...rows]}
-                kind={DataTableKind.Sequence}
+                kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
         </OverviewPanel>

@@ -83,11 +83,13 @@ export const ProjectionCard = memo(function ProjectionCard({
                             header: t('columns.plan'),
                             id: ProjectionCardColumn.Plan,
                             isRowHeader: true,
+                            sortValueOf: (row) => row.plan,
                             textOf: (row) => row.plan,
                         },
                         {
                             header: t('columns.accounts'),
                             id: ProjectionCardColumn.Accounts,
+                            sortValueOf: (row) => row.sortValues.accounts,
                             textOf: (row) => row.accounts,
                         },
                         {
@@ -95,6 +97,7 @@ export const ProjectionCard = memo(function ProjectionCard({
                             header: t('projection.finalNetP10'),
                             id: ProjectionCardColumn.FinalNetP10,
                             missingReason: toolsT('missingReason.projection'),
+                            sortValueOf: (row) => row.sortValues.finalNetP10,
                             textOf: (row) => row.finalNet.p10,
                         },
                         {
@@ -102,6 +105,7 @@ export const ProjectionCard = memo(function ProjectionCard({
                             header: t('projection.finalNetMedian'),
                             id: ProjectionCardColumn.FinalNetMedian,
                             missingReason: toolsT('missingReason.projection'),
+                            sortValueOf: (row) => row.sortValues.finalNetP50,
                             textOf: (row) => row.finalNet.p50,
                         },
                         {
@@ -109,6 +113,7 @@ export const ProjectionCard = memo(function ProjectionCard({
                             header: t('projection.finalNetP90'),
                             id: ProjectionCardColumn.FinalNetP90,
                             missingReason: toolsT('missingReason.projection'),
+                            sortValueOf: (row) => row.sortValues.finalNetP90,
                             textOf: (row) => row.finalNet.p90,
                         },
                         {
@@ -116,6 +121,8 @@ export const ProjectionCard = memo(function ProjectionCard({
                             header: t('projection.medianSpend'),
                             id: ProjectionCardColumn.MedianSpend,
                             missingReason: toolsT('missingReason.projection'),
+                            sortValueOf: (row) =>
+                                row.sortValues.finalSpendMedian,
                             textOf: (row) => row.finalSpendMedian,
                         },
                         {
@@ -123,6 +130,8 @@ export const ProjectionCard = memo(function ProjectionCard({
                             header: t('projection.medianPayouts'),
                             id: ProjectionCardColumn.MedianPayouts,
                             missingReason: toolsT('missingReason.projection'),
+                            sortValueOf: (row) =>
+                                row.sortValues.finalPayoutMedian,
                             textOf: (row) => row.finalPayoutMedian,
                         },
                         {
@@ -130,6 +139,8 @@ export const ProjectionCard = memo(function ProjectionCard({
                             header: t('projection.finalNegative'),
                             id: ProjectionCardColumn.ChanceTheFinalNetIsNegative,
                             missingReason: toolsT('missingReason.projection'),
+                            sortValueOf: (row) =>
+                                row.sortValues.probabilityFinalNetNegative,
                             textOf: (row) => row.probabilityFinalNetNegative,
                         },
                         {
@@ -137,19 +148,22 @@ export const ProjectionCard = memo(function ProjectionCard({
                             header: t('projection.everPositive'),
                             id: ProjectionCardColumn.ChanceOfEverBeingCashPositive,
                             missingReason: toolsT('missingReason.projection'),
+                            sortValueOf: (row) =>
+                                row.sortValues.probabilityEverPositive,
                             textOf: (row) => row.probabilityEverPositive,
                         },
                         {
                             header: t('projection.breakEvenHeader'),
                             id: ProjectionCardColumn.BreakEvenMonth,
                             missingReason: toolsT('missingReason.projection'),
+                            sortValueOf: (row) => row.sortValues.breakEvenMonth,
                             textOf: (row) => row.breakEvenMonth,
                         },
                     ],
                     model.rows,
                 )}
                 data={[...model.rows]}
-                kind={DataTableKind.Sequence}
+                kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
             {model.rows.map((row) => (

@@ -7,7 +7,9 @@ import TailRiskPanel from '~/app/[locale]/(dashboard)/prop-calculator/_component
 import { buildSimInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_components/useCalculator';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 
+import { missingValueText } from './missingValue';
 import { statStripCaption, statStripValue } from './statStripValue';
+import { clickColumnHeader, columnTexts } from './tableSorting';
 
 const TAIL_RATIO_LABEL = 'Tail ratio';
 
@@ -160,6 +162,20 @@ describe('TailRiskPanel grades P(loss) and P(gain) in words, not colour (wave 8)
         expect(figureLines(lossAt50)).toStrictEqual(['5.0%', 'low']);
         expect(figureLines(gainAt10)).toStrictEqual(['60.0%', 'strong']);
         expect(figureLines(gainAt25)).toStrictEqual(['30.0%', 'fair']);
+    });
+
+    it('keeps the unmeasured gain last in both sort directions', () => {
+        render(resultWithOutcomes(base, [{ count: 100, share: 0.15 }]));
+        const table = container.querySelector(
+            '.app-prop-calculator__tail-risk-table',
+        );
+        if (table === null) throw new Error('no tail risk table');
+        for (let click = 0; click < 2; click++) {
+            clickColumnHeader(table, 'P(gain ≥ threshold)');
+            expect(columnTexts(table, 'P(gain ≥ threshold)').at(-1)).toBe(
+                missingValueText(),
+            );
+        }
     });
 
     it('calls a gain no trial reached slim and leaves the unmeasured 50% gain without a grade', () => {

@@ -23,6 +23,7 @@ export interface PayoutTimingFigure {
     readonly n: number;
     readonly sampleLevel: null | SampleLevel;
     readonly standardError: string;
+    readonly value: null | number;
 }
 
 export interface PayoutTimingRow {
@@ -82,6 +83,7 @@ function figureOf(
             standardError === null
                 ? text.format.notApplicable
                 : days(text, standardError),
+        value: estimate?.value ?? null,
     };
 }
 

@@ -62,6 +62,7 @@ import {
     MISSING_REASON_BUTTON_SELECTOR,
     missingValueText,
 } from './missingValue';
+import { clickColumnHeader } from './tableSorting';
 
 vi.mock('next/dynamic', () => ({ default: () => renderNothing }));
 
@@ -457,18 +458,32 @@ describe('StrategyLabPanel theoretical pass probability (PT-53b)', () => {
             header.click();
         });
         expect(bodyRows().map(rowLabel)).toEqual([
-            'One to two',
             'One to one',
+            'One to two',
             'Unrepresentable',
         ]);
         act(() => {
             header.click();
         });
         expect(bodyRows().map(rowLabel)).toEqual([
-            'One to one',
             'One to two',
+            'One to one',
             'Unrepresentable',
         ]);
+    });
+
+    it('sorts the scenarios by the dollars at risk', () => {
+        render([
+            {
+                ...baseScenario,
+                id: 'large',
+                label: 'Large',
+                riskPerTrade: 1000,
+            },
+            { ...baseScenario, id: 'small', label: 'Small', riskPerTrade: 200 },
+        ]);
+        clickColumnHeader(container, 'Risk $');
+        expect(bodyRows().map(rowLabel)).toEqual(['Small', 'Large']);
     });
 
     it('explains why the theoretical pass probability is not applicable behind a focusable button', () => {

@@ -357,7 +357,7 @@ export default function FirmComparisonTable({
             )}
             {error === null ? (
                 <DataTable<Row>
-                    className="app-prop-calculator__firm-comparison-table text-xs tabular-nums"
+                    className="app-prop-calculator__firm-comparison-table tabular-nums"
                     columns={columns}
                     data={shownRows}
                     emptyState={

@@ -48,18 +48,21 @@ function cushionBoardColumns(
             align: DataTableAlign.End,
             header: t('boards.cushion.rank'),
             id: CushionBoardCardColumn.Rank,
+            sortValueOf: (row) => row.sortValues.rank,
             textOf: (row) => row.rank,
         },
         {
             header: t('columns.account'),
             id: CushionBoardCardColumn.Account,
             isRowHeader: true,
+            sortValueOf: (row) => row.account,
             textOf: (row) => row.account,
         },
         {
             header: t('columns.stage'),
             id: CushionBoardCardColumn.Stage,
             reasonOf: (row) => row.reason ?? undefined,
+            sortValueOf: (row) => (row.reason === null ? row.basis : null),
             textOf: (row) => row.basis,
         },
         {
@@ -68,6 +71,7 @@ function cushionBoardColumns(
             id: CushionBoardCardColumn.Floor,
             missingReason: toolsT('missingReason.liveFloor'),
             reasonOf: (row) => row.reason ?? undefined,
+            sortValueOf: (row) => row.sortValues.floor,
             textOf: (row) => row.floor,
         },
         {
@@ -76,6 +80,7 @@ function cushionBoardColumns(
             id: CushionBoardCardColumn.Cushion,
             missingReason: toolsT('missingReason.liveFloor'),
             reasonOf: (row) => row.reason ?? undefined,
+            sortValueOf: (row) => row.sortValues.cushion,
             textOf: (row) => row.cushion,
         },
         {
@@ -84,11 +89,13 @@ function cushionBoardColumns(
             id: CushionBoardCardColumn.CushionInRiskUnits,
             missingReason: toolsT('missingReason.liveRiskUnits'),
             reasonOf: (row) => row.reason ?? undefined,
+            sortValueOf: (row) => row.sortValues.ratio,
             textOf: (row) => row.ratio,
         },
         {
             header: t('columns.asOf'),
             id: CushionBoardCardColumn.AsOf,
+            sortValueOf: (row) => (row.asOf === '' ? null : row.asOf),
             textOf: (row) => (row.asOf === '' ? '' : format.date(row.asOf)),
         },
     ];
@@ -125,6 +132,7 @@ export const CushionBoardCard = memo(function CushionBoardCard({
             rank: '',
             ratio: format.notApplicable,
             reason: sentenceOf(row.reason),
+            sortValues: { cushion: null, floor: null, rank: null, ratio: null },
         })),
     ];
     return (
@@ -135,7 +143,12 @@ export const CushionBoardCard = memo(function CushionBoardCard({
             <DataTable
                 columns={figureColumns(cushionBoardColumns(text, toolsT), rows)}
                 data={[...rows]}
-                kind={DataTableKind.Sequence}
+                initialSorting={
+                    model.rows.length === 0
+                        ? undefined
+                        : [{ desc: false, id: CushionBoardCardColumn.Rank }]
+                }
+                kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
         </OverviewPanel>

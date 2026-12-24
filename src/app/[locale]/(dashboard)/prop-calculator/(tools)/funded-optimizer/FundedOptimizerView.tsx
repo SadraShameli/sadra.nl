@@ -42,7 +42,7 @@ import {
     type FundedCandidateRefusalDetail,
     fundedRowHeaders,
     fundedSortDescription,
-    type FundedSortKey,
+    FundedSortKey,
     fundedSurvivorsNote,
 } from '~/lib/prop-calculator/optimize';
 import { type SimInputs } from '~/lib/prop-calculator/simulator';
@@ -54,6 +54,11 @@ function fundedColumnId(index: number): string {
 const RESULT_HEADING_ID = 'funded-optimizer-result-heading';
 
 const POLICY_COLUMN_INDEX = 0;
+
+const SORT_COLUMN_INDEX: Readonly<Record<FundedSortKey, number>> = {
+    [FundedSortKey.Cycle]: 1,
+    [FundedSortKey.Monthly]: 3,
+};
 
 export function FundedOptimizerView() {
     const engineText = useText('propEngine');
@@ -258,6 +263,8 @@ function FundedOptimizerResult({
     return (
         <DataTable
             columns={fundedRowHeaders(engineText).map((label, index) => ({
+                accessorFn: (row: (typeof rows)[number]) =>
+                    row.sortValues[index],
                 cell: ({
                     row: { original: row },
                 }: {
@@ -280,7 +287,11 @@ function FundedOptimizerResult({
                 meta: { isRowHeader: index === POLICY_COLUMN_INDEX },
             }))}
             data={[...rows]}
-            kind={DataTableKind.Sequence}
+            initialSorting={[
+                { desc: true, id: fundedColumnId(SORT_COLUMN_INDEX[sort]) },
+            ]}
+            key={sort}
+            kind={DataTableKind.Comparison}
             rowId={(row) => row.id}
         />
     );

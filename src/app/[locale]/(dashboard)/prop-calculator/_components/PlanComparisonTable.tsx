@@ -301,7 +301,7 @@ export default function PlanComparisonTable({
             )}
             {error === null ? (
                 <DataTable<Row>
-                    className="app-prop-calculator__plan-comparison-table text-xs tabular-nums"
+                    className="app-prop-calculator__plan-comparison-table tabular-nums"
                     columns={columns}
                     data={shownRows}
                     emptyState={

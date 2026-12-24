@@ -40,7 +40,6 @@ import {
     ledgerOrDateFailure,
     loadFailureTitle,
     NO_OVERVIEW_ENGINE,
-    OVERVIEW_TIMELINE_LIMIT,
     overviewAccountRequestsOf,
     type OverviewAccountRow,
     type OverviewAlert,
@@ -1077,6 +1076,11 @@ describe('buildOverview cards', () => {
                     key: EVAL_PLAN.serial,
                     note: null,
                     plan,
+                    sortValues: {
+                        cap,
+                        freeSlots: Math.max(0, cap - 1),
+                        used: 1,
+                    },
                     used: '1',
                 },
             ],
@@ -1098,6 +1102,21 @@ describe('buildOverview cards', () => {
                 pendingSpend: cents(0),
                 plan,
                 realizedMinusModeled: 'Pending',
+                sortValues: {
+                    acquisitionSpend: 35_000,
+                    attempts: 2,
+                    costPerAttempt: 17_500,
+                    costPerFunded: 35_000,
+                    fundedAccounts: 1,
+                    impliedAttempts: expect.closeTo(
+                        Number(PINNED_IMPLIED_ATTEMPTS),
+                        2,
+                    ) as unknown,
+                    modeled: null,
+                    pendingEvalAccounts: 0,
+                    pendingSpend: 0,
+                    realizedMinusModeled: null,
+                },
             },
         ]);
         expect(cards.cost.byFirm).toEqual([
@@ -1105,6 +1124,7 @@ describe('buildOverview cards', () => {
                 amount: cents(35_000),
                 firm: EVAL_PLAN.firm.displayName,
                 key: EVAL_FIRM_KEY,
+                sortValues: { amount: 35_000 },
             },
         ]);
         expect(cards.cost.byKind).toEqual([
@@ -1112,13 +1132,20 @@ describe('buildOverview cards', () => {
                 amount: cents(8000),
                 key: FeeKind.Activation,
                 kind: 'Activation fee',
+                sortValues: { amount: 8000 },
             },
             {
                 amount: cents(30_000),
                 key: FeeKind.EvalPurchase,
                 kind: 'Evaluation purchase',
+                sortValues: { amount: 30_000 },
             },
-            { amount: cents(-3000), key: FeeKind.Refund, kind: 'Refund' },
+            {
+                amount: cents(-3000),
+                key: FeeKind.Refund,
+                kind: 'Refund',
+                sortValues: { amount: -3000 },
+            },
         ]);
         expect(cards.cost.disclosures).toEqual([
             'Fees paid on or after the start of an eval attempt that is still open are pending: they count toward cost per funded account once that attempt passes or fails.',
@@ -1144,6 +1171,15 @@ describe('buildOverview cards', () => {
                     passRateCounts: '2 attempts, 2 independent',
                     plan,
                     sessionsToFunded: '15.0 sessions (n = 1)',
+                    sortValues: {
+                        fundedSurvival: null,
+                        modeledFundedSurvival: null,
+                        modeledPassRate: null,
+                        modeledSessionsToFunded: null,
+                        openFunded: 1,
+                        passRate: null,
+                        sessionsToFunded: 15,
+                    },
                 },
             ],
         });
@@ -1170,6 +1206,10 @@ describe('buildOverview cards', () => {
         expect(withThresholds.outcomes.rows[0]?.passRate).toBe(
             'n = 2, too few for a rate',
         );
+        expect(withThresholds.outcomes.rows[0]?.sortValues).toMatchObject({
+            fundedSurvival: 1,
+            passRate: null,
+        });
         expect(withThresholds.outcomes.rows[0]?.fundedSurvival).toBe(
             '100.0% (95% CI 20.7% to 100.0%, n = 1), adequate sample',
         );
@@ -1200,6 +1240,13 @@ describe('buildOverview cards', () => {
                 lag: 'n/a',
                 plan,
                 rebuyLag: '0 sessions (assumed: no replacement measured yet)',
+                sortValues: {
+                    attempts: 2,
+                    attemptsPerFunded: 2,
+                    lag: null,
+                    rebuyLag: 0,
+                    unmeasured: 0,
+                },
                 unmeasured: '0',
             },
         ]);
@@ -1228,6 +1275,20 @@ describe('buildOverview cards', () => {
                 passed: '1 account, 1 independent',
                 payoutRate: 'n = 1, too few for a rate',
                 purchased: '2 accounts, 2 independent',
+                sortValues: {
+                    fees: 35_000,
+                    firstPayout: 1,
+                    funded: 1,
+                    movedLive: 0,
+                    net: 55_000,
+                    netPayouts: 90_000,
+                    passed: 1,
+                    payoutRate: null,
+                    purchased: 2,
+                    structuralBusts: 0,
+                    unknownBusts: 1,
+                    withinPlanBusts: 0,
+                },
                 structuralBusts: '0',
                 unknownBusts: '1',
                 withinPlanBusts: '0',
@@ -1263,6 +1324,10 @@ describe('buildOverview cards', () => {
                     firm: EVAL_PLAN.firm.displayName,
                     key: EVAL_FIRM_KEY,
                     share: '100.0%',
+                    sortValues: {
+                        amount: EVAL_PLAN.plan.id.accountSize * 100,
+                        share: 1,
+                    },
                 },
             ],
             payouts: [
@@ -1271,6 +1336,7 @@ describe('buildOverview cards', () => {
                     firm: EVAL_PLAN.firm.displayName,
                     key: EVAL_FIRM_KEY,
                     share: '100.0%',
+                    sortValues: { amount: 90_000, share: 1 },
                 },
             ],
         });
@@ -1405,7 +1471,6 @@ describe('buildOverview cards', () => {
                 on: '2026-06-01',
             },
         ]);
-        expect(cards.timeline.hiddenEntries).toBe(0);
     });
 
     it('lists pending acquisition spend and pending eval accounts beside the realized cost', () => {
@@ -1463,6 +1528,11 @@ describe('buildOverview cards', () => {
         const cash = cards.timeline.entries
             .filter((row) => !eventLabels.has(row.description))
             .map(({ amount, description }) => ({ amount, description }));
+        expect(
+            cards.timeline.entries
+                .filter((row) => row.amountCents !== null)
+                .map(({ amountCents }) => amountCents),
+        ).toEqual([40_000, 5000, -15_000]);
         expect(cash).toEqual([
             {
                 amount: null,
@@ -1484,25 +1554,22 @@ describe('buildOverview cards', () => {
         ]);
     });
 
-    it('shows the newest timeline entries first and counts the ones left out', () => {
+    it('lists every timeline entry, newest first', () => {
         const owner = account(EVAL_PLAN, { purchasedOn: '2026-01-01' });
-        const fees = Array.from(
-            { length: OVERVIEW_TIMELINE_LIMIT + 5 },
-            (_, index) =>
-                fee(
-                    owner,
-                    FeeKind.Subscription,
-                    1000,
-                    `2026-0${String(1 + Math.floor(index / 28))}-${String((index % 28) + 1).padStart(2, '0')}`,
-                ),
+        const fees = Array.from({ length: 55 }, (_, index) =>
+            fee(
+                owner,
+                FeeKind.Subscription,
+                1000,
+                `2026-0${String(1 + Math.floor(index / 28))}-${String((index % 28) + 1).padStart(2, '0')}`,
+            ),
         );
         const cards = cardsOf({
             accounts: [overviewAccount(owner)],
             events: [purchased(owner)],
             fees,
         });
-        expect(cards.timeline.entries).toHaveLength(OVERVIEW_TIMELINE_LIMIT);
-        expect(cards.timeline.hiddenEntries).toBe(6);
+        expect(cards.timeline.entries).toHaveLength(56);
         expect(cards.timeline.entries[0]?.on).toBe('2026-02-27');
     });
 
@@ -1533,8 +1600,11 @@ describe('buildOverview cards', () => {
                 net: cents(55_000),
                 payouts: cents(90_000),
                 sortValues: {
+                    accountsWithPayout: 1,
                     attempts: 2,
+                    firstPayoutOn: '2026-08-15',
                     fundedAccounts: 1,
+                    lastPayoutOn: '2026-08-15',
                     multiple: 900 / 350,
                     net: 55_000,
                     payouts: 90_000,
@@ -1697,6 +1767,12 @@ describe('buildOverview cards', () => {
                 attemptsSampleLevel: null,
                 costPerAttempt: cents(17_500),
                 key: String(EVAL_PLAN.plan.id.accountSize),
+                sortValues: {
+                    accountSize: EVAL_PLAN.plan.id.accountSize,
+                    attempts: 2,
+                    costPerAttempt: 17_500,
+                    spend: 35_000,
+                },
                 spend: cents(35_000),
             },
         ]);
@@ -1709,6 +1785,15 @@ describe('buildOverview cards', () => {
                 impliedAttempts: PINNED_IMPLIED_ATTEMPTS,
                 key: EVAL_FIRM_KEY,
                 retryFeeAttempts: '0',
+                sortValues: {
+                    attempts: 2,
+                    costPerAttempt: 17_500,
+                    impliedAttempts: expect.closeTo(
+                        Number(PINNED_IMPLIED_ATTEMPTS),
+                        2,
+                    ) as unknown,
+                    retryFeeAttempts: 0,
+                },
             },
         ]);
         expect(cards.cost.discountsByFirm).toEqual([
@@ -1717,6 +1802,7 @@ describe('buildOverview cards', () => {
                 feesChecked: '4',
                 firm: EVAL_PLAN.firm.displayName,
                 key: EVAL_FIRM_KEY,
+                sortValues: { discount: 89_000, feesChecked: 4 },
             },
         ]);
     });
@@ -1753,6 +1839,8 @@ describe('buildOverview cards', () => {
         );
         expect(alphaRow?.meanPerMonth).toBe('0.25');
         expect(bravoRow?.meanPerMonth).toBe('0.50');
+        expect(alphaRow?.sortValues.meanPerMonth).toBe(0.25);
+        expect(bravoRow?.sortValues.meanPerMonth).toBe(0.5);
     });
 });
 
@@ -2158,6 +2246,11 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
                 count: '1',
                 key: String(EVAL_PLAN.plan.id.accountSize),
                 mean: `${cents(90_000)}, n = 1`,
+                sortValues: {
+                    accountSize: EVAL_PLAN.plan.id.accountSize,
+                    count: 1,
+                    mean: 90_000,
+                },
             },
         ]);
         expect(cards.payoutSizes.byFirm).toEqual([
@@ -2166,6 +2259,7 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
                 firm: EVAL_PLAN.firm.displayName,
                 key: EVAL_FIRM_KEY,
                 mean: `${cents(90_000)}, n = 1`,
+                sortValues: { count: 1, mean: 90_000 },
             },
         ]);
         expect(cards.payoutSizes.byStage).toHaveLength(1);
@@ -3132,12 +3226,14 @@ describe('violationsFor (F-V20)', () => {
                 byKind: expect.arrayContaining([
                     {
                         cost: cents(10_000),
+                        costCents: 10_000,
                         count: 1,
                         key: RuleViolationKind.Oversize,
                         kind: RuleViolationKind.Oversize,
                     },
                     {
                         cost: cents(5000),
+                        costCents: 5000,
                         count: 1,
                         key: RuleViolationKind.ChasedLoss,
                         kind: RuleViolationKind.ChasedLoss,
@@ -4592,16 +4688,33 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         const [row] = expectedNet.rows;
         expect(row?.plan).toBe(planName(EVAL_PLAN));
         expect(row?.activeSlots).toBe('2');
+        expect(row?.sortValues).toEqual({
+            activeSlots: 2,
+            rankDocumented: 1,
+            rankOptimum: 1,
+        });
         expect(row?.documented).toEqual({
             creditFree: '$1,111 (SE $9)',
             creditInclusive: '$1,234 (SE $11)',
             requestSize: '$1,250',
+            sortValues: {
+                creditFree: 1111,
+                creditInclusive: 1234,
+                requestSize: 1250,
+                totalCreditFree: 2222,
+            },
             totalCreditFree: '$2,222',
         });
         expect(row?.optimum).toEqual({
             creditFree: '$1,400 (SE $10)',
             creditInclusive: '$1,500 (SE $12)',
             requestSize: '$750',
+            sortValues: {
+                creditFree: 1400,
+                creditInclusive: 1500,
+                requestSize: 750,
+                totalCreditFree: 2800,
+            },
             totalCreditFree: '$2,800',
         });
         expect(row?.labels.trials).toBe('1,234 trials');
@@ -4979,6 +5092,11 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
         expect(row?.modeledFundedSurvival).toBe(
             '55.0% (SE 3.0%) over 252 trading days',
         );
+        expect(row?.sortValues).toMatchObject({
+            modeledFundedSurvival: 0.55,
+            modeledPassRate: 0.3,
+            modeledSessionsToFunded: 12.5,
+        });
         expect(row?.modeledSessionsToFunded).toBe('12.5 sessions (SE 0.4)');
         expect(
             cards.outcomes.disclosures.some((text) =>
@@ -5015,6 +5133,13 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
         expect(row?.modeledPayoutRate).toBe('40.0% (SE 1.0%)');
         expect(row?.modeledPayoutsPerPaidFunded).toBe('3.75');
         expect(row?.modeledFundedValue).toBe('$900 (SE $20)');
+        expect(row?.sortValues).toMatchObject({
+            modeledEvPerAttempt: 55,
+            modeledFundedValue: 900,
+            modeledPassRate: 0.3,
+            modeledPayoutRate: 0.4,
+            modeledPayoutsPerPaidFunded: expect.closeTo(3.75) as unknown,
+        });
     });
 
     it('computes the realized cohort over the calendar days of the worker funded horizon, and the default horizon without one', () => {
@@ -5282,6 +5407,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         expect(first?.cushion).toBe(cents(12_500));
         expect(first?.ratio).toBe('0.5 x $250 documented funded risk');
         expect(second?.ratio).toBe('4.0 x $250 documented funded risk');
+        expect(first?.sortValues).toEqual({
+            cushion: 12_500,
+            floor: Math.round(near.threshold * 100),
+            rank: 1,
+            ratio: 0.5,
+        });
+        expect(second?.sortValues).toMatchObject({ rank: 2, ratio: 4 });
         expect(boards.cushion.unavailable).toEqual([
             {
                 account: 'No snapshot',
@@ -5375,6 +5507,10 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         expect(row?.requested).toBe(
             formatUsdCents(expected.requestedAmountCents),
         );
+        expect(row?.sortValues).toEqual({
+            netAfterSplit: expected.traderReceivesCents,
+            requested: expected.requestedAmountCents,
+        });
         expect(row?.netAfterSplit).toBe(
             formatUsdCents(expected.traderReceivesCents),
         );
@@ -6471,6 +6607,8 @@ describe('buildOverview exposure (PT-33, F-86)', () => {
         );
         expect(comfortableRow?.maxDailyLoss).toBe('$300');
         expect(model.groups[0]?.maxDailyLoss).toBe('$425');
+        expect(comfortableRow?.sortValues.maxDailyLoss).toBe(300);
+        expect(model.groups[0]?.sortValues.maxDailyLoss).toBe(425);
     });
 
     it('names a copy group member it leaves out of the combined exposure (PT-113)', () => {
@@ -6524,6 +6662,17 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
         );
         expect(row?.result).toEqual(projectionTimeline());
         expect(row?.accounts).toBe('2 accounts simulated');
+        expect(row?.sortValues).toEqual({
+            accounts: 2,
+            breakEvenMonth: 4,
+            finalNetP10: -500,
+            finalNetP50: 3200,
+            finalNetP90: 9100,
+            finalPayoutMedian: 5200,
+            finalSpendMedian: 2000,
+            probabilityEverPositive: 0.7,
+            probabilityFinalNetNegative: 0.2,
+        });
     });
 
     it('labels every assumption: fresh start from a new purchase, trials, engine-resolved retained cushion, payout request and policy, lifetime cap basis, trades per day and the horizon', () => {
@@ -6680,6 +6829,7 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
             },
         ]);
         expect(model.rows[0]?.finalNet.p50).toBe(NOT_APPLICABLE);
+        expect(model.rows[0]?.sortValues.finalNetP50).toBeNull();
         expect(model.rows[0]?.result).toBeNull();
     });
 
@@ -6867,6 +7017,7 @@ describe('buildOverview pooled cap card', () => {
             freeSlots: '0',
             poolFreeSlots: '0',
             scope: PooledCapScope.SharedPool,
+            sortValues: { freeSlots: 0, poolFreeSlots: 0, used: 4 },
             used: '4',
         });
         expect(pooled.get(SAME_FIRM_SECOND_EVAL_PLAN.serial)).toMatchObject({
@@ -6957,6 +7108,12 @@ describe('buildOverview live proximity card', () => {
                 plan: `${EVAL_PLAN.firm.displayName} ${EVAL_PLAN.plan.label}`,
                 remaining: '1',
                 requestedPayouts: '0',
+                sortValues: {
+                    paidPayouts: 2,
+                    remaining: 1,
+                    requestedPayouts: 0,
+                    trigger: 3,
+                },
                 sourceText: CONFIRMED_SOURCE_TEXT,
                 trigger: '3',
             },
@@ -6983,6 +7140,13 @@ describe('buildOverview live proximity card', () => {
                 remaining: 'Unverified',
                 requestedSinceLastLive: '0',
                 since: 'all time',
+                sinceOn: null,
+                sortValues: {
+                    paidSinceLastLive: 1,
+                    remaining: null,
+                    requestedSinceLastLive: 0,
+                    trigger: null,
+                },
                 sourceText: 'No confirmed source',
                 trigger: 'Unverified',
             },
@@ -7149,6 +7313,13 @@ describe('buildOverview live proximity card', () => {
                 remaining: '8',
                 requestedSinceLastLive: '0',
                 since: '8 Sep 2026',
+                sinceOn: '2026-09-08',
+                sortValues: {
+                    paidSinceLastLive: 2,
+                    remaining: 8,
+                    requestedSinceLastLive: 0,
+                    trigger: 10,
+                },
                 sourceText: CONFIRMED_SOURCE_TEXT,
                 trigger: '10',
             },
@@ -8002,6 +8173,10 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
         }
         const { nextPayout } = row.view.model;
         expect(nextPayout?.calendarDays).toBe('14.0 calendar days (SE 0.5)');
+        expect(row.view.model.sortValues).toMatchObject({
+            accountLostBeforePayout: 0.04,
+            calendarDays: 14,
+        });
         expect(nextPayout?.sessionDays).toBe('10.0 sessions (SE 0.4)');
         expect(nextPayout?.accountLostBeforePayout).toBe(
             `${formatPercent(0.04)} (SE ${formatPercent(0.0044)})`,
@@ -8057,6 +8232,7 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
             ENGINE_TEXT.t('advisor.nextPayout.noTrialPaid'),
         );
         expect(nextPayout?.calendarDays).not.toContain('0.0');
+        expect(row.view.model.sortValues.calendarDays).toBeNull();
         expect(nextPayout?.payingTrials).toBe(
             `0 of 2,000 trials reached a payout (${formatPercent(0)})`,
         );
@@ -8088,6 +8264,7 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
         expect(row.view.model.nextPayout?.calendarDays).toBe(
             ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         );
+        expect(row.view.model.sortValues.calendarDays).toBe(0);
         expect(row.view.model.nextPayout?.sessionDays).toBe(
             ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         );
@@ -8960,6 +9137,18 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
         expect(account?.freshFundedValue).toBe('$10,000 (SE $200)');
         expect(account?.heldInFundedProgress).toBe(formatCurrency(2500));
         expect(card.heldLabel).toBe('payout money at risk');
+        expect(plan?.sortValues).toEqual({
+            attemptCost: 120,
+            freshFundedValue: 10_000,
+            modeledConversionEv: expect.closeTo(2880) as unknown,
+            passRate: 0.3,
+            realizedConversionEv: null,
+        });
+        expect(account?.sortValues).toEqual({
+            freshFundedValue: 10_000,
+            heldInFundedProgress: 2500,
+            valueNow: 12_500,
+        });
         expect(card.disclosures.join(' ')).toContain('credit-free');
         expect(card.disclosures.join(' ')).toContain(
             'not the ranking objective',
@@ -9167,6 +9356,15 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
         expect(row?.firm).toBe(mffProEntry().firm.displayName);
         expect(row?.fundedAccounts).toBe('2');
         expect(row?.inProfit).toBe('2');
+        expect(row?.sortValues).toMatchObject({
+            inProfit: 2,
+            recentPayouts: 0,
+            sinceMovedLive: 0,
+            withdrawableShare: 1,
+        });
+        expect(row?.withdrawable).toBe(
+            formatUsdCents(usdCents(row?.sortValues.withdrawable ?? 0)),
+        );
         expect(card.disclosures.join(' ')).toContain('publishes no threshold');
         expect(card.thresholdNote).toContain('rulebook');
     });
@@ -10432,6 +10630,11 @@ describe('buildOverview tilt vs variance keeps every violation (PT-96 step 11 an
         expect(cards.tiltVariance.rows).toEqual([
             expect.objectContaining({
                 netWithoutViolations: cents(20_000),
+                sortValues: {
+                    netCash: 0,
+                    netWithoutViolations: 20_000,
+                    violationCost: 20_000,
+                },
                 violationCost: `${cents(20_000)}, 2 without a cost`,
             }),
         ]);
@@ -10959,6 +11162,13 @@ describe('buildOverview attempt economics with the realized funded value (PT-96 
         expect(row?.fundedValueToAttemptCost).toBe(
             fundedValueToAttemptCostLabel(ENGINE_TEXT, ratio.netToOne),
         );
+        expect(row?.sortValues).toMatchObject({
+            attemptCost: economics?.attemptCost,
+            attempts: 8,
+            breakevenPassRate: decomposition.breakevenPassRate.value,
+            fundedValueToAttemptCost: ratio.netToOne,
+            realizedEvPerAttempt: economics?.realizedEvPerAttempt,
+        });
         expect(row?.formula).toBe(
             `pass ${formatPercent(decomposition.passProbability)} × funded value ${formatCurrency(decomposition.fundedValue)} − attempt cost ${formatCurrency(decomposition.attemptCost)} = ${formatCurrency(decomposition.expectedNetPerAttempt)} per attempt`,
         );

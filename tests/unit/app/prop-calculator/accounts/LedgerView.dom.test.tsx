@@ -10,6 +10,7 @@ import {
     AccountTracking,
     BankrollTransferKind,
     DashboardBalanceConvention,
+    FeeKind,
     PayoutStatus,
     ReportedPayoutBasis,
 } from '~/lib/prop-accounts';
@@ -29,6 +30,7 @@ import {
     rowActionLabels,
     rowActionsTrigger,
 } from '../../../components/rowActionsMenu';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 import { detailListEntries } from './detailListEntries';
 
 interface FakeQuery {
@@ -203,12 +205,35 @@ function element(scope: ParentNode, selector: string): HTMLElement {
     return found;
 }
 
+function entryTable(section: ParentNode): HTMLElement {
+    return element(section, '[data-slot="data-table"]');
+}
+
 function failed(message: string): FakeQuery {
     return {
         data: undefined,
         error: { message },
         isError: true,
         isPending: false,
+    };
+}
+
+function fee(
+    id: string,
+    amountCents: number,
+    paidOn: string,
+    note: null | string,
+) {
+    return {
+        accountId: ACCOUNT_ID,
+        amountCents,
+        createdAt: new Date('2026-09-10T12:00:00Z'),
+        id,
+        kind: FeeKind.EvalPurchase,
+        note,
+        paidOn,
+        updatedAt: new Date('2026-09-10T12:00:00Z'),
+        userId: USER_ID,
     };
 }
 
@@ -220,11 +245,54 @@ function input(scope: ParentNode): HTMLInputElement {
     return found;
 }
 
+function lagPayout(
+    id: string,
+    accountId: string,
+    approvedOn: string,
+    paidOn: string,
+) {
+    return {
+        ...paidPayout(),
+        accountId,
+        approvedOn,
+        id,
+        paidOn,
+        requestedOn: '2026-08-01',
+    };
+}
+
+function listEntries() {
+    harness.queries.set('account.list', answer([account()]));
+    harness.queries.set(
+        'payout.list',
+        answer([{ ...paidPayout(), note: 'first withdrawal' }]),
+    );
+    harness.queries.set(
+        'fee.list',
+        answer([
+            fee('fee-1', 100_000, '2026-09-14', 'discount code'),
+            fee('fee-2', 20_000, '2026-09-13', null),
+        ]),
+    );
+}
+
 function openRecordDialog(scope: ParentNode, trigger: string, title: string) {
     act(() => {
         buttonLabelled(scope, trigger).click();
     });
     return element(dialogTitled(title), 'form');
+}
+
+function ownFirmAccount(id: string, externalFirmId: string) {
+    return {
+        ...account(),
+        externalFirmId,
+        firmId: null,
+        id,
+        planLabel: 'Own 50K',
+        planSerial: null,
+        tracking: AccountTracking.LedgerOnly,
+    };
 }
 
 function paidPayout() {
@@ -244,12 +312,31 @@ function paidPayout() {
     };
 }
 
+function sectionOf(scope: ParentNode, heading: string): HTMLElement {
+    const section = element(scope, heading).closest('section');
+    if (section === null) throw new Error(`no section for ${heading}`);
+    return section;
+}
+
 function selectOffering(scope: ParentNode, value: string): HTMLSelectElement {
     const select = [...scope.querySelectorAll('select')].find((candidate) =>
         [...candidate.options].some((option) => option.value === value),
     );
     if (select === undefined) throw new Error(`no select offering ${value}`);
     return select;
+}
+
+function statement(id: string, reportedPayoutCents: number) {
+    return {
+        asOf: '2026-09-05',
+        basis: ReportedPayoutBasis.Net,
+        externalFirmId: null,
+        firmId: FIRM.id,
+        id,
+        note: null,
+        reportedPayoutCents,
+        userId: USER_ID,
+    };
 }
 
 async function submitForm(title: string) {
@@ -260,6 +347,25 @@ async function submitForm(title: string) {
         );
         await new Promise((resolve) => setTimeout(resolve, 0));
     });
+}
+
+function transfer(id: string, amountCents: number) {
+    return {
+        amountCents,
+        id,
+        kind: BankrollTransferKind.Deposit,
+        note: null,
+        occurredOn: '2026-06-01',
+        userId: USER_ID,
+    };
+}
+
+function typeSearch(section: ParentNode, text: string) {
+    const search = section.querySelector<HTMLInputElement>(
+        'input[type="search"]',
+    );
+    if (search === null) throw new Error('no search box');
+    typeInto(search, text);
 }
 
 describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
@@ -319,15 +425,15 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
     });
 
     it('writes the ledger in Dutch, with Dutch amounts and labels', () => {
-        const transfer = {
-            amountCents: 500_050,
-            id: TRANSFER_ID,
-            kind: BankrollTransferKind.Deposit,
-            note: null,
-            occurredOn: '2026-05-01',
-            userId: USER_ID,
-        };
-        harness.queries.set('bankroll.list', answer([transfer]));
+        harness.queries.set(
+            'bankroll.list',
+            answer([
+                {
+                    ...transfer(TRANSFER_ID, 500_050),
+                    occurredOn: '2026-05-01',
+                },
+            ]),
+        );
         act(() => {
             root.render(withMessages(Locale.Dutch, <LedgerView />));
         });
@@ -354,6 +460,118 @@ describe('LedgerView bankroll and reconciliation (PT-58a3)', () => {
             note: null,
             occurredOn: '2026-09-26',
         });
+    });
+
+    it('sorts the transfers by their amount as a number, $200 before $1,000', () => {
+        harness.queries.set(
+            'bankroll.list',
+            answer([transfer('t1', 100_000), transfer('t2', 20_000)]),
+        );
+        render();
+        const section = sectionOf(container, '#prop-bankroll-heading');
+        clickColumnHeader(section, 'Amount');
+        expect(columnTexts(section, 'Amount')).toEqual(['$200', '$1,000']);
+        clickColumnHeader(section, 'Amount');
+        expect(columnTexts(section, 'Amount')).toEqual(['$1,000', '$200']);
+    });
+
+    describe('the payouts and fees table', () => {
+        const heading = '#prop-ledger-heading';
+
+        it('lists the newest entry first and sorts the amount as a number', () => {
+            listEntries();
+            render();
+            const section = sectionOf(container, heading);
+            expect(columnTexts(entryTable(section), 'Date')).toEqual([
+                '14 Sep 2026',
+                '13 Sep 2026',
+                '12 Sep 2026',
+            ]);
+            clickColumnHeader(entryTable(section), 'Amount');
+            expect(
+                columnTexts(entryTable(section), 'Amount').map(
+                    (text) => /^\$[\d,]+/u.exec(text)?.[0],
+                ),
+            ).toEqual(['$200', '$500', '$1,000']);
+        });
+
+        it('searches the rows, the totals and the export together', () => {
+            listEntries();
+            render();
+            const section = sectionOf(container, heading);
+            expect(section.textContent).toContain('$1,200');
+            expect(section.textContent).toContain('Export 3 rows');
+            typeSearch(section, ' DISCOUNT ');
+            expect(columnTexts(entryTable(section), 'Note')).toEqual([
+                'discount code',
+            ]);
+            expect(section.textContent).not.toContain('$1,200');
+            expect(section.textContent).toContain('Export 1 row');
+        });
+
+        it('keeps the toolbar when nothing matches, so Reset brings every row back', () => {
+            listEntries();
+            render();
+            const section = sectionOf(container, heading);
+            typeSearch(section, 'nothing like this');
+            expect(section.textContent).toContain(
+                'No payout or fee matches these filters.',
+            );
+            act(() => {
+                buttonLabelled(section, 'Reset').click();
+            });
+            expect(columnTexts(entryTable(section), 'Date')).toHaveLength(3);
+        });
+    });
+
+    it('sorts the payout lag per firm by its days as a number', () => {
+        const slowFirm = { id: 'external-slow', name: 'Slow firm' };
+        const quickFirm = { id: 'external-quick', name: 'Quick firm' };
+        harness.queries.set('externalFirm.list', answer([slowFirm, quickFirm]));
+        harness.queries.set(
+            'account.list',
+            answer([
+                ownFirmAccount('account-slow', slowFirm.id),
+                ownFirmAccount('account-quick', quickFirm.id),
+            ]),
+        );
+        harness.queries.set(
+            'payout.list',
+            answer([
+                lagPayout('p1', 'account-slow', '2026-08-11', '2026-08-13'),
+                lagPayout('p2', 'account-quick', '2026-08-03', '2026-08-04'),
+            ]),
+        );
+        render();
+        const table = [...container.querySelectorAll('table')].find(
+            (candidate) => candidate.textContent.includes('Request to paid'),
+        );
+        if (table === undefined) throw new Error('no payout lag table');
+        clickColumnHeader(table, 'Request to approval');
+        expect(columnTexts(table, 'Firm')).toEqual(['Quick firm', 'Slow firm']);
+        clickColumnHeader(table, 'Request to approval');
+        expect(columnTexts(table, 'Firm')).toEqual(['Slow firm', 'Quick firm']);
+        clickColumnHeader(table, 'Request to paid');
+        expect(columnTexts(table, 'Firm')).toEqual(['Quick firm', 'Slow firm']);
+        clickColumnHeader(table, 'Request to paid');
+        expect(columnTexts(table, 'Firm')).toEqual(['Slow firm', 'Quick firm']);
+    });
+
+    it('sorts the firm statements by the reported amount as a number', () => {
+        harness.queries.set('account.list', answer([account()]));
+        harness.queries.set(
+            'firmStatement.list',
+            answer([statement('s1', 100_000), statement('s2', 20_000)]),
+        );
+        render();
+        const section = sectionOf(container, '#prop-reconciliation-heading');
+        clickColumnHeader(section, 'Difference');
+        expect(columnTexts(section, 'Your ledger')).toHaveLength(2);
+        expect(
+            columnTexts(section, 'Difference').map(
+                (text) => /^\$[\d,]+/u.exec(text)?.[0],
+            ),
+        ).toEqual(['$200', '$1,000']);
     });
 
     it('deletes a transfer through bankroll.remove', async () => {

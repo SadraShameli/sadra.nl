@@ -9,9 +9,12 @@ import { SampleLevel } from '~/lib/prop-accounts';
 type FirmReturnRow = FirmReturnsCardModel['rows'][number];
 
 const NO_CASH: FirmReturnRow['sortValues'] = {
+    accountsWithPayout: 0,
     attempts: 1,
+    firstPayoutOn: null,
     fundedAccounts: 0,
-    multiple: -Infinity,
+    lastPayoutOn: null,
+    multiple: null,
     net: 0,
     payouts: 0,
     spend: 0,
@@ -59,7 +62,7 @@ describe('FirmReturnsCard', () => {
         vi.unstubAllGlobals();
     });
 
-    it('sorts a zero-spend firm with a not applicable multiple below every real multiple, including a genuine 0.00x', () => {
+    it('sorts a zero-spend firm with a not applicable multiple after every real multiple, including a genuine 0.00x', () => {
         const model: FirmReturnsCardModel = {
             rows: [
                 row({ firm: 'Zero spend firm', key: 'zero', multiple: 'n/a' }),
@@ -92,8 +95,8 @@ describe('FirmReturnsCard', () => {
             ...container.querySelectorAll(':scope tbody tr'),
         ].map((tableRow) => tableRow.querySelector(':scope th')?.textContent);
         expect(firmNames).toEqual([
-            'Winner firm',
             'Real zero firm',
+            'Winner firm',
             'Zero spend firm',
         ]);
     });

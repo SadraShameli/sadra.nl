@@ -128,6 +128,7 @@ export interface NextSlotRankedViewRow {
     readonly plan: string;
     readonly policySensitiveNote: null | string;
     readonly rank: string;
+    readonly ranking: NextSlotRankedRow;
     readonly request: string;
     readonly scaleNote: null | string;
     readonly sizing: string;
@@ -814,6 +815,7 @@ function rankedViewRowOf(
             ? engineText.t('advisor.payoutPolicySensitivity.sensitive')
             : null,
         rank: String(row.rank),
+        ranking: row,
         request: documented.requestSize,
         scaleNote:
             row.scaleMark === null

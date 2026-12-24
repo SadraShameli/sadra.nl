@@ -54,10 +54,9 @@ export const dutchNextSlotPageMessages: Translated<
         request: 'Gedocumenteerde aanvraag',
     },
     controls: {
-        label: 'Instellingen voor de rangschikking',
         objective: 'Doel',
+        rankBy: 'Rangschikken op',
         screenHour: 'Netto per schermuur',
-        sortBy: 'Sorteren op',
     },
     emptyDescription: 'Elk plan staat hieronder met de reden.',
     emptyTitle: 'Geen plan om te rangschikken',
@@ -168,7 +167,7 @@ export const dutchNextSlotPageMessages: Translated<
     sort: {
         hour: 'Gerangschikt op netto per schermuur (netto per maand maal accounts per sessie, gedeeld door handelsdagen maal sessie-uren per dag). Elk plan gebruikt dezelfde uren, dus deze volgorde is gelijk aan die op netto per maand. De gedocumenteerde en optimale rang blijven op netto per maand, en het doel beslist alleen bij gelijke stand.',
         needsHours:
-            'Stel in je regelboek het aantal accounts per sessie en de sessie-uren per dag in om op dollars per schermuur te sorteren.',
+            'Stel in je regelboek het aantal accounts per sessie en de sessie-uren per dag in om op dollars per schermuur te rangschikken.',
         objective: 'Gerangschikt op het doel hierboven.',
     },
     title: 'Volgende plek',

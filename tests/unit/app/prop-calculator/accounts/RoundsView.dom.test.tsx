@@ -43,6 +43,7 @@ import {
     TEST_ASSUMPTIONS_TEXT,
 } from '../../../lib/prop-calculator/fixtures/projectionAssumptions';
 import { infoText } from '../infoPopover';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 
 interface FakeQuery {
     data: unknown;
@@ -401,6 +402,36 @@ describe('RoundsView', () => {
         expect(container.textContent).toContain(FIRST_FIRM.displayName);
         expect(container.textContent).toContain('Open');
         expect(container.textContent).toContain('$0 of $1,000');
+    });
+
+    it('sorts the rounds by their payouts as a number, $200 before $1,000', () => {
+        harness.queries.set(
+            'round.list',
+            answer([
+                roundListRow(ROUND_ID, 'Q1 push'),
+                roundListRow(SECOND_ROUND_ID, 'Q2 push'),
+            ]),
+        );
+        harness.queries.set(
+            'account.list',
+            answer([
+                account(ALPHA_ID, 'Alpha', { roundId: ROUND_ID }),
+                account(BRAVO_ID, 'Bravo', { roundId: SECOND_ROUND_ID }),
+            ]),
+        );
+        harness.queries.set(
+            'payout.list',
+            answer([
+                payoutFor(ALPHA_ID, 'payout-alpha', 100_000, '2026-06-20'),
+                payoutFor(BRAVO_ID, 'payout-bravo', 20_000, '2026-08-20'),
+            ]),
+        );
+        render();
+        const table = element(container, 'table[aria-label="Rounds"]');
+        clickColumnHeader(table, 'Payouts');
+        expect(columnTexts(table, 'Payouts')).toEqual(['$200', '$1,000']);
+        clickColumnHeader(table, 'Payouts');
+        expect(columnTexts(table, 'Payouts')).toEqual(['$1,000', '$200']);
     });
 
     it('shows a suggestion and prefills the create form when accepted', () => {

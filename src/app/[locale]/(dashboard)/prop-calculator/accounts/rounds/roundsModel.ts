@@ -188,6 +188,16 @@ interface RoundFirmSummaryRow {
     readonly rounds: string;
     readonly sampleLevel: null | SampleLevel;
     readonly sharePositive: string;
+    readonly sortValues: RoundFirmSummarySortValues;
+}
+
+interface RoundFirmSummarySortValues {
+    readonly closedRounds: number;
+    readonly max: null | number;
+    readonly mean: null | number;
+    readonly min: null | number;
+    readonly rounds: number;
+    readonly sharePositive: null | number;
 }
 
 interface RoundRow {
@@ -207,9 +217,20 @@ interface RoundRow {
     readonly ownOutcomeNetNegative: boolean;
     readonly payoutsCents: string;
     readonly realizedMultiple: string;
+    readonly sortValues: RoundSortValues;
     readonly status: RoundStatus;
     readonly statusLabel: string;
     readonly toDateMultiple: string;
+}
+
+interface RoundSortValues {
+    readonly cycleDays: null | number;
+    readonly likeThisEndsNetNegative: null | number;
+    readonly netCents: number;
+    readonly payoutsCents: number;
+    readonly realizedMultiple: null | number;
+    readonly spentCents: number;
+    readonly toDateMultiple: null | number;
 }
 
 export function firmColumnsFromSelectValue(value: string): FirmColumns | null {
@@ -658,6 +679,7 @@ function roundFirmSummaryRow(
     firms: readonly ExternalFirmName[],
     sampleThresholds: SampleThresholds,
 ): RoundFirmSummaryRow {
+    const minimum = minRateSamples(SampleKind.ClosedRounds, sampleThresholds);
     return {
         closedRounds: String(row.closedRounds),
         firm: firmKeyLabel(accountsText, row.firmKey, firms),
@@ -671,8 +693,24 @@ function roundFirmSummaryRow(
             text,
             accountsText,
             row.sharePositive,
-            minRateSamples(SampleKind.ClosedRounds, sampleThresholds),
+            minimum,
         ),
+        sortValues: {
+            closedRounds: row.closedRounds,
+            max: row.max,
+            mean: row.mean,
+            min: row.min,
+            rounds: row.rounds,
+            sharePositive:
+                row.sharePositive === null ||
+                tooFewForRateText(
+                    accountsText,
+                    row.sharePositive.n,
+                    minimum,
+                ) !== null
+                    ? null
+                    : row.sharePositive.value,
+        },
     };
 }
 
@@ -743,6 +781,16 @@ function roundRow(
             format,
             round.realizedMultiple?.value ?? null,
         ),
+        sortValues: {
+            cycleDays: round.cycleDays,
+            likeThisEndsNetNegative:
+                round.likeThisEndsNetNegative?.value.value ?? null,
+            netCents: round.netCents,
+            payoutsCents: round.payoutsCents,
+            realizedMultiple: round.realizedMultiple?.value ?? null,
+            spentCents: budget.spentCents,
+            toDateMultiple: round.toDateMultiple,
+        },
         status: round.status,
         statusLabel: roundStatusLabel(accountsText, round.status),
         toDateMultiple: formatMultiple(format, round.toDateMultiple),

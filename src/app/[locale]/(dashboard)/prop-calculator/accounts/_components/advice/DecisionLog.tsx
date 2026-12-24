@@ -16,7 +16,6 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
-    DataTableKind,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -45,6 +44,8 @@ enum DecisionColumn {
     DecidedOn = 'decided-on',
     Headline = 'headline',
 }
+
+const NEWEST_FIRST = [{ desc: true, id: DecisionColumn.DecidedOn }];
 
 const actualRiskFormShape = z.object({ dollars: z.string() });
 
@@ -202,7 +203,7 @@ export function DecisionLog({
                         }),
                     ]}
                     data={[...decisions]}
-                    kind={DataTableKind.Sequence}
+                    initialSorting={NEWEST_FIRST}
                     rowId={(decision) => decision.id}
                 />
             )}
@@ -232,14 +233,24 @@ export function DecisionLog({
     );
 }
 
+function acceptedShareOf({
+    acceptedRiskCents,
+    actualRiskCents,
+}: DecisionRow): null | number {
+    return actualRiskCents === null || acceptedRiskCents === 0
+        ? null
+        : actualRiskCents / acceptedRiskCents;
+}
+
 function adherenceText(
     { format, t }: AccountDetailText,
     decision: DecisionRow,
     stepCents: number,
 ): string {
     const followed = isDecisionFollowed(decision, stepCents);
-    if (followed === null || decision.actualRiskCents === null) return '';
-    if (decision.acceptedRiskCents === 0) {
+    if (followed === null) return '';
+    const acceptedShare = acceptedShareOf(decision);
+    if (acceptedShare === null) {
         return t(
             followed
                 ? 'advicePanel.decisions.adherence.followed'
@@ -251,10 +262,7 @@ function adherenceText(
             ? 'advicePanel.decisions.adherence.followedRatio'
             : 'advicePanel.decisions.adherence.notFollowedRatio',
         {
-            share: format.percent(
-                decision.actualRiskCents / decision.acceptedRiskCents,
-                0,
-            ),
+            share: format.percent(acceptedShare, 0),
         },
     );
 }
@@ -335,6 +343,7 @@ function decisionColumns(
     const { format, t } = text;
     return [
         {
+            accessorFn: (decision) => decision.decidedOn,
             cell: ({ row: { original: decision } }) =>
                 format.date(decision.decidedOn),
             header: t('advicePanel.decisions.column.decidedOn'),
@@ -342,6 +351,7 @@ function decisionColumns(
             meta: { isRowHeader: true },
         },
         {
+            accessorFn: (decision) => decision.headlineRiskCents,
             cell: ({ row: { original: decision } }) =>
                 format.currency(
                     usdCentsToDollars(decision.headlineRiskCents),
@@ -352,6 +362,7 @@ function decisionColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (decision) => decision.acceptedRiskCents,
             cell: ({ row: { original: decision } }) =>
                 format.currency(
                     usdCentsToDollars(decision.acceptedRiskCents),
@@ -362,6 +373,7 @@ function decisionColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (decision) => decision.actualRiskCents,
             cell: ({ row: { original: decision } }) => (
                 <ActualRiskText decision={decision} />
             ),
@@ -370,6 +382,7 @@ function decisionColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: acceptedShareOf,
             cell: ({ row: { original: decision } }) =>
                 adherenceText(text, decision, stepCents),
             header: t('advicePanel.decisions.column.adherence'),

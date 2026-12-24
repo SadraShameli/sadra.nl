@@ -20,6 +20,7 @@ import {
     DataTableClientPagination,
     DataTableServerPaginationControls,
 } from '~/components/ui/data-table-pagination';
+import { isFoundBySearch } from '~/components/ui/data-table-search';
 import {
     type DataTableSearch,
     DataTableToolbar,
@@ -49,6 +50,7 @@ import {
     TableRow,
     TableRowHeader,
 } from '~/components/ui/table';
+import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 import {
@@ -161,7 +163,7 @@ export function DataTable<TData extends RowData>({
     tableClassName,
     toolbarEnd,
 }: DataTableProperties<TData>) {
-    const t = useTranslations('common.table');
+    const { format, t } = useText('common.table');
     const firstSorting = initialSorting ?? NO_SORTING;
     const firstVisibility = initialColumnVisibility ?? ALL_VISIBLE;
     const [sorting, setSorting] = useState<SortingState>(firstSorting);
@@ -207,6 +209,8 @@ export function DataTable<TData extends RowData>({
         getColumnCanGlobalFilter: () => true,
         getRowCanExpand,
         getRowId: rowId ? (row) => rowId(row) : (_row, index) => String(index),
+        globalFilterFn: (row, columnId, query: string) =>
+            isFoundBySearch(row.getValue(columnId), query, format.date),
         manualPagination: isServerPaged,
         manualSorting: onSortingChange !== undefined,
         onColumnFiltersChange: (updater) => {
@@ -275,7 +279,7 @@ export function DataTable<TData extends RowData>({
         columnFilters.length > 0 ||
         (shownSearch !== undefined && shownSearch.value !== '') ||
         !isSameSorting(sorting, firstSorting) ||
-        columnVisibility !== firstVisibility;
+        !isSameVisibility(columnVisibility, firstVisibility);
     const reset = () => {
         if (shownSearch?.value !== '') shownSearch?.onChange('');
         setColumnFilters([]);
@@ -701,9 +705,17 @@ function isSameSorting(left: SortingState, right: SortingState): boolean {
         left.length === right.length &&
         left.every(
             (sort, index) =>
-                sort.id === right[index]?.id &&
-                sort.desc === right[index].desc,
+                sort.id === right[index]?.id && sort.desc === right[index].desc,
         )
+    );
+}
+
+function isSameVisibility(
+    left: ColumnVisibilityState,
+    right: ColumnVisibilityState,
+): boolean {
+    return [...Object.keys(left), ...Object.keys(right)].every(
+        (id) => (left[id] ?? true) === (right[id] ?? true),
     );
 }
 

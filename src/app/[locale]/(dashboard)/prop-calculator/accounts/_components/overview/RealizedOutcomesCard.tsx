@@ -47,6 +47,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                 <DataTable
                     columns={[
                         {
+                            accessorFn: (row) => row.plan,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.plan} />
                             ),
@@ -55,6 +56,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.passRate,
                             cell: ({ row }) => (
                                 <>
                                     <FigureText
@@ -73,6 +75,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.modeledPassRate,
                             cell: ({ row }) => (
                                 <FigureText
                                     className="text-muted-foreground"
@@ -85,6 +88,8 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.sessionsToFunded,
                             cell: ({ row }) => (
                                 <FigureText
                                     reason={toolsT(
@@ -98,6 +103,8 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.modeledSessionsToFunded,
                             cell: ({ row }) => (
                                 <FigureText
                                     className="text-muted-foreground"
@@ -110,6 +117,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.fundedSurvival,
                             cell: ({ row }) => (
                                 <>
                                     <FigureText
@@ -128,6 +136,8 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.modeledFundedSurvival,
                             cell: ({ row }) => (
                                 <FigureText
                                     className="text-muted-foreground"
@@ -140,6 +150,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.openFunded,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.openFunded} />
                             ),
@@ -149,7 +160,7 @@ export const RealizedOutcomesCard = memo(function RealizedOutcomesCard({
                         },
                     ]}
                     data={[...model.rows]}
-                    kind={DataTableKind.Sequence}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}

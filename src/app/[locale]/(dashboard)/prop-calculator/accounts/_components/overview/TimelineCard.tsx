@@ -2,11 +2,7 @@ import { History } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import { type TimelineCardModel } from './overviewModel';
@@ -43,6 +39,7 @@ export const TimelineCard = memo(function TimelineCard({
             <DataTable
                 columns={[
                     {
+                        accessorFn: (row) => row.on,
                         cell: ({ row }) => (
                             <span className="tabular-nums">
                                 {format.date(row.original.on)}
@@ -53,6 +50,7 @@ export const TimelineCard = memo(function TimelineCard({
                         meta: { isRowHeader: true },
                     },
                     {
+                        accessorFn: (row) => row.account,
                         cell: ({ row }) => (
                             <FigureText text={row.original.account} />
                         ),
@@ -60,6 +58,7 @@ export const TimelineCard = memo(function TimelineCard({
                         id: TimelineCardColumn.Account,
                     },
                     {
+                        accessorFn: (row) => row.description,
                         cell: ({ row }) => (
                             <FigureText text={row.original.description} />
                         ),
@@ -67,6 +66,7 @@ export const TimelineCard = memo(function TimelineCard({
                         id: TimelineCardColumn.Entry,
                     },
                     {
+                        accessorFn: (row) => row.amountCents,
                         cell: ({ row }) => (
                             <FigureText text={row.original.amount ?? ''} />
                         ),
@@ -76,17 +76,9 @@ export const TimelineCard = memo(function TimelineCard({
                     },
                 ]}
                 data={[...model.entries]}
-                kind={DataTableKind.Sequence}
+                initialSorting={[{ desc: true, id: TimelineCardColumn.Date }]}
                 rowId={(row) => row.key}
             />
-            {model.hiddenEntries > 0 && (
-                <p className="text-xs text-muted-foreground">
-                    {t('timeline.hidden', {
-                        count: model.hiddenEntries,
-                        shown: String(model.entries.length),
-                    })}
-                </p>
-            )}
         </OverviewPanel>
     );
 });

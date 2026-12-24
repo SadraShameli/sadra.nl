@@ -13,6 +13,8 @@ import {
 } from '~/lib/prop-accounts';
 import { ALL_FIRMS, type Plan } from '~/lib/prop-calculator';
 
+import { clickColumnHeader, columnTexts } from '../tableSorting';
+
 const ACCOUNT_ID = 'a1111111-1111-4111-8111-111111111111';
 
 const harness = vi.hoisted(() => {
@@ -147,13 +149,39 @@ describe('the fee row shows its price verdict (PT-91, F-V32)', () => {
 
     it('prints At list and Above list for the other two verdicts', () => {
         render(PLAN, [
-            feeRow('f1', FeeKind.EvalPurchase, LIST_CENTS, '2026-09-01'),
-            feeRow('f2', FeeKind.EvalPurchase, LIST_CENTS + 1500, '2026-09-02'),
+            feeRow('f1', FeeKind.EvalPurchase, LIST_CENTS, '2026-09-02'),
+            feeRow('f2', FeeKind.EvalPurchase, LIST_CENTS + 1500, '2026-09-01'),
         ]);
         expect(differenceCell(0)).toContain('At list');
         expect(differenceCell(0)).not.toContain('Discounted');
         expect(differenceCell(1)).toContain('Above list');
         expect(differenceCell(1)).toContain(formatUsdCents(usdCents(1500)));
+    });
+
+    it('sorts the fees by amount and by difference as numbers, a fee without a list price last', () => {
+        render(PLAN, [
+            feeRow('f1', FeeKind.EvalPurchase, 100_000, '2026-09-03'),
+            feeRow('f2', FeeKind.EvalPurchase, 20_000, '2026-09-02'),
+            feeRow('f3', FeeKind.Other, 50_000, '2026-09-01'),
+        ]);
+        clickColumnHeader(container, 'Amount');
+        expect(columnTexts(container, 'Amount')).toEqual([
+            '$200',
+            '$500',
+            '$1,000',
+        ]);
+        clickColumnHeader(container, 'Difference');
+        expect(columnTexts(container, 'Amount')).toEqual([
+            '$200',
+            '$1,000',
+            '$500',
+        ]);
+        clickColumnHeader(container, 'Difference');
+        expect(columnTexts(container, 'Amount')).toEqual([
+            '$1,000',
+            '$200',
+            '$500',
+        ]);
     });
 
     it('prints No list price for a kind the plan does not price and for an account without a plan', () => {

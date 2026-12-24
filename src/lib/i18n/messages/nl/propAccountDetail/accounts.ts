@@ -67,7 +67,6 @@ export const dutchAccountDetailAccountsMessages: Translated<
         stage: 'Fase',
         status: 'Status',
         tag: 'Tag',
-        toolbar: 'Accountfilters',
     },
     ledgerOnly: 'Alleen kasboek',
     loadedConsequence: 'De tabel toont de laatst geladen accounts.',
@@ -105,19 +104,6 @@ export const dutchAccountDetailAccountsMessages: Translated<
         title: 'Alleen-lezen account: {account}',
     },
     refreshFailed: 'De accounts konden niet worden vernieuwd',
-    sort: {
-        ascending: 'Oplopend gesorteerd, wissel naar aflopend',
-        by: 'Sorteren op',
-        descending: 'Aflopend gesorteerd, wissel naar oplopend',
-        key: {
-            cushion: 'Cushion',
-            'expected-value': 'Verwachte payouts',
-            label: 'Label',
-            readiness: 'Payoutgereedheid',
-        },
-        readinessPending:
-            'De payoutgereedheid is nog niet berekend, dus er wordt op label gesorteerd.',
-    },
     title: 'Accounts',
     toast: {
         archived: '{account} gearchiveerd',

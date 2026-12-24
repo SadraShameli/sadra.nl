@@ -46,6 +46,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                 <DataTable
                     columns={[
                         {
+                            accessorFn: (row) => row.firm,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.firm} />
                             ),
@@ -54,6 +55,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.inProfit,
                             cell: ({ row }) => (
                                 <>
                                     {t('concentration.inProfit', {
@@ -67,6 +69,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.withdrawable,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.withdrawable} />
                             ),
@@ -75,6 +78,8 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.withdrawableShare,
                             cell: ({ row }) => (
                                 <FigureText
                                     reason={toolsT(
@@ -88,6 +93,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.recentPayouts,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.recentPayouts} />
                             ),
@@ -95,6 +101,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                             id: ProfitConcentrationCardColumn.RecentPayouts,
                         },
                         {
+                            accessorFn: (row) => row.sortValues.sinceMovedLive,
                             cell: ({ row }) => (
                                 <FigureText
                                     text={row.original.sinceMovedLive}
@@ -105,7 +112,13 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                         },
                     ]}
                     data={[...model.rows]}
-                    kind={DataTableKind.Sequence}
+                    initialSorting={[
+                        {
+                            desc: true,
+                            id: ProfitConcentrationCardColumn.WithdrawableAboveTheRetainedCushion,
+                        },
+                    ]}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}

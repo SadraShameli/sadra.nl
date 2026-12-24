@@ -21,11 +21,7 @@ import {
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
 import { MoneyInput } from '~/components/TypedNumberInput';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
@@ -68,6 +64,8 @@ enum PayoutsSectionColumn {
     Requested = 'requested',
     Status = 'status',
 }
+
+const NEWEST_FIRST = [{ desc: true, id: PayoutsSectionColumn.Requested }];
 
 type PayoutRow = RouterOutputs['propAccounts']['payout']['list'][number];
 
@@ -126,6 +124,7 @@ export function PayoutsSection({
                     <DataTable
                         columns={[
                             {
+                                accessorFn: (row) => row.requestedOn,
                                 cell: ({ row: { original: row } }) => (
                                     <div className="tabular-nums">
                                         {format.date(row.requestedOn)}
@@ -136,6 +135,8 @@ export function PayoutsSection({
                                 meta: { isRowHeader: true },
                             },
                             {
+                                accessorFn: (row) =>
+                                    payoutStatusLabel(accountsText, row.status),
                                 cell: ({ row: { original: row } }) => (
                                     <>
                                         {payoutStatusLabel(
@@ -148,6 +149,7 @@ export function PayoutsSection({
                                 id: PayoutsSectionColumn.Status,
                             },
                             {
+                                accessorFn: (row) => row.grossCents,
                                 cell: ({ row: { original: row } }) => (
                                     <>{usdCentsText(format, row.grossCents)}</>
                                 ),
@@ -156,6 +158,7 @@ export function PayoutsSection({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) => row.netCents,
                                 cell: ({ row: { original: row } }) => (
                                     <>
                                         {row.netCents === null
@@ -173,6 +176,7 @@ export function PayoutsSection({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) => row.approvedOn,
                                 cell: ({ row: { original: row } }) => (
                                     <div className="tabular-nums">
                                         {row.approvedOn === null
@@ -184,6 +188,7 @@ export function PayoutsSection({
                                 id: PayoutsSectionColumn.ApprovedOn,
                             },
                             {
+                                accessorFn: (row) => row.paidOn,
                                 cell: ({ row: { original: row } }) => (
                                     <div className="tabular-nums">
                                         {row.paidOn === null
@@ -195,8 +200,9 @@ export function PayoutsSection({
                                 id: PayoutsSectionColumn.PaidOn,
                             },
                             {
+                                accessorFn: (row) => row.note,
                                 cell: ({ row: { original: row } }) => (
-                                    <div className="max-w-xs text-xs whitespace-pre-line text-muted-foreground">
+                                    <div className="max-w-xs whitespace-pre-line text-muted-foreground">
                                         {row.note ?? ''}
                                     </div>
                                 ),
@@ -234,7 +240,7 @@ export function PayoutsSection({
                             }),
                         ]}
                         data={[...rows]}
-                        kind={DataTableKind.Sequence}
+                        initialSorting={NEWEST_FIRST}
                         rowId={(row) => row.id}
                     />
                     <GrossOnlyPayoutsNote

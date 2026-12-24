@@ -28,6 +28,7 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 
+import { NEXT_SLOT_TEXT } from '../../../../stubs/accountPagesText';
 import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { infoContent, infoText, withInfoTexts } from '../infoPopover';
 import { ariaLabelledSelect } from '../labelledControl';
@@ -36,6 +37,7 @@ import {
     objectiveOptionTexts,
     pickObjective,
 } from '../objectiveSelect';
+import { clickColumnHeader } from '../tableSorting';
 import { pickOption } from './pickOption';
 import { inlineWarningNotes, warningNotes } from './warningNotes';
 
@@ -210,7 +212,9 @@ function documentedFigures(): DocumentedRunFigures {
     };
 }
 
-function gradedAnswer(): (request: OverviewRequest) => OverviewOutcome {
+function gradedAnswer(
+    monthlyNetAt: (index: number) => number = (index) => 300 + index,
+): (request: OverviewRequest) => OverviewOutcome {
     const order = new Map<string, number>();
     return (request) => {
         const index = order.get(request.planSerial) ?? order.size;
@@ -229,7 +233,7 @@ function gradedAnswer(): (request: OverviewRequest) => OverviewOutcome {
                     ...base.result.figures,
                     expectedMonthlyNet: {
                         standardError: 1,
-                        value: 300 + index,
+                        value: monthlyNetAt(index),
                     },
                     expectedMonthlyRealizedNet: {
                         standardError: 1,
@@ -280,7 +284,7 @@ describe('NextSlotView', () => {
     }
 
     function sortTrigger(): HTMLButtonElement {
-        return ariaLabelledSelect(container, 'Sort by');
+        return ariaLabelledSelect(container, 'Rank by');
     }
 
     function headings(): string[] {
@@ -513,7 +517,22 @@ describe('NextSlotView', () => {
         expect(container.textContent).toContain('no bankroll deposits');
     });
 
-    it('disables the sort-by select and keeps the order until both hours inputs are set', () => {
+    it('sorts the ranked rows by the dollars of the monthly net from its header', () => {
+        answerEverything();
+        verifyFirms(FEW_FIRMS);
+        harness.answer.current = gradedAnswer((index) => 200 * 5 ** index);
+        render();
+        const ranked = rankedPlans();
+        expect(ranked.length).toBeGreaterThan(1);
+        const region = container.querySelector(
+            '[role="region"][aria-labelledby="next-slot-ranked"]',
+        );
+        if (region === null) throw new Error('no ranked region');
+        clickColumnHeader(region, NEXT_SLOT_TEXT.t('columns.documented-net'));
+        expect(rankedPlans()).toEqual(ranked.toReversed());
+    });
+
+    it('disables the rank-by select and keeps the order until both hours inputs are set', () => {
         answerEverything();
         verifyFirms(FEW_FIRMS);
         harness.answer.current = gradedAnswer();
@@ -534,7 +553,7 @@ describe('NextSlotView', () => {
         expect(container.textContent).not.toContain('net per screen hour (');
     });
 
-    it('sorts by net per screen hour once both hours inputs are set and names that one key for the whole table', async () => {
+    it('ranks by net per screen hour once both hours inputs are set and names that one key for the whole table', async () => {
         answerEverything();
         verifyFirms(FEW_FIRMS);
         harness.answer.current = gradedAnswer();

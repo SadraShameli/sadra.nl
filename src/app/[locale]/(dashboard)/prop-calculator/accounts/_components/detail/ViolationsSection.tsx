@@ -22,11 +22,7 @@ import {
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
 import { MoneyInput } from '~/components/TypedNumberInput';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import {
@@ -74,6 +70,8 @@ enum ViolationsSectionColumn {
     LinkedDecision = 'linked-decision',
     Note = 'note',
 }
+
+const NEWEST_FIRST = [{ desc: true, id: ViolationsSectionColumn.Date }];
 
 export type ViolationDecisionOption = Pick<DecisionRow, 'decidedOn' | 'id'>;
 
@@ -356,6 +354,8 @@ export function ViolationsSection({
     const decisionsById = new Map(
         decisions.map((decision) => [decision.id, decision]),
     );
+    const linkedDecisionOf = (row: ViolationRow) =>
+        row.decisionId === null ? undefined : decisionsById.get(row.decisionId);
     const remove = useMutation(
         api.propAccounts.violation.remove.mutationOptions({
             onError: onFailure,
@@ -386,6 +386,7 @@ export function ViolationsSection({
                 <DataTable
                     columns={[
                         {
+                            accessorFn: (row) => row.occurredOn,
                             cell: ({ row: { original: row } }) => (
                                 <div className="tabular-nums">
                                     {format.date(row.occurredOn)}
@@ -396,6 +397,8 @@ export function ViolationsSection({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) =>
+                                ruleViolationKindLabel(accountsText, row.kind),
                             cell: ({ row: { original: row } }) => {
                                 const label = ruleViolationKindLabel(
                                     accountsText,
@@ -407,6 +410,7 @@ export function ViolationsSection({
                             id: ViolationsSectionColumn.Kind,
                         },
                         {
+                            accessorFn: (row) => row.costCents,
                             cell: ({ row: { original: row } }) => (
                                 <>
                                     {row.costCents === null ? (
@@ -425,15 +429,13 @@ export function ViolationsSection({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                linkedDecisionOf(row)?.decidedOn,
                             cell: ({ row: { original: row } }) => {
-                                const linkedDecision =
-                                    row.decisionId === null
-                                        ? null
-                                        : (decisionsById.get(row.decisionId) ??
-                                          null);
+                                const linkedDecision = linkedDecisionOf(row);
                                 return (
                                     <div className="tabular-nums">
-                                        {linkedDecision === null
+                                        {linkedDecision === undefined
                                             ? ''
                                             : t(
                                                   'ledgerRecords.violations.decisionOn',
@@ -452,8 +454,9 @@ export function ViolationsSection({
                             id: ViolationsSectionColumn.LinkedDecision,
                         },
                         {
+                            accessorFn: (row) => row.note,
                             cell: ({ row: { original: row } }) => (
-                                <div className="max-w-xs text-xs whitespace-pre-line text-muted-foreground">
+                                <div className="max-w-xs whitespace-pre-line text-muted-foreground">
                                     {row.note ?? ''}
                                 </div>
                             ),
@@ -495,7 +498,7 @@ export function ViolationsSection({
                         }),
                     ]}
                     data={[...rows]}
-                    kind={DataTableKind.Sequence}
+                    initialSorting={NEWEST_FIRST}
                     rowId={(row) => row.id}
                 />
             )}

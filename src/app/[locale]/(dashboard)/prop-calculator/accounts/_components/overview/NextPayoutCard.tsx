@@ -69,7 +69,7 @@ export const NextPayoutCard = memo(function NextPayoutCard({
             <DataTable
                 columns={nextPayoutColumns(t, toolsT)}
                 data={[...model.rows]}
-                kind={DataTableKind.Sequence}
+                kind={DataTableKind.Comparison}
                 rowId={(row) => row.accountId}
             />
             <Accordion type="multiple">
@@ -130,17 +130,20 @@ function nextPayoutColumns(
 ): DataTableColumn<NextPayoutCardRow>[] {
     return [
         {
+            accessorFn: (row) => row.label,
             cell: ({ row: { original: row } }) => row.label,
             header: t('columns.account'),
             id: NextPayoutColumn.Account,
             meta: { isRowHeader: true },
         },
         {
+            accessorFn: (row) => row.plan,
             cell: ({ row: { original: row } }) => row.plan,
             header: t('columns.plan'),
             id: NextPayoutColumn.Plan,
         },
         {
+            accessorFn: (row) => readySortValuesOf(row)?.creditFree,
             cell: ({ row }) => (
                 <FigureText
                     reason={toolsT('missingReason.engine')}
@@ -152,6 +155,7 @@ function nextPayoutColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) => readySortValuesOf(row)?.creditInclusive,
             cell: ({ row }) => (
                 <FigureText
                     reason={toolsT('missingReason.engine')}
@@ -163,6 +167,7 @@ function nextPayoutColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) => readySortValuesOf(row)?.calendarDays,
             cell: ({ row }) => (
                 <FigureText
                     reason={toolsT('missingReason.engine')}
@@ -174,6 +179,8 @@ function nextPayoutColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) =>
+                readySortValuesOf(row)?.accountLostBeforePayout,
             cell: ({ row }) => (
                 <FigureText
                     reason={toolsT('missingReason.accountLostChance')}
@@ -226,4 +233,12 @@ function readyCellsOf(t: OverviewText['t'], model: AccountFromStateModel) {
             t('fromState.notFunded'),
         time: model.nextPayout?.calendarDays ?? t('fromState.notFunded'),
     };
+}
+
+function readySortValuesOf({
+    view,
+}: NextPayoutCardRow): AccountFromStateModel['sortValues'] | null {
+    return view.kind === AccountFromStateViewKind.Ready
+        ? view.model.sortValues
+        : null;
 }

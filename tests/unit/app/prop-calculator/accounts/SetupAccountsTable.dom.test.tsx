@@ -64,7 +64,8 @@ describe('SetupAccountsTable', () => {
 
     function button(label: string): HTMLButtonElement {
         const found = [...container.querySelectorAll('button')].find(
-            (candidate) => candidate.textContent.trim() === label,
+            (candidate) => candidate.textContent.trim() === label ||
+                candidate.getAttribute('aria-label') === label,
         );
         if (found === undefined) throw new Error(`no ${label} button`);
         return found;
@@ -100,7 +101,7 @@ describe('SetupAccountsTable', () => {
         expect(firstColumn()).toHaveLength(25);
         expect(container.textContent).toContain('1 to 25 of 60');
         act(() => {
-            button('Next').click();
+            button('Go to next page').click();
         });
         expect(firstColumn()[0]).toBe('Account 26');
         expect(container.textContent).toContain('26 to 50 of 60');
@@ -110,7 +111,7 @@ describe('SetupAccountsTable', () => {
     });
 
     it('filters the rows by firm from a select above the table, with a way to clear it', async () => {
-        render(Array.from({ length: 6 }, (_, index) => accountRow(index + 1)));
+        render(Array.from({ length: 12 }, (_, index) => accountRow(index + 1)));
         expect(container.textContent).toContain('All firms');
         expect(container.textContent).toContain('All plans');
         expect(container.textContent).toContain('All stages');
@@ -118,17 +119,21 @@ describe('SetupAccountsTable', () => {
             ...container.querySelectorAll<HTMLElement>('[role="combobox"]'),
         ].find((candidate) => candidate.textContent.includes('All firms'));
         if (firmTrigger === undefined) throw new Error('no firm filter');
-        await pickOption(firmTrigger, 'Tradeify (3)');
+        await pickOption(firmTrigger, 'Tradeify (6)');
         expect(firstColumn()).toEqual([
             'Account 01',
             'Account 03',
             'Account 05',
+            'Account 07',
+            'Account 09',
+            'Account 11',
         ]);
         expect(container.querySelectorAll(':scope tbody tr')).toHaveLength(6);
         act(() => {
-            button('Clear filters').click();
+            button('Reset').click();
         });
-        expect(firstColumn()).toHaveLength(6);
+        expect(firstColumn()).toHaveLength(12);
+        expect(container.textContent).not.toContain('Reset');
     });
 
     it('sorts by a column header and says so to assistive technology', () => {

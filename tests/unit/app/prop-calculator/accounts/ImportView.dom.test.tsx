@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ImportView } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/import/ImportView';
 
+import { clickColumnHeader, columnTexts } from '../tableSorting';
+
 interface FakeQuery {
     data: unknown;
     error: Error | null;
@@ -161,6 +163,27 @@ describe('ImportView error notices', () => {
         expect(alertDescription()).toBe(
             'UNAUTHORIZED. Account import needs them to check firm names, so it is paused.',
         );
+    });
+
+    it('sorts the plan reference by account size as a number', () => {
+        harness.queries.set('propAccounts.account.list', answer([]));
+        render();
+        const trigger = [...container.querySelectorAll('button')].find(
+            (candidate) => candidate.textContent.trim() === 'Plan serials',
+        );
+        if (trigger === undefined) throw new Error('no plan reference button');
+        act(() => {
+            trigger.click();
+        });
+        const dialog = document.querySelector('[role="dialog"]');
+        if (dialog === null) throw new Error('no plan reference dialog');
+        clickColumnHeader(dialog, 'accountSize');
+        const smallest = columnTexts(dialog, 'accountSize').map(Number);
+        expect(smallest).toEqual(smallest.toSorted((a, b) => a - b));
+        clickColumnHeader(dialog, 'accountSize');
+        const largest = columnTexts(dialog, 'accountSize').map(Number);
+        expect(largest).toEqual(largest.toSorted((a, b) => b - a));
+        expect(largest[0]).toBeGreaterThan(smallest[0] ?? Infinity);
     });
 
     it('says the loaded firms and snapshots may be out of date when their refresh failed', () => {

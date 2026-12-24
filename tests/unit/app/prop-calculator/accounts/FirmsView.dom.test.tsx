@@ -24,6 +24,7 @@ import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { dialogTitled } from '../../../components/formDialog';
 import { chooseRowAction } from '../../../components/rowActionsMenu';
 import { withInfoTexts } from '../infoPopover';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 
 interface FakeQuery {
     data: unknown;
@@ -330,6 +331,39 @@ describe('FirmsView', () => {
         expect(container.textContent).toContain(FIRST_FIRM.displayName);
         const row = element(container, 'tbody tr');
         expect(row.textContent).toContain('1');
+    });
+
+    it('sorts the firms by their account count as a number, 2 before 10', () => {
+        const externalFirmId = '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6';
+        harness.queries.set(
+            'externalFirm.list',
+            answer([{ id: externalFirmId, name: 'Hola Prime' }]),
+        );
+        harness.queries.set(
+            'account.list',
+            answer([
+                ...Array.from({ length: 10 }, (_, index) =>
+                    account(
+                        `modeled-${String(index)}`,
+                        `Alpha ${String(index)}`,
+                    ),
+                ),
+                ...['own-1', 'own-2'].map((id) =>
+                    account(id, id, {
+                        externalFirmId,
+                        firmId: null,
+                        planLabel: 'Own 50K',
+                        planSerial: null,
+                        tracking: AccountTracking.LedgerOnly,
+                    }),
+                ),
+            ]),
+        );
+        render();
+        clickColumnHeader(container, 'Lifetime');
+        expect(columnTexts(container, 'Lifetime')).toEqual(['2', '10']);
+        clickColumnHeader(container, 'Lifetime');
+        expect(columnTexts(container, 'Lifetime')).toEqual(['10', '2']);
     });
 
     it('moves to the next day in a page left open past midnight (PT-34e)', () => {

@@ -24,6 +24,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { routes } from '~/lib/site/routes';
 
+import { typeInto } from '../../../components/formDialog';
 import {
     chooseRowAction,
     confirmRowAction,
@@ -33,6 +34,7 @@ import {
 } from '../../../components/rowActionsMenu';
 import { withInfoTexts } from '../infoPopover';
 import { ariaLabelledSelect } from '../labelledControl';
+import { clickColumnHeader } from '../tableSorting';
 import { AccountsTable } from './AccountsTableWithData';
 import { warningNotes } from './warningNotes';
 
@@ -240,6 +242,12 @@ async function pickOption(trigger: HTMLElement, optionText: string) {
     });
 }
 
+function resetButton(scope: ParentNode): HTMLButtonElement | undefined {
+    return [...scope.querySelectorAll('button')].find(
+        (candidate) => candidate.textContent.trim() === 'Reset',
+    );
+}
+
 const byText = (left: string, right: string) => left.localeCompare(right);
 
 function rowLabelsOf(scope: ParentNode): readonly string[] {
@@ -275,16 +283,12 @@ function taggedAccount(id: string, label: string, tags: readonly string[]) {
     return { ...account(id, label), tags };
 }
 
-function toggleDirection(scope: ParentNode) {
-    const button = [...scope.querySelectorAll('button')].find(
-        (candidate) =>
-            candidate.getAttribute('aria-label')?.startsWith('Sorted ') ===
-            true,
+function typeSearch(scope: ParentNode, text: string) {
+    const search = scope.querySelector<HTMLInputElement>(
+        'input[type="search"]',
     );
-    if (button === undefined) throw new Error('no direction button');
-    act(() => {
-        button.click();
-    });
+    if (search === null) throw new Error('no search box');
+    typeInto(search, text);
 }
 
 describe('AccountsTable', () => {
@@ -798,23 +802,48 @@ describe('AccountsTable', () => {
             );
         }
 
-        it('sorts by label A to Z in one direction and the exact reverse in the other', async () => {
+        it('sorts by label A to Z and the exact reverse', () => {
             threeAccounts();
             render();
-            await pickOption(ariaLabelledSelect(container, 'Sort by'), 'Label');
-            const beforeToggle = rowLabelsOf(container);
-            toggleDirection(container);
-            const afterToggle = rowLabelsOf(container);
-            expect(beforeToggle).not.toEqual(afterToggle);
-            expect(beforeToggle).toEqual(afterToggle.toReversed());
-            expect([beforeToggle, afterToggle]).toContainEqual([
+            clickColumnHeader(container, 'Account');
+            expect(rowLabelsOf(container)).toEqual([
                 'Alpha',
                 'Bravo',
                 'Charlie',
             ]);
+            clickColumnHeader(container, 'Account');
+            expect(rowLabelsOf(container)).toEqual([
+                'Charlie',
+                'Bravo',
+                'Alpha',
+            ]);
         });
 
-        it('sorts by cushion, the largest first, with an unknown cushion last', async () => {
+        it('sorts by the balance as an amount, so $200 comes before $1,000, with a missing balance last', () => {
+            threeAccounts();
+            harness.queries.set(
+                'snapshot.latestTwoForAll',
+                answer([
+                    snapshotOf(ALPHA_ID, 100_000),
+                    snapshotOf(CHARLIE_ID, 20_000),
+                ]),
+            );
+            render();
+            clickColumnHeader(container, 'Balance');
+            expect(rowLabelsOf(container)).toEqual([
+                'Charlie',
+                'Alpha',
+                'Bravo',
+            ]);
+            clickColumnHeader(container, 'Balance');
+            expect(rowLabelsOf(container)).toEqual([
+                'Alpha',
+                'Charlie',
+                'Bravo',
+            ]);
+        });
+
+        it('sorts by cushion with an unknown cushion last in both directions', () => {
             threeAccounts();
             harness.queries.set(
                 'snapshot.latestTwoForAll',
@@ -835,24 +864,21 @@ describe('AccountsTable', () => {
             };
             harness.values = { boards, columns: new Map(), notice: null };
             render();
-            await pickOption(
-                ariaLabelledSelect(container, 'Sort by'),
-                'Cushion',
-            );
+            clickColumnHeader(container, 'Cushion');
             expect(rowLabelsOf(container)).toEqual([
-                'Charlie',
                 'Alpha',
+                'Charlie',
                 'Bravo',
             ]);
-            toggleDirection(container);
+            clickColumnHeader(container, 'Cushion');
             expect(rowLabelsOf(container)).toEqual([
-                'Alpha',
                 'Charlie',
+                'Alpha',
                 'Bravo',
             ]);
         });
 
-        it('sorts by payout readiness from the boards, the eligible and the no-closed-form rows at opposite ends in either direction', async () => {
+        it('lists accounts without a value by payout readiness, the most ready first', () => {
             threeAccounts();
             const asOf = '2026-09-24';
             const boards: AccountListBoards = {
@@ -899,24 +925,67 @@ describe('AccountsTable', () => {
             };
             harness.values = { boards, columns: new Map(), notice: null };
             render();
-            await pickOption(
-                ariaLabelledSelect(container, 'Sort by'),
-                'Payout readiness',
+            expect(rowLabelsOf(container)).toEqual([
+                'Bravo',
+                'Charlie',
+                'Alpha',
+            ]);
+        });
+    });
+
+    describe('the search and the reset of the table', () => {
+        it('finds an account by a word in its notes or by its tag, and still sorts on the label alone', () => {
+            harness.queries.set(
+                'account.list',
+                answer([
+                    { ...account(ALPHA_ID, 'Alpha'), notes: 'zebra payout' },
+                    taggedAccount(BRAVO_ID, 'Alpha 2', ['apex']),
+                ]),
             );
-            const beforeToggle = rowLabelsOf(container);
-            toggleDirection(container);
-            const afterToggle = rowLabelsOf(container);
-            expect(beforeToggle).toEqual(afterToggle.toReversed());
-            expect([beforeToggle, afterToggle]).toContainEqual([
-                'Bravo',
-                'Charlie',
-                'Alpha',
-            ]);
-            expect([beforeToggle, afterToggle]).toContainEqual([
-                'Alpha',
-                'Charlie',
-                'Bravo',
-            ]);
+            render();
+            clickColumnHeader(container, 'Account');
+            expect(rowLabelsOf(container)).toEqual(['Alpha', 'Alpha 2']);
+            typeSearch(container, 'zebra');
+            expect(rowLabelsOf(container)).toEqual(['Alpha']);
+            typeSearch(container, 'apex');
+            expect(rowLabelsOf(container)).toContain('Alpha 2');
+        });
+
+        it('finds an account by its label and by its firm', () => {
+            const externalFirmId = '3c0f1a2b-5d6e-4f70-8a9b-0c1d2e3f4a5b';
+            harness.queries.set(
+                'externalFirm.list',
+                answer([{ id: externalFirmId, name: 'Hola Prime' }]),
+            );
+            harness.queries.set(
+                'account.list',
+                answer([
+                    account(BRAVO_ID, 'Alpha'),
+                    ledgerAccount(ALPHA_ID, 'Own', externalFirmId),
+                ]),
+            );
+            render();
+            typeSearch(container, 'ALPH');
+            expect(rowLabelsOf(container)).toEqual(['Alpha']);
+            typeSearch(container, 'hola prime');
+            expect(rowLabelsOf(container)).toEqual(['Own']);
+        });
+
+        it('keeps the filters and Reset on screen when nothing matches, and Reset brings the rows back', async () => {
+            harness.queries.set(
+                'account.list',
+                answer([account(ALPHA_ID, 'Alpha')]),
+            );
+            render();
+            expect(resetButton(container)).toBeUndefined();
+            await pickOption(ariaLabelledSelect(container, 'Status'), 'Busted');
+            expect(container.textContent).toContain(
+                'No account matches these filters.',
+            );
+            act(() => {
+                resetButton(container)?.click();
+            });
+            expect(rowLabelsOf(container)).toEqual(['Alpha']);
         });
     });
 });

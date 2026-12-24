@@ -35,7 +35,6 @@ import {
     firmSelectOptions,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/rounds/roundsModel';
 import { DetailList } from '~/components/DetailList';
-import { FilterToolbar } from '~/components/FilterToolbar';
 import { FormDialog } from '~/components/FormDialog';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import {
@@ -48,7 +47,6 @@ import { StatStrip } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { MoneyInput } from '~/components/TypedNumberInput';
 import { Button } from '~/components/ui/button';
-import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
 import {
     DataTable,
     DataTableAlign,
@@ -160,6 +158,10 @@ enum TransferColumn {
     Note = 'note',
 }
 
+const NEWEST_ENTRY_FIRST = [{ desc: true, id: LedgerColumn.Date }];
+
+const NEWEST_TRANSFER_FIRST = [{ desc: true, id: TransferColumn.Date }];
+
 const CSV_MIME_TYPE = 'text/csv;charset=utf-8';
 
 const ENTRY_FILTERS: ReadonlyMap<string, LedgerEntryFilter> = new Map(
@@ -178,7 +180,9 @@ interface PayoutLagRow {
     readonly hasEstimate: boolean;
     readonly key: string;
     readonly requestToApproval: string;
+    readonly requestToApprovalDays: null | number;
     readonly requestToPaid: string;
+    readonly requestToPaidDays: null | number;
 }
 
 export function LedgerView() {
@@ -203,6 +207,7 @@ export function LedgerView() {
     const [filters, setFilters] = useState<LedgerFilters>(
         DEFAULT_LEDGER_FILTERS,
     );
+    const [search, setSearch] = useState('');
 
     const accounts = accountsQuery.data;
     const payouts = payoutsQuery.data;
@@ -240,8 +245,11 @@ export function LedgerView() {
         [accounts, payouts, fees],
     );
     const visible = useMemo(
-        () => filterLedgerEntries(entries, filters),
-        [entries, filters],
+        () =>
+            filterLedgerEntries(entries, filters).filter((entry) =>
+                isEntryMatch(text, accountsText, entry, search),
+            ),
+        [accountsText, entries, filters, search, text],
     );
     const accountOptions = useMemo(
         () => accountFilterOptions(text, accounts ?? []),
@@ -318,36 +326,6 @@ export function LedgerView() {
 
         return (
             <>
-                <LedgerFilterBar
-                    accountOptions={accountOptions}
-                    filters={filters}
-                    onChange={setFilters}
-                >
-                    <Button
-                        disabled={
-                            visible.length === 0 || externalFirms === undefined
-                        }
-                        onClick={() => {
-                            if (externalFirms === undefined) return;
-                            const today = localIsoDate(new Date());
-                            downloadCsv(
-                                ledgerCsv(visible, externalFirms),
-                                ledgerCsvFileName(today),
-                            );
-                        }}
-                        type="button"
-                        variant="outline"
-                    >
-                        <Download />
-                        {t('export.button', {
-                            count: visible.length,
-                            rows: String(visible.length),
-                        })}
-                    </Button>
-                    <InfoPopover title={t('export.title')}>
-                        {t('export.info')}
-                    </InfoPopover>
-                </LedgerFilterBar>
                 {externalFirmsQuery.isError && externalFirms === undefined && (
                     <QueryErrorNotice
                         consequence={t('export.paused')}
@@ -356,14 +334,43 @@ export function LedgerView() {
                     />
                 )}
                 <LedgerTotals entries={visible} />
-                {visible.length === 0 ? (
-                    <EmptyState
-                        description={t('noMatchDescription')}
-                        title={t('noMatchTitle')}
-                    />
-                ) : (
-                    <LedgerTable entries={visible} />
-                )}
+                <LedgerTable
+                    accountOptions={accountOptions}
+                    entries={visible}
+                    filters={filters}
+                    onFiltersChange={setFilters}
+                    onSearchChange={setSearch}
+                    search={search}
+                    toolbarEnd={
+                        <>
+                            <Button
+                                disabled={
+                                    visible.length === 0 ||
+                                    externalFirms === undefined
+                                }
+                                onClick={() => {
+                                    if (externalFirms === undefined) return;
+                                    const today = localIsoDate(new Date());
+                                    downloadCsv(
+                                        ledgerCsv(visible, externalFirms),
+                                        ledgerCsvFileName(today),
+                                    );
+                                }}
+                                type="button"
+                                variant="outline"
+                            >
+                                <Download />
+                                {t('export.button', {
+                                    count: visible.length,
+                                    rows: String(visible.length),
+                                })}
+                            </Button>
+                            <InfoPopover title={t('export.title')}>
+                                {t('export.info')}
+                            </InfoPopover>
+                        </>
+                    }
+                />
                 {payoutLagSection()}
             </>
         );
@@ -416,6 +423,12 @@ function accountName({ t }: LedgerText, account: LedgerAccount): string {
         : t('archivedAccount', { label: account.label });
 }
 
+function approvedOnOf(entry: LedgerEntry): null | string {
+    return entry.kind === LedgerEntryKind.Payout
+        ? entry.payout.approvedOn
+        : null;
+}
+
 function DepositsWithdrawalsSection() {
     const { format, t } = useText('propAccountPages.ledger');
     const accountsText = useText('propAccounts');
@@ -461,6 +474,7 @@ function DepositsWithdrawalsSection() {
                     <DataTable
                         columns={[
                             {
+                                accessorFn: (row) => row.occurredOn,
                                 cell: ({ row: { original: row } }) => (
                                     <div className="tabular-nums">
                                         {format.date(row.occurredOn)}
@@ -471,6 +485,11 @@ function DepositsWithdrawalsSection() {
                                 meta: { isRowHeader: true },
                             },
                             {
+                                accessorFn: (row) =>
+                                    bankrollTransferKindLabel(
+                                        accountsText,
+                                        row.kind,
+                                    ),
                                 cell: ({ row: { original: row } }) => (
                                     <>
                                         {bankrollTransferKindLabel(
@@ -483,6 +502,7 @@ function DepositsWithdrawalsSection() {
                                 id: TransferColumn.Kind,
                             },
                             {
+                                accessorFn: (row) => row.amountCents,
                                 cell: ({ row: { original: row } }) => (
                                     <>{usdCentsText(format, row.amountCents)}</>
                                 ),
@@ -491,8 +511,9 @@ function DepositsWithdrawalsSection() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) => row.note,
                                 cell: ({ row: { original: row } }) => (
-                                    <div className="max-w-xs text-xs whitespace-pre-line text-muted-foreground">
+                                    <div className="max-w-xs whitespace-pre-line text-muted-foreground">
                                         {row.note ?? ''}
                                     </div>
                                 ),
@@ -528,7 +549,7 @@ function DepositsWithdrawalsSection() {
                             }),
                         ]}
                         data={[...rows]}
-                        kind={DataTableKind.Sequence}
+                        initialSorting={NEWEST_TRANSFER_FIRST}
                         rowId={(row) => row.id}
                     />
                 )}
@@ -630,6 +651,18 @@ function EntryAmount({ entry }: { entry: LedgerEntry }) {
     }
 }
 
+function entryAmountCents(entry: LedgerEntry): number {
+    return entry.kind === LedgerEntryKind.Fee
+        ? entry.fee.amountCents
+        : entry.payout.grossCents;
+}
+
+function entryNote(entry: LedgerEntry): null | string {
+    return entry.kind === LedgerEntryKind.Fee
+        ? entry.fee.note
+        : entry.payout.note;
+}
+
 function FirmReconciliationSection({
     externalFirms,
 }: {
@@ -720,6 +753,12 @@ function FirmReconciliationSection({
                     <DataTable
                         columns={[
                             {
+                                accessorFn: (entry) =>
+                                    firmKeyLabel(
+                                        accountsText,
+                                        entry.firmKey,
+                                        externalFirms,
+                                    ),
                                 cell: ({ row: { original: entry } }) =>
                                     firmKeyLabel(
                                         accountsText,
@@ -731,6 +770,7 @@ function FirmReconciliationSection({
                                 meta: { isRowHeader: true },
                             },
                             {
+                                accessorFn: (entry) => entry.asOf,
                                 cell: ({ row: { original: entry } }) => (
                                     <span className="tabular-nums">
                                         {format.date(entry.asOf)}
@@ -740,6 +780,11 @@ function FirmReconciliationSection({
                                 id: ReconciliationColumn.AsOf,
                             },
                             {
+                                accessorFn: (entry) =>
+                                    reportedPayoutBasisLabel(
+                                        accountsText,
+                                        entry.basis,
+                                    ),
                                 cell: ({ row: { original: entry } }) =>
                                     reportedPayoutBasisLabel(
                                         accountsText,
@@ -749,6 +794,8 @@ function FirmReconciliationSection({
                                 id: ReconciliationColumn.Basis,
                             },
                             {
+                                accessorFn: (entry) =>
+                                    entry.reportedPayoutCents,
                                 cell: ({ row: { original: entry } }) => (
                                     <>
                                         {usdCentsText(
@@ -767,6 +814,7 @@ function FirmReconciliationSection({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (entry) => entry.ledgerPaidCents,
                                 cell: ({ row: { original: entry } }) => (
                                     <>
                                         {usdCentsText(
@@ -789,6 +837,7 @@ function FirmReconciliationSection({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (entry) => entry.differenceCents,
                                 cell: ({ row: { original: entry } }) => (
                                     <div>
                                         {usdCentsText(
@@ -844,7 +893,6 @@ function FirmReconciliationSection({
                             }),
                         ]}
                         data={[...entries]}
-                        kind={DataTableKind.Sequence}
                         rowId={(entry) => entry.id}
                     />
                 )}
@@ -883,6 +931,32 @@ function formatLagDays(
           });
 }
 
+function isEntryMatch(
+    text: LedgerText,
+    accountsText: AccountsText,
+    entry: LedgerEntry,
+    search: string,
+): boolean {
+    const needle = search.trim().toLocaleLowerCase();
+    return [
+        entry.account === null
+            ? text.t('deletedAccount')
+            : accountName(text, entry.account),
+        describeEntry(accountsText, entry),
+        text.t(`cashFlow.${ledgerCashFlow(entry)}`),
+        entryNote(entry) ?? '',
+    ].some((shown) => shown.toLocaleLowerCase().includes(needle));
+}
+
+function isLedgerFiltered(filters: LedgerFilters): boolean {
+    return (
+        filters.accountId !== DEFAULT_LEDGER_FILTERS.accountId ||
+        filters.entries !== DEFAULT_LEDGER_FILTERS.entries ||
+        filters.from !== DEFAULT_LEDGER_FILTERS.from ||
+        filters.to !== DEFAULT_LEDGER_FILTERS.to
+    );
+}
+
 function ledgerColumns(
     text: LedgerText,
     accountsText: AccountsText,
@@ -890,6 +964,7 @@ function ledgerColumns(
     const { format, t } = text;
     return [
         {
+            accessorFn: (entry) => entry.on,
             cell: ({ row: { original: entry } }) => (
                 <span className="tabular-nums">{format.date(entry.on)}</span>
             ),
@@ -898,6 +973,10 @@ function ledgerColumns(
             meta: { isRowHeader: true },
         },
         {
+            accessorFn: (entry) =>
+                entry.account === null
+                    ? undefined
+                    : accountName(text, entry.account),
             cell: ({ row: { original: entry } }) =>
                 entry.account === null ? (
                     <span className="text-muted-foreground">
@@ -910,12 +989,14 @@ function ledgerColumns(
             id: LedgerColumn.Account,
         },
         {
+            accessorFn: (entry) => describeEntry(accountsText, entry),
             cell: ({ row: { original: entry } }) =>
                 describeEntry(accountsText, entry),
             header: t('columns.entry'),
             id: LedgerColumn.Entry,
         },
         {
+            accessorFn: entryAmountCents,
             cell: ({ row: { original: entry } }) => (
                 <EntryAmount entry={entry} />
             ),
@@ -924,6 +1005,7 @@ function ledgerColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: approvedOnOf,
             cell: ({ row: { original: entry } }) => (
                 <span className="tabular-nums">
                     {entry.kind === LedgerEntryKind.Payout &&
@@ -936,17 +1018,17 @@ function ledgerColumns(
             id: LedgerColumn.ApprovedOn,
         },
         {
+            accessorFn: (entry) => t(`cashFlow.${ledgerCashFlow(entry)}`),
             cell: ({ row: { original: entry } }) =>
                 t(`cashFlow.${ledgerCashFlow(entry)}`),
             header: t('columns.cashFlow'),
             id: LedgerColumn.CashFlow,
         },
         {
+            accessorFn: entryNote,
             cell: ({ row: { original: entry } }) => (
-                <div className="max-w-xs text-xs whitespace-pre-line text-muted-foreground">
-                    {(entry.kind === LedgerEntryKind.Fee
-                        ? entry.fee.note
-                        : entry.payout.note) ?? ''}
+                <div className="max-w-xs whitespace-pre-line text-muted-foreground">
+                    {entryNote(entry) ?? ''}
                 </div>
             ),
             header: t('columns.note'),
@@ -955,25 +1037,18 @@ function ledgerColumns(
     ];
 }
 
-function LedgerFilterBar({
+function LedgerFilterFields({
     accountOptions,
-    children,
     filters,
     onChange,
 }: {
     accountOptions: readonly AccountFilterOption[];
-    children: ReactNode;
     filters: LedgerFilters;
     onChange: (next: LedgerFilters) => void;
 }) {
     const { t } = useText('propAccountPages.ledger');
-    const isFiltered =
-        filters.accountId !== DEFAULT_LEDGER_FILTERS.accountId ||
-        filters.entries !== DEFAULT_LEDGER_FILTERS.entries ||
-        filters.from !== DEFAULT_LEDGER_FILTERS.from ||
-        filters.to !== DEFAULT_LEDGER_FILTERS.to;
     return (
-        <FilterToolbar label={t('filters.label')}>
+        <>
             <FilterSelect
                 label={t('filters.account')}
                 onValueChange={(value) => {
@@ -1019,19 +1094,29 @@ function LedgerFilterBar({
                 placeholder={t('filters.anyDate')}
                 value={{ from: filters.from, to: filters.to }}
             />
-            <ClearFiltersButton
-                active={isFiltered}
-                onReset={() => {
-                    onChange(DEFAULT_LEDGER_FILTERS);
-                }}
-            />
-            {children}
-        </FilterToolbar>
+        </>
     );
 }
 
-function LedgerTable({ entries }: { entries: readonly LedgerEntry[] }) {
+function LedgerTable({
+    accountOptions,
+    entries,
+    filters,
+    onFiltersChange,
+    onSearchChange,
+    search,
+    toolbarEnd,
+}: {
+    readonly accountOptions: readonly AccountFilterOption[];
+    readonly entries: readonly LedgerEntry[];
+    readonly filters: LedgerFilters;
+    readonly onFiltersChange: (next: LedgerFilters) => void;
+    readonly onSearchChange: (next: string) => void;
+    readonly search: string;
+    readonly toolbarEnd: ReactNode;
+}) {
     const text = useText('propAccountPages.ledger');
+    const { t } = text;
     const accountsText = useText('propAccounts');
     const columns = useMemo(
         () => ledgerColumns(text, accountsText),
@@ -1041,8 +1126,27 @@ function LedgerTable({ entries }: { entries: readonly LedgerEntry[] }) {
         <DataTable
             columns={columns}
             data={[...entries]}
-            kind={DataTableKind.Sequence}
+            emptyState={
+                <EmptyState
+                    description={t('noMatchDescription')}
+                    title={t('noMatchTitle')}
+                />
+            }
+            hasExternalFilters={isLedgerFiltered(filters)}
+            headerActions={
+                <LedgerFilterFields
+                    accountOptions={accountOptions}
+                    filters={filters}
+                    onChange={onFiltersChange}
+                />
+            }
+            initialSorting={NEWEST_ENTRY_FIRST}
+            onResetFilters={() => {
+                onFiltersChange(DEFAULT_LEDGER_FILTERS);
+            }}
             rowId={(entry) => `${entry.kind}-${ledgerEntryId(entry)}`}
+            search={{ onChange: onSearchChange, value: search }}
+            toolbarEnd={toolbarEnd}
         />
     );
 }
@@ -1117,12 +1221,14 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
             <DataTable
                 columns={[
                     {
+                        accessorFn: (row) => row.firm,
                         cell: ({ row }) => <>{row.original.firm}</>,
                         header: t('payoutLag.firm'),
                         id: PayoutLagColumn.Firm,
                         meta: { isRowHeader: true },
                     },
                     {
+                        accessorFn: (row) => row.requestToApprovalDays,
                         cell: ({ row }) => (
                             <FigureText
                                 className="tabular-nums"
@@ -1134,6 +1240,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                         id: PayoutLagColumn.RequestToApproval,
                     },
                     {
+                        accessorFn: (row) => row.requestToPaidDays,
                         cell: ({ row }) => (
                             <FigureText
                                 className="tabular-nums"
@@ -1146,7 +1253,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                     },
                 ]}
                 data={[...rows]}
-                kind={DataTableKind.Sequence}
+                kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
         </div>
@@ -1165,7 +1272,9 @@ function payoutLagRowsOf(
             entry.requestToApproval !== null || entry.requestToPaid !== null,
         key: firmKeyId(entry.firmKey),
         requestToApproval: formatLagDays(text, entry.requestToApproval),
+        requestToApprovalDays: entry.requestToApproval?.value ?? null,
         requestToPaid: formatLagDays(text, entry.requestToPaid),
+        requestToPaidDays: entry.requestToPaid?.value ?? null,
     }));
 }
 function StatementForm({

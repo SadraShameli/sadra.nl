@@ -4,15 +4,12 @@ import { useQuery } from '@tanstack/react-query';
 import {
     Archive,
     ArchiveRestore,
-    ArrowDownUp,
     ExternalLink,
     Pencil,
     Wallet,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
-import { FilterToolbar } from '~/components/FilterToolbar';
-import { InfoNote } from '~/components/InfoNote';
 import { MissingValue } from '~/components/MissingValue';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
 import {
@@ -28,21 +25,16 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
 import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
-    DataTableKind,
 } from '~/components/ui/data-table';
 import { EmptyState } from '~/components/ui/empty-state';
-import { SEARCH_FIELD_CLASS } from '~/components/ui/filter-control';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { FilterToggle } from '~/components/ui/filter-toggle';
 import InfoPopover from '~/components/ui/info-popover';
-import { Input } from '~/components/ui/input';
 import { Skeleton } from '~/components/ui/skeleton';
-import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { WarningNote } from '~/components/WarningNote';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
@@ -66,18 +58,14 @@ import {
     accountFirmLabel,
     type AccountListFilters,
     type AccountListRow,
-    type AccountListSort,
     accountPlanLabel,
-    AccountSortKey,
     accountStatusLabel,
     accountTagOptions,
     buildAccountListRows,
     DEFAULT_ACCOUNT_LIST_FILTERS,
-    DEFAULT_ACCOUNT_LIST_SORT,
     filterAccountRows,
     hasActiveAccountFilters,
-    sortAccountRows,
-    SortDirection,
+    orderAccountRows,
 } from './accountListFilters';
 import {
     ExpectedPayoutsValue,
@@ -124,6 +112,10 @@ enum AccountColumn {
     Status = 'status',
 }
 
+const HIGHEST_EXPECTED_PAYOUTS_FIRST = [
+    { desc: true, id: AccountColumn.ExpectedPayouts },
+];
+
 interface AccountColumnsInput {
     readonly externalFirms: readonly ExternalFirmName[];
     readonly groupNames: ReadonlyMap<string, string>;
@@ -167,9 +159,6 @@ export function AccountsTableWithValues({
     const [filters, setFilters] = useState<AccountListFilters>(
         DEFAULT_ACCOUNT_LIST_FILTERS,
     );
-    const [sort, setSort] = useState<AccountListSort>(
-        DEFAULT_ACCOUNT_LIST_SORT,
-    );
     const archiving = useAccountArchiving();
     const removal = useAccountRemoval();
 
@@ -192,8 +181,8 @@ export function AccountsTableWithValues({
         [accountsText, accounts, snapshots, text, values],
     );
     const visible = useMemo(
-        () => sortAccountRows(format, filterAccountRows(rows, filters), sort),
-        [format, rows, filters, sort],
+        () => orderAccountRows(format, filterAccountRows(rows, filters)),
+        [format, rows, filters],
     );
     const groupNames = useMemo(
         () =>
@@ -303,60 +292,58 @@ export function AccountsTableWithValues({
                         title={t('accounts.copyGroupsFailed')}
                     />
                 )}
-                <AccountListFilterBar
-                    filters={filters}
-                    onFiltersChange={setFilters}
-                    onSortChange={setSort}
-                    options={filterOptions}
-                    sort={sort}
-                />
                 {values.notice !== null && (
                     <QueryErrorNotice
                         message={values.notice}
                         title={ErrorNoticeTitle.Values}
                     />
                 )}
-                {sort.key === AccountSortKey.Readiness &&
-                    values.boards === null && (
-                        <InfoNote>
-                            {t('accounts.sort.readinessPending')}
-                        </InfoNote>
-                    )}
-                {visible.length === 0 ? (
-                    <EmptyState
-                        description={t('accounts.noMatch.description')}
-                        title={t('accounts.noMatch.title')}
-                    />
-                ) : (
-                    <DataTable
-                        columns={[
-                            ...accountColumns(text, accountsText, {
-                                externalFirms: externalFirmsQuery.data ?? [],
-                                groupNames,
-                                valueColumns: values.columns,
-                            }),
-                            rowActionsColumn<AccountListRow>({
-                                actionsOf: (row) =>
-                                    accountRowActions(text, row, {
-                                        onArchiveToggle: () => {
-                                            archiving.toggle(row.account);
-                                        },
-                                        onDelete: () => {
-                                            removal.remove(row.account);
-                                        },
-                                    }),
-                                isPendingOf: ({ account }) =>
-                                    archiving.isPendingFor(account.id) ||
-                                    removal.isPendingFor(account.id),
-                                labelOf: ({ account }) => account.label,
-                            }),
-                        ]}
-                        data={[...visible]}
-                        kind={DataTableKind.Sequence}
-                        rowId={(row) => row.account.id}
-                        tableClassName="[&_tbody_th]:align-top [&_td]:align-top"
-                    />
-                )}
+                <DataTable
+                    columns={[
+                        ...accountColumns(text, accountsText, {
+                            externalFirms: externalFirmsQuery.data ?? [],
+                            groupNames,
+                            valueColumns: values.columns,
+                        }),
+                        rowActionsColumn<AccountListRow>({
+                            actionsOf: (row) =>
+                                accountRowActions(text, row, {
+                                    onArchiveToggle: () => {
+                                        archiving.toggle(row.account);
+                                    },
+                                    onDelete: () => {
+                                        removal.remove(row.account);
+                                    },
+                                }),
+                            isPendingOf: ({ account }) =>
+                                archiving.isPendingFor(account.id) ||
+                                removal.isPendingFor(account.id),
+                            labelOf: ({ account }) => account.label,
+                        }),
+                    ]}
+                    data={[...visible]}
+                    emptyState={
+                        <EmptyState
+                            description={t('accounts.noMatch.description')}
+                            title={t('accounts.noMatch.title')}
+                        />
+                    }
+                    filterPlaceholder={t('accounts.filter.search')}
+                    hasExternalFilters={hasActiveAccountFilters(filters)}
+                    headerActions={
+                        <AccountListFilterFields
+                            filters={filters}
+                            onFiltersChange={setFilters}
+                            options={filterOptions}
+                        />
+                    }
+                    initialSorting={HIGHEST_EXPECTED_PAYOUTS_FIRST}
+                    onResetFilters={() => {
+                        setFilters(DEFAULT_ACCOUNT_LIST_FILTERS);
+                    }}
+                    rowId={(row) => row.account.id}
+                    tableClassName="[&_tbody_th]:align-top [&_td]:align-top"
+                />
             </ToolPanel>
         </section>
     );
@@ -400,6 +387,8 @@ function accountColumns(
     const { format, t } = text;
     return [
         {
+            accessorFn: ({ account }) =>
+                [account.label, ...account.tags, account.notes ?? ''].join(' '),
             cell: ({ row: { original: row } }) => {
                 const { account } = row;
                 return (
@@ -436,8 +425,15 @@ function accountColumns(
             header: t('accounts.column.account'),
             id: AccountColumn.Account,
             meta: { isRowHeader: true },
+            sortFn: (left, right) =>
+                format.collator.compare(
+                    left.original.account.label,
+                    right.original.account.label,
+                ),
         },
         {
+            accessorFn: ({ account }) =>
+                `${accountFirmLabel(accountsText, account, externalFirms)} ${accountPlanLabel(account)}`,
             cell: ({ row: { original: row } }) => (
                 <>
                     <div>
@@ -479,18 +475,24 @@ function accountColumns(
             id: AccountColumn.FirmAndPlan,
         },
         {
+            accessorFn: ({ account }) =>
+                accountStageLabel(accountsText, account.stage),
             cell: ({ row: { original: row } }) =>
                 accountStageLabel(accountsText, row.account.stage),
             header: t('accounts.column.stage'),
             id: AccountColumn.Stage,
         },
         {
+            accessorFn: ({ account }) =>
+                accountStatusLabel(text, account.status),
             cell: ({ row: { original: row } }) =>
                 accountStatusLabel(text, row.account.status),
             header: t('accounts.column.status'),
             id: AccountColumn.Status,
         },
         {
+            accessorFn: ({ account }) =>
+                activeValuesOf(valueColumns, account)?.action.text,
             cell: valueCell(
                 valueColumns,
                 (account) => inactiveReason(text, account),
@@ -501,6 +503,7 @@ function accountColumns(
             id: AccountColumn.NextAction,
         },
         {
+            accessorFn: (row) => row.expectedValueDollars,
             cell: valueCell(
                 valueColumns,
                 () => t('accounts.notValued'),
@@ -519,6 +522,8 @@ function accountColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: ({ account }) =>
+                activeValuesOf(valueColumns, account)?.nextPayout.days,
             cell: valueCell(
                 valueColumns,
                 () => t('accounts.noNextPayout'),
@@ -535,6 +540,7 @@ function accountColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) => row.latestSnapshot?.balanceCents,
             cell: ({ row: { original: row } }) =>
                 row.latestSnapshot === null ? (
                     <MissingValue reason={t('accounts.noBalance')} />
@@ -558,6 +564,7 @@ function accountColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) => row.cushionCents,
             cell: ({ row: { original: row } }) =>
                 row.cushionCents === null ? (
                     <MissingValue
@@ -575,11 +582,10 @@ function accountColumns(
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: ({ account }) => copyGroupNameOf(groupNames, account),
             cell: ({ row: { original: row } }) =>
-                row.account.copyGroupId === null
-                    ? t('accounts.noCopyGroup')
-                    : (groupNames.get(row.account.copyGroupId) ??
-                      t('accounts.noCopyGroup')),
+                copyGroupNameOf(groupNames, row.account) ??
+                t('accounts.noCopyGroup'),
             header: t('accounts.column.copyGroup'),
             id: AccountColumn.CopyGroup,
         },
@@ -619,22 +625,18 @@ function AccountFilterSelect({
     );
 }
 
-function AccountListFilterBar({
+function AccountListFilterFields({
     filters,
     onFiltersChange,
-    onSortChange,
     options,
-    sort,
 }: {
     filters: AccountListFilters;
     onFiltersChange: (next: AccountListFilters) => void;
-    onSortChange: (next: AccountListSort) => void;
     options: FilterOptions;
-    sort: AccountListSort;
 }) {
     const { t } = useText('propAccountDetail');
     return (
-        <FilterToolbar label={t('accounts.filter.toolbar')}>
+        <>
             <AccountFilterSelect
                 label={t('accounts.filter.firm')}
                 onChange={(value) => {
@@ -701,55 +703,7 @@ function AccountListFilterBar({
                     onFiltersChange({ ...filters, includeArchived: pressed });
                 }}
             />
-            <ToolbarSelect
-                label={t('accounts.sort.by')}
-                onValueChange={(value) => {
-                    const key = parseEnum(AccountSortKey, value);
-                    if (key !== null) onSortChange({ ...sort, key });
-                }}
-                options={Object.values(AccountSortKey).map((key) => ({
-                    label: t(`accounts.sort.key.${key}`),
-                    value: key,
-                }))}
-                value={sort.key}
-            />
-            <Button
-                aria-label={t(
-                    sort.direction === SortDirection.Ascending
-                        ? 'accounts.sort.ascending'
-                        : 'accounts.sort.descending',
-                )}
-                onClick={() => {
-                    onSortChange({
-                        ...sort,
-                        direction:
-                            sort.direction === SortDirection.Ascending
-                                ? SortDirection.Descending
-                                : SortDirection.Ascending,
-                    });
-                }}
-                size="icon-sm"
-                type="button"
-                variant="outline"
-            >
-                <ArrowDownUp />
-            </Button>
-            <Input
-                aria-label={t('accounts.filter.search')}
-                className={SEARCH_FIELD_CLASS}
-                onChange={(event) => {
-                    onFiltersChange({ ...filters, search: event.target.value });
-                }}
-                placeholder={t('accounts.filter.search')}
-                value={filters.search}
-            />
-            <ClearFiltersButton
-                active={hasActiveAccountFilters(filters)}
-                onReset={() => {
-                    onFiltersChange(DEFAULT_ACCOUNT_LIST_FILTERS);
-                }}
-            />
-        </FilterToolbar>
+        </>
     );
 }
 
@@ -806,6 +760,22 @@ function accountRowActions(
     ];
 }
 
+function activeValuesOf(
+    valueColumns: AccountColumnsInput['valueColumns'],
+    account: AccountListRow['account'],
+): AccountValueColumns | undefined {
+    return isActiveAccount(account) ? valueColumns.get(account.id) : undefined;
+}
+
+function copyGroupNameOf(
+    groupNames: AccountColumnsInput['groupNames'],
+    account: AccountListRow['account'],
+): string | undefined {
+    return account.copyGroupId === null
+        ? undefined
+        : groupNames.get(account.copyGroupId);
+}
+
 function encodeOption(value: string): string {
     return `${OPTION_PREFIX}${value}`;
 }
@@ -833,7 +803,7 @@ function valueCell(
                 </span>
             );
         }
-        const columns = valueColumns.get(row.account.id);
+        const columns = activeValuesOf(valueColumns, row.account);
         return columns === undefined ? computing : ready(columns);
     };
 }

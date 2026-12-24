@@ -78,6 +78,7 @@ function ShareTable({
                 <DataTable
                     columns={[
                         {
+                            accessorFn: (row) => row.firm,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.firm} />
                             ),
@@ -86,6 +87,7 @@ function ShareTable({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.amount,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.amount} />
                             ),
@@ -94,6 +96,7 @@ function ShareTable({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.share,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.share} />
                             ),
@@ -103,7 +106,10 @@ function ShareTable({
                         },
                     ]}
                     data={[...rows]}
-                    kind={DataTableKind.Sequence}
+                    initialSorting={[
+                        { desc: true, id: DiversificationCardColumn.Amount },
+                    ]}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}

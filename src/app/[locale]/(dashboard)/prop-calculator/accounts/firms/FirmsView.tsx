@@ -35,11 +35,7 @@ import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
@@ -260,6 +256,12 @@ export function FirmsView() {
                     <DataTable
                         columns={[
                             {
+                                accessorFn: (entry) =>
+                                    firmKeyLabel(
+                                        accountsText,
+                                        entry.firmKey,
+                                        externalFirms,
+                                    ),
                                 cell: ({ row: { original: entry } }) =>
                                     firmKeyLabel(
                                         accountsText,
@@ -271,6 +273,16 @@ export function FirmsView() {
                                 meta: { isRowHeader: true },
                             },
                             {
+                                accessorFn: (entry) =>
+                                    firmEngagementStatusLabel(
+                                        accountsText,
+                                        firmStatusOf(
+                                            firmEngagementFor(
+                                                entry.firmKey,
+                                                engagements,
+                                            ),
+                                        ),
+                                    ),
                                 cell: ({ row: { original: entry } }) => (
                                     <FirmStatusCell
                                         entry={entry}
@@ -284,6 +296,7 @@ export function FirmsView() {
                                 id: FirmRosterColumn.Status,
                             },
                             {
+                                accessorFn: (entry) => entry.lifetimeAccounts,
                                 cell: ({ row: { original: entry } }) =>
                                     entry.lifetimeAccounts,
                                 header: t('columns.lifetime'),
@@ -291,6 +304,7 @@ export function FirmsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (entry) => entry.activeAccounts,
                                 cell: ({ row: { original: entry } }) =>
                                     entry.activeAccounts,
                                 header: t('columns.active'),
@@ -298,6 +312,7 @@ export function FirmsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (entry) => entry.movedLiveCount,
                                 cell: ({ row: { original: entry } }) =>
                                     entry.movedLiveCount,
                                 header: t('columns.movedLive'),
@@ -305,6 +320,7 @@ export function FirmsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (entry) => entry.firstPurchaseOn,
                                 cell: ({ row: { original: entry } }) =>
                                     entry.firstPurchaseOn === null ? (
                                         <MissingValue
@@ -317,6 +333,7 @@ export function FirmsView() {
                                 id: FirmRosterColumn.FirstPurchase,
                             },
                             {
+                                accessorFn: (entry) => entry.lastActivityOn,
                                 cell: ({ row: { original: entry } }) =>
                                     entry.lastActivityOn === null ? (
                                         <MissingValue
@@ -329,6 +346,14 @@ export function FirmsView() {
                                 id: FirmRosterColumn.LastActivity,
                             },
                             {
+                                accessorFn: (entry) =>
+                                    shownRateOf(
+                                        accountsText,
+                                        transferRateFor(
+                                            entry.firmKey,
+                                            model.transferRate.perFirm,
+                                        )?.perPaidPayout ?? null,
+                                    ),
                                 cell: ({ row: { original: entry } }) => (
                                     <TransferRateCell
                                         transferRate={transferRateFor(
@@ -360,7 +385,6 @@ export function FirmsView() {
                             }),
                         ]}
                         data={[...model.roster.firms]}
-                        kind={DataTableKind.Sequence}
                         rowId={(entry) => firmKeyId(entry.firmKey)}
                     />
                 )}
@@ -410,7 +434,7 @@ function FirmStatusCell({
 }) {
     const accountsText = useText('propAccounts');
     const { format, t } = useText('propAccountPages.firms');
-    const status = existingEngagement?.status ?? FirmEngagementStatus.Active;
+    const status = firmStatusOf(existingEngagement);
     const sinceOn = existingEngagement?.sinceOn ?? entry.firstPurchaseOn;
     return (
         <div className="flex flex-wrap items-center gap-2">
@@ -457,7 +481,7 @@ function FirmStatusForm({
                 existingEngagement?.sinceOn ??
                 entry.firstPurchaseOn ??
                 localIsoDate(new Date()),
-            status: existingEngagement?.status ?? FirmEngagementStatus.Active,
+            status: firmStatusOf(existingEngagement),
         },
         resolver: zodResolver(schema, undefined, { raw: true }),
     });
@@ -632,6 +656,12 @@ function FirmStatusForm({
     );
 }
 
+function firmStatusOf(
+    engagement: FirmEngagementRow | null,
+): FirmEngagementStatus {
+    return engagement?.status ?? FirmEngagementStatus.Active;
+}
+
 function firmStatusSchema(firmKey: FirmKey, existingNote: null | string) {
     return firmStatusFormShape.transform((values, context) => {
         const status = values.status;
@@ -717,6 +747,16 @@ function ScaleGateCard({
             )}
         </ToolPanel>
     );
+}
+
+function shownRateOf(
+    accountsText: AccountsText,
+    estimate: null | SampledEstimate,
+): null | number {
+    return estimate === null ||
+        tooFewForRateText(accountsText, estimate.n) !== null
+        ? null
+        : estimate.value;
 }
 
 function TransferRateCell({

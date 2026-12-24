@@ -65,36 +65,43 @@ export const FunnelCard = memo(function FunnelCard({
                                 header: t('columns.firm'),
                                 id: FunnelByFirmColumn.Firm,
                                 isRowHeader: true,
+                                sortValueOf: (row) => row.firm,
                                 textOf: (row) => row.firm,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('funnel.stage.purchased'),
                                 id: FunnelByFirmColumn.Purchased,
+                                sortValueOf: (row) => row.sortValues.purchased,
                                 textOf: (row) => row.purchased,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('funnel.stage.passed'),
                                 id: FunnelByFirmColumn.Passed,
+                                sortValueOf: (row) => row.sortValues.passed,
                                 textOf: (row) => row.passed,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('funnel.stage.funded'),
                                 id: FunnelByFirmColumn.Funded,
+                                sortValueOf: (row) => row.sortValues.funded,
                                 textOf: (row) => row.funded,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('funnel.stage.firstPayout'),
                                 id: FunnelByFirmColumn.FirstPayout,
+                                sortValueOf: (row) =>
+                                    row.sortValues.firstPayout,
                                 textOf: (row) => row.firstPayout,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('funnel.stage.movedLive'),
                                 id: FunnelByFirmColumn.MovedLive,
+                                sortValueOf: (row) => row.sortValues.movedLive,
                                 textOf: (row) => row.movedLive,
                             },
                             {
@@ -104,6 +111,8 @@ export const FunnelCard = memo(function FunnelCard({
                                 missingReason: toolsT(
                                     'missingReason.bustSplit',
                                 ),
+                                sortValueOf: (row) =>
+                                    row.sortValues.structuralBusts,
                                 textOf: (row) => row.structuralBusts,
                             },
                             {
@@ -113,6 +122,8 @@ export const FunnelCard = memo(function FunnelCard({
                                 missingReason: toolsT(
                                     'missingReason.bustSplit',
                                 ),
+                                sortValueOf: (row) =>
+                                    row.sortValues.withinPlanBusts,
                                 textOf: (row) => row.withinPlanBusts,
                             },
                             {
@@ -122,6 +133,8 @@ export const FunnelCard = memo(function FunnelCard({
                                 missingReason: toolsT(
                                     'missingReason.bustSplit',
                                 ),
+                                sortValueOf: (row) =>
+                                    row.sortValues.unknownBusts,
                                 textOf: (row) => row.unknownBusts,
                             },
                             {
@@ -131,31 +144,35 @@ export const FunnelCard = memo(function FunnelCard({
                                 missingReason: toolsT(
                                     'missingReason.fundedDecided',
                                 ),
+                                sortValueOf: (row) => row.sortValues.payoutRate,
                                 textOf: (row) => row.payoutRate,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('columns.fees'),
                                 id: FunnelByFirmColumn.Fees,
+                                sortValueOf: (row) => row.sortValues.fees,
                                 textOf: (row) => row.fees,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('funnel.netPayouts'),
                                 id: FunnelByFirmColumn.NetPayouts,
+                                sortValueOf: (row) => row.sortValues.netPayouts,
                                 textOf: (row) => row.netPayouts,
                             },
                             {
                                 align: DataTableAlign.End,
                                 header: t('columns.net'),
                                 id: FunnelByFirmColumn.Net,
+                                sortValueOf: (row) => row.sortValues.net,
                                 textOf: (row) => row.net,
                             },
                         ],
                         model.rows,
                     )}
                     data={[...model.rows]}
-                    kind={DataTableKind.Sequence}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}

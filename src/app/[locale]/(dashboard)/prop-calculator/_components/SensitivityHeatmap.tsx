@@ -348,7 +348,7 @@ function HeatmapCells({
             columns={columns}
             data={rows}
             isLoading={cells.length === 0}
-            kind={DataTableKind.Comparison}
+            kind={DataTableKind.Sequence}
             narrowLayout={DataTableNarrowLayout.Scroll}
             rowId={(r) => String(r.winrate)}
             skeletonRows={WINRATES.length}

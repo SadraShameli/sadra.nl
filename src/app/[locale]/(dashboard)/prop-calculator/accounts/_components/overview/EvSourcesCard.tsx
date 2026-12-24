@@ -48,6 +48,7 @@ function evPlanColumns(
             header: t('columns.plan'),
             id: ConversionEvColumn.Plan,
             isRowHeader: true,
+            sortValueOf: (row) => row.plan,
             textOf: (row) => row.plan,
         },
         {
@@ -55,6 +56,7 @@ function evPlanColumns(
             header: t('columns.attemptCost'),
             id: ConversionEvColumn.AttemptCost,
             missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.attemptCost,
             textOf: (row) => row.attemptCost,
         },
         {
@@ -62,6 +64,7 @@ function evPlanColumns(
             header: t('columns.passRate'),
             id: ConversionEvColumn.PassRate,
             missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.passRate,
             textOf: (row) => row.passRate,
         },
         {
@@ -69,6 +72,7 @@ function evPlanColumns(
             header: t('evSources.freshFundedValue'),
             id: ConversionEvColumn.ValueOfAFreshFundedAccount,
             missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.freshFundedValue,
             textOf: (row) => row.freshFundedValue,
         },
         {
@@ -76,6 +80,7 @@ function evPlanColumns(
             header: t('evSources.conversionModeled'),
             id: ConversionEvColumn.ConversionEVPerAttemptModeled,
             missingReason: toolsT('missingReason.engine'),
+            sortValueOf: (row) => row.sortValues.modeledConversionEv,
             textOf: (row) => row.modeledConversionEv,
         },
         {
@@ -83,6 +88,7 @@ function evPlanColumns(
             header: t('evSources.conversionRealized'),
             id: ConversionEvColumn.ConversionEVPerAttemptRealized,
             missingReason: toolsT('missingReason.attemptCost'),
+            sortValueOf: (row) => row.sortValues.realizedConversionEv,
             textOf: (row) => row.realizedConversionEv,
         },
     ];
@@ -133,7 +139,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                     aria-label={t('evSources.plansLabel')}
                     columns={planColumns}
                     data={[...model.plans]}
-                    kind={DataTableKind.Sequence}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}
@@ -142,6 +148,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                     aria-label={t('evSources.accountsLabel')}
                     columns={[
                         {
+                            accessorFn: (row) => row.account,
                             cell: ({ row: { original: row } }) => (
                                 <FigureText text={row.account} />
                             ),
@@ -150,6 +157,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) => row.plan,
                             cell: ({ row: { original: row } }) => (
                                 <FigureText text={row.plan} />
                             ),
@@ -157,6 +165,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                             id: FundedProgressColumn.Plan,
                         },
                         {
+                            accessorFn: (row) => row.sortValues.valueNow,
                             cell: ({ row: { original: row } }) => (
                                 <FigureText
                                     reason={toolsT('missingReason.engine')}
@@ -168,6 +177,8 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.freshFundedValue,
                             cell: ({ row: { original: row } }) => (
                                 <FigureText
                                     reason={toolsT('missingReason.engine')}
@@ -179,6 +190,8 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.heldInFundedProgress,
                             cell: ({ row: { original: row } }) => (
                                 <FigureText
                                     reason={toolsT('missingReason.engine')}
@@ -193,7 +206,7 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                         },
                     ]}
                     data={[...model.accounts]}
-                    kind={DataTableKind.Sequence}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}

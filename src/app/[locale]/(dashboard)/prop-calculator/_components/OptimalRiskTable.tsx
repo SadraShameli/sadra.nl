@@ -277,7 +277,7 @@ export default function OptimalRiskTable({
             />
             <SimulationFailureNotice message={error} />
             <DataTable<Row>
-                className="app-prop-calculator__optimal-risk-table text-xs tabular-nums"
+                className="app-prop-calculator__optimal-risk-table tabular-nums"
                 columns={columns}
                 data={rows}
                 emptyState={
@@ -288,6 +288,7 @@ export default function OptimalRiskTable({
                         title={t('noDataTitle')}
                     />
                 }
+                initialSorting={[{ desc: false, id: 'risk' }]}
                 isCurrentRow={(r) => r.riskPct === closestRiskPct}
                 isLoading={pending && rows.length === 0}
                 kind={DataTableKind.Comparison}

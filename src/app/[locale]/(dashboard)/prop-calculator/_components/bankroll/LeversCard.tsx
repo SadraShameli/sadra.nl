@@ -209,6 +209,7 @@ function LeversTable({
         <DataTable
             columns={[
                 {
+                    accessorFn: (row) => t(`kind.${row.kind}`),
                     cell: ({ row: { original: row } }) => t(`kind.${row.kind}`),
                     header: t('lever'),
                     id: LeverColumn.Lever,
@@ -231,6 +232,7 @@ function LeversTable({
                     id: LeverColumn.Value,
                 },
                 {
+                    accessorFn: (row) => row.deltaEvPerAttempt,
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {format.wholeOrCentsCurrency(row.deltaEvPerAttempt)}
@@ -240,6 +242,7 @@ function LeversTable({
                     id: LeverColumn.DeltaEvPerAttempt,
                 },
                 {
+                    accessorFn: (row) => row.deltaMonthlyNet,
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {format.wholeOrCentsCurrency(row.deltaMonthlyNet)}
@@ -249,6 +252,7 @@ function LeversTable({
                     id: LeverColumn.DeltaMonthlyNet,
                 },
                 {
+                    accessorFn: (row) => row.deltaPassProbability,
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {
@@ -264,6 +268,7 @@ function LeversTable({
                     id: LeverColumn.DeltaPassProbability,
                 },
                 {
+                    accessorFn: (row) => row.deltaAttemptPaysProbability,
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {row.deltaAttemptPaysProbability === undefined ? (
@@ -285,6 +290,7 @@ function LeversTable({
                     id: LeverColumn.DeltaPaysProbability,
                 },
                 {
+                    accessorFn: (row) => row.lossRisk ?? undefined,
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {row.lossRisk === null ? (
@@ -305,6 +311,7 @@ function LeversTable({
                     id: LeverColumn.LossRisk,
                 },
                 {
+                    accessorFn: (row) => row.deltaLossProbability ?? undefined,
                     cell: ({ row: { original: row } }) => (
                         <span className="font-mono">
                             {row.deltaLossProbability === null ? (
@@ -326,6 +333,10 @@ function LeversTable({
                     id: LeverColumn.DeltaLossRisk,
                 },
                 {
+                    accessorFn: (row) =>
+                        row.label === null
+                            ? undefined
+                            : t(LEVER_LABEL_KEYS[row.label]),
                     cell: ({ row: { original: row } }) =>
                         row.label === null ? null : (
                             <Badge>{t(LEVER_LABEL_KEYS[row.label])}</Badge>
@@ -336,7 +347,7 @@ function LeversTable({
             ]}
             data={[...rows]}
             isLoading={isLoading}
-            kind={DataTableKind.Sequence}
+            kind={DataTableKind.Comparison}
         />
     );
 }

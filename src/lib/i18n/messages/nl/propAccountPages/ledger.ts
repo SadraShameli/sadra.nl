@@ -39,7 +39,6 @@ export const dutchLedgerPageMessages: Translated<typeof ledgerPageMessages> = {
             fees: 'Alleen kosten',
             payouts: 'Alleen payouts',
         },
-        label: 'Kasboekfilters',
     },
     grossAmount: '{amount} bruto',
     lead: 'Elke payout en alle kosten van je accounts. Filter ze en exporteer precies wat je ziet als CSV.',

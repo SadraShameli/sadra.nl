@@ -43,6 +43,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                 <DataTable
                     columns={[
                         {
+                            accessorFn: (row) => row.plan,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.plan} />
                             ),
@@ -51,6 +52,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.attempts,
                             cell: ({ row }) => (
                                 <>
                                     <span className="inline-flex items-center gap-1.5">
@@ -68,6 +70,8 @@ export const ReplacementCard = memo(function ReplacementCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.attemptsPerFunded,
                             cell: ({ row }) => (
                                 <FigureText
                                     reason={toolsT('missingReason.fundedCost')}
@@ -79,6 +83,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.lag,
                             cell: ({ row }) => (
                                 <FigureText
                                     reason={toolsT('missingReason.rebuyLag')}
@@ -90,6 +95,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.rebuyLag,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.rebuyLag} />
                             ),
@@ -98,6 +104,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.unmeasured,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.unmeasured} />
                             ),
@@ -107,7 +114,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                         },
                     ]}
                     data={[...model.rows]}
-                    kind={DataTableKind.Sequence}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}

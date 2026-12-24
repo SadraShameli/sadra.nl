@@ -68,7 +68,7 @@ function alertSubjectColumns(
         {
             accessorFn: (row) => row.message,
             cell: ({ row }) => (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-muted-foreground">
                     {row.original.message}
                 </span>
             ),

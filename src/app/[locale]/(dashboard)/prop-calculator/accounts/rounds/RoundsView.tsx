@@ -16,6 +16,7 @@ import { ACCOUNT_LIST_INPUT } from '~/app/[locale]/(dashboard)/prop-calculator/a
 import { RoundsSkeleton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/AccountsSkeleton';
 import { parsedOrIssues } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/detail/formParsing';
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
+import { hasFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
 import {
     EVENT_LIST_INPUT,
     LEDGER_LIST_INPUT,
@@ -344,6 +345,7 @@ export function RoundsView() {
                             aria-label={t('byFirm.title')}
                             columns={[
                                 {
+                                    accessorFn: (row) => row.firm,
                                     cell: ({ row }) => (
                                         <FigureText text={row.original.firm} />
                                     ),
@@ -352,6 +354,7 @@ export function RoundsView() {
                                     meta: { isRowHeader: true },
                                 },
                                 {
+                                    accessorFn: (row) => row.sortValues.rounds,
                                     cell: ({ row }) => (
                                         <FigureText
                                             text={row.original.rounds}
@@ -362,6 +365,8 @@ export function RoundsView() {
                                     meta: { align: DataTableAlign.End },
                                 },
                                 {
+                                    accessorFn: (row) =>
+                                        row.sortValues.closedRounds,
                                     cell: ({ row }) => (
                                         <FigureText
                                             text={row.original.closedRounds}
@@ -372,6 +377,7 @@ export function RoundsView() {
                                     meta: { align: DataTableAlign.End },
                                 },
                                 {
+                                    accessorFn: (row) => row.sortValues.min,
                                     cell: ({ row }) => (
                                         <FigureText
                                             reason={t('missing.closedRound')}
@@ -383,6 +389,7 @@ export function RoundsView() {
                                     meta: { align: DataTableAlign.End },
                                 },
                                 {
+                                    accessorFn: (row) => row.sortValues.mean,
                                     cell: ({ row }) => (
                                         <FigureText
                                             reason={t('missing.closedRound')}
@@ -394,6 +401,7 @@ export function RoundsView() {
                                     meta: { align: DataTableAlign.End },
                                 },
                                 {
+                                    accessorFn: (row) => row.sortValues.max,
                                     cell: ({ row }) => (
                                         <FigureText
                                             reason={t('missing.closedRound')}
@@ -405,6 +413,8 @@ export function RoundsView() {
                                     meta: { align: DataTableAlign.End },
                                 },
                                 {
+                                    accessorFn: (row) =>
+                                        row.sortValues.sharePositive,
                                     cell: ({ row }) => (
                                         <FigureText
                                             reason={t('missing.closedRound')}
@@ -416,6 +426,12 @@ export function RoundsView() {
                                     meta: { align: DataTableAlign.End },
                                 },
                                 {
+                                    accessorFn: (row) =>
+                                        row.sampleLevel === null
+                                            ? undefined
+                                            : accountsText.t(
+                                                  `sampleLevel.${row.sampleLevel}`,
+                                              ),
                                     cell: ({ row }) => (
                                         <>
                                             <SampleBadge
@@ -428,7 +444,7 @@ export function RoundsView() {
                                 },
                             ]}
                             data={[...model.perFirm]}
-                            kind={DataTableKind.Sequence}
+                            kind={DataTableKind.Comparison}
                             rowId={(row) => row.key}
                         />
                     )}
@@ -454,6 +470,7 @@ export function RoundsView() {
                         aria-label={t('rounds.table')}
                         columns={[
                             {
+                                accessorFn: (row) => row.label,
                                 cell: ({ row }) => (
                                     <FigureText text={row.original.label} />
                                 ),
@@ -462,6 +479,8 @@ export function RoundsView() {
                                 meta: { isRowHeader: true },
                             },
                             {
+                                accessorFn: (row) =>
+                                    hasFigure(row.firm) ? row.firm : undefined,
                                 cell: ({ row }) => (
                                     <FigureText text={row.original.firm} />
                                 ),
@@ -469,6 +488,7 @@ export function RoundsView() {
                                 id: RoundColumn.Firm,
                             },
                             {
+                                accessorFn: (row) => row.statusLabel,
                                 cell: ({ row }) => (
                                     <FigureText
                                         text={row.original.statusLabel}
@@ -478,10 +498,11 @@ export function RoundsView() {
                                 id: RoundColumn.Status,
                             },
                             {
+                                accessorFn: (row) => row.sortValues.spentCents,
                                 cell: ({ row }) => (
                                     <>
                                         <div className="flex flex-col gap-1">
-                                            <span className="text-xs text-muted-foreground">
+                                            <span className="text-muted-foreground">
                                                 {row.original.budgetText}
                                             </span>
                                             {row.original.budgetPercentUsed !==
@@ -500,6 +521,7 @@ export function RoundsView() {
                                 id: RoundColumn.Budget,
                             },
                             {
+                                accessorFn: (row) => row.sortValues.netCents,
                                 cell: ({ row }) => (
                                     <FigureText text={row.original.netCents} />
                                 ),
@@ -508,6 +530,8 @@ export function RoundsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.payoutsCents,
                                 cell: ({ row }) => (
                                     <FigureText
                                         text={row.original.payoutsCents}
@@ -518,6 +542,8 @@ export function RoundsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.realizedMultiple,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={t('missing.endedAccount')}
@@ -529,6 +555,8 @@ export function RoundsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.toDateMultiple,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={t('missing.spend')}
@@ -540,6 +568,7 @@ export function RoundsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) => row.openMemberCount,
                                 cell: ({ row }) => (
                                     <FigureText
                                         text={row.original.inProgressText}
@@ -550,6 +579,7 @@ export function RoundsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) => row.sortValues.cycleDays,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={t('missing.cycle')}
@@ -561,6 +591,8 @@ export function RoundsView() {
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.likeThisEndsNetNegative,
                                 cell: ({ row }) => (
                                     <>
                                         <div>
@@ -583,7 +615,6 @@ export function RoundsView() {
                             },
                         ]}
                         data={[...model.rounds]}
-                        kind={DataTableKind.Sequence}
                         rowId={(row) => row.id}
                     />
                 )}

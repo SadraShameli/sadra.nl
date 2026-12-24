@@ -6,6 +6,7 @@ import { type BankrollLeverRowSummary } from '~/app/[locale]/(dashboard)/prop-ca
 import { BankrollLeverKind } from '~/lib/prop-calculator/economics';
 
 import { missingValueText } from '../missingValue';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 
 const harness = vi.hoisted(() => ({
     rows: [] as unknown[],
@@ -168,6 +169,41 @@ describe('LeversCard changes (PT-81 step 3)', () => {
         const cells = rowCells('Risk');
         expect(cells).toContain('+3.1pp');
         expect(cells).not.toContain('+5.0pp');
+    });
+
+    it('sorts by the dollars of a change and keeps a missing change last both ways', () => {
+        harness.rows = [
+            leverRow({ deltaLossProbability: null }),
+            leverRow({
+                deltaLossProbability: 0.05,
+                deltaMonthlyNet: 1000,
+                kind: BankrollLeverKind.Risk,
+                value: 300,
+            }),
+            leverRow({
+                deltaLossProbability: -0.02,
+                deltaMonthlyNet: 200,
+                kind: BankrollLeverKind.TradesPerDay,
+                value: 2,
+            }),
+        ];
+        render();
+        clickColumnHeader(container, 'Δ Monthly net');
+        expect(columnTexts(container, 'Δ Monthly net')).toEqual([
+            '$0',
+            '$200',
+            '$1,000',
+        ]);
+        clickColumnHeader(container, 'Δ Loss risk');
+        expect(columnTexts(container, 'Δ Loss risk').at(-1)).toBe(
+            missingValueText(),
+        );
+        clickColumnHeader(container, 'Δ Loss risk');
+        expect(columnTexts(container, 'Δ Loss risk')).toEqual([
+            '+5.0pp',
+            '-2.0pp',
+            missingValueText(),
+        ]);
     });
 
     it('shows a missing value, not n/a text, for the loss-risk change when either loss risk is missing', () => {

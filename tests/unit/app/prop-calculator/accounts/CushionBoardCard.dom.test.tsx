@@ -19,6 +19,7 @@ function row(overrides: Partial<Row> = {}): Row {
         key: 'a',
         rank: '1',
         ratio: '2.0R',
+        sortValues: { cushion: 100_000, floor: 5_200_000, rank: 1, ratio: 2 },
         ...overrides,
     };
 }
@@ -56,6 +57,12 @@ describe('CushionBoardCard', () => {
                     key: 'b',
                     rank: '2',
                     ratio: '5.0R',
+                    sortValues: {
+                        cushion: 250_000,
+                        floor: 4_800_000,
+                        rank: 2,
+                        ratio: 5,
+                    },
                 }),
             ],
             unavailable: [

@@ -180,6 +180,7 @@ export interface PayoutStakeView {
 
 export interface RiskCandidateRowView {
     readonly continuation: UncertainValue;
+    readonly contracts: null | number;
     readonly contractsText: null | string;
     readonly creditFreeNetOfDurationCharge: number;
     readonly isDocumented: boolean;
@@ -556,6 +557,7 @@ export function riskCandidatesViewOf(
     const isRanked = context.phase !== TradingPhase.Eval;
     const views = rows.map((row, position): RiskCandidateRowView => ({
         continuation: row.continuationValue,
+        contracts: row.placement.contracts,
         contractsText:
             row.placement.contracts === null
                 ? null

@@ -232,11 +232,25 @@ describe('roundsPageModel', () => {
             cycleDays: '41 days',
             inProgressText: 'none',
             payoutsCents: '$300',
+            sortValues: {
+                cycleDays: 41,
+                netCents: 20_000,
+                payoutsCents: 30_000,
+                realizedMultiple: 3,
+                spentCents: 10_000,
+                toDateMultiple: 3,
+            },
         });
         expect(rowOf('Open push')).toMatchObject({
             cycleDays: NOT_APPLICABLE,
             inProgressText: '1 in progress',
             payoutsCents: '$0',
+            sortValues: {
+                cycleDays: null,
+                likeThisEndsNetNegative: null,
+                payoutsCents: 0,
+                toDateMultiple: null,
+            },
         });
     });
 
@@ -288,6 +302,14 @@ describe('roundsPageModel', () => {
             min: '0.50x',
             rounds: '3',
             sharePositive: 'n = 3, too few for a rate',
+            sortValues: {
+                closedRounds: 3,
+                max: 2,
+                mean: 1.5,
+                min: 0.5,
+                rounds: 3,
+                sharePositive: null,
+            },
         });
     });
 
@@ -352,6 +374,14 @@ describe('roundsPageModel', () => {
             min: '2.00x',
             rounds: '3',
             sharePositive: 'n = 1, too few for a rate',
+            sortValues: {
+                closedRounds: 1,
+                max: 2,
+                mean: 2,
+                min: 2,
+                rounds: 3,
+                sharePositive: null,
+            },
         });
     });
 
@@ -425,6 +455,12 @@ describe('roundsPageModel', () => {
             /^\d\d\.\d% \(bootstrap estimate over 1 attempt, 500 resamples\)$/,
         );
         expect(row.likeThisEndsNetNegativeClosedForm).toBe('50.0%');
+        expect(row.likeThisEndsNetNegativeModeled).toContain(
+            ROUNDS_TEXT.format.simulatedShare(
+                row.sortValues.likeThisEndsNetNegative ?? NaN,
+                500,
+            ),
+        );
     });
 
     it('says one ended attempt is too few for a P(round net negative)', () => {
@@ -460,6 +496,7 @@ describe('roundsPageModel', () => {
             '1 ended attempt (copied accounts count once) is too few to tell whether there is an edge',
         );
         expect(row.likeThisEndsNetNegativeClosedForm).toBe(NOT_APPLICABLE);
+        expect(row.sortValues.likeThisEndsNetNegative).toBeNull();
         expect(model.perFirm[0]?.sharePositive).toBe(
             'n = 1, too few for a rate',
         );
@@ -1019,6 +1056,7 @@ describe('the rounds model in Dutch', () => {
         expect(model.perFirm[0]?.sharePositive).toBe(
             '100,0% (95%-BI 20,7% tot 100,0%, n = 1)',
         );
+        expect(model.perFirm[0]?.sortValues.sharePositive).toBe(1);
         expect(modelWith(null).perFirm[0]?.sharePositive).toBe(
             'n = 1, te weinig voor een percentage',
         );

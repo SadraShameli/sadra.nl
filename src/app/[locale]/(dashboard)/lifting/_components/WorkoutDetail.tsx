@@ -453,6 +453,9 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
                                         initialColumnVisibility={emptySetColumns(
                                             wex.sets,
                                         )}
+                                        initialSorting={[
+                                            { desc: false, id: 'order' },
+                                        ]}
                                         kind={DataTableKind.Comparison}
                                         rowId={(s) => s.id}
                                     />

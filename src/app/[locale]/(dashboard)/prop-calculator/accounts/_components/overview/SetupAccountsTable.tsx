@@ -8,8 +8,10 @@ import {
     DataTable,
     type DataTableColumn,
     DataTableFilterFunction,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { DataTableFacetSelect } from '~/components/ui/data-table-facet-select';
+import { DATA_TABLE_SMALLEST_PAGE_SIZE } from '~/components/ui/data-table-page-size';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 
@@ -42,28 +44,33 @@ export function SetupAccountsTable({
             columns={columns}
             data={[...accounts]}
             filterPlaceholder={t('setup.table.search')}
-            headerActions={(table) => (
-                <div className="flex flex-wrap items-center gap-2">
-                    <DataTableFacetSelect
-                        column={table.getColumn(SetupAccountColumn.Firm)}
-                        placeholder={t('setup.table.allFirms')}
-                    />
-                    <DataTableFacetSelect
-                        column={table.getColumn(SetupAccountColumn.Plan)}
-                        placeholder={t('setup.table.allPlans')}
-                    />
-                    <DataTableFacetSelect
-                        column={table.getColumn(SetupAccountColumn.Stage)}
-                        placeholder={t('setup.table.allStages')}
-                    />
-                </div>
-            )}
+            headerActions={
+                accounts.length > DATA_TABLE_SMALLEST_PAGE_SIZE
+                    ? (table) => (
+                          <div className="flex flex-wrap items-center gap-2">
+                              <DataTableFacetSelect
+                                  column={table.getColumn(SetupAccountColumn.Firm)}
+                                  placeholder={t('setup.table.allFirms')}
+                              />
+                              <DataTableFacetSelect
+                                  column={table.getColumn(SetupAccountColumn.Plan)}
+                                  placeholder={t('setup.table.allPlans')}
+                              />
+                              <DataTableFacetSelect
+                                  column={table.getColumn(SetupAccountColumn.Stage)}
+                                  placeholder={t('setup.table.allStages')}
+                              />
+                          </div>
+                      )
+                    : undefined
+            }
             initialColumnVisibility={{
                 [SetupAccountColumn.Note]: accounts.some(
                     (account) => account.note !== null,
                 ),
             }}
             initialSorting={[{ desc: false, id: SetupAccountColumn.Account }]}
+            kind={DataTableKind.Comparison}
             rowId={(row) => row.key}
         />
     );
@@ -95,7 +102,7 @@ function setupAccountColumns(
             id: SetupAccountColumn.Firm,
         },
         {
-            accessorFn: (row) => row.plan ?? format.notApplicable,
+            accessorFn: (row) => row.plan,
             cell: ({ row }) =>
                 row.original.plan ?? (
                     <MissingValue
@@ -123,9 +130,9 @@ function setupAccountColumns(
             id: SetupAccountColumn.Purchased,
         },
         {
-            accessorFn: (row) => row.note ?? '',
+            accessorFn: (row) => row.note,
             cell: ({ row }) => (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-muted-foreground">
                     {row.original.note}
                 </span>
             ),

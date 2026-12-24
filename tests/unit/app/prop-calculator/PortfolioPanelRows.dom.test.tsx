@@ -41,6 +41,7 @@ import {
     MISSING_REASON_BUTTON_SELECTOR,
     missingValueText,
 } from './missingValue';
+import { clickColumnHeader } from './tableSorting';
 
 const NO_OPT_INS: PlanOptIns = {
     takesFundedReset: false,
@@ -323,6 +324,17 @@ describe('a planner row waiting for its first run', () => {
         ).toBeNull();
         await flush();
         expect(evalPassCells()[1]?.textContent.trim()).toMatch(/^\d+\.\d%$/);
+    });
+
+    it('keeps a row without a result last in both sort directions', async () => {
+        render([refused, entry]);
+        await flush();
+        for (let click = 0; click < 2; click++) {
+            clickColumnHeader(container, 'Eval pass');
+            expect(evalPassCells().at(-1)?.textContent.trim()).toBe(
+                missingValueText(),
+            );
+        }
     });
 
     it('keeps a refused row not simulated, with its reason, before and after the run', async () => {

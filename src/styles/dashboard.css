@@ -73,6 +73,7 @@ body:has(.app-dashboard) {
         [data-slot='tabs-list'],
         [data-slot='tabs-trigger'],
         [data-slot='textarea'],
+        [data-slot='toggle'],
         [data-slot='toggle-group'],
         [data-slot='toggle-group-item']
     ) {

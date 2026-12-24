@@ -51,22 +51,10 @@ import {
 } from './accountStateReasonText';
 import { sentenceOf } from './sentenceText';
 
-export enum AccountSortKey {
-    Cushion = 'cushion',
-    ExpectedValue = 'expected-value',
-    Label = 'label',
-    Readiness = 'readiness',
-}
-
 export enum PayoutReadinessTier {
     Blocked = 'blocked',
     Eligible = 'eligible',
     Waiting = 'waiting',
-}
-
-export enum SortDirection {
-    Ascending = 'ascending',
-    Descending = 'descending',
 }
 
 export interface AccountAlertSubjectView {
@@ -109,7 +97,6 @@ export interface AccountListFilters {
     readonly copyGroupId: null | string;
     readonly firmKey: FirmKey | null;
     readonly includeArchived: boolean;
-    readonly search: string;
     readonly stage: AccountStage | null;
     readonly status: AccountStatus | null;
     readonly tag: null | string;
@@ -140,11 +127,6 @@ export type AccountListSnapshot = Pick<
     | 'id'
 >;
 
-export interface AccountListSort {
-    readonly direction: SortDirection;
-    readonly key: AccountSortKey;
-}
-
 export type PlanLabelColumns = Pick<PropAccountRow, 'accountSize' | 'optIns'> &
     TrackedColumns & { readonly readIssues: readonly AccountReadIssue[] };
 
@@ -159,15 +141,9 @@ export const DEFAULT_ACCOUNT_LIST_FILTERS: AccountListFilters = {
     copyGroupId: null,
     firmKey: null,
     includeArchived: false,
-    search: '',
     stage: null,
     status: null,
     tag: null,
-};
-
-export const DEFAULT_ACCOUNT_LIST_SORT: AccountListSort = {
-    direction: SortDirection.Descending,
-    key: AccountSortKey.ExpectedValue,
 };
 
 const NO_EXPECTED_VALUES: ReadonlyMap<string, null | number> = new Map();
@@ -177,6 +153,8 @@ const READINESS_TIER_RANK: Readonly<Record<PayoutReadinessTier, number>> = {
     [PayoutReadinessTier.Eligible]: 0,
     [PayoutReadinessTier.Waiting]: 1,
 };
+
+const UNRANKED_READINESS = 3;
 
 export function accountFirmLabel(
     accountsText: AccountsText,
@@ -343,7 +321,6 @@ export function filterAccountRows(
             filters.copyGroupId === null ||
                 account.copyGroupId === filters.copyGroupId,
             filters.tag === null || account.tags.includes(filters.tag),
-            isSearchMatch(account.label, filters.search),
         ].every(Boolean),
     );
 }
@@ -355,8 +332,19 @@ export function hasActiveAccountFilters(filters: AccountListFilters): boolean {
         filters.status !== null ||
         filters.copyGroupId !== null ||
         filters.tag !== null ||
-        filters.includeArchived ||
-        filters.search.trim() !== ''
+        filters.includeArchived
+    );
+}
+
+export function orderAccountRows(
+    format: LocaleFormat,
+    rows: readonly AccountListRow[],
+): readonly AccountListRow[] {
+    return rows.toSorted(
+        (left, right) =>
+            readinessRankOf(left.readiness) -
+                readinessRankOf(right.readiness) ||
+            compareLabels(format, left, right),
     );
 }
 
@@ -395,54 +383,6 @@ export function readOnlyAccountNotice(
     ].join(' ');
 }
 
-export function sortAccountRows(
-    format: LocaleFormat,
-    rows: readonly AccountListRow[],
-    sort: AccountListSort,
-): readonly AccountListRow[] {
-    const sign = sort.direction === SortDirection.Ascending ? 1 : -1;
-    return rows.toSorted((left, right) => {
-        switch (sort.key) {
-            case AccountSortKey.Cushion: {
-                return (
-                    compareKnownFirst(
-                        left.cushionCents,
-                        right.cushionCents,
-                        sign,
-                    ) || compareLabels(format, left, right)
-                );
-            }
-            case AccountSortKey.ExpectedValue: {
-                return (
-                    compareKnownFirst(
-                        left.expectedValueDollars,
-                        right.expectedValueDollars,
-                        sign,
-                    ) ||
-                    compareKnownFirst(
-                        readinessRankOf(left.readiness),
-                        readinessRankOf(right.readiness),
-                        1,
-                    ) ||
-                    compareLabels(format, left, right)
-                );
-            }
-            case AccountSortKey.Label: {
-                return sign * compareLabels(format, left, right);
-            }
-            case AccountSortKey.Readiness: {
-                return (
-                    compareKnownFirst(
-                        readinessRankOf(left.readiness),
-                        readinessRankOf(right.readiness),
-                        sign,
-                    ) || compareLabels(format, left, right)
-                );
-            }
-        }
-    });
-}
-
 function boardCushionOf(
     text: AccountDetailText,
     accountsText: AccountsText,
@@ -476,16 +416,6 @@ function boardCushionOf(
     };
 }
 
-function compareKnownFirst(
-    left: null | number,
-    right: null | number,
-    sign: number,
-): number {
-    return left === null || right === null
-        ? Number(left === null) - Number(right === null)
-        : sign * (left - right);
-}
-
 function compareLabels(
     { collator }: LocaleFormat,
     left: AccountListRow,
@@ -497,11 +427,6 @@ function compareLabels(
     );
 }
 
-function isSearchMatch(label: string, search: string): boolean {
-    const needle = search.trim().toLocaleLowerCase();
-    return needle === '' || label.toLocaleLowerCase().includes(needle);
-}
-
 function ownerRepairText(accountsText: AccountsText): string {
     return accountsPartText(
         accountsText,
@@ -509,8 +434,8 @@ function ownerRepairText(accountsText: AccountsText): string {
     );
 }
 
-function readinessRankOf(tier: null | PayoutReadinessTier): null | number {
-    return tier === null ? null : READINESS_TIER_RANK[tier];
+function readinessRankOf(tier: null | PayoutReadinessTier): number {
+    return tier === null ? UNRANKED_READINESS : READINESS_TIER_RANK[tier];
 }
 
 function readinessTierOf(

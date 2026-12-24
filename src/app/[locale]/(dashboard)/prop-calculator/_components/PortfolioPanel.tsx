@@ -36,7 +36,6 @@ import {
 } from '~/lib/prop-calculator';
 import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import { shareOfTrialsText } from '~/lib/prop-calculator/simulator';
-import { cn } from '~/lib/utilities';
 
 import { ComputationId } from './ComputationId';
 import { toCouponDiscounts } from './couponDiscounts';
@@ -47,6 +46,7 @@ import {
     PortfolioEntryDialog,
 } from './PortfolioEntryDialog';
 import { outputAt, runSimulation } from './runSimulation';
+import { measuredPassDays } from './simOutputColumns';
 import { partitionBySizing, type SizingRefusal } from './simulationFailure';
 import { SimulationFailureNotice } from './SimulationFailureNotice';
 import { type ToolsText } from './ToolsText';
@@ -506,17 +506,20 @@ function PortfolioTable({
     const columns = useMemo<DataTableColumn<PortfolioTableRow>[]>(
         () => [
             {
+                accessorFn: (r) => r.firm.displayName,
                 cell: ({ row }) => row.original.firm.displayName,
                 header: t('column.firm'),
                 id: 'firm',
                 meta: { isRowHeader: true },
             },
             {
+                accessorFn: (r) => r.plan.label,
                 cell: ({ row }) => row.original.plan.label,
                 header: t('column.plan'),
                 id: 'plan',
             },
             {
+                accessorFn: (r) => r.entry.count,
                 cell: ({ row }) => (
                     <span className="font-medium tabular-nums">
                         {row.original.entry.count}
@@ -532,6 +535,12 @@ function PortfolioTable({
                 id: 'accounts',
             },
             {
+                accessorFn: (r) =>
+                    t(
+                        hasCouponDiscount(r.entry)
+                            ? 'portfolio.couponApplied'
+                            : 'portfolio.couponNone',
+                    ),
                 cell: ({ row }) =>
                     t(
                         hasCouponDiscount(row.original.entry)
@@ -542,6 +551,8 @@ function PortfolioTable({
                 id: 'coupon',
             },
             {
+                accessorFn: (r) =>
+                    r.entry.instrument ?? globalInstrument ?? undefined,
                 cell: ({ row }) =>
                     describePositionSizing(
                         toolsText,
@@ -553,7 +564,7 @@ function PortfolioTable({
                 id: 'sizing',
             },
             {
-                accessorFn: (r) => r.sim?.out.evalPassProbability ?? -1,
+                accessorFn: (r) => r.sim?.out.evalPassProbability,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
                         {(out) =>
@@ -569,7 +580,7 @@ function PortfolioTable({
                 id: 'evalPass',
             },
             {
-                accessorFn: (r) => r.sim?.out.fundedSurvivalProbability ?? -1,
+                accessorFn: (r) => r.sim?.out.fundedSurvivalProbability,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
                         {(out) =>
@@ -585,7 +596,7 @@ function PortfolioTable({
                 id: 'fundedSurvive',
             },
             {
-                accessorFn: (r) => r.sim?.out.daysToPassP50 ?? Infinity,
+                accessorFn: (r) => r.sim && measuredPassDays(r.sim.out),
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
                         {(out) => (
@@ -603,7 +614,7 @@ function PortfolioTable({
                 accessorFn: (r) =>
                     r.sim
                         ? r.sim.out.expectedMonthlyNet / r.entry.count
-                        : -Infinity,
+                        : undefined,
                 cell: ({ row }) => (
                     <ComputedCell row={row.original}>
                         {(out) =>
@@ -618,7 +629,7 @@ function PortfolioTable({
                 id: 'net',
             },
             {
-                accessorFn: (r) => r.sim?.out.expectedMonthlyNet ?? -Infinity,
+                accessorFn: (r) => r.sim?.out.expectedMonthlyNet,
                 cell: ({ row }) => (
                     <ComputedCell
                         className="font-semibold text-foreground"
@@ -634,7 +645,7 @@ function PortfolioTable({
                 accessorFn: (r) =>
                     r.sim
                         ? r.sim.out.expectedTotalCost / r.entry.count
-                        : Infinity,
+                        : undefined,
                 cell: ({ row }) => (
                     <ComputedCell
                         className="text-muted-foreground"
@@ -697,10 +708,7 @@ function PortfolioTable({
             isLoading={pending && simmed.length === 0}
             kind={DataTableKind.Comparison}
             rowId={(r) => r.entry.id}
-            tableClassName={cn(
-                'app-prop-calculator__portfolio-table',
-                'text-xs tabular-nums',
-            )}
+            tableClassName="app-prop-calculator__portfolio-table tabular-nums"
         />
     );
 }

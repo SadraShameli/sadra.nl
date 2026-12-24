@@ -224,6 +224,20 @@ describe('fundedOptimizerSweep', () => {
                 request.base.trials,
             );
             expect(rows.length).toBe(result.rows.length);
+            expect(
+                rows.map(
+                    (row) =>
+                        row.sortValues[sort === FundedSortKey.Monthly ? 3 : 1],
+                ),
+            ).toEqual(
+                result.rows
+                    .map(({ out }) =>
+                        sort === FundedSortKey.Monthly
+                            ? out.expectedMonthlyNet
+                            : out.expectedNet,
+                    )
+                    .toSorted((a, b) => b - a),
+            );
             for (const row of rows) {
                 expect(row.cells.length).toBeGreaterThan(0);
             }
@@ -254,6 +268,7 @@ describe('fundedOptimizerSweep', () => {
         expect(rows.length).toBeGreaterThan(0);
         for (const row of rows) {
             expect(row.standardErrors).toHaveLength(row.cells.length);
+            expect(row.sortValues).toHaveLength(row.cells.length);
             expect(row.standardErrors[0]).toBeNull();
             expect(row.standardErrors.slice(1)).not.toContain(null);
         }

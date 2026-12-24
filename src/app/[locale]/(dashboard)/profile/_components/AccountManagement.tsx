@@ -156,9 +156,7 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
             {
                 accessorKey: 'email',
                 cell: ({ row }) => (
-                    <span className="text-ink-muted">
-                        {row.original.email}
-                    </span>
+                    <span className="text-ink-muted">{row.original.email}</span>
                 ),
                 header: t('email'),
             },

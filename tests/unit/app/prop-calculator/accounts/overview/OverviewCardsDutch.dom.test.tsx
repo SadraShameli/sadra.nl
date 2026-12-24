@@ -37,9 +37,12 @@ function returnRow(firm: string, net: number): FirmReturnRow {
         net: FORMAT.currency(net, Number.isSafeInteger(net) ? 0 : 2),
         payouts: FORMAT.currency(net),
         sortValues: {
+            accountsWithPayout: 1,
             attempts: 1,
+            firstPayoutOn: '2026-08-15',
             fundedAccounts: 1,
-            multiple: -Infinity,
+            lastPayoutOn: null,
+            multiple: null,
             net,
             payouts: net,
             spend: 0,
@@ -103,7 +106,7 @@ describe('the overview cards in Dutch', () => {
             [...container.querySelectorAll(':scope tbody tr')].map(
                 (row) => row.querySelector(':scope th')?.textContent,
             ),
-        ).toEqual(['Groot', 'Midden', 'Klein']);
+        ).toEqual(['Klein', 'Midden', 'Groot']);
     });
 
     it('shows the pooled caps with the cap scope and the unverified firms in Dutch', () => {
@@ -120,6 +123,12 @@ describe('the overview cards in Dutch', () => {
                     plan: 'Firm A 50K',
                     poolFreeSlots: '2',
                     scope: PooledCapScope.SharedPool,
+                    sortValues: {
+                        cap: 5,
+                        freeSlots: 2,
+                        poolFreeSlots: 2,
+                        used: 3,
+                    },
                     used: '3',
                 },
                 {
@@ -130,6 +139,12 @@ describe('the overview cards in Dutch', () => {
                     plan: 'Firm B 100K',
                     poolFreeSlots: DUTCH_OVERVIEW_TEXT.t('caps.unverified'),
                     scope: PooledCapScope.CapScopeUnverified,
+                    sortValues: {
+                        cap: 5,
+                        freeSlots: 4,
+                        poolFreeSlots: null,
+                        used: 1,
+                    },
                     used: '1',
                 },
             ],

@@ -49,12 +49,7 @@ export function MutedCell({
     className?: string;
 }) {
     return (
-        <span
-            className={cn(
-                'text-muted-foreground tabular-nums',
-                className,
-            )}
-        >
+        <span className={cn('text-muted-foreground tabular-nums', className)}>
             {children}
         </span>
     );

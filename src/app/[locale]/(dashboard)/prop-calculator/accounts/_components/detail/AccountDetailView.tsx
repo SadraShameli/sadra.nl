@@ -58,11 +58,7 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { errorMessage } from '~/lib/errorMessage';
@@ -157,6 +153,10 @@ enum AccountDetailViewColumn {
     HighestEndOfDay = 'highest-end-of-day',
     TradingDays = 'trading-days',
 }
+
+const NEWEST_SNAPSHOT_FIRST = [
+    { desc: true, id: AccountDetailViewColumn.AsOf },
+];
 
 enum LagLineKind {
     Failed = 'failed',
@@ -1213,6 +1213,7 @@ function SnapshotHistory({
                         <DataTable
                             columns={[
                                 {
+                                    accessorFn: (row) => row.asOf,
                                     cell: ({ row: { original: row } }) => (
                                         <div className="tabular-nums">
                                             {format.date(row.asOf)}
@@ -1223,6 +1224,7 @@ function SnapshotHistory({
                                     meta: { isRowHeader: true },
                                 },
                                 {
+                                    accessorFn: (row) => row.balanceCents,
                                     cell: ({ row: { original: row } }) => (
                                         <>
                                             {usdCentsText(
@@ -1236,6 +1238,8 @@ function SnapshotHistory({
                                     meta: { align: DataTableAlign.End },
                                 },
                                 {
+                                    accessorFn: (row) =>
+                                        row.highestEodBalanceCents,
                                     cell: ({ row: { original: row } }) => (
                                         <>
                                             {row.highestEodBalanceCents === null
@@ -1251,6 +1255,7 @@ function SnapshotHistory({
                                     meta: { align: DataTableAlign.End },
                                 },
                                 {
+                                    accessorFn: (row) => row.tradingDays,
                                     cell: ({ row: { original: row } }) => (
                                         <>{row.tradingDays ?? ''}</>
                                     ),
@@ -1282,7 +1287,7 @@ function SnapshotHistory({
                                 }),
                             ]}
                             data={[...rows]}
-                            kind={DataTableKind.Sequence}
+                            initialSorting={NEWEST_SNAPSHOT_FIRST}
                             rowId={(row) => row.id}
                         />
                     )}

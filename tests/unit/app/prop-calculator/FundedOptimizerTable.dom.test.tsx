@@ -31,6 +31,7 @@ import { DUTCH_ENGINE_TEXT, ENGINE_TEXT } from '../../../stubs/engineText';
 import { flatLabel, labelText } from '../../../stubs/fundedCandidateLabels';
 import { withMessages } from '../../../stubs/withMessages';
 import { infoText } from './infoPopover';
+import { clickColumnHeader } from './tableSorting';
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () => ({
@@ -291,6 +292,42 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         );
         expect(container.textContent).not.toContain('propEngine.');
         expect(container.textContent).not.toContain('error-text:');
+    });
+
+    it('sorts by the dollars of a figure from its header', () => {
+        const [first, second] = ROWS;
+        if (first === undefined || second === undefined) {
+            throw new Error('expected two rows');
+        }
+        render(
+            {},
+            {
+                flatsBelowOneContract: [],
+                kind: FundedCandidateBuildKind.Built,
+                placedFlats: [],
+                rows: [
+                    { ...first, out: { ...first.out, expectedNet: 1000 } },
+                    { ...second, out: { ...second.out, expectedNet: 200 } },
+                ],
+            },
+        );
+        const header = fundedRowHeaders(ENGINE_TEXT)[1] ?? '';
+        clickColumnHeader(container, header);
+        expect(rowTexts().map((cells) => cells[1]?.split(' ', 1)[0])).toEqual([
+            '$200',
+            '$1,000',
+        ]);
+    });
+
+    it('follows a new objective after a header was sorted', () => {
+        render();
+        clickColumnHeader(container, fundedRowHeaders(ENGINE_TEXT)[0] ?? '');
+        render({ objective: SizingObjective.CycleCash });
+        expect(rowTexts().map((cells) => cells[0])).toStrictEqual(
+            sortFundedResults(ROWS, FundedSortKey.Cycle).map((row) =>
+                labelText(row.candidate.label),
+            ),
+        );
     });
 
     it('ranks by cycle net under the cycle cash objective', () => {

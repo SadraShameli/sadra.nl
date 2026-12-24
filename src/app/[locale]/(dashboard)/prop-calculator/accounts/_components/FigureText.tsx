@@ -19,6 +19,7 @@ export interface FigureColumn<Row extends RowData> {
     readonly isRowHeader?: boolean;
     readonly missingReason?: string;
     readonly reasonOf?: (row: Row) => ReactNode;
+    readonly sortValueOf?: (row: Row) => null | number | string | undefined;
     readonly textOf: (row: Row) => string;
 }
 
@@ -54,6 +55,9 @@ export function figureColumns<Row extends RowData>(
                     text={column.textOf(row.original)}
                 />
             ),
+            ...(column.sortValueOf !== undefined && {
+                accessorFn: column.sortValueOf,
+            }),
             header: column.header,
             id: column.id,
             meta: {

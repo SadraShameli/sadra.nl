@@ -36,7 +36,6 @@ export const ledgerPageMessages = {
             fees: 'Fees only',
             payouts: 'Payouts only',
         },
-        label: 'Ledger filters',
     },
     grossAmount: '{amount} gross',
     lead: 'Every payout and fee across your accounts. Filter it and export exactly what you see as CSV.',

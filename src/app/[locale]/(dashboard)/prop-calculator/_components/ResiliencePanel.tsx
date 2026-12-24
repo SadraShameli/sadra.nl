@@ -10,7 +10,6 @@ import {
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
-import { cn } from '~/lib/utilities';
 
 import { resilienceFigures, type ResilienceRow } from './resilienceModel';
 import { ValueOrMissing } from './ValueOrMissing';
@@ -148,12 +147,10 @@ function ResilienceTable({ rows }: { rows: readonly ResilienceRow[] }) {
         <DataTable<ResilienceRow>
             columns={columns}
             data={[...rows]}
+            initialSorting={[{ desc: false, id: 'streak' }]}
             kind={DataTableKind.Comparison}
             rowId={(r) => String(r.n)}
-            tableClassName={cn(
-                'app-prop-calculator__resilience-table',
-                'text-xs tabular-nums',
-            )}
+            tableClassName="app-prop-calculator__resilience-table tabular-nums"
         />
     );
 }

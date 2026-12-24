@@ -22,11 +22,7 @@ import {
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
 import { MoneyInput } from '~/components/TypedNumberInput';
-import {
-    DataTable,
-    DataTableAlign,
-    DataTableKind,
-} from '~/components/ui/data-table';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
@@ -71,6 +67,8 @@ enum FeesSectionColumn {
     Note = 'note',
     PaidOn = 'paid-on',
 }
+
+const NEWEST_FIRST = [{ desc: true, id: FeesSectionColumn.PaidOn }];
 
 type FeeRow = RouterOutputs['propAccounts']['fee']['list'][number];
 
@@ -127,6 +125,7 @@ export function FeesSection({
                 <DataTable
                     columns={[
                         {
+                            accessorFn: (row) => row.paidOn,
                             cell: ({ row: { original: row } }) => (
                                 <div className="tabular-nums">
                                     {format.date(row.paidOn)}
@@ -137,6 +136,8 @@ export function FeesSection({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) =>
+                                feeKindLabel(accountsText, row.kind),
                             cell: ({ row: { original: row } }) => (
                                 <>{feeKindLabel(accountsText, row.kind)}</>
                             ),
@@ -144,6 +145,7 @@ export function FeesSection({
                             id: FeesSectionColumn.Kind,
                         },
                         {
+                            accessorFn: (row) => row.amountCents,
                             cell: ({ row: { original: row } }) => (
                                 <>{usdCentsText(format, row.amountCents)}</>
                             ),
@@ -152,6 +154,8 @@ export function FeesSection({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                feeCheckRowOf(plan, row).listCents,
                             cell: ({ row: { original: row } }) => {
                                 const priceCheck = feeCheckRowOf(plan, row);
                                 return (
@@ -176,6 +180,8 @@ export function FeesSection({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                feeCheckRowOf(plan, row).differenceCents,
                             cell: ({ row: { original: row } }) => {
                                 const priceCheck = feeCheckRowOf(plan, row);
                                 return (
@@ -205,8 +211,9 @@ export function FeesSection({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.note,
                             cell: ({ row: { original: row } }) => (
-                                <div className="max-w-xs text-xs whitespace-pre-line text-muted-foreground">
+                                <div className="max-w-xs whitespace-pre-line text-muted-foreground">
                                     {row.note ?? ''}
                                 </div>
                             ),
@@ -243,7 +250,7 @@ export function FeesSection({
                         }),
                     ]}
                     data={[...rows]}
-                    kind={DataTableKind.Sequence}
+                    initialSorting={NEWEST_FIRST}
                     rowId={(row) => row.id}
                 />
             )}

@@ -10,6 +10,7 @@ import {
     chooseRowAction,
     rowActionsTrigger,
 } from '../../../components/rowActionsMenu';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 
 vi.mock('sonner', () => ({
     toast: { error: vi.fn(), success: vi.fn() },
@@ -144,6 +145,35 @@ describe('the decision log shows adherence from the one library notion (PT-108 s
 
         expect(adherenceCells()).toEqual([
             '60% of the accepted size, not followed',
+        ]);
+    });
+
+    it('sorts the risk as an amount and the adherence by its share, unrecorded decisions last', () => {
+        render([
+            decisionOf({
+                acceptedRiskCents: usdCents(100_000),
+                actualRiskCents: usdCents(100_000),
+                id: 'd1',
+            }),
+            decisionOf({ acceptedRiskCents: usdCents(50_000), id: 'd2' }),
+            decisionOf({
+                acceptedRiskCents: usdCents(20_000),
+                actualRiskCents: usdCents(5000),
+                id: 'd3',
+            }),
+        ]);
+
+        clickColumnHeader(container, 'Accepted');
+        expect(columnTexts(container, 'Accepted')).toEqual([
+            '$200.00',
+            '$500.00',
+            '$1,000.00',
+        ]);
+        clickColumnHeader(container, 'Adherence');
+        expect(columnTexts(container, 'Accepted')).toEqual([
+            '$200.00',
+            '$1,000.00',
+            '$500.00',
         ]);
     });
 

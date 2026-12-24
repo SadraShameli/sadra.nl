@@ -31,7 +31,6 @@ import {
     JournalErrorNotice,
     QueryErrorNotice,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
@@ -46,7 +45,6 @@ import {
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldLabel } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
-import { Skeleton } from '~/components/ui/skeleton';
 import { ToolbarSelect } from '~/components/ui/toolbar-select';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
@@ -421,6 +419,9 @@ function rankedFigure(
     t: NextSlotText['t'],
     id: RankedColumn,
     textOf: (row: NextSlotRankedViewRow) => string,
+    sortValueOf: (
+        ranking: NextSlotRankedViewRow['ranking'],
+    ) => null | number | undefined,
     options: {
         readonly isMuted?: boolean;
         readonly missingReason?: string;
@@ -432,6 +433,7 @@ function rankedFigure(
         header: t(`columns.${id}`),
         id,
         missingReason: options.missingReason,
+        sortValueOf: ({ ranking }) => sortValueOf(ranking),
         textOf,
     };
 }
@@ -441,50 +443,98 @@ function rankedFigureColumns(
     toolsT: ToolsText['t'],
 ): readonly FigureColumn<NextSlotRankedViewRow>[] {
     return [
-        rankedFigure(t, RankedColumn.DocumentedNet, (row) => row.documentedNet),
-        rankedFigure(t, RankedColumn.CreditFree, (row) => row.creditFree, {
-            isMuted: true,
-        }),
-        rankedFigure(t, RankedColumn.Request, (row) => row.request),
-        rankedFigure(t, RankedColumn.OptimumNet, (row) => row.optimumNet, {
-            missingReason: toolsT('missingReason.nextSlotOptimum'),
-        }),
+        rankedFigure(
+            t,
+            RankedColumn.DocumentedNet,
+            (row) => row.documentedNet,
+            ({ figures }) => figures.documented.creditInclusive.value,
+        ),
+        rankedFigure(
+            t,
+            RankedColumn.CreditFree,
+            (row) => row.creditFree,
+            ({ figures }) => figures.documented.creditFree.value,
+            { isMuted: true },
+        ),
+        rankedFigure(
+            t,
+            RankedColumn.Request,
+            (row) => row.request,
+            ({ figures }) => figures.documented.requestSize,
+        ),
+        rankedFigure(
+            t,
+            RankedColumn.OptimumNet,
+            (row) => row.optimumNet,
+            ({ figures }) => figures.optimum?.creditInclusive.value,
+            { missingReason: toolsT('missingReason.nextSlotOptimum') },
+        ),
         rankedFigure(
             t,
             RankedColumn.OptimumRequest,
             (row) => row.optimumRequest,
-            {
-                missingReason: toolsT('missingReason.nextSlotOptimum'),
-            },
+            ({ figures }) => figures.optimum?.requestSize,
+            { missingReason: toolsT('missingReason.nextSlotOptimum') },
         ),
-        rankedFigure(t, RankedColumn.OptimumBust, (row) => row.optimumBust, {
-            missingReason: toolsT('missingReason.nextSlotOptimum'),
-        }),
+        rankedFigure(
+            t,
+            RankedColumn.OptimumBust,
+            (row) => row.optimumBust,
+            ({ figures }) => figures.optimum?.fundedBustProbability.value,
+            { missingReason: toolsT('missingReason.nextSlotOptimum') },
+        ),
         rankedFigure(
             t,
             RankedColumn.DocumentedRank,
             (row) => row.documentedRank,
+            ({ documentedRank }) => documentedRank,
         ),
-        rankedFigure(t, RankedColumn.OptimumRank, (row) => row.optimumRank, {
-            missingReason: toolsT('missingReason.nextSlotOptimum'),
-        }),
-        rankedFigure(t, RankedColumn.CycleNet, (row) => row.cycleNet),
-        rankedFigure(t, RankedColumn.NoPayout, (row) => row.noPayout, {
-            missingReason: toolsT('missingReason.engine'),
-        }),
-        rankedFigure(t, RankedColumn.BatchLoss, (row) => row.batchLoss, {
-            missingReason: toolsT('missingReason.nextSlotBatchLoss'),
-        }),
+        rankedFigure(
+            t,
+            RankedColumn.OptimumRank,
+            (row) => row.optimumRank,
+            ({ optimumRank }) => optimumRank,
+            { missingReason: toolsT('missingReason.nextSlotOptimum') },
+        ),
+        rankedFigure(
+            t,
+            RankedColumn.CycleNet,
+            (row) => row.cycleNet,
+            ({ figures }) => figures.cycleNet.value,
+        ),
+        rankedFigure(
+            t,
+            RankedColumn.NoPayout,
+            (row) => row.noPayout,
+            ({ figures }) => figures.noPayoutProbability,
+            { missingReason: toolsT('missingReason.engine') },
+        ),
+        rankedFigure(
+            t,
+            RankedColumn.BatchLoss,
+            (row) => row.batchLoss,
+            ({ figures }) => figures.batchLossProbability,
+            { missingReason: toolsT('missingReason.nextSlotBatchLoss') },
+        ),
         rankedFigure(
             t,
             RankedColumn.PerScreenHour,
             (row) => row.perScreenHour,
-            {
-                missingReason: toolsT('missingReason.nextSlotScreenHour'),
-            },
+            ({ figures }) => figures.netPerScreenHour,
+            { missingReason: toolsT('missingReason.nextSlotScreenHour') },
         ),
-        rankedFigure(t, RankedColumn.FreeSlots, (row) => row.freeSlots),
-        rankedFigure(t, RankedColumn.Allocatable, (row) => row.allocatable),
+        rankedFigure(
+            t,
+            RankedColumn.FreeSlots,
+            (row) => row.freeSlots,
+            ({ freeSlots }) => freeSlots,
+        ),
+        rankedFigure(
+            t,
+            RankedColumn.Allocatable,
+            (row) => row.allocatable,
+            ({ allocatableSlots }) => allocatableSlots,
+        ),
     ];
 }
 
@@ -520,6 +570,7 @@ function rankedLeadColumns(
 ): DataTableColumn<NextSlotRankedViewRow>[] {
     return [
         {
+            accessorFn: (row) => row.ranking.rank,
             cell: ({ row: { original: row } }) => (
                 <span className="tabular-nums">{row.rank}</span>
             ),
@@ -527,6 +578,7 @@ function rankedLeadColumns(
             id: RankedColumn.Rank,
         },
         {
+            accessorFn: (row) => `${row.firm} ${row.plan}`,
             cell: ({ row: { original: row } }) => (
                 <>
                     {row.firm} {row.plan}
@@ -581,22 +633,6 @@ function RankedTable({
     const { t: toolsT } = useText('propTools');
     return (
         <>
-            <FilterToolbar label={t('controls.label')}>
-                <ObjectiveSelect
-                    objective={pickedObjective ?? model.automaticObjective}
-                    onChange={onObjectiveChange}
-                />
-                <Field className="w-auto gap-2" orientation="horizontal">
-                    <FieldLabel htmlFor={SORT_SELECT_ID}>
-                        {t('controls.sortBy')}
-                    </FieldLabel>
-                    <SortKeySelect
-                        isHourKeyAvailable={model.isHourKeyAvailable}
-                        onChange={onSortKeyChange}
-                        sortKey={model.sortKey}
-                    />
-                </Field>
-            </FilterToolbar>
             <ObjectiveNotes
                 choiceNotes={[
                     ...(model.objectiveChoiceNote === null
@@ -614,32 +650,52 @@ function RankedTable({
             {model.capacityNote !== null && (
                 <InfoNote>{model.capacityNote}</InfoNote>
             )}
-            {model.ranked.length === 0 ? (
-                model.isProvisional ? (
-                    <Skeleton className="h-40 w-full" />
-                ) : (
+            <DataTable
+                columns={[
+                    ...rankedLeadColumns(t),
+                    ...figureColumns(
+                        rankedFigureColumns(t, toolsT),
+                        model.ranked,
+                    ),
+                ]}
+                data={[...model.ranked]}
+                emptyState={
                     <EmptyState
                         description={t('emptyDescription')}
                         icon={ListOrdered}
                         size={EmptyStateSize.Compact}
                         title={t('emptyTitle')}
                     />
-                )
-            ) : (
-                <DataTable
-                    columns={[
-                        ...rankedLeadColumns(t),
-                        ...figureColumns(
-                            rankedFigureColumns(t, toolsT),
-                            model.ranked,
-                        ),
-                    ]}
-                    data={[...model.ranked]}
-                    kind={DataTableKind.Sequence}
-                    labelledBy="next-slot-ranked"
-                    rowId={(row) => row.key}
-                />
-            )}
+                }
+                headerActions={
+                    <>
+                        <ObjectiveSelect
+                            objective={
+                                pickedObjective ?? model.automaticObjective
+                            }
+                            onChange={onObjectiveChange}
+                        />
+                        <Field
+                            className="w-auto gap-2"
+                            orientation="horizontal"
+                        >
+                            <FieldLabel htmlFor={SORT_SELECT_ID}>
+                                {t('controls.rankBy')}
+                            </FieldLabel>
+                            <SortKeySelect
+                                isHourKeyAvailable={model.isHourKeyAvailable}
+                                onChange={onSortKeyChange}
+                                sortKey={model.sortKey}
+                            />
+                        </Field>
+                    </>
+                }
+                initialSorting={[{ desc: false, id: RankedColumn.Rank }]}
+                isLoading={model.isProvisional && model.ranked.length === 0}
+                kind={DataTableKind.Comparison}
+                labelledBy="next-slot-ranked"
+                rowId={(row) => row.key}
+            />
         </>
     );
 }
@@ -647,7 +703,7 @@ function RankedTable({
 function ReasonList({ reasons }: { readonly reasons: readonly string[] }) {
     if (reasons.length === 0) return null;
     return (
-        <ul className="flex flex-col gap-1 text-xs font-normal text-muted-foreground">
+        <ul className="flex flex-col gap-1 font-normal text-muted-foreground">
             {reasons.map((reason, index) => (
                 <li key={index}>{reason}</li>
             ))}
@@ -699,7 +755,7 @@ function SortKeySelect({
         <ToolbarSelect
             disabled={!isHourKeyAvailable}
             id={SORT_SELECT_ID}
-            label={t('controls.sortBy')}
+            label={t('controls.rankBy')}
             onValueChange={(value) => {
                 const chosen = sortKeySchema.safeParse(value);
                 if (chosen.success) onChange(chosen.data);

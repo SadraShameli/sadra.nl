@@ -33,6 +33,7 @@ function payoutTimingColumns(
 ): DataTableColumn<PayoutTimingRow>[] {
     return [
         {
+            accessorFn: (row) => row.plan,
             cell: ({ row: { original: row } }) => (
                 <div className="flex flex-col gap-1">
                     <span className="text-sm text-foreground">{row.plan}</span>
@@ -48,6 +49,7 @@ function payoutTimingColumns(
             meta: { isRowHeader: true },
         },
         {
+            accessorFn: (row) => row.toFirstPayout.value,
             cell: ({ row: { original: row } }) => (
                 <span className="tabular-nums">
                     <Figure figure={row.toFirstPayout} />
@@ -57,6 +59,7 @@ function payoutTimingColumns(
             id: PayoutTimingColumn.ToFirstPayout,
         },
         {
+            accessorFn: (row) => row.betweenPayouts.value,
             cell: ({ row: { original: row } }) => (
                 <span className="tabular-nums">
                     <Figure figure={row.betweenPayouts} />
@@ -92,7 +95,8 @@ export const PayoutTimingCard = memo(function PayoutTimingCard({
             <DataTable
                 columns={payoutTimingColumns(t)}
                 data={[...model.rows]}
-                kind={DataTableKind.Sequence}
+                initialSorting={[{ desc: false, id: PayoutTimingColumn.Plan }]}
+                kind={DataTableKind.Comparison}
                 regionLabel={t('payoutTiming.tableLabel')}
                 rowId={(row) => row.key}
             />

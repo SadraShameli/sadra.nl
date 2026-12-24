@@ -111,8 +111,10 @@ export default function RuleStressTestPanel({
             },
             {
                 accessorFn: (r) =>
-                    r.out.expectedMonthlyNet -
-                    (baseline?.out.expectedMonthlyNet ?? 0),
+                    baseline === null
+                        ? undefined
+                        : r.out.expectedMonthlyNet -
+                          baseline.out.expectedMonthlyNet,
                 cell: ({ row }) => {
                     if (!baseline)
                         return (
@@ -131,18 +133,15 @@ export default function RuleStressTestPanel({
             {
                 accessorFn: (r) => pctDelta(r.out.expectedMonthlyNet, baseline),
                 cell: ({ row }) => {
-                    if (!baseline || baseline.out.expectedMonthlyNet === 0) {
-                        return (
-                            <MissingValue
-                                reason={t('ruleStress.zeroBaseline')}
-                            />
-                        );
-                    }
                     const pct = pctDelta(
                         row.original.out.expectedMonthlyNet,
                         baseline,
                     );
-                    return formatSignedPercent(format, pct);
+                    return pct === undefined ? (
+                        <MissingValue reason={t('ruleStress.zeroBaseline')} />
+                    ) : (
+                        formatSignedPercent(format, pct)
+                    );
                 },
                 header: t('ruleStress.deltaPercent'),
                 id: 'deltaPercent',
@@ -208,7 +207,7 @@ export default function RuleStressTestPanel({
                 <div className="flex flex-col gap-4">
                     <RuleStressBarChartView rows={chartRows} />
                     <DataTable<ScenarioRow>
-                        className="app-prop-calculator__rule-stress-table text-xs tabular-nums"
+                        className="app-prop-calculator__rule-stress-table tabular-nums"
                         columns={columns}
                         data={rows}
                         kind={DataTableKind.Comparison}
@@ -224,9 +223,12 @@ function buildCacheKey(inputs: Omit<SimInputs, 'riskPerTrade'>): string {
     return simInputsCacheKey(inputs);
 }
 
-function pctDelta(value: number, baseline: null | ScenarioRow): number {
+function pctDelta(
+    value: number,
+    baseline: null | ScenarioRow,
+): number | undefined {
     return !baseline || baseline.out.expectedMonthlyNet === 0
-        ? 0
+        ? undefined
         : (value - baseline.out.expectedMonthlyNet) /
               Math.abs(baseline.out.expectedMonthlyNet);
 }

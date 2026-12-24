@@ -15,6 +15,12 @@ const FIGURE = {
     creditFree: '$1,111',
     creditInclusive: '$1,234',
     requestSize: '$1,250',
+    sortValues: {
+        creditFree: 1111,
+        creditInclusive: 1234,
+        requestSize: 1250,
+        totalCreditFree: 2222,
+    },
     totalCreditFree: '$2,222',
 };
 
@@ -41,6 +47,11 @@ function modelOf(liveTransferNotes: readonly string[]): ExpectedNetCardModel {
                 policySensitiveNote: null,
                 rankDocumented: '1 of 1',
                 rankOptimum: '1 of 1',
+                sortValues: {
+                    activeSlots: 1,
+                    rankDocumented: 1,
+                    rankOptimum: 1,
+                },
             },
         ],
         status: ExpectedNetStatus.Ready,

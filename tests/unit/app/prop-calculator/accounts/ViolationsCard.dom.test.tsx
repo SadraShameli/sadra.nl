@@ -52,6 +52,7 @@ describe('ViolationsCard', () => {
             byKind: [
                 {
                     cost: '$100',
+                    costCents: 10_000,
                     count: 2,
                     key: RuleViolationKind.Oversize,
                     kind: RuleViolationKind.Oversize,
@@ -90,6 +91,7 @@ describe('ViolationsCard', () => {
             byKind: [
                 {
                     cost: '$100',
+                    costCents: 10_000,
                     count: 2,
                     key: RuleViolationKind.Oversize,
                     kind: RuleViolationKind.Oversize,

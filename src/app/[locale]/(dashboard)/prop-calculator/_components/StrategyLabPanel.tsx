@@ -403,7 +403,7 @@ function hazardColumns({
 }: ToolsText): DataTableColumn<StrategyLabRow>[] {
     return [
         {
-            accessorFn: (r) => r.result?.noTransferMonthlyNet ?? -Infinity,
+            accessorFn: (r) => r.result?.noTransferMonthlyNet,
             cell: ({ row }) => (
                 <ResultCell
                     className="text-muted-foreground"
@@ -419,7 +419,7 @@ function hazardColumns({
             id: 'monthly-no-transfer',
         },
         {
-            accessorFn: (r) => r.result?.liveTransferProbability ?? -1,
+            accessorFn: (r) => r.result?.liveTransferProbability,
             cell: ({ row }) => (
                 <ResultCell
                     isComputing={row.original.isComputing}
@@ -599,6 +599,8 @@ function StrategyLabTable({
     const columns = useMemo<DataTableColumn<StrategyLabRow>[]>(
         () => [
             {
+                accessorFn: (r) =>
+                    labScenarioLabel(toolsText, r.scenario.label),
                 cell: ({ row }) =>
                     labScenarioLabel(toolsText, row.original.scenario.label),
                 header: t('column.scenario'),
@@ -606,6 +608,7 @@ function StrategyLabTable({
                 meta: { isRowHeader: true },
             },
             {
+                accessorFn: (r) => r.scenario.riskPerTrade,
                 cell: ({ row }) => (
                     <MonoCell>
                         {format.currency(row.original.scenario.riskPerTrade)}
@@ -615,6 +618,7 @@ function StrategyLabTable({
                 id: 'risk',
             },
             {
+                accessorFn: (r) => r.scenario.winrate,
                 cell: ({ row }) => (
                     <MonoCell>
                         {format.percent(row.original.scenario.winrate)}
@@ -624,6 +628,7 @@ function StrategyLabTable({
                 id: 'wr',
             },
             {
+                accessorFn: (r) => r.scenario.rrRatio,
                 cell: ({ row }) => (
                     <MonoCell>
                         {format.exact(row.original.scenario.rrRatio)}
@@ -633,6 +638,7 @@ function StrategyLabTable({
                 id: 'rr',
             },
             {
+                accessorFn: (r) => r.scenario.tradesPerDay,
                 cell: ({ row }) => (
                     <MonoCell>{row.original.scenario.tradesPerDay}</MonoCell>
                 ),
@@ -640,6 +646,7 @@ function StrategyLabTable({
                 id: 'tpd',
             },
             {
+                accessorFn: (r) => r.scenario.instrument ?? undefined,
                 cell: ({ row }) => (
                     <MonoCell>
                         {row.original.scenario.instrument ?? t('notEnforced')}
@@ -651,6 +658,7 @@ function StrategyLabTable({
             ...(hasStopPoints
                 ? [
                       {
+                          accessorFn: (r) => r.scenario.stopPoints ?? undefined,
                           cell: ({ row }) => {
                               const { stopPoints } = row.original.scenario;
                               return stopPoints === null ? (
@@ -667,6 +675,7 @@ function StrategyLabTable({
                   ]
                 : []),
             {
+                accessorFn: (r) => r.scenario.accounts,
                 cell: ({ row }) => (
                     <MonoCell>{row.original.scenario.accounts}</MonoCell>
                 ),
@@ -674,6 +683,8 @@ function StrategyLabTable({
                 id: 'accts',
             },
             {
+                accessorFn: (r) =>
+                    t(`lab.correlation.${r.scenario.correlation}`),
                 cell: ({ row }) =>
                     t(`lab.correlation.${row.original.scenario.correlation}`),
                 header: t('lab.column.mode'),
@@ -682,6 +693,10 @@ function StrategyLabTable({
             ...(hasGroups
                 ? [
                       {
+                          accessorFn: (r) =>
+                              r.scenario.correlation === CorrelationMode.Grouped
+                                  ? r.scenario.groups
+                                  : undefined,
                           cell: ({ row }) =>
                               row.original.scenario.correlation ===
                               CorrelationMode.Grouped ? (
@@ -707,7 +722,7 @@ function StrategyLabTable({
                 id: 'day-stop',
             },
             {
-                accessorFn: (r) => r.result?.perAccountPass ?? -1,
+                accessorFn: (r) => r.result?.perAccountPass,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -725,7 +740,7 @@ function StrategyLabTable({
                 id: 'mc-pass',
             },
             {
-                accessorFn: (r) => r.result?.perAccountFundedSurvival ?? -1,
+                accessorFn: (r) => r.result?.perAccountFundedSurvival,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -750,7 +765,7 @@ function StrategyLabTable({
                 sortUndefined: 'last',
             },
             {
-                accessorFn: (r) => r.result?.pAtLeast.k1 ?? -1,
+                accessorFn: (r) => r.result?.pAtLeast.k1,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -768,7 +783,7 @@ function StrategyLabTable({
                 id: 'p1',
             },
             {
-                accessorFn: (r) => r.result?.pAtLeast.kHalf ?? -1,
+                accessorFn: (r) => r.result?.pAtLeast.kHalf,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -786,7 +801,7 @@ function StrategyLabTable({
                 id: 'phalf',
             },
             {
-                accessorFn: (r) => r.result?.pAtLeast.kAll ?? -1,
+                accessorFn: (r) => r.result?.pAtLeast.kAll,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -804,7 +819,7 @@ function StrategyLabTable({
                 id: 'pall',
             },
             {
-                accessorFn: (r) => r.result?.pAtLeastFundedSurvival.k1 ?? -1,
+                accessorFn: (r) => r.result?.pAtLeastFundedSurvival.k1,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -822,7 +837,7 @@ function StrategyLabTable({
                 id: 'p1-survive',
             },
             {
-                accessorFn: (r) => r.result?.pAtLeastFundedSurvival.kHalf ?? -1,
+                accessorFn: (r) => r.result?.pAtLeastFundedSurvival.kHalf,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -842,7 +857,7 @@ function StrategyLabTable({
                 id: 'phalf-survive',
             },
             {
-                accessorFn: (r) => r.result?.pAtLeastFundedSurvival.kAll ?? -1,
+                accessorFn: (r) => r.result?.pAtLeastFundedSurvival.kAll,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -860,7 +875,7 @@ function StrategyLabTable({
                 id: 'pall-survive',
             },
             {
-                accessorFn: (r) => r.result?.expectedAccountsPass ?? -1,
+                accessorFn: (r) => r.result?.expectedAccountsPass,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -873,7 +888,7 @@ function StrategyLabTable({
                 id: 'expected-pass',
             },
             {
-                accessorFn: (r) => r.result?.expectedMonthlyNet ?? -Infinity,
+                accessorFn: (r) => r.result?.expectedMonthlyNet,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -887,7 +902,7 @@ function StrategyLabTable({
             },
             ...(isHazardPriced ? hazardColumns(toolsText) : []),
             {
-                accessorFn: (r) => r.result?.pHitDDLimit ?? -1,
+                accessorFn: (r) => r.result?.pHitDDLimit,
                 cell: ({ row }) => (
                     <ResultCell
                         isComputing={row.original.isComputing}
@@ -950,10 +965,7 @@ function StrategyLabTable({
             kind={DataTableKind.Comparison}
             rowId={(r) => r.scenario.id}
             skeletonRows={rows.length}
-            tableClassName={cn(
-                'app-prop-calculator__strategy-lab-table',
-                'text-xs tabular-nums',
-            )}
+            tableClassName="app-prop-calculator__strategy-lab-table tabular-nums"
         />
     );
 }

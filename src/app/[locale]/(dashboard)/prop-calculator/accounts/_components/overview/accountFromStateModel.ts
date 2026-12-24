@@ -66,6 +66,7 @@ export interface AccountFromStateModel {
     readonly liveTransferNotes: readonly string[];
     readonly milestone: AccountFromStateMilestoneModel;
     readonly nextPayout: AccountFromStateNextPayoutModel | null;
+    readonly sortValues: AccountFromStateSortValues;
     readonly stage: SizingStage.Eval | SizingStage.Funded;
     readonly startBasis: string;
     readonly trials: string;
@@ -115,6 +116,13 @@ interface AccountFromStateNextPayoutModel {
     readonly payingTrials: string;
     readonly resetFee: string;
     readonly sessionDays: string;
+}
+
+interface AccountFromStateSortValues {
+    readonly accountLostBeforePayout: null | number;
+    readonly calendarDays: null | number;
+    readonly creditFree: number;
+    readonly creditInclusive: number;
 }
 
 interface AccountFromStateValueModel {
@@ -244,6 +252,24 @@ export function previousAccountOf(
     return { account: input, pendingPayoutCounts };
 }
 
+function calendarDaysToPayoutOf(
+    projection: NextPayoutProjection | null,
+): null | number {
+    if (projection === null) return null;
+    switch (nextPayoutTimingOf(projection).kind) {
+        case NextPayoutTimingKind.AlreadyEligible: {
+            return 0;
+        }
+        case NextPayoutTimingKind.InDays: {
+            return projection.expectedCalendarDaysToFirstPayout.value;
+        }
+        case NextPayoutTimingKind.NeedsNewSnapshot:
+        case NextPayoutTimingKind.NoTrialPaid: {
+            return null;
+        }
+    }
+}
+
 function evalDayLossCandidateIdsOf(
     accounts: readonly DayLossAccount[],
 ): readonly string[] {
@@ -363,6 +389,14 @@ function modelOf(
             figures.nextPayout === null
                 ? null
                 : nextPayoutModelOf(text, engineText, figures.nextPayout),
+        sortValues: {
+            accountLostBeforePayout:
+                figures.nextPayout?.accountLostBeforeFirstPayoutProbability ??
+                null,
+            calendarDays: calendarDaysToPayoutOf(figures.nextPayout),
+            creditFree: valueNow.creditFree.value,
+            creditInclusive: valueNow.creditInclusive.value,
+        },
         stage: figures.stage,
         startBasis: t('fromState.startBasis', {
             date: format.date(asOf),

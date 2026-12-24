@@ -83,8 +83,9 @@ describe('the shared table', () => {
 
     function footer(): string {
         return (
-            container.querySelector(':scope [data-slot="data-table-pager"] span')
-                ?.textContent ?? ''
+            container.querySelector(
+                ':scope [data-slot="data-table-pager"] span',
+            )?.textContent ?? ''
         );
     }
 

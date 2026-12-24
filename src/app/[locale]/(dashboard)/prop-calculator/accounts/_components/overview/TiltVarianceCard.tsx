@@ -44,6 +44,7 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                 <DataTable
                     columns={[
                         {
+                            accessorFn: (row) => row.firm,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.firm} />
                             ),
@@ -52,6 +53,7 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) => row.month,
                             cell: ({ row }) => (
                                 <>{format.month(row.original.month)}</>
                             ),
@@ -59,6 +61,7 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                             id: TiltVarianceCardColumn.Month,
                         },
                         {
+                            accessorFn: (row) => row.sortValues.netCash,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.netCash} />
                             ),
@@ -67,6 +70,7 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.violationCost,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.violationCost} />
                             ),
@@ -75,6 +79,8 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.netWithoutViolations,
                             cell: ({ row }) => (
                                 <FigureText
                                     text={row.original.netWithoutViolations}
@@ -86,7 +92,10 @@ export const TiltVarianceCard = memo(function TiltVarianceCard({
                         },
                     ]}
                     data={[...model.rows]}
-                    kind={DataTableKind.Sequence}
+                    initialSorting={[
+                        { desc: false, id: TiltVarianceCardColumn.Month },
+                    ]}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}

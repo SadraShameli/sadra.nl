@@ -93,19 +93,21 @@ export const CostCard = memo(function CostCard({
                                     header: t('columns.firm'),
                                     id: CostByFirmColumn.Firm,
                                     isRowHeader: true,
+                                    sortValueOf: (row) => row.firm,
                                     textOf: (row) => row.firm,
                                 },
                                 {
                                     align: DataTableAlign.End,
                                     header: t('costs.netSpend'),
                                     id: CostByFirmColumn.NetSpend,
+                                    sortValueOf: (row) => row.sortValues.amount,
                                     textOf: (row) => row.amount,
                                 },
                             ],
                             model.byFirm,
                         )}
                         data={[...model.byFirm]}
-                        kind={DataTableKind.Sequence}
+                        kind={DataTableKind.Comparison}
                         rowId={(row) => row.key}
                     />
                 )}
@@ -122,19 +124,21 @@ export const CostCard = memo(function CostCard({
                                     header: t('costs.feeKind'),
                                     id: CostByFeeKindColumn.FeeKind,
                                     isRowHeader: true,
+                                    sortValueOf: (row) => row.kind,
                                     textOf: (row) => row.kind,
                                 },
                                 {
                                     align: DataTableAlign.End,
                                     header: t('columns.amount'),
                                     id: CostByFeeKindColumn.Amount,
+                                    sortValueOf: (row) => row.sortValues.amount,
                                     textOf: (row) => row.amount,
                                 },
                             ],
                             model.byKind,
                         )}
                         data={[...model.byKind]}
-                        kind={DataTableKind.Sequence}
+                        kind={DataTableKind.Comparison}
                         rowId={(row) => row.key}
                     />
                 </div>
@@ -151,6 +155,7 @@ export const CostCard = memo(function CostCard({
                     <DataTable
                         columns={[
                             {
+                                accessorFn: (row) => row.plan,
                                 cell: ({ row }) => (
                                     <FigureText text={row.original.plan} />
                                 ),
@@ -159,6 +164,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { isRowHeader: true },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.acquisitionSpend,
                                 cell: ({ row }) => (
                                     <FigureText
                                         text={row.original.acquisitionSpend}
@@ -169,6 +176,7 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) => row.sortValues.attempts,
                                 cell: ({ row }) => (
                                     <>
                                         <span className="inline-flex items-center gap-1.5">
@@ -187,6 +195,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.costPerAttempt,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={toolsT(
@@ -200,6 +210,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.impliedAttempts,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={toolsT(
@@ -213,6 +225,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.fundedAccounts,
                                 cell: ({ row }) => (
                                     <>
                                         <span className="inline-flex items-center gap-1.5">
@@ -231,6 +245,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.costPerFunded,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={toolsT(
@@ -244,6 +260,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.pendingSpend,
                                 cell: ({ row }) => (
                                     <FigureText
                                         text={row.original.pendingSpend}
@@ -254,6 +272,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.pendingEvalAccounts,
                                 cell: ({ row }) => (
                                     <FigureText
                                         text={row.original.pendingEvalAccounts}
@@ -264,6 +284,7 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) => row.sortValues.modeled,
                                 cell: ({ row }) => (
                                     <FigureText
                                         className="text-muted-foreground"
@@ -276,6 +297,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.realizedMinusModeled,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={toolsT('missingReason.engine')}
@@ -288,7 +311,7 @@ export const CostCard = memo(function CostCard({
                             },
                         ]}
                         data={[...model.perPlan]}
-                        kind={DataTableKind.Sequence}
+                        kind={DataTableKind.Comparison}
                         rowId={(row) => row.key}
                     />
                 )}
@@ -301,6 +324,7 @@ export const CostCard = memo(function CostCard({
                     <DataTable
                         columns={[
                             {
+                                accessorFn: (row) => row.sortValues.accountSize,
                                 cell: ({ row }) => (
                                     <span className="tabular-nums">
                                         {row.original.accountSize}
@@ -311,6 +335,7 @@ export const CostCard = memo(function CostCard({
                                 meta: { isRowHeader: true },
                             },
                             {
+                                accessorFn: (row) => row.sortValues.attempts,
                                 cell: ({ row }) => (
                                     <>
                                         <span className="inline-flex items-center gap-1.5">
@@ -329,6 +354,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.costPerAttempt,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={toolsT(
@@ -342,6 +369,7 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) => row.sortValues.spend,
                                 cell: ({ row }) => (
                                     <FigureText text={row.original.spend} />
                                 ),
@@ -351,7 +379,13 @@ export const CostCard = memo(function CostCard({
                             },
                         ]}
                         data={[...model.byAccountSize]}
-                        kind={DataTableKind.Sequence}
+                        initialSorting={[
+                            {
+                                desc: false,
+                                id: CostByAccountSizeColumn.AccountSize,
+                            },
+                        ]}
+                        kind={DataTableKind.Comparison}
                         rowId={(row) => row.key}
                     />
                 </div>
@@ -362,6 +396,7 @@ export const CostCard = memo(function CostCard({
                     <DataTable
                         columns={[
                             {
+                                accessorFn: (row) => row.firm,
                                 cell: ({ row }) => (
                                     <FigureText text={row.original.firm} />
                                 ),
@@ -370,6 +405,7 @@ export const CostCard = memo(function CostCard({
                                 meta: { isRowHeader: true },
                             },
                             {
+                                accessorFn: (row) => row.sortValues.attempts,
                                 cell: ({ row }) => (
                                     <>
                                         <span className="inline-flex items-center gap-1.5">
@@ -388,6 +424,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.costPerAttempt,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={toolsT(
@@ -401,6 +439,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.impliedAttempts,
                                 cell: ({ row }) => (
                                     <FigureText
                                         reason={toolsT(
@@ -414,6 +454,8 @@ export const CostCard = memo(function CostCard({
                                 meta: { align: DataTableAlign.End },
                             },
                             {
+                                accessorFn: (row) =>
+                                    row.sortValues.retryFeeAttempts,
                                 cell: ({ row }) => (
                                     <FigureText
                                         text={row.original.retryFeeAttempts}
@@ -425,7 +467,7 @@ export const CostCard = memo(function CostCard({
                             },
                         ]}
                         data={[...model.byFirmAttemptCost]}
-                        kind={DataTableKind.Sequence}
+                        kind={DataTableKind.Comparison}
                         rowId={(row) => row.key}
                     />
                 </div>
@@ -442,25 +484,30 @@ export const CostCard = memo(function CostCard({
                                         header: t('columns.firm'),
                                         id: FeeCheckColumn.Firm,
                                         isRowHeader: true,
+                                        sortValueOf: (row) => row.firm,
                                         textOf: (row) => row.firm,
                                     },
                                     {
                                         align: DataTableAlign.End,
                                         header: t('costs.discount'),
                                         id: FeeCheckColumn.DiscountVsListPrice,
+                                        sortValueOf: (row) =>
+                                            row.sortValues.discount,
                                         textOf: (row) => row.discount,
                                     },
                                     {
                                         align: DataTableAlign.End,
                                         header: t('costs.feesChecked'),
                                         id: FeeCheckColumn.FeesChecked,
+                                        sortValueOf: (row) =>
+                                            row.sortValues.feesChecked,
                                         textOf: (row) => row.feesChecked,
                                     },
                                 ],
                                 model.discountsByFirm,
                             )}
                             data={[...model.discountsByFirm]}
-                            kind={DataTableKind.Sequence}
+                            kind={DataTableKind.Comparison}
                             rowId={(row) => row.key}
                         />
                     )}

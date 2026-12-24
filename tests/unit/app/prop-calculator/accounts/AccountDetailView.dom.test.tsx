@@ -79,6 +79,7 @@ import {
 import { transfer } from '../../../lib/prop-accounts/metrics/ledgerFixtures';
 import { withInfoTexts } from '../infoPopover';
 import { statStripValue } from '../statStripValue';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 import { openDisclosure } from './openDisclosure';
 import { pickOption } from './pickOption';
 
@@ -1135,6 +1136,29 @@ describe('AccountDetailView', () => {
             openDisclosure(rules, allRules.textContent).textContent,
         ).toContain(PLAN.label);
         expect(rules.textContent).toContain('Drawdown');
+    });
+
+    it('sorts the balance history and the payouts by their amounts as numbers', () => {
+        answerEverything({
+            'payout.list': answer([
+                payout({ grossCents: 100_000, id: 'p1' }),
+                payout({ grossCents: 20_000, id: 'p2' }),
+            ]),
+            'snapshot.listForAccount': answer([
+                snapshot('s2', '2026-09-20', 10_000_000),
+                snapshot('s1', '2026-09-01', 5_000_000),
+            ]),
+        });
+        render();
+        const history = sectionTitled('Snapshot history');
+        clickColumnHeader(history, 'Balance');
+        expect(columnTexts(history, 'Balance')).toEqual([
+            '$50,000',
+            '$100,000',
+        ]);
+        const payouts = sectionTitled('Payouts');
+        clickColumnHeader(payouts, 'Gross');
+        expect(columnTexts(payouts, 'Gross')).toEqual(['$200', '$1,000']);
     });
 
     it('shows the peak-required message in the account state when no EOD peak was entered on an EOD-trailing plan', () => {

@@ -35,7 +35,10 @@ enum FirmReturnsColumn {
 
 type FirmReturnRow = FirmReturnsCardModel['rows'][number];
 
-type NumericKey = keyof FirmReturnRow['sortValues'];
+type NumericKey = Exclude<
+    keyof FirmReturnRow['sortValues'],
+    'firstPayoutOn' | 'lastPayoutOn'
+>;
 
 function badgedColumn(
     id: FirmReturnsColumn,
@@ -108,13 +111,14 @@ function firmReturnsColumns(
             (row) => row.fundedSampleLevel,
         ),
         {
+            accessorFn: (row) => row.sortValues.accountsWithPayout,
             cell: ({ row: { original: row } }) => row.accountsWithPayout,
-            enableSorting: false,
             header: t('firmReturns.accountsWithPayout'),
             id: FirmReturnsColumn.AccountsWithPayout,
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) => row.sortValues.firstPayoutOn,
             cell: ({ row: { original: row } }) => (
                 <FigureText
                     className="tabular-nums"
@@ -122,11 +126,11 @@ function firmReturnsColumns(
                     text={row.firstPayoutOn}
                 />
             ),
-            enableSorting: false,
             header: t('columns.firstPayout'),
             id: FirmReturnsColumn.FirstPayout,
         },
         {
+            accessorFn: (row) => row.sortValues.lastPayoutOn,
             cell: ({ row: { original: row } }) => (
                 <FigureText
                     className="tabular-nums"
@@ -134,15 +138,14 @@ function firmReturnsColumns(
                     text={row.lastPayoutOn}
                 />
             ),
-            enableSorting: false,
             header: t('firmReturns.lastPayout'),
             id: FirmReturnsColumn.LastPayout,
         },
         {
+            accessorFn: (row) => row.verdict,
             cell: ({ row: { original: row } }) => (
                 <span className="text-muted-foreground">{row.verdict}</span>
             ),
-            enableSorting: false,
             header: t('firmReturns.verdictHeader'),
             id: FirmReturnsColumn.Verdict,
         },

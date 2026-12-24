@@ -57,7 +57,8 @@ function TableCaption({
     );
 }
 
-const TABLE_CELL_CLASS = 'h-11 px-3 py-1.5 align-middle has-[[role=checkbox]]:pr-0';
+const TABLE_CELL_CLASS =
+    'h-11 px-3 py-1.5 align-middle has-[[role=checkbox]]:pr-0';
 
 function TableCell({ className, ...properties }: React.ComponentProps<'td'>) {
     return (

@@ -78,6 +78,12 @@ export const ExposureCard = memo(function ExposureCard({
             maxDailyLoss: format.notApplicable,
             reason: sentenceOf(row.reason),
             shareOfCushionAtRisk: format.notApplicable,
+            sortValues: {
+                cushion: null,
+                firstTradeRisk: null,
+                maxDailyLoss: null,
+                shareOfCushionAtRisk: null,
+            },
         })),
     ];
     return (
@@ -89,12 +95,14 @@ export const ExposureCard = memo(function ExposureCard({
                 <DataTable
                     columns={[
                         {
+                            accessorFn: (row) => row.account,
                             cell: ({ row }) => <>{row.original.account}</>,
                             header: t('columns.account'),
                             id: AccountExposureColumn.Account,
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.firstTradeRisk,
                             cell: ({ row }) => (
                                 <FigureText
                                     reason={row.original.reason ?? undefined}
@@ -106,6 +114,7 @@ export const ExposureCard = memo(function ExposureCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.maxDailyLoss,
                             cell: ({ row }) => (
                                 <FigureText
                                     reason={row.original.reason ?? undefined}
@@ -117,6 +126,7 @@ export const ExposureCard = memo(function ExposureCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.cushion,
                             cell: ({ row }) => (
                                 <FigureText
                                     reason={row.original.reason ?? undefined}
@@ -128,6 +138,8 @@ export const ExposureCard = memo(function ExposureCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.shareOfCushionAtRisk,
                             cell: ({ row }) => (
                                 <FigureText
                                     reason={
@@ -142,6 +154,8 @@ export const ExposureCard = memo(function ExposureCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.reason === null ? row.basis : null,
                             cell: ({ row }) => (
                                 <FigureText
                                     reason={row.original.reason ?? undefined}
@@ -153,7 +167,7 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                     ]}
                     data={[...accountRows]}
-                    kind={DataTableKind.Sequence}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}
@@ -162,6 +176,7 @@ export const ExposureCard = memo(function ExposureCard({
                     aria-label={t('exposure.groupsLabel')}
                     columns={[
                         {
+                            accessorFn: (row) => row.group,
                             cell: ({ row }) => (
                                 <>
                                     {row.original.group}
@@ -175,23 +190,28 @@ export const ExposureCard = memo(function ExposureCard({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) => row.accounts,
                             cell: ({ row }) => <>{row.original.accounts}</>,
                             header: t('columns.accounts'),
                             id: CopyGroupExposureColumn.Accounts,
                         },
                         {
+                            accessorFn: (row) => row.sortValues.maxDailyLoss,
                             cell: ({ row }) => <>{row.original.maxDailyLoss}</>,
                             header: t('columns.maxDailyLoss'),
                             id: CopyGroupExposureColumn.MaximumDailyLoss,
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.totalCushion,
                             cell: ({ row }) => <>{row.original.totalCushion}</>,
                             header: t('exposure.combinedCushion'),
                             id: CopyGroupExposureColumn.CombinedCushion,
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.shareOfCushionAtRisk,
                             cell: ({ row }) => (
                                 <>{row.original.shareOfCushionAtRisk}</>
                             ),
@@ -201,7 +221,7 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                     ]}
                     data={[...model.groups]}
-                    kind={DataTableKind.Sequence}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}

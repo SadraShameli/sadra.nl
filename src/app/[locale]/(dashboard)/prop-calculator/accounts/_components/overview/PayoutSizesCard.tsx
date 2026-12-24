@@ -87,26 +87,40 @@ export const PayoutSizesCard = memo(function PayoutSizesCard({
             </div>
             <PayoutSizeTable
                 columnLabel={t('columns.accountSize')}
+                initialSorting={[{ desc: false, id: PayoutSizeColumn.Label }]}
+                kind={DataTableKind.Comparison}
                 rows={model.byAccountSize.map((row) => ({
                     count: row.count,
                     key: row.key,
                     label: row.accountSize,
                     mean: row.mean,
+                    sortValues: {
+                        count: row.sortValues.count,
+                        label: row.sortValues.accountSize,
+                        mean: row.sortValues.mean,
+                    },
                 }))}
                 title={t('payoutSizes.byAccountSize')}
             />
             <PayoutSizeTable
                 columnLabel={t('columns.firm')}
+                kind={DataTableKind.Comparison}
                 rows={model.byFirm.map((row) => ({
                     count: row.count,
                     key: row.key,
                     label: row.firm,
                     mean: row.mean,
+                    sortValues: {
+                        count: row.sortValues.count,
+                        label: row.firm,
+                        mean: row.sortValues.mean,
+                    },
                 }))}
                 title={t('payoutSizes.byFirm')}
             />
             <PayoutSizeTable
                 columnLabel={t('payoutSizes.stageHeader')}
+                kind={DataTableKind.Sequence}
                 rows={model.byStage.map((row) => ({
                     count: row.count,
                     key: row.key,
@@ -117,6 +131,7 @@ export const PayoutSizesCard = memo(function PayoutSizesCard({
             />
             <PayoutSizeTable
                 columnLabel={t('payoutSizes.balanceHeader')}
+                kind={DataTableKind.Sequence}
                 medianLabel={t('payoutSizes.medianPayout')}
                 rows={model.byBalance.map((row) => ({
                     count: row.count,
@@ -144,6 +159,13 @@ interface PayoutSizeRow {
     readonly label: string;
     readonly mean: string;
     readonly median?: string;
+    readonly sortValues?: PayoutSizeSortValues;
+}
+
+interface PayoutSizeSortValues {
+    readonly count: null | number;
+    readonly label: null | number | string;
+    readonly mean: null | number;
 }
 
 function PayoutHistogram({ bins }: { readonly bins: readonly HistogramBin[] }) {
@@ -203,18 +225,21 @@ function payoutSizeColumns(
 ): DataTableColumn<PayoutSizeRow>[] {
     const columns: DataTableColumn<PayoutSizeRow>[] = [
         {
+            accessorFn: (row) => row.sortValues?.label,
             cell: ({ row: { original: row } }) => row.label,
             header: columnLabel,
             id: PayoutSizeColumn.Label,
             meta: { isRowHeader: true },
         },
         {
+            accessorFn: (row) => row.sortValues?.count,
             cell: ({ row: { original: row } }) => row.count,
             header: t('payoutSizes.count'),
             id: PayoutSizeColumn.Count,
             meta: { align: DataTableAlign.End },
         },
         {
+            accessorFn: (row) => row.sortValues?.mean,
             cell: ({ row }) => (
                 <FigureText
                     reason={toolsT('missingReason.payoutMean')}
@@ -246,11 +271,17 @@ function payoutSizeColumns(
 
 function PayoutSizeTable({
     columnLabel,
+    initialSorting,
+    kind,
     medianLabel,
     rows,
     title,
 }: {
     readonly columnLabel: string;
+    readonly initialSorting?: React.ComponentProps<
+        typeof DataTable
+    >['initialSorting'];
+    readonly kind: DataTableKind;
     readonly medianLabel?: string;
     readonly rows: readonly PayoutSizeRow[];
     readonly title: string;
@@ -264,7 +295,8 @@ function PayoutSizeTable({
             <DataTable
                 columns={payoutSizeColumns(t, toolsT, columnLabel, medianLabel)}
                 data={[...rows]}
-                kind={DataTableKind.Sequence}
+                initialSorting={initialSorting}
+                kind={kind}
                 rowId={(row) => row.key}
             />
         </div>

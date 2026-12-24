@@ -614,8 +614,9 @@ function PlanReference() {
                     <DataTable
                         columns={[
                             {
+                                accessorFn: (row) => row.firmId,
                                 cell: ({ row }) => (
-                                    <span className="font-mono text-xs">
+                                    <span className="font-mono">
                                         {row.original.firmId}
                                     </span>
                                 ),
@@ -623,8 +624,9 @@ function PlanReference() {
                                 id: ImportViewColumn.Firm,
                             },
                             {
+                                accessorFn: (row) => row.planSerial,
                                 cell: ({ row }) => (
-                                    <span className="font-mono text-xs">
+                                    <span className="font-mono">
                                         {row.original.planSerial}
                                     </span>
                                 ),
@@ -633,6 +635,7 @@ function PlanReference() {
                                 meta: { isRowHeader: true },
                             },
                             {
+                                accessorFn: (row) => row.size,
                                 cell: ({ row }) => (
                                     <span className="tabular-nums">
                                         {row.original.size}
@@ -642,6 +645,7 @@ function PlanReference() {
                                 id: ImportViewColumn.AccountSize,
                             },
                             {
+                                accessorFn: (row) => `${row.label} ${row.tags}`,
                                 cell: ({ row }) => (
                                     <>
                                         {row.original.label}
@@ -656,6 +660,7 @@ function PlanReference() {
                                 id: ImportViewColumn.Plan,
                             },
                             {
+                                accessorFn: (row) => row.optIns || undefined,
                                 cell: ({ row }) => (
                                     <span className="text-muted-foreground">
                                         {row.original.optIns === ''
@@ -668,7 +673,7 @@ function PlanReference() {
                             },
                         ]}
                         data={[...rows]}
-                        kind={DataTableKind.Sequence}
+                        kind={DataTableKind.Comparison}
                         rowId={(row) => row.planSerial}
                     />
                 </ScrollArea>

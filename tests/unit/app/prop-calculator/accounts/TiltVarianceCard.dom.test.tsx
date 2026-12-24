@@ -18,6 +18,11 @@ function model(
                 month: '2026-02',
                 netCash: '$0.00',
                 netWithoutViolations: '$200.00',
+                sortValues: {
+                    netCash: 0,
+                    netWithoutViolations: 20_000,
+                    violationCost: 20_000,
+                },
                 violationCost: '$200.00',
             },
         ],

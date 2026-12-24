@@ -73,6 +73,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                     aria-label={t('liveProximity.firmsLabel')}
                     columns={[
                         {
+                            accessorFn: (row) => row.firm,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.firm} />
                             ),
@@ -81,6 +82,8 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.paidSinceLastLive,
                             cell: ({ row }) => (
                                 <FigureText
                                     text={row.original.paidSinceLastLive}
@@ -91,6 +94,8 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.requestedSinceLastLive,
                             cell: ({ row }) => (
                                 <FigureText
                                     text={row.original.requestedSinceLastLive}
@@ -101,6 +106,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sinceOn,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.since} />
                             ),
@@ -108,6 +114,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             id: FirmWideTriggerColumn.Since,
                         },
                         {
+                            accessorFn: (row) => row.sortValues.trigger,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.trigger} />
                             ),
@@ -116,6 +123,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.remaining,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.remaining} />
                             ),
@@ -124,8 +132,9 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sourceText,
                             cell: ({ row }) => (
-                                <span className="text-xs text-muted-foreground">
+                                <span className="text-muted-foreground">
                                     {row.original.sourceText}
                                 </span>
                             ),
@@ -134,7 +143,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                         },
                     ]}
                     data={[...model.firms]}
-                    kind={DataTableKind.Sequence}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}
@@ -143,6 +152,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                     aria-label={t('liveProximity.accountsLabel')}
                     columns={[
                         {
+                            accessorFn: (row) => row.account,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.account} />
                             ),
@@ -151,6 +161,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { isRowHeader: true },
                         },
                         {
+                            accessorFn: (row) => row.plan,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.plan} />
                             ),
@@ -158,6 +169,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             id: PerAccountTriggerColumn.Plan,
                         },
                         {
+                            accessorFn: (row) => row.sortValues.paidPayouts,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.paidPayouts} />
                             ),
@@ -166,6 +178,8 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) =>
+                                row.sortValues.requestedPayouts,
                             cell: ({ row }) => (
                                 <FigureText
                                     text={row.original.requestedPayouts}
@@ -176,6 +190,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.trigger,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.trigger} />
                             ),
@@ -184,6 +199,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sortValues.remaining,
                             cell: ({ row }) => (
                                 <FigureText text={row.original.remaining} />
                             ),
@@ -192,8 +208,9 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                             meta: { align: DataTableAlign.End },
                         },
                         {
+                            accessorFn: (row) => row.sourceText,
                             cell: ({ row }) => (
-                                <span className="text-xs text-muted-foreground">
+                                <span className="text-muted-foreground">
                                     {row.original.sourceText}
                                 </span>
                             ),
@@ -202,7 +219,7 @@ export const LiveProximityCard = memo(function LiveProximityCard({
                         },
                     ]}
                     data={[...model.accounts]}
-                    kind={DataTableKind.Sequence}
+                    kind={DataTableKind.Comparison}
                     rowId={(row) => row.key}
                 />
             )}

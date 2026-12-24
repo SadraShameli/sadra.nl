@@ -61,7 +61,6 @@ export const accountDetailAccountsMessages = {
         stage: 'Stage',
         status: 'Status',
         tag: 'Tag',
-        toolbar: 'Account filters',
     },
     ledgerOnly: 'Ledger only',
     loadedConsequence: 'The table shows the last loaded accounts.',
@@ -98,19 +97,6 @@ export const accountDetailAccountsMessages = {
         title: 'Read-only account: {account}',
     },
     refreshFailed: 'The accounts could not be refreshed',
-    sort: {
-        ascending: 'Sorted ascending, switch to descending',
-        by: 'Sort by',
-        descending: 'Sorted descending, switch to ascending',
-        key: {
-            cushion: 'Cushion',
-            'expected-value': 'Expected payouts',
-            label: 'Label',
-            readiness: 'Payout readiness',
-        },
-        readinessPending:
-            'Payout readiness is not computed yet, so this sort falls back to the label.',
-    },
     title: 'Accounts',
     toast: {
         archived: '{account} archived',

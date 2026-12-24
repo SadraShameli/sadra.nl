@@ -19,7 +19,6 @@ import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
 import { mean } from '~/lib/prop-calculator/stats';
-import { cn } from '~/lib/utilities';
 
 import { benchCaption } from './benchCaption';
 import { CaptionedFigure } from './CaptionedFigure';
@@ -305,12 +304,10 @@ function RecoveryTaxTable({ avgDepth }: { avgDepth: number }) {
         <DataTable<RecoveryRow>
             columns={columns}
             data={rows}
+            initialSorting={[{ desc: false, id: 'dd' }]}
             kind={DataTableKind.Comparison}
             rowId={(r) => String(r.ddPct)}
-            tableClassName={cn(
-                'app-prop-calculator__recovery-tax-table',
-                'text-xs tabular-nums',
-            )}
+            tableClassName="app-prop-calculator__recovery-tax-table tabular-nums"
         />
     );
 }

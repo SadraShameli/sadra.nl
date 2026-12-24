@@ -9,19 +9,16 @@ import {
     type AccountListBoards,
     type AccountListRow,
     type AccountListSnapshot,
-    AccountSortKey,
     accountStatusLabel,
     accountTagOptions,
     alertSubjectView,
     buildAccountListRows,
     DEFAULT_ACCOUNT_LIST_FILTERS,
-    DEFAULT_ACCOUNT_LIST_SORT,
     filterAccountRows,
     hasActiveAccountFilters,
+    orderAccountRows,
     PayoutReadinessTier,
     readOnlyAccountNotice,
-    sortAccountRows,
-    SortDirection,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/accountListFilters';
 import { portfolioAlerts } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
@@ -189,12 +186,6 @@ function reasonsOf(
             snapshots,
             boards,
         ).map((row) => [row.account.id, row.cushionMissingReason]),
-    );
-}
-
-function searchedIds(search: string): readonly string[] {
-    return ids(
-        filterAccountRows(ROWS, { ...DEFAULT_ACCOUNT_LIST_FILTERS, search }),
     );
 }
 
@@ -853,27 +844,10 @@ describe('filterAccountRows', () => {
         ).toEqual(['alpha']);
     });
 
-    it('keeps only the accounts whose label contains the search, ignoring case and outer spaces', () => {
-        expect(searchedIds('CHAR')).toEqual(['charlie']);
-        expect(searchedIds('  ravo ')).toEqual(['bravo']);
-        expect(searchedIds(' '.repeat(3))).toEqual([
-            'alpha',
-            'bravo',
-            'charlie',
-        ]);
-        expect(searchedIds('zulu')).toEqual([]);
-    });
-
-    it('counts a search as an active filter so Clear filters shows', () => {
+    it('counts showing archived accounts as an active filter so Reset shows', () => {
         expect(hasActiveAccountFilters(DEFAULT_ACCOUNT_LIST_FILTERS)).toBe(
             false,
         );
-        expect(
-            hasActiveAccountFilters({
-                ...DEFAULT_ACCOUNT_LIST_FILTERS,
-                search: 'alpha',
-            }),
-        ).toBe(true);
         expect(
             hasActiveAccountFilters({
                 ...DEFAULT_ACCOUNT_LIST_FILTERS,
@@ -893,106 +867,34 @@ describe('filterAccountRows', () => {
     });
 });
 
-describe('sortAccountRows', () => {
-    const active = filterAccountRows(ROWS, {
-        ...DEFAULT_ACCOUNT_LIST_FILTERS,
-        includeArchived: true,
-    });
-
-    it('sorts by label, case-insensitively', () => {
-        expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, active, {
-                    direction: SortDirection.Ascending,
-                    key: AccountSortKey.Label,
-                }),
-            ),
-        ).toEqual(['alpha', 'bravo', 'charlie', 'delta']);
-        expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, active, {
-                    direction: SortDirection.Descending,
-                    key: AccountSortKey.Label,
-                }),
-            ),
-        ).toEqual(['delta', 'charlie', 'bravo', 'alpha']);
-    });
-
-    it('sorts by cushion with unknown cushions last in both directions', () => {
+describe('orderAccountRows', () => {
+    it('orders by label, ignoring case, while no readiness is known', () => {
         const rows = buildAccountListRows(
             ACCOUNT_DETAIL_TEXT,
             ACCOUNTS_TEXT,
-            [account('a1'), account('a2'), account('a3'), account('a4')],
             [
-                snapshot('a1', '2026-09-24', 5_000_000, 4_900_000),
-                snapshot('a2', '2026-09-24', 5_000_000, 4_700_000),
-                snapshot('a3', '2026-09-24', 5_000_000, null),
+                account('c', { label: 'Charlie' }),
+                account('a', { label: 'alpha' }),
+                account('b', { label: 'Bravo' }),
             ],
-            {
-                cushion: {
-                    rows: [
-                        cushionRow('a1', 100_000),
-                        cushionRow('a2', 300_000),
-                        cushionRow('a3', null),
-                    ],
-                    unavailable: [],
-                },
-                readiness: { notApplicable: [], rows: [] },
-            },
-        );
-        expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, rows, {
-                    direction: SortDirection.Ascending,
-                    key: AccountSortKey.Cushion,
-                }),
-            ),
-        ).toEqual(['a1', 'a2', 'a3', 'a4']);
-        expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, rows, {
-                    direction: SortDirection.Descending,
-                    key: AccountSortKey.Cushion,
-                }),
-            ),
-        ).toEqual(['a2', 'a1', 'a3', 'a4']);
-    });
-
-    it('falls back to the label when readiness is unknown', () => {
-        expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, active, {
-                    direction: SortDirection.Descending,
-                    key: AccountSortKey.Readiness,
-                }),
-            ),
-        ).toEqual(['alpha', 'bravo', 'charlie', 'delta']);
-    });
-
-    it('does not mutate its input', () => {
-        const before = ids(active);
-        sortAccountRows(ACCOUNT_DETAIL_TEXT.format, active, {
-            direction: SortDirection.Descending,
-            key: AccountSortKey.Label,
-        });
-        expect(ids(active)).toEqual(before);
-    });
-
-    it('handles a large list', () => {
-        const many = buildAccountListRows(
-            ACCOUNT_DETAIL_TEXT,
-            ACCOUNTS_TEXT,
-            Array.from({ length: 10_000 }, (_, index) =>
-                account(`acct-${String(index).padStart(5, '0')}`),
-            ),
             [],
         );
-        const sorted = sortAccountRows(ACCOUNT_DETAIL_TEXT.format, many, {
-            direction: SortDirection.Descending,
-            key: AccountSortKey.Label,
-        });
-        expect(sorted[0]?.account.id).toBe('acct-09999');
-        expect(sorted).toHaveLength(10_000);
+        expect(ids(orderAccountRows(ACCOUNT_DETAIL_TEXT.format, rows))).toEqual(
+            ['a', 'b', 'c'],
+        );
+        expect(ids(rows)).toEqual(['c', 'a', 'b']);
+    });
+
+    it('breaks a tie on the label by id', () => {
+        const rows = buildAccountListRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [account('b', { label: 'Same' }), account('a', { label: 'Same' })],
+            [],
+        );
+        expect(ids(orderAccountRows(ACCOUNT_DETAIL_TEXT.format, rows))).toEqual(
+            ['a', 'b'],
+        );
     });
 });
 
@@ -1238,33 +1140,10 @@ describe('buildAccountListRows with the cushion and payout readiness boards (F-8
         expect(first?.readiness).toBe(PayoutReadinessTier.Waiting);
     });
 
-    it('sorts by readiness with the most ready first and unranked rows last', () => {
+    it('orders by readiness with the most ready first and unranked rows last', () => {
+        const reversed = rows.toReversed();
         expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, rows, {
-                    direction: SortDirection.Ascending,
-                    key: AccountSortKey.Readiness,
-                }),
-            ),
-        ).toEqual(['alpha', 'bravo', 'charlie', 'delta']);
-        expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, rows, {
-                    direction: SortDirection.Descending,
-                    key: AccountSortKey.Readiness,
-                }),
-            ),
-        ).toEqual(['charlie', 'bravo', 'alpha', 'delta']);
-    });
-
-    it('sorts by the board cushion, unknown cushions last', () => {
-        expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, rows, {
-                    direction: SortDirection.Ascending,
-                    key: AccountSortKey.Cushion,
-                }),
-            ),
+            ids(orderAccountRows(ACCOUNT_DETAIL_TEXT.format, reversed)),
         ).toEqual(['alpha', 'bravo', 'charlie', 'delta']);
     });
 
@@ -1281,7 +1160,7 @@ describe('buildAccountListRows with the cushion and payout readiness boards (F-8
     });
 });
 
-describe('expected value ordering (F-V18, PT-68)', () => {
+describe('expected value of a row (F-V18, PT-68)', () => {
     const accounts = [
         account('low', { label: 'Low' }),
         account('high', { label: 'High' }),
@@ -1300,11 +1179,6 @@ describe('expected value ordering (F-V18, PT-68)', () => {
         ['mid-waiting', 900],
         ['unvalued', null],
     ]);
-    const tiers: Readonly<Record<string, PayoutReadinessTier>> = {
-        'mid-blocked': PayoutReadinessTier.Blocked,
-        'mid-eligible': PayoutReadinessTier.Eligible,
-        'mid-waiting': PayoutReadinessTier.Waiting,
-    };
     const rows = buildAccountListRows(
         ACCOUNT_DETAIL_TEXT,
         ACCOUNTS_TEXT,
@@ -1312,7 +1186,7 @@ describe('expected value ordering (F-V18, PT-68)', () => {
         [],
         null,
         values,
-    ).map((row) => ({ ...row, readiness: tiers[row.account.id] ?? null }));
+    );
 
     it('carries the credit-free expected value on each row, null when none is known', () => {
         const byId = new Map(rows.map((row) => [row.account.id, row]));
@@ -1327,93 +1201,6 @@ describe('expected value ordering (F-V18, PT-68)', () => {
         expect(without.every((row) => row.expectedValueDollars === null)).toBe(
             true,
         );
-    });
-
-    it('orders by expected value, highest first, with unvalued accounts last', () => {
-        expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, rows, {
-                    direction: SortDirection.Descending,
-                    key: AccountSortKey.ExpectedValue,
-                }),
-            ),
-        ).toEqual([
-            'high',
-            'mid-eligible',
-            'mid-waiting',
-            'mid-blocked',
-            'mid-unranked',
-            'low',
-            'unvalued',
-        ]);
-    });
-
-    it('breaks a tie on expected value by readiness, most ready first, in both directions', () => {
-        const ascending = ids(
-            sortAccountRows(ACCOUNT_DETAIL_TEXT.format, rows, {
-                direction: SortDirection.Ascending,
-                key: AccountSortKey.ExpectedValue,
-            }),
-        );
-        expect(ascending).toEqual([
-            'low',
-            'mid-eligible',
-            'mid-waiting',
-            'mid-blocked',
-            'mid-unranked',
-            'high',
-            'unvalued',
-        ]);
-    });
-
-    it('breaks a remaining tie by label', () => {
-        const tied = buildAccountListRows(
-            ACCOUNT_DETAIL_TEXT,
-            ACCOUNTS_TEXT,
-            [
-                account('b', { label: 'Bravo' }),
-                account('a', { label: 'alpha' }),
-            ],
-            [],
-            null,
-            new Map([
-                ['a', 50],
-                ['b', 50],
-            ]),
-        );
-        expect(
-            ids(
-                sortAccountRows(ACCOUNT_DETAIL_TEXT.format, tied, {
-                    direction: SortDirection.Descending,
-                    key: AccountSortKey.ExpectedValue,
-                }),
-            ),
-        ).toEqual(['a', 'b']);
-    });
-
-    it('lists accounts by expected value, highest first, by default', () => {
-        expect(DEFAULT_ACCOUNT_LIST_SORT).toEqual({
-            direction: SortDirection.Descending,
-            key: AccountSortKey.ExpectedValue,
-        });
-        expect(
-            ids(
-                sortAccountRows(
-                    ACCOUNT_DETAIL_TEXT.format,
-                    rows,
-                    DEFAULT_ACCOUNT_LIST_SORT,
-                ),
-            )[0],
-        ).toBe('high');
-    });
-
-    it('does not mutate its input', () => {
-        const before = ids(rows);
-        sortAccountRows(ACCOUNT_DETAIL_TEXT.format, rows, {
-            direction: SortDirection.Descending,
-            key: AccountSortKey.ExpectedValue,
-        });
-        expect(ids(rows)).toEqual(before);
     });
 });
 

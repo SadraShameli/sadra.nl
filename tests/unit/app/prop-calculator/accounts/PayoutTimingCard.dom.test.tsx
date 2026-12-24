@@ -22,6 +22,7 @@ const EMPTY_FIGURE = {
     n: 0,
     sampleLevel: null,
     standardError: 'n/a',
+    value: null,
 } as const;
 
 function row(overrides: Partial<PayoutTimingRow>): PayoutTimingRow {
@@ -70,12 +71,14 @@ describe('PayoutTimingCard', () => {
                         n: 1,
                         sampleLevel: SampleLevel.Low,
                         standardError: 'n/a',
+                        value: 14,
                     },
                     toFirstPayout: {
                         mean: '25.0 days',
                         n: 2,
                         sampleLevel: SampleLevel.Low,
                         standardError: '5.0 days',
+                        value: 25,
                     },
                 }),
             ],

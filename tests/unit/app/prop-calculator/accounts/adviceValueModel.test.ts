@@ -916,6 +916,7 @@ describe('riskCandidatesViewOf (PT-67 step 1)', () => {
             FUNDED_CONTEXT,
         );
 
+        expect(view.rows.map((row) => row.contracts)).toEqual([2, null]);
         expect(view.rows[0]?.contractsText).toBe('2 contracts');
         expect(view.rows[1]?.contractsText).toBeNull();
     });

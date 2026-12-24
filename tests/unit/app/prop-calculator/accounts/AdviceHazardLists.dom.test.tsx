@@ -31,6 +31,7 @@ function candidatesView(notes: readonly string[]): RiskCandidatesView {
         rows: [
             {
                 continuation: UNCERTAIN,
+                contracts: null,
                 contractsText: null,
                 creditFreeNetOfDurationCharge: 900,
                 isDocumented: true,

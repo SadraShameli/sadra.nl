@@ -22,6 +22,7 @@ import {
     openRowActions,
     rowActionLabels,
 } from '../../../components/rowActionsMenu';
+import { clickColumnHeader, columnTexts } from '../tableSorting';
 import { pickOption } from './pickOption';
 
 type ViolationRow = RouterOutputs['propAccounts']['violation']['list'][number];
@@ -234,6 +235,24 @@ describe('ViolationsSection', () => {
             );
         });
     }
+
+    it('sorts by the cost as a number, a violation without a cost last', () => {
+        render([
+            { ...violation(), costCents: usdCents(100_000), id: 'v1' },
+            { ...violation(), costCents: null, id: 'v2' },
+            { ...violation(), costCents: usdCents(20_000), id: 'v3' },
+        ]);
+        clickColumnHeader(container, 'Cost');
+        expect(columnTexts(container, 'Cost').slice(0, 2)).toEqual([
+            '$200',
+            '$1,000',
+        ]);
+        clickColumnHeader(container, 'Cost');
+        expect(columnTexts(container, 'Cost').slice(0, 2)).toEqual([
+            '$1,000',
+            '$200',
+        ]);
+    });
 
     it('says no violations are recorded yet when the list is empty', () => {
         render([]);

@@ -19,7 +19,11 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState } from '~/components/ui/empty-state';
 import { Field, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
@@ -707,7 +711,7 @@ export default function LadderLabPanel({
                                     : ` ${t('ladderLab.contractsNote')}`}
                             </p>
                             <DataTable<LadderScore>
-                                className="app-prop-calculator__ladder-table text-xs tabular-nums"
+                                className="app-prop-calculator__ladder-table tabular-nums"
                                 columns={columns}
                                 data={rows}
                                 initialSorting={[{ desc: false, id: 'days' }]}
@@ -719,6 +723,7 @@ export default function LadderLabPanel({
                                         activeRungSizing,
                                     )
                                 }
+                                kind={DataTableKind.Comparison}
                                 rowId={(r) => r.ladder.join(',')}
                             />
                         </div>
@@ -738,7 +743,7 @@ function contractsColumn(
         accessorFn: (r) =>
             ladderRungPlacements(r.ladder, positionSizing, contractCap)
                 ?.map((placement) => placement.contracts)
-                .join(' / ') ?? '',
+                .join(' / '),
         cell: ({ row }) => {
             const placements =
                 ladderRungPlacements(

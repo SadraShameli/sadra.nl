@@ -140,6 +140,7 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
                                     header: t('columns.firm'),
                                     id: AttemptsByFirmColumn.Firm,
                                     isRowHeader: true,
+                                    sortValueOf: (row) => row.firm,
                                     textOf: (row) => row.firm,
                                 },
                                 {
@@ -148,13 +149,15 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
                                         'attempts.throughput.meanPerMonth',
                                     ),
                                     id: AttemptsByFirmColumn.MeanPerMonth,
+                                    sortValueOf: (row) =>
+                                        row.sortValues.meanPerMonth,
                                     textOf: (row) => row.meanPerMonth,
                                 },
                             ],
                             model.perFirm,
                         )}
                         data={[...model.perFirm]}
-                        kind={DataTableKind.Sequence}
+                        kind={DataTableKind.Comparison}
                         rowId={(row) => row.key}
                     />
                 </div>

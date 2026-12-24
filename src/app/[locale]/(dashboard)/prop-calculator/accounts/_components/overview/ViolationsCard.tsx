@@ -44,7 +44,8 @@ function violationKindColumns(
             meta: { align: DataTableAlign.End },
         },
         {
-            accessorFn: (row) => row.cost,
+            accessorFn: (row) => row.costCents,
+            cell: ({ row }) => row.original.cost,
             header: t('violations.cost'),
             id: ViolationKindColumn.Cost,
             meta: { align: DataTableAlign.End },
@@ -101,7 +102,7 @@ export const ViolationsCard = memo(function ViolationsCard({
                     <DataTable
                         columns={violationKindColumns(t, accountsText)}
                         data={[...model.byKind]}
-                        kind={DataTableKind.Sequence}
+                        kind={DataTableKind.Comparison}
                         rowId={(row) => row.key}
                     />
                 </>
