@@ -1,11 +1,12 @@
 import type { ReactElement } from 'react';
 
-import { Button, Heading, Text } from 'react-email';
+import { Heading, Text } from 'react-email';
 
 import { EmailLink, emailLinkLifetimeText } from '~/lib/auth/EmailLink';
 import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
+import { EmailButton } from '~/lib/email/templates/EmailButton';
 import { SITE_NAME } from '~/lib/site/siteName';
 
 export class PasswordResetEmail extends EmailMessage {
@@ -35,12 +36,7 @@ function PasswordResetTemplate({ url }: { url: string }) {
             <Text className="mt-0 mb-6 text-sm/6 text-ink-soft">
                 {`Click the button below to reset your password. This link expires in ${emailLinkLifetimeText(EmailLink.PasswordReset)}.`}
             </Text>
-            <Button
-                className="block rounded-full selected-pill px-6 py-3 text-center text-sm font-semibold no-underline"
-                href={url}
-            >
-                Reset password
-            </Button>
+            <EmailButton href={url}>Reset password</EmailButton>
             <Text className="mt-5 mb-0 text-xs text-ink-muted">
                 If you didn't request this, you can safely ignore this email.
             </Text>
