@@ -5,7 +5,7 @@ import { LogOut, Monitor, Smartphone } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 
-import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
+import { LoadedContent } from '~/components/LoadedContent';
 import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { Badge } from '~/components/ui/badge';

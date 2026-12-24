@@ -1,8 +1,8 @@
 'use client';
 
 import { LogIn, UserRound } from 'lucide-react';
-import Link from 'next/link';
 
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
 import { routes } from '~/lib/site/routes';
 
@@ -19,14 +19,14 @@ export function AccountLink({ signedIn }: { signedIn: boolean }) {
             size="icon-tap"
             variant="capsule"
         >
-            <Link
+            <BlockableLink
                 aria-label={label}
                 href={signedIn ? routes.profile.index : routes.auth.login}
                 title={label}
                 {...prefetch}
             >
                 <Icon aria-hidden strokeWidth={1.6} />
-            </Link>
+            </BlockableLink>
         </Button>
     );
 }

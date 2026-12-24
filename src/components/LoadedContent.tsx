@@ -5,50 +5,55 @@ import { type ReactNode } from 'react';
 
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
+import { cn } from '~/lib/utilities';
 
-interface LoadedQuery {
+export interface LoadedQuery {
     readonly data: unknown;
     readonly isError: boolean;
     refetch(): Promise<unknown>;
+}
+
+interface LoadNoticeProperties {
+    readonly className?: string;
+    readonly noun: string;
+    readonly query: LoadedQuery;
 }
 
 export function LoadedContent({
     children,
     noun,
     query,
-}: {
-    readonly children: ReactNode;
-    readonly noun: string;
-    readonly query: LoadedQuery;
-}) {
+}: LoadNoticeProperties & { readonly children: ReactNode }) {
     const hasData = query.data !== undefined;
-    const onRetry = () => void query.refetch();
-    if (!hasData && query.isError)
-        return <LoadErrorNotice noun={noun} onRetry={onRetry} />;
     return (
         <>
-            {query.isError && (
-                <div className="mb-3">
-                    <LoadErrorNotice isRefresh noun={noun} onRetry={onRetry} />
-                </div>
-            )}
-            {children}
+            <LoadNotice
+                className={hasData ? 'mb-3' : undefined}
+                noun={noun}
+                query={query}
+            />
+            {(hasData || !query.isError) && children}
         </>
     );
 }
 
-function LoadErrorNotice({
+export function LoadErrorNotice({
+    className,
     isRefresh = false,
     noun,
     onRetry,
 }: {
+    readonly className?: string;
     readonly isRefresh?: boolean;
     readonly noun: string;
     readonly onRetry: () => void;
 }) {
     return (
         <Alert
-            className="py-3 [&>svg]:top-1/2 [&>svg]:size-4 [&>svg]:-translate-y-1/2"
+            className={cn(
+                'py-3 [&>svg]:top-1/2 [&>svg]:size-4 [&>svg]:-translate-y-1/2',
+                className,
+            )}
             variant="destructive"
         >
             <TriangleAlert aria-hidden />
@@ -67,4 +72,15 @@ function LoadErrorNotice({
             </AlertDescription>
         </Alert>
     );
+}
+
+export function LoadNotice({ className, noun, query }: LoadNoticeProperties) {
+    return query.isError ? (
+        <LoadErrorNotice
+            className={className}
+            isRefresh={query.data !== undefined}
+            noun={noun}
+            onRetry={() => void query.refetch()}
+        />
+    ) : null;
 }

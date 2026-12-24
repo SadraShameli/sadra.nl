@@ -112,6 +112,15 @@ function renderInProvider(root: Root, node: ReactNode): void {
     });
 }
 
+function SectionEditor() {
+    useBlockNavigationWhile(true);
+    return (
+        <BlockableLink href={{ hash: 'about', pathname: routes.home }}>
+            Leave
+        </BlockableLink>
+    );
+}
+
 describe('NavigationBlocker', () => {
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -164,6 +173,13 @@ describe('NavigationBlocker', () => {
         expect(router.push).toHaveBeenCalledExactlyOnceWith(
             routes.tradeChecklist.index,
         );
+    });
+
+    it('leaves for the section a link names, not only its page', () => {
+        renderInProvider(mount(), <SectionEditor />);
+        clickLeave();
+        answerDialog('Leave');
+        expect(router.push).toHaveBeenCalledExactlyOnceWith('/#about');
     });
 
     it('still asks after the link itself is gone, as in a closing menu', () => {

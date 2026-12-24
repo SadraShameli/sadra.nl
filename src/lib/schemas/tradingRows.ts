@@ -7,6 +7,7 @@ import {
     executionDeviationSchema,
     outcomeSchema,
     prepChecksSchema,
+    type TradingPlanConfig,
     tradingPlanConfigSchema,
 } from '~/lib/schemas/trading';
 import {
@@ -19,7 +20,9 @@ export const tradingPlanRowSchema = createSelectSchema(tradingPlans, {
     config: tradingPlanConfigSchema,
 });
 
-export type TradingPlanRow = z.infer<typeof tradingPlanRowSchema>;
+export type TradingPlanRow = z.infer<typeof tradingPlanRowSchema> & {
+    readonly defaultedSections?: readonly (keyof TradingPlanConfig)[];
+};
 
 export const tradeAssessmentRowSchema = createSelectSchema(tradeAssessments, {
     answers: answersSchema,
@@ -35,4 +38,6 @@ export const dailyPreparationRowSchema = createSelectSchema(dailyPreparations, {
     checks: prepChecksSchema,
 });
 
-export type DailyPreparationRow = z.infer<typeof dailyPreparationRowSchema>;
+export type DailyPreparationRow = z.infer<typeof dailyPreparationRowSchema> & {
+    readonly hasUnreadableChecks?: true;
+};

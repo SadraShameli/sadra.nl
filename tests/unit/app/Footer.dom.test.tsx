@@ -8,10 +8,8 @@ import { routes } from '~/lib/site/routes';
 
 import { resolveServerTree } from './resolveServerTree';
 
-vi.mock('next/cache', async (importOriginal) => {
-    const stubs = await import('./nextRequestStubs');
-    return stubs.nextCacheWithoutCacheComponents(importOriginal);
-});
+vi.mock('next/navigation', () => ({ useRouter: vi.fn() }));
+vi.mock('next/cache', () => ({ cacheLife: vi.fn() }));
 
 const FROZEN_NOW = new Date('2026-10-18T12:00:00Z');
 const COPYRIGHT = `© 2026 ${siteContent.manifest.name}`;

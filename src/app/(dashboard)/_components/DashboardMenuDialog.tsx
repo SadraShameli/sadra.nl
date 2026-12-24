@@ -30,7 +30,7 @@ export function DashboardMenuDialog({
     const pathname = usePathname();
     return (
         <Dialog onOpenChange={setOpenMobile} open={openMobile}>
-            <DialogContent className="max-h-[calc(100dvh-2rem)] gap-2 overflow-y-auto px-5 pt-5 pb-3 sm:max-w-[min(32rem,calc(100%-2rem))]">
+            <DialogContent className="gap-2 px-5 pt-5 pb-3">
                 <DialogTitle className="type-dashboard-section">
                     Menu
                 </DialogTitle>

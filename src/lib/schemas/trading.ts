@@ -244,7 +244,7 @@ export const prepChecksSchema = z.object({
 
 export type PrepChecksParsed = z.infer<typeof prepChecksSchema>;
 
-const dateStringSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'YYYY-MM-DD');
+const dateStringSchema = z.iso.date('YYYY-MM-DD');
 
 export const savePrepInputSchema = z.object({
     checks: prepChecksSchema,

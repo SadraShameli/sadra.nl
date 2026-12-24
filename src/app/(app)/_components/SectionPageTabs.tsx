@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, useRef } from 'react';
 
@@ -10,6 +9,7 @@ import {
     type SubnavLink,
     type SubnavPage,
 } from '~/app/(app)/_components/routeSubnavLinks';
+import { BlockableLink } from '~/components/NavigationBlocker';
 import { TABS_LIST_CLASS, TABS_TRIGGER_CLASS } from '~/components/ui/tabs';
 import { useIsClient } from '~/components/useIsClient';
 import {
@@ -19,6 +19,7 @@ import {
 import { sameOriginRoute } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
+import { PendingLinkLabel } from './PendingLinkLabel';
 import { useIntentPrefetch } from './useIntentPrefetch';
 
 const ACTIVE_PAGE_SELECTOR = '[aria-current="page"]';
@@ -47,7 +48,7 @@ function PageTab({
 }) {
     const intent = useIntentPrefetch();
     return (
-        <Link
+        <BlockableLink
             aria-current={page.href === pathname ? 'page' : undefined}
             className={cn(
                 TABS_TRIGGER_CLASS,
@@ -59,8 +60,8 @@ function PageTab({
             {...intent}
             prefetch={page.prefetch ?? intent.prefetch}
         >
-            {page.label}
-        </Link>
+            <PendingLinkLabel>{page.label}</PendingLinkLabel>
+        </BlockableLink>
     );
 }
 

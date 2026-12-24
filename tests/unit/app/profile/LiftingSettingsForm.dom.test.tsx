@@ -3,10 +3,14 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
+
 const harness = vi.hoisted(() => ({
     patches: [] as unknown[],
+    refreshAnalytics: vi.fn(),
 }));
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 vi.mock('~/trpc/react', async () => {
@@ -31,7 +35,10 @@ vi.mock('~/trpc/react', async () => {
                 },
             },
             queryClient: () => ({
-                lifting: { settings: { get: { invalidate: vi.fn() } } },
+                lifting: {
+                    analytics: { invalidate: harness.refreshAnalytics },
+                    settings: { get: { invalidate: vi.fn() } },
+                },
             }),
         },
     });
@@ -64,11 +71,16 @@ describe('LiftingSettingsForm', () => {
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         harness.patches = [];
+        harness.refreshAnalytics.mockReset();
         container = document.createElement('div');
         document.body.append(container);
         root = createRoot(container);
         act(() => {
-            root.render(<LiftingSettingsForm initial={INITIAL as never} />);
+            root.render(
+                <NavigationBlockerProvider>
+                    <LiftingSettingsForm initial={INITIAL as never} />
+                </NavigationBlockerProvider>,
+            );
         });
     });
 
@@ -127,6 +139,13 @@ describe('LiftingSettingsForm', () => {
         ]);
     });
 
+    it('refreshes the streaks, which depend on the saved week start', async () => {
+        await typeRest('120');
+        expect(harness.refreshAnalytics).not.toHaveBeenCalled();
+        await save();
+        expect(harness.refreshAnalytics).toHaveBeenCalledOnce();
+    });
+
     it('flags unsaved edits in the form footer and clears the flag once saved', async () => {
         expect(container.textContent).not.toContain('Unsaved changes');
         await typeRest('120');
@@ -137,7 +156,9 @@ describe('LiftingSettingsForm', () => {
 
     it('names every chosen unit and the week start in the server-rendered selects', () => {
         const html = renderToString(
-            <LiftingSettingsForm initial={INITIAL as never} />,
+            <NavigationBlockerProvider>
+                <LiftingSettingsForm initial={INITIAL as never} />
+            </NavigationBlockerProvider>,
         );
         const holder = document.createElement('div');
         holder.innerHTML = html;

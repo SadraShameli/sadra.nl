@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Download } from 'lucide-react';
 import { useRef } from 'react';
 
+import { LoadedContent } from '~/components/LoadedContent';
 import { Button } from '~/components/ui/button';
 import { Skeleton } from '~/components/ui/skeleton';
 import { type LoopingVideo } from '~/lib/site/content';
@@ -76,7 +77,9 @@ export default function RecordingSection({
                         ) : (
                             <p className="m-0 animate-in truncate font-serif text-4xl leading-none font-medium tracking-[-0.02em] text-ink duration-300 fade-in">
                                 {currentRecording?.file_name ??
-                                    'No recordings yet'}
+                                    (recordings.data === undefined
+                                        ? 'Recordings unavailable'
+                                        : 'No recordings yet')}
                             </p>
                         )}
                     </div>
@@ -140,13 +143,15 @@ export default function RecordingSection({
                 />
 
                 <div className="border-t border-line pt-5">
-                    <RecordingList
-                        currentIdx={currentRecordingIdx}
-                        isLoading={recordings.isPending}
-                        isPlaying={isPlaying}
-                        onSelect={handleRecordingSelect}
-                        recordings={recordings.data}
-                    />
+                    <LoadedContent noun="recordings" query={recordings}>
+                        <RecordingList
+                            currentIdx={currentRecordingIdx}
+                            isLoading={recordings.isPending}
+                            isPlaying={isPlaying}
+                            onSelect={handleRecordingSelect}
+                            recordings={recordings.data}
+                        />
+                    </LoadedContent>
                 </div>
 
                 {hasRecordings && (

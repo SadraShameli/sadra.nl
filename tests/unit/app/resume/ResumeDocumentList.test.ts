@@ -8,6 +8,7 @@ import { ResumeLocale } from '~/lib/schemas/resume';
 
 const ENGLISH: ResumeDocumentVersion = {
     id: 'cv-en',
+    isReadable: true,
     locale: ResumeLocale.English,
     subtitle: null,
     title: 'Software Engineer',

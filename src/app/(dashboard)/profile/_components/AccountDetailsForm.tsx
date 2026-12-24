@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 
 import { ProfileFormFooter } from '~/app/(dashboard)/profile/_components/ProfileFormFooter';
 import { SettingsSection } from '~/components/dashboard';
+import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
 import {
     Field,
@@ -57,6 +58,7 @@ export function AccountDetailsForm({
         resolver: zodResolver(updateAccountInputSchema),
     });
 
+    useBlockNavigationWhile(form.formState.isDirty);
     const savePassword = async (data: UpdateAccountInput) => {
         const { error } = await authClient.changePassword({
             currentPassword: data.current,

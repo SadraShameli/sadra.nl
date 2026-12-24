@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
+import { LoadedContent } from '~/components/LoadedContent';
 import { linkRowAction } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
@@ -91,57 +92,71 @@ export function CvList({ resumeName }: { resumeName: string }) {
             }
             title={CV_PANEL_TITLE}
         >
-            <ResumeDocumentList
-                emptyTitle="No CVs yet"
-                isAddingLanguage={languageAdditionMutation.isPending}
-                isLoading={cvsQuery.isPending}
-                items={cvs.map(({ id, versions }) => ({
-                    actionsOf: ({
-                        languageAddition,
-                        version,
-                        versions: rowVersions,
-                    }) => [
-                        linkRowAction({
-                            href: routes.resume.cv(version.id),
-                            icon: Pencil,
-                            label: 'Edit',
-                        }),
-                        ...(languageAddition === null
-                            ? []
-                            : [languageAddition]),
-                        duplicateRowAction({
-                            isDisabled: duplicateMutation.isPending,
-                            onDuplicate: () =>
-                                duplicateMutation.mutate({ id: version.id }),
-                        }),
-                        ...deleteDocumentRowActions({
-                            noun: CV_NOUN,
-                            onDelete: () =>
-                                deletionMutation.mutate({ id: version.id }),
-                            onDeleteLanguage: () =>
-                                languageDeletionMutation.mutate({
-                                    id: version.id,
-                                }),
+            <LoadedContent noun="CVs" query={cvsQuery}>
+                <ResumeDocumentList
+                    emptyTitle="No CVs yet"
+                    isAddingLanguage={languageAdditionMutation.isPending}
+                    isLoading={cvsQuery.isPending}
+                    items={cvs.map(({ id, versions }) => ({
+                        actionsOf: ({
+                            languageAddition,
                             version,
                             versions: rowVersions,
-                        }),
-                    ],
-                    id,
-                    isPending: isPendingFor(versions.map((cv) => cv.id)),
-                    versions: versions.map((cv) => ({
-                        id: cv.id,
-                        locale: cv.locale,
-                        subtitle: cv.document.headline,
-                        title: cv.title,
-                    })),
-                }))}
-                locale={locale}
-                onAddLanguage={(id, locale) =>
-                    languageAdditionMutation.mutate({ id, locale })
-                }
-                parameter={ResumePdfParameter.Cv}
-                resumeName={resumeName}
-            />
+                        }) => [
+                            ...(version.isReadable
+                                ? [
+                                      linkRowAction({
+                                          href: routes.resume.cv(version.id),
+                                          icon: Pencil,
+                                          label: 'Edit',
+                                      }),
+                                  ]
+                                : []),
+                            ...(languageAddition === null
+                                ? []
+                                : [languageAddition]),
+                            ...(version.isReadable
+                                ? [
+                                      duplicateRowAction({
+                                          isDisabled:
+                                              duplicateMutation.isPending,
+                                          onDuplicate: () =>
+                                              duplicateMutation.mutate({
+                                                  id: version.id,
+                                              }),
+                                      }),
+                                  ]
+                                : []),
+                            ...deleteDocumentRowActions({
+                                noun: CV_NOUN,
+                                onDelete: () =>
+                                    deletionMutation.mutate({ id: version.id }),
+                                onDeleteLanguage: () =>
+                                    languageDeletionMutation.mutate({
+                                        id: version.id,
+                                    }),
+                                version,
+                                versions: rowVersions,
+                            }),
+                        ],
+                        id,
+                        isPending: isPendingFor(versions.map((cv) => cv.id)),
+                        versions: versions.map((cv) => ({
+                            id: cv.id,
+                            isReadable: cv.document !== null,
+                            locale: cv.locale,
+                            subtitle: cv.document?.headline ?? null,
+                            title: cv.title,
+                        })),
+                    }))}
+                    locale={locale}
+                    onAddLanguage={(id, locale) =>
+                        languageAdditionMutation.mutate({ id, locale })
+                    }
+                    parameter={ResumePdfParameter.Cv}
+                    resumeName={resumeName}
+                />
+            </LoadedContent>
         </ToolPanel>
     );
 }

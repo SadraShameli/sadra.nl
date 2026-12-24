@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { type ReactNode, Suspense, useRef } from 'react';
 
@@ -11,6 +10,7 @@ import {
     type SubnavLink,
     subnavLinkAttributes,
 } from '~/app/(app)/_components/routeSubnavLinks';
+import { BlockableLink } from '~/components/NavigationBlocker';
 import {
     NavigationMenu,
     NavigationMenuItem,
@@ -23,6 +23,7 @@ import {
 } from '~/components/useScrollStrip';
 import { cn } from '~/lib/utilities';
 
+import { PendingLinkLabel } from './PendingLinkLabel';
 import { useIntentPrefetch } from './useIntentPrefetch';
 
 const ACTIVE_ITEM_SELECTOR = '[aria-current="page"]';
@@ -133,13 +134,13 @@ function SubnavEntry({
                 asChild
                 className="aria-[current=page]:selected-option"
             >
-                <Link
+                <BlockableLink
                     href={subnavHref(item, query)}
                     {...intent}
                     prefetch={item.prefetch ?? intent.prefetch}
                 >
-                    {item.label}
-                </Link>
+                    <PendingLinkLabel>{item.label}</PendingLinkLabel>
+                </BlockableLink>
             </NavigationMenuLink>
         </NavigationMenuItem>
     );

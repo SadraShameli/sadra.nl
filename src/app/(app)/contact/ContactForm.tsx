@@ -6,6 +6,7 @@ import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
@@ -20,6 +21,7 @@ export function ContactForm() {
         defaultValues: { email: '', honeypot: '', message: '', name: '' },
         resolver: zodResolver(contactInputSchema),
     });
+    useBlockNavigationWhile(form.formState.isDirty);
     const formId = useId();
 
     const send = useMutation(

@@ -3,6 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { routes } from '~/lib/site/routes';
 
 import { typeInto } from '../../components/formDialog';
@@ -81,11 +82,13 @@ describe('AccountDetailsForm', () => {
         await act(async () => {
             root.render(
                 <QueryClientProvider client={new QueryClient()}>
-                    <AccountDetailsForm
-                        currentName={CURRENT.name}
-                        email={CURRENT.email}
-                        hasPassword={hasPassword}
-                    />
+                    <NavigationBlockerProvider>
+                        <AccountDetailsForm
+                            currentName={CURRENT.name}
+                            email={CURRENT.email}
+                            hasPassword={hasPassword}
+                        />
+                    </NavigationBlockerProvider>
                 </QueryClientProvider>,
             );
             await settle();

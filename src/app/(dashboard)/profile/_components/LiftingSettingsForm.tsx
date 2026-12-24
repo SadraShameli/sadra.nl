@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 
 import { ProfileFormFooter } from '~/app/(dashboard)/profile/_components/ProfileFormFooter';
 import { SettingsSection } from '~/components/dashboard';
+import { useBlockNavigationWhile } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
 import { Field, FieldError, FieldLabel, FieldSet } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
@@ -50,9 +51,14 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
         api.lifting.settings.update.mutationOptions({
             onSuccess: () => {
                 toast.success('Settings saved');
-                return queryClient.invalidateQueries(
-                    api.lifting.settings.get.pathFilter(),
-                );
+                return Promise.all([
+                    queryClient.invalidateQueries(
+                        api.lifting.settings.get.pathFilter(),
+                    ),
+                    queryClient.invalidateQueries(
+                        api.lifting.analytics.pathFilter(),
+                    ),
+                ]);
             },
         }),
     );
@@ -66,6 +72,7 @@ export function LiftingSettingsForm({ initial }: { initial: Settings }) {
         resolver: zodResolver(settingsFormSchema),
     });
 
+    useBlockNavigationWhile(form.formState.isDirty);
     const [plateDraft, setPlateDraft] = useState('');
     const formId = useId();
 

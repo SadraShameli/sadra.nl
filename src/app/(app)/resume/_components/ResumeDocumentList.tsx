@@ -58,6 +58,7 @@ export interface ResumeDocumentRowActions {
 
 export interface ResumeDocumentVersion {
     readonly id: string;
+    readonly isReadable: boolean;
     readonly locale: ResumeLocale;
     readonly subtitle: null | string;
     readonly title: string;
@@ -277,7 +278,7 @@ function ResumeDocumentRow({
     const basePath = routes.resume.pdf(resumeName);
     const locales = missingLocales(versions, LOCALE_ORDER);
     const languageAddition: null | RowSelectAction =
-        locales.length === 0
+        locales.length === 0 || !version.isReadable
             ? null
             : {
                   icon: Languages,
@@ -295,6 +296,11 @@ function ResumeDocumentRow({
                         {version.title}
                     </span>
                 </ItemTitle>
+                {!version.isReadable && (
+                    <ItemDescription>
+                        The stored text could not be read
+                    </ItemDescription>
+                )}
                 {version.subtitle !== null && (
                     <ItemDescription>{version.subtitle}</ItemDescription>
                 )}
@@ -307,21 +313,25 @@ function ResumeDocumentRow({
             <ItemActions>
                 <RowActionsMenu
                     actions={[
-                        newTabRowAction({
-                            href: withQuery(basePath, {
-                                [parameter]: version.id,
-                            }),
-                            icon: FileText,
-                            label: 'View PDF',
-                        }),
-                        downloadRowAction({
-                            href: withQuery(basePath, {
-                                download: '1',
-                                [parameter]: version.id,
-                            }),
-                            icon: Download,
-                            label: 'Download PDF',
-                        }),
+                        ...(version.isReadable
+                            ? [
+                                  newTabRowAction({
+                                      href: withQuery(basePath, {
+                                          [parameter]: version.id,
+                                      }),
+                                      icon: FileText,
+                                      label: 'View PDF',
+                                  }),
+                                  downloadRowAction({
+                                      href: withQuery(basePath, {
+                                          download: '1',
+                                          [parameter]: version.id,
+                                      }),
+                                      icon: Download,
+                                      label: 'Download PDF',
+                                  }),
+                              ]
+                            : []),
                         ...item.actionsOf({
                             languageAddition,
                             version,

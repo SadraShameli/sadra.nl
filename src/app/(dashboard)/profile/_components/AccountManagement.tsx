@@ -7,10 +7,10 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { LoadedContent } from '~/app/(dashboard)/profile/_components/LoadedContent';
 import { DashboardActions } from '~/components/dashboard';
 import { FormDialog } from '~/components/FormDialog';
 import { FormTextField } from '~/components/FormFields';
+import { LoadedContent } from '~/components/LoadedContent';
 import {
     deleteRowAction,
     type RowAction,
