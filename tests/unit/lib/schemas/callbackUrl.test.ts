@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    callbackUrlSchema,
-    loginInputSchema,
-    magicLinkInputSchema,
-} from '~/lib/schemas/auth';
+import { callbackUrlSchema, loginInputSchema } from '~/lib/schemas/auth';
 
 function isAccepted(value: string): boolean {
     return callbackUrlSchema.safeParse(value).success;
@@ -61,18 +57,12 @@ describe('callbackUrlSchema (open redirect hardening)', () => {
         expect(isAccepted('/trade-checklist/journal')).toBe(true);
     });
 
-    it('rejects a backslash callbackUrl in the login and magic-link inputs', () => {
+    it('rejects a backslash callbackUrl in the login input', () => {
         expect(
             loginInputSchema.safeParse({
                 callbackUrl: String.raw`/\evil.com`,
                 email: 'a@b.test',
                 password: 'whatever',
-            }).success,
-        ).toBe(false);
-        expect(
-            magicLinkInputSchema.safeParse({
-                callbackUrl: String.raw`/\evil.com`,
-                email: 'a@b.test',
             }).success,
         ).toBe(false);
     });

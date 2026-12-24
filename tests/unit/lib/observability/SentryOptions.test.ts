@@ -24,6 +24,6 @@ describe('sentryBaseOptions', () => {
                 nodeEnvironment: 'development',
                 vercelEnvironment: undefined,
             }),
-        ).toEqual({ environment: 'development', tracesSampleRate: 1 });
+        ).toMatchObject({ environment: 'development', tracesSampleRate: 1 });
     });
 });

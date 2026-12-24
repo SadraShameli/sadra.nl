@@ -1,0 +1,79 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import PrivacyPage from '~/app/(app)/legal/privacy/page';
+import TermsPage from '~/app/(app)/legal/terms/page';
+import { routes } from '~/lib/site/routes';
+
+import { hrefOf, render, unmountAll } from '../auth/authScreen';
+
+const PAGES = [
+    ['privacy policy', <PrivacyPage key="privacy" />, 'Privacy policy.'],
+    ['terms of use', <TermsPage key="terms" />, 'Terms of use.'],
+] as const;
+
+function headings(): { level: number; text: string }[] {
+    return [...document.querySelectorAll('h1, h2, h3, h4, h5, h6')].map(
+        ({ tagName, textContent }) => ({
+            level: Number(tagName.slice(1)),
+            text: textContent,
+        }),
+    );
+}
+
+beforeEach(() => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+});
+
+afterEach(async () => {
+    await unmountAll();
+    vi.unstubAllGlobals();
+});
+
+describe('legal pages', () => {
+    it.each(PAGES)(
+        'gives the %s one h1, sections right below it and unique ids',
+        async (_, page, title) => {
+            await render(page);
+            const [first, ...sections] = headings();
+            expect(first).toEqual({ level: 1, text: title });
+            expect(sections.length).toBeGreaterThan(3);
+            for (const { level, text } of sections) {
+                expect(level).toBe(2);
+                expect(text).not.toBe('');
+            }
+            const ids = [...document.querySelectorAll('[id]')].map(
+                ({ id }) => id,
+            );
+            expect(new Set(ids).size).toBe(ids.length);
+        },
+    );
+
+    it('links the two documents to each other and to the contact page', async () => {
+        await render(<PrivacyPage />);
+        expect(hrefOf('Terms of use')).toBe(routes.legal.terms);
+        expect(hrefOf('contact page')).toBe(routes.contact);
+        await unmountAll();
+        await render(<TermsPage />);
+        expect(hrefOf('Privacy policy')).toBe(routes.legal.privacy);
+    });
+
+    it('dates the policy and names where the database is', async () => {
+        await render(<PrivacyPage />);
+        const text = document.body.textContent;
+        expect(text).toContain('Last updated: 24 Dec 2026');
+        expect(text).toContain('Neon, hosted in the EU (Frankfurt)');
+        expect(text).not.toContain('Aiven');
+    });
+
+    it('lists every kind of data with its own coin', async () => {
+        await render(<PrivacyPage />);
+        const items = [...document.querySelectorAll('.legal-list > li')];
+        const names = items.map(
+            (item) => item.querySelector(':scope strong')?.textContent,
+        );
+        expect(new Set(names).size).toBe(items.length);
+        expect(document.querySelectorAll('.legal-coin svg')).toHaveLength(
+            items.length,
+        );
+    });
+});

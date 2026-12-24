@@ -2,7 +2,7 @@ import 'server-only';
 
 import { errorMessage } from '~/lib/errorMessage';
 import { captureError } from '~/lib/observability/logger';
-import { withoutQueryParameters } from '~/lib/observability/QueryParameters';
+import { withoutSecrets } from '~/lib/observability/Redaction';
 
 export function asSseResponse<T>(source: AsyncIterable<T>): Response {
     const encoder = new TextEncoder();
@@ -21,7 +21,7 @@ export function asSseResponse<T>(source: AsyncIterable<T>): Response {
             } catch (error) {
                 captureError(error, { tag: 'accounting.stream' });
                 if (listener.signal.aborted) return;
-                const message = withoutQueryParameters(errorMessage(error));
+                const message = withoutSecrets(errorMessage(error));
                 const payload = `event: error\ndata: ${JSON.stringify({
                     message,
                 })}\n\n`;

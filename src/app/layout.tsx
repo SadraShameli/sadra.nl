@@ -1,10 +1,9 @@
 import '~/styles/styles.css';
 
-import { Analytics } from '@vercel/analytics/next';
-import { SpeedInsights } from '@vercel/speed-insights/next';
 import { type Metadata, type Viewport } from 'next';
 
 import { MeshBackground } from '~/components/MeshBackground';
+import { SiteAnalytics } from '~/components/SiteAnalytics';
 import { SiteThemeProvider } from '~/components/SiteThemeProvider';
 import { Toaster } from '~/components/ui/sonner';
 import { bodoniModa, hankenGrotesk, jetBrainsMono } from '~/fonts';
@@ -62,8 +61,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
                     <TRPCReactProvider>{children}</TRPCReactProvider>
                     <Toaster position="bottom-center" />
                 </SiteThemeProvider>
-                <Analytics />
-                <SpeedInsights />
+                <SiteAnalytics />
             </body>
         </html>
     );

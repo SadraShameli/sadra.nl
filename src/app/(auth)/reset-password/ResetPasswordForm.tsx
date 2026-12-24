@@ -2,102 +2,124 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
-import { useId, useState, useTransition } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
-import { Alert, AlertDescription } from '~/components/ui/alert';
-import { Button } from '~/components/ui/button';
-import { Field, FieldError, FieldLabel } from '~/components/ui/field';
-import { Input } from '~/components/ui/input';
+import { AuthCard } from '~/app/(auth)/_components/AuthCard';
+import { withCurrentCallbackUrl } from '~/app/(auth)/_components/callbackLinks';
+import { PasswordRules } from '~/app/(auth)/_components/PasswordRules';
+import { SubmitButton } from '~/app/(auth)/_components/SubmitButton';
+import { useAuthAttempt } from '~/app/(auth)/_components/useAuthAttempt';
+import { FormPasswordField } from '~/components/FormFields';
+import { ObjectCardNotice } from '~/components/ObjectCardNotice';
+import { CutKey } from '~/components/objects';
+import { useOnLeave } from '~/components/useOnLeave';
 import { authClient } from '~/lib/auth/client';
+import { PASSWORD_LENGTH } from '~/lib/auth/passwordLength';
 import {
     type ResetPasswordInput,
     resetPasswordInputSchema,
 } from '~/lib/schemas/auth';
-import { routes, withQuery } from '~/lib/site/routes';
+import { routes } from '~/lib/site/routes';
 
-export function ResetPasswordForm({ token }: { token: string }) {
+import { RequestNewLink } from './RequestNewLink';
+
+const INVALID_TOKEN_CODE = 'INVALID_TOKEN';
+
+export function ResetPasswordForm({
+    onExpired,
+    token,
+}: {
+    readonly onExpired: () => void;
+    readonly token: string | undefined;
+}) {
     const router = useRouter();
-    const [pending, startTransition] = useTransition();
-    const [topError, setTopError] = useState<null | string>(null);
+    const attempt = useAuthAttempt();
     const form = useForm<ResetPasswordInput>({
-        defaultValues: { confirm: '', password: '', token },
+        defaultValues: { confirm: '', password: '', token: '' },
         mode: 'onTouched',
         resolver: zodResolver(resetPasswordInputSchema),
+        values:
+            token === undefined
+                ? undefined
+                : { confirm: '', password: '', token },
     });
-    const formId = useId();
+    const { control } = form;
+    const password = useWatch({ control, name: 'password' });
+    useOnLeave(() => {
+        form.reset();
+        attempt.reset();
+    });
 
-    const onSubmit = (data: ResetPasswordInput) => {
-        setTopError(null);
-        startTransition(async () => {
-            const result = await authClient.resetPassword({
+    const reset = (data: ResetPasswordInput) =>
+        attempt.run(async () => {
+            const { error } = await authClient.resetPassword({
                 newPassword: data.password,
                 token: data.token,
             });
-            if (result.error) {
-                setTopError(
-                    result.error.message ?? 'Token expired or invalid.',
-                );
-                return;
+            if (error?.code === INVALID_TOKEN_CODE) {
+                onExpired();
+                return null;
             }
-            router.push(withQuery(routes.auth.login, { success: 'reset' }));
+            if (error) return error.message ?? 'Could not reset password.';
+            router.push(
+                withCurrentCallbackUrl(routes.auth.login, { success: 'reset' }),
+            );
+            return null;
         });
-    };
 
     return (
-        <form
-            className={`app-auth__reset-form flex flex-col gap-3`}
-            method="post"
-            onSubmit={form.handleSubmit(onSubmit)}
+        <AuthCard
+            heading={{ before: 'Set new', emphasis: 'password.' }}
+            object={
+                <CutKey
+                    cuts={Math.min(PASSWORD_LENGTH.min, password.length)}
+                    refusals={attempt.refusals}
+                />
+            }
+            refusals={attempt.refusals}
         >
-            {topError && (
-                <Alert variant="destructive">
-                    <AlertDescription>{topError}</AlertDescription>
-                </Alert>
+            {token === undefined ? (
+                <>
+                    <p className="object-card__lead">
+                        Open this page with the link in your email to set a new
+                        password. If that link no longer works, request a new
+                        one.
+                    </p>
+                    <RequestNewLink />
+                </>
+            ) : (
+                <>
+                    {' '}
+                    <ObjectCardNotice>{attempt.failure}</ObjectCardNotice>
+                    <form
+                        className="app-auth__form"
+                        method="post"
+                        noValidate
+                        onSubmit={form.handleSubmit(reset, () =>
+                            attempt.refuse(null),
+                        )}
+                    >
+                        <FormPasswordField
+                            autoComplete="new-password"
+                            control={control}
+                            label="New password"
+                            name="password"
+                        />
+                        <PasswordRules password={password} />
+                        <FormPasswordField
+                            autoComplete="new-password"
+                            control={control}
+                            label="Confirm password"
+                            name="confirm"
+                        />
+                        <SubmitButton
+                            isPending={attempt.isPending}
+                            label="Reset password"
+                            pendingLabel="Resetting…"
+                        />
+                    </form>
+                </>
             )}
-            <Controller
-                control={form.control}
-                name="password"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-password`}>
-                            New password
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="new-password"
-                            id={`${formId}-password`}
-                            placeholder="••••••••"
-                            type="password"
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Controller
-                control={form.control}
-                name="confirm"
-                render={({ field, fieldState }) => (
-                    <Field data-invalid={fieldState.invalid}>
-                        <FieldLabel htmlFor={`${formId}-confirm`}>
-                            Confirm password
-                        </FieldLabel>
-                        <Input
-                            aria-invalid={fieldState.invalid}
-                            autoComplete="new-password"
-                            id={`${formId}-confirm`}
-                            placeholder="••••••••"
-                            type="password"
-                            {...field}
-                        />
-                        <FieldError errors={[fieldState.error]} />
-                    </Field>
-                )}
-            />
-            <Button className="mt-7 w-full" disabled={pending} type="submit">
-                {pending ? 'Resetting…' : 'Reset password'}
-            </Button>
-        </form>
+        </AuthCard>
     );
 }

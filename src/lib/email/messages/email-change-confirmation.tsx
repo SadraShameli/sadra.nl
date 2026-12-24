@@ -3,11 +3,13 @@ import type { ReactElement } from 'react';
 import { Button, Heading, Text } from 'react-email';
 
 import { EmailLink, emailLinkLifetimeText } from '~/lib/auth/EmailLink';
+import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
 import { SITE_NAME } from '~/lib/site/siteName';
 
 export class EmailChangeConfirmationEmail extends EmailMessage {
+    readonly kind = EmailKind.EmailChange;
     readonly subject = `Confirm your new ${SITE_NAME} email address`;
     readonly to: string;
 

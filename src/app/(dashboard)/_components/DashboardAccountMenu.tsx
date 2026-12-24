@@ -13,6 +13,7 @@ import {
 } from '~/components/ui/dropdown-menu';
 import { SidebarMenuButton } from '~/components/ui/sidebar';
 import { Skeleton } from '~/components/ui/skeleton';
+import { accountLabel } from '~/lib/auth/accountName';
 import { routes } from '~/lib/site/routes';
 import { oppositeColorMode, parseColorMode } from '~/lib/theme';
 
@@ -37,7 +38,7 @@ export function DashboardAccountMenu({
             </div>
         );
     }
-    const name = user.name.trim() === '' ? 'Unnamed' : user.name;
+    const name = accountLabel(user);
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>

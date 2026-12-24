@@ -3,11 +3,13 @@ import type { ReactElement } from 'react';
 import { Button, Heading, Text } from 'react-email';
 
 import { EmailLink, emailLinkLifetimeText } from '~/lib/auth/EmailLink';
+import { EmailKind } from '~/lib/email/EmailKind';
 import { EmailMessage } from '~/lib/email/message';
 import { BaseEmail } from '~/lib/email/templates/base';
 import { SITE_NAME } from '~/lib/site/siteName';
 
 export class AccountDeletionEmail extends EmailMessage {
+    readonly kind = EmailKind.AccountDeletion;
     readonly subject = `Confirm deleting your ${SITE_NAME} account`;
     readonly to: string;
 

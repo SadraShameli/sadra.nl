@@ -1,4 +1,8 @@
-import { adminClient, magicLinkClient } from 'better-auth/client/plugins';
+import {
+    adminClient,
+    emailOTPClient,
+    magicLinkClient,
+} from 'better-auth/client/plugins';
 import { createAuthClient } from 'better-auth/react';
 
 import { ac, roles } from '~/lib/auth/permissions';
@@ -20,7 +24,7 @@ export const authClient = createAuthClient({
             }
         },
     },
-    plugins: [magicLinkClient(), adminClient({ ac, roles })],
+    plugins: [magicLinkClient(), emailOTPClient(), adminClient({ ac, roles })],
 });
 
 export const { signIn, signOut, signUp, useSession } = authClient;

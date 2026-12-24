@@ -3,7 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { RouteSubnavLayout } from '~/app/(app)/_components/RouteSubnav';
-import { ContactForm } from '~/app/(app)/contact/ContactForm';
+import { ContactCard } from '~/app/(app)/contact/ContactCard';
 import { CvEditor } from '~/app/(app)/resume/_components/cvEditor/CvEditor';
 import { PrepChecklist } from '~/app/(app)/trade-checklist/_components/prep/PrepChecklist';
 import { WizardStepper } from '~/app/(app)/trade-checklist/_components/WizardStepper';
@@ -53,7 +53,9 @@ vi.mock('~/lib/auth/client', () => ({ authClient: {} }));
 vi.mock('~/lib/trading/actions', () => actions);
 vi.mock('~/trpc/react', async () => {
     const { trpcDoubleReact } = await import('../../stubs/trpcDouble');
-    const idle = { mutation: () => ({ isPending: false, mutate: vi.fn() }) };
+    const idle = {
+        mutation: () => ({ error: null, isPending: false, mutate: vi.fn() }),
+    };
     return trpcDoubleReact({
         procedures: {
             contact: { send: idle },
@@ -111,7 +113,7 @@ const FORMS: readonly {
     },
     {
         change: typeFirst('input'),
-        form: <ContactForm />,
+        form: <ContactCard />,
         name: 'contact',
     },
     {

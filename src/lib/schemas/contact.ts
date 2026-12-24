@@ -1,8 +1,10 @@
 import { z } from 'zod';
 
+const ONE_LINE = /^[^\p{Cc}\p{Zl}\p{Zp}]*$/u;
+
 export const contactInputSchema = z.object({
     email: z.email('Enter a valid email').max(256),
-    honeypot: z.string().max(0).optional(),
+    honeypot: z.string().optional(),
     message: z
         .string()
         .trim()
@@ -12,7 +14,8 @@ export const contactInputSchema = z.object({
         .string()
         .trim()
         .min(1, 'Name is required')
-        .max(100, 'Name is too long'),
+        .max(100, 'Name is too long')
+        .regex(ONE_LINE, 'Name must be on one line'),
 });
 
 export type ContactInput = z.infer<typeof contactInputSchema>;

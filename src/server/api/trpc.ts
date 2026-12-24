@@ -5,7 +5,7 @@ import { z, ZodError } from 'zod';
 
 import { isAdminOrAbove, isRoot, resolveRole } from '~/lib/auth/roles';
 import { auth, type Session } from '~/lib/auth/server';
-import { withoutQueryParameters } from '~/lib/observability/QueryParameters';
+import { withoutSecrets } from '~/lib/observability/Redaction';
 import { isPropRejectionSource } from '~/lib/schemas/propAccountOutputs';
 import {
     INTERNAL_ERROR_MESSAGE,
@@ -39,12 +39,12 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
         const isHidden = isUnexpectedFailure(error) && !isRootSession(ctx);
         return {
             ...shape,
-            message: withoutQueryParameters(shape.message),
+            message: withoutSecrets(shape.message),
             ...(isHidden && { message: INTERNAL_ERROR_MESSAGE }),
             data: {
                 ...shape.data,
                 ...(shape.data.stack !== undefined && {
-                    stack: withoutQueryParameters(shape.data.stack),
+                    stack: withoutSecrets(shape.data.stack),
                 }),
                 ...(isHidden && { stack: undefined }),
                 ...(isPropRejectionSource(error.cause) && {
