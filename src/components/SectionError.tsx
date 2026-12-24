@@ -1,19 +1,28 @@
 'use client';
 
 import * as Sentry from '@sentry/nextjs';
-import { RotateCcw, TriangleAlert } from 'lucide-react';
-import { type ReactNode, useEffect } from 'react';
+import { type ComponentType, useEffect, useState } from 'react';
 
-import { StatusCode, StatusScreen } from '~/components/StatusScreen';
+import { PowerSwitch } from '~/components/objects';
+import {
+    StatusCard,
+    StatusCode,
+    StatusScreen,
+} from '~/components/StatusScreen';
 import { Alert, AlertDescription, AlertTitle } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
+import { type EmphasisHeading } from '~/lib/site/content';
+
+const POWERED_MS = 1400;
 
 export enum SectionErrorScope {
+    Dashboard = 'dashboard',
     Page = 'page',
     Panel = 'panel',
 }
 
 const SCOPE_TEXT: Readonly<Record<SectionErrorScope, string>> = {
+    [SectionErrorScope.Dashboard]: 'this page',
     [SectionErrorScope.Page]: 'this page',
     [SectionErrorScope.Panel]: 'this section',
 };
@@ -24,24 +33,28 @@ export interface SectionErrorProperties {
 }
 
 interface ErrorNoticeProperties extends SectionErrorProperties {
-    readonly lead: ReactNode;
-    readonly title: ReactNode;
+    readonly heading: EmphasisHeading;
+    readonly lead: string;
 }
 
 export function ErrorScreen({
     error,
+    heading,
     lead,
+    object: PoweredObject,
     retry,
-    title,
-}: ErrorNoticeProperties) {
-    useErrorReport(error);
+}: ErrorNoticeProperties & {
+    readonly object: ComponentType<{ readonly isPowered: boolean }>;
+}) {
+    const { isPowered, start } = usePoweredRetry({ error, retry });
 
     return (
         <StatusScreen
             code={StatusCode.ServerError}
+            heading={heading}
             lead={lead}
-            retry={retry}
-            title={title}
+            object={<PoweredObject isPowered={isPowered} />}
+            retry={start}
         />
     );
 }
@@ -57,13 +70,16 @@ export function SectionError({
 }) {
     const notice: ErrorNoticeProperties = {
         error,
+        heading: { before: `${section} could`, emphasis: 'not load.' },
         lead: `Something went wrong while loading ${SCOPE_TEXT[scope]}. Your data is safe. Try again, and if it keeps happening, reload the page or come back in a few minutes.`,
         retry,
-        title: `${section} could not load`,
     };
     switch (scope) {
+        case SectionErrorScope.Dashboard: {
+            return <DashboardError {...notice} />;
+        }
         case SectionErrorScope.Page: {
-            return <ErrorScreen {...notice} />;
+            return <ErrorScreen {...notice} object={PowerSwitch} />;
         }
         case SectionErrorScope.Panel: {
             return <PanelError {...notice} />;
@@ -71,34 +87,71 @@ export function SectionError({
     }
 }
 
-function PanelError({ error, lead, retry, title }: ErrorNoticeProperties) {
-    useErrorReport(error);
+function DashboardError({
+    error,
+    heading,
+    lead,
+    retry,
+}: ErrorNoticeProperties) {
+    const { isPowered, start } = usePoweredRetry({ error, retry });
 
     return (
-        <Alert variant="destructive">
-            <TriangleAlert />
-            <AlertTitle>{title}</AlertTitle>
-            <AlertDescription>
-                <p>{lead}</p>
-                <div className="mt-4">
-                    <RetryButton retry={retry} />
-                </div>
-            </AlertDescription>
+        <StatusCard
+            code={StatusCode.ServerError}
+            heading={heading}
+            lead={lead}
+            object={<PowerSwitch isPowered={isPowered} />}
+            retry={start}
+        />
+    );
+}
+
+function PanelError({ error, heading, lead, retry }: ErrorNoticeProperties) {
+    const { isPowered, start } = usePoweredRetry({ error, retry });
+
+    return (
+        <Alert className="panel-error" variant="destructive">
+            <PowerSwitch
+                className="panel-error__object"
+                isPowered={isPowered}
+            />
+            <div>
+                <AlertTitle className="panel-error__title">
+                    {heading.before} {heading.emphasis}
+                </AlertTitle>
+                <AlertDescription>
+                    <p>{lead}</p>
+                    <Button
+                        className="mt-3"
+                        onClick={start}
+                        type="button"
+                        variant="outline"
+                    >
+                        Try again
+                    </Button>
+                </AlertDescription>
+            </div>
         </Alert>
     );
 }
 
-function RetryButton({ retry }: Pick<SectionErrorProperties, 'retry'>) {
-    return (
-        <Button onClick={retry} type="button" variant="outline">
-            <RotateCcw />
-            Try again
-        </Button>
-    );
-}
+function usePoweredRetry({ error, retry }: SectionErrorProperties) {
+    const [isPowered, setIsPowered] = useState(false);
 
-function useErrorReport(error: SectionErrorProperties['error']): void {
     useEffect(() => {
         Sentry.captureException(error);
     }, [error]);
+
+    useEffect(() => {
+        if (!isPowered) return;
+        const timer = setTimeout(() => setIsPowered(false), POWERED_MS);
+        return () => clearTimeout(timer);
+    }, [isPowered]);
+
+    const start = () => {
+        setIsPowered(true);
+        retry();
+    };
+
+    return { isPowered, start };
 }

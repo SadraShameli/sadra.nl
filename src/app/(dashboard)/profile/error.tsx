@@ -10,7 +10,7 @@ export default function ProfileError(properties: SectionErrorProperties) {
     return (
         <SectionError
             {...properties}
-            scope={SectionErrorScope.Panel}
+            scope={SectionErrorScope.Dashboard}
             section="Your profile"
         />
     );

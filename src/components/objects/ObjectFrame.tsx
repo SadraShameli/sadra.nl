@@ -17,10 +17,15 @@ export interface ObjectProps {
     readonly refusals?: number;
 }
 
+export interface PoweredObjectProps extends ObjectProps {
+    readonly isPowered: boolean;
+}
+
 interface ObjectFrameProps extends ObjectProps {
     readonly children: ReactNode;
     readonly hoverMotions: readonly ObjectMotion[];
     readonly isOpen?: boolean;
+    readonly isPowered?: boolean;
     readonly kind: ObjectKind;
     readonly state?: LetterState;
 }
@@ -30,6 +35,7 @@ export function ObjectFrame({
     className,
     hoverMotions,
     isOpen = false,
+    isPowered,
     kind,
     refusals = 0,
     state,
@@ -54,6 +60,7 @@ export function ObjectFrame({
             className={cn('object', className)}
             data-kind={kind}
             data-open={isOpen}
+            data-powered={isPowered}
             data-state={state}
             onPointerEnter={playHover}
             ref={frame}
