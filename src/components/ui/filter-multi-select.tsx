@@ -56,7 +56,7 @@ export function FilterMultiSelect<T extends string>({
                     aria-label={label}
                     className={cn(
                         FILTER_CONTROL_CLASS,
-                        'w-auto shrink-0 gap-1.5 px-4 font-normal',
+                        'size-auto min-h-9 shrink-0 gap-1.5 px-4 py-1.5 font-normal whitespace-normal',
                         className,
                     )}
                     disabled={disabled}
@@ -64,7 +64,7 @@ export function FilterMultiSelect<T extends string>({
                     type="button"
                     variant="outline"
                 >
-                    <span className="min-w-0 truncate">{summary}</span>
+                    <span className="min-w-0 wrap-anywhere">{summary}</span>
                     <ChevronDown
                         aria-hidden
                         className="size-4 shrink-0 text-muted-foreground"

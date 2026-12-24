@@ -384,7 +384,7 @@ describe('SetupCard realized rates (PT-81 step 2)', () => {
         render(stateOf({ budget: dollars(400) }));
         const alert = container.querySelector('[role="alert"]');
         expect(alert?.textContent).toBe(
-            'Your realized figures could not be loaded.',
+            'Your realized figures could not be loaded.Try again',
         );
         expect(container.textContent).not.toContain('Realized P(attempt pays)');
     });

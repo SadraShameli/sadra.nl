@@ -1,12 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 
-import { validationMessage } from '~/lib/validationMessage';
+import {
+    unreadableValuesText,
+    validationMessage,
+} from '~/lib/validationMessage';
 
-function messageFor(schema: z.ZodType, input: unknown): string {
+function errorFor(schema: z.ZodType, input: unknown): z.ZodError {
     const parsed = schema.safeParse(input);
     if (parsed.success) throw new Error('The input was meant to be refused');
-    return validationMessage(parsed.error);
+    return parsed.error;
+}
+
+function messageFor(schema: z.ZodType, input: unknown): string {
+    return validationMessage(errorFor(schema, input));
+}
+
+function unreadableTextFor(schema: z.ZodType, input: unknown): null | string {
+    return unreadableValuesText(errorFor(schema, input));
 }
 
 describe('validationMessage', () => {
@@ -44,5 +55,20 @@ describe('validationMessage', () => {
             ),
         );
         expect(messageFor(many, {})).toBe('Fill in a. Fill in b. Fill in c.');
+    });
+});
+
+describe('unreadableValuesText', () => {
+    it('has nothing to add when the whole record has another shape', () => {
+        const schema = z.object({ share: z.number() });
+        expect(unreadableTextFor(schema, 'x')).toBeNull();
+    });
+
+    it('names a value of another type and keeps a message the schema chose', () => {
+        const share = z.number().max(1, { error: 'The share is above 100%' });
+        const schema = z.object({ reserveMonths: z.number(), share });
+        expect(
+            unreadableTextFor(schema, { reserveMonths: 'x', share: 2 }),
+        ).toBe('Reserve months cannot be read; The share is above 100%');
     });
 });

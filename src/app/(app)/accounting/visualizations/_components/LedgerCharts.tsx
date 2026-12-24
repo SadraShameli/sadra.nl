@@ -518,7 +518,7 @@ function LedgerScopeFilters({
         },
     ];
     return (
-        <div className="grid w-full min-w-0 grid-cols-2 items-end gap-3 md:flex md:w-auto md:flex-wrap">
+        <div className="grid w-full min-w-0 grid-cols-2 items-start gap-3 md:flex md:w-auto md:flex-wrap md:items-end">
             {fields.map((field, index) => {
                 const id = `${filterId}-${String(index)}`;
                 return (

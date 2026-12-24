@@ -42,7 +42,7 @@ export function LedgerCombobox({
                 <Button
                     className={cn(
                         FIELD_SURFACE_CLASS,
-                        'w-full min-w-0 justify-between gap-2 px-3 font-normal',
+                        'h-auto min-h-9 w-full min-w-0 shrink justify-between gap-2 px-3 py-1.5 text-left font-normal whitespace-normal',
                         !value && 'text-muted-foreground',
                     )}
                     disabled={options.length === 0}
@@ -50,7 +50,7 @@ export function LedgerCombobox({
                     type="button"
                     variant={null}
                 >
-                    <span className="truncate">
+                    <span className="min-w-0 wrap-anywhere">
                         {value ? value.label : placeholder}
                     </span>
                     <ChevronsUpDown className="size-4 opacity-50" />

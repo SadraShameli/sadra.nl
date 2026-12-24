@@ -3,6 +3,17 @@ import { type ZodError } from 'zod';
 const MAX_LISTED_ISSUES = 3;
 const GENERIC_MESSAGE = /^(?:Invalid|Too big|Too small|Unrecognized)\b/;
 
+export function unreadableValuesText(error: ZodError): null | string {
+    const texts = new Set(
+        error.issues
+            .map(unreadableValueText)
+            .filter((text) => text !== undefined),
+    );
+    return texts.size === 0
+        ? null
+        : [...texts].slice(0, MAX_LISTED_ISSUES).join('; ');
+}
+
 export function validationMessage(error: ZodError): string {
     const sentences = new Set(error.issues.map(issueSentence));
     const listed = [...sentences].slice(0, MAX_LISTED_ISSUES);
@@ -23,4 +34,13 @@ function issueSentence({ message, path }: ZodError['issues'][number]): string {
     const label = GENERIC_MESSAGE.test(message) ? fieldLabel(path) : undefined;
     const text = label === undefined ? message : `${label}: ${message}`;
     return /[.!?]$/.test(text) ? text : `${text}.`;
+}
+
+function unreadableValueText({
+    message,
+    path,
+}: ZodError['issues'][number]): string | undefined {
+    if (!GENERIC_MESSAGE.test(message)) return message;
+    const label = fieldLabel(path);
+    return label === undefined ? undefined : `${label} cannot be read`;
 }
