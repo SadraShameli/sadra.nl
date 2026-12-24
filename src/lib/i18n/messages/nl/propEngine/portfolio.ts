@@ -21,9 +21,9 @@ export const dutchPropEnginePortfolioMessages: Translated<
         liveTransfer:
             'Elke uitbetaalde payout heeft een kans van {hazard} om het account live te zetten, waarmee het hier eindigt; geld van een live account telt niet mee.',
         ownLimit:
-            'Koopbeleid: open evaluaties en funded accounts blijven samen binnen {limit}, de capaciteit die je hebt ingesteld. Een aankoop vraagt de evaluatiekosten plus de activatiekosten van elke open evaluatie, in contant geld en binnen je budgetten.',
+            'Koopbeleid: open evaluaties en funded accounts blijven samen binnen {limit}, de capaciteit die je hebt ingesteld. Een aankoop vraagt de evaluatiekosten plus de activatiekosten van elke open evaluatie, uit je beschikbare geld en binnen je budgetten.',
         planLimit:
-            'Koopbeleid: er is geen capaciteit ingesteld, dus open evaluaties en funded accounts blijven samen binnen {limit}, het aantal funded accounts dat het plan toestaat. Een aankoop vraagt de evaluatiekosten plus de activatiekosten van elke open evaluatie, in contant geld en binnen je budgetten.',
+            'Koopbeleid: er is geen capaciteit ingesteld, dus open evaluaties en funded accounts blijven samen binnen {limit}, het aantal funded accounts dat het plan toestaat. Een aankoop vraagt de evaluatiekosten plus de activatiekosten van elke open evaluatie, uit je beschikbare geld en binnen je budgetten.',
     },
     purchaseOutlook: {
         atRisk: '{budget} per maand dekt de {needed} voor de evaluatie en activatie binnen {days} dagen niet, dus een geslaagde evaluatie gaat verloren tenzij de termijn doorloopt in de volgende maand.',
