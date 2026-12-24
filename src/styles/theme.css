@@ -219,7 +219,7 @@
     --animate-bob: bob 7s ease-in-out infinite;
     --animate-bob-slow: bob 8s ease-in-out -4s infinite;
     --animate-bob-fast: bob 6s ease-in-out -2s infinite;
-    --animate-marquee: marquee 70s linear infinite;
+    --animate-marquee: marquee 88s linear infinite;
     --animate-rise: rise 0.7s ease both;
     --animate-eq: eq 0.9s ease-in-out infinite;
 }

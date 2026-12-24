@@ -95,8 +95,8 @@ describe('Footer', () => {
 
         const trader = wordStyles(t('marqueeTrader'));
         const engineer = wordStyles(t('marqueeEngineer'));
-        expect(trader).toHaveLength(4);
-        expect(engineer).toHaveLength(4);
+        expect(trader).toHaveLength(6);
+        expect(engineer).toHaveLength(6);
         expect(new Set(trader)).toEqual(new Set(['text-ink']));
         for (const style of engineer) {
             expect(style).toContain('text-transparent');
