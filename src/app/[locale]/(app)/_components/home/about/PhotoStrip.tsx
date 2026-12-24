@@ -56,7 +56,7 @@ export function PhotoStrip({
                                         className="photo-strip__image"
                                         draggable={false}
                                         placeholder="blur"
-                                        sizes="(min-width: 768px) 60vw, 125vw"
+                                        sizes="(min-width: 768px) 50vw, 105vw"
                                         src={photo.image}
                                     />
                                 </div>

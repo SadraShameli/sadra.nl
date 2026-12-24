@@ -218,7 +218,7 @@
     }
 
     .photo-strip {
-        --photo-height: min(52svh, 100svh - 22.5rem, 100vw);
+        --photo-height: min(43svh, 100svh - 22.5rem, 82vw);
         --photo-gap: 1rem;
         --strip-edge: max(1.5rem, (100vw - var(--container-site)) / 2 + 1.5rem);
         --tall-share: calc(var(--tall-photos) * 0.75);
@@ -294,8 +294,8 @@
 
     @media (width >= 768px) {
         .photo-strip {
-            --photo-gap: 2rem;
-            --photo-height: min(54svh, 100svh - 22rem, 60vw);
+            --photo-gap: 1.5rem;
+            --photo-height: min(44svh, 100svh - 22rem, 49vw);
             --wide: 1.3333;
         }
     }
@@ -306,7 +306,7 @@
         }
 
         .photo-strip {
-            --photo-height: min(26rem, 80svh, 90vw);
+            --photo-height: min(21.5rem, 80svh, 82vw);
 
             height: auto;
         }
