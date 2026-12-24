@@ -63,6 +63,7 @@ const RECONSTRUCTION_ASSUMPTION_KIND: Readonly<
 export enum ReconstructionErrorReason {
     EodPeakRequired = 'eod-peak-required',
     IntradayPeakRequired = 'intraday-peak-required',
+    NewSnapshotRequired = 'new-snapshot-required',
 }
 
 interface PayoutFloorReplay {
@@ -72,6 +73,11 @@ interface PayoutFloorReplay {
     readonly payoutsIssued: number;
     readonly releaseTarget: number;
 }
+
+const PAYOUT_DEDUCTED_ASSUMPTION = inputAssumption(
+    AssumptionKind.PendingPayoutDeducted,
+    AssumptionBias.Conservative,
+);
 
 export class AccountReconstructionError extends Error {
     constructor(
@@ -96,20 +102,27 @@ export const AccountReconstruction = {
                 return rebuildEval(input, plan, personalMaxRiskPerTrade);
             }
             case SizingStage.Funded: {
-                return rebuildFunded(
-                    input,
-                    plan,
-                    personalMaxRiskPerTrade,
-                    pendingPayoutCounts,
-                );
+                const rebuildAt = (snapshot: AccountSnapshotInput) =>
+                    rebuildFunded(
+                        snapshot,
+                        plan,
+                        personalMaxRiskPerTrade,
+                        pendingPayoutCounts,
+                    );
+                return afterNewerPayout(input, plan.fundedDrawdown, rebuildAt);
             }
             case SizingStage.Live: {
-                return rebuildLive(
-                    input,
-                    plan,
-                    personalMaxRiskPerTrade,
-                    liveCushionPercent,
-                );
+                const rebuildAt = (snapshot: AccountSnapshotInput) =>
+                    rebuildLive(
+                        snapshot,
+                        plan,
+                        personalMaxRiskPerTrade,
+                        liveCushionPercent,
+                    );
+                const { livePlan } = rebuildAt(input);
+                return livePlan === null
+                    ? notModeledAfterNewerPayout(input, rebuildAt)
+                    : afterNewerPayout(input, livePlan.liveDrawdown, rebuildAt);
             }
         }
     },
@@ -121,6 +134,69 @@ function addAssumption(
     bias: AssumptionBias,
 ): void {
     assumptions.push(inputAssumption(kind, bias));
+}
+
+function afterNewerPayout<
+    TAccount extends
+        ReconstructedFundedOrEvalAccount | ReconstructedLiveAccount,
+>(
+    input: AccountSnapshotInput,
+    drawdown: DrawdownStrategy | null,
+    rebuildAt: (snapshot: AccountSnapshotInput) => TAccount,
+): TAccount {
+    const pendingPayouts = input.pendingPayouts ?? 0;
+    const atSnapshot = rebuildAt(input);
+    if (pendingPayouts <= 0) return atSnapshot;
+    const isFloorFromDashboard = atSnapshot.assumptions.some(
+        (assumption) =>
+            assumption.kind === AssumptionKind.PeakReplacedByDashboardFloor,
+    );
+    if (
+        isFloorFromDashboard &&
+        drawdown !== null &&
+        atSnapshot.state !== null &&
+        canDayCloseRaise(drawdown, atSnapshot.state)
+    ) {
+        throw new AccountReconstructionError(
+            ReconstructionErrorReason.NewSnapshotRequired,
+            'A payout is newer than the last snapshot and the snapshot has no highest EOD balance, so the floor after the payout is unknown; enter a new snapshot',
+        );
+    }
+    const balance = dollars(input.balance - pendingPayouts);
+    const payoutsTaken = input.payoutsTaken ?? 0;
+    const account = rebuildAt({
+        ...input,
+        balance,
+        balanceAtLastPayout: balance,
+        cumulativePayout:
+            input.cumulativePayout === undefined
+                ? undefined
+                : dollars(input.cumulativePayout + pendingPayouts),
+        cycleBestDayProfit: dollars(0),
+        dashboardFloor:
+            isFloorFromDashboard ||
+            (atSnapshot.dashboardFloorMismatch ?? null) !== null
+                ? input.dashboardFloor
+                : undefined,
+        floorAtLastPayout:
+            payoutsTaken > 0 ? input.floorAtLastPayout : undefined,
+        highestEodBalance: higherOf(input.highestEodBalance, input.balance),
+        highestIntradayBalance: higherOf(
+            input.highestIntradayBalance,
+            input.balance,
+        ),
+        lastPayoutOn: input.asOf,
+        payoutsTaken: payoutsTaken + (input.pendingPayoutsTaken ?? 1),
+        qualifyingDaysSinceLastPayout:
+            input.qualifyingDaysSinceLastPayout === undefined ? undefined : 0,
+    });
+    return {
+        ...account,
+        assumptions: [...account.assumptions, PAYOUT_DEDUCTED_ASSUMPTION],
+        atSnapshot,
+        dashboardFloorMismatch: atSnapshot.dashboardFloorMismatch,
+        pendingPayouts,
+    };
 }
 
 function applyDashboardFloor(
@@ -290,6 +366,28 @@ function calendarSeedFor(
     return progress.restoreProgress;
 }
 
+function canDayCloseRaise(
+    drawdown: DrawdownStrategy,
+    state: DrawdownState,
+): boolean {
+    if (drawdown.kind !== DrawdownKind.EodTrailing) return false;
+    const lockedThreshold = drawdown.lock?.lockedThreshold(
+        state.startingBalance,
+    );
+    return (
+        !state.thresholdLocked &&
+        state.threshold !== lockedThreshold &&
+        state.balance - drawdown.amount > state.threshold
+    );
+}
+
+function higherOf(
+    peak: Dollars | undefined,
+    balance: Dollars,
+): Dollars | undefined {
+    return peak === undefined ? undefined : dollars(Math.max(peak, balance));
+}
+
 function isTieredOnPeak(
     breakpointsFor: (isMicro: boolean) => readonly number[],
 ): boolean {
@@ -316,19 +414,24 @@ function noteRequestsAssumedInBalance(
     );
 }
 
-function pendingPayoutDeduction(
+function notModeledAfterNewerPayout(
     input: AccountSnapshotInput,
-    assumptions: Assumption[],
-): number {
+    rebuildAt: (snapshot: AccountSnapshotInput) => ReconstructedLiveAccount,
+): ReconstructedLiveAccount {
+    const atSnapshot = rebuildAt(input);
     const pendingPayouts = input.pendingPayouts ?? 0;
-    if (pendingPayouts <= 0) return 0;
-    assumptions.push(
-        inputAssumption(
-            AssumptionKind.PendingPayoutDeducted,
-            AssumptionBias.Conservative,
-        ),
-    );
-    return pendingPayouts;
+    return pendingPayouts <= 0
+        ? atSnapshot
+        : {
+              ...atSnapshot,
+              assumptions: [
+                  ...atSnapshot.assumptions,
+                  PAYOUT_DEDUCTED_ASSUMPTION,
+              ],
+              atSnapshot,
+              cushion: null,
+              pendingPayouts,
+          };
 }
 
 function rebuildEval(
@@ -473,8 +576,6 @@ function rebuildFunded(
         );
     }
 
-    const pendingPayouts = pendingPayoutDeduction(input, assumptions);
-    state.balance -= pendingPayouts;
     noteRequestsAssumedInBalance(input, assumptions);
 
     if (input.qualifyingDaysSinceLastPayout !== undefined) {
@@ -588,7 +689,7 @@ function rebuildFunded(
         otherAccountsPendingPayoutCount:
             pendingPayoutCounts.otherAccountsPendingPayoutCount,
         pendingPayoutCount: pendingPayoutCounts.pendingPayoutCount,
-        pendingPayouts,
+        pendingPayouts: 0,
         personalMaxRiskPerTrade,
         plan,
         resolvedDailyLossLimit: plan.resolvedDailyLossLimit(
@@ -673,7 +774,6 @@ function rebuildLive(
                     AssumptionBias.Neutral,
                 );
             }
-            state.balance -= pendingPayoutDeduction(input, assumptions);
             if (isLiveModelApproximation(applicability)) {
                 assumptions.push(
                     inputAssumption(
@@ -688,6 +788,7 @@ function rebuildLive(
                 dashboardFloorMismatch,
                 kind: ReconstructedLiveKind.Live,
                 livePlan,
+                pendingPayouts: 0,
                 personalMaxRiskPerTrade,
                 plan,
                 state,
@@ -703,9 +804,7 @@ function rebuildLive(
             const cushion =
                 input.dashboardFloor === undefined
                     ? null
-                    : nominal(input.balance) -
-                      nominal(input.dashboardFloor) -
-                      pendingPayoutDeduction(input, assumptions);
+                    : nominal(input.balance) - nominal(input.dashboardFloor);
             return {
                 assumptions,
                 cushion,

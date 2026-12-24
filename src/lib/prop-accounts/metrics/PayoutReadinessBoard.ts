@@ -13,8 +13,8 @@ import {
     fundedPayoutRuleContextOf,
     type LiveTriggerCoverage,
     liveTriggerLimitsFor,
+    payoutAfterSnapshotReason,
     type PayoutBlockReason,
-    PayoutBlockReasonKind,
     payoutReadiness,
     PayoutReadinessKind,
     type PayoutWait,
@@ -163,6 +163,17 @@ function fundedRowOf(
             'a funded reconstructed account is missing its funded cycle tracker',
         );
     }
+    const newerPayout = payoutAfterSnapshotReason(pendingPayouts);
+    if (newerPayout !== null) {
+        return {
+            accountId,
+            asOf,
+            kind: PayoutReadinessRowKind.Blocked,
+            pendingAmountCents: usdCentsFromDollars(pendingPayouts),
+            reason: newerPayout,
+            wait: null,
+        };
+    }
     const liveTriggerLimits = liveTriggerLimitsFor(
         findFirm(plan.id.firm)?.accountPolicy,
         plan,
@@ -190,14 +201,11 @@ function fundedRowOf(
     const rawRequest =
         override?.personalRequestOverride ??
         rulebook.payout.requestCents / CENTS_PER_DOLLAR;
-    const grossPendingPayouts = pendingPayouts;
     const readiness = payoutReadiness(plan, ruleContext.state, tracker, {
         ...pendingPayoutCounts,
         liveTrigger: liveTriggerLimits,
         minRetainedCushion,
         payoutRequestSize: rawRequest,
-        pendingPayouts: grossPendingPayouts,
-        statePendingPayoutsNetted: false,
     });
     switch (readiness.kind) {
         case PayoutReadinessKind.Blocked: {
@@ -205,11 +213,7 @@ function fundedRowOf(
                 accountId,
                 asOf,
                 kind: PayoutReadinessRowKind.Blocked,
-                pendingAmountCents:
-                    readiness.reason.kind ===
-                    PayoutBlockReasonKind.PayoutPending
-                        ? usdCentsFromDollars(grossPendingPayouts)
-                        : null,
+                pendingAmountCents: null,
                 reason: readiness.reason,
                 wait: readiness.wait,
             };

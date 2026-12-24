@@ -40,12 +40,21 @@ export interface WouldTriggerLiveBlockReason {
     readonly trigger: LiveTriggerInfo;
 }
 
+export const PAYOUT_AFTER_SNAPSHOT_TEXT =
+    'A payout is newer than the last snapshot. Enter a new snapshot to see whether you can request again';
+
 export function liveTriggerCountText(trigger: LiveTriggerInfo): string {
     const counts = `${String(trigger.payoutsTaken)} of ${String(trigger.triggerAtPayoutCount)} payouts taken`;
     const text = `${counts} ${liveTriggerScopeText(trigger.scope)}`;
     return trigger.source === undefined
         ? text
         : `${text} (${policyCitationText(trigger.source)})`;
+}
+
+export function payoutAfterSnapshotReason(
+    pendingPayouts: number,
+): null | PayoutBlockReason {
+    return pendingPayouts > 0 ? payoutPendingBlockReason() : null;
 }
 
 export function payoutBlockReasonFromGate(gate: PayoutGate): PayoutBlockReason {

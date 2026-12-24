@@ -902,6 +902,26 @@ describe('prop advise --dp --store --all (PT-30c step 14)', () => {
         for (const insert of inserts) assertInsertedForUser(insert, USER_ID);
     });
 
+    it('neither solves nor stores an account whose personal rules cannot be read, and names the reason (PT-30c)', async () => {
+        const run = await runAdvise(
+            allArguments(),
+            dbResponder(
+                proAccountTables({
+                    personal_rules: { maxRiskPerTradeCents: 'lots' },
+                }),
+            ),
+        );
+
+        expect(solverCalls()).toHaveLength(1);
+        const inserts = insertsInto(run.queries, TABLES.dpAdvice);
+        expect(
+            inserts.map((insert) => insertedValue(insert, 'account_id')),
+        ).toEqual([IDS.account]);
+        expect(run.stdout).toContain(
+            'Its saved caps and limits cannot be read',
+        );
+    });
+
     it('writes the first row before the second solve starts', async () => {
         const order: string[] = [];
         vi.mocked(solveAverageRewardPolicy).mockImplementation(() => {

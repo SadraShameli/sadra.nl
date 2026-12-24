@@ -45,7 +45,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { SubscriptionsPanel } =
-    await import('~/app/(app)/profile/_components/sensor-hub/SubscriptionsPanel');
+    await import('~/app/(dashboard)/profile/_components/sensor-hub/SubscriptionsPanel');
 
 describe('SubscriptionsPanel row menu', () => {
     let container: HTMLDivElement;

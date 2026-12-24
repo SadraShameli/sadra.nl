@@ -383,40 +383,6 @@ describe('PayoutRequestRule funded: ReleaseFloor advice-path fix, TopStep (F-105
             profitStillNeeded: 1300,
         });
     });
-
-    it('nets pendingPayouts into the whole-cent shortfall search, not just the eligibility check', () => {
-        const rulebook = rulebookWith({
-            allowBelowHardRule2: true,
-            requestCents: 50_000,
-            retainedCushionCents: 0,
-        });
-        const rule = new PayoutRequestRule(rulebook);
-        const s = topStepReleaseFloorState();
-
-        function profitStillNeededFor(pendingPayouts: number): number {
-            const tracker = trackerAt(s);
-            const decision = rule.decide(
-                baseFundedContext(plan, tracker, s, {
-                    pendingPayouts: dollars(pendingPayouts),
-                    personalRetainedCushion: dollars(1000),
-                }),
-            );
-            expect(decision.kind).toBe(PayoutRequestDecisionKind.Wait);
-            if (decision.kind !== PayoutRequestDecisionKind.Wait) {
-                throw new Error('expected a Wait decision');
-            }
-            expect(decision.wait.basis).toBe(PayoutWaitBasis.Profit);
-            if (decision.wait.basis !== PayoutWaitBasis.Profit) {
-                throw new Error('expected a Profit wait basis');
-            }
-            return decision.wait.profitStillNeeded;
-        }
-
-        const withNoPending = profitStillNeededFor(0);
-        const withPending = profitStillNeededFor(100);
-        expect(withNoPending).toBe(300);
-        expect(withPending).toBe(withNoPending + 100);
-    });
 });
 
 describe('PayoutRequestRule funded: PayoutFloorEffect.None and Unreachable (F-105d)', () => {
@@ -826,6 +792,7 @@ describe('retainedCushionForStage (F-105i)', () => {
         const context: LivePayoutRuleContext = {
             livePlan,
             paidPayoutsSinceLastLiveAccount: null,
+            pendingPayouts: dollars(0),
             personalRequestOverride: null,
             personalRetainedCushion: null,
             stage: SizingStage.Live,
@@ -855,6 +822,7 @@ describe('retainedCushionForStage (F-105i)', () => {
         const context: LivePayoutRuleContext = {
             livePlan: trailingNoLock,
             paidPayoutsSinceLastLiveAccount: null,
+            pendingPayouts: dollars(0),
             personalRequestOverride: null,
             personalRetainedCushion: null,
             stage: SizingStage.Live,
@@ -880,6 +848,7 @@ describe('PayoutRequestRule live: request and wait (F-105i)', () => {
         const decision = rule.decide({
             livePlan,
             paidPayoutsSinceLastLiveAccount: null,
+            pendingPayouts: dollars(0),
             personalRequestOverride: null,
             personalRetainedCushion: null,
             stage: SizingStage.Live,
@@ -898,6 +867,7 @@ describe('PayoutRequestRule live: request and wait (F-105i)', () => {
         const decision = rule.decide({
             livePlan,
             paidPayoutsSinceLastLiveAccount: null,
+            pendingPayouts: dollars(0),
             personalRequestOverride: null,
             personalRetainedCushion: null,
             stage: SizingStage.Live,
@@ -960,6 +930,7 @@ describe('PayoutRequestRule: invariants (F-105j)', () => {
         const liveDecision = rule.decide({
             livePlan,
             paidPayoutsSinceLastLiveAccount: null,
+            pendingPayouts: dollars(0),
             personalRequestOverride: null,
             personalRetainedCushion: null,
             stage: SizingStage.Live,

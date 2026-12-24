@@ -586,6 +586,7 @@ describe('assumptionKindText for the reconstruction assumptions', () => {
 
 function requestedOn(day: string): SnapshotPayoutRow {
     return {
+        approvedOn: null,
         grossCents: usdCents(50_000),
         netCents: null,
         paidOn: null,
@@ -748,6 +749,7 @@ class StubTriggerPolicy extends FirmAccountPolicy {
 
 function paidOn(day: string): SnapshotPayoutRow {
     return {
+        approvedOn: null,
         grossCents: usdCents(50_000),
         netCents: usdCents(45_000),
         paidOn: day,

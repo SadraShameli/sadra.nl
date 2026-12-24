@@ -63,7 +63,7 @@ import {
     isInvalidStoredRecord,
     PropRecord,
 } from '~/lib/schemas/propAccountOutputs';
-import { profileTabs, routes, withQuery } from '~/lib/site/routes';
+import { routes } from '~/lib/site/routes';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import {
@@ -642,9 +642,7 @@ function ImportCard({
                     You have no trading plan yet.{' '}
                     <Link
                         className="underline"
-                        href={withQuery(routes.profile, {
-                            tab: profileTabs.tradingPlan,
-                        })}
+                        href={routes.profile.tradingPlans}
                     >
                         Create one on your profile
                     </Link>{' '}

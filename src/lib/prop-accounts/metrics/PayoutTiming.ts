@@ -7,6 +7,11 @@ import {
 import { type FirmId } from '~/lib/prop-calculator';
 
 import {
+    copyKeyOf,
+    type IndependentValue,
+    independentValues,
+} from './IndependentSamples';
+import {
     fundedSince,
     type LedgerAccount,
     type PlanGroup,
@@ -40,6 +45,13 @@ export function payoutTiming(
     };
 }
 
+function daysBetweenDates(dates: readonly string[]): readonly number[] {
+    return dates.slice(1).flatMap((date, index) => {
+        const previous = dates[index];
+        return previous === undefined ? [] : isoDaysBetween(previous, date);
+    });
+}
+
 function paidDatesOf(entry: LedgerAccount): readonly string[] {
     return entry.payouts
         .map((row) => paidPayoutCash(row)?.paidOn)
@@ -57,40 +69,37 @@ function paidDatesSinceFunded(
 }
 
 function planPayoutTiming(group: PlanGroup, today: string): PlanPayoutTiming {
-    const toFirst: number[] = [];
-    const between: number[] = [];
+    const paidWaits: IndependentValue[] = [];
     const unpaidDays: number[] = [];
     let endedWithoutPayout = 0;
     for (const entry of group.accounts) {
         const funded = fundedSince(entry);
         if (funded === null) continue;
         const paidDates = paidDatesSinceFunded(entry, funded.on);
-        const first = paidDates[0];
-        if (first === undefined) {
+        if (paidDates.length === 0) {
             if (isEndedStatus(entry.row.status)) {
                 endedWithoutPayout += 1;
             } else {
                 unpaidDays.push(Math.max(0, isoDaysBetween(funded.on, today)));
             }
-        } else {
-            toFirst.push(isoDaysBetween(funded.on, first));
+            continue;
         }
-        for (let index = 1; index < paidDates.length; index += 1) {
-            const previous = paidDates[index - 1];
-            const current = paidDates[index];
-            if (previous !== undefined && current !== undefined) {
-                between.push(isoDaysBetween(previous, current));
-            }
-        }
+        paidWaits.push(
+            ...daysBetweenDates([funded.on, ...paidDates]).map(
+                (value, ordinal) => ({ ...copyKeyOf(entry), ordinal, value }),
+            ),
+        );
     }
+    const waitsWhere = (isIncluded: (wait: IndependentValue) => boolean) =>
+        independentValues(paidWaits.filter(isIncluded));
     return {
-        betweenPayouts: sampledMean(between),
+        betweenPayouts: sampledMean(waitsWhere((wait) => wait.ordinal !== 0)),
         endedWithoutPayout,
         firmId: group.firmId,
         fundedWithoutPayout: unpaidDays.length,
         oldestUnpaidDays:
             unpaidDays.length === 0 ? null : Math.max(...unpaidDays),
         planSerial: group.planSerial,
-        toFirstPayout: sampledMean(toFirst),
+        toFirstPayout: sampledMean(waitsWhere((wait) => wait.ordinal === 0)),
     };
 }

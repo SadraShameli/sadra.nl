@@ -29,6 +29,7 @@ import {
 } from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
 import {
     AccountEventKind,
+    AccountReadIssueKind,
     AccountStage,
     AccountStateUnavailableKind,
     AccountStatus,
@@ -364,14 +365,34 @@ describe('the copy group simulation plan', () => {
         ]);
     });
 
-    it('is unavailable with the sizing reason when a member has no cushion room left', () => {
+    it('names a member whose personal rules cannot be read and keeps it in the group, so its cushion still caps the size (PT-68b)', () => {
+        const section = sectionFor([
+            loose(),
+            accountRow('unreadable', {
+                personalRules: null,
+                readIssues: [
+                    { kind: AccountReadIssueKind.CorruptPersonalRules },
+                ],
+            }),
+        ]);
+        expect(section.unreadableMembers).toEqual([
+            { label: 'unreadable', memberId: 'unreadable' },
+        ]);
+        expect(section.inputs.members.map((member) => member.id)).toEqual([
+            'loose',
+            'unreadable',
+        ]);
+        expect(sectionFor([loose()]).unreadableMembers).toEqual([]);
+    });
+
+    it('is unavailable with the sizing reason when a member has no rung left today', () => {
         const section = sectionFor([accountRow('drained'), tight()], {
             drained: Math.round(THRESHOLD * 100),
         });
         expect(section.result.kind).toBe(CopyGroupSizingResultKind.Rejected);
         if (section.result.kind !== CopyGroupSizingResultKind.Rejected) return;
         expect(section.result.rejection.kind).toBe(
-            CopyGroupSizingRejectionKind.NoCushionRoom,
+            CopyGroupSizingRejectionKind.NoRungToday,
         );
         expect(section.simulation).toEqual({
             kind: CopyGroupSimulationPlanKind.Unavailable,

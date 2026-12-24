@@ -2,11 +2,14 @@ import {
     AccountEventKind,
     compareText,
     formatUsdCents,
+    hasUnreadablePersonalRules,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     type UsdCents,
     usdCents,
     usdCentsFromDollars,
 } from '~/lib/prop-accounts/core';
 import {
+    accountAtSnapshot,
     AccountStateKind,
     fundedRetainedCushionDollarsOf,
     fundedWithdrawableDollarsOf,
@@ -119,7 +122,7 @@ export class PayoutReadyWithdrawableDropRule extends AccountAlertRule {
         );
         if (previousCents <= 0) return null;
         const latestCents = usdCentsFromDollars(
-            fundedWithdrawableDollarsOf(rulebook, latest),
+            fundedWithdrawableDollarsOf(rulebook, accountAtSnapshot(latest)),
         );
         const loss = lossBetween({
             latest,
@@ -136,7 +139,7 @@ export class PayoutReadyWithdrawableDropRule extends AccountAlertRule {
         }
         const afterPayout =
             loss.paidCents > 0
-                ? ` after the ${formatUsdCents(loss.paidCents)} paid out in between`
+                ? ` after the ${formatUsdCents(loss.paidCents)} taken out in between`
                 : '';
         const cushionSource = personalCushionSourceOf(
             fundedRetainedCushionResolution(
@@ -144,7 +147,10 @@ export class PayoutReadyWithdrawableDropRule extends AccountAlertRule {
                 policy.retainedCushionRequest ?? 0,
             ),
         );
-        const sourceText = cushionSource === null ? '' : ` (${cushionSource})`;
+        const source = hasUnreadablePersonalRules(monitored.account)
+            ? UNKNOWN_PERSONAL_CUSHION_NOTE
+            : cushionSource;
+        const sourceText = source === null ? '' : ` (${source})`;
         return this.alertFor(
             monitored,
             AlertSeverity.Critical,
@@ -179,7 +185,7 @@ function lossAcrossIncomparable(
             return {
                 isReset: true,
                 lostCents: fundedWithdrawableLostToResetCents({
-                    payoutsPaidGrossCents: paidCents,
+                    payoutsDebitedGrossCents: paidCents,
                     previous: inputs.previous,
                     rulebook: inputs.rulebook,
                 }),
@@ -207,12 +213,12 @@ function lossBetween(inputs: WithdrawableLossInputs): null | WithdrawableLoss {
     if (performance.kind === PerformanceComparabilityKind.NotComparable) {
         return lossAcrossIncomparable(performance.reason, inputs);
     }
-    const paidCents = usdCentsFromDollars(performance.payoutsPaidGross);
+    const paidCents = usdCentsFromDollars(performance.payoutsDebitedGross);
     return {
         isReset: false,
         lostCents: fundedWithdrawableLossCents({
             latestWithdrawableCents: inputs.latestCents,
-            payoutsPaidGrossCents: paidCents,
+            payoutsDebitedGrossCents: paidCents,
             previous: inputs.previous,
             profitSinceSnapshotDollars: performance.profitSinceSnapshot,
             rulebook: inputs.rulebook,
@@ -231,7 +237,7 @@ function paidGrossBeforeReset(inputs: WithdrawableLossInputs): UsdCents {
         inputs.monitored.payouts,
     );
     return withoutResetGate.kind === PerformanceComparabilityKind.Comparable
-        ? usdCentsFromDollars(withoutResetGate.payoutsPaidGross)
+        ? usdCentsFromDollars(withoutResetGate.payoutsDebitedGross)
         : usdCents(0);
 }
 

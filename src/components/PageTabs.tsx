@@ -1,7 +1,13 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
-import { type ReactNode, startTransition, useRef, useState } from 'react';
+import {
+    type ReactNode,
+    startTransition,
+    useOptimistic,
+    useRef,
+    useState,
+} from 'react';
 
 import { PageTransition } from '~/components/PageTransition';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs';
@@ -12,6 +18,42 @@ import {
 import { cn } from '~/lib/utilities';
 
 const ACTIVE_TAB_SELECTOR = '[role="tab"][data-state="active"]';
+
+export enum PageTabsVariant {
+    Pill = 'pill',
+    Underlined = 'underlined',
+}
+
+interface PageTabsStyle {
+    readonly clickedTrigger?: string;
+    readonly frame?: string;
+    readonly list: string;
+    readonly listVariant: 'default' | 'line';
+    readonly root: string;
+    readonly strip?: string;
+    readonly trigger?: string;
+}
+
+const VARIANT_STYLE: Readonly<Record<PageTabsVariant, PageTabsStyle>> = {
+    [PageTabsVariant.Pill]: {
+        list: 'inline-flex w-max justify-start',
+        listVariant: 'default',
+        root: 'gap-4',
+        strip: '-mx-1 px-1 pb-1',
+    },
+    [PageTabsVariant.Underlined]: {
+        clickedTrigger: 'focus-visible:ring-0',
+        frame: 'border-b border-line',
+        list: 'inline-flex w-max justify-start gap-0',
+        listVariant: 'line',
+        root: 'gap-3.5',
+        trigger: cn(
+            'h-10.5 px-2.75 py-0 text-ink-muted hover:text-ink focus-visible:ring-offset-0 focus-visible:ring-inset',
+            'data-[state=active]:font-semibold data-[state=active]:text-ink data-[state=active]:shadow-none',
+            'after:bg-camel group-data-[orientation=horizontal]/tabs:after:inset-x-1.25 group-data-[orientation=horizontal]/tabs:after:bottom-0',
+        ),
+    },
+};
 
 export type PageTab<TValue extends string> = {
     content: ReactNode;
@@ -25,16 +67,20 @@ export function PageTabs<TValue extends string>({
     onValueChange,
     tabs,
     value: controlledValue,
+    variant = PageTabsVariant.Pill,
 }: {
     className?: string;
     defaultValue: TValue;
     onValueChange?: (value: TValue) => void;
     tabs: readonly PageTab<TValue>[];
     value?: TValue;
+    variant?: PageTabsVariant;
 }) {
+    const style = VARIANT_STYLE[variant];
     const [uncontrolledValue, setUncontrolledValue] =
         useState<TValue>(defaultValue);
     const value = controlledValue ?? uncontrolledValue;
+    const [isPointerFocus, setIsPointerFocus] = useState(false);
     const stripReference = useRef<HTMLDivElement>(null);
     const edges = useScrollStrip(stripReference, {
         activeKey: value,
@@ -52,24 +98,51 @@ export function PageTabs<TValue extends string>({
     return (
         <Tabs
             activationMode="manual"
-            className={cn('flex min-w-0 flex-col gap-4', className)}
+            className={cn('flex min-w-0 flex-col', style.root, className)}
             onValueChange={selectTab}
             value={value}
         >
-            <div
-                className={cn(
-                    'relative -mx-1 max-w-full scrollbar-none overflow-x-auto px-1 pb-1',
-                    scrollStripFadeClass(edges),
-                )}
-                ref={stripReference}
-            >
-                <TabsList className="inline-flex w-max justify-start">
-                    {tabs.map((tab) => (
-                        <TabsTrigger key={tab.value} value={tab.value}>
-                            {tab.label}
-                        </TabsTrigger>
-                    ))}
-                </TabsList>
+            <div className={style.frame}>
+                <div
+                    className={cn(
+                        'relative max-w-full scrollbar-none overflow-x-auto',
+                        style.strip,
+                        scrollStripFadeClass(edges),
+                    )}
+                    ref={stripReference}
+                >
+                    <TabsList
+                        className={style.list}
+                        onBlur={(event) => {
+                            if (
+                                !event.currentTarget.contains(
+                                    event.relatedTarget,
+                                )
+                            )
+                                setIsPointerFocus(false);
+                        }}
+                        onKeyDown={() => {
+                            setIsPointerFocus(false);
+                        }}
+                        onPointerDown={() => {
+                            setIsPointerFocus(true);
+                        }}
+                        variant={style.listVariant}
+                    >
+                        {tabs.map((tab) => (
+                            <TabsTrigger
+                                className={cn(
+                                    style.trigger,
+                                    isPointerFocus && style.clickedTrigger,
+                                )}
+                                key={tab.value}
+                                value={tab.value}
+                            >
+                                {tab.label}
+                            </TabsTrigger>
+                        ))}
+                    </TabsList>
+                </div>
             </div>
             {tabs.map((tab) => (
                 <TabsContent
@@ -89,22 +162,26 @@ export function UrlPageTabs<TValue extends string>({
     defaultValue,
     searchParameter,
     tabs,
+    variant,
 }: {
     className?: string;
     defaultValue: TValue;
     searchParameter: string;
     tabs: readonly PageTab<TValue>[];
+    variant?: PageTabsVariant;
 }) {
     const router = useRouter();
     const searchParameters = useSearchParams();
     const requested = searchParameters.get(searchParameter);
-    const value =
-        tabs.find((tab) => tab.value === requested)?.value ?? defaultValue;
+    const [value, setPendingValue] = useOptimistic<TValue>(
+        tabs.find((tab) => tab.value === requested)?.value ?? defaultValue,
+    );
     return (
         <PageTabs
             className={className}
             defaultValue={defaultValue}
             onValueChange={(next) => {
+                setPendingValue(next);
                 const query = new URLSearchParams(searchParameters.toString());
                 if (next === defaultValue) query.delete(searchParameter);
                 else query.set(searchParameter, next);
@@ -113,6 +190,7 @@ export function UrlPageTabs<TValue extends string>({
             }}
             tabs={tabs}
             value={value}
+            variant={variant}
         />
     );
 }

@@ -2,7 +2,6 @@ import { payoutBlockReasonText } from '~/app/(app)/prop-calculator/_components/p
 import { exposureUnavailableText } from '~/app/(app)/prop-calculator/accounts/_components/accountStateReasonText';
 import { readinessOverridesOf } from '~/app/(app)/prop-calculator/accounts/_components/advice/personalRuleOptions';
 import { type CopyGroupRow } from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
-import { measuredRebuyLagFromStats } from '~/app/(app)/prop-calculator/accounts/_components/measuredRebuyLag';
 import {
     accountStatesForRows,
     ledgerOrDateFailure,
@@ -19,8 +18,10 @@ import {
     type ExposureEntry,
     exposureOf,
     firmPayoutCounts,
+    hasUnreadablePersonalRules,
     isActiveAccount,
     type LedgerEventRow,
+    measuredRebuyLagFromStats,
     NO_FIRM_PAYOUT_COUNTS,
     PortfolioLedger,
     replacementStats,
@@ -78,6 +79,7 @@ export interface CopyGroupSizingSection {
     readonly result: CopyGroupSizingResult;
     readonly simulation: CopyGroupSimulationPlan;
     readonly staleMembers: readonly StaleCopyGroupMember[];
+    readonly unreadableMembers: readonly UnreadableCopyGroupMember[];
     readonly unsizedMembers: readonly UnsizedCopyGroupMember[];
 }
 
@@ -90,6 +92,11 @@ interface CopyGroupSizingInputs {
 
 interface StaleCopyGroupMember {
     readonly asOf: string;
+    readonly label: string;
+    readonly memberId: string;
+}
+
+interface UnreadableCopyGroupMember {
     readonly label: string;
     readonly memberId: string;
 }
@@ -212,6 +219,7 @@ export function copyGroupSizingSectionsOf(
         const memberDates: string[] = [];
         const simulationMembers: CopyGroupSimulationMemberInput[] = [];
         const staleMembers: StaleCopyGroupMember[] = [];
+        const unreadableMembers: UnreadableCopyGroupMember[] = [];
         const unsizedMembers: UnsizedCopyGroupMember[] = [];
         for (const member of group.members) {
             const state = stateByAccountId.get(member.id);
@@ -231,6 +239,13 @@ export function copyGroupSizingSectionsOf(
                     ),
                 });
                 continue;
+            }
+            const row = accountById.get(member.id);
+            if (row !== undefined && hasUnreadablePersonalRules(row)) {
+                unreadableMembers.push({
+                    label: member.label,
+                    memberId: member.id,
+                });
             }
             const account = state.state.latest.reconstructed;
             const { plan } = state.state;
@@ -297,6 +312,7 @@ export function copyGroupSizingSectionsOf(
                         ) ?? null,
                     inputs,
                     staleMembers,
+                    unreadableMembers,
                     unsizedMembers,
                 },
                 null,

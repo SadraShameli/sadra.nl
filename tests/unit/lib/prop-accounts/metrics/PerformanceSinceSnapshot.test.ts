@@ -113,14 +113,14 @@ describe('performanceSinceSnapshot', () => {
         expect(result).toEqual({
             kind: PerformanceComparabilityKind.Comparable,
             normalizedBalanceChange: 1400,
-            payoutsPaidGross: 0,
+            payoutsDebitedGross: 0,
             profitPerTradingDay: 1400 / 3,
             profitSinceSnapshot: 1400,
             tradingDaysElapsed: 3,
         });
     });
 
-    it('adds back the gross of payouts paid between the two snapshots', () => {
+    it('adds back the gross of payouts taken out between the two snapshots', () => {
         const result = performanceSinceSnapshot(
             fundedAt(51_900, 5),
             '2026-09-23',
@@ -129,8 +129,9 @@ describe('performanceSinceSnapshot', () => {
             [],
             [
                 {
+                    approvedOn: null,
                     grossCents: usdCents(50_000),
-                    paidOn: '2026-09-20',
+                    requestedOn: '2026-09-20',
                     status: PayoutStatus.Paid,
                 },
             ],
@@ -138,12 +139,12 @@ describe('performanceSinceSnapshot', () => {
         if (result.kind !== PerformanceComparabilityKind.Comparable) {
             throw new Error('expected a comparable result');
         }
-        expect(result.payoutsPaidGross).toBe(500);
+        expect(result.payoutsDebitedGross).toBe(500);
         expect(result.normalizedBalanceChange).toBe(900);
         expect(result.profitSinceSnapshot).toBe(1400);
     });
 
-    it('ignores a payout paid outside the snapshot window or not paid', () => {
+    it('ignores a payout taken out before the snapshot window or denied', () => {
         const result = performanceSinceSnapshot(
             fundedAt(51_900, 5),
             '2026-09-23',
@@ -152,21 +153,23 @@ describe('performanceSinceSnapshot', () => {
             [],
             [
                 {
+                    approvedOn: null,
                     grossCents: usdCents(50_000),
-                    paidOn: '2026-09-10',
+                    requestedOn: '2026-09-10',
                     status: PayoutStatus.Paid,
                 },
                 {
+                    approvedOn: null,
                     grossCents: usdCents(50_000),
-                    paidOn: null,
-                    status: PayoutStatus.Requested,
+                    requestedOn: '2026-09-20',
+                    status: PayoutStatus.Denied,
                 },
             ],
         );
         if (result.kind !== PerformanceComparabilityKind.Comparable) {
             throw new Error('expected a comparable result');
         }
-        expect(result.payoutsPaidGross).toBe(0);
+        expect(result.payoutsDebitedGross).toBe(0);
     });
 
     it('is not comparable across a funded reset between the two snapshots', () => {

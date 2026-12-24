@@ -47,6 +47,7 @@ function accountOf(
         isStale: false,
         movedLiveOn: null,
         paidPayouts: [],
+        personalRulebook: DEFAULT_RULEBOOK,
         state: reconstructedEntry(accountId, plan, funded).state,
         ...overrides,
     };
@@ -202,6 +203,7 @@ describe('firmProfitConcentrationOf', () => {
                     isStale: false,
                     movedLiveOn: null,
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry('flat', plan, flat).state,
                 },
             ],
@@ -224,6 +226,7 @@ describe('firmProfitConcentrationOf', () => {
                     isStale: false,
                     movedLiveOn: null,
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry(
                         'eval',
                         plan,
@@ -237,6 +240,7 @@ describe('firmProfitConcentrationOf', () => {
                     isStale: false,
                     movedLiveOn: null,
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry(
                         'live',
                         plan,
@@ -250,6 +254,7 @@ describe('firmProfitConcentrationOf', () => {
                     isStale: false,
                     movedLiveOn: null,
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: notReconstructed({
                         kind: AccountStateUnavailableKind.NoSnapshot,
                     }),
@@ -278,6 +283,7 @@ describe('firmProfitConcentrationOf', () => {
                     isStale: false,
                     movedLiveOn: null,
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: notReconstructed({
                         kind: AccountStateUnavailableKind.NoSnapshot,
                     }),
@@ -289,6 +295,7 @@ describe('firmProfitConcentrationOf', () => {
                     isStale: false,
                     movedLiveOn: null,
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: notReconstructed({
                         kind: AccountStateUnavailableKind.NoSnapshot,
                     }),
@@ -300,6 +307,7 @@ describe('firmProfitConcentrationOf', () => {
                     isStale: true,
                     movedLiveOn: null,
                     paidPayouts: [],
+                    personalRulebook: DEFAULT_RULEBOOK,
                     state: reconstructedEntry(
                         'stale-eval',
                         plan,

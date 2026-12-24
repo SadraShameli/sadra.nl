@@ -88,8 +88,8 @@ function PerformanceSummary({
                     {performance.tradingDaysElapsed !== null &&
                         performance.profitPerTradingDay !== null &&
                         ` (${formatCurrency(performance.profitPerTradingDay)} per trading day over ${formatDays(performance.tradingDaysElapsed)})`}
-                    {performance.payoutsPaidGross > 0 &&
-                        `, including ${formatCurrency(performance.payoutsPaidGross)} in paid payouts`}
+                    {performance.payoutsDebitedGross > 0 &&
+                        `, including ${formatCurrency(performance.payoutsDebitedGross)} in payouts taken out of the balance`}
                     .
                 </p>
             );

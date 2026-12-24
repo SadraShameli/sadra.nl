@@ -23,9 +23,11 @@ export interface ConcentrationAccount {
     readonly accountId: string;
     readonly firmId: StoredFirmId;
     readonly isActive: boolean;
+    readonly isPersonalCushionUnknown?: boolean;
     readonly isStale: boolean;
     readonly movedLiveOn: null | string;
     readonly paidPayouts: readonly PayoutCashFields[];
+    readonly personalRulebook: RulebookParameters;
     readonly state: AccountStateResult;
 }
 
@@ -37,6 +39,7 @@ export interface FirmConcentration {
     readonly payoutsSinceLastMovedLive: PayoutsSinceMovedLive;
     readonly recentPayouts: PayoutWindow;
     readonly staleAccounts: number;
+    readonly unknownPersonalCushions: number;
     readonly unreadableAccounts: number;
     readonly withdrawableCents: UsdCents;
     readonly withdrawableShare: null | number;
@@ -160,7 +163,7 @@ function draftOf(
 ): Omit<FirmConcentration, 'withdrawableShare'> {
     const funded = members.flatMap((member) => {
         if (!member.isActive) return [];
-        const figures = fundedFiguresOf(member.state, options.rulebook);
+        const figures = fundedFiguresOf(member.state, member.personalRulebook);
         return figures === null ? [] : { figures, member };
     });
     const inProfit = funded.filter(({ figures }) => figures.isInProfit);
@@ -189,6 +192,9 @@ function draftOf(
             ),
         ),
         staleAccounts: funded.filter(({ member }) => member.isStale).length,
+        unknownPersonalCushions: inProfit.filter(
+            ({ member }) => member.isPersonalCushionUnknown,
+        ).length,
         unreadableAccounts: active.filter(
             (member) => member.state.kind !== AccountStateKind.Reconstructed,
         ).length,

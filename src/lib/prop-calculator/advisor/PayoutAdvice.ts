@@ -1,5 +1,4 @@
 import {
-    type AccountState,
     dollars,
     type Dollars,
     type FirmAccountPolicy,
@@ -288,15 +287,6 @@ function liveTriggerHandlingOf(
     }
 }
 
-function netStateOf(context: FundedPayoutRuleContext): AccountState {
-    return context.pendingPayouts > 0
-        ? {
-              ...context.state,
-              balance: dollars(context.state.balance - context.pendingPayouts),
-          }
-        : context.state;
-}
-
 function numbersFor(
     context: PayoutRuleContext,
     documented: PayoutRequestDecision,
@@ -310,7 +300,7 @@ function numbersFor(
             const withdrawable = ruleCappedWithdrawable(
                 plan,
                 tracker,
-                netStateOf(context),
+                state,
                 documented.retainedCushion,
             );
             return {
@@ -347,9 +337,8 @@ function payoutCapsOf(
     context: FundedPayoutRuleContext,
     withdrawable: Dollars,
 ): readonly PayoutCap[] {
-    const { plan, tracker } = context;
-    const netState = netStateOf(context);
-    const regime = plan.resolvedPayoutCap(netState, tracker.payoutsIssued);
+    const { plan, state, tracker } = context;
+    const regime = plan.resolvedPayoutCap(state, tracker.payoutsIssued);
     const isLimiting = (amount: number): boolean =>
         isAtOrBelowWithinCentTolerance(amount, withdrawable);
     const caps: PayoutCap[] = [];
@@ -362,7 +351,7 @@ function payoutCapsOf(
     }
     if (regime.balanceShareCap !== null) {
         const amount = dollars(
-            regime.balanceShareCap * Math.max(0, plan.accountProfit(netState)),
+            regime.balanceShareCap * Math.max(0, plan.accountProfit(state)),
         );
         caps.push({
             amount,

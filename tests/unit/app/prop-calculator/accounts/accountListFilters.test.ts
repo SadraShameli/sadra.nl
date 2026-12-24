@@ -112,6 +112,27 @@ function account(
     };
 }
 
+function cushionRow(
+    accountId: string,
+    cushionCents: null | number,
+): CushionBoardRow {
+    return {
+        accountId,
+        asOf: '2026-09-24',
+        cushionCents: cushionCents === null ? null : usdCents(cushionCents),
+        floorCents: usdCents(5_000_000),
+        pendingPayouts: 0,
+        rank: 1,
+        ratio: {
+            basis: CushionRatioBasis.Funded,
+            basisAmount: 250,
+            cushion: cushionCents === null ? null : cushionCents / 100,
+            floor: 50_000,
+            ratio: cushionCents === null ? null : cushionCents / 25_000,
+        },
+    };
+}
+
 function externalFirmKey(externalFirmId: string): FirmKey {
     return { externalFirmId, kind: FirmKeyKind.External };
 }
@@ -268,12 +289,14 @@ describe('buildAccountListRows', () => {
         expect(rows[0]?.latestSnapshot?.balanceCents).toBe(100);
     });
 
-    it('computes the cushion from the balance and the dashboard floor only', () => {
+    it('gives no cushion from the balance and floor alone, because a newer payout may have changed both', () => {
         const byId = new Map(ROWS.map((row) => [row.account.id, row]));
-        expect(byId.get('alpha')?.cushionCents).toBe(200_000);
-        expect(byId.get('bravo')?.cushionCents).toBe(200_000);
-        expect(byId.get('charlie')?.cushionCents).toBeNull();
-        expect(byId.get('delta')?.cushionCents).toBeNull();
+        for (const id of ['alpha', 'bravo', 'charlie', 'delta']) {
+            expect(byId.get(id)?.cushionCents).toBeNull();
+        }
+        expect(byId.get('alpha')?.cushionMissingReason).toContain(
+            'once your payouts',
+        );
     });
 
     it('keeps the balance and the cushion typed as cents', () => {
@@ -801,6 +824,17 @@ describe('sortAccountRows', () => {
                 snapshot('a2', '2026-09-24', 5_000_000, 4_700_000),
                 snapshot('a3', '2026-09-24', 5_000_000, null),
             ],
+            {
+                cushion: {
+                    rows: [
+                        cushionRow('a1', 100_000),
+                        cushionRow('a2', 300_000),
+                        cushionRow('a3', null),
+                    ],
+                    unavailable: [],
+                },
+                readiness: { notApplicable: [], rows: [] },
+            },
         );
         expect(
             ids(
@@ -970,25 +1004,6 @@ describe('buildAccountListRows snapshot order', () => {
 describe('buildAccountListRows with the cushion and payout readiness boards (F-80, F-81)', () => {
     const asOf = '2026-09-24';
 
-    function cushionRow(
-        accountId: string,
-        cushionCents: null | number,
-    ): CushionBoardRow {
-        return {
-            accountId,
-            asOf,
-            cushionCents: cushionCents === null ? null : usdCents(cushionCents),
-            floorCents: usdCents(5_000_000),
-            ratio: {
-                basis: CushionRatioBasis.Funded,
-                basisAmount: 250,
-                cushion: cushionCents === null ? null : cushionCents / 100,
-                floor: 50_000,
-                ratio: cushionCents === null ? null : cushionCents / 25_000,
-            },
-        };
-    }
-
     function eligibleRow(accountId: string): PayoutReadinessEligibleRow {
         return {
             accountId,
@@ -1122,11 +1137,8 @@ describe('buildAccountListRows with the cushion and payout readiness boards (F-8
         ).toEqual(['alpha', 'bravo', 'charlie', 'delta']);
     });
 
-    it('keeps the snapshot stand-in cushion only while no boards are given', () => {
+    it('has no readiness while no boards are given', () => {
         const without = buildAccountListRows(ACCOUNTS, SNAPSHOTS);
-        expect(
-            without.find((row) => row.account.id === 'alpha')?.cushionCents,
-        ).toBe(200_000);
         expect(
             without.find((row) => row.account.id === 'alpha')?.readiness,
         ).toBeNull();
@@ -1315,10 +1327,16 @@ describe('buildAccountListRows explains each missing cushion', () => {
                 account('archived', { archivedAt: new Date('2026-09-20') }),
                 account('ranked'),
                 account('unfloored'),
+                account('paid-out'),
             ],
-            ['peak', 'ledger', 'archived', 'ranked', 'unfloored'].map((id) =>
-                snapshot(id, asOf, 5_200_000, 5_000_000),
-            ),
+            [
+                'peak',
+                'ledger',
+                'archived',
+                'ranked',
+                'unfloored',
+                'paid-out',
+            ].map((id) => snapshot(id, asOf, 5_200_000, 5_000_000)),
             {
                 cushion: {
                     rows: [
@@ -1327,6 +1345,8 @@ describe('buildAccountListRows explains each missing cushion', () => {
                             asOf,
                             cushionCents: usdCents(200_000),
                             floorCents: usdCents(5_000_000),
+                            pendingPayouts: 0,
+                            rank: 1,
                             ratio: {
                                 basis: CushionRatioBasis.Funded,
                                 basisAmount: 250,
@@ -1340,6 +1360,23 @@ describe('buildAccountListRows explains each missing cushion', () => {
                             asOf,
                             cushionCents: null,
                             floorCents: null,
+                            pendingPayouts: 0,
+                            rank: 1,
+                            ratio: {
+                                basis: CushionRatioBasis.Live,
+                                basisAmount: null,
+                                cushion: null,
+                                floor: null,
+                                ratio: null,
+                            },
+                        },
+                        {
+                            accountId: 'paid-out',
+                            asOf,
+                            cushionCents: null,
+                            floorCents: null,
+                            pendingPayouts: 600,
+                            rank: 2,
                             ratio: {
                                 basis: CushionRatioBasis.Live,
                                 basisAmount: null,
@@ -1368,6 +1405,9 @@ describe('buildAccountListRows explains each missing cushion', () => {
                 readiness: { notApplicable: [], rows: [] },
             },
         );
+        expect(reasons.get('paid-out')).toContain(
+            'Enter a new snapshot to see the cushion',
+        );
         expect(reasons.get('peak')).toBe(
             'Its EOD-trailing drawdown needs the highest EOD balance on the snapshot.',
         );
@@ -1381,7 +1421,7 @@ describe('buildAccountListRows explains each missing cushion', () => {
         expect(reasons.get('unfloored')).toBe(NO_FLOOR);
     });
 
-    it('blames a missing dashboard floor only for a snapshot without one while no boards are given', () => {
+    it('says the cushion is still loading for every snapshot while no boards are given', () => {
         const reasons = reasonsOf(
             [account('floored'), account('unfloored'), account('empty')],
             [
@@ -1390,8 +1430,9 @@ describe('buildAccountListRows explains each missing cushion', () => {
             ],
             null,
         );
-        expect(reasons.get('floored')).toBeNull();
-        expect(reasons.get('unfloored')).toBe(NO_FLOOR);
+        for (const id of ['floored', 'unfloored']) {
+            expect(reasons.get(id)).toContain('once your payouts');
+        }
         expect(reasons.get('empty')).toBeNull();
     });
 });

@@ -274,7 +274,7 @@ describe('AccountSnapshotInput (F-106)', () => {
         expectTypeOf<`${SnapshotInputField}`>().toEqualTypeOf<
             Exclude<
                 keyof AccountSnapshotInput,
-                'requestedPayoutsAssumedInBalance'
+                'pendingPayoutsTaken' | 'requestedPayoutsAssumedInBalance'
             >
         >();
     });

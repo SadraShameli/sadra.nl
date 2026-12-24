@@ -3,7 +3,6 @@ import '~/styles/styles.css';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import { type Metadata, type Viewport } from 'next';
-import { Suspense } from 'react';
 
 import { MeshBackground } from '~/components/MeshBackground';
 import { SiteThemeProvider } from '~/components/SiteThemeProvider';
@@ -15,17 +14,7 @@ import { getPublicSiteOrigin } from '~/lib/site/url';
 import { cn } from '~/lib/utilities';
 import { TRPCReactProvider } from '~/trpc/react';
 
-import { AccountLink } from './(app)/_components/AccountLink';
-import Footer from './(app)/_components/Footer';
 import { INITIAL_HEADER_HEIGHT } from './(app)/_components/headerHeight';
-import { MAIN_CONTENT_ID } from './(app)/_components/mainContent';
-import Navbar from './(app)/_components/Navbar';
-import {
-    RootAccountingProduct,
-    RootResumeGroup,
-} from './(app)/_components/navigation/RootNavigationGroups';
-import { NavMenuId } from './(app)/_components/navigation/siteNavigation';
-import { SessionAccountLink } from './(app)/_components/SessionAccountLink';
 
 export const viewport: Viewport = {
     themeColor: THEME_BACKGROUND_COLOR,
@@ -70,36 +59,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
             <body className={cn('app-shell', 'flex min-h-screen flex-col')}>
                 <SiteThemeProvider>
                     <MeshBackground />
-                    <TRPCReactProvider>
-                        <Navbar
-                            accountLink={
-                                <Suspense
-                                    fallback={<AccountLink signedIn={false} />}
-                                >
-                                    <SessionAccountLink />
-                                </Suspense>
-                            }
-                            menuExtras={{
-                                [NavMenuId.Portfolio]: (
-                                    <Suspense fallback={null}>
-                                        <RootResumeGroup />
-                                    </Suspense>
-                                ),
-                                [NavMenuId.Tools]: (
-                                    <Suspense fallback={null}>
-                                        <RootAccountingProduct />
-                                    </Suspense>
-                                ),
-                            }}
-                        />
-                        <div
-                            className="flex flex-1 flex-col"
-                            id={MAIN_CONTENT_ID}
-                        >
-                            {children}
-                        </div>
-                        <Footer />
-                    </TRPCReactProvider>
+                    <TRPCReactProvider>{children}</TRPCReactProvider>
                     <Toaster position="bottom-center" />
                 </SiteThemeProvider>
                 <Analytics />

@@ -1,19 +1,21 @@
 'use client';
 
+import { type Route } from 'next';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
     type ComponentProps,
     createContext,
     type ReactNode,
     useContext,
     useEffect,
-    useRef,
     useState,
 } from 'react';
 
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
 
 interface NavigationBlockerState {
+    readonly askToLeave: (destination: Route) => void;
     readonly isBlocked: boolean;
     readonly setIsBlocked: (isBlocked: boolean) => void;
 }
@@ -30,40 +32,24 @@ const NavigationBlockerContext = createContext<NavigationBlockerState | null>(
 );
 
 export function BlockableLink({
+    href,
     onNavigate,
     ...properties
-}: ComponentProps<typeof Link>) {
-    const { isBlocked } = useNavigationBlocker();
-    const linkReference = useRef<HTMLAnchorElement>(null);
-    const leaveApproval = useRef(false);
-    const [isConfirming, setIsConfirming] = useState(false);
+}: Omit<ComponentProps<typeof Link>, 'href'> & { readonly href: Route }) {
+    const { askToLeave, isBlocked } = useNavigationBlocker();
     return (
-        <>
-            <Link
-                {...properties}
-                onNavigate={(event) => {
-                    if (isBlocked && !leaveApproval.current) {
-                        event.preventDefault();
-                        setIsConfirming(true);
-                        return;
-                    }
-                    leaveApproval.current = false;
-                    onNavigate?.(event);
-                }}
-                ref={linkReference}
-            />
-            <ConfirmDialog
-                confirmLabel="Leave"
-                description="You have unsaved changes. Leaving now discards them."
-                onConfirm={() => {
-                    leaveApproval.current = true;
-                    linkReference.current?.click();
-                }}
-                onOpenChange={setIsConfirming}
-                open={isConfirming}
-                title="Leave without saving?"
-            />
-        </>
+        <Link
+            {...properties}
+            href={href}
+            onNavigate={(event) => {
+                if (isBlocked) {
+                    event.preventDefault();
+                    askToLeave(href);
+                    return;
+                }
+                onNavigate?.(event);
+            }}
+        />
     );
 }
 
@@ -72,10 +58,26 @@ export function NavigationBlockerProvider({
 }: {
     readonly children: ReactNode;
 }) {
+    const router = useRouter();
     const [isBlocked, setIsBlocked] = useState(false);
+    const [destination, askToLeave] = useState<null | Route>(null);
     return (
-        <NavigationBlockerContext value={{ isBlocked, setIsBlocked }}>
+        <NavigationBlockerContext
+            value={{ askToLeave, isBlocked, setIsBlocked }}
+        >
             {children}
+            <ConfirmDialog
+                confirmLabel="Leave"
+                description="You have unsaved changes. Leaving now discards them."
+                onConfirm={() => {
+                    if (destination !== null) router.push(destination);
+                }}
+                onOpenChange={(isOpen) => {
+                    if (!isOpen) askToLeave(null);
+                }}
+                open={destination !== null}
+                title="Leave without saving?"
+            />
         </NavigationBlockerContext>
     );
 }

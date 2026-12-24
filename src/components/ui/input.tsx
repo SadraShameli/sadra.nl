@@ -5,9 +5,6 @@ import { cn } from '~/lib/utilities';
 
 export const NUMBER_INPUT_CLASS = 'max-w-28 tabular-nums';
 
-export const NUMBER_FIELD_ROW_CLASS =
-    'flex flex-wrap items-start gap-x-10 gap-y-4';
-
 function Input({
     className,
     type,

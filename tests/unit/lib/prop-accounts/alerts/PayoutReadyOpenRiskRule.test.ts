@@ -6,6 +6,7 @@ import {
     PayoutReadyOpenRiskRule,
 } from '~/lib/prop-accounts/alerts';
 import {
+    AccountReadIssueKind,
     AccountStage,
     formatUsdCents,
     usdCents,
@@ -152,6 +153,29 @@ describe('PayoutReadyOpenRiskRule', () => {
             `above the documented rung of ${formatUsdCents(usdCents(rung))}`,
         );
         expect(alert?.message).not.toContain('personal');
+        expect(alert?.message).toContain(
+            'priced as the first trade of the day',
+        );
+    });
+
+    it('is silent for an account whose saved limits cannot be read, because eligibility depends on them', () => {
+        const { account, entry } = setup();
+        const rung = documentedRungCents();
+        expect(
+            alertsOf(rule, {
+                accounts: [
+                    {
+                        ...account,
+                        readIssues: [
+                            { kind: AccountReadIssueKind.CorruptPersonalRules },
+                        ],
+                    },
+                ],
+                accountStates: [entry],
+                decisions: [decisionFor(account.id, rung, rung + 10_000)],
+                rulebook: rulebookWithThreshold(5000),
+            }),
+        ).toEqual([]);
     });
 
     it('is silent when the excess equals the threshold and fires one cent above it', () => {

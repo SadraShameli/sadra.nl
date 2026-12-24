@@ -103,6 +103,14 @@ describe('kpiDescriptions gains texts for the new attempt-economics KPIs (F-V9, 
     });
 });
 
+describe('the monthly net description names every day in its duration (PT-111b)', () => {
+    it('names the live days a transferred account keeps its slot', () => {
+        expect(kpiDescriptions.monthlyNet).toContain(
+            'the live days after a transfer included',
+        );
+    });
+});
+
 describe('kpiDescriptions and panelDescriptions (WP21b: no em dashes in writing)', () => {
     it('no KPI or panel description contains an em dash', () => {
         const withEmDash = [
@@ -140,7 +148,7 @@ describe('monthlyNet tooltip matches the engine for every plan and form input (T
 
     it('is the capped one-request horizon credit, the pool since funding, a funded reset or the last payout, and the per-account formula over the trial duration times the copy-traded accounts', () => {
         expect(kpiDescriptions.monthlyNet).toBe(
-            `Expected $ profit per month after all fees, averaged across every trial, whether it passed, busted or timed out, plus a horizon credit: one more payout request for each account still open at the funded horizon end, net of the split and the payout method fee, and capped like a real request by the payout ladder step, request size, profit share and request caps, and by the plan's payout profit pool (the profit made since funding, a funded reset or the last payout, or the whole account profit on plans that pay from account profit) only on plans with no payout ladder and no profit share. The credit is $0 when those caps leave nothing to request (for example an emptied payout profit pool, or, on a plan whose ladder denies an unaffordable step, a step above what the account could withdraw: its withdrawable balance, or its profit share if lower), once a lifetime payout cap is reached or once the payout ladder is exhausted; the payout day, qualifying-day, consistency, minimum profit and minimum request gates are not applied to the credit, since continued trading would clear them. = (avg net + avg horizon credit) per account × ${TRADING_DAYS_PER_MONTH} ÷ avg trial duration in trading days, from the first eval day to the trial's end, plus the rebuy lag times the average number of attempts a trial takes when the form sets a rebuy lag above 0 (at 0, the default, the duration alone), times the number of copy-traded accounts when the form sets more than one.`,
+            `Expected $ profit per month after all fees, averaged across every trial, whether it passed, busted or timed out, plus a horizon credit: one more payout request for each account still open at the funded horizon end, net of the split and the payout method fee, and capped like a real request by the payout ladder step, request size, profit share and request caps, and by the plan's payout profit pool (the profit made since funding, a funded reset or the last payout, or the whole account profit on plans that pay from account profit) only on plans with no payout ladder and no profit share. The credit is $0 when those caps leave nothing to request (for example an emptied payout profit pool, or, on a plan whose ladder denies an unaffordable step, a step above what the account could withdraw: its withdrawable balance, or its profit share if lower), once a lifetime payout cap is reached or once the payout ladder is exhausted; the payout day, qualifying-day, consistency, minimum profit and minimum request gates are not applied to the credit, since continued trading would clear them. = (avg net + avg horizon credit) per account × ${TRADING_DAYS_PER_MONTH} ÷ avg trial duration in trading days, from the first eval day to the trial's end (the live days after a transfer included, when a live-transfer hazard is set), plus the rebuy lag times the average number of attempts a trial takes when the form sets a rebuy lag above 0 (at 0, the default, the duration alone), times the number of copy-traded accounts when the form sets more than one.`,
         );
     });
 
@@ -162,7 +170,7 @@ describe('monthlyNet tooltip matches the engine for every plan and form input (T
         expect(buildSimInputs(defaultCalculatorState()).rebuyLagDays).toBe(0);
         expect(SIM_DEFAULTS.rebuyLagDays).toBe(0);
         expect(kpiDescriptions.monthlyNet).toContain(
-            "÷ avg trial duration in trading days, from the first eval day to the trial's end, plus the rebuy lag times the average number of attempts a trial takes when the form sets a rebuy lag above 0 (at 0, the default, the duration alone), times the number of copy-traded accounts",
+            "÷ avg trial duration in trading days, from the first eval day to the trial's end (the live days after a transfer included, when a live-transfer hazard is set), plus the rebuy lag times the average number of attempts a trial takes when the form sets a rebuy lag above 0 (at 0, the default, the duration alone), times the number of copy-traded accounts",
         );
     });
 

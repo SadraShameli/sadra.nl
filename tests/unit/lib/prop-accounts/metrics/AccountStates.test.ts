@@ -374,6 +374,7 @@ function requestedBy(
 ): AccountStatePayoutRow {
     return {
         accountId,
+        approvedOn: null,
         grossCents: usdCents(50_000),
         netCents: null,
         paidOn: null,

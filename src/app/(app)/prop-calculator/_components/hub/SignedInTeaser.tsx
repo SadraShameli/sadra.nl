@@ -5,6 +5,7 @@ import { ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
+import { useTodayIsoDate } from '~/app/(app)/prop-calculator/_components/useTodayIsoDate';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
 import {
     ACCOUNT_LIST_INPUT,
@@ -19,6 +20,7 @@ import {
     type SetupChecklistCardModel,
 } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { SetupChecklistCompact } from '~/app/(app)/prop-calculator/accounts/_components/overview/SetupChecklistCard';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
@@ -29,7 +31,6 @@ import {
     type LedgerFeeRow,
     type LedgerPayoutRow,
     summarizeCash,
-    todayIsoDate,
     type UsdCents,
 } from '~/lib/prop-accounts';
 import { routes } from '~/lib/site/routes';
@@ -89,7 +90,7 @@ export default function SignedInTeaser({
     );
 
     const failed = [accountsQuery, feesQuery, payoutsQuery].find(
-        (query) => query.isError,
+        (query) => query.isError && query.data === undefined,
     );
     const alertFailure =
         [
@@ -99,7 +100,8 @@ export default function SignedInTeaser({
             rulebookQuery,
             snapshotsQuery,
             transfersQuery,
-        ].find((query) => query.isError)?.error ?? null;
+        ].find((query) => query.isError && query.data === undefined)?.error ??
+        null;
     const isAlertCountUnavailable = alertFailure !== null;
 
     const accounts = accountsQuery.data;
@@ -111,6 +113,7 @@ export default function SignedInTeaser({
     const rulebook = rulebookQuery.data;
     const snapshots = snapshotsQuery.data;
     const transfers = transfersQuery.data;
+    const today = useTodayIsoDate();
     const summary = useMemo(() => {
         if (
             accounts === undefined ||
@@ -145,7 +148,7 @@ export default function SignedInTeaser({
             payouts,
             rulebook,
             snapshots,
-            today: todayIsoDate(new Date()),
+            today,
             transfers,
             userId,
         });
@@ -160,6 +163,7 @@ export default function SignedInTeaser({
         payouts,
         rulebook,
         snapshots,
+        today,
         transfers,
         userId,
     ]);
@@ -189,6 +193,20 @@ export default function SignedInTeaser({
                 </Button>
             }
         >
+            <StaleDataNotice
+                queries={[
+                    accountsQuery,
+                    copyGroupsQuery,
+                    decisionsQuery,
+                    eventsQuery,
+                    feesQuery,
+                    payoutsQuery,
+                    rulebookQuery,
+                    snapshotsQuery,
+                    transfersQuery,
+                ]}
+                subject="account totals"
+            />
             <StatStrip
                 items={[
                     {

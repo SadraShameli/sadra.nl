@@ -162,9 +162,9 @@ function fieldScope(scope: ParentNode): HTMLElement {
     return item;
 }
 
-function input(scope: ParentNode, selector: string): HTMLInputElement {
-    const found = scope.querySelector<HTMLInputElement>(selector);
-    if (found === null) throw new Error(`no input ${selector}`);
+function labelInput(scope: ParentNode): HTMLInputElement {
+    const found = scope.querySelector<HTMLInputElement>('input[name="label"]');
+    if (found === null) throw new Error('no label input');
     return found;
 }
 
@@ -283,7 +283,7 @@ describe('the account form replaces field on a new account (F-68)', () => {
                 initialPlan={serializePlanId(FIFTY_K.plan.id)}
             />,
         ));
-        typeInto(input(container, 'input[name="label"]'), 'Fresh Four');
+        typeInto(labelInput(container), 'Fresh Four');
         const includeSnapshot = element(container, '#account-include-snapshot');
         if (includeSnapshot.getAttribute('aria-checked') === 'true') {
             act(() => {
@@ -364,5 +364,30 @@ describe('the account form replaces field on an edited account (F-68)', () => {
         ).toHaveBeenCalledWith(
             expect.objectContaining({ replacesAccountId: null }),
         );
+    });
+});
+
+describe('the account editor when a refresh fails', () => {
+    it('keeps what is typed and says the account is not refreshed', () => {
+        const { container, root } = mountForm(
+            <AccountEditor id={ACCOUNT_ID} />,
+        );
+        try {
+            typeInto(labelInput(container), 'Half typed');
+            harness.queries.set('propAccounts.account.get', {
+                ...query(storedAccount()),
+                error: new Error('account down'),
+                isError: true,
+            });
+            act(() => {
+                root.render(<AccountEditor id={ACCOUNT_ID} />);
+            });
+            expect(labelInput(container).value).toBe('Half typed');
+            expect(container.textContent).toContain(
+                'The account could not be refreshed',
+            );
+        } finally {
+            unmountForm(root);
+        }
     });
 });

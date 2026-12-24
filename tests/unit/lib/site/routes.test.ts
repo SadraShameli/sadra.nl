@@ -8,7 +8,6 @@ import {
     disallowedCrawlPaths,
     indexableRoutes,
     PRIVATE_PREFIXES,
-    profileTabs,
     routes,
     sameOriginRoute,
     withQuery,
@@ -64,15 +63,11 @@ describe('page access', () => {
             const source = readFileSync(file, 'utf8');
             if (route === '/lifting/settings') {
                 expect(source).toContain('redirect(routes.lifting.settings)');
-                expect(
-                    isPrivatePath(
-                        routes.lifting.settings.split('?', 1)[0] ?? '',
-                    ),
-                ).toBe(true);
+                expect(isPrivatePath(routes.lifting.settings)).toBe(true);
                 continue;
             }
             const isGuarded =
-                /\b(?:requireRootUser|requireSessionUser|openAccountPage)\s*\(/u.test(
+                /\b(?:requireAdminUser|requireRootUser|requireSessionUser|openAccountPage)\s*\(/u.test(
                     source,
                 );
             expect(isPrivatePath(route), route).toBe(isGuarded);
@@ -203,7 +198,7 @@ describe('apiRoutes.recording', () => {
 describe('indexableRoutes', () => {
     it('includes home and excludes profile/auth pages', () => {
         expect(indexableRoutes).toContain(routes.home);
-        expect(indexableRoutes).not.toContain(routes.profile);
+        expect(indexableRoutes).not.toContain(routes.profile.index);
         expect(indexableRoutes).not.toContain(routes.auth.login);
     });
 
@@ -226,18 +221,9 @@ describe('indexableRoutes', () => {
 describe('disallowedCrawlPaths', () => {
     it('disallows authenticated/internal paths', () => {
         expect(disallowedCrawlPaths).toContain('/api/');
-        expect(disallowedCrawlPaths).toContain(routes.profile);
+        expect(disallowedCrawlPaths).toContain(routes.profile.index);
         expect(disallowedCrawlPaths).toContain(routes.auth.error);
         expect(disallowedCrawlPaths).toContain(routes.tradeChecklist.index);
-    });
-});
-
-describe('profileTabs', () => {
-    it('exposes all tab keys', () => {
-        expect(profileTabs.account).toBe('account');
-        expect(profileTabs.tradingPlan).toBe('trading');
-        expect(profileTabs.sensorHub).toBe('sensor-hub');
-        expect(profileTabs.sessions).toBe('sessions');
     });
 });
 

@@ -23,12 +23,16 @@ import { Field } from '~/components/ui/field';
 import { Input } from '~/components/ui/input';
 import { useSession } from '~/lib/auth/client';
 import { formatPercent, formatWholeOrCentsCurrency } from '~/lib/format';
-import { type RealizedLossRisk } from '~/lib/prop-accounts/bankroll';
+import {
+    type RealizedLossRisk,
+    RealizedSampleKind,
+} from '~/lib/prop-accounts/bankroll';
 import {
     type Dollars,
     fraction,
     type Fraction0to1,
 } from '~/lib/prop-calculator';
+import { type SampleThresholds } from '~/lib/prop-calculator/advisor';
 import {
     ECONOMICS_REASON_TEXT,
     EconomicsReason,
@@ -79,6 +83,7 @@ interface RealizedRiskSectionProperties {
     budget: Dollars | null;
     costPerAttempt: number;
     lossThreshold: Fraction0to1 | null;
+    samples: SampleThresholds;
     userId: string;
 }
 
@@ -279,6 +284,7 @@ export function SetupCard({ onChange, state }: SetupCardProperties) {
                             budget={budget}
                             costPerAttempt={out.costPerAttempt}
                             lossThreshold={lossThreshold}
+                            samples={rulebook.samples}
                             userId={userId}
                         />
                     )}
@@ -472,12 +478,14 @@ function RealizedRiskSection({
     budget,
     costPerAttempt,
     lossThreshold,
+    samples,
     userId,
 }: RealizedRiskSectionProperties) {
     const realized = useRealizedBankrollRisk({
         budget,
         costPerAttempt,
         lossThreshold,
+        samples,
         userId,
     });
 
@@ -511,10 +519,26 @@ function RealizedRiskSection({
                     </div>
                 );
             }
+            if (risk.sampleNote !== null) {
+                return (
+                    <div className="flex flex-col gap-3">
+                        <PanelSubheading>{REALIZED_HEADING}</PanelSubheading>
+                        <StatusRow
+                            title={`${risk.sampleNote.text}. No probability or budget is shown.`}
+                            tone={
+                                risk.sampleNote.kind ===
+                                RealizedSampleKind.AllLost
+                                    ? StatusTone.Warn
+                                    : StatusTone.Neutral
+                            }
+                        />
+                    </div>
+                );
+            }
             return (
                 <RealizedFigures costPerAttempt={costPerAttempt} risk={risk}>
                     <p className="text-xs text-muted-foreground">
-                        {`Based on ${String(risk.sampleCount)} ended attempts, priced at this plan's attempt cost.`}
+                        {`Based on ${String(risk.sampleCount)} ended attempts (copied accounts count once), priced at this plan's attempt cost.`}
                     </p>
                     {risk.reason === EconomicsReason.NoPositiveEdge ? (
                         <StatusRow

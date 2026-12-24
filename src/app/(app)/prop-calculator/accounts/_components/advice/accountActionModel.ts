@@ -19,6 +19,8 @@ export const ACCOUNT_ACTION_TEXT: Readonly<Record<AccountAction, string>> = {
     [AccountAction.RequestPayout]: 'Request payout',
     [AccountAction.Retire]: 'Retire this account',
     [AccountAction.StopForToday]: 'Stop for today',
+    [AccountAction.Suspended]:
+        'Suspended: no sizing until the account is Active again',
     [AccountAction.Trade]: 'Trade at the documented rung',
 };
 

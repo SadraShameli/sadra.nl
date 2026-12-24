@@ -50,6 +50,7 @@ export enum EconomicsReason {
     NoPayoutChance = 'no-payout-chance',
     NoPositiveEdge = 'no-positive-edge',
     ThresholdNotSet = 'threshold-not-set',
+    TooFewAttempts = 'too-few-attempts',
     Unreachable = 'unreachable',
     UnsupportedRatio = 'unsupported-ratio',
     WalkGridTooLarge = 'walk-grid-too-large',
@@ -68,6 +69,8 @@ export const ECONOMICS_REASON_TEXT: Readonly<Record<EconomicsReason, string>> =
         [EconomicsReason.NoPositiveEdge]:
             'the expected net result is not positive',
         [EconomicsReason.ThresholdNotSet]: 'no loss target is set',
+        [EconomicsReason.TooFewAttempts]:
+            'too few ended attempts to measure it',
         [EconomicsReason.Unreachable]:
             'the target cannot be reached with these inputs',
         [EconomicsReason.UnsupportedRatio]: `the exact walk only represents a reward:risk that is a fraction with a denominator of at most ${String(MAX_WALK_RATIO_DENOMINATOR)}, which covers every value with at most two decimals; round it to one decimal, such as 1.3 instead of 1.333, which also keeps the walk small enough to solve`,

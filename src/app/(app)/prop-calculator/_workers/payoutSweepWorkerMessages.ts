@@ -49,6 +49,7 @@ export function payoutOutlookCacheKey(request: PayoutOutlookRequest): string {
         requestSize: request.requestSize,
         rulebook: request.spec.rulebook,
         run: request.spec.run,
+        start: request.spec.start ?? null,
     });
 }
 

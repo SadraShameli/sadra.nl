@@ -757,6 +757,7 @@ export const decisionRecordActualSchema = z.object({
 
 export const weeklyReviewSnapshotEntrySchema = z.object({
     accountId: idSchema,
+    asOf: accountDateSchema.optional(),
     ...snapshotEntryValuesShape,
 });
 
@@ -782,6 +783,14 @@ export const weeklyReviewSubmitSchema = z
     .superRefine((payload, context) => {
         const withSnapshot = new Set<string>();
         for (const [index, snapshot] of payload.snapshots.entries()) {
+            if (snapshot.asOf !== undefined && snapshot.asOf < payload.asOf) {
+                context.addIssue({
+                    code: 'custom',
+                    message:
+                        'a review entry cannot be dated before the review date',
+                    path: ['snapshots', index, 'asOf'],
+                });
+            }
             if (withSnapshot.has(snapshot.accountId)) {
                 context.addIssue({
                     code: 'custom',

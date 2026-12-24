@@ -72,7 +72,7 @@ describe('Mailer', () => {
 
         const [sent] = provider.sent;
         expect(sent?.headers['List-Unsubscribe']).toMatch(
-            /^<https?:\/\/[^>]+\/profile\?tab=sensor-hub>$/u,
+            /^<https?:\/\/[^>]+\/profile\/sensor-hub\?tab=subscriptions>$/u,
         );
         expect(sent?.html).toContain('Manage notifications');
     });

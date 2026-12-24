@@ -60,7 +60,6 @@ import {
     type AccountAlert,
     AccountEventKind,
     type AccountExposure,
-    AccountReadIssueKind,
     AccountStage,
     accountStageLabel,
     type AccountStateAccountRow,
@@ -145,6 +144,7 @@ import {
     FunnelStage,
     type FunnelStageDiagnosis,
     type FunnelStageFigures,
+    hasUnreadablePersonalRules,
     heldPlanGroupsOf,
     isActiveAccount,
     isEndedStatus,
@@ -166,7 +166,7 @@ import {
     LiveProximityStatus,
     liveTransitionProximity,
     MARGIN_ABOVE_BREAKEVEN_HELP_TEXT,
-    measuredRebuyLagOfDefault,
+    measuredRebuyLagFromStats,
     type ModeledFundedCost,
     type MonthlyCash,
     monthlyCash,
@@ -237,6 +237,7 @@ import {
     type TimelineEntry,
     TimelineEntryKind,
     trackedAccountOf,
+    UNKNOWN_PERSONAL_CUSHION_NOTE,
     type UsdCents,
     usdCents,
     usdCentsFromDollars,
@@ -906,7 +907,6 @@ export interface RepeatabilityCardModel {
     readonly basisNote: string;
     readonly overall: null | RepeatabilityStatsRow;
     readonly perSlot: null | RepeatabilityStatsRow;
-    readonly perSlotTargetNote: null | string;
 }
 
 export interface ReplacementCardModel {
@@ -974,6 +974,7 @@ export interface TiltVarianceCardModel {
     readonly disclosure: string;
     readonly droppedNote: null | string;
     readonly rows: readonly TiltVarianceCardRow[];
+    readonly unpricedNote: null | string;
 }
 
 export interface TimelineCardModel {
@@ -1522,7 +1523,7 @@ interface UnavailableAccountRow {
 interface UntestedFunnelGap {
     readonly key: string;
     readonly plan: string;
-    readonly stage: string;
+    readonly stageLabel: string;
 }
 
 interface ViolationKindRow {
@@ -1675,7 +1676,7 @@ const MODELED_PAYOUT_DISTRIBUTION_PENDING =
 const LOW_BALANCE_MONITORING_NOT_WIRED_DISCLOSURE =
     'Low-balance monitoring against the retained cushion is not wired to a stored account balance yet, so no payout is ever flagged here; a clean result is not verified.';
 const LOW_BALANCE_APPROXIMATED_DISCLOSURE =
-    'Low-balance monitoring compares each payout to the latest snapshot on or before the payout date, not the balance on the day the payout was paid, so a payout made long after its last earlier snapshot can be misclassified.';
+    'Low-balance monitoring compares each payout to the latest snapshot on or before the payout date, not the balance on the day the payout was paid, so a payout made long after its last earlier snapshot can be misclassified. A payout that left the account after that snapshot (on its approval date, or its request date when no approval is recorded) is first taken off its balance at the gross amount; the floor is the one in the snapshot.';
 const FUNNEL_DIAGNOSTIC_PENDING_TEXT =
     'The biggest-weakness ranking is pending the engine cards: no modeled run is compared against these realized numbers yet.';
 const FUNNEL_STAGE_LABEL: Readonly<Record<FunnelStage, string>> = {
@@ -2249,6 +2250,7 @@ export function hubPortfolioOf(inputs: HubPortfolioInputs): HubPortfolio {
                                     ledger,
                                     today,
                                     lossRiskThreshold,
+                                    inputs.rulebook.samples,
                                 ),
                   };
               });
@@ -2567,7 +2569,13 @@ function accountFromStateEntriesOf(
             continue;
         }
         const row = accounts.find((candidate) => candidate.id === accountId);
-        if (row === undefined || !isActiveAccount(row)) continue;
+        if (
+            row === undefined ||
+            !isActiveAccount(row) ||
+            hasUnreadablePersonalRules(row)
+        ) {
+            continue;
+        }
         const tracked = trackedAccountOf(accountStateAccountRowOf(row));
         if (!isModeledAccount(tracked)) continue;
         const accountSnapshots = snapshots
@@ -2599,9 +2607,7 @@ function accountFromStateEntriesOf(
                 firmCount,
             );
         const planSerial = serializePlanId(plan.id);
-        const measuredRebuyLag = measuredRebuyLagOfDefault(
-            rebuyLagDefault(stats, planSerial),
-        );
+        const measuredRebuyLag = measuredRebuyLagFromStats(stats, planSerial);
         const request = withPreviousAccount(
             accountFromStateRequestOf({
                 account: input,
@@ -3024,6 +3030,12 @@ function bankrollLossRiskModelOf(
             reason: NO_ATTEMPT_COST_TEXT,
         };
     }
+    if (risk.sampleNote !== null) {
+        return {
+            kind: BankrollLossRiskKind.Unavailable,
+            reason: `Realized loss risk: ${risk.sampleNote.text}. No probability or budget is shown.`,
+        };
+    }
     const { batchLossProbability, minimumBudget } = risk;
     return {
         attemptPays:
@@ -3055,7 +3067,7 @@ function bankrollLossRiskModelOf(
             risk.noPayoutProbability === null
                 ? NOT_APPLICABLE
                 : formatPercent(risk.noPayoutProbability),
-        sampleNote: `Measured from ${counted({ count: risk.sampleCount, plural: 'attempts', singular: 'attempt' })} decided within ${risk.toFirstPayoutDays.toFixed(1)} days of funding (${risk.toFirstPayoutMeasured ? 'measured' : 'assumed'}).`,
+        sampleNote: `Measured from ${counted({ count: risk.sampleCount, plural: 'attempts', singular: 'attempt' })} (copied accounts count once) decided within ${risk.toFirstPayoutDays.toFixed(1)} days of funding (${risk.toFirstPayoutMeasured ? 'measured' : 'assumed'}).`,
     };
 }
 
@@ -3084,14 +3096,14 @@ function biggestWeaknessLine(
     const [first] = analysis.rows;
     if (first === undefined) {
         const untested = analysis.untested
-            .map((gap) => `${gap.stage} (${gap.plan})`)
+            .map((gap) => `${gap.stageLabel} (${gap.plan})`)
             .join('; ');
         return untested === ''
             ? NO_STAGE_BEYOND_NOISE
             : `${NO_STAGE_BEYOND_NOISE} The largest gap is in ${untested}, which cannot be tested for noise.`;
     }
     const samePlan = analysis.untested.filter((gap) => gap.key === first.key);
-    const untested = samePlan.map((gap) => gap.stage).join('; ');
+    const untested = samePlan.map((gap) => gap.stageLabel).join('; ');
     return `Biggest weakness vs the engine beyond noise: ${first.plan}, ${first.text}${untested === '' ? '' : ` A larger gap in ${untested} cannot be tested for noise.`}`;
 }
 
@@ -3292,8 +3304,8 @@ function concentrationBasisDisclosure(
     const cushion =
         retainedCushionDollars === null
             ? ''
-            : ` of ${formatCurrency(retainedCushionDollars)}, the larger of ${RULE_SOURCE_LABEL[RuleSource.HardRule2]} and the rulebook's retained cushion size,`;
-    return `A funded account counts as in profit when its account profit is above zero. Withdrawable is the room above the retained cushion${cushion} within the plan's payout request caps and after the floor a payout would set, never the horizon credit. It ignores payout eligibility (qualifying days, the minimum profit, the payout day gate, pending payouts and personal cushion or request entries) and uses each account's latest snapshot as is.`;
+            : ` of ${formatCurrency(retainedCushionDollars)}, the larger of ${RULE_SOURCE_LABEL[RuleSource.HardRule2]} and the rulebook's retained cushion size, or an account's own larger personal retained cushion,`;
+    return `A funded account counts as in profit when its account profit is above zero. Withdrawable is the room above the retained cushion${cushion} within the plan's payout request caps and after the floor a payout would set, never the horizon credit. It ignores payout eligibility (qualifying days, the minimum profit, the payout day gate and personal request entries) and uses each account's latest snapshot, less the payouts taken out after it.`;
 }
 
 function concentrationCard(
@@ -3344,11 +3356,20 @@ function concentrationCaveatOf(
             ? null
             : `${counted({ count: firm.unreadableAccounts, plural: 'active accounts', singular: 'active account' })} could not be read from a snapshot`,
     ].filter((part): part is string => part !== null);
-    return parts.length === 0
-        ? []
-        : [
-              `${firms.of({ firmId: firm.firmId, kind: FirmKeyKind.Modeled })}: ${joinWithAnd(parts)}, so its withdrawable may be out of date.`,
-          ];
+    const label = firms.of({
+        firmId: firm.firmId,
+        kind: FirmKeyKind.Modeled,
+    });
+    return [
+        ...(parts.length === 0
+            ? []
+            : [
+                  `${label}: ${joinWithAnd(parts)}, so its withdrawable may be out of date.`,
+              ]),
+        ...(firm.unknownPersonalCushions === 0
+            ? []
+            : [`${label}: ${UNKNOWN_PERSONAL_CUSHION_NOTE}.`]),
+    ];
 }
 
 function concentrationFor(
@@ -3593,10 +3614,8 @@ function cushionBoardCard(
 ): CushionBoardCardModel {
     return {
         disclosure:
-            'Accounts are ranked by cushion in risk units, nearest to the floor first; the risk unit is the documented funded risk, your personal max risk per trade when it is lower, the eval drawdown for an eval, or the live retained cushion.',
-        rows: board.rows.map((row, index) =>
-            cushionBoardRow(row, index, accounts),
-        ),
+            'Accounts are ranked inside their own stage by cushion in risk units, nearest to the floor first, because each stage has its own risk unit: the documented funded risk, your personal max risk per trade when it is lower, the eval drawdown for an eval, or the live retained cushion.',
+        rows: board.rows.map((row) => cushionBoardRow(row, accounts)),
         unavailable: board.unavailable.map((row) =>
             unavailableAccountRow(
                 row.accountId,
@@ -3613,7 +3632,6 @@ function cushionBoardCard(
 
 function cushionBoardRow(
     row: CushionBoardEntry,
-    index: number,
     accounts: ReadonlyMap<string, OverviewAccountRow>,
 ): CushionBoardRow {
     const { ratio } = row;
@@ -3624,7 +3642,7 @@ function cushionBoardRow(
         cushion: optionalCents(row.cushionCents),
         floor: optionalCents(row.floorCents),
         key: row.accountId,
-        rank: String(index + 1),
+        rank: String(row.rank),
         ratio:
             ratio.ratio === null || ratio.basisAmount === null
                 ? NOT_APPLICABLE
@@ -4926,7 +4944,7 @@ function funnelWeaknessesOf(
                         ? {
                               key: row.planSerial,
                               plan,
-                              stage: FUNNEL_STAGE_LABEL[largest.stage],
+                              stageLabel: FUNNEL_STAGE_LABEL[largest.stage],
                           }
                         : null,
                 untestedRows: [
@@ -5013,9 +5031,7 @@ function heldPlanInputsOf(
         accounts: group.accounts.filter((entry) => isActiveAccount(entry.row))
             .length,
         firmId: group.firmId,
-        measuredRebuyLag: measuredRebuyLagOfDefault(
-            rebuyLagDefault(stats, group.planSerial),
-        ),
+        measuredRebuyLag: measuredRebuyLagFromStats(stats, group.planSerial),
         optIns: group.optIns,
         planSerial: group.planSerial,
     }));
@@ -5262,6 +5278,7 @@ function latestSnapshotBalanceOf(
         );
     if (latest?.dashboardFloorCents == null) return null;
     return {
+        asOf: latest.asOf,
         balanceCents: latest.balanceCents,
         dashboardFloorCents: latest.dashboardFloorCents,
     };
@@ -5414,9 +5431,7 @@ function ledgerNotices(
     const unresolved = ledger.unresolvedAccounts;
     const { ledgerOnlyAccounts } = ledger;
     const unreadable = ledger.accounts.filter((entry) =>
-        entry.row.readIssues.some(
-            (issue) => issue.kind === AccountReadIssueKind.CorruptPersonalRules,
-        ),
+        hasUnreadablePersonalRules(entry.row),
     );
     const undatedPaidPayouts = spendAndPayouts(ledger).undatedPaidPayouts;
     const perSlot = realizedNetPerSlot(ledger, today);
@@ -6752,6 +6767,7 @@ function realizedLossRiskFor(
             PortfolioLedger.fromRows(userId, load.ledger.rows),
             today,
             load.bankrollParameters.lossRiskThreshold,
+            load.sampleThresholds,
         );
     } catch (error) {
         if (error instanceof IsoDateError) return null;
@@ -6763,6 +6779,7 @@ function realizedLossRiskOf(
     ledger: PortfolioLedger,
     today: string,
     lossRiskThreshold: null | number,
+    sampleThresholds: SampleThresholds,
 ): null | RealizedLossRisk {
     const attemptCostCents = pooledAttemptCostCentsOf(ledger);
     if (attemptCostCents === null || attemptCostCents <= 0) return null;
@@ -6773,6 +6790,7 @@ function realizedLossRiskOf(
         draws: REALIZED_LOSS_RISK_DRAWS,
         ledger,
         lossRiskThreshold,
+        sampleThresholds,
         seed: REALIZED_LOSS_RISK_SEED,
         toFirstPayoutFallbackDays: TO_FIRST_PAYOUT_FALLBACK_DAYS,
     });
@@ -7261,9 +7279,6 @@ function worstDayKpi(
 
 const MIN_MONTHS_FOR_DEVIATION = 2;
 
-const PER_SLOT_TARGET_NOTE =
-    'The per-slot target divides the portfolio-wide monthly target evenly across the funded slots active that month.';
-
 function droppedViolationsNoteOf(count: number): null | string {
     if (count === 0) return null;
     const isSingular = count === 1;
@@ -7332,6 +7347,7 @@ function readyTiltVarianceCard(
             month: string;
             netCashCents: number;
             netWithoutViolationsCents: number;
+            unpricedViolations: number;
             violationCostCents: number;
         }
     >();
@@ -7345,6 +7361,8 @@ function readyTiltVarianceCard(
             netWithoutViolationsCents:
                 (existing?.netWithoutViolationsCents ?? 0) +
                 row.netWithoutViolationsCents,
+            unpricedViolations:
+                (existing?.unpricedViolations ?? 0) + row.unpricedViolations,
             violationCostCents:
                 (existing?.violationCostCents ?? 0) + row.violationCostCents,
         });
@@ -7368,8 +7386,11 @@ function readyTiltVarianceCard(
                 netWithoutViolations: formatUsdCents(
                     usdCents(row.netWithoutViolationsCents),
                 ),
-                violationCost: formatUsdCents(usdCents(row.violationCostCents)),
+                violationCost: `${formatUsdCents(usdCents(row.violationCostCents))}${row.unpricedViolations === 0 ? '' : `, ${String(row.unpricedViolations)} without a cost`}`,
             })),
+        unpricedNote: unpricedViolationsNoteOf(
+            split.rows.reduce((sum, row) => sum + row.unpricedViolations, 0),
+        ),
     };
 }
 
@@ -7381,14 +7402,17 @@ function repeatabilityCard(
     const stats = repeatability(statement, slots, target);
     return {
         basisNote: REPEATABILITY_BASIS_NOTE,
-        overall: repeatabilityStatsRow(stats.overall),
-        perSlot: repeatabilityStatsRow(stats.perSlot),
-        perSlotTargetNote: target === null ? null : PER_SLOT_TARGET_NOTE,
+        overall: repeatabilityStatsRow(
+            stats.overall,
+            stats.overall?.shareAtOrAboveTarget ?? null,
+        ),
+        perSlot: repeatabilityStatsRow(stats.perSlot, null),
     };
 }
 
 function repeatabilityStatsRow(
     stats: null | RepeatabilityStats,
+    shareAtOrAboveTarget: null | SampledEstimate,
 ): null | RepeatabilityStatsRow {
     return stats === null
         ? null
@@ -7397,11 +7421,9 @@ function repeatabilityStatsRow(
               count: String(stats.count),
               mean: formatUsdCents(stats.mean),
               shareAtOrAboveTarget:
-                  stats.shareAtOrAboveTarget === null
+                  shareAtOrAboveTarget === null
                       ? null
-                      : formatSampledRateWithoutLevel(
-                            stats.shareAtOrAboveTarget,
-                        ),
+                      : formatSampledRateWithoutLevel(shareAtOrAboveTarget),
               sharePositive: formatSampledRateWithoutLevel(stats.sharePositive),
               standardDeviation:
                   stats.count < MIN_MONTHS_FOR_DEVIATION
@@ -7586,6 +7608,7 @@ function tiltVarianceCard(
                 disclosure: `Tilt vs variance could not be split because your ${sourceList(violations.failed)} could not be loaded.`,
                 droppedNote: null,
                 rows: [],
+                unpricedNote: null,
             };
         }
         case OverviewSectionStatus.Pending: {
@@ -7593,6 +7616,7 @@ function tiltVarianceCard(
                 disclosure: TILT_VARIANCE_LOADING_DISCLOSURE,
                 droppedNote: null,
                 rows: [],
+                unpricedNote: null,
             };
         }
         case OverviewSectionStatus.Ready: {
@@ -7672,6 +7696,12 @@ function unmeasuredTriggerNote(
         ),
     );
     return sentences.length === 0 ? null : sentences.join(' ');
+}
+
+function unpricedViolationsNoteOf(count: number): null | string {
+    if (count === 0) return null;
+    const isSingular = count === 1;
+    return `${counted({ count, plural: 'violations have', singular: 'violation has' })} no recorded cost, so the violation cost and the net without violations leave ${isSingular ? 'it' : 'them'} out.`;
 }
 
 function unresolvedNote(unresolvedAccounts: number): null | string {

@@ -35,7 +35,6 @@ import {
     type TrackedColumns,
     UnresolvedPlanReason,
     type UsdCents,
-    usdCents,
 } from '~/lib/prop-accounts';
 import {
     PayoutBlockReasonKind,
@@ -45,7 +44,7 @@ import { STORED_DATA_OWNER_REPAIR } from '~/lib/schemas/propAccountOutputs';
 
 import {
     accountStateUnavailableText,
-    NO_DASHBOARD_FLOOR_REASON,
+    missingCushionReason,
 } from './accountStateReasonText';
 import { sentenceOf } from './sentenceText';
 
@@ -286,7 +285,13 @@ export function buildAccountListRows(
         const latestSnapshot = latest.get(account.id) ?? null;
         const cushion =
             boards === null
-                ? snapshotCushionOf(latestSnapshot)
+                ? {
+                      cents: null,
+                      missingReason:
+                          latestSnapshot === null
+                              ? null
+                              : CUSHION_NOT_LOADED_TEXT,
+                  }
                 : boardCushionOf(
                       stored,
                       cushionRows.get(account.id),
@@ -433,6 +438,9 @@ export function sortAccountRows(
     });
 }
 
+const CUSHION_NOT_LOADED_TEXT =
+    'The cushion is shown once your payouts, events and rulebook have loaded.';
+
 function boardCushionOf(
     account: AccountListAccount,
     row: CushionBoardRow | undefined,
@@ -442,7 +450,9 @@ function boardCushionOf(
         return {
             cents: row.cushionCents,
             missingReason:
-                row.cushionCents === null ? NO_DASHBOARD_FLOOR_REASON : null,
+                row.cushionCents === null
+                    ? missingCushionReason(row.pendingPayouts)
+                    : null,
         };
     }
     if (gap !== undefined) {
@@ -513,19 +523,6 @@ function readOnlyExplanation(issue: AccountReadIssue): string {
             return unresolvedPlanExplanation(issue.reason);
         }
     }
-}
-
-function snapshotCushionOf(
-    snapshot: AccountListSnapshot | null,
-): CushionFigure {
-    if (snapshot === null) return { cents: null, missingReason: null };
-    const floor = snapshot.dashboardFloorCents;
-    return floor === null
-        ? { cents: null, missingReason: NO_DASHBOARD_FLOOR_REASON }
-        : {
-              cents: usdCents(snapshot.balanceCents - floor),
-              missingReason: null,
-          };
 }
 
 function unresolvedPlanExplanation(reason: UnresolvedPlanReason): string {

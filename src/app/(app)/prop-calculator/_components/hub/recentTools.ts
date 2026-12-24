@@ -1,15 +1,12 @@
 import { z } from 'zod';
 
 import {
-    type KeyValueStorage,
-    localStorageOrNull,
-} from '~/app/(app)/prop-calculator/_components/browserStorage';
-import {
     LINKED_TOOL_CATALOG,
     type ToolCatalogEntry,
     toolForPathname,
     ToolId,
 } from '~/app/(app)/prop-calculator/_components/toolCatalog';
+import { type KeyValueStorage, localStorageOrNull } from '~/lib/browserStorage';
 
 export const RECENT_TOOLS_LIMIT = 5;
 

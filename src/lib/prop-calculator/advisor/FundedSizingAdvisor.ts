@@ -770,6 +770,7 @@ export class FundedSizingAdvisor extends SizingAdvisor<FundedRuleContext> {
             if (this.isDocumentedRiskPlaceable()) {
                 const projectionRequest: NextPayoutProjectionRequest = {
                     base,
+                    pendingPayouts: this.input.account.pendingPayouts ?? 0,
                     policy,
                     source: AdviceSource.NextPayoutProjection,
                     start,

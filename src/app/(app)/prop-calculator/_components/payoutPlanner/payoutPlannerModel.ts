@@ -34,6 +34,7 @@ import {
     liveTriggerLimitsFor,
     type NextPayoutProjection,
     NO_PENDING_PAYOUT_COUNTS,
+    PAYOUT_AFTER_SNAPSHOT_TEXT,
     type PayoutBlockReason,
     PayoutBlockReasonKind,
     payoutPath,
@@ -168,7 +169,7 @@ export function payoutBlockReasonText(reason: PayoutBlockReason): string {
             return payoutGateText(reason.gate);
         }
         case PayoutBlockReasonKind.PayoutPending: {
-            return 'a payout request is already pending';
+            return PAYOUT_AFTER_SNAPSHOT_TEXT;
         }
         case PayoutBlockReasonKind.WouldTriggerLive: {
             return `this payout would trigger a live-account transition (${liveTriggerCountText(reason.trigger)})`;

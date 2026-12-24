@@ -10,6 +10,7 @@ import type {
     TransactionMatch,
 } from '~/lib/accounting/core/types';
 
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import {
@@ -195,7 +196,8 @@ export function TransactionsBrowser() {
             }
             title="Transactions"
         >
-            {txnsQ.error ? (
+            <StaleDataNotice queries={[txnsQ]} subject="transactions" />
+            {txnsQ.error && txnsQ.data === undefined ? (
                 <EmptyState
                     description={txnsQ.error.message}
                     title="Could not fetch transactions"

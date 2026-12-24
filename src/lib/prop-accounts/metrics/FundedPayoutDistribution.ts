@@ -9,6 +9,11 @@ import {
 } from '~/lib/prop-calculator';
 
 import {
+    copyKeyOf,
+    type IndependentValue,
+    independentValues,
+} from './IndependentSamples';
+import {
     finalState,
     fundedSince,
     type LedgerAccount,
@@ -121,7 +126,7 @@ function distributionOf(
         { length: PAYOUT_COUNT_CAP + 1 },
         () => 0,
     );
-    const values: number[] = [];
+    const values: IndependentValue[] = [];
     let openAccounts = 0;
     for (const entry of group.accounts) {
         const funded = fundedSince(entry);
@@ -140,7 +145,10 @@ function distributionOf(
         const k = paidCountWithinHorizon(entry, funded.on, horizonDays);
         const bucket = counts[Math.min(k, PAYOUT_COUNT_CAP)];
         counts[Math.min(k, PAYOUT_COUNT_CAP)] = (bucket ?? 0) + 1;
-        values.push(paidCentsWithinHorizon(entry, funded.on, horizonDays));
+        values.push({
+            ...copyKeyOf(entry),
+            value: paidCentsWithinHorizon(entry, funded.on, horizonDays),
+        });
     }
     const cohortSize = values.length;
     return {
@@ -150,7 +158,7 @@ function distributionOf(
         planSerial: group.planSerial,
         probabilities:
             cohortSize === 0 ? [] : counts.map((count) => count / cohortSize),
-        realizedFundedValue: sampledMean(values),
+        realizedFundedValue: sampledMean(independentValues(values)),
     };
 }
 

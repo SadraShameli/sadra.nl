@@ -14,6 +14,7 @@ import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
 import { MissingValue } from '~/components/MissingValue';
 import { CardSkeleton } from '~/components/PageSkeleton';
+import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { StatStrip } from '~/components/StatStrip';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -164,13 +165,14 @@ export function EdgeView() {
                     <CardSkeleton rows={2} />
                 </div>
             )}
-            {summaryQuery.isError && (
+            <StaleDataNotice queries={[summaryQuery]} subject="journal edge" />
+            {summaryQuery.isError && summaryQuery.data === undefined && (
                 <QueryErrorNotice
                     message={summaryQuery.error.message}
                     title="The journal edge could not be loaded"
                 />
             )}
-            {summaryQuery.isSuccess && (
+            {summaryQuery.data !== undefined && (
                 <EdgeResult
                     report={summaryQuery.data}
                     sampleThresholds={sampleThresholds}

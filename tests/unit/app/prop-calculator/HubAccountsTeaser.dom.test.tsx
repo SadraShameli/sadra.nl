@@ -6,6 +6,7 @@ import { HubAccountsTeaser } from '~/app/(app)/prop-calculator/_components/hub/H
 import { type AccountListAccount } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountStatesForRows,
+    hubPortfolioOf,
     type OverviewSnapshotRow,
     portfolioAlerts,
 } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
@@ -106,6 +107,11 @@ const harness = vi.hoisted(() => {
         },
     };
 });
+
+vi.mock(
+    '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel',
+    { spy: true },
+);
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () =>
@@ -406,6 +412,20 @@ describe('HubAccountsTeaser', () => {
                 listed.some((alert) => alert.kind === AlertKind.LargeDayLoss),
             ).toBe(true);
             expect(statValue('Alerts')).toBe(String(listed.length));
+        });
+
+        it('moves to the next day in a page left open past midnight (PT-34e)', async () => {
+            await render();
+            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[0].today).toBe(
+                TODAY,
+            );
+            vi.setSystemTime(new Date('2026-09-27T00:00:01Z'));
+            act(() => {
+                document.dispatchEvent(new Event('visibilitychange'));
+            });
+            expect(vi.mocked(hubPortfolioOf).mock.lastCall?.[0].today).toBe(
+                '2026-09-27',
+            );
         });
 
         it('shows spend, payouts received, net and active accounts from the ledger rows', async () => {
@@ -711,6 +731,20 @@ describe('HubAccountsTeaser', () => {
             expect(statValue('Alerts')).toBe(missingValueText());
             expect(container.textContent).toContain(
                 'The alert count could not be checked: Your events could not be loaded: x',
+            );
+        });
+
+        it('keeps the loaded totals and says they are not refreshed after a failed refresh', async () => {
+            const loaded = harness.queries.get('fee.list');
+            harness.queries.set('fee.list', {
+                data: loaded?.data,
+                error: { message: 'boom' },
+                isError: true,
+            });
+            await render();
+            expect(statValue('Spend')).toBe(formatUsdCents(usdCents(20_000)));
+            expect(container.textContent).toContain(
+                'The account totals could not be refreshed',
             );
         });
 

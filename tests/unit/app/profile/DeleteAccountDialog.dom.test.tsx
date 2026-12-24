@@ -3,7 +3,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DeleteAccountDialog } from '~/app/(app)/profile/_components/DeleteAccountDialog';
+import { DeleteAccountDialog } from '~/app/(dashboard)/profile/_components/DeleteAccountDialog';
 import { EmailLink, emailLinkSentText } from '~/lib/auth/EmailLink';
 import { routes } from '~/lib/site/routes';
 

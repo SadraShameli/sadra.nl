@@ -86,7 +86,7 @@ export const CushionBoardCard = memo(function CushionBoardCard({
         return (
             <OverviewEmptyPanel
                 action={<EnterBalancesButton />}
-                description="The board ranks accounts by how close each balance is to its floor."
+                description="The board ranks the accounts of each stage by how close each balance is to its floor."
                 icon={Gauge}
                 section={OverviewSectionId.CushionBoard}
                 title="Enter balances to see the cushion board"

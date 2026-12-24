@@ -1,5 +1,9 @@
 import { formatDisplayDate, formatPercent } from '~/lib/format';
-import { compareText, formatUsdCents } from '~/lib/prop-accounts/core';
+import {
+    compareText,
+    formatUsdCents,
+    hasUnreadablePersonalRules,
+} from '~/lib/prop-accounts/core';
 import {
     AccountStateKind,
     AccountStateUnavailableKind,
@@ -17,6 +21,8 @@ import {
     type AlertContext,
     isActive,
     isModeledMonitored,
+    personalPolicyIn,
+    personalRulebookOf,
 } from './AlertContext';
 import { AlertKind } from './AlertKind';
 import { AlertRule } from './AlertRule';
@@ -113,7 +119,14 @@ export function dayLossShareOfContext(context: AlertContext): DayLossShare {
             .map((monitored): DayLossAccount => ({
                 accountId: monitored.account.id,
                 events: monitored.events,
+                isPersonalCushionUnknown: hasUnreadablePersonalRules(
+                    monitored.account,
+                ),
                 paidPayouts: monitored.payouts,
+                personalRulebook: personalRulebookOf(
+                    context.rulebook,
+                    personalPolicyIn(context, monitored.account.id),
+                ),
                 state: monitored.accountState ?? {
                     kind: AccountStateKind.Unavailable,
                     reason: {
@@ -123,7 +136,6 @@ export function dayLossShareOfContext(context: AlertContext): DayLossShare {
             })),
         availableBankrollCents: context.availableBankrollCents,
         evalValueLossDollars: context.evalValueLossDollars,
-        rulebook: context.rulebook,
     });
 }
 
