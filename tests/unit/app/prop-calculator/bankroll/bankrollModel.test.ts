@@ -44,7 +44,10 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { type Plan, TopStepVariant } from '~/lib/prop-calculator/core';
 import { EconomicsReason } from '~/lib/prop-calculator/economics';
-import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    type BankrollTimelineResult,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
 import {
     type SimInputs,
     type SimOutputs,
@@ -644,7 +647,7 @@ describe('bankrollTwoStrategiesRequest and bankrollTwoStrategiesSummary (PT-62b)
     });
 
     it('maps a pair of BankrollTimelineResults onto a pair of BankrollProjectionSummary', () => {
-        const timelineResult = {
+        const timelineResult: BankrollTimelineResult = {
             assumptions: TEST_ASSUMPTIONS,
             buyingPolicy: {
                 accountLimit: 3,

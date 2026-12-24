@@ -43,6 +43,9 @@ function waitingLimitText(limit: null | WaitingLimit): string {
         case WaitingLimitKind.Activation: {
             return `A passed account that is not activated within ${limit.sessions} sessions of the pass, the activation window of the firm, is lost with its fee.`;
         }
+        case WaitingLimitKind.AtLeast: {
+            return `A passed account can wait at least ${limit.days} days, from the firm's example. The firm names no limit, so it counts as lost with its fee after those ${limit.sessions} sessions.`;
+        }
         case WaitingLimitKind.Idle: {
             return `A passed account that waits ${limit.sessions} sessions, the idle limit of the firm, for a place or its activation money is lost with its fee.`;
         }

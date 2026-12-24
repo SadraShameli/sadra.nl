@@ -9,6 +9,7 @@ export {
     type ActivationWindow,
     ActivationWindowKind,
     KEPT_PASS,
+    timedWindowOf,
 } from './ActivationWindow';
 export {
     ConsistencyBasis,

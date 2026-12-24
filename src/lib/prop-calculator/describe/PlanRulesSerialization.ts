@@ -1,6 +1,6 @@
 import {
+    ActivationWindowKind,
     type DrawdownLockConfig,
-    KEPT_PASS,
     NEW_YORK_FUTURES_RESET,
     type Plan,
 } from '~/lib/prop-calculator/core';
@@ -40,6 +40,16 @@ function isDrawdownLock(value: object): value is DrawdownLockConfig {
     );
 }
 
+function isOpenActivationWindow(value: unknown): boolean {
+    return (
+        typeof value === 'object' &&
+        value !== null &&
+        'kind' in value &&
+        (value.kind === ActivationWindowKind.AtLeast ||
+            value.kind === ActivationWindowKind.Kept)
+    );
+}
+
 function structuralValue(
     value: unknown,
     accountSize: number,
@@ -71,7 +81,8 @@ function structuralValue(
         Object.entries(value)
             .filter(
                 ([key, nested]) =>
-                    !DESCRIPTIVE_KEYS.has(key) && nested !== KEPT_PASS,
+                    !DESCRIPTIVE_KEYS.has(key) &&
+                    !isOpenActivationWindow(nested),
             )
             .map(([key, nested]) => [
                 key,

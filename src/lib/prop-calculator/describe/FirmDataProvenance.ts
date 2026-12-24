@@ -1,5 +1,6 @@
 import { FirmId } from '~/lib/prop-calculator/core';
 import { FLEX_PAYOUT_BASE_NOTE } from '~/lib/prop-calculator/firms/fundednext/FundedNext';
+import { KEPT_PASS_NOTE } from '~/lib/prop-calculator/firms/tradeify/Tradeify';
 
 export interface FirmDataProvenanceEntry {
     readonly openItems: readonly string[];
@@ -103,6 +104,7 @@ const FIRM_DATA_PROVENANCE: Readonly<Record<FirmId, FirmDataProvenanceEntry>> =
         },
         [FirmId.Tradeify]: {
             openItems: [
+                KEPT_PASS_NOTE,
                 'The limit of one funded account for a resident of the Netherlands was read as search text only, and the funded daily loss limit of Growth Gauntlet is assumed (.claude/prop-firms/tradeify/README.md, Read Again 2026-12-23)',
                 'U12: the Tradeify Select reset fee is unconfirmed at a real cart; the homepage and pricing reference say $109 at 50K while /select-plan says $99, and the model uses $109 (audit question U12; .claude/prop-firms/tradeify/select-daily.md)',
                 'U27: the Tradeify Lightning payout basis is unresolved; the payout policy article says no minimum trading day count while the homepage says Payout Frequency 5 Days, and the model keeps 0 minimum days (audit question U27; .claude/prop-firms/tradeify/lightning.md)',

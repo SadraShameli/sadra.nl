@@ -164,6 +164,14 @@ describe('the provenance line reads in words (PT-108 step 5, F-125, F-126)', () 
         );
     });
 
+    it('says the Tradeify quote on kept passes was not read again', () => {
+        const { openItems } = firmDataProvenance(FirmId.Tradeify);
+
+        expect(openItems.join(' ')).toMatch(
+            /passed evaluation can be kept.*18 September 2026.*not read again/,
+        );
+    });
+
     it("names Apex's own open item, not another firm's", () => {
         render(PROVENANCE, FirmId.Apex);
 

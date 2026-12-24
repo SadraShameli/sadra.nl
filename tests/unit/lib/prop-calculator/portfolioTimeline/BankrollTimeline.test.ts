@@ -488,6 +488,14 @@ interface ToyEvalOptions {
     profitTarget?: number;
 }
 
+function heldAtLeast(days: number) {
+    return monthTooSmallForActivation(
+        toyEvalPlan({ activation: 50 }).withOverrides({
+            activationWindow: { days, kind: ActivationWindowKind.AtLeast },
+        }),
+    );
+}
+
 function monthTooSmallForActivation(plan: Plan) {
     const bankroll = basePolicy({
         maxConcurrentAccounts: 1,
@@ -647,6 +655,21 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
             'The firm lets you keep a passed account, so it waits without a limit for a place or its activation money.',
         );
         expect(monthlyShortfallText(out.buyingPolicy)).toBeNull();
+    });
+
+    it('holds a pass for the days of the example of the firm, whatever the idle limit, and says so', () => {
+        const short = heldAtLeast(19);
+
+        expect(short.buyingPolicy.waitingLimit).toEqual({
+            days: 19,
+            kind: WaitingLimitKind.AtLeast,
+            sessions: 14,
+        });
+        expect(bankrollPolicyText(short.buyingPolicy)).toContain(
+            "A passed account can wait at least 19 days, from the firm's example. The firm names no limit, so it counts as lost with its fee after those 14 sessions.",
+        );
+        expect(short.payoutP50.at(-1)).toBe(0);
+        expect(heldAtLeast(40).payoutP50[22]).toBe(PAYOUT);
     });
 
     it('says when a month cannot carry the evaluation and the activation inside a window shorter than a month', () => {

@@ -128,7 +128,7 @@ export class E8Futures extends TradingFirm {
     readonly displayName = 'E8 Futures';
     readonly id = FirmId.E8Futures;
     readonly notes = [
-        "A passed Challenge can be kept (activationWindow): help.e8markets.com/en/articles/5515039-how-many-accounts-can-i-apply-for-at-once, read 2026-12-24, whose limits include E8 Signatures Futures: 'The other $200,000 account will be kept as a reserve until your allocation on the Performance stage drops below the limit.' The example is an E8 One account.",
+        "A passed Signature Challenge can be kept (activationWindow): helpfutures.e8markets.com/en/articles/5515039-how-many-accounts-can-i-apply-for-at-once, read 2026-12-24: 'Similarly, for Signature models, you can purchase as many Challenge accounts as you like' and 'any additional accounts will be kept in reserve.' The page does not say so of E8 Zero, so a passed Zero account is lost at the idle limit of 7 days.",
         'Read again 2026-12-23 on helpfutures.e8markets.com. Signature 50K pays at most $1,250 on payouts 1 and 2 and $2,000 on payouts 3 and 4 (11940573, 11755943), and both Signature and Zero (15935817) end after 4 payouts with a free evaluation of the same size, which is not priced in. Fees were NOT re-read (e8markets.com answers 403) and stay at the 2026-10-02 figures. Bots are banned on both products.',
         "The Signature 50K evaluation fee and reset are the configurator's list price, $170 (balances.50000.price in the embedded config on e8futures.com, re-read 2026-10-02; it read $160 on 2026-09-23), not a price after any code (T3, T4).",
         'Coupon code "E8" is a typed code, so it is not baked into the list-price eval fees modeled here (T4), and E8\'s own pages disagree on it: on 2026-10-02 the configurator shows code E8 at 5% on a first order (Signature $50K $170 -> $162), the discount-codes page still lists E8 at 25% on E8 Signature and REB8 at 35% on E8 Zero for all purchases, and the homepage runs a separate 40% promo. No source says which of these a buyer is charged, and no typed code lowers the modeled fee. Model the code you actually use with --eval-discount.',
@@ -253,7 +253,6 @@ function buildZeroPlan(tier: ZeroTier, share: 80 | 100): PlanInit {
     const shareConfig = ZERO_PAYOUT_SHARES[tier][share];
     return {
         accountSize: ZERO_ACCOUNT_SIZE,
-        activationWindow: KEPT_PASS,
         consistency: new ConsistencyRule(ConsistencyScope.Eval, fraction(0.4)),
         contractLimits: ZERO_CONTRACT_LIMITS,
         drawdown: new EodTrailingDrawdown({ amount: ZERO_DRAWDOWN }),

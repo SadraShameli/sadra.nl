@@ -3,10 +3,7 @@ import {
     createInitialState,
     resetForNewDay,
 } from './AccountState';
-import {
-    type ActivationWindow,
-    ActivationWindowKind,
-} from './ActivationWindow';
+import { type ActivationWindow, timedWindowOf } from './ActivationWindow';
 import {
     ConsistencyBoundary,
     ConsistencyRule,
@@ -355,9 +352,7 @@ export abstract class Plan {
         this.activationWindow = init.activationWindow ?? null;
         this.evalAccessWindowDays = init.evalAccessWindowDays ?? null;
         assertWindowDays(
-            this.activationWindow?.kind === ActivationWindowKind.Closes
-                ? this.activationWindow.days
-                : null,
+            timedWindowOf(this.activationWindow)?.days ?? null,
             'activationWindow',
             init.label,
         );

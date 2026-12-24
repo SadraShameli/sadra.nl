@@ -32,7 +32,10 @@ import {
     BankrollLeverKind,
     EconomicsReason,
 } from '~/lib/prop-calculator/economics';
-import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    type BankrollTimelineResult,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
 
 import { TEST_ASSUMPTIONS } from '../../lib/prop-calculator/fixtures/projectionAssumptions';
 
@@ -315,7 +318,7 @@ function monthEndRows() {
     ];
 }
 
-function timelineResult() {
+function timelineResult(): BankrollTimelineResult {
     return {
         assumptions: TEST_ASSUMPTIONS,
         buyingPolicy: {

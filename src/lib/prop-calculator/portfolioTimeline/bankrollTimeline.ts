@@ -1,4 +1,7 @@
-import { ActivationWindowKind } from '~/lib/prop-calculator/core/ActivationWindow';
+import {
+    ActivationWindowKind,
+    timedWindowOf,
+} from '~/lib/prop-calculator/core/ActivationWindow';
 import { TRADING_DAYS_PER_MONTH } from '~/lib/prop-calculator/core/constants';
 import {
     type DayPolicy,
@@ -299,14 +302,13 @@ function monthlyShortfallOf(
     monthlyBudget: Dollars | null,
     { activation, purchase }: BankrollPrices,
 ): MonthlyShortfall | null {
-    const { activationWindow } = plan;
+    const window = timedWindowOf(plan.activationWindow);
     if (
         monthlyBudget === null ||
+        window === null ||
         plan.isInstantFunded ||
         activation <= 0 ||
-        activationWindow?.kind !== ActivationWindowKind.Closes ||
-        sessionDaysForCalendarDays(activationWindow.days) >=
-            TRADING_DAYS_PER_MONTH ||
+        sessionDaysForCalendarDays(window.days) >= TRADING_DAYS_PER_MONTH ||
         purchase + activation <= monthlyBudget
     ) {
         return null;
@@ -314,7 +316,7 @@ function monthlyShortfallOf(
     return {
         budget: monthlyBudget,
         needed: dollars(purchase + activation),
-        windowDays: activationWindow.days,
+        windowDays: window.days,
     };
 }
 
@@ -345,18 +347,29 @@ function resolvePhaseDayPolicy(
 
 function waitingLimitOf(plan: Plan): null | WaitingLimit {
     const { activationWindow } = plan;
-    if (activationWindow?.kind === ActivationWindowKind.Kept) {
-        return { kind: WaitingLimitKind.Kept };
-    }
     const idle = idleSessionLimitOf(plan);
-    const activation =
-        activationWindow === null
-            ? null
-            : sessionDaysForCalendarDays(activationWindow.days);
-    if (activation !== null && activation <= (idle ?? Infinity)) {
-        return { kind: WaitingLimitKind.Activation, sessions: activation };
+    const idleLimit: null | WaitingLimit =
+        idle === null ? null : { kind: WaitingLimitKind.Idle, sessions: idle };
+    switch (activationWindow?.kind) {
+        case ActivationWindowKind.AtLeast: {
+            const { days } = activationWindow;
+            return {
+                days,
+                kind: WaitingLimitKind.AtLeast,
+                sessions: sessionDaysForCalendarDays(days),
+            };
+        }
+        case ActivationWindowKind.Closes: {
+            const sessions = sessionDaysForCalendarDays(activationWindow.days);
+            return sessions <= (idle ?? Infinity)
+                ? { kind: WaitingLimitKind.Activation, sessions }
+                : idleLimit;
+        }
+        case ActivationWindowKind.Kept: {
+            return { kind: WaitingLimitKind.Kept };
+        }
+        case undefined: {
+            return idleLimit;
+        }
     }
-    return idle === null
-        ? null
-        : { kind: WaitingLimitKind.Idle, sessions: idle };
 }

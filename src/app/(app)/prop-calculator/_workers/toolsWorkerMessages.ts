@@ -818,6 +818,11 @@ const waitingLimitSchema = z.discriminatedUnion('kind', [
         kind: z.enum([WaitingLimitKind.Activation, WaitingLimitKind.Idle]),
         sessions: positiveIntSchema,
     }),
+    z.object({
+        days: positiveIntSchema,
+        kind: z.literal(WaitingLimitKind.AtLeast),
+        sessions: positiveIntSchema,
+    }),
     z.object({ kind: z.literal(WaitingLimitKind.Kept) }),
 ]) satisfies z.ZodType<WaitingLimit>;
 

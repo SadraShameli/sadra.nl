@@ -3,8 +3,10 @@ import { describe, expect, it } from 'vitest';
 import {
     type ActivationWindow,
     ActivationWindowKind,
+    E8FuturesVariant,
     FirmId,
     KEPT_PASS,
+    type Plan,
 } from '~/lib/prop-calculator/core';
 import { serializePlanRules } from '~/lib/prop-calculator/describe/PlanRulesSerialization';
 import { ALL_FIRMS, findFirm } from '~/lib/prop-calculator/firms';
@@ -12,12 +14,22 @@ import { ALL_FIRMS, findFirm } from '~/lib/prop-calculator/firms';
 const WINDOWS: ReadonlyMap<FirmId, ActivationWindow> = new Map([
     [FirmId.AlphaFutures, { days: 30, kind: ActivationWindowKind.Closes }],
     [FirmId.Apex, { days: 7, kind: ActivationWindowKind.Closes }],
-    [FirmId.E8Futures, KEPT_PASS],
     [FirmId.FundedNext, KEPT_PASS],
     [FirmId.TopStep, KEPT_PASS],
-    [FirmId.Tpt, KEPT_PASS],
+    [FirmId.Tpt, { days: 19, kind: ActivationWindowKind.AtLeast }],
     [FirmId.Tradeify, KEPT_PASS],
 ]);
+
+function writtenWindowOf(plan: Plan): ActivationWindow | null {
+    if (plan.isInstantFunded) return null;
+    if (
+        plan.id.firm === FirmId.E8Futures &&
+        plan.id.variant === E8FuturesVariant.Signature
+    ) {
+        return KEPT_PASS;
+    }
+    return WINDOWS.get(plan.id.firm) ?? null;
+}
 
 describe('the activation window of each plan', () => {
     it.each(ALL_FIRMS.map((firm) => firm.id))(
@@ -25,9 +37,7 @@ describe('the activation window of each plan', () => {
         (firmId) => {
             const plans = findFirm(firmId)?.plans ?? [];
             for (const plan of plans) {
-                expect(plan.activationWindow).toEqual(
-                    plan.isInstantFunded ? null : (WINDOWS.get(firmId) ?? null),
-                );
+                expect(plan.activationWindow).toEqual(writtenWindowOf(plan));
             }
         },
     );
@@ -54,7 +64,10 @@ describe('the activation window of each plan', () => {
     it.each([
         [FirmId.Apex, 'pa-activation-process-deadline-explained'],
         [FirmId.AlphaFutures, '9820801-activating-your-qualified-account'],
-        [FirmId.E8Futures, '5515039-how-many-accounts-can-i-apply-for-at-once'],
+        [
+            FirmId.E8Futures,
+            'helpfutures.e8markets.com/en/articles/5515039-how-many-accounts-can-i-apply-for-at-once',
+        ],
         [FirmId.FundedNext, '17225772-i-just-passed-my-challenge-account'],
         [FirmId.TopStep, '8284121-trading-combine-subscriptions'],
         [FirmId.Tpt, '15172695563933-Rules-for-Multiple-Accounts'],

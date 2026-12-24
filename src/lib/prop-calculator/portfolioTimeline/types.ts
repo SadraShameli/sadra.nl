@@ -29,6 +29,7 @@ export { TRADING_DAYS_PER_YEAR as DEFAULT_DAY_BUDGET } from '~/lib/prop-calculat
 
 export enum WaitingLimitKind {
     Activation = 'activation',
+    AtLeast = 'at-least',
     Idle = 'idle',
     Kept = 'kept',
 }
@@ -241,6 +242,7 @@ export interface ProjectionAssumptions {
 }
 
 export type WaitingLimit =
+    | { days: number; kind: WaitingLimitKind.AtLeast; sessions: number }
     | {
           kind: WaitingLimitKind.Activation | WaitingLimitKind.Idle;
           sessions: number;
