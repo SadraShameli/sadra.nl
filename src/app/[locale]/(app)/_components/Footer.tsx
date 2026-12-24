@@ -1,30 +1,25 @@
-import { ArrowUpRight } from 'lucide-react';
 import { cacheLife } from 'next/cache';
 
+import { Horizon } from '~/components/atmosphere/Horizon';
 import { BlockableLink } from '~/components/NavigationBlocker';
 import { SocialIcon } from '~/components/ui/social-icon';
 import { serverText } from '~/lib/i18n/serverText';
-import { siteContent, siteTools } from '~/lib/site/content';
+import { siteContent } from '~/lib/site/content';
 import { emphasisHeading } from '~/lib/site/emphasisHeading';
-import { FOOTER_SECTION_NUMBER, HOME_SECTIONS } from '~/lib/site/homeSections';
+import { HOME_SECTIONS } from '~/lib/site/homeSections';
 import { routes } from '~/lib/site/routes';
 import { cn } from '~/lib/utilities';
 
 import { ChapterHeading } from './home/chapter/ChapterHeading';
 import { Marquee } from './home/Marquee';
-import { NumberedEyebrow } from './home/NumberedEyebrow';
 import { HomeSectionLink } from './navigation/HomeSectionLink';
 
 const FINE_PRINT = [
     { href: routes.legal.privacy, labelKey: 'footer.privacy' },
     { href: routes.legal.terms, labelKey: 'footer.terms' },
-    { href: routes.contact, labelKey: 'footer.contact' },
 ] as const;
 
-const INDEX_LINK_CLASS =
-    'flex items-baseline gap-3 text-ink-soft transition-[color,padding] duration-250 hover:pl-2 hover:text-camel focus-camel motion-reduce:transition-none';
-
-const PHONE_FULL_WIDTH_COLUMN_CLASS = 'col-span-2 md:col-span-1';
+const ROW_LINK_CLASS = 'py-2 focus-camel underline-offset-4 hover:underline';
 
 interface FooterYearProperties {
     readonly year: number;
@@ -36,9 +31,6 @@ export default async function Footer() {
     const navigation = await serverText('navigation');
     const text = await serverText('site');
     const { t } = text;
-    const instagram = socialLinks.find(
-        (profile) => profile.platform === 'instagram',
-    );
 
     return (
         <footer
@@ -47,126 +39,66 @@ export default async function Footer() {
                 'relative overflow-hidden border-t border-line-faint',
             )}
         >
-            <div className="mx-auto flex max-w-site flex-col gap-10 px-6 py-24 lg:gap-14 lg:py-32">
-                <NumberedEyebrow
-                    label={t('footer.eyebrow')}
-                    number={FOOTER_SECTION_NUMBER}
-                    ruleClassName="max-w-40"
-                />
-                <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between lg:gap-16">
-                    <ChapterHeading
-                        heading={emphasisHeading(text, 'closing')}
-                    />
-                    <div className="flex max-w-115 flex-col gap-8">
-                        <p className="m-0 type-body text-ink-muted">
-                            {t('footer.body')}
-                        </p>
-                        <div className="flex flex-wrap gap-3">
+            <div className="horizon-stage relative isolate overflow-hidden">
+                <Horizon />
+                <div className="relative mx-auto max-w-site px-6 pt-[calc(var(--horizon-top)+5rem)] lg:pt-[calc(var(--horizon-top)+6rem)]">
+                    <div className="flex flex-col items-center gap-7 text-center">
+                        <ChapterHeading
+                            className="text-[clamp(44px,5vw,64px)]"
+                            heading={emphasisHeading(text, 'closing')}
+                        />
+                        <div className="flex items-center gap-2">
                             <BlockableLink
-                                className="inline-flex h-14.5 items-center gap-3 rounded-full selected-pill px-7 text-base font-semibold focus-camel"
+                                className="mr-2 inline-flex h-11 items-center rounded-full selected-pill px-5 text-sm font-semibold focus-camel md:h-10"
                                 href={routes.contact}
                             >
                                 {t('footer.contactMe')}
-                                <ArrowUpRight
-                                    aria-hidden
-                                    className="size-4.5"
-                                    strokeWidth={1.8}
-                                />
                             </BlockableLink>
-                            {instagram === undefined ? null : (
-                                <BlockableLink
-                                    className="inline-flex h-14.5 items-center gap-3 rounded-full border border-line-strong px-6.5 text-base font-medium text-ink focus-camel transition-colors hover:border-line-hover hover:bg-surface-raised [&_svg]:size-4.5"
-                                    href={instagram.url}
-                                >
-                                    <SocialIcon platform={instagram.platform} />
-                                    {t('footer.directMessage')}
-                                </BlockableLink>
-                            )}
+                            <nav
+                                aria-label={t('footer.elsewhere')}
+                                className="flex"
+                            >
+                                {socialLinks.map((profile) => (
+                                    <BlockableLink
+                                        aria-label={profile.title}
+                                        className="inline-flex size-11 items-center justify-center rounded-full text-ink-muted focus-camel transition-colors hover:text-ink md:size-10 [&_svg]:size-4.5"
+                                        href={profile.url}
+                                        key={profile.url}
+                                        rel="noreferrer"
+                                        target="_blank"
+                                    >
+                                        <SocialIcon
+                                            platform={profile.platform}
+                                        />
+                                    </BlockableLink>
+                                ))}
+                            </nav>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div className="mx-auto max-w-site px-6">
-                <div className="grid grid-cols-2 gap-x-8 gap-y-12 border-t border-line py-16 md:gap-x-12 lg:grid-cols-4">
-                    <nav
-                        aria-label={t('footer.index')}
-                        className={cn(
-                            PHONE_FULL_WIDTH_COLUMN_CLASS,
-                            'flex flex-col gap-3',
-                        )}
-                    >
-                        <FooterHeading>{t('footer.index')}</FooterHeading>
-                        {HOME_SECTIONS.map((section) => (
-                            <HomeSectionLink
-                                className={cn(
-                                    INDEX_LINK_CLASS,
-                                    'type-display-item',
-                                )}
-                                key={section.id}
-                                section={section.id}
-                            >
-                                {navigation.t(section.labelKey)}
-                            </HomeSectionLink>
-                        ))}
-                    </nav>
-
-                    <nav
-                        aria-label={t('footer.tools')}
-                        className={cn(
-                            PHONE_FULL_WIDTH_COLUMN_CLASS,
-                            'flex flex-col gap-3',
-                        )}
-                    >
-                        <FooterHeading>{t('footer.desk')}</FooterHeading>
-                        {siteTools.map((tool) => (
-                            <BlockableLink
-                                className={cn(
-                                    INDEX_LINK_CLASS,
-                                    'font-serif text-2xl italic',
-                                )}
-                                href={tool.href}
-                                key={tool.ticker}
-                            >
-                                {navigation.t(tool.shortTitleKey)}
-                            </BlockableLink>
-                        ))}
-                    </nav>
-
-                    <nav
-                        aria-label={t('footer.elsewhere')}
-                        className="flex flex-col gap-3"
-                    >
-                        <FooterHeading>{t('footer.elsewhere')}</FooterHeading>
-                        {socialLinks.map((profile) => (
-                            <BlockableLink
-                                className={cn(
-                                    INDEX_LINK_CLASS,
-                                    'flex-col gap-0.5',
-                                )}
-                                href={profile.url}
-                                key={profile.url}
-                                rel="noreferrer"
-                                target="_blank"
-                            >
-                                {profile.title}
-                            </BlockableLink>
-                        ))}
-                    </nav>
-
-                    <div className="flex flex-col gap-8">
+                    <div className="mt-10 flex flex-wrap items-center justify-center gap-x-7 text-sm lg:mt-12">
+                        <nav
+                            aria-label={t('footer.index')}
+                            className="contents"
+                        >
+                            {HOME_SECTIONS.map((section) => (
+                                <HomeSectionLink
+                                    className={cn(ROW_LINK_CLASS, 'text-ink')}
+                                    key={section.id}
+                                    section={section.id}
+                                >
+                                    {navigation.t(section.labelKey)}
+                                </HomeSectionLink>
+                            ))}
+                        </nav>
                         <nav
                             aria-label={t('footer.finePrint')}
-                            className="flex flex-col gap-3"
+                            className="contents"
                         >
-                            <FooterHeading>
-                                {t('footer.finePrint')}
-                            </FooterHeading>
                             {FINE_PRINT.map((link) => (
                                 <BlockableLink
                                     className={cn(
-                                        INDEX_LINK_CLASS,
-                                        'text-base font-light',
+                                        ROW_LINK_CLASS,
+                                        'text-ink-muted hover:text-ink',
                                     )}
                                     href={link.href}
                                     key={link.href}
@@ -176,11 +108,13 @@ export default async function Footer() {
                             ))}
                         </nav>
                     </div>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line-faint pt-6 pb-10 type-micro text-ink-muted">
-                    <Copyright year={year} />
-                    <span>{t('footer.madeBy')}</span>
+                    <p className="m-0 flex flex-col items-center justify-center gap-x-3 gap-y-1 pt-8 pb-12 text-center text-xs text-ink-muted md:flex-row">
+                        <Copyright year={year} />
+                        <span aria-hidden className="scale-70 max-md:hidden">
+                            ✦
+                        </span>
+                        <span>{t('footer.madeBy')}</span>
+                    </p>
                 </div>
             </div>
 
@@ -206,8 +140,4 @@ async function currentYear(): Promise<number> {
     'use cache';
     cacheLife('days');
     return new Date().getFullYear();
-}
-
-function FooterHeading({ children }: { readonly children: string }) {
-    return <span className="mb-2 type-micro text-ink-muted">{children}</span>;
 }

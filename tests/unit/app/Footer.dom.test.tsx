@@ -6,6 +6,7 @@ import Footer from '~/app/[locale]/(app)/_components/Footer';
 import { Locale } from '~/lib/i18n/Locale';
 import { textIn } from '~/lib/i18n/textIn';
 import { siteContent } from '~/lib/site/content';
+import { HOME_SECTIONS } from '~/lib/site/homeSections';
 import { routes } from '~/lib/site/routes';
 
 import { resolveServerTree } from './resolveServerTree';
@@ -79,7 +80,7 @@ describe('Footer', () => {
             ...element.querySelectorAll<HTMLAnchorElement>('a'),
         ].find((link) => link.textContent === t('contactMe'));
         expect(contact?.getAttribute('href')).toBe(routes.contact);
-        for (const label of ['Index', 'Tools', 'Elsewhere', 'Fine print']) {
+        for (const label of ['Index', 'Elsewhere', 'Fine print']) {
             expect(linksIn(label).length).toBeGreaterThan(0);
         }
         expect(element.textContent).toContain(COPYRIGHT);
@@ -103,26 +104,24 @@ describe('Footer', () => {
         }
     });
 
-    it('lays Index and The desk across the phone width and Elsewhere beside Fine print', async () => {
+    it('centres the way to reach me above one row of links', async () => {
         await render();
 
-        const element = footer();
-        const column = (label: string) => {
-            const nav = element.querySelector(
-                `nav[aria-label="${CSS.escape(label)}"]`,
-            );
-            if (nav === null) throw new Error(`no ${label} column`);
-            return nav.classList;
-        };
-        const grid = element.querySelector('nav[aria-label="Index"]')
-            ?.parentElement?.classList;
-        expect(grid?.contains('grid-cols-2')).toBe(true);
-        for (const label of ['Index', 'Tools']) {
-            expect(column(label).contains('col-span-2')).toBe(true);
-            expect(column(label).contains('md:col-span-1')).toBe(true);
-        }
-        for (const label of ['Elsewhere', 'Fine print']) {
-            expect(column(label).contains('col-span-2')).toBe(false);
-        }
+        const hrefs = (label: string) =>
+            linksIn(label).map((link) => link.getAttribute('href'));
+        expect(linksIn(t('index'))).toHaveLength(HOME_SECTIONS.length);
+        expect(hrefs(t('finePrint'))).toEqual([
+            routes.legal.privacy,
+            routes.legal.terms,
+        ]);
+        expect(hrefs(t('elsewhere'))).toEqual(
+            siteContent.socialLinks.map((profile) => profile.url),
+        );
+        expect(
+            linksIn(t('elsewhere')).map((link) =>
+                link.getAttribute('aria-label'),
+            ),
+        ).toEqual(siteContent.socialLinks.map((profile) => profile.title));
+        expect(footer().textContent).not.toContain('07');
     });
 });

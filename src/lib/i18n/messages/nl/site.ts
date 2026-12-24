@@ -29,13 +29,8 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         writeAnother: 'Nog een bericht schrijven',
     },
     footer: {
-        body: 'Markten hebben openingstijden. Ik niet. Een vraag over een tool, een plek voor een Sensor Hub of gewoon iets te vertellen.',
-        contact: 'Contact',
         contactMe: 'Neem contact op',
-        desk: 'De desk',
-        directMessage: 'Stuur een DM',
         elsewhere: 'Elders',
-        eyebrow: 'Na de slotbel',
         finePrint: 'Kleine lettertjes',
         index: 'Index',
         madeBy: 'Door mij ontworpen en gebouwd in Nederland',
@@ -43,7 +38,6 @@ export const dutchSiteMessages: Translated<typeof siteMessages> = {
         marqueeTrader: 'Trader',
         privacy: 'Privacy',
         terms: 'Voorwaarden',
-        tools: 'Tools',
     },
     headings: {
         about: { before: 'Wie ik ben,', emphasis: 'en wat fotografie' },

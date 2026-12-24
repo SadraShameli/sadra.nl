@@ -46,15 +46,36 @@ void main() {
 }
 `;
 
+export const HORIZON_VERTEX_SHADER = `#version 300 es
+precision highp float;
+uniform float uTime;
+uniform vec2 uView;
+uniform float uRadius;
+uniform float uPixels;
+in vec3 aSeed;
+out float vLight;
+void main() {
+    float reach = 0.62;
+    float depth = aSeed.y;
+    float turn = fract(aSeed.x + uTime * 0.0016 * (1.0 + depth)) * 2.0 - 1.0;
+    float inner = uRadius - depth * max(96.0, uView.x * 0.13);
+    vec2 spot = vec2(uView.x * 0.5 + sin(turn * reach) * inner, uRadius - cos(turn * reach) * inner);
+    float twinkle = 0.75 + 0.25 * sin(uTime * 0.7 + aSeed.z * 6.2831);
+    vLight = twinkle * (1.0 - depth) * (1.0 - depth) * max(0.0, 1.0 - abs(turn));
+    gl_Position = vec4(spot.x / uView.x * 2.0 - 1.0, 1.0 - spot.y / uView.y * 2.0, 0.0, 1.0);
+    gl_PointSize = uPixels * (1.0 + 0.7 * aSeed.z);
+}
+`;
+
 export const POINT_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
-uniform vec3 uInk;
+uniform float uInk;
 uniform float uStrength;
 in float vLight;
 out vec4 outColor;
 void main() {
     float edge = smoothstep(0.5, 0.22, length(gl_PointCoord - 0.5));
     float alpha = edge * vLight * uStrength;
-    outColor = vec4(uInk * alpha, alpha);
+    outColor = vec4(vec3(uInk * alpha), alpha);
 }
 `;

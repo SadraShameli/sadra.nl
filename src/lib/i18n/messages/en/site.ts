@@ -26,13 +26,8 @@ export const siteMessages = {
         writeAnother: 'Write another message',
     },
     footer: {
-        body: 'Markets keep hours. I don’t. A question about a tool, a spot for a Sensor Hub, or just something to say.',
-        contact: 'Contact',
         contactMe: 'Get in touch',
-        desk: 'The desk',
-        directMessage: 'Send a DM',
         elsewhere: 'Elsewhere',
-        eyebrow: 'After the bell',
         finePrint: 'Fine print',
         index: 'Index',
         madeBy: 'Designed and built by me in the Netherlands',
@@ -40,7 +35,6 @@ export const siteMessages = {
         marqueeTrader: 'Trader',
         privacy: 'Privacy',
         terms: 'Terms',
-        tools: 'Tools',
     },
     headings: {
         about: { before: 'Who I am,', emphasis: 'and some photography' },

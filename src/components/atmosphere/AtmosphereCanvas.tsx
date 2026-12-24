@@ -5,10 +5,9 @@ import { useEffect, useRef } from 'react';
 
 import { useIsReducedMotion } from '~/components/useIsReducedMotion';
 import { atmosphereFloor } from '~/lib/site/atmosphere/AtmosphereFloor';
-import {
-    AtmosphereRenderer,
-    AtmosphereUnavailableError,
-} from '~/lib/site/atmosphere/AtmosphereRenderer';
+import { AtmosphereRenderer } from '~/lib/site/atmosphere/AtmosphereRenderer';
+import { FrameLoop } from '~/lib/site/atmosphere/FrameLoop';
+import { openPointRenderer } from '~/lib/site/atmosphere/openPointRenderer';
 import { ColorMode, parseColorMode } from '~/lib/theme';
 
 const POINTER_EASE = 0.045;
@@ -26,46 +25,33 @@ export function AtmosphereCanvas() {
     const isStill = useIsReducedMotion();
 
     useEffect(() => {
-        const canvas = reference.current;
-        const gl = canvas?.getContext('webgl2', {
-            antialias: false,
-            powerPreference: 'low-power',
-        });
-        if (!canvas || !gl) return;
+        const renderer = openPointRenderer(
+            reference.current,
+            (canvas, gl) => new AtmosphereRenderer(canvas, gl),
+        );
+        if (renderer === null) return;
         const lifetime = new AbortController();
         const { signal } = lifetime;
         const aim = { x: 0, y: 0 };
         const pointer = { x: 0, y: 0 };
-        let request = 0;
-        let renderer: AtmosphereRenderer;
-        try {
-            renderer = new AtmosphereRenderer(canvas, gl);
-        } catch (error) {
-            if (!(error instanceof AtmosphereUnavailableError)) throw error;
-            console.warn(error.message);
-            return;
-        }
-
-        const draw = (milliseconds: number) => {
-            pointer.x += (aim.x - pointer.x) * POINTER_EASE;
-            pointer.y += (aim.y - pointer.y) * POINTER_EASE;
-            renderer.draw({
-                ...LOOK[colorMode],
-                floor: atmosphereFloor(),
-                pointer: [pointer.x, pointer.y],
-                scroll: window.scrollY / window.innerHeight,
-                seconds: isStill ? STILL_SECONDS : milliseconds / 1000,
-                terrain: terrainShare(),
-            });
-        };
-        const loop = (milliseconds: number) => {
-            draw(milliseconds);
-            request = requestAnimationFrame(loop);
-        };
+        const frames = new FrameLoop(
+            (seconds) => {
+                pointer.x += (aim.x - pointer.x) * POINTER_EASE;
+                pointer.y += (aim.y - pointer.y) * POINTER_EASE;
+                renderer.draw({
+                    ...LOOK[colorMode],
+                    floor: atmosphereFloor(),
+                    pointer: [pointer.x, pointer.y],
+                    scroll: window.scrollY / window.innerHeight,
+                    seconds,
+                    terrain: terrainShare(),
+                });
+            },
+            isStill ? STILL_SECONDS : null,
+        );
         const restart = () => {
-            cancelAnimationFrame(request);
-            if (document.hidden) return;
-            request = requestAnimationFrame(isStill ? draw : loop);
+            if (document.hidden) frames.stop();
+            else frames.start();
         };
 
         window.addEventListener(
@@ -88,7 +74,7 @@ export function AtmosphereCanvas() {
         restart();
         return () => {
             lifetime.abort();
-            cancelAnimationFrame(request);
+            frames.stop();
             renderer.dispose();
         };
     }, [colorMode, isStill]);
