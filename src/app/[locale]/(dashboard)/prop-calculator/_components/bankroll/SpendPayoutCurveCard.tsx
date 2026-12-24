@@ -9,7 +9,7 @@ import {
     ToolsResponseKind,
 } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
-import { DataTable } from '~/components/ui/data-table';
+import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { FieldError } from '~/components/ui/field';
 import { type TextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -249,8 +249,7 @@ function CurveTable({
             ]}
             data={[...rows]}
             isLoading={isLoading}
-            isSortable={false}
-            pageSize={null}
+            kind={DataTableKind.Sequence}
             rowId={(row) => String(row.budget)}
             rowMessage={(row) =>
                 row.figures === null ? (

@@ -96,7 +96,7 @@ export function LedgersBrowser() {
                 {
                     accessorKey: 'group',
                     cell: ({ row }) => (
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-muted-foreground">
                             {row.original.group}
                         </span>
                     ),
@@ -157,7 +157,6 @@ export function LedgersBrowser() {
                         )}
                         isLoading={isLoading}
                         rowId={(r) => r.externalId}
-                        showFilter
                     />
                 )
             ) : (

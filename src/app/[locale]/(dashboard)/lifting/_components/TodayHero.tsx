@@ -157,9 +157,7 @@ export function TodayHero() {
                             }
                             isLoading={summary.isLoading}
                             onResetFilters={prFilters.reset}
-                            pageSize={null}
                             rowId={(r) => r.id}
-                            showFilter
                             skeletonRows={3}
                         />
                     )}

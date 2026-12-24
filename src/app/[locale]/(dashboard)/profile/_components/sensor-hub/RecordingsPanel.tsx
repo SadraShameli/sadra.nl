@@ -265,7 +265,6 @@ export function RecordingsPanel() {
                                     locations={locations.data ?? []}
                                 />
                             }
-                            isFlat
                             isLoading={recordings.isLoading}
                             onResetFilters={scope.reset}
                             renderExpanded={(row) => (
@@ -284,7 +283,6 @@ export function RecordingsPanel() {
                                 </div>
                             )}
                             rowId={(r) => String(r.id)}
-                            showFilter
                         />
                     )}
                     <ListLimitNote

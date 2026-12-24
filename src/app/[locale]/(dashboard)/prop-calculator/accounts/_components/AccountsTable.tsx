@@ -33,6 +33,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { EmptyState } from '~/components/ui/empty-state';
 import { SEARCH_FIELD_CLASS } from '~/components/ui/filter-control';
@@ -351,8 +352,7 @@ export function AccountsTableWithValues({
                             }),
                         ]}
                         data={[...visible]}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(row) => row.account.id}
                         tableClassName="[&_tbody_th]:align-top [&_td]:align-top"
                     />

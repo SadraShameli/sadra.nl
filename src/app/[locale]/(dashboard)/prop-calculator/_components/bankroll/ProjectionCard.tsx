@@ -10,7 +10,7 @@ import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
-import { DataTable } from '~/components/ui/data-table';
+import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { Separator } from '~/components/ui/separator';
 import { useText } from '~/lib/i18n/useText';
 import { fraction } from '~/lib/prop-calculator';
@@ -412,8 +412,7 @@ function MonthEndBands({
                     },
                 ]}
                 data={[...monthEnds]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => String(row.month)}
             />
         </div>

@@ -6,13 +6,9 @@ import {
     MENTAL_FLAGS,
     type MentalFlag,
 } from '~/app/[locale]/(dashboard)/trade-checklist/_components/AssessmentBadges';
-import { FilterToolbar } from '~/components/FilterToolbar';
 import { Badge } from '~/components/ui/badge';
-import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
-import { SEARCH_FIELD_CLASS } from '~/components/ui/filter-control';
 import { FilterIsoDateRange } from '~/components/ui/filter-iso-date-range';
 import { FilterMultiSelect } from '~/components/ui/filter-multi-select';
-import { Input } from '~/components/ui/input';
 import { useText } from '~/lib/i18n/useText';
 import { OUTCOME_VALUES, SETUP_TYPE_VALUES } from '~/lib/trading/types';
 
@@ -29,7 +25,7 @@ export interface JournalFilterState {
     windowIds: string[];
 }
 
-const GRADES = [
+export const GRADES: readonly string[] = [
     'A+',
     'A',
     'A-',
@@ -41,13 +37,12 @@ const GRADES = [
     'C-',
     'D',
     'F',
-] as const;
+];
 
 const GRADE_OPTIONS = GRADES.map((value) => ({ label: value, value }));
 
 interface JournalFiltersProperties {
     onChange: (state: JournalFilterState) => void;
-    onClear: () => void;
     plans: { id: string; name: string }[];
     rows: { planSnapshotWindows: { id: string; label: string }[] }[];
     state: JournalFilterState;
@@ -70,7 +65,6 @@ export function isJournalFiltered(state: JournalFilterState): boolean {
 
 export function JournalFilters({
     onChange,
-    onClear,
     plans,
     rows,
     state,
@@ -89,10 +83,7 @@ export function JournalFilters({
     const planOptions = plans.map((p) => ({ label: p.name, value: p.id }));
 
     return (
-        <FilterToolbar
-            className="app-trade-checklist__journal-filters"
-            label={t('journal.filters')}
-        >
+        <>
             <FilterMultiSelect
                 label={t('shared.grade')}
                 onChange={(grades) => onChange({ ...state, grades })}
@@ -168,22 +159,6 @@ export function JournalFilters({
                     })}
                 </Badge>
             )}
-            <Input
-                aria-label={t('journal.searchNotes')}
-                className={SEARCH_FIELD_CLASS}
-                onChange={(event) =>
-                    onChange({
-                        ...state,
-                        query: event.target.value || null,
-                    })
-                }
-                placeholder={t('journal.searchNotesPlaceholder')}
-                value={state.query ?? ''}
-            />
-            <ClearFiltersButton
-                active={isJournalFiltered(state)}
-                onReset={onClear}
-            />
-        </FilterToolbar>
+        </>
     );
 }

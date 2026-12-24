@@ -35,7 +35,11 @@ import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
@@ -356,8 +360,7 @@ export function FirmsView() {
                             }),
                         ]}
                         data={[...model.roster.firms]}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(entry) => firmKeyId(entry.firmKey)}
                     />
                 )}

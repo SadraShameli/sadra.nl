@@ -35,6 +35,8 @@ export const dutchBrowserMessages: Translated<typeof browserMessages> = {
             'Grootboekrekening {ledgerId} heeft hier geen naam omdat de lijst met grootboekrekeningen niet kon worden geladen: {reason}',
         ledgerUnknown:
             'Grootboekrekening {ledgerId} staat niet in de lijst met grootboekrekeningen van dit pakket.',
+        limited:
+            'De nieuwste {shown} mutaties staan hier{total, select, unknown {} other { van {total}}}. Kies datums voor oudere.',
         noMatches: 'Geen mutaties voldoen aan deze filters.',
         noMatchesTitle: 'Geen resultaten',
         reference: 'Kenmerk',

@@ -93,7 +93,7 @@ describe('the runs table', () => {
     it('counts every run the server holds in the page footer', () => {
         expect(container.textContent).toContain('1 to 1 of 31');
         const next = [...container.querySelectorAll('button')].find(
-            (button) => button.textContent === 'Next',
+            (button) => button.getAttribute('aria-label') === 'Go to next page',
         );
         expect(next?.disabled).toBe(false);
     });

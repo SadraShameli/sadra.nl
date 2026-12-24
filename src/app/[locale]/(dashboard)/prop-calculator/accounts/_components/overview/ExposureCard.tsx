@@ -4,7 +4,11 @@ import { memo } from 'react';
 import { EnterBalancesButton } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/EnterBalancesButton';
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/sentenceText';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import {
@@ -149,8 +153,7 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                     ]}
                     data={[...accountRows]}
-                    isSortable={false}
-                    pageSize={null}
+                    kind={DataTableKind.Sequence}
                     rowId={(row) => row.key}
                 />
             )}
@@ -198,8 +201,7 @@ export const ExposureCard = memo(function ExposureCard({
                         },
                     ]}
                     data={[...model.groups]}
-                    isSortable={false}
-                    pageSize={null}
+                    kind={DataTableKind.Sequence}
                     rowId={(row) => row.key}
                 />
             )}

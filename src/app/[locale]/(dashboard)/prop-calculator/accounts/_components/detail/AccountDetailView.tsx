@@ -58,7 +58,11 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { CheckboxCard } from '~/components/ToggleCard';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { errorMessage } from '~/lib/errorMessage';
@@ -1278,8 +1282,7 @@ function SnapshotHistory({
                                 }),
                             ]}
                             data={[...rows]}
-                            isSortable={false}
-                            pageSize={null}
+                            kind={DataTableKind.Sequence}
                             rowId={(row) => row.id}
                         />
                     )}

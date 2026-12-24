@@ -287,7 +287,6 @@ export function TransactionsBrowser() {
                     isLoading={isLoading}
                     onResetFilters={() => setDateRange(initialDateRange)}
                     rowId={(r) => r.txnId}
-                    showFilter
                 />
             ) : (
                 !isConnectionsFailed && (

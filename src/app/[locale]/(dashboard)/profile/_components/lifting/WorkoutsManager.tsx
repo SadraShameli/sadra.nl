@@ -241,11 +241,9 @@ export function WorkoutsManager() {
                                 />
                             </>
                         )}
-                        isFlat
                         isLoading={workouts.isLoading}
                         rowClassName={() => LINKED_ROW_CLASS}
                         rowId={(r) => r.id}
-                        showFilter
                     />
                 )}
                 <ListLimitNote

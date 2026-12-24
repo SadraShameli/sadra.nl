@@ -12,7 +12,7 @@ import { ToolsResponseKind } from '~/app/[locale]/(dashboard)/prop-calculator/_w
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
-import { DataTable } from '~/components/ui/data-table';
+import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 import { stableJson } from '~/lib/stableJson';
 
@@ -157,8 +157,7 @@ export default function TakeProfitWhatIf() {
                         data={rows === null ? [] : [...rows]}
                         isCurrentRow={(row) => row.isAnchor}
                         isLoading={rows === null}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(row) => String(row.rrRatio)}
                     />
                 )}

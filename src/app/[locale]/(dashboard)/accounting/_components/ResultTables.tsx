@@ -168,7 +168,7 @@ export function BookingsTable({
                 meta: { isRowHeader: true },
             },
             {
-                accessorKey: 'counterpartLedger',
+                accessorFn: (booking) => booking.counterpartLedger.label,
                 cell: ({ row }) => (
                     <BookingLedgerCell
                         booking={row.original}
@@ -178,6 +178,7 @@ export function BookingsTable({
                     />
                 ),
                 header: t('ledger'),
+                id: 'counterpartLedger',
             },
             labelledColumn<Booking>({
                 cell: ({ row }) => (
@@ -318,7 +319,6 @@ export function BookingsTable({
                     />
                 )}
                 rowId={(r) => r.txnId}
-                showFilter
             />
             <Dialog
                 onOpenChange={(isOpen) => {
@@ -435,7 +435,6 @@ export function MatchAuditTable({ result }: { result: ConversionResult }) {
             )}
             onResetFilters={() => setDirection(ALL)}
             rowId={(r) => `${r.direction}|${r.matchedDisplay}|${r.rawName}`}
-            showFilter
         />
     );
 }
@@ -539,7 +538,6 @@ export function PerCounterpartTable({ result }: { result: ConversionResult }) {
             }
             onResetFilters={() => setDirection(ALL)}
             rowId={(r) => `${r.direction}|${r.name}`}
-            showFilter
         />
     );
 }
@@ -752,7 +750,6 @@ export function UnknownsTable({
                 }
                 onResetFilters={reset}
                 rowId={(r) => `${r.direction}|${r.rawName}`}
-                showFilter
             />
             <Dialog
                 onOpenChange={(isOpen) => {

@@ -3,6 +3,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
@@ -36,8 +37,7 @@ export function RungTable({
             caption={label}
             columns={rungColumns(text)}
             data={[...rungs]}
-            isSortable={false}
-            pageSize={null}
+            kind={DataTableKind.Sequence}
         />
     );
 }

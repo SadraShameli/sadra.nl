@@ -65,7 +65,6 @@ export function SetupAccountsTable({
             }}
             initialSorting={[{ desc: false, id: SetupAccountColumn.Account }]}
             rowId={(row) => row.key}
-            showFilter
         />
     );
 }

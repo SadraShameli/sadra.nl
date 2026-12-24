@@ -16,6 +16,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -201,8 +202,7 @@ export function DecisionLog({
                         }),
                     ]}
                     data={[...decisions]}
-                    isSortable={false}
-                    pageSize={null}
+                    kind={DataTableKind.Sequence}
                     rowId={(decision) => decision.id}
                 />
             )}

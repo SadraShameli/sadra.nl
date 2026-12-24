@@ -8,7 +8,11 @@ import { packInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { InfoNote } from '~/components/InfoNote';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import InfoPopover from '~/components/ui/info-popover';
 import { useText } from '~/lib/i18n/useText';
@@ -365,7 +369,7 @@ export default function FirmComparisonTable({
                     }
                     isCurrentRow={(r) => r.firm.id === activeFirmId}
                     isLoading={pending && rows.length === 0}
-                    pageSize={null}
+                    kind={DataTableKind.Comparison}
                     rowId={(r) => r.firm.id}
                 />
             ) : (

@@ -4,7 +4,11 @@ import { memo } from 'react';
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { isMissingFigure } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/figureValues';
 import { MissingValue } from '~/components/MissingValue';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
@@ -88,8 +92,7 @@ export const PayoutTimingCard = memo(function PayoutTimingCard({
             <DataTable
                 columns={payoutTimingColumns(t)}
                 data={[...model.rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 regionLabel={t('payoutTiming.tableLabel')}
                 rowId={(row) => row.key}
             />

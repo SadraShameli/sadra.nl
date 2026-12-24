@@ -74,7 +74,7 @@ export function ExercisesBrowser() {
                     t(`labels.muscles.${exercise.primaryMuscle}`),
                 ),
                 cell: ({ row }) => (
-                    <span className="text-xs text-muted-foreground capitalize">
+                    <span className="text-muted-foreground capitalize">
                         {t(`labels.muscles.${row.original.primaryMuscle}`)}
                     </span>
                 ),
@@ -87,7 +87,7 @@ export function ExercisesBrowser() {
                     t(`labels.equipment.${exercise.equipment}`),
                 ),
                 cell: ({ row }) => (
-                    <span className="text-xs text-muted-foreground capitalize">
+                    <span className="text-muted-foreground capitalize">
                         {t(`labels.equipment.${row.original.equipment}`)}
                     </span>
                 ),
@@ -101,7 +101,7 @@ export function ExercisesBrowser() {
                     row.original.isCustom ? (
                         <Badge>{t('shared.custom')}</Badge>
                     ) : (
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-muted-foreground">
                             {t('exercises.builtIn')}
                         </span>
                     ),
@@ -205,7 +205,6 @@ export function ExercisesBrowser() {
                     isLoading={exercises.isLoading}
                     rowId={(r) => r.id}
                     search={{ onChange: setSearch, value: search }}
-                    showFilter
                 />
                 <ListLimitNote
                     count={allRows.length}

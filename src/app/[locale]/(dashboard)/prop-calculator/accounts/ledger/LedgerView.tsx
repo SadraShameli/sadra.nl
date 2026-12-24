@@ -53,6 +53,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -527,8 +528,7 @@ function DepositsWithdrawalsSection() {
                             }),
                         ]}
                         data={[...rows]}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(row) => row.id}
                     />
                 )}
@@ -844,8 +844,7 @@ function FirmReconciliationSection({
                             }),
                         ]}
                         data={[...entries]}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(entry) => entry.id}
                     />
                 )}
@@ -1042,8 +1041,7 @@ function LedgerTable({ entries }: { entries: readonly LedgerEntry[] }) {
         <DataTable
             columns={columns}
             data={[...entries]}
-            isSortable={false}
-            pageSize={null}
+            kind={DataTableKind.Sequence}
             rowId={(entry) => `${entry.kind}-${ledgerEntryId(entry)}`}
         />
     );
@@ -1148,8 +1146,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                     },
                 ]}
                 data={[...rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => row.key}
             />
         </div>

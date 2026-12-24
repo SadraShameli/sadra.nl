@@ -19,6 +19,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
@@ -68,8 +69,7 @@ export const NextPayoutCard = memo(function NextPayoutCard({
             <DataTable
                 columns={nextPayoutColumns(t, toolsT)}
                 data={[...model.rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => row.accountId}
             />
             <Accordion type="multiple">

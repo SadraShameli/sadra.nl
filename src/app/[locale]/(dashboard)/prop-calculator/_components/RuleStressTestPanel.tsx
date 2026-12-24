@@ -6,7 +6,11 @@ import { useMemo } from 'react';
 import { packInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/simulationInputs';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { MissingValue } from '~/components/MissingValue';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
 import { WarningNote } from '~/components/WarningNote';
@@ -207,7 +211,7 @@ export default function RuleStressTestPanel({
                         className="app-prop-calculator__rule-stress-table text-xs tabular-nums"
                         columns={columns}
                         data={rows}
-                        pageSize={null}
+                        kind={DataTableKind.Comparison}
                         rowId={(r) => r.kind}
                     />
                 </div>

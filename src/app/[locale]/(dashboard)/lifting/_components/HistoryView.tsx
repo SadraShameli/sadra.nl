@@ -231,7 +231,6 @@ export function HistoryView() {
                 isLoading={workouts.isLoading}
                 onResetFilters={() => setDateRange(undefined)}
                 rowId={(r) => r.id}
-                showFilter
             />
             <ListLimitNote
                 count={allRows.length}

@@ -535,7 +535,7 @@ function MeasurementsHistoryTable({
             {
                 accessorFn: (r) => new Date(r.takenAt).getTime(),
                 cell: ({ row }) => (
-                    <span className="text-xs text-muted-foreground tabular-nums">
+                    <span className="text-muted-foreground tabular-nums">
                         {formatDateTime(row.original.takenAt)}
                     </span>
                 ),
@@ -547,7 +547,7 @@ function MeasurementsHistoryTable({
                 accessorFn: (r) => r.notes ?? '',
                 cell: ({ row }) =>
                     row.original.notes ? (
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-muted-foreground">
                             {row.original.notes}
                         </span>
                     ) : (
@@ -585,7 +585,6 @@ function MeasurementsHistoryTable({
             initialColumnVisibility={{ unit: false }}
             isLoading={isLoading}
             rowId={(r) => r.id}
-            showFilter
         />
     );
 }

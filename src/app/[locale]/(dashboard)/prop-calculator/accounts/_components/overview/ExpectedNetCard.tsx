@@ -7,7 +7,11 @@ import {
     figureColumns,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/QueryErrorNotice';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { WarningNote } from '~/components/WarningNote';
 import { useText } from '~/lib/i18n/useText';
 
@@ -171,8 +175,7 @@ export const ExpectedNetCard = memo(function ExpectedNetCard({
                     ),
                 ]}
                 data={[...model.rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => row.key}
             />
             {model.refused.length > 0 && (

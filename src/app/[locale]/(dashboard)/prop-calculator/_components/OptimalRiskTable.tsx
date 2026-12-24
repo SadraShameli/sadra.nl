@@ -5,7 +5,11 @@ import { useMemo, useRef } from 'react';
 
 import { packInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/simulationInputs';
 import { InfoNote } from '~/components/InfoNote';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { useText } from '~/lib/i18n/useText';
@@ -286,7 +290,7 @@ export default function OptimalRiskTable({
                 }
                 isCurrentRow={(r) => r.riskPct === closestRiskPct}
                 isLoading={pending && rows.length === 0}
-                pageSize={null}
+                kind={DataTableKind.Comparison}
                 rowId={(r) => String(r.riskPct)}
             />
         </div>

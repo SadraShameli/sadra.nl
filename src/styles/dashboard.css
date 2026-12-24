@@ -83,13 +83,6 @@ body:has(.app-dashboard) {
         text-transform: none;
     }
 
-    [data-slot='table-cell']::before {
-        font-family: var(--font-sans);
-        font-size: 12px;
-        letter-spacing: 0;
-        text-transform: none;
-    }
-
     [data-slot='tabs-list']:not([data-variant='line'])
         > [data-slot='tabs-trigger'][data-state='active'],
     [data-slot='toggle-group-item'][data-state='on'] {
@@ -104,6 +97,34 @@ body:has(.app-dashboard) {
 
     [data-slot='badge'] {
         font-weight: 500;
+    }
+
+    [data-slot='card-content'] > [data-slot='data-table'],
+    [data-slot='card-content']
+        > [data-slot='tabs']
+        > [data-slot='tabs-content']
+        > [data-slot='data-table'] {
+        > [data-slot='data-table-frame'] {
+            border-inline: 0;
+            border-radius: 0;
+            margin-inline: -1.5rem;
+
+            :is(td, th):first-child {
+                padding-left: 1.5rem;
+            }
+
+            :is(td, th):last-child {
+                padding-right: 1.5rem;
+            }
+        }
+    }
+
+    [data-slot='card-content']:last-child
+        > [data-slot='data-table']:last-child
+        > [data-slot='data-table-frame']:last-child {
+        border-bottom: 0;
+        border-radius: 0 0 calc(var(--radius) + 3px) calc(var(--radius) + 3px);
+        margin-bottom: -1.5rem;
     }
 }
 

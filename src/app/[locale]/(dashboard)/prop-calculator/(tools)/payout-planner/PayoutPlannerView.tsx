@@ -78,7 +78,7 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { DataTable } from '~/components/ui/data-table';
+import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
 import { Input } from '~/components/ui/input';
@@ -1589,8 +1589,7 @@ function PayoutSweepOutcome({
                         : []),
                 ]}
                 data={[...optimum.rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => String(row.requestSize)}
             />
             <ul className="flex flex-col gap-1 text-xs text-muted-foreground">

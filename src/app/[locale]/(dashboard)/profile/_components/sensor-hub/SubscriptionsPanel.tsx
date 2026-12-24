@@ -136,9 +136,7 @@ export function SubscriptionsPanel() {
             <DataTable
                 columns={columns}
                 data={rows}
-                isFlat
                 isLoading={prefs.isLoading}
-                pageSize={null}
                 rowId={(r) => r.eventType}
                 skeletonRows={EVENT_TYPES.length}
             />

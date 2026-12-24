@@ -9,6 +9,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
@@ -193,7 +194,7 @@ export const FirmReturnsCard = memo(function FirmReturnsCard({
                 columns={columns}
                 data={[...model.rows]}
                 initialSorting={[{ desc: false, id: FirmReturnsColumn.Firm }]}
-                pageSize={null}
+                kind={DataTableKind.Comparison}
                 rowId={(row) => row.key}
             />
             {noted.length > 0 && (

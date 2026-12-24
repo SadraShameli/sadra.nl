@@ -41,6 +41,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldLabel } from '~/components/ui/field';
@@ -372,9 +373,8 @@ function ListedSection({
             <DataTable
                 columns={listedColumnsOf(t, toolsT, groups)}
                 data={listedLinesOf(groups)}
-                isSortable={false}
+                kind={DataTableKind.Sequence}
                 labelledBy={`next-slot-${id}`}
-                pageSize={null}
                 rowGroupHeading={(line) =>
                     line.kind === ListedLine.Firm ? (
                         <span className="flex flex-wrap items-center gap-2">
@@ -635,9 +635,8 @@ function RankedTable({
                         ),
                     ]}
                     data={[...model.ranked]}
-                    isSortable={false}
+                    kind={DataTableKind.Sequence}
                     labelledBy="next-slot-ranked"
-                    pageSize={null}
                     rowId={(row) => row.key}
                 />
             )}

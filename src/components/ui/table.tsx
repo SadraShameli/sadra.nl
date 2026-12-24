@@ -57,7 +57,7 @@ function TableCaption({
     );
 }
 
-const TABLE_CELL_CLASS = 'px-3 py-2.5 align-middle has-[[role=checkbox]]:pr-0';
+const TABLE_CELL_CLASS = 'h-11 px-3 py-1.5 align-middle has-[[role=checkbox]]:pr-0';
 
 function TableCell({ className, ...properties }: React.ComponentProps<'td'>) {
     return (
@@ -107,7 +107,7 @@ function TableHead({ className, ...properties }: React.ComponentProps<'th'>) {
     return (
         <th
             className={cn(
-                'h-10 px-3 text-left align-middle type-micro text-ink-muted has-[[role=checkbox]]:pr-0',
+                'h-10 px-3 text-left align-middle text-sm font-medium text-muted-foreground has-[[role=checkbox]]:pr-0',
                 className,
             )}
             data-slot="table-head"
@@ -123,7 +123,7 @@ function TableHeader({
     return (
         <thead
             className={cn(
-                '[&_tr]:border-b [&_tr]:border-line [&_tr]:hover:bg-transparent',
+                'bg-surface-high/40 [&_tr]:border-b [&_tr]:border-line [&_tr]:hover:bg-transparent',
                 className,
             )}
             data-slot="table-header"

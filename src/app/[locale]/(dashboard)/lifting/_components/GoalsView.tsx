@@ -337,7 +337,7 @@ export function GoalsView() {
             {
                 accessorFn: (row) => new Date(row.createdAt).getTime(),
                 cell: ({ row }) => (
-                    <span className="text-xs text-muted-foreground tabular-nums">
+                    <span className="text-muted-foreground tabular-nums">
                         <DisplayDate value={row.original.createdAt} />
                     </span>
                 ),
@@ -349,7 +349,7 @@ export function GoalsView() {
                     row.achievedAt ? new Date(row.achievedAt).getTime() : 0,
                 cell: ({ row }) =>
                     row.original.achievedAt ? (
-                        <span className="text-xs text-muted-foreground tabular-nums">
+                        <span className="text-muted-foreground tabular-nums">
                             <DisplayDate value={row.original.achievedAt} />
                         </span>
                     ) : (
@@ -434,7 +434,7 @@ export function GoalsView() {
                     contentClassName="gap-3"
                     title={t('goals.achievementRate')}
                 >
-                    <span className="text-xs text-muted-foreground tabular-nums">
+                    <span className="text-muted-foreground tabular-nums">
                         {t('goals.achievementRateDetail', {
                             achieved: stats.achieved,
                             rate: achievementRate,
@@ -652,7 +652,6 @@ export function GoalsView() {
                             )}
                             isLoading={goalsQuery.isLoading}
                             rowId={(r) => r.id}
-                            showFilter
                         />
                     )}
                 </ToolPanel>
@@ -882,7 +881,7 @@ function TargetDateCell({
     if (!targetDate) return <MissingValue />;
     if (!isClient || status !== GOAL_STATUS.ACTIVE) {
         return (
-            <span className="text-xs text-muted-foreground tabular-nums">
+            <span className="text-muted-foreground tabular-nums">
                 {format.date(targetDate)}
             </span>
         );
@@ -897,7 +896,7 @@ function TargetDateCell({
               ? t('goals.dueIn', { days: diff })
               : t('goals.overdue', { days: Math.abs(diff) });
     return (
-        <span className="flex flex-col text-xs tabular-nums">
+        <span className="flex flex-col tabular-nums">
             <span className="text-muted-foreground">
                 {format.date(targetDate)}
             </span>

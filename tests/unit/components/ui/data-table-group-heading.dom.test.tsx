@@ -2,7 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 
 interface Line {
     heading: null | string;
@@ -44,8 +48,7 @@ describe('a DataTable group heading', () => {
                 <DataTable<Line>
                     columns={COLUMNS}
                     data={LINES}
-                    isSortable={false}
-                    pageSize={null}
+                    kind={DataTableKind.Sequence}
                     rowGroupHeading={(line) => line.heading}
                     rowId={(line) => line.id}
                 />,

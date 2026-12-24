@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { type DateRange } from 'react-day-picker';
 import { z } from 'zod';
 
+import { InfoNote } from '~/components/InfoNote';
 import { LoadNotice } from '~/components/LoadedContent';
 import { MissingValue } from '~/components/MissingValue';
 import { RetryFailedLoads } from '~/components/RetryFailedLoads';
@@ -14,7 +15,6 @@ import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import {
-    DATA_TABLE_PAGE_SIZE,
     DataTable,
     DataTableAlign,
     type DataTableColumn,
@@ -38,6 +38,8 @@ import { columnWhenAnyRow, labelledColumn } from './tableColumns';
 import { useActiveCredentials } from './useActiveCredentials';
 
 const ALL = '__all__';
+
+const MUTATION_LIST_LIMIT = 2000;
 
 export function MutationsBrowser() {
     type Mutation = RouterOutputs['accounting']['mutations']['list'][number];
@@ -63,7 +65,6 @@ export function MutationsBrowser() {
     const credentialId = accounting?.id ?? '';
     const [typeFilter, setTypeFilter] = useState<string>(ALL);
     const [dateRange, setDateRange] = useState<DateRange | undefined>();
-    const [offset, setOffset] = useState(0);
 
     const dateFrom = dateRange?.from ? localIsoDate(dateRange.from) : undefined;
     const dateTo = dateRange?.to
@@ -78,16 +79,16 @@ export function MutationsBrowser() {
                 credentialId,
                 dateFrom,
                 dateTo,
-                limit: DATA_TABLE_PAGE_SIZE,
-                offset,
+                limit: MUTATION_LIST_LIMIT,
             },
             { enabled: !!credentialId },
         ),
     );
+    const isListFull = mutationsQ.data?.length === MUTATION_LIST_LIMIT;
     const countQ = useQuery(
         api.accounting.mutations.count.queryOptions(
             { credentialId, dateFrom, dateTo },
-            { enabled: !!credentialId },
+            { enabled: isListFull },
         ),
     );
     const ledgersQ = useQuery(
@@ -115,7 +116,6 @@ export function MutationsBrowser() {
         () => mutationsQ.data ?? [],
         [mutationsQ.data],
     );
-    const totalCount = countQ.data ?? undefined;
     const typeOptions = useMemo(
         () => [...new Set(allMutations.map((m) => m.type))],
         [allMutations],
@@ -130,11 +130,10 @@ export function MutationsBrowser() {
     const isLoading =
         isCredentialsLoading || (!!credentialId && mutationsQ.isPending);
     const isCollectionEmpty =
-        !isLoading && !hasFilters && offset === 0 && allMutations.length === 0;
+        !isLoading && !hasFilters && allMutations.length === 0;
     const reset = () => {
         setTypeFilter(ALL);
         setDateRange(undefined);
-        setOffset(0);
     };
 
     const columns = useMemo<DataTableColumn<Mutation>[]>(
@@ -193,7 +192,7 @@ export function MutationsBrowser() {
                             })}
                         />
                     ) : (
-                        <span className="text-xs">{label}</span>
+                        <span>{label}</span>
                     );
                 },
                 header: t('ledger'),
@@ -269,6 +268,17 @@ export function MutationsBrowser() {
         >
             <LoadNotice noun={loads('connections')} query={connections} />
             <StaleDataNotice queries={[mutationsQ]} subject="mutations" />
+            {isListFull && (
+                <InfoNote>
+                    {t('limited', {
+                        shown: format.count(MUTATION_LIST_LIMIT),
+                        total:
+                            typeof countQ.data === 'number'
+                                ? format.count(countQ.data)
+                                : 'unknown',
+                    })}
+                </InfoNote>
+            )}
             {mutationsQ.error && mutationsQ.data === undefined ? (
                 <EmptyState
                     action={<RetryFailedLoads />}
@@ -296,13 +306,12 @@ export function MutationsBrowser() {
                         filterPlaceholder={t('search')}
                         hasExternalFilters={hasFilters}
                         headerActions={
-                            <div className="flex flex-wrap items-center gap-2">
+                            <>
                                 <FilterSelect
                                     label={t('type')}
-                                    onValueChange={(v) => {
-                                        setTypeFilter(v ?? ALL);
-                                        setOffset(0);
-                                    }}
+                                    onValueChange={(v) =>
+                                        setTypeFilter(v ?? ALL)
+                                    }
                                     options={typeOptions.map((code) => ({
                                         label: mutationTypeLabel(code),
                                         value: code,
@@ -317,34 +326,16 @@ export function MutationsBrowser() {
                                 <FilterDateRange
                                     align="end"
                                     label={t('dateFilter')}
-                                    onChange={(r) => {
-                                        setDateRange(r);
-                                        setOffset(0);
-                                    }}
+                                    onChange={setDateRange}
                                     placeholder={t('anyDate')}
                                     value={dateRange}
                                 />
-                            </div>
+                            </>
                         }
                         initialSorting={[{ desc: true, id: 'date' }]}
                         isLoading={isLoading}
                         onResetFilters={reset}
                         rowId={(r) => r.externalId}
-                        serverPagination={{
-                            hasNextPage:
-                                totalCount === undefined
-                                    ? allMutations.length ===
-                                      DATA_TABLE_PAGE_SIZE
-                                    : offset + allMutations.length < totalCount,
-                            isPending: mutationsQ.isPending,
-                            onPageIndexChange: (pageIndex) =>
-                                setOffset(pageIndex * DATA_TABLE_PAGE_SIZE),
-                            pageIndex: offset / DATA_TABLE_PAGE_SIZE,
-                            pageSize: DATA_TABLE_PAGE_SIZE,
-                            totalCount:
-                                typeFilter === ALL ? totalCount : undefined,
-                        }}
-                        showFilter
                     />
                 )
             ) : (

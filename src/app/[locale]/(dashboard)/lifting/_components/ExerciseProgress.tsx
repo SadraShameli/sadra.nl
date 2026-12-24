@@ -80,9 +80,7 @@ export function ExerciseProgress({ initialTrend }: ExerciseProgressProperties) {
                             }
                             isLoading={prs.isLoading}
                             onResetFilters={prFilters.reset}
-                            pageSize={null}
                             rowId={(r) => r.id}
-                            showFilter
                             skeletonRows={4}
                         />
                     )}

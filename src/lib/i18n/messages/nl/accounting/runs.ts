@@ -15,7 +15,6 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         noMatchesTitle: 'Geen resultaten',
         open: 'Openen',
         row: 'run aangemaakt op {date}',
-        search: 'Runs zoeken…',
         since: 'vanaf {date}',
         start: 'Run starten',
         startDate: 'Startdatum',

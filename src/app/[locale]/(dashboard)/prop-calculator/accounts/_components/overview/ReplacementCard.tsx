@@ -2,7 +2,11 @@ import { RefreshCw } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 
@@ -103,8 +107,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                         },
                     ]}
                     data={[...model.rows]}
-                    isSortable={false}
-                    pageSize={null}
+                    kind={DataTableKind.Sequence}
                     rowId={(row) => row.key}
                 />
             )}

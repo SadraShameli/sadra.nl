@@ -272,13 +272,11 @@ export function ReadingsPanel() {
                                 sensors={sensors.data ?? []}
                             />
                         }
-                        isFlat
                         isLoading={readings.isLoading}
                         onResetFilters={scope.reset}
                         onRowSelectionChange={setSelected}
                         rowId={(r) => String(r.id)}
                         rowSelection
-                        showFilter
                         toolbarEnd={
                             selected.length > 0 ? (
                                 <ConfirmDialog

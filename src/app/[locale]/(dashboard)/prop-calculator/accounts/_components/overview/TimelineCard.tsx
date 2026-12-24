@@ -2,7 +2,11 @@ import { History } from 'lucide-react';
 import { memo } from 'react';
 
 import { FigureText } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import { type TimelineCardModel } from './overviewModel';
@@ -72,8 +76,7 @@ export const TimelineCard = memo(function TimelineCard({
                     },
                 ]}
                 data={[...model.entries]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => row.key}
             />
             {model.hiddenEntries > 0 && (

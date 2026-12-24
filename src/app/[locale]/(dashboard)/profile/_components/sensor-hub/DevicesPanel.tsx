@@ -325,10 +325,8 @@ export function DevicesPanel() {
                                     placeholder={t('scope.allLocations')}
                                 />
                             )}
-                            isFlat
                             isLoading={devices.isLoading}
                             rowId={(r) => String(r.id)}
-                            showFilter
                         />
                     )}
                 </LoadedContent>

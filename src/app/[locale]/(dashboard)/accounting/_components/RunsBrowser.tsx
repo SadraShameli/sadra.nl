@@ -14,7 +14,6 @@ import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
 import {
-    DATA_TABLE_PAGE_SIZE,
     DataTable,
     DataTableAlign,
     type DataTableColumn,
@@ -63,6 +62,7 @@ export function RunsBrowser() {
     type RunRow = RouterOutputs['accounting']['runs']['list']['items'][number];
     const api = useTRPC();
     const [offset, setOffset] = useState<number>(INITIAL_RUN_LIST.offset);
+    const [pageSize, setPageSize] = useState<number>(INITIAL_RUN_LIST.limit);
     const [statusFilter, setStatusFilter] = useState<RunStatus | typeof ALL>(
         ALL,
     );
@@ -76,7 +76,7 @@ export function RunsBrowser() {
         api.accounting.runs.list.queryOptions({
             accountingCredentialId:
                 targetFilter === ALL ? undefined : targetFilter,
-            limit: INITIAL_RUN_LIST.limit,
+            limit: pageSize,
             offset,
             sortBy: RUN_SORT_KEYS.find((k) => k === sort?.id),
             sortDir: sort?.desc === false ? 'asc' : 'desc',
@@ -169,11 +169,12 @@ export function RunsBrowser() {
                     return isTargetPending ? (
                         <Skeleton className="h-4 w-24" />
                     ) : (
-                        <span className="text-xs text-muted-foreground">
+                        <span className="text-muted-foreground">
                             {labelByCredentialId.get(id) ?? id}
                         </span>
                     );
                 },
+                enableSorting: false,
                 header: t('target'),
                 id: 'accountingCredentialId',
             },
@@ -274,10 +275,9 @@ export function RunsBrowser() {
                             title={t('noMatchesTitle')}
                         />
                     }
-                    filterPlaceholder={t('search')}
                     hasExternalFilters={hasFilters}
                     headerActions={
-                        <div className="flex flex-wrap items-center gap-2">
+                        <>
                             <FilterSelect
                                 label={t('status')}
                                 onValueChange={(v) => {
@@ -315,7 +315,7 @@ export function RunsBrowser() {
                                         : targetFilter
                                 }
                             />
-                        </div>
+                        </>
                     }
                     initialSorting={DEFAULT_SORTING}
                     isLoading={runsQ.isPending}
@@ -328,12 +328,15 @@ export function RunsBrowser() {
                             (runsQ.data?.totalCount ?? 0),
                         isPending: runsQ.isPending,
                         onPageIndexChange: (pageIndex) =>
-                            setOffset(pageIndex * DATA_TABLE_PAGE_SIZE),
-                        pageIndex: offset / DATA_TABLE_PAGE_SIZE,
-                        pageSize: DATA_TABLE_PAGE_SIZE,
+                            setOffset(pageIndex * pageSize),
+                        onPageSizeChange: (size) => {
+                            setPageSize(size);
+                            setOffset(0);
+                        },
+                        pageIndex: offset / pageSize,
+                        pageSize,
                         totalCount: runsQ.data?.totalCount,
                     }}
-                    showFilter
                 />
             )}
         </ToolPanel>

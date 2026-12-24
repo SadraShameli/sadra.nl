@@ -32,6 +32,8 @@ export const browserMessages = {
             'Ledger {ledgerId} has no name here because the ledger list could not be loaded: {reason}',
         ledgerUnknown:
             'Ledger {ledgerId} is not in the ledger list of this backend.',
+        limited:
+            'The newest {shown} mutations are listed{total, select, unknown {} other { of {total}}}. Pick dates to see older ones.',
         noMatches: 'No mutations match these filters.',
         noMatchesTitle: 'No matches',
         reference: 'Reference',

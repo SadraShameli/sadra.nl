@@ -28,10 +28,6 @@
     @media (width < 48rem) {
         @slot;
     }
-
-    &:where([data-table-cards='true'] *) {
-        @slot;
-    }
 }
 
 @theme inline {

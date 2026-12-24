@@ -6,7 +6,11 @@ import { useMemo } from 'react';
 import { MissingValue } from '~/components/MissingValue';
 import { PanelSubheading } from '~/components/PanelSubheading';
 import { StatStrip } from '~/components/StatStrip';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import { type SimOutputs } from '~/lib/prop-calculator';
@@ -244,7 +248,7 @@ function TailRiskTable({ rows }: { rows: TailRiskRow[] }) {
         <DataTable<TailRiskRow>
             columns={columns}
             data={rows}
-            pageSize={null}
+            kind={DataTableKind.Comparison}
             rowId={(r) => String(r.fractionOfCapital)}
             tableClassName={cn(
                 'app-prop-calculator__tail-risk-table',

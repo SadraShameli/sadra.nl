@@ -31,7 +31,11 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import {
     Dialog,
     DialogContent,
@@ -664,8 +668,7 @@ function PlanReference() {
                             },
                         ]}
                         data={[...rows]}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(row) => row.planSerial}
                     />
                 </ScrollArea>
@@ -800,8 +803,7 @@ function PreviewTable<Column extends string, Value>({
                     },
                 ]}
                 data={[...preview.rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => String(row.rowNumber)}
             />
         </div>

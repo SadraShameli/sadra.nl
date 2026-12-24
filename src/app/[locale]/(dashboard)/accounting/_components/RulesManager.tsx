@@ -825,7 +825,6 @@ function BankAccountsCard({
                         initialSorting={[{ desc: false, id: 'currency' }]}
                         isLoading={banksQ.isPending}
                         rowId={(r) => r.id}
-                        showFilter
                     />
                 )}
             </LoadedContent>
@@ -1164,7 +1163,6 @@ function RulesCard({
                         )}
                         isLoading={rulesQ.isPending}
                         rowId={(r) => r.id}
-                        showFilter
                     />
                 )}
             </LoadedContent>

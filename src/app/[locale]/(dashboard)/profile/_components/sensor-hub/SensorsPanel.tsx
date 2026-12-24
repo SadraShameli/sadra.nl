@@ -266,11 +266,9 @@ export function SensorsPanel() {
                                     locations={locations.data ?? []}
                                 />
                             }
-                            isFlat
                             isLoading={sensors.isLoading}
                             onResetFilters={scope.reset}
                             rowId={(r) => String(r.id)}
-                            showFilter
                             toolbarEnd={manageUnits}
                         />
                     )}

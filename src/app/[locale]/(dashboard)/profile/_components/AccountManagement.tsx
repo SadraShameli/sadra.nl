@@ -156,7 +156,7 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
             {
                 accessorKey: 'email',
                 cell: ({ row }) => (
-                    <span className="type-dashboard-detail text-ink-muted">
+                    <span className="text-ink-muted">
                         {row.original.email}
                     </span>
                 ),
@@ -176,7 +176,7 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
             {
                 accessorKey: 'createdAt',
                 cell: ({ row }) => (
-                    <span className="type-dashboard-detail text-ink-muted">
+                    <span className="text-ink-muted">
                         <DisplayDate value={row.original.createdAt} />
                     </span>
                 ),
@@ -251,10 +251,8 @@ export function AccountManagement({ callerRole }: { callerRole: Role }) {
                             placeholder={t('allRoles')}
                         />
                     )}
-                    isFlat
                     isLoading={users.isPending}
                     rowId={(r) => r.id}
-                    showFilter
                 />
             </LoadedContent>
 

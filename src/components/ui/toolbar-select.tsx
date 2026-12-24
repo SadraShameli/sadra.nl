@@ -41,7 +41,7 @@ export function ToolbarSelect({
                 aria-label={label}
                 className={cn(
                     FILTER_CONTROL_CLASS,
-                    'size-auto max-w-64 min-w-40 shrink-0',
+                    'size-auto max-w-64 shrink-0 gap-2',
                     className,
                 )}
                 id={id}

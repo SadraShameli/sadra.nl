@@ -4,6 +4,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
@@ -52,8 +53,7 @@ export function RiskCandidatesTable({
             <DataTable
                 columns={riskCandidateColumns(text, view.isRanked)}
                 data={[...view.rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => String(row.rank)}
             />
             <LiveTransferNotesList

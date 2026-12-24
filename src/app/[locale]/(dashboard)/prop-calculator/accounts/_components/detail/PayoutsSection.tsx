@@ -21,7 +21,11 @@ import {
     rowActionsColumn,
 } from '~/components/RowActionsMenu';
 import { MoneyInput } from '~/components/TypedNumberInput';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
@@ -230,8 +234,7 @@ export function PayoutsSection({
                             }),
                         ]}
                         data={[...rows]}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(row) => row.id}
                     />
                     <GrossOnlyPayoutsNote

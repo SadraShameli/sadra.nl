@@ -10,7 +10,7 @@ import {
 } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/toolsWorkerMessages';
 import { MissingValue } from '~/components/MissingValue';
 import { Badge } from '~/components/ui/badge';
-import { DataTable } from '~/components/ui/data-table';
+import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 import { type MessageKey } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
@@ -336,8 +336,7 @@ function LeversTable({
             ]}
             data={[...rows]}
             isLoading={isLoading}
-            isSortable={false}
-            pageSize={null}
+            kind={DataTableKind.Sequence}
         />
     );
 }

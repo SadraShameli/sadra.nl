@@ -13,7 +13,11 @@ import {
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Button } from '~/components/ui/button';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -691,7 +695,7 @@ function PortfolioTable({
             columns={columns}
             data={rows}
             isLoading={pending && simmed.length === 0}
-            pageSize={null}
+            kind={DataTableKind.Comparison}
             rowId={(r) => r.entry.id}
             tableClassName={cn(
                 'app-prop-calculator__portfolio-table',

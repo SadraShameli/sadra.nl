@@ -6,7 +6,11 @@ import { useMemo } from 'react';
 import { packInputs } from '~/app/[locale]/(dashboard)/prop-calculator/_workers/simulationInputs';
 import { InfoNote } from '~/components/InfoNote';
 import { Badge } from '~/components/ui/badge';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -309,7 +313,7 @@ export default function PlanComparisonTable({
                     }
                     isCurrentRow={(r) => r.plan === activePlan}
                     isLoading={pending && rows.length === 0}
-                    pageSize={null}
+                    kind={DataTableKind.Comparison}
                     rowId={(r) => JSON.stringify(r.plan.id)}
                 />
             ) : (

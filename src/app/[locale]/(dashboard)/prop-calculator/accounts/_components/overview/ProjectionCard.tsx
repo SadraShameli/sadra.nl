@@ -5,7 +5,11 @@ import CashFlowBandChartView from '~/app/[locale]/(dashboard)/prop-calculator/_c
 import { SimulationFailureNotice } from '~/app/[locale]/(dashboard)/prop-calculator/_components/SimulationFailureNotice';
 import { figureColumns } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { PanelSubheading } from '~/components/PanelSubheading';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
@@ -145,8 +149,7 @@ export const ProjectionCard = memo(function ProjectionCard({
                     model.rows,
                 )}
                 data={[...model.rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => row.key}
             />
             {model.rows.map((row) => (

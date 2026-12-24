@@ -2,14 +2,16 @@
 
 import { useMemo } from 'react';
 
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { Link } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
 
 import { type OverviewAlert } from './overviewModel';
 import { type OverviewText } from './OverviewText';
-
-const ALERT_SUBJECTS_SEARCH_MIN = 5;
 
 enum AlertSubjectColumn {
     Detail = 'detail',
@@ -46,8 +48,8 @@ export function AlertSubjectsTable({
             data={[...alerts]}
             filterPlaceholder={t('alerts.search')}
             initialSorting={[{ desc: false, id: AlertSubjectColumn.Subject }]}
+            kind={DataTableKind.Comparison}
             rowId={(row) => row.key}
-            showFilter={alerts.length > ALERT_SUBJECTS_SEARCH_MIN}
         />
     );
 }

@@ -8,6 +8,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
     DataTableNarrowLayout,
 } from '~/components/ui/data-table';
 import { HEAT_STEP_CLASSES, HeatScale } from '~/components/ui/heat-scale';
@@ -347,8 +348,8 @@ function HeatmapCells({
             columns={columns}
             data={rows}
             isLoading={cells.length === 0}
+            kind={DataTableKind.Comparison}
             narrowLayout={DataTableNarrowLayout.Scroll}
-            pageSize={null}
             rowId={(r) => String(r.winrate)}
             skeletonRows={WINRATES.length}
             tableClassName={HEATMAP_TABLE_CLASS}

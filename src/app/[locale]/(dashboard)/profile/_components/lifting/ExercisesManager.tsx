@@ -243,10 +243,8 @@ export function ExercisesManager() {
                                 />
                             </>
                         )}
-                        isFlat
                         isLoading={query.isLoading}
                         rowId={(r) => r.id}
-                        showFilter
                     />
                 )}
                 <ListLimitNote

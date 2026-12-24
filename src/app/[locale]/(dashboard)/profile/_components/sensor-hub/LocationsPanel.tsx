@@ -192,10 +192,8 @@ export function LocationsPanel() {
                                 />
                             }
                             filterPlaceholder={t('search')}
-                            isFlat
                             isLoading={locs.isLoading}
                             rowId={(r) => String(r.id)}
-                            showFilter
                         />
                     )}
                 </LoadedContent>

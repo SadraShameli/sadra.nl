@@ -16,7 +16,11 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Button } from '~/components/ui/button';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { Dialog } from '~/components/ui/dialog';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { Skeleton } from '~/components/ui/skeleton';
@@ -943,7 +947,7 @@ function StrategyLabTable({
             columns={columns}
             data={rows}
             isLoading={pending && rows.every((row) => !row.result)}
-            pageSize={null}
+            kind={DataTableKind.Comparison}
             rowId={(r) => r.scenario.id}
             skeletonRows={rows.length}
             tableClassName={cn(

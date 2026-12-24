@@ -10,6 +10,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
     DataTableNarrowLayout,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
@@ -86,8 +87,7 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
                         },
                     ]}
                     data={[...model.months]}
-                    isSortable={false}
-                    pageSize={null}
+                    kind={DataTableKind.Sequence}
                     rowId={(row) => row.key}
                 />
             </div>
@@ -122,9 +122,8 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
                             ),
                         ]}
                         data={[...model.months]}
-                        isSortable={false}
+                        kind={DataTableKind.Sequence}
                         narrowLayout={DataTableNarrowLayout.Scroll}
-                        pageSize={null}
                         rowId={(month) => month.key}
                     />
                 </div>
@@ -155,8 +154,7 @@ export const AttemptThroughputCard = memo(function AttemptThroughputCard({
                             model.perFirm,
                         )}
                         data={[...model.perFirm]}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(row) => row.key}
                     />
                 </div>

@@ -32,7 +32,11 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { MoneyInput } from '~/components/TypedNumberInput';
 import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import {
     Field,
@@ -424,8 +428,7 @@ export function RoundsView() {
                                 },
                             ]}
                             data={[...model.perFirm]}
-                            isSortable={false}
-                            pageSize={null}
+                            kind={DataTableKind.Sequence}
                             rowId={(row) => row.key}
                         />
                     )}
@@ -580,8 +583,7 @@ export function RoundsView() {
                             },
                         ]}
                         data={[...model.rounds]}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(row) => row.id}
                     />
                 )}

@@ -8,7 +8,11 @@ import {
     figureColumns,
 } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/FigureText';
 import { sentenceOf } from '~/app/[locale]/(dashboard)/prop-calculator/accounts/_components/sentenceText';
-import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import {
+    DataTable,
+    DataTableAlign,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 
 import {
@@ -131,8 +135,7 @@ export const CushionBoardCard = memo(function CushionBoardCard({
             <DataTable
                 columns={figureColumns(cushionBoardColumns(text, toolsT), rows)}
                 data={[...rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => row.key}
             />
         </OverviewPanel>

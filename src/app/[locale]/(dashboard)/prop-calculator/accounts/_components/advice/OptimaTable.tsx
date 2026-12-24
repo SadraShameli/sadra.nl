@@ -2,7 +2,7 @@ import { QueryErrorNotice } from '~/app/[locale]/(dashboard)/prop-calculator/acc
 import { StaleDataNotice } from '~/components/StaleDataNotice';
 import { Badge } from '~/components/ui/badge';
 import { Card } from '~/components/ui/card';
-import { DataTable } from '~/components/ui/data-table';
+import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
@@ -114,8 +114,7 @@ export function OptimaTable({
                 },
             ]}
             data={[...rows]}
-            isSortable={false}
-            pageSize={null}
+            kind={DataTableKind.Sequence}
         />
     );
 }

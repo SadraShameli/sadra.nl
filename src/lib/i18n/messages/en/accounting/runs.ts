@@ -12,7 +12,6 @@ export const runMessages = {
         noMatchesTitle: 'No matches',
         open: 'Open',
         row: 'run created {date}',
-        search: 'Search runs…',
         since: 'since {date}',
         start: 'Start a run',
         startDate: 'Start date',

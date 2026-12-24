@@ -3,7 +3,11 @@
 import { useMemo } from 'react';
 
 import { StatStrip } from '~/components/StatStrip';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 import { type SimInputs, type SimOutputs } from '~/lib/prop-calculator';
 import { cn } from '~/lib/utilities';
@@ -144,7 +148,7 @@ function ResilienceTable({ rows }: { rows: readonly ResilienceRow[] }) {
         <DataTable<ResilienceRow>
             columns={columns}
             data={[...rows]}
-            pageSize={null}
+            kind={DataTableKind.Comparison}
             rowId={(r) => String(r.n)}
             tableClassName={cn(
                 'app-prop-calculator__resilience-table',

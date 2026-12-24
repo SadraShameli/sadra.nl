@@ -33,7 +33,7 @@ import {
 import { FilterToolbar } from '~/components/FilterToolbar';
 import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
-import { DataTable } from '~/components/ui/data-table';
+import { DataTable, DataTableKind } from '~/components/ui/data-table';
 import { type FullTextContext } from '~/lib/i18n/Translator';
 import { useText } from '~/lib/i18n/useText';
 import {
@@ -280,8 +280,7 @@ function FundedOptimizerResult({
                 meta: { isRowHeader: index === POLICY_COLUMN_INDEX },
             }))}
             data={[...rows]}
-            isSortable={false}
-            pageSize={null}
+            kind={DataTableKind.Sequence}
             rowId={(row) => row.id}
         />
     );

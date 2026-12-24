@@ -7,6 +7,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
 import { useText } from '~/lib/i18n/useText';
@@ -100,8 +101,7 @@ export const ViolationsCard = memo(function ViolationsCard({
                     <DataTable
                         columns={violationKindColumns(t, accountsText)}
                         data={[...model.byKind]}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(row) => row.key}
                     />
                 </>

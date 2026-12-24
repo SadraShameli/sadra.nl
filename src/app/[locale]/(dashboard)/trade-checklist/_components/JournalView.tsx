@@ -31,10 +31,13 @@ import {
 } from './AssessmentBadges';
 import { AssessmentDetailDialog } from './journal/AssessmentDetailDialog';
 import {
+    GRADES,
     isJournalFiltered,
     JournalFilters,
     type JournalFilterState,
 } from './journal/JournalFilters';
+
+const NEWEST_FIRST = [{ desc: true, id: 'when' }];
 
 const SINGLE_DATE_SCHEMA = z.iso.date();
 
@@ -155,9 +158,8 @@ export function JournalView({ history, plans }: JournalViewProperties) {
     const columns = useMemo<DataTableColumn<Row>[]>(
         () => [
             {
-                accessorKey: 'grade',
+                accessorFn: (row) => -GRADES.indexOf(row.grade),
                 cell: ({ row }) => <GradeTile grade={row.original.grade} />,
-                enableSorting: false,
                 header: t('shared.grade'),
                 id: 'grade',
                 meta: { isRowHeader: true },
@@ -172,9 +174,9 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                 ),
                 header: t('journal.score'),
                 id: 'score',
-                sortDescFirst: true,
             },
             {
+                accessorFn: (row) => row.outcomeR,
                 cell: ({ row }) =>
                     row.original.outcome === null ? (
                         <span className="text-muted-foreground">
@@ -186,11 +188,11 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                             outcomeR={row.original.outcomeR}
                         />
                     ),
-                enableSorting: false,
                 header: t('shared.outcome'),
                 id: 'outcome',
             },
             {
+                accessorFn: (row) => row.windowLabel,
                 cell: ({ row }) =>
                     row.original.hasReadableWindow ? (
                         <span
@@ -206,11 +208,11 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                     ) : (
                         <UnreadableDetail />
                     ),
-                enableSorting: false,
                 header: t('journal.window'),
                 id: 'window',
             },
             {
+                accessorFn: (row) => row.mentalFlags.length,
                 cell: ({ row }) =>
                     row.original.hasReadableMental ? (
                         row.original.mentalFlags.length === 0 ? (
@@ -229,7 +231,6 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                     ) : (
                         <UnreadableDetail />
                     ),
-                enableSorting: false,
                 header: t('journal.mentalFlags'),
                 id: 'mental',
             },
@@ -257,7 +258,6 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                 ),
                 header: t('journal.when'),
                 id: 'when',
-                sortDescFirst: true,
             },
             rowActionsColumn<Row>({
                 actionsOf: (row) => [
@@ -301,7 +301,6 @@ export function JournalView({ history, plans }: JournalViewProperties) {
     return (
         <ToolPanel
             className="app-trade-checklist__journal-view"
-            contentClassName="gap-4"
             description={t(
                 hasFiltersActive ? 'journal.countFiltered' : 'journal.count',
                 {
@@ -312,14 +311,6 @@ export function JournalView({ history, plans }: JournalViewProperties) {
             info={t('journal.filterInfo')}
             title={t('journal.assessments')}
         >
-            <JournalFilters
-                onChange={updateState}
-                onClear={clear}
-                plans={plans}
-                rows={projected}
-                state={state}
-            />
-
             <DataTable<Row>
                 columns={columns}
                 data={filtered}
@@ -331,7 +322,24 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                         title={t('journal.noMatchesTitle')}
                     />
                 }
+                filterPlaceholder={t('journal.searchNotes')}
+                hasExternalFilters={hasFiltersActive}
+                headerActions={
+                    <JournalFilters
+                        onChange={updateState}
+                        plans={plans}
+                        rows={projected}
+                        state={state}
+                    />
+                }
+                initialSorting={NEWEST_FIRST}
+                onResetFilters={clear}
                 rowId={(r) => r.id}
+                search={{
+                    onChange: (query) =>
+                        updateState({ ...state, query: query || null }),
+                    value: state.query ?? '',
+                }}
             />
 
             <AssessmentDetailDialog

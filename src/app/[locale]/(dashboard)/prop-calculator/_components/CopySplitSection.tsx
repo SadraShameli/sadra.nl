@@ -19,7 +19,11 @@ import { ToolPanel } from '~/components/ToolPanel';
 import { TypedNumberInput } from '~/components/TypedNumberInput';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { Field, FieldError } from '~/components/ui/field';
 import { WarningNote } from '~/components/WarningNote';
 import { TypedNumberShape } from '~/lib/i18n/typedNumber';
@@ -399,8 +403,7 @@ export default function CopySplitSection() {
                         ]}
                         data={[...rows]}
                         isLoading={isComputing && rows.length === 0}
-                        isSortable={false}
-                        pageSize={null}
+                        kind={DataTableKind.Sequence}
                         rowId={(row) => String(row.splitCount)}
                         rowMessage={(row) =>
                             row.isRefused ? (

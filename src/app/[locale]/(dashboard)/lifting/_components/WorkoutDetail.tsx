@@ -28,7 +28,11 @@ import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { ClearFiltersButton } from '~/components/ui/clear-filters-button';
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
-import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
+import {
+    DataTable,
+    type DataTableColumn,
+    DataTableKind,
+} from '~/components/ui/data-table';
 import { Dialog, DialogTrigger } from '~/components/ui/dialog';
 import { EmptyState } from '~/components/ui/empty-state';
 import { SEARCH_FIELD_CLASS } from '~/components/ui/filter-control';
@@ -167,7 +171,7 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
             {
                 accessorKey: 'order',
                 cell: ({ row }) => (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-muted-foreground">
                         {t('shared.setNumber', { order: row.original.order })}
                     </span>
                 ),
@@ -449,7 +453,7 @@ export function WorkoutDetailView({ initial }: WorkoutDetailViewProperties) {
                                         initialColumnVisibility={emptySetColumns(
                                             wex.sets,
                                         )}
-                                        pageSize={null}
+                                        kind={DataTableKind.Comparison}
                                         rowId={(s) => s.id}
                                     />
                                 </ToolPanel>
@@ -552,7 +556,7 @@ function SetDetailCell({ value }: { value: null | number | string }) {
     return value === null ? (
         <MissingValue />
     ) : (
-        <span className="text-xs text-muted-foreground tabular-nums">
+        <span className="text-muted-foreground tabular-nums">
             {typeof value === 'number' ? format.decimal(value) : value}
         </span>
     );

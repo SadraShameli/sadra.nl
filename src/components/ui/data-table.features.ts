@@ -86,6 +86,12 @@ export const DATA_TABLE_ALIGN_CLASS_NAME: Record<DataTableAlign, string> = {
     [DataTableAlign.Start]: 'text-left',
 };
 
+export enum DataTableKind {
+    Comparison = 'comparison',
+    Records = 'records',
+    Sequence = 'sequence',
+}
+
 export const DataTableNarrowLayout = {
     Cards: 'cards',
     Scroll: 'scroll',
@@ -93,6 +99,7 @@ export const DataTableNarrowLayout = {
 
 export type DataTableColumnMeta = {
     align?: DataTableAlign;
+    isHeaderHidden?: boolean;
     isHiddenInCards?: boolean;
     isRowActions?: boolean;
     isRowHeader?: boolean;
@@ -146,6 +153,7 @@ export type DataTableServerPagination = {
     hasNextPage: boolean;
     isPending?: boolean;
     onPageIndexChange: (pageIndex: number) => void;
+    onPageSizeChange?: (pageSize: number) => void;
     pageIndex: number;
     pageSize: number;
     totalCount?: number;
@@ -153,6 +161,15 @@ export type DataTableServerPagination = {
 
 export type DataTableSlot<TData extends RowData> =
     ((table: DataTableInstance<TData>) => ReactNode) | ReactNode;
+
+export function columnNameOf<TData extends RowData>(
+    column: DataTableColumn<TData>,
+): string | undefined {
+    const name =
+        column.meta?.label ??
+        (typeof column.header === 'string' ? column.header : undefined);
+    return name === '' ? undefined : name;
+}
 
 export function hasActiveTableFilter<TData extends RowData>(
     table: DataTableCore<TData>,

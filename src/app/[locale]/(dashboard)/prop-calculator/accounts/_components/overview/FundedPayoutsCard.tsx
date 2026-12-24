@@ -16,6 +16,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
     DataTableNarrowLayout,
 } from '~/components/ui/data-table';
 import { WarningNote } from '~/components/WarningNote';
@@ -181,9 +182,8 @@ export const FundedPayoutsCard = memo(function FundedPayoutsCard({
                         ),
                 )}
                 data={linesOf(model.rows)}
-                isSortable={false}
+                kind={DataTableKind.Sequence}
                 narrowLayout={DataTableNarrowLayout.Scroll}
-                pageSize={null}
                 rowId={(line) => `${line.row.key}-${line.kind}`}
             />
             <div className="flex flex-col gap-4">

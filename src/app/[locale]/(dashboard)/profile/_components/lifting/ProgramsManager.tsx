@@ -290,10 +290,8 @@ export function ProgramsManager() {
                                     placeholder={t('allStatuses')}
                                 />
                             )}
-                            isFlat
                             isLoading={mine.isLoading}
                             rowId={(r) => r.id}
-                            showFilter
                         />
                     )}
                 </LoadedContent>
@@ -334,11 +332,9 @@ export function ProgramsManager() {
                                     <FrequencySelect table={table} />
                                 </>
                             )}
-                            isFlat
                             isLoading={mine.isLoading}
                             rowClassName={() => LINKED_ROW_CLASS}
                             rowId={(r) => r.id}
-                            showFilter
                         />
                     )}
                 </LoadedContent>

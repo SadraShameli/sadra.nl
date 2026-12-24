@@ -112,7 +112,7 @@ export function SessionsList({ userId }: { readonly userId: string }) {
             {
                 accessorFn: (r) => maskIp(r.ipAddress),
                 cell: ({ row }) => (
-                    <span className="type-dashboard-detail text-ink-muted">
+                    <span className="text-ink-muted">
                         {maskIp(row.original.ipAddress)}
                     </span>
                 ),
@@ -123,7 +123,7 @@ export function SessionsList({ userId }: { readonly userId: string }) {
                 accessorFn: (r) => new Date(r.updatedAt).getTime(),
                 cell: ({ row }) => (
                     <RelativeTime
-                        className="type-dashboard-detail text-ink-muted"
+                        className="text-ink-muted"
                         value={row.original.updatedAt}
                     />
                 ),
@@ -212,12 +212,9 @@ export function SessionsList({ userId }: { readonly userId: string }) {
                             )}
                         </>
                     }
-                    isFlat
                     isLoading={loading}
                     onResetFilters={reset}
-                    pageSize={null}
                     rowId={(r) => r.id}
-                    showFilter
                 />
             </LoadedContent>
         </div>

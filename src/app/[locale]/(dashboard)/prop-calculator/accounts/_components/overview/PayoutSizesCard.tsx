@@ -20,6 +20,7 @@ import {
     DataTable,
     DataTableAlign,
     type DataTableColumn,
+    DataTableKind,
 } from '~/components/ui/data-table';
 import { useText } from '~/lib/i18n/useText';
 import { type HistogramBin } from '~/lib/prop-calculator/stats';
@@ -263,8 +264,7 @@ function PayoutSizeTable({
             <DataTable
                 columns={payoutSizeColumns(t, toolsT, columnLabel, medianLabel)}
                 data={[...rows]}
-                isSortable={false}
-                pageSize={null}
+                kind={DataTableKind.Sequence}
                 rowId={(row) => row.key}
             />
         </div>
