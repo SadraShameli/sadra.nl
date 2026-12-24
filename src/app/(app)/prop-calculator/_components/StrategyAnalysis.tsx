@@ -35,7 +35,11 @@ import {
     kellySizing,
 } from './kellySizing';
 import { panelDescriptions } from './kpiDescriptions';
-import { NO_PASS_REASON, NO_TRADE_REASON } from './missingReasons';
+import {
+    MISSING_REASON,
+    NO_PASS_REASON,
+    NO_TRADE_REASON,
+} from './missingReasons';
 import { formatSignedPercent } from './signedPercent';
 import { ValueOrMissing } from './ValueOrMissing';
 
@@ -294,6 +298,7 @@ export default function StrategyAnalysis({
                             label: 'Trades per pass',
                             value: (
                                 <ValueOrMissing
+                                    reason={NO_PASS_REASON}
                                     value={
                                         breakdown.tradesPerPass > 0
                                             ? `${breakdown.tradesPerPass} trades`
@@ -453,6 +458,9 @@ export default function StrategyAnalysis({
                                     label: 'Edge leverage',
                                     value: (
                                         <ValueOrMissing
+                                            reason={
+                                                MISSING_REASON.pricedAttempt
+                                            }
                                             value={
                                                 edgeLeverage === null
                                                     ? null
@@ -466,6 +474,7 @@ export default function StrategyAnalysis({
                                     label: 'Net R to pass',
                                     value: (
                                         <ValueOrMissing
+                                            reason={MISSING_REASON.riskPerPass}
                                             value={
                                                 netRToPass === null
                                                     ? null
@@ -658,6 +667,7 @@ function zScoreItems(
             label: 'Min trades (95% CI)',
             value: (
                 <ValueOrMissing
+                    reason={MISSING_REASON.edge}
                     value={minTrades === null ? null : String(minTrades)}
                 />
             ),

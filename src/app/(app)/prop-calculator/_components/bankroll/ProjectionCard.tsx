@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useCallback, useMemo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
@@ -262,7 +263,9 @@ export function ProjectionCard({ onChange, state }: ProjectionCardProperties) {
                                 {BANKROLL_CLOSED_FORM_ILLUSTRATION_LABEL} (
                                 {bankrollCycleDescription(illustration)}):{' '}
                                 {illustration.quantity.value === null ? (
-                                    <MissingValue />
+                                    <MissingValue
+                                        reason={MISSING_REASON.lossOutcome}
+                                    />
                                 ) : (
                                     formatWholeOrCentsCurrency(
                                         illustration.quantity.value,

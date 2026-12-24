@@ -1,6 +1,7 @@
 import { CalendarClock } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { SimulationFailureNotice } from '~/app/(app)/prop-calculator/_components/SimulationFailureNotice';
 import { EnterBalancesButton } from '~/app/(app)/prop-calculator/accounts/_components/EnterBalancesButton';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
@@ -161,7 +162,10 @@ const NEXT_PAYOUT_COLUMNS: DataTableColumn<NextPayoutCardRow>[] = [
     },
     {
         cell: ({ row }) => (
-            <FigureText text={cellsOf(row.original).creditFree} />
+            <FigureText
+                reason={MISSING_REASON.engine}
+                text={cellsOf(row.original).creditFree}
+            />
         ),
         header: 'Value from this state, credit-free',
         id: NextPayoutColumn.CreditFree,
@@ -169,20 +173,33 @@ const NEXT_PAYOUT_COLUMNS: DataTableColumn<NextPayoutCardRow>[] = [
     },
     {
         cell: ({ row }) => (
-            <FigureText text={cellsOf(row.original).creditInclusive} />
+            <FigureText
+                reason={MISSING_REASON.engine}
+                text={cellsOf(row.original).creditInclusive}
+            />
         ),
         header: 'Value with end-of-horizon credit',
         id: NextPayoutColumn.CreditInclusive,
         meta: { align: DataTableAlign.End },
     },
     {
-        cell: ({ row }) => <FigureText text={cellsOf(row.original).time} />,
+        cell: ({ row }) => (
+            <FigureText
+                reason={MISSING_REASON.engine}
+                text={cellsOf(row.original).time}
+            />
+        ),
         header: 'Expected time to the next payout',
         id: NextPayoutColumn.Time,
         meta: { align: DataTableAlign.End },
     },
     {
-        cell: ({ row }) => <FigureText text={cellsOf(row.original).lost} />,
+        cell: ({ row }) => (
+            <FigureText
+                reason={MISSING_REASON.accountLostChance}
+                text={cellsOf(row.original).lost}
+            />
+        ),
         header: 'Chance the account is lost first',
         id: NextPayoutColumn.Lost,
         meta: { align: DataTableAlign.End },

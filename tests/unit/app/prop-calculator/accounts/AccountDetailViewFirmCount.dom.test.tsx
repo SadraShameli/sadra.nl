@@ -558,6 +558,11 @@ describe('the account detail page counts the firm payouts like the board (PT-36k
             expect(
                 container.textContent.includes('This account is read-only'),
             ).toBe(!isShown);
+            if (!isShown) {
+                expect(container.textContent).not.toContain(
+                    'These figures simulate your personal payout request',
+                );
+            }
             expect(
                 container.textContent.includes('Simulate this account'),
             ).toBe(isShown);

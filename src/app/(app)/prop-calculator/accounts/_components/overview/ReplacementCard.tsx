@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -63,6 +64,7 @@ export const ReplacementCard = memo(function ReplacementCard({
                         {
                             cell: ({ row }) => (
                                 <FigureText
+                                    reason={MISSING_REASON.fundedCost}
                                     text={row.original.attemptsPerFunded}
                                 />
                             ),
@@ -72,7 +74,10 @@ export const ReplacementCard = memo(function ReplacementCard({
                         },
                         {
                             cell: ({ row }) => (
-                                <FigureText text={row.original.lag} />
+                                <FigureText
+                                    reason={MISSING_REASON.rebuyLag}
+                                    text={row.original.lag}
+                                />
                             ),
                             header: 'Rebuy lag',
                             id: ReplacementCardColumn.RebuyLag,

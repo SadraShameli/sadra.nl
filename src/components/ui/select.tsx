@@ -164,7 +164,7 @@ function SelectTrigger({
         <SelectPrimitive.Trigger
             className={cn(
                 FIELD_SURFACE_CLASS,
-                'flex h-9 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm whitespace-nowrap disabled:pointer-events-none data-placeholder:text-muted-foreground data-[size=sm]:h-8 [&_svg]:shrink-0 [&>span]:min-w-0 [&>span]:truncate',
+                'flex h-auto min-h-9 w-full items-center justify-between gap-2 px-3 py-1.5 text-left text-sm disabled:pointer-events-none data-placeholder:text-muted-foreground data-[size=sm]:min-h-8 data-[size=sm]:py-1 [&_svg]:shrink-0 [&>span]:min-w-0 [&>span]:wrap-break-word',
                 className,
             )}
             data-size={size}

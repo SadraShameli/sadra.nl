@@ -8,6 +8,7 @@ import {
     useBaseResult,
     useCalculatorInputs,
 } from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ToolsWorkerPhase } from '~/app/(app)/prop-calculator/_components/useToolsWorker';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
 import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
@@ -322,7 +323,7 @@ function attemptItems(
                     EconomicsReason.ThresholdNotSet ? (
                         THRESHOLD_NOT_SET_TEXT
                     ) : (
-                        <MissingValue />
+                        <MissingValue reason={MISSING_REASON.minimumBudget} />
                     )
                 ) : (
                     `${formatWholeOrCentsCurrency(ready.minimumBudget.value.budget)} (${String(ready.minimumBudget.value.attempts)} attempts)`
@@ -342,7 +343,7 @@ function budgetItems(
             label: 'Attempts affordable',
             value:
                 pricing.attempts === null ? (
-                    <MissingValue />
+                    <MissingValue reason={MISSING_REASON.budgetAttempt} />
                 ) : (
                     String(pricing.attempts)
                 ),
@@ -355,7 +356,7 @@ function budgetItems(
             value:
                 pricing.batchNetNegativeProbability === null ? (
                     pricing.batchNetNegativeReason === null ? (
-                        <MissingValue />
+                        <MissingValue reason={MISSING_REASON.budgetAttempt} />
                     ) : (
                         ECONOMICS_REASON_TEXT[pricing.batchNetNegativeReason]
                     )
@@ -369,7 +370,7 @@ function budgetItems(
             label: noPayoutLabel(pricing.attempts ?? 0),
             value:
                 pricing.noPayoutProbability === null ? (
-                    <MissingValue />
+                    <MissingValue reason={MISSING_REASON.budgetAttempt} />
                 ) : (
                     formatPercent(pricing.noPayoutProbability, 3)
                 ),
@@ -419,7 +420,7 @@ function realizedItems(
             label: 'Realized P(attempt pays)',
             value: readyValue(risk, (ready) =>
                 ready.attemptPaysRate === null ? (
-                    <MissingValue />
+                    <MissingValue reason={MISSING_REASON.attemptCost} />
                 ) : (
                     formatPercent(ready.attemptPaysRate.value)
                 ),
@@ -432,7 +433,9 @@ function realizedItems(
                       label: 'Realized P(batch net < 0)',
                       value: readyValue(risk, (ready) =>
                           ready.batchLossProbability === null ? (
-                              <MissingValue />
+                              <MissingValue
+                                  reason={MISSING_REASON.budgetAttempt}
+                              />
                           ) : (
                               formatPercent(ready.batchLossProbability.value)
                           ),
@@ -444,7 +447,9 @@ function realizedItems(
                       label: `Realized ${noPayoutLabel(risk === null ? null : (risk.attempts ?? 0))}`,
                       value: readyValue(risk, (ready) =>
                           ready.noPayoutProbability === null ? (
-                              <MissingValue />
+                              <MissingValue
+                                  reason={MISSING_REASON.budgetAttempt}
+                              />
                           ) : (
                               formatPercent(ready.noPayoutProbability, 3)
                           ),
@@ -457,6 +462,7 @@ function realizedItems(
             label: 'Realized minimum budget',
             value: readyValue(risk, (ready) => (
                 <ValueOrMissing
+                    reason={MISSING_REASON.minimumBudget}
                     value={realizedMinimumBudgetText(
                         ready.minimumBudget,
                         costPerAttempt,

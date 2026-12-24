@@ -8,6 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ACCOUNT_LIST_INPUT } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     AddRecordButton,
@@ -1038,6 +1039,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                         cell: ({ row }) => (
                             <FigureText
                                 className="tabular-nums"
+                                reason={MISSING_REASON.payoutDates}
                                 text={row.original.requestToApproval}
                             />
                         ),
@@ -1048,6 +1050,7 @@ function PayoutLagCard({ rows }: { readonly rows: readonly PayoutLagRow[] }) {
                         cell: ({ row }) => (
                             <FigureText
                                 className="tabular-nums"
+                                reason={MISSING_REASON.payoutDates}
                                 text={row.original.requestToPaid}
                             />
                         ),

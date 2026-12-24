@@ -8,6 +8,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import {
     useFollowToday,
     useTodayIsoDate,
@@ -158,7 +159,11 @@ export function FeesSection({
                                 return (
                                     <div className="text-muted-foreground">
                                         {priceCheck.listCents === null ? (
-                                            <MissingValue />
+                                            <MissingValue
+                                                reason={
+                                                    MISSING_REASON.listPrice
+                                                }
+                                            />
                                         ) : (
                                             formatUsdCents(priceCheck.listCents)
                                         )}
@@ -175,7 +180,11 @@ export function FeesSection({
                                 return (
                                     <>
                                         {priceCheck.differenceCents === null ? (
-                                            <MissingValue />
+                                            <MissingValue
+                                                reason={
+                                                    MISSING_REASON.listPrice
+                                                }
+                                            />
                                         ) : (
                                             formatUsdCents(
                                                 priceCheck.differenceCents,

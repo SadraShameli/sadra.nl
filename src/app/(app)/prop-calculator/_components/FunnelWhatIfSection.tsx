@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, type UseFormRegisterReturn, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { ValueOrMissing } from '~/app/(app)/prop-calculator/_components/ValueOrMissing';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
 import { StatStrip } from '~/components/StatStrip';
@@ -236,6 +237,7 @@ export default function FunnelWhatIfSection() {
                                 label: 'Payout multiple',
                                 value: (
                                     <ValueOrMissing
+                                        reason={MISSING_REASON.whatIf}
                                         value={
                                             outcome.result.payoutMultiple
                                                 .value === null

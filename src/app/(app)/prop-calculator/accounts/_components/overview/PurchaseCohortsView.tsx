@@ -1,5 +1,6 @@
 import { ShoppingCart } from 'lucide-react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -59,7 +60,10 @@ export function PurchaseCohortsView({
                 },
                 {
                     cell: ({ row }) => (
-                        <FigureText text={row.original.realizedMultiple} />
+                        <FigureText
+                            reason={MISSING_REASON.roundEnded}
+                            text={row.original.realizedMultiple}
+                        />
                     ),
                     header: 'Realized multiple (ended)',
                     id: PurchaseCohortsViewColumn.RealizedMultipleEnded,
@@ -67,7 +71,10 @@ export function PurchaseCohortsView({
                 },
                 {
                     cell: ({ row }) => (
-                        <FigureText text={row.original.toDateMultiple} />
+                        <FigureText
+                            reason={MISSING_REASON.monthSpend}
+                            text={row.original.toDateMultiple}
+                        />
                     ),
                     header: 'To-date multiple',
                     id: PurchaseCohortsViewColumn.ToDateMultiple,

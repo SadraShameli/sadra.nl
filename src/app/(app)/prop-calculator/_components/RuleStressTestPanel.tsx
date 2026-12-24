@@ -3,6 +3,7 @@
 import { ShieldAlert } from 'lucide-react';
 import { useMemo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { MissingValue } from '~/components/MissingValue';
@@ -106,7 +107,10 @@ export default function RuleStressTestPanel({
                     r.out.expectedMonthlyNet -
                     (baseline?.out.expectedMonthlyNet ?? 0),
                 cell: ({ row }) => {
-                    if (!baseline) return <MissingValue />;
+                    if (!baseline)
+                        return (
+                            <MissingValue reason={MISSING_REASON.baselineRun} />
+                        );
                     const delta =
                         row.original.out.expectedMonthlyNet -
                         baseline.out.expectedMonthlyNet;

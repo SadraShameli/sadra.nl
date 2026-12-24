@@ -3,6 +3,7 @@
 import { Target } from 'lucide-react';
 import { useMemo, useRef } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
 import { InfoNote } from '~/components/InfoNote';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
@@ -272,6 +273,7 @@ function bankrollColumns(): DataTableColumn<Row>[] {
             accessorFn: (r) => r.bankroll?.noPayoutProbability ?? undefined,
             cell: ({ row }) => (
                 <ValueOrMissing
+                    reason={MISSING_REASON.bankroll}
                     value={formatOptionalPercent(
                         row.original.bankroll?.noPayoutProbability ?? null,
                     )}
@@ -285,6 +287,7 @@ function bankrollColumns(): DataTableColumn<Row>[] {
             accessorFn: (r) => r.bankroll?.lossProbability ?? undefined,
             cell: ({ row }) => (
                 <ValueOrMissing
+                    reason={MISSING_REASON.bankroll}
                     value={formatOptionalPercent(
                         row.original.bankroll?.lossProbability ?? null,
                     )}

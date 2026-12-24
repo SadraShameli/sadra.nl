@@ -829,8 +829,9 @@ function BookingEditDialog({
                             value={field.value}
                         >
                             <SelectTrigger
-                                className="h-8 w-full text-xs"
+                                className="w-full text-xs"
                                 id={directionId}
+                                size="sm"
                             >
                                 <SelectValue>
                                     {
@@ -914,8 +915,9 @@ function BookingEditDialog({
                             value={field.value}
                         >
                             <SelectTrigger
-                                className="h-8 w-full text-xs"
+                                className="w-full text-xs"
                                 id={taxCodeId}
+                                size="sm"
                             >
                                 <SelectValue>
                                     {

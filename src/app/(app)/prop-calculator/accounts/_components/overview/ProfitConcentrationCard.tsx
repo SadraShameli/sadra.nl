@@ -1,6 +1,7 @@
 import { PieChart } from 'lucide-react';
 import { memo } from 'react';
 
+import { MISSING_REASON } from '~/app/(app)/prop-calculator/_components/missingReasons';
 import { FigureText } from '~/app/(app)/prop-calculator/accounts/_components/FigureText';
 import { DataTable, DataTableAlign } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
@@ -68,6 +69,7 @@ export const ProfitConcentrationCard = memo(function ProfitConcentrationCard({
                         {
                             cell: ({ row }) => (
                                 <FigureText
+                                    reason={MISSING_REASON.withdrawableShare}
                                     text={row.original.withdrawableShare}
                                 />
                             ),
