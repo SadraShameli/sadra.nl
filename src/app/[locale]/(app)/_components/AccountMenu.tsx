@@ -125,6 +125,7 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                 <AccountMenuRow label={t('socials')}>
                     <div className="flex">
                         <SocialLinkButtons
+                            className="size-8"
                             onFollow={close}
                             profiles={accountMenuProfiles}
                         />
