@@ -90,7 +90,8 @@ export const MISSING_REASON = {
     simulatedFinite: 'No simulated trial gives a finite figure.',
     sizedLeftover:
         'The size is held at the contract limit, so nothing is left over to size.',
-    sizedStop: 'There is no stop distance that risks exactly this amount at this size.',
+    sizedStop:
+        'There is no stop distance that risks exactly this amount at this size.',
     target: 'You have set no monthly payout target or multiple in your rulebook.',
     whatIf: 'Nothing is spent in this example, so there is no multiple.',
     withdrawableShare: 'Nothing is withdrawable at any firm.',
