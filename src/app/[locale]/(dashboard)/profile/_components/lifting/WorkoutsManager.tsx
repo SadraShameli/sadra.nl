@@ -44,6 +44,7 @@ import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Input } from '~/components/ui/input';
 import { Textarea } from '~/components/ui/textarea';
+import { useToday } from '~/components/useToday';
 import { Link } from '~/lib/i18n/navigation';
 import { useLocaleFormat, useText } from '~/lib/i18n/useText';
 import { DurationFormat } from '~/lib/lifting/format';
@@ -113,6 +114,7 @@ export function WorkoutsManager() {
     );
 
     const [editing, setEditing] = useState<null | WorkoutRow>(null);
+    const today = useToday();
 
     const rows = useMemo(() => workouts.data ?? [], [workouts.data]);
 
@@ -208,7 +210,7 @@ export function WorkoutsManager() {
                 </Button>
             </DashboardActions>
             <LoadedContent noun={t('noun')} query={workouts}>
-                {!workouts.isLoading && rows.length === 0 ? (
+                {!workouts.isPending && rows.length === 0 ? (
                     <ProfileCollectionEmpty
                         description={t('emptyDescription')}
                         icon={Calendar}
@@ -236,12 +238,12 @@ export function WorkoutsManager() {
                                     align="end"
                                     column={table.getColumn(WorkoutColumn.Date)}
                                     label={t('workoutDate')}
-                                    maxDate={new Date()}
+                                    maxDate={today}
                                     placeholder={t('anyTime')}
                                 />
                             </>
                         )}
-                        isLoading={workouts.isLoading}
+                        isLoading={workouts.isPending}
                         rowClassName={() => LINKED_ROW_CLASS}
                         rowId={(r) => r.id}
                     />

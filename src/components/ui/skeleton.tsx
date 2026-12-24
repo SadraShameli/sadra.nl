@@ -13,4 +13,21 @@ function Skeleton({ className, ...properties }: React.ComponentProps<'div'>) {
     );
 }
 
-export { Skeleton };
+function SkeletonText({
+    className,
+    ...properties
+}: React.ComponentProps<'span'>) {
+    return (
+        <span
+            aria-hidden
+            className={cn(
+                'inline-block h-[0.75em] w-24 max-w-full animate-pulse rounded-sm bg-ink/10 align-middle',
+                className,
+            )}
+            data-slot="skeleton"
+            {...properties}
+        />
+    );
+}
+
+export { Skeleton, SkeletonText };

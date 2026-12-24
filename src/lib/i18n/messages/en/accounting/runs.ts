@@ -50,7 +50,6 @@ export const runMessages = {
         abort: 'Abort',
         changeCsv: 'Change CSV',
         chooseCsv: 'Choose CSV',
-        description: 'Choose from when, and which sources to read.',
         payingFirm: 'Paying firm',
         pickDate: 'Pick a date',
         resolvingStart: 'Finding the latest booking date',

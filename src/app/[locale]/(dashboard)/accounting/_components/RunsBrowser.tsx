@@ -18,7 +18,7 @@ import {
     DataTableAlign,
     type DataTableColumn,
 } from '~/components/ui/data-table';
-import { EmptyState } from '~/components/ui/empty-state';
+import { EmptyState, EmptyStatePanel } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { Skeleton } from '~/components/ui/skeleton';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
@@ -241,18 +241,11 @@ export function RunsBrowser() {
         ],
     );
 
-    return (
-        <ToolPanel title={t('title')}>
-            <LoadNotice noun={loads('connections')} query={credentialsQ} />
-            <StaleDataNotice queries={[runsQ]} subject="runs" />
-            {runsQ.error && runsQ.data === undefined ? (
-                <EmptyState
-                    action={<RetryFailedLoads />}
-                    description={runsQ.error.message}
-                    title={t('fetchFailed')}
-                />
-            ) : isCollectionEmpty ? (
-                <EmptyState
+    if (isCollectionEmpty && !runsQ.isError)
+        return (
+            <>
+                <LoadNotice noun={loads('connections')} query={credentialsQ} />
+                <EmptyStatePanel
                     action={
                         <Button asChild variant="outline">
                             <Link href={routes.accounting.index}>
@@ -263,6 +256,19 @@ export function RunsBrowser() {
                     description={t('emptyDescription')}
                     icon={History}
                     title={t('emptyTitle')}
+                />
+            </>
+        );
+
+    return (
+        <ToolPanel title={t('title')}>
+            <LoadNotice noun={loads('connections')} query={credentialsQ} />
+            <StaleDataNotice queries={[runsQ]} subject="runs" />
+            {runsQ.error && runsQ.data === undefined ? (
+                <EmptyState
+                    action={<RetryFailedLoads />}
+                    description={runsQ.error.message}
+                    title={t('fetchFailed')}
                 />
             ) : (
                 <DataTable

@@ -64,15 +64,15 @@ describe('the stat strip', () => {
         ).not.toBeNull();
     });
 
-    it('shows skeletons instead of values while loading', () => {
+    it('holds the place of every value and caption while loading', () => {
         render(true);
         expect(container.textContent).not.toContain('$1,240');
         expect(
             container.querySelectorAll(':scope [data-slot="skeleton"]'),
-        ).toHaveLength(2);
+        ).toHaveLength(3);
     });
 
-    it('shows a skeleton only for the figure that is still loading', () => {
+    it('holds the place of only the figure that is still loading', () => {
         act(() => {
             root.render(
                 <StatStrip
@@ -87,7 +87,7 @@ describe('the stat strip', () => {
         expect(container.textContent).toContain('38%');
         expect(
             container.querySelectorAll(':scope [data-slot="skeleton"]'),
-        ).toHaveLength(1);
+        ).toHaveLength(2);
     });
 
     it('mutes a secondary figure without colour coding it, and names the strip as a group', () => {

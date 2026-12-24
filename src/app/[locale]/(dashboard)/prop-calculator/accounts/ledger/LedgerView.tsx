@@ -452,6 +452,13 @@ function DepositsWithdrawalsSection() {
         }),
     );
     const rows = transfersQuery.data;
+    const addButton = (
+        <AddRecordButton
+            isDisabled={transfersQuery.isError}
+            label={t('transfer.add')}
+            onAdd={dialog.startAdding}
+        />
+    );
     return (
         <section aria-labelledby="prop-bankroll-heading">
             <ToolPanel
@@ -465,6 +472,7 @@ function DepositsWithdrawalsSection() {
                 />
                 {rows?.length === 0 && (
                     <EmptyState
+                        action={addButton}
                         icon={Wallet}
                         size={EmptyStateSize.Compact}
                         title={t('transfer.emptyTitle')}
@@ -553,11 +561,7 @@ function DepositsWithdrawalsSection() {
                         rowId={(row) => row.id}
                     />
                 )}
-                <AddRecordButton
-                    isDisabled={transfersQuery.isError}
-                    label={t('transfer.add')}
-                    onAdd={dialog.startAdding}
-                />
+                {rows?.length !== 0 && addButton}
                 <Dialog onOpenChange={dialog.onOpenChange} open={dialog.isOpen}>
                     {dialog.isOpen && (
                         <TransferForm

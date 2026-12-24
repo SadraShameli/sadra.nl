@@ -42,7 +42,6 @@ export const accountDetailAccountsMessages = {
     cushionNotLoaded:
         'The cushion is shown once your payouts, events and rulebook have loaded.',
     empty: {
-        action: 'Add your first account',
         description: 'Add an account to track its balance, stage and payouts.',
         title: 'No accounts yet',
     },

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react';
 import { z } from 'zod';
 
 import { AccountingDataSkeleton } from '~/app/[locale]/(dashboard)/accounting/_components/AccountingDataSkeleton';
-import { NoConnectionState } from '~/app/[locale]/(dashboard)/accounting/_components/NoConnectionState';
+import { NoConnectionPanel } from '~/app/[locale]/(dashboard)/accounting/_components/NoConnectionPanel';
 import { useActiveCredentials } from '~/app/[locale]/(dashboard)/accounting/_components/useActiveCredentials';
 import { ChartSkeleton } from '~/components/ChartSkeleton';
 import { LoadErrorNotice, LoadNotice } from '~/components/LoadedContent';
@@ -96,7 +96,7 @@ export function AccountingVisualizations() {
     if (isError)
         return <LoadNotice noun={loads('connections')} query={connections} />;
     if (accounting === undefined)
-        return <NoConnectionState role={CredentialRole.Accounting} />;
+        return <NoConnectionPanel role={CredentialRole.Accounting} />;
 
     return (
         <ConnectedVisualizations

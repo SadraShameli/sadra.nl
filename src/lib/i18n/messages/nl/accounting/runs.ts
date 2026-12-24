@@ -55,7 +55,6 @@ export const dutchRunMessages: Translated<typeof runMessages> = {
         abort: 'Afbreken',
         changeCsv: 'Andere CSV',
         chooseCsv: 'CSV kiezen',
-        description: 'Kies vanaf wanneer, en welke bronnen je wilt lezen.',
         payingFirm: 'Betalende firm',
         pickDate: 'Kies een datum',
         resolvingStart: 'De laatste boekingsdatum opzoeken',

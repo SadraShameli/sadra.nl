@@ -47,7 +47,6 @@ export const dutchAccountDetailAccountsMessages: Translated<
     cushionNotLoaded:
         'De cushion wordt getoond zodra je payouts, gebeurtenissen en regelboek zijn geladen.',
     empty: {
-        action: 'Je eerste account toevoegen',
         description:
             'Voeg een account toe om het saldo, de fase en de payouts bij te houden.',
         title: 'Nog geen accounts',

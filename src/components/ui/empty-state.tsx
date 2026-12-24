@@ -42,7 +42,7 @@ export function EmptyState({
     title,
 }: EmptyStateProperties) {
     return (
-        <Empty className={cn('gap-2 border-none', SIZE_CLASS[size], className)}>
+        <Empty className={cn('gap-4 border-none', SIZE_CLASS[size], className)}>
             <EmptyHeader>
                 {Icon && (
                     <EmptyMedia variant="icon">

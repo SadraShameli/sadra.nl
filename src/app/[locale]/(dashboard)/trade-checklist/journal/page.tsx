@@ -2,8 +2,10 @@ import { desc, eq } from 'drizzle-orm';
 import { type Metadata } from 'next';
 import { Suspense } from 'react';
 
-import { JournalView } from '~/app/[locale]/(dashboard)/trade-checklist/_components/JournalView';
-import { TradeChecklistDataSkeleton } from '~/app/[locale]/(dashboard)/trade-checklist/_components/TradeChecklistDataSkeleton';
+import {
+    JournalView,
+    PendingJournal,
+} from '~/app/[locale]/(dashboard)/trade-checklist/_components/JournalView';
 import { PageHeader } from '~/components/PageHeader';
 import { PageTransition } from '~/components/PageTransition';
 import { requireSessionUser } from '~/lib/auth/guards';
@@ -30,7 +32,7 @@ export default async function TradeJournalPage() {
                     lead={t('pages.journal.lead')}
                     title={t('pages.journal.title')}
                 />
-                <Suspense fallback={<TradeChecklistDataSkeleton />}>
+                <Suspense fallback={<PendingJournal />}>
                     <TradeJournalContent />
                 </Suspense>
             </div>

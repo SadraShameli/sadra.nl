@@ -36,7 +36,7 @@ import {
     useDirectionLabel,
     useDirectionOptions,
 } from './DirectionBadge';
-import { NoConnectionState } from './NoConnectionState';
+import { NoConnectionPanel } from './NoConnectionPanel';
 import { columnWhenAnyRow, labelledColumn } from './tableColumns';
 import { useActiveCredentials } from './useActiveCredentials';
 
@@ -192,6 +192,9 @@ export function TransactionsBrowser() {
         [directionLabel, format, rows, t],
     );
 
+    if (!isCredentialsLoading && !isConnectionsFailed && source === undefined)
+        return <NoConnectionPanel role={CredentialRole.Transactions} />;
+
     return (
         <ToolPanel
             description={
@@ -288,11 +291,7 @@ export function TransactionsBrowser() {
                     onResetFilters={() => setDateRange(initialDateRange)}
                     rowId={(r) => r.txnId}
                 />
-            ) : (
-                !isConnectionsFailed && (
-                    <NoConnectionState role={CredentialRole.Transactions} />
-                )
-            )}
+            ) : null}
         </ToolPanel>
     );
 }

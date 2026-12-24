@@ -15,6 +15,7 @@ import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Fragment, useState } from 'react';
 
+import { useIsPagePending } from '~/components/PendingPage';
 import { hideableColumnsOf } from '~/components/ui/data-table-columns-menu';
 import {
     DataTableClientPagination,
@@ -38,7 +39,7 @@ import {
     type DataTableSlot,
 } from '~/components/ui/data-table.features';
 import { EmptyState } from '~/components/ui/empty-state';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import {
     Table,
     TableBody,
@@ -143,7 +144,7 @@ export function DataTable<TData extends RowData>({
     initialColumnVisibility,
     initialSorting,
     isCurrentRow,
-    isLoading = false,
+    isLoading: isLoadingRows = false,
     kind = DataTableKind.Records,
     labelledBy,
     narrowLayout = DataTableNarrowLayout.Cards,
@@ -164,6 +165,7 @@ export function DataTable<TData extends RowData>({
     toolbarEnd,
 }: DataTableProperties<TData>) {
     const { format, t } = useText('common.table');
+    const isLoading = useIsPagePending() || isLoadingRows;
     const firstSorting = initialSorting ?? NO_SORTING;
     const firstVisibility = initialColumnVisibility ?? ALL_VISIBLE;
     const [sorting, setSorting] = useState<SortingState>(firstSorting);
@@ -374,21 +376,15 @@ export function DataTable<TData extends RowData>({
                                     }
                                     key={`skeleton-${index}`}
                                 >
-                                    {Array.from(
-                                        { length: colCount },
-                                        (_unused, index) => (
-                                            <TableCell
-                                                className={
-                                                    isCards
-                                                        ? CARD_LAYOUT_CLASS.plainCell
-                                                        : undefined
-                                                }
-                                                key={index}
-                                            >
-                                                <Skeleton className="h-4 w-24 max-w-full" />
-                                            </TableCell>
-                                        ),
-                                    )}
+                                    {table
+                                        .getVisibleLeafColumns()
+                                        .map((column) => (
+                                            <DataTableLoadingCell
+                                                column={column.columnDef}
+                                                isCards={isCards}
+                                                key={column.id}
+                                            />
+                                        ))}
                                 </TableRow>
                             ))
                         ) : pageRows.length === 0 ? (
@@ -554,12 +550,20 @@ export function DataTable<TData extends RowData>({
             </div>
             {serverPagination === undefined ? (
                 hasTools &&
-                !isLoading && (
+                (isLoading ? (
+                    <div
+                        aria-hidden
+                        className="flex h-9 items-center text-sm"
+                        data-slot="data-table-pager"
+                    >
+                        <SkeletonText />
+                    </div>
+                ) : (
                     <DataTableClientPagination
                         onPageSizeChange={(size) => setPage({ index: 0, size })}
                         table={table}
                     />
-                )
+                ))
             ) : (
                 <DataTableServerPaginationControls
                     pagination={serverPagination}
@@ -666,6 +670,37 @@ function DataTableHead<TData extends RowData>({
                 title
             )}
         </TableHead>
+    );
+}
+
+function DataTableLoadingCell<TData extends RowData>({
+    column,
+    isCards,
+}: {
+    readonly column: DataTableColumn<TData>;
+    readonly isCards: boolean;
+}) {
+    const label = isCards ? phoneLabelOf(column) : undefined;
+    const align = column.meta?.align;
+    return (
+        <TableCell
+            className={cn(
+                align && DATA_TABLE_ALIGN_CLASS_NAME[align],
+                isCards && cardCellClassOf(column, label),
+            )}
+            data-label={label}
+        >
+            <SkeletonText
+                className={
+                    column.meta?.isRowActions === true ||
+                    column.meta?.isHeaderHidden === true
+                        ? 'w-4'
+                        : column.meta?.isRowHeader === true
+                          ? 'w-32'
+                          : 'w-20'
+                }
+            />
+        </TableCell>
     );
 }
 

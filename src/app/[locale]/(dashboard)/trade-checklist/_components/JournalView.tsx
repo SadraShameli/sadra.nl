@@ -2,12 +2,13 @@
 
 import { ClipboardCheck, ClipboardList, Eye } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { z } from 'zod';
 
 import type { StoredAssessment } from '~/lib/trading/storedAssessment';
 import type { Outcome } from '~/lib/trading/types';
 
+import { PendingPage, useIsPagePending } from '~/components/PendingPage';
 import { RelativeTime } from '~/components/RelativeTime';
 import { RowActionKind, rowActionsColumn } from '~/components/RowActionsMenu';
 import { ToolPanel } from '~/components/ToolPanel';
@@ -15,6 +16,7 @@ import { Badge } from '~/components/ui/badge';
 import { Button } from '~/components/ui/button';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { useDisplayDateTime } from '~/components/useDisplayDateTime';
 import { Link, useRouter } from '~/lib/i18n/navigation';
 import { useText } from '~/lib/i18n/useText';
@@ -39,6 +41,19 @@ import {
 
 const NEWEST_FIRST = [{ desc: true, id: 'when' }];
 
+const UNFILTERED_JOURNAL: JournalFilterState = {
+    dateFrom: null,
+    dateTo: null,
+    grades: [],
+    mentalFlags: [],
+    outcomes: [],
+    planIds: [],
+    query: null,
+    setupTypes: [],
+    singleDate: null,
+    windowIds: [],
+};
+
 const SINGLE_DATE_SCHEMA = z.iso.date();
 
 interface JournalViewProperties {
@@ -61,8 +76,7 @@ interface Row {
     windowLabel: null | string;
 }
 
-export function JournalView({ history, plans }: JournalViewProperties) {
-    const { format, t } = useText('tradeChecklist');
+export function JournalView(properties: JournalViewProperties) {
     const router = useRouter();
     const searchParameters = useSearchParams();
     const state = useMemo(
@@ -70,6 +84,62 @@ export function JournalView({ history, plans }: JournalViewProperties) {
             parseStateFromUrl(new URLSearchParams(searchParameters.toString())),
         [searchParameters],
     );
+    return (
+        <JournalScreen
+            {...properties}
+            onStateChange={(next) => {
+                const query = buildSearchParameters(next).toString();
+                router.replace(query ? `?${query}` : '?', { scroll: false });
+            }}
+            state={state}
+        />
+    );
+}
+
+export function PendingJournal() {
+    return (
+        <PendingPage>
+            <JournalScreen
+                history={[]}
+                onStateChange={ignoreChange}
+                plans={[]}
+                state={UNFILTERED_JOURNAL}
+            />
+        </PendingPage>
+    );
+}
+
+function buildSearchParameters(state: JournalFilterState): URLSearchParams {
+    const sp = new URLSearchParams();
+    for (const g of state.grades) sp.append('grade', g);
+    for (const o of state.outcomes) sp.append('outcome', o);
+    for (const w of state.windowIds) sp.append('windowId', w);
+    for (const s of state.setupTypes) sp.append('setupType', s);
+    for (const p of state.planIds) sp.append('planId', p);
+    for (const m of state.mentalFlags) sp.append('mental', m);
+    if (state.query && state.query.trim().length > 0)
+        sp.set('q', state.query.trim());
+    if (state.dateFrom) sp.set('dateFrom', state.dateFrom);
+    if (state.dateTo) sp.set('dateTo', state.dateTo);
+    if (state.singleDate) sp.set('date', state.singleDate);
+    return sp;
+}
+
+function ignoreChange(): void {
+    return;
+}
+
+function JournalScreen({
+    history,
+    onStateChange,
+    plans,
+    state,
+}: JournalViewProperties & {
+    readonly onStateChange: (next: JournalFilterState) => void;
+    readonly state: JournalFilterState;
+}) {
+    const { format, t } = useText('tradeChecklist');
+    const isPending = useIsPagePending();
     const displayDateTime = useDisplayDateTime();
     const [selectedId, setSelectedId] = useState<null | string>(null);
 
@@ -130,28 +200,7 @@ export function JournalView({ history, plans }: JournalViewProperties) {
             : result;
     }, [projected, state]);
 
-    const updateState = useCallback(
-        (next: JournalFilterState) => {
-            const sp = buildSearchParameters(next);
-            const qs = sp.toString();
-            router.replace(qs ? `?${qs}` : '?', { scroll: false });
-        },
-        [router],
-    );
-
-    const clear = () =>
-        updateState({
-            dateFrom: null,
-            dateTo: null,
-            grades: [],
-            mentalFlags: [],
-            outcomes: [],
-            planIds: [],
-            query: null,
-            setupTypes: [],
-            singleDate: null,
-            windowIds: [],
-        });
+    const clear = () => onStateChange(UNFILTERED_JOURNAL);
 
     const hasFiltersActive = isJournalFiltered(state);
 
@@ -275,7 +324,7 @@ export function JournalView({ history, plans }: JournalViewProperties) {
         [displayDateTime, format, t],
     );
 
-    if (history.length === 0) {
+    if (!isPending && history.length === 0) {
         return (
             <ToolPanel
                 className="app-trade-checklist__journal-view"
@@ -301,13 +350,18 @@ export function JournalView({ history, plans }: JournalViewProperties) {
     return (
         <ToolPanel
             className="app-trade-checklist__journal-view"
-            description={t(
-                hasFiltersActive ? 'journal.countFiltered' : 'journal.count',
-                {
-                    shown: filtered.length,
-                    total: history.length,
-                },
-            )}
+            description={
+                isPending ? (
+                    <SkeletonText />
+                ) : (
+                    t(
+                        hasFiltersActive
+                            ? 'journal.countFiltered'
+                            : 'journal.count',
+                        { shown: filtered.length, total: history.length },
+                    )
+                )
+            }
             info={t('journal.filterInfo')}
             title={t('journal.assessments')}
         >
@@ -326,7 +380,7 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                 hasExternalFilters={hasFiltersActive}
                 headerActions={
                     <JournalFilters
-                        onChange={updateState}
+                        onChange={onStateChange}
                         plans={plans}
                         rows={projected}
                         state={state}
@@ -337,7 +391,7 @@ export function JournalView({ history, plans }: JournalViewProperties) {
                 rowId={(r) => r.id}
                 search={{
                     onChange: (query) =>
-                        updateState({ ...state, query: query || null }),
+                        onStateChange({ ...state, query: query || null }),
                     value: state.query ?? '',
                 }}
             />
@@ -348,22 +402,6 @@ export function JournalView({ history, plans }: JournalViewProperties) {
             />
         </ToolPanel>
     );
-}
-
-function buildSearchParameters(state: JournalFilterState): URLSearchParams {
-    const sp = new URLSearchParams();
-    for (const g of state.grades) sp.append('grade', g);
-    for (const o of state.outcomes) sp.append('outcome', o);
-    for (const w of state.windowIds) sp.append('windowId', w);
-    for (const s of state.setupTypes) sp.append('setupType', s);
-    for (const p of state.planIds) sp.append('planId', p);
-    for (const m of state.mentalFlags) sp.append('mental', m);
-    if (state.query && state.query.trim().length > 0)
-        sp.set('q', state.query.trim());
-    if (state.dateFrom) sp.set('dateFrom', state.dateFrom);
-    if (state.dateTo) sp.set('dateTo', state.dateTo);
-    if (state.singleDate) sp.set('date', state.singleDate);
-    return sp;
 }
 
 function parseMulti(sp: URLSearchParams, key: string): string[] {

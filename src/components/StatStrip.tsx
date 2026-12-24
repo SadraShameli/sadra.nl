@@ -1,7 +1,10 @@
+'use client';
+
 import { type ReactNode } from 'react';
 
+import { useIsPagePending } from '~/components/PendingPage';
 import InfoPopover from '~/components/ui/info-popover';
-import { Skeleton } from '~/components/ui/skeleton';
+import { SkeletonText } from '~/components/ui/skeleton';
 import { cn } from '~/lib/utilities';
 
 export enum StatStripSize {
@@ -42,15 +45,9 @@ const CELL_BASIS_CLASS: Readonly<Record<StatStripSize, string>> = {
     [StatStripSize.Large]: 'basis-40',
 };
 
-const SKELETON_CLASS: Readonly<Record<StatStripSize, string>> = {
-    [StatStripSize.Compact]: 'h-4 w-16',
-    [StatStripSize.Default]: 'h-7 w-20',
-    [StatStripSize.Large]: 'h-10 w-28',
-};
-
 export function StatStrip({
     className,
-    isLoading = false,
+    isLoading: areItemsLoading = false,
     items,
     label,
     size = StatStripSize.Default,
@@ -61,6 +58,7 @@ export function StatStrip({
     readonly label?: string;
     readonly size?: StatStripSize;
 }) {
+    const isLoading = useIsPagePending() || areItemsLoading;
     return (
         <div
             aria-busy={isLoading || undefined}
@@ -101,16 +99,18 @@ export function StatStrip({
                                 )}
                             >
                                 {isItemLoading ? (
-                                    <Skeleton
-                                        className={SKELETON_CLASS[size]}
-                                    />
+                                    <SkeletonText className="w-20" />
                                 ) : (
                                     item.value
                                 )}
                             </dd>
-                            {item.caption !== undefined && !isItemLoading && (
+                            {item.caption !== undefined && (
                                 <dd className="m-0 text-xs text-ink-muted">
-                                    {item.caption}
+                                    {isItemLoading ? (
+                                        <SkeletonText className="w-28" />
+                                    ) : (
+                                        item.caption
+                                    )}
                                 </dd>
                             )}
                         </div>

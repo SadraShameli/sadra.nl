@@ -30,7 +30,7 @@ import {
     DataTableAlign,
     type DataTableColumn,
 } from '~/components/ui/data-table';
-import { EmptyState } from '~/components/ui/empty-state';
+import { EmptyState, EmptyStatePanel } from '~/components/ui/empty-state';
 import { FilterSelect } from '~/components/ui/filter-select';
 import { FilterToggle } from '~/components/ui/filter-toggle';
 import InfoPopover from '~/components/ui/info-popover';
@@ -212,14 +212,7 @@ export function AccountsTableWithValues({
     }
     if (accounts.length === 0) {
         return (
-            <EmptyState
-                action={
-                    <Button asChild>
-                        <Link href={routes.propCalculator.accounts.new}>
-                            {t('accounts.empty.action')}
-                        </Link>
-                    </Button>
-                }
+            <EmptyStatePanel
                 description={t('accounts.empty.description')}
                 icon={Wallet}
                 title={t('accounts.empty.title')}

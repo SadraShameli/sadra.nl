@@ -39,7 +39,7 @@ function EmptyDescription({
 }: React.ComponentProps<'p'>) {
     return (
         <p
-            className={cn('max-w-sm text-xs text-muted-foreground', className)}
+            className={cn('max-w-sm text-sm text-muted-foreground', className)}
             data-slot="empty-description"
             {...properties}
         />

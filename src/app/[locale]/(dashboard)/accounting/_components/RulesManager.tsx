@@ -81,7 +81,7 @@ import {
     useDirectionOptions,
 } from './DirectionBadge';
 import { LedgerCombobox } from './LedgerCombobox';
-import { NoConnectionPanel } from './NoConnectionState';
+import { NoConnectionPanel } from './NoConnectionPanel';
 import { labelledColumn } from './tableColumns';
 import { useActiveCredentials } from './useActiveCredentials';
 import { type TaxCodeOption, useTaxCodes } from './useTaxCodes';

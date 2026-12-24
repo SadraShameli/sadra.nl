@@ -20,7 +20,7 @@ import { useText } from '~/lib/i18n/useText';
 import { type RouterOutputs, useTRPC } from '~/trpc/react';
 
 import { ActiveConnectionNote } from './ActiveConnectionNote';
-import { NoConnectionState } from './NoConnectionState';
+import { NoConnectionPanel } from './NoConnectionPanel';
 import { columnWhenAnyRow, labelledColumn } from './tableColumns';
 import { useActiveCredentials } from './useActiveCredentials';
 
@@ -107,6 +107,13 @@ export function LedgersBrowser() {
         [allLedgers, format, ledgerCategoryLabel, t],
     );
 
+    if (
+        !isCredentialsLoading &&
+        !isConnectionsFailed &&
+        accounting === undefined
+    )
+        return <NoConnectionPanel role={CredentialRole.Accounting} />;
+
     return (
         <ToolPanel
             description={
@@ -159,11 +166,7 @@ export function LedgersBrowser() {
                         rowId={(r) => r.externalId}
                     />
                 )
-            ) : (
-                !isConnectionsFailed && (
-                    <NoConnectionState role={CredentialRole.Accounting} />
-                )
-            )}
+            ) : null}
         </ToolPanel>
     );
 }

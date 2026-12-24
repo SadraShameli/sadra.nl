@@ -41,7 +41,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from '~/components/ui/dialog';
-import { EmptyState, EmptyStateSize } from '~/components/ui/empty-state';
+import { EmptyState } from '~/components/ui/empty-state';
 import { FieldLegend, FieldSet } from '~/components/ui/field';
 import { FilePicker } from '~/components/ui/file-picker';
 import { FILTER_CONTROL_CLASS } from '~/components/ui/filter-control';
@@ -70,7 +70,7 @@ import { useTRPC } from '~/trpc/react';
 
 import { CounterpartNameSelect } from './CounterpartNameSelect';
 import { EventLog, type LogLine } from './EventLog';
-import { NoConnectionState } from './NoConnectionState';
+import { NoConnectionPanel } from './NoConnectionPanel';
 import { PushPanel } from './PushPanel';
 import {
     BookingsTable,
@@ -161,6 +161,7 @@ export function AccountingDashboard() {
         accounting,
         connections,
         isError: isConnectionsFailed,
+        isLoading,
         source,
         sources,
     } = useActiveCredentials();
@@ -293,6 +294,9 @@ export function AccountingDashboard() {
             ),
         [sources],
     );
+    if (!isLoading && !isConnectionsFailed && sources.length === 0)
+        return <NoConnectionPanel role={CredentialRole.Transactions} />;
+
     const isMissingFileContent = apiCredentialIds.some(
         (id) =>
             fileSourceIds.has(id) &&
@@ -347,7 +351,6 @@ export function AccountingDashboard() {
                         </Button>
                     </>
                 }
-                description={t('description')}
                 title={t('title')}
             >
                 <div className="grid items-start gap-5 md:grid-cols-[13rem_minmax(0,1fr)]">
@@ -389,12 +392,7 @@ export function AccountingDashboard() {
                             noun={loads('connections')}
                             query={connections}
                         />
-                        {isConnectionsFailed ? null : sources.length === 0 ? (
-                            <NoConnectionState
-                                role={CredentialRole.Transactions}
-                                size={EmptyStateSize.Compact}
-                            />
-                        ) : (
+                        {sources.length > 0 && (
                             <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] items-start gap-3 p-0">
                                 {sources.map((s) => (
                                     <SourceOption
