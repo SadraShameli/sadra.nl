@@ -211,6 +211,27 @@ export function liveTransferSentLiveText(share: number): string {
     return `${formatPercent(share)} of runs are sent live within the funded horizon.`;
 }
 
+export function liveTransferTimelineOptions(
+    hazard: Fraction0to1 | undefined,
+    seed: number,
+    trialIndex: number,
+    accountIndex: number,
+): LiveTransferOptions | undefined {
+    if (hazard === undefined || hazard === 0) return undefined;
+    return {
+        continuation: null,
+        cumulativePayoutLimit: null,
+        hazard,
+        rng: mulberry32(
+            deriveSubSeed(
+                seed + LIVE_TRANSFER_SEED_OFFSET,
+                trialIndex,
+                accountIndex,
+            ),
+        ),
+    };
+}
+
 export function resolveLiveTransferSetup(
     inputs: LiveTransferSetupInputs,
 ): LiveTransferSetup | null {

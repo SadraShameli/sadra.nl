@@ -17,6 +17,7 @@ import {
     DOCUMENTED_POLICY_TIMELINE_GAP_TEXT,
     type DocumentedPolicySpec,
     DocumentedPolicyTimelineGap,
+    documentedPolicyTimelineInputs,
     type EnginePolicy,
     LifetimePayoutCapBasis,
     RebuyLagBasis,
@@ -145,24 +146,28 @@ describe('toSimInputs prices the rulebook live-transfer hazard of the account fi
     });
 });
 
-describe('the portfolio timeline says it does not price the live-transfer hazard (PT-73b, QV-11)', () => {
-    it('lists the hazard gap when any firm hazard is entered', () => {
+describe('the portfolio timeline prices the live-transfer hazard and says what it leaves out (PT-73b, QV-11)', () => {
+    it('hands the hazard of the own firm to the timeline', () => {
+        const spec = specOf({ [FirmId.Mffu]: 0.3 });
+
+        expect(
+            documentedPolicyTimelineInputs(mffuRapid, spec, 1)
+                .liveTransferHazard,
+        ).toBe(0.3);
+        expect(
+            documentedPolicyTimelineInputs(apexEod, spec, 1).liveTransferHazard,
+        ).toBeUndefined();
+    });
+
+    it('lists only that the money of the live account is not counted', () => {
         expect(
             applicableTimelineGaps(specOf({ [FirmId.Mffu]: 0.3 }), mffuRapid),
-        ).toEqual([DocumentedPolicyTimelineGap.LiveTransferHazard]);
-    });
-
-    it('lists no hazard gap when no hazard is entered', () => {
+        ).toEqual([DocumentedPolicyTimelineGap.LiveAccountMoney]);
         expect(applicableTimelineGaps(specOf(), mffuRapid)).toEqual([]);
-    });
-
-    it('words the gap as not pricing a transfer, without a dash', () => {
-        const text =
+        expect(
             DOCUMENTED_POLICY_TIMELINE_GAP_TEXT[
-                DocumentedPolicyTimelineGap.LiveTransferHazard
-            ];
-
-        expect(text).toContain('live-transfer hazard');
-        expect(text).not.toContain('\u{2014}');
+                DocumentedPolicyTimelineGap.LiveAccountMoney
+            ],
+        ).toContain('counts nothing');
     });
 });

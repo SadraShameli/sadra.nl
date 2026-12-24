@@ -123,6 +123,7 @@ export function runFundedCard(options: FundedCardOptions): FundedCardResult {
         discounts: options.discounts,
         equityCurve: null,
         idleDayProbability: options.idleDayProbability,
+        liveTransfer: options.liveTransfer,
         maxDays: options.maxFundedDays,
         minRetainedCushion: options.minRetainedCushion,
         payoutRequestPolicy: options.payoutRequestPolicy,

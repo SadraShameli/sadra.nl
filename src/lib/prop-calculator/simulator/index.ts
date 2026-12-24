@@ -58,6 +58,7 @@ export {
     liveTransferHazardLines,
     liveTransferHazardPercentText,
     liveTransferSentLiveText,
+    liveTransferTimelineOptions,
 } from './LiveTransfer';
 export {
     DrawdownTracker,

@@ -3,6 +3,7 @@ import { deriveSubSeed, mulberry32 } from '~/lib/prop-calculator/rng';
 import {
     assertPayoutRequestPolicy,
     assertPositiveSafeInteger,
+    liveTransferTimelineOptions,
     SIM_DEFAULTS,
 } from '~/lib/prop-calculator/simulator';
 import { percentile } from '~/lib/prop-calculator/stats';
@@ -30,6 +31,7 @@ export function simulatePortfolioTimeline(
         fundedDayPolicy,
         idleDayProbability,
         instrument,
+        liveTransferHazard,
         maxEvalDays,
         minRetainedCushion,
         payoutRequestPolicy,
@@ -81,6 +83,12 @@ export function simulatePortfolioTimeline(
                     idleDayProbability,
                     initialPurchaseDiscounts,
                     instrument,
+                    liveTransfer: liveTransferTimelineOptions(
+                        liveTransferHazard,
+                        seed,
+                        t,
+                        a,
+                    ),
                     maxEvalDays,
                     minRetainedCushion,
                     payoutRequestPolicy,

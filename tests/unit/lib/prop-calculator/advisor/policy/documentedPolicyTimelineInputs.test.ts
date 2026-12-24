@@ -328,7 +328,7 @@ describe('documentedPolicyTimelineInputs (PT-48b, F-148)', () => {
         ['another firm', 0.3, topStep, false],
         ['a hazard of zero', 0, apexEod, false],
     ])(
-        'lists the live-transfer hazard only for its own firm and above zero: %s',
+        'says the live money is left out only for its own firm and above zero: %s',
         (_name, hazard, plan, isListed) => {
             const spec = specOf(
                 {},
@@ -340,9 +340,7 @@ describe('documentedPolicyTimelineInputs (PT-48b, F-148)', () => {
                 },
             );
             expect(applicableTimelineGaps(spec, plan)).toEqual(
-                isListed
-                    ? [DocumentedPolicyTimelineGap.LiveTransferHazard]
-                    : [],
+                isListed ? [DocumentedPolicyTimelineGap.LiveAccountMoney] : [],
             );
         },
     );

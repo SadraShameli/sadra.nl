@@ -25,7 +25,7 @@ export enum DocumentedPolicyTimelineGap {
     CumulativePayoutTrigger = 'cumulative-payout-trigger',
     FundedRrDiffersFromStrategyRr = 'funded-rr-differs-from-strategy-rr',
     IntradayPathStepsPerR = 'intraday-path-steps-per-r',
-    LiveTransferHazard = 'live-transfer-hazard',
+    LiveAccountMoney = 'live-account-money',
     RebuyLagDays = 'rebuy-lag-days',
 }
 
@@ -43,8 +43,8 @@ export const DOCUMENTED_POLICY_TIMELINE_GAP_TEXT: Readonly<
         'The portfolio timeline has one reward-to-risk ratio for both the eval and the funded phase; a funded rr different from the rulebook strategy rr is not honoured, so the timeline reuses the strategy rr for the funded phase too.',
     [DocumentedPolicyTimelineGap.IntradayPathStepsPerR]:
         "The portfolio timeline has no intraday path-walk granularity input, so an intraday-trailing plan's engine policy path steps are not honoured here.",
-    [DocumentedPolicyTimelineGap.LiveTransferHazard]:
-        'The portfolio timeline does not price a live-transfer hazard, so a hazard entered in the rulebook is not honoured here; the account value runs do price it.',
+    [DocumentedPolicyTimelineGap.LiveAccountMoney]:
+        'After a paid payout sends an account live, the portfolio timeline counts nothing from the live account and starts a new evaluation in its place; the account value runs price the live account where it is modeled.',
     [DocumentedPolicyTimelineGap.RebuyLagDays]:
         'The portfolio timeline has no rebuy lag input, so a measured rebuy lag from the engine policy is not honoured here.',
 };
@@ -75,7 +75,7 @@ export function applicableTimelineGaps(
             case DocumentedPolicyTimelineGap.IntradayPathStepsPerR: {
                 return enginePolicy.intradayPathStepsPerR !== undefined;
             }
-            case DocumentedPolicyTimelineGap.LiveTransferHazard: {
+            case DocumentedPolicyTimelineGap.LiveAccountMoney: {
                 return (
                     (documentedLiveTransferHazard(rulebook, plan.id.firm) ??
                         0) > 0
@@ -116,6 +116,10 @@ export function documentedPolicyTimelineInputs(
         evalDayPolicy,
         fundedDayPolicy,
         instrument,
+        liveTransferHazard: documentedLiveTransferHazard(
+            rulebook,
+            plan.id.firm,
+        ),
         maxEvalDays: run.maxEvalDays,
         minRetainedCushion: resolveDocumentedRetainedCushion(
             enginePolicy,

@@ -21,6 +21,7 @@ import {
 import { type Rng } from '~/lib/prop-calculator/rng';
 import {
     type EvalAttemptResult,
+    type LiveTransferOptions,
     type TradeTotals,
 } from '~/lib/prop-calculator/simulator';
 
@@ -36,6 +37,7 @@ export interface AccountTimelineInputs {
     idleDayProbability?: number;
     initialPurchaseDiscounts?: CouponDiscounts;
     instrument?: InstrumentSymbol;
+    liveTransfer?: LiveTransferOptions;
     maxEvalDays: number;
     minRetainedCushion?: number;
     payoutRequestPolicy?: PayoutRequestPolicy;
@@ -67,7 +69,7 @@ export interface BankrollPolicy {
 
 export interface BankrollTimelineInputs extends Omit<
     PortfolioTimelineInputs,
-    'accounts'
+    'accounts' | 'liveTransferHazard'
 > {
     bankroll: BankrollPolicy;
     copyAccounts?: number;
@@ -118,6 +120,7 @@ export interface EvalToFundedCycleOptions {
     fundedDayPolicy: DayPolicy;
     fundedRrRatio?: number;
     idleDayProbability?: number;
+    liveTransfer?: LiveTransferOptions;
     maxEvalDays: number;
     maxFundedDays: number;
     minRetainedCushion: Dollars;
@@ -165,6 +168,7 @@ export interface PortfolioTimelineInputs {
     fundedDayPolicy?: DayPolicy;
     idleDayProbability?: number;
     instrument?: InstrumentSymbol;
+    liveTransferHazard?: Fraction0to1;
     maxEvalDays: number;
     minRetainedCushion?: number;
     payoutRequestPolicy?: PayoutRequestPolicy;
