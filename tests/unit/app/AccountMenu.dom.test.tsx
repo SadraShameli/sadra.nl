@@ -11,6 +11,7 @@ import { accountMenuProfiles } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
 import { withMessages } from '../../stubs/withMessages';
+import { pickOption } from './prop-calculator/accounts/pickOption';
 import { stubLocationAssign } from './stubLocationAssign';
 
 const auth = vi.hoisted(() => ({
@@ -25,14 +26,6 @@ vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn() }),
 }));
 
-function choice(name: string): HTMLElement {
-    const option = [
-        ...document.querySelectorAll<HTMLElement>('[role="radio"]'),
-    ].find((candidate) => candidate.textContent === name);
-    if (option === undefined) throw new Error(`no choice ${name}`);
-    return option;
-}
-
 async function choose(item: HTMLElement | undefined) {
     if (item === undefined) throw new Error('no such menu item');
     await act(async () => {
@@ -41,14 +34,29 @@ async function choose(item: HTMLElement | undefined) {
     });
 }
 
+function dropdown(label: string): HTMLElement {
+    const trigger = [
+        ...document.querySelectorAll<HTMLElement>('[role="combobox"]'),
+    ].find((candidate) => labelOf(candidate).startsWith(label));
+    if (trigger === undefined) throw new Error(`no dropdown ${label}`);
+    return trigger;
+}
+
 function isOpen(): boolean {
     return document.querySelector('[role="dialog"]') !== null;
+}
+
+function labelOf(trigger: HTMLElement): string {
+    return (trigger.getAttribute('aria-labelledby') ?? '')
+        .split(' ')
+        .map((id) => document.querySelector(`#${CSS.escape(id)}`)?.textContent)
+        .join(' ');
 }
 
 function menuItems(): HTMLElement[] {
     return [
         ...document.querySelectorAll<HTMLElement>(
-            '[role="dialog"] :is(a, button:not([role="radio"]))',
+            '[role="dialog"] :is(a, button:not([role="combobox"]))',
         ),
     ];
 }
@@ -165,8 +173,8 @@ describe('AccountMenu', () => {
         const assign = stubLocationAssign();
         await open(false);
 
-        expect(choice('English').getAttribute('aria-checked')).toBe('true');
-        await choose(choice('Nederlands'));
+        expect(labelOf(dropdown('Language'))).toBe('Language English');
+        await pickOption(dropdown('Language'), 'Nederlands');
         expect(assign).toHaveBeenCalledExactlyOnceWith(`/nl${routes.contact}`);
         expect(isOpen()).toBe(false);
     });
@@ -174,10 +182,10 @@ describe('AccountMenu', () => {
     it('switches the theme and stays open', async () => {
         await open(false);
 
-        expect(choice('Night').getAttribute('aria-checked')).toBe('true');
-        await choose(choice('Day'));
+        expect(labelOf(dropdown('Theme'))).toBe('Theme Night');
+        await pickOption(dropdown('Theme'), 'Day');
         expect(document.documentElement.classList.contains('light')).toBe(true);
-        expect(choice('Day').getAttribute('aria-checked')).toBe('true');
+        expect(labelOf(dropdown('Theme'))).toBe('Theme Day');
         expect(isOpen()).toBe(true);
     });
 
@@ -185,10 +193,10 @@ describe('AccountMenu', () => {
         const assign = stubLocationAssign();
         await open(false);
 
-        await choose(choice('Night'));
-        await choose(choice('English'));
-        expect(choice('Night').getAttribute('aria-checked')).toBe('true');
-        expect(choice('English').getAttribute('aria-checked')).toBe('true');
+        await pickOption(dropdown('Theme'), 'Night');
+        await pickOption(dropdown('Language'), 'English');
+        expect(labelOf(dropdown('Theme'))).toBe('Theme Night');
+        expect(labelOf(dropdown('Language'))).toBe('Language English');
         expect(assign).not.toHaveBeenCalled();
     });
 

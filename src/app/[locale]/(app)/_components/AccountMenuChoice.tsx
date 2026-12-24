@@ -1,6 +1,12 @@
 import { useId } from 'react';
 
-import { ToggleGroup, ToggleGroupItem } from '~/components/ui/toggle-group';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '~/components/ui/select';
 
 import { AccountMenuRow } from './AccountMenuRow';
 
@@ -24,34 +30,39 @@ export function AccountMenuChoice<Value extends string>({
     value,
 }: AccountMenuChoiceProperties<Value>) {
     const labelId = useId();
+    const valueId = useId();
     return (
         <AccountMenuRow label={label} labelId={labelId}>
-            <ToggleGroup
-                aria-labelledby={labelId}
-                className="rounded-full border border-line p-0.5"
+            <Select
                 onValueChange={(next) => {
                     const chosen = options.find(
                         (option) => option.value === next,
                     );
                     if (chosen !== undefined) onChoose(chosen.value);
                 }}
-                size="sm"
-                spacing={0}
-                type="single"
                 value={value}
-                variant="bare"
             >
-                {options.map((option) => (
-                    <ToggleGroupItem
-                        className="h-8 data-[spacing=0]:rounded-full data-[spacing=0]:first:rounded-l-full data-[spacing=0]:last:rounded-r-full data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
-                        key={option.value}
-                        lang={option.lang}
-                        value={option.value}
-                    >
-                        {option.label}
-                    </ToggleGroupItem>
-                ))}
-            </ToggleGroup>
+                <SelectTrigger
+                    aria-labelledby={`${labelId} ${valueId}`}
+                    className="w-36 rounded-full border-line bg-transparent px-3.5 dark:border-line dark:bg-transparent"
+                >
+                    <span id={valueId}>
+                        <SelectValue />
+                    </span>
+                </SelectTrigger>
+                <SelectContent align="end" className="rounded-xl">
+                    {options.map((option) => (
+                        <SelectItem
+                            className="min-h-9 rounded-lg"
+                            key={option.value}
+                            lang={option.lang}
+                            value={option.value}
+                        >
+                            {option.label}
+                        </SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
         </AccountMenuRow>
     );
 }
