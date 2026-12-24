@@ -47,6 +47,7 @@ import {
     PayoutReadinessKind,
     type PayoutWait,
     PayoutWaitBasis,
+    pendingPayoutCountsOf,
     pricedCumulativeTriggerAssumptionOf,
     type ReconstructedFundedOrEvalAccount,
     type RetainedCushionBasis,
@@ -63,6 +64,8 @@ import {
     payoutStakeComparison,
     type PayoutStakeComparisonOutcome,
 } from '~/lib/prop-calculator/advisor/value';
+
+import { type PayoutPlannerStoredAccount } from './payoutPlannerStoredAccount';
 
 export const PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT =
     "Live triggers are not checked here: this planner does not know how many payouts your accounts at the firm have been paid, so a payout that moves an account live is not flagged. Compare the firm's live-transition rule with your own payout history before you request.";
@@ -105,6 +108,7 @@ export interface PayoutPlannerAccountInput {
     readonly qualifyingDaysSinceLastPayout: number;
     readonly requestSize: Dollars;
     readonly rulebook: RulebookParameters;
+    readonly stored: null | PayoutPlannerStoredAccount;
 }
 
 export interface PayoutPlannerBlockedResult {
@@ -424,14 +428,14 @@ export function planPayoutReadiness(
     const liveTrigger = liveTriggerLimitsFor(
         findFirm(input.plan.id.firm)?.accountPolicy,
         input.plan,
-        null,
+        input.stored?.paidPayoutsSinceLastLiveAccount ?? null,
     );
     const liveTriggerNote =
         liveTrigger.coverage === LiveTriggerCoverage.NotChecked
             ? PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT
             : null;
     const readiness = payoutReadiness(input.plan, state, fundedTracker, {
-        ...NO_PENDING_PAYOUT_COUNTS,
+        ...pendingPayoutCountsOf(account),
         liveTrigger,
         minRetainedCushion: retainedCushion.amount,
         payoutRequestSize: input.requestSize,
@@ -507,8 +511,8 @@ export function reconstructPayoutPlannerAccount(
     const account = AccountReconstruction.rebuild(
         snapshot,
         input.plan,
-        null,
-        NO_PENDING_PAYOUT_COUNTS,
+        input.stored?.policy.personalCaps.maxRiskPerTrade ?? null,
+        input.stored?.pendingPayoutCounts ?? NO_PENDING_PAYOUT_COUNTS,
         input.rulebook.live.cushionPercent,
     );
     if (
@@ -525,7 +529,8 @@ export function reconstructPayoutPlannerAccount(
         ...NO_PENDING_PAYOUT_COUNTS,
         pendingPayouts: dollars(0),
         personalRequestOverride: null,
-        personalRetainedCushion: null,
+        personalRetainedCushion:
+            input.stored?.policy.retainedCushionRequest ?? null,
         plan: input.plan,
         stage: SizingStage.Funded,
         state: account.state,
@@ -599,15 +604,18 @@ function payoutPlannerSnapshotOf(
         input.plan,
         input.payoutsTaken,
     );
+    const hasStoredCycle = input.stored !== null && input.payoutsTaken > 0;
     return {
-        asOf: input.asOf,
+        asOf: input.stored?.snapshotOn ?? input.asOf,
         balance: input.balance,
-        balanceAtLastPayout: read.lastPayoutBalance
-            ? (input.balanceAtLastPayout ?? undefined)
-            : undefined,
-        cycleBestDayProfit: read.cycleBestDayProfit
-            ? (input.cycleBestDayProfit ?? undefined)
-            : undefined,
+        balanceAtLastPayout:
+            hasStoredCycle || read.lastPayoutBalance
+                ? (input.balanceAtLastPayout ?? undefined)
+                : undefined,
+        cycleBestDayProfit:
+            input.stored !== null || read.cycleBestDayProfit
+                ? (input.cycleBestDayProfit ?? undefined)
+                : undefined,
         dashboardConvention: DashboardBalanceConvention.Nominal,
         firstFundedTradeOn: read.firstFundedTradeOn
             ? (input.firstFundedTradeOn ?? undefined)
@@ -617,16 +625,16 @@ function payoutPlannerSnapshotOf(
         payoutsTaken: input.payoutsTaken,
         qualifyingDaysSinceLastPayout: input.qualifyingDaysSinceLastPayout,
         stage: SizingStage.Funded,
-        ...peakFieldsFor(input.plan, input.peak, input.balance),
+        ...(input.stored === null
+            ? peakFieldsFor(input.plan, input.peak ?? input.balance)
+            : storedFieldsOf(input.plan, input.peak, input.stored)),
     };
 }
 
 function peakFieldsFor(
     plan: Plan,
-    peak: Dollars | null,
-    balance: Dollars,
+    effectivePeak: Dollars | undefined,
 ): Pick<AccountSnapshotInput, 'highestEodBalance' | 'highestIntradayBalance'> {
-    const effectivePeak = peak ?? balance;
     switch (plan.fundedDrawdown.kind) {
         case DrawdownKind.EodTrailing: {
             return { highestEodBalance: effectivePeak };
@@ -662,6 +670,22 @@ function simStayCeilingOf(plan: Plan): null | SimStayCeiling {
               fetchedOn: verified.source.fetchedOn,
               sourceUrl: verified.source.url,
           };
+}
+
+function storedFieldsOf(
+    plan: Plan,
+    peak: Dollars | null,
+    stored: PayoutPlannerStoredAccount,
+): Partial<AccountSnapshotInput> {
+    return {
+        cumulativePayout: stored.cumulativePayout ?? undefined,
+        dashboardFloor: stored.dashboardFloor ?? undefined,
+        fundedResetsUsed: stored.fundedResetsUsed ?? undefined,
+        highestEodBalance: stored.highestEodBalance ?? undefined,
+        highestIntradayBalance: stored.highestIntradayBalance ?? undefined,
+        tradingDays: stored.tradingDays ?? undefined,
+        ...peakFieldsFor(plan, peak ?? undefined),
+    };
 }
 
 function unmeasuredWaitFor(reason: PayoutBlockReason): null | PayoutWait {

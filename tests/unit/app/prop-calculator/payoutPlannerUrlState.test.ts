@@ -21,6 +21,7 @@ import {
 } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
+    NO_PERSONAL_CAPS,
     type RulebookParameters,
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
@@ -54,6 +55,26 @@ function richState(): PayoutPlannerUrlState {
         qualifyingDaysSinceLastPayout: 4,
         requestSize: dollars(1500),
         stage: SizingStage.Funded,
+        stored: {
+            cumulativePayout: dollars(1200),
+            dashboardFloor: dollars(51_500),
+            fundedResetsUsed: 0,
+            highestEodBalance: dollars(64_000),
+            highestIntradayBalance: null,
+            paidPayoutsSinceLastLiveAccount: 2,
+            pendingPayoutCounts: {
+                otherAccountsPendingPayoutCount: 0,
+                pendingPayoutCount: 0,
+            },
+            policy: {
+                payoutRequestOverride: null,
+                personalCaps: NO_PERSONAL_CAPS,
+                personalDll: null,
+                retainedCushionRequest: dollars(3000),
+            },
+            snapshotOn: '2026-04-02',
+            tradingDays: 12,
+        },
     };
 }
 
@@ -90,12 +111,14 @@ describe('encodePayoutPlannerUrlState and decodePayoutPlannerUrlState', () => {
         parameters.delete('ppa');
         parameters.delete('ppd');
         parameters.delete('ppt');
+        parameters.delete('ppx');
 
         expect(decodePayoutPlannerUrlState(parameters)).toEqual({
             ...richState(),
             balanceAtLastPayout: null,
             cycleBestDayProfit: null,
             firstFundedTradeOn: null,
+            stored: null,
         });
     });
 

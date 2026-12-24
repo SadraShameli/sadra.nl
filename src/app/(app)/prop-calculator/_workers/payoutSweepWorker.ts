@@ -63,6 +63,7 @@ function runOutlook(request: PayoutOutlookRequest): PayoutOutlookResult {
         qualifyingDaysSinceLastPayout: request.qualifyingDaysSinceLastPayout,
         requestSize: dollars(request.requestSize),
         rulebook: request.spec.rulebook,
+        stored: request.stored,
     });
     return planPayoutOutlook({
         account,

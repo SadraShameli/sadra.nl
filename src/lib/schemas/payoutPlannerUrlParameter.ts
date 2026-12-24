@@ -11,4 +11,5 @@ export enum PayoutPlannerUrlParameter {
     QualifyingDays = 'ppq',
     RequestSize = 'ppr',
     Stage = 'pps',
+    StoredAccount = 'ppx',
 }

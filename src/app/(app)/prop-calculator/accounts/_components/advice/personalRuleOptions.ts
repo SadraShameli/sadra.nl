@@ -138,6 +138,13 @@ export function accountFromStateRequestOf(input: {
           );
 }
 
+export function accountPersonalPolicyOf(
+    personalRules: unknown,
+): AccountPersonalPolicy {
+    const rules = readPersonalRulesOrNull(personalRules);
+    return personalPolicyOverridesOf(rules, personalMaxRiskOf(rules));
+}
+
 export function buildSizingAdvisor(
     account: ReconstructedAccount,
     options: SizingAdvisorCreateOptions,
@@ -281,11 +288,7 @@ export function readinessOverridesOf(
 ): ReadonlyMap<string, MemberPersonalOverride> {
     return new Map(
         accounts.map((account) => {
-            const rules = readPersonalRulesOrNull(account.personalRules);
-            const policy = personalPolicyOverridesOf(
-                rules,
-                personalMaxRiskOf(rules),
-            );
+            const policy = accountPersonalPolicyOf(account.personalRules);
             return [
                 account.id,
                 {

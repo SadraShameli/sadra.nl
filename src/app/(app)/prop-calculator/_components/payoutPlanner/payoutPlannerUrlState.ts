@@ -18,6 +18,12 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { PayoutPlannerUrlParameter } from '~/lib/schemas/payoutPlannerUrlParameter';
 
+import {
+    parseStoredAccount,
+    type PayoutPlannerStoredAccount,
+    storedAccountText,
+} from './payoutPlannerStoredAccount';
+
 export interface PayoutPlannerUrlState {
     readonly balance: Dollars;
     readonly balanceAtLastPayout: Dollars | null;
@@ -31,6 +37,7 @@ export interface PayoutPlannerUrlState {
     readonly qualifyingDaysSinceLastPayout: number;
     readonly requestSize: Dollars;
     readonly stage: SizingStage.Funded;
+    readonly stored: null | PayoutPlannerStoredAccount;
 }
 
 const finiteNumberSchema = z.string().trim().min(1).pipe(z.coerce.number());
@@ -115,6 +122,9 @@ export function decodePayoutPlannerUrlState(
             parameters.get(PayoutPlannerUrlParameter.Stage),
             fallback.stage,
         ),
+        stored: parseStoredAccount(
+            parameters.get(PayoutPlannerUrlParameter.StoredAccount),
+        ),
     };
 }
 
@@ -135,6 +145,7 @@ export function defaultPayoutPlannerUrlState(
         qualifyingDaysSinceLastPayout: 0,
         requestSize: payoutPlannerRulebookRequest(rulebook),
         stage: SizingStage.Funded,
+        stored: null,
     };
 }
 
@@ -179,6 +190,10 @@ export function encodePayoutPlannerUrlState(
         [
             PayoutPlannerUrlParameter.FirstFundedTradeOn,
             state.firstFundedTradeOn,
+        ],
+        [
+            PayoutPlannerUrlParameter.StoredAccount,
+            state.stored === null ? null : storedAccountText(state.stored),
         ],
     ];
     for (const [key, value] of optional) {

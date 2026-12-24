@@ -60,6 +60,7 @@ function outlookRequest(
         qualifyingDaysSinceLastPayout: 10,
         requestSize: 750,
         spec: specFor(2000),
+        stored: null,
         ...overrides,
     };
 }

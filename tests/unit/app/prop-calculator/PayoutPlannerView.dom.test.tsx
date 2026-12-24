@@ -12,6 +12,7 @@ import {
     PLANNER_LIVE_TRIGGERS_NOT_CHECKED_TEXT,
     planPayoutReadiness,
 } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { storedAccountText } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
 import { decodePayoutPlannerUrlState } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
 import { ComputationCacheContext } from '~/app/(app)/prop-calculator/_components/useDebouncedSimulation';
 import {
@@ -53,6 +54,7 @@ import {
     DEFAULT_RULEBOOK,
     liveTransferAssumptionLines,
     liveTransferAssumptionOf,
+    NO_PERSONAL_CAPS,
     PayoutSizeSweepObjective,
     type PayoutSizeSweepOptimum,
     PayoutSizeSweepResultKind,
@@ -983,6 +985,45 @@ describe('PayoutPlannerView (PT-31e)', () => {
 
             expect(sectionText('Readiness')).toContain('Payout request');
             expect(lastOutlookRequest().balanceAtLastPayout).toBe(56_000);
+        });
+
+        it('names what it took over from the account and lets go of it on request', () => {
+            const stored = storedAccountText({
+                cumulativePayout: null,
+                dashboardFloor: dollars(56_000),
+                fundedResetsUsed: null,
+                highestEodBalance: null,
+                highestIntradayBalance: null,
+                paidPayoutsSinceLastLiveAccount: 0,
+                pendingPayoutCounts: {
+                    otherAccountsPendingPayoutCount: 0,
+                    pendingPayoutCount: 0,
+                },
+                policy: {
+                    payoutRequestOverride: null,
+                    personalCaps: NO_PERSONAL_CAPS,
+                    personalDll: null,
+                    retainedCushionRequest: dollars(4000),
+                },
+                snapshotOn: '2026-12-10',
+                tradingDays: null,
+            });
+            searchState.query = `${LATER_PAYOUT_QUERY}&${PayoutPlannerUrlParameter.StoredAccount}=${encodeURIComponent(stored)}`;
+            render(<PayoutPlannerView />);
+
+            expect(sectionText('Account')).toContain('Drawdown floor$56,000');
+            expect(sectionText('Account')).toContain(
+                'Your retained cushion$4,000',
+            );
+            expect(sectionText('Readiness')).not.toContain('Payout request');
+
+            const remove = [...container.querySelectorAll('button')].find(
+                (button) => button.textContent === 'Use the fields only',
+            );
+            act(() => remove?.click());
+
+            expect(sectionText('Account')).not.toContain('Drawdown floor');
+            expect(sectionText('Readiness')).toContain('Payout request');
         });
 
         it('forgets a wrong entry once the field is gone', () => {

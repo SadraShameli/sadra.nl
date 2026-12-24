@@ -85,9 +85,10 @@ import {
     upgradeChanges,
     upgradeChangeText,
 } from '~/lib/prop-accounts';
-import { type Plan } from '~/lib/prop-calculator';
+import { type Plan, TradingPhase } from '~/lib/prop-calculator';
 import {
     type MeasuredRebuyLag,
+    pendingPayoutCountsOf,
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 import {
@@ -722,7 +723,7 @@ function AccountStateSection({
     today,
 }: {
     readonly account: ModeledAccountRow<
-        Pick<StoredAccount, 'readIssues'> & SnapshotAccountRow
+        Pick<StoredAccount, 'personalRules' | 'readIssues'> & SnapshotAccountRow
     >;
     readonly eventsQuery: ListQuery<AccountEventRow>;
     readonly firmPayoutCount: FirmPayoutCountOutcome;
@@ -790,7 +791,13 @@ function AccountStateSection({
                       payouts,
                   )
                 : null;
-        return { liveRules, performance, state };
+        return {
+            liveRules,
+            paidPayoutsSinceLastLiveAccount:
+                firmPayoutCount.count.paidPayoutsSinceLastLiveAccount,
+            performance,
+            state,
+        };
     }, [
         account,
         events,
@@ -880,7 +887,19 @@ function AccountStateSection({
                             rulebook={rulebook}
                             rulebookError={rulebookError}
                         />
-                        <PlanPayoutLink input={view.state.input} plan={plan} />
+                        {view.state.account.kind === TradingPhase.Funded ? (
+                            <PlanPayoutLink
+                                account={account}
+                                paidPayoutsSinceLastLiveAccount={
+                                    view.paidPayoutsSinceLastLiveAccount
+                                }
+                                pendingPayoutCounts={pendingPayoutCountsOf(
+                                    view.state.account,
+                                )}
+                                plan={plan}
+                                snapshot={view.state.input}
+                            />
+                        ) : null}
                     </div>
                     <div className="flex flex-col gap-2">
                         <PanelSubheading>

@@ -1,4 +1,5 @@
 import { type PayoutPlannerOutlook } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
+import { type PayoutPlannerStoredAccount } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
 import { findFirm, type FirmId, type Plan } from '~/lib/prop-calculator';
 import {
     type DocumentedPolicySpec,
@@ -23,6 +24,7 @@ export interface PayoutOutlookRequest {
     readonly qualifyingDaysSinceLastPayout: number;
     readonly requestSize: number;
     readonly spec: DocumentedPolicySpec;
+    readonly stored: null | PayoutPlannerStoredAccount;
 }
 
 export type PayoutOutlookResult = PayoutPlannerOutlook;
@@ -56,6 +58,7 @@ export function payoutOutlookCacheKey(request: PayoutOutlookRequest): string {
         rulebook: request.spec.rulebook,
         run: request.spec.run,
         start: request.spec.start ?? null,
+        stored: request.stored,
     });
 }
 

@@ -24,6 +24,10 @@ import {
     simStayCeilingText,
 } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
 import {
+    type PayoutPlannerStoredAccount,
+    storedAccountRows,
+} from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerStoredAccount';
+import {
     decodePayoutPlannerUrlState,
     encodePayoutPlannerUrlState,
     hasPayoutPlannerUrlRequest,
@@ -50,6 +54,7 @@ import {
     WorkerTaskPhase,
     type WorkerTaskState,
 } from '~/app/(app)/prop-calculator/_components/workerTaskState';
+import { withPersonalPolicy } from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     payoutOutlookCacheKey,
     type PayoutOutlookRequest,
@@ -61,6 +66,7 @@ import {
 import { payoutStakeViewOf } from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
 import { type AssumptionView } from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceViewModel';
 import { AssumptionsList } from '~/app/(app)/prop-calculator/accounts/_components/advice/AssumptionsList';
+import { DetailList } from '~/components/DetailList';
 import { InfoNote } from '~/components/InfoNote';
 import { InputsBesideResults } from '~/components/InputsBesideResults';
 import { LabelWithInfo } from '~/components/LabelWithInfo';
@@ -70,6 +76,7 @@ import { StatusRow, StatusTone } from '~/components/StatusRow';
 import { ToolPanel } from '~/components/ToolPanel';
 import { Alert, AlertDescription } from '~/components/ui/alert';
 import { Badge } from '~/components/ui/badge';
+import { Button } from '~/components/ui/button';
 import { DataTable, type DataTableColumn } from '~/components/ui/data-table';
 import { Field, FieldError, FieldLabel } from '~/components/ui/field';
 import InfoPopover from '~/components/ui/info-popover';
@@ -246,8 +253,11 @@ export function PayoutPlannerView() {
     const asOf = useTodayIsoDate();
 
     const policy = useMemo(
-        () => (rulebook === null ? null : policyFor(state.plan, rulebook)),
-        [state.plan, rulebook],
+        () =>
+            rulebook === null
+                ? null
+                : policyFor(state.plan, rulebook, state.stored),
+        [state.plan, state.stored, rulebook],
     );
     const result = useMemo(
         () =>
@@ -312,7 +322,11 @@ export function PayoutPlannerView() {
 
     const change = (patch: Partial<PayoutPlannerUrlState>) => {
         if (patch.requestSize !== undefined) setIsRequestTyped(true);
-        const next = { ...typedState, ...patch };
+        const next = {
+            ...typedState,
+            ...patch,
+            ...(patch.plan !== undefined && { stored: null }),
+        };
         setTypedState(next);
         setInvalidFields((current) => readFieldsOf(current, next));
     };
@@ -478,6 +492,7 @@ function accountInputFor(
         qualifyingDaysSinceLastPayout: state.qualifyingDaysSinceLastPayout,
         requestSize: state.requestSize,
         rulebook,
+        stored: state.stored,
     };
 }
 
@@ -574,6 +589,7 @@ function isNotModeled(
 function isPeakAssumed(state: PayoutPlannerUrlState): boolean {
     return (
         state.peak === null &&
+        state.stored === null &&
         state.plan.fundedDrawdown.kind !== DrawdownKind.Static
     );
 }
@@ -644,6 +660,7 @@ function outlookRequestFor(
         qualifyingDaysSinceLastPayout: state.qualifyingDaysSinceLastPayout,
         requestSize: state.requestSize,
         spec,
+        stored: state.stored,
     };
 }
 
@@ -994,6 +1011,14 @@ function PayoutPlannerInputs({
                     value={state.lastPayoutOn}
                 />
             </Field>
+            {state.stored === null ? null : (
+                <StoredAccountFacts
+                    onRemove={() => {
+                        onChange({ stored: null });
+                    }}
+                    stored={state.stored}
+                />
+            )}
         </div>
     );
 }
@@ -1543,23 +1568,34 @@ function PersonalPayoutOverrideNote({
     );
 }
 
-function policyFor(plan: Plan, rulebook: RulebookParameters): PayoutPolicy {
+function policyFor(
+    plan: Plan,
+    rulebook: RulebookParameters,
+    stored: PayoutPlannerUrlState['stored'],
+): PayoutPolicy {
     const { assumptions, policy } = buildEnginePolicy({
         fundedHorizonDays: DEFAULT_FUNDED_HORIZON_DAYS,
         plan,
         rulebook,
     });
+    const spec: DocumentedPolicySpec = {
+        enginePolicy: policy,
+        rulebook,
+        run: {
+            maxEvalDays: DEFAULT_MAX_EVAL_DAYS,
+            seed: SWEEP_SEED,
+            trials: SWEEP_TRIALS,
+        },
+    };
     return {
         assumptions,
-        spec: {
-            enginePolicy: policy,
-            rulebook,
-            run: {
-                maxEvalDays: DEFAULT_MAX_EVAL_DAYS,
-                seed: SWEEP_SEED,
-                trials: SWEEP_TRIALS,
-            },
-        },
+        spec:
+            stored === null
+                ? spec
+                : withPersonalPolicy(spec, {
+                      ...stored.policy,
+                      payoutRequestOverride: null,
+                  }),
     };
 }
 
@@ -1593,6 +1629,36 @@ function standardErrorText(
     format: (value: number) => string = formatWholeOrCentsCurrency,
 ): string {
     return standardError === null ? '' : ` (±${format(standardError)})`;
+}
+
+function StoredAccountFacts({
+    onRemove,
+    stored,
+}: {
+    onRemove: () => void;
+    stored: PayoutPlannerStoredAccount;
+}) {
+    return (
+        <div className="flex flex-col gap-3 border-t border-border pt-4">
+            <PanelSubheading info="The planner uses these figures of your saved account next to the fields above.">
+                From your account
+            </PanelSubheading>
+            <DetailList
+                items={storedAccountRows(stored)}
+                label="From your account"
+            />
+            <div>
+                <Button
+                    onClick={onRemove}
+                    size="sm"
+                    type="button"
+                    variant="outline"
+                >
+                    Use the fields only
+                </Button>
+            </div>
+        </div>
+    );
 }
 
 function sweepOptimumNotes(

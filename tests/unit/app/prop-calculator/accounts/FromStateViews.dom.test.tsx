@@ -13,6 +13,7 @@ import {
     ValueChainStepOutcomeKind,
 } from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import { LiveTransitionPreviewCard } from '~/app/(app)/prop-calculator/accounts/_components/detail/LiveTransitionPreviewCard';
+import { PlanPayoutLink } from '~/app/(app)/prop-calculator/accounts/_components/detail/PlanPayoutLink';
 import { SimulateAccountLink } from '~/app/(app)/prop-calculator/accounts/_components/detail/SimulateAccountLink';
 import {
     AccountFromStateViewKind,
@@ -21,7 +22,7 @@ import {
 import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
 import { NextPayoutCard } from '~/app/(app)/prop-calculator/accounts/_components/overview/NextPayoutCard';
 import { type NextPayoutCardModel } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { usdCents } from '~/lib/prop-accounts';
+import { AccountReadIssueKind, usdCents } from '~/lib/prop-accounts';
 import {
     dollars,
     findFirm,
@@ -214,6 +215,55 @@ describe('from-state views', () => {
         });
         document.body.replaceChildren();
         vi.unstubAllGlobals();
+    });
+
+    describe('PlanPayoutLink', () => {
+        const input = {
+            paidPayoutsSinceLastLiveAccount: 0,
+            pendingPayoutCounts: NO_PENDING_PAYOUT_COUNTS,
+            plan: PLAN,
+            snapshot: {
+                asOf: '2026-12-10',
+                balance: dollars(PLAN.accountSize + 3000),
+                dashboardConvention: DashboardBalanceConvention.Nominal,
+                highestEodBalance: dollars(PLAN.accountSize + 3000),
+                payoutsTaken: 0,
+                stage: SizingStage.Funded,
+            },
+        };
+
+        it('opens the planner for an account whose rules were read', () => {
+            render(
+                <PlanPayoutLink
+                    {...input}
+                    account={{ personalRules: {}, readIssues: [] }}
+                />,
+            );
+            expect(
+                container
+                    .querySelector('a')
+                    ?.getAttribute('href')
+                    ?.startsWith(`${routes.propCalculator.payoutPlanner}?`),
+            ).toBe(true);
+        });
+
+        it('links nothing and says why when the personal rules could not be read', () => {
+            render(
+                <PlanPayoutLink
+                    {...input}
+                    account={{
+                        personalRules: {},
+                        readIssues: [
+                            { kind: AccountReadIssueKind.CorruptPersonalRules },
+                        ],
+                    }}
+                />,
+            );
+            expect(container.querySelector('a')).toBeNull();
+            expect(container.textContent).toContain(
+                'its personal rules could not be read',
+            );
+        });
     });
 
     describe('SimulateAccountLink', () => {

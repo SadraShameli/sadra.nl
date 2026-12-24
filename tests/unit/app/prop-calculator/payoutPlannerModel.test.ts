@@ -179,6 +179,7 @@ function baseInput(
         qualifyingDaysSinceLastPayout: 10,
         requestSize: dollars(750),
         rulebook: DEFAULT_RULEBOOK,
+        stored: null,
         ...overrides,
     };
 }

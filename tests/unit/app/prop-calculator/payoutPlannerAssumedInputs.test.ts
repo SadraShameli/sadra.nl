@@ -6,8 +6,6 @@ import {
     PayoutPlannerResultKind,
     planPayoutReadiness,
 } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerModel';
-import { decodePayoutPlannerUrlState } from '~/app/(app)/prop-calculator/_components/payoutPlanner/payoutPlannerUrlState';
-import { payoutPlannerLinkForAccount } from '~/app/(app)/prop-calculator/accounts/_components/payoutPlannerLinkForAccount';
 import {
     ALL_FIRMS,
     dollars,
@@ -109,6 +107,7 @@ function plannerInput(
         qualifyingDaysSinceLastPayout: 10,
         requestSize: dollars(500),
         rulebook: DEFAULT_RULEBOOK,
+        stored: null,
         ...overrides,
     };
 }
@@ -369,54 +368,5 @@ describe('the planner gives no verdict from an assumption', () => {
         });
 
         expect(withStaleBalance.kind).toBe(PayoutPlannerResultKind.Ready);
-    });
-});
-
-describe('payoutPlannerLinkForAccount', () => {
-    const [, plan] = PLANS;
-    if (plan === undefined) throw new Error('no plan');
-
-    it('opens the planner with the balance at the last payout of the stored account', () => {
-        const href = payoutPlannerLinkForAccount(plan, {
-            ...snapshotOf({
-                balance: 4600,
-                balanceAtLastPayout: 3600,
-                payoutsTaken: 1,
-            }),
-            dashboardConvention: DashboardBalanceConvention.ZeroBased,
-            highestEodBalance: dollars(5000),
-            lastPayoutOn: '2026-12-01',
-        });
-        const query = new URLSearchParams(href?.split('?', 2)[1]);
-
-        expect(decodePayoutPlannerUrlState(query)).toMatchObject({
-            balance: 54_600,
-            balanceAtLastPayout: 53_600,
-            lastPayoutOn: '2026-12-01',
-            payoutsTaken: 1,
-            peak: 55_000,
-            plan,
-            qualifyingDaysSinceLastPayout: 10,
-        });
-        expect(query.has('ppr')).toBe(false);
-    });
-
-    it('offers no link for an evaluation or after a payout that left later', () => {
-        const [first] = PAYOUTS;
-        if (first === undefined) throw new Error('no case');
-        const snapshot = snapshotOf(first);
-
-        expect(
-            payoutPlannerLinkForAccount(plan, {
-                ...snapshot,
-                stage: SizingStage.Eval,
-            }),
-        ).toBeNull();
-        expect(
-            payoutPlannerLinkForAccount(plan, {
-                ...snapshot,
-                pendingPayouts: dollars(500),
-            }),
-        ).toBeNull();
     });
 });

@@ -252,6 +252,7 @@ describe('Tradeify Select Flex sizes a payout on the total profit (article 12853
                         retainedCushionCents: RETAINED_CUSHION * 100,
                     },
                 },
+                stored: null,
             }).kind;
 
         expect(plannedAt(2300)).toBe(PayoutPlannerResultKind.Ready);
