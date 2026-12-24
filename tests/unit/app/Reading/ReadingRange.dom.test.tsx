@@ -66,7 +66,11 @@ vi.mock('~/trpc/react', async () => {
                                             { at: at - 1000, value: 1 },
                                             { at, value: 2 },
                                         ],
-                                        sensor: { name: 'Humidity', unit: '%' },
+                                        sensor: {
+                                            id: 1,
+                                            name: 'Humidity',
+                                            unit: '%',
+                                        },
                                     },
                                 ],
                             },

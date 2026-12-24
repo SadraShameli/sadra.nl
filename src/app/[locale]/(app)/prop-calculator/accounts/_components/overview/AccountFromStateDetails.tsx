@@ -35,8 +35,8 @@ export function AccountFromStateDetails({
                     aria-label={t('fromState.assumptionsLabel')}
                     className="flex flex-col gap-1 text-xs text-muted-foreground"
                 >
-                    {model.liveTransferNotes.map((note) => (
-                        <li key={note}>{note}</li>
+                    {model.liveTransferNotes.map((note, index) => (
+                        <li key={String(index)}>{note}</li>
                     ))}
                 </ul>
             )}

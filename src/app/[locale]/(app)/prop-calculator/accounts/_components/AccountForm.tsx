@@ -1411,12 +1411,14 @@ function PlanCard({
             ? AccountPlanIntent.NewPurchase
             : AccountPlanIntent.ExistingAccount;
     const planErrors = [
-        errors.firmId?.message,
-        errors.planSerial?.message,
-        errors.accountSize?.message,
-        errors.optIns?.message,
-        errors.optIns?.takesFundedReset?.message,
-        errors.optIns?.takesOneTimeEarlyWithdrawal?.message,
+        ...new Set([
+            errors.accountSize?.message,
+            errors.firmId?.message,
+            errors.optIns?.message,
+            errors.optIns?.takesFundedReset?.message,
+            errors.optIns?.takesOneTimeEarlyWithdrawal?.message,
+            errors.planSerial?.message,
+        ]),
     ].filter((message): message is string => message !== undefined);
     const stageOptions = isLedgerOnly
         ? everyStageOption(accountsText)

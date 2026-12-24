@@ -108,8 +108,8 @@ export function SnapshotFields(properties: SnapshotFieldsProperties) {
             {formWarnings.length > 0 && (
                 <StatusRow
                     className="md:col-span-2 lg:col-span-3"
-                    detail={formWarnings.map((message) => (
-                        <span className="block" key={message}>
+                    detail={formWarnings.map((message, index) => (
+                        <span className="block" key={String(index)}>
                             {writeError(message)}
                         </span>
                     ))}

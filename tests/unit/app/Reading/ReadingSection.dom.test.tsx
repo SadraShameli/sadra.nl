@@ -20,7 +20,7 @@ const AIR_PRESSURE = {
     lowest: 1010,
     period: { count: 24, unit: 'hour' },
     readings: [{ at: Date.parse('2026-05-15T10:00:00Z'), value: 1012.19 }],
-    sensor: { name: 'Air Pressure', unit: 'hPa' },
+    sensor: { id: 1, name: 'Air Pressure', unit: 'hPa' },
 };
 
 const readingsInputs = vi.hoisted((): unknown[] => []);

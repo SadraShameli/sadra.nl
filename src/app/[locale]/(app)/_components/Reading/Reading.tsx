@@ -51,7 +51,7 @@ export default function ReadingSection() {
     const [chosenLocation, setChosenLocation] =
         useState<typeof location.$inferSelect>();
     const [currentDevice, setCurrentDevice] = useState<PublicDevice>();
-    const [chosenSensor, setChosenSensor] = useState<string>();
+    const [chosenSensor, setChosenSensor] = useState<number>();
     const [granularity, setGranularity] =
         useState<Granularity>(DEFAULT_GRANULARITY);
 
@@ -86,9 +86,8 @@ export default function ReadingSection() {
         () => currentReading.data?.data?.map((reading) => reading.sensor),
         [currentReading.data],
     );
-    const activeSensor = sensors?.some((sensor) => sensor.name === chosenSensor)
-        ? chosenSensor
-        : sensors?.[0]?.name;
+    const activeSensor =
+        sensors?.find((sensor) => sensor.id === chosenSensor) ?? sensors?.[0];
 
     const devices = useQuery(
         api.location.getLocationDevices.queryOptions(
@@ -106,7 +105,7 @@ export default function ReadingSection() {
     const currentSensorData = useMemo(
         () =>
             currentReading.data?.data?.find(
-                (r) => r.sensor.name === activeSensor,
+                (r) => r.sensor.id === activeSensor?.id,
             ),
         [currentReading.data, activeSensor],
     );
@@ -133,10 +132,8 @@ export default function ReadingSection() {
             )}
         >
             <Tabs
-                onValueChange={(value) =>
-                    setChosenSensor(decodeURIComponent(value))
-                }
-                value={sensorTabValue(activeSensor ?? '')}
+                onValueChange={(value) => setChosenSensor(Number(value))}
+                value={String(activeSensor?.id ?? '')}
             >
                 <div className="flex flex-wrap items-center gap-2.5 border-b border-line-faint p-4">
                     <ToolbarSelect
@@ -144,16 +141,16 @@ export default function ReadingSection() {
                         label={t('location')}
                         onValueChange={(value) => {
                             const loc = locations.data?.data.find(
-                                (l) => l.location_name === value,
+                                (l) => String(l.id) === value,
                             );
                             setChosenLocation(loc);
                             setCurrentDevice(undefined);
                         }}
                         options={(locations.data?.data ?? []).map((loc) => ({
                             label: loc.location_name,
-                            value: loc.location_name,
+                            value: String(loc.id),
                         }))}
-                        value={activeLocation?.location_name ?? ''}
+                        value={String(activeLocation?.id ?? '')}
                     />
 
                     <FilterSelect
@@ -163,15 +160,17 @@ export default function ReadingSection() {
                             setCurrentDevice(
                                 value === undefined
                                     ? undefined
-                                    : deviceList.find((x) => x.name === value),
+                                    : deviceList.find(
+                                          (x) => String(x.device_id) === value,
+                                      ),
                             );
                         }}
                         options={deviceList.map((d) => ({
                             label: d.name,
-                            value: d.name,
+                            value: String(d.device_id),
                         }))}
                         placeholder={t('allDevices')}
-                        value={currentDevice?.name}
+                        value={currentDevice && String(currentDevice.device_id)}
                     />
 
                     <ToolbarSelect
@@ -245,8 +244,8 @@ export default function ReadingSection() {
                         <TabsList className="flex w-fit max-w-full scrollbar-none justify-start overflow-x-auto">
                             {sensors.map((sensor) => (
                                 <TabsTrigger
-                                    key={sensor.name}
-                                    value={sensorTabValue(sensor.name)}
+                                    key={sensor.id}
+                                    value={String(sensor.id)}
                                 >
                                     {sensor.name}
                                 </TabsTrigger>
@@ -263,8 +262,8 @@ export default function ReadingSection() {
                     {currentReading.data?.data?.map((reading) => (
                         <TabsContent
                             className="mt-0"
-                            key={reading.sensor.name}
-                            value={sensorTabValue(reading.sensor.name)}
+                            key={reading.sensor.id}
+                            value={String(reading.sensor.id)}
                         >
                             <StatStrip
                                 className="m-6 mb-0"
@@ -329,7 +328,7 @@ export default function ReadingSection() {
                                             label: activeLocation?.location_name,
                                         },
                                         sensor: {
-                                            label: activeSensor,
+                                            label: activeSensor?.name,
                                         },
                                     }}
                                     data={reading.readings}
@@ -414,8 +413,4 @@ function ReadingFigure({
             <span className="text-2xl text-ink-muted italic"> {unit}</span>
         </>
     );
-}
-
-function sensorTabValue(name: string): string {
-    return encodeURIComponent(name);
 }

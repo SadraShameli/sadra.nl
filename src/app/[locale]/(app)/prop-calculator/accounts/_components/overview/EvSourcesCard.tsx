@@ -104,8 +104,8 @@ export const EvSourcesCard = memo(function EvSourcesCard({
                             aria-label={t('evSources.assumptionsLabel')}
                             className="flex flex-col gap-1"
                         >
-                            {model.liveTransferNotes.map((note) => (
-                                <li key={note}>{note}</li>
+                            {model.liveTransferNotes.map((note, index) => (
+                                <li key={String(index)}>{note}</li>
                             ))}
                         </ul>
                     )}
