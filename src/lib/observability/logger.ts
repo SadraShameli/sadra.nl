@@ -2,7 +2,12 @@ import 'server-only';
 import * as Sentry from '@sentry/nextjs';
 import pino, { type Logger as PinoLogger } from 'pino';
 
-import { withoutQueryParameters } from '~/lib/observability/QueryParameters';
+import {
+    MAX_CAUSE_DEPTH,
+    redactedFields,
+    serializeError,
+    withoutSecrets,
+} from '~/lib/observability/Redaction';
 
 interface CaptureContext {
     fields?: Fields;
@@ -21,27 +26,27 @@ class AppLogger {
     }
 
     child(bindings: Fields): AppLogger {
-        return new AppLogger(this.pino.child(bindings));
+        return new AppLogger(this.pino.child(redactedFields(bindings)));
     }
 
     debug(message: string, fields?: Fields): void {
-        this.pino.debug(fields ?? {}, message);
+        this.pino.debug(redactedFields(fields), withoutSecrets(message));
     }
 
     error(message: string, fields?: Fields): void {
-        this.pino.error(fields ?? {}, message);
+        this.pino.error(redactedFields(fields), withoutSecrets(message));
     }
 
     fatal(message: string, fields?: Fields): void {
-        this.pino.fatal(fields ?? {}, message);
+        this.pino.fatal(redactedFields(fields), withoutSecrets(message));
     }
 
     info(message: string, fields?: Fields): void {
-        this.pino.info(fields ?? {}, message);
+        this.pino.info(redactedFields(fields), withoutSecrets(message));
     }
 
     warn(message: string, fields?: Fields): void {
-        this.pino.warn(fields ?? {}, message);
+        this.pino.warn(redactedFields(fields), withoutSecrets(message));
     }
 }
 
@@ -71,15 +76,6 @@ function buildBaseLogger(): PinoLogger {
 
 export const logger = new AppLogger();
 
-interface SerializedError {
-    cause?: SerializedError;
-    message: string;
-    name: string;
-    stack?: string;
-}
-
-const MAX_CAUSE_DEPTH = 4;
-
 export function captureError(error: unknown, context?: CaptureContext): void {
     const tag = context?.tag ?? 'app';
     const fields = context?.fields ?? {};
@@ -104,34 +100,10 @@ export function captureError(error: unknown, context?: CaptureContext): void {
     }
 }
 
-export function serializeError(
-    error: unknown,
-    depth = 0,
-): SerializedError | { value: string } {
-    if (!(error instanceof Error)) return { value: String(error) };
-    const serialized: SerializedError = {
-        message: withoutQueryParameters(error.message),
-        name: error.name,
-        stack:
-            error.stack === undefined
-                ? undefined
-                : withoutQueryParameters(error.stack),
-    };
-    if (
-        depth < MAX_CAUSE_DEPTH &&
-        error.cause !== undefined &&
-        error.cause !== null
-    ) {
-        const causeSerialized = serializeError(error.cause, depth + 1);
-        if ('message' in causeSerialized) serialized.cause = causeSerialized;
-    }
-    return serialized;
-}
-
 function deepestMessage(error: unknown): string {
-    if (!(error instanceof Error)) return String(error);
+    if (!(error instanceof Error)) return withoutSecrets(String(error));
     let cursor: unknown = error;
-    let last: string = withoutQueryParameters(error.message);
+    let last: string = withoutSecrets(error.message);
     let depth = 0;
     while (
         cursor instanceof Error &&
@@ -141,7 +113,7 @@ function deepestMessage(error: unknown): string {
     ) {
         cursor = cursor.cause;
         if (cursor instanceof Error && cursor.message) {
-            last = withoutQueryParameters(cursor.message);
+            last = withoutSecrets(cursor.message);
         }
         depth += 1;
     }

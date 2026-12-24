@@ -6,6 +6,7 @@ import { environment } from '~/environment';
 
 import { databaseConnectionString, databaseTls } from './DatabaseConnection';
 import { databaseSchema } from './databaseSchema';
+import { withCleanQueryErrors } from './queryErrors';
 
 export {
     accountingBankAccount,
@@ -73,7 +74,9 @@ if (isPoolLifecycleAttached && environment.NODE_ENV !== 'production') {
     globalForDatabase.pool = pool;
 }
 
-const database = drizzle(pool, { schema: databaseSchema });
+const database = withCleanQueryErrors(
+    drizzle(pool, { schema: databaseSchema }),
+);
 export { database as db };
 
 async function endDatabase() {
