@@ -38,6 +38,7 @@ describe('the desktop navbar menu panels', () => {
             });
             const panel = container.firstElementChild;
             expect(panel?.classList.contains('overflow-y-auto')).toBe(true);
+            expect(panel?.classList.contains('overflow-x-hidden')).toBe(true);
             expect(panel?.classList.contains('max-h-[calc(100svh-7rem)]')).toBe(
                 true,
             );

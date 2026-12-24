@@ -12,7 +12,7 @@ import { NavSelectionContext } from './navSelection';
 import { type NavMenu } from './siteNavigation';
 
 export const NAV_MENU_SCROLL_CLASS =
-    'max-h-[calc(100svh-7rem)] overflow-y-auto';
+    'max-h-[calc(100svh-7rem)] overflow-x-hidden overflow-y-auto';
 
 interface NavMenuPanelProperties {
     readonly extra: ReactNode;
