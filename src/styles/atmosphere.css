@@ -1,0 +1,38 @@
+.atmosphere-grid {
+    --cell-column: 0;
+    --cell-delay: 0s;
+    --cell-row: 0;
+    --cell-size: 48px;
+    --cell-time: 8s;
+
+    background-image:
+        linear-gradient(var(--grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: var(--cell-size) var(--cell-size);
+    inset: 0;
+    mask-image: radial-gradient(70% 75% at 50% 20%, #000, transparent);
+    position: absolute;
+}
+
+.atmosphere-grid > span {
+    background: var(--surface-high);
+    height: var(--cell-size);
+    left: calc(var(--cell-column) * var(--cell-size));
+    opacity: 0;
+    position: absolute;
+    top: calc(var(--cell-row) * var(--cell-size));
+    width: var(--cell-size);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .atmosphere-grid > span {
+        animation: atmosphere-cell var(--cell-time) ease-in-out
+            var(--cell-delay) infinite;
+    }
+}
+
+@keyframes atmosphere-cell {
+    50% {
+        opacity: 0.9;
+    }
+}

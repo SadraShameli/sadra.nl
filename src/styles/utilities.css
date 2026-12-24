@@ -335,12 +335,6 @@
         8.333% 100%;
 }
 
-@utility mesh-dots {
-    background-image: radial-gradient(var(--line-strong) 1px, transparent 1px);
-    background-size: 25px 25px;
-    opacity: 0.6;
-}
-
 @utility glass {
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
