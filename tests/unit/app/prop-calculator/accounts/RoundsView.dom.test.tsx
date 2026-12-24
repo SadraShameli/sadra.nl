@@ -29,6 +29,7 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
+import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
 
 import { typeInto } from '../../../components/formDialog';
 import { infoText } from '../infoPopover';
@@ -1035,7 +1036,7 @@ function fakeTimelineResult(cashEnd: number) {
             accountLimit: 3,
             isDefaultLimit: true,
             liveTransferHazard: null,
-            waitingSessionLimit: 5,
+            waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
         },
         cardsBoughtP50: 1,
         cashP10: [100, cashEnd],

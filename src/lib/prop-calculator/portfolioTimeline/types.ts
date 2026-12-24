@@ -27,6 +27,11 @@ import {
 
 export { TRADING_DAYS_PER_YEAR as DEFAULT_DAY_BUDGET } from '~/lib/prop-calculator/core/constants';
 
+export enum WaitingLimitKind {
+    Activation = 'activation',
+    Idle = 'idle',
+}
+
 export interface AccountTimelineInputs {
     commissionPerRoundTrip?: number;
     dayBudget?: number;
@@ -62,7 +67,7 @@ export interface BankrollBuyingPolicy {
     accountLimit: number;
     isDefaultLimit: boolean;
     liveTransferHazard: Fraction0to1 | null;
-    waitingSessionLimit: null | number;
+    waitingLimit: null | WaitingLimit;
 }
 
 export interface BankrollPolicy {
@@ -208,4 +213,9 @@ export interface PortfolioTimelineResult {
     spendP10: number[];
     spendP50: number[];
     spendP90: number[];
+}
+
+export interface WaitingLimit {
+    kind: WaitingLimitKind;
+    sessions: number;
 }

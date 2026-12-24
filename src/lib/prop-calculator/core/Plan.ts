@@ -111,6 +111,7 @@ export type ConsistencyOverride =
 
 export interface PlanInit {
     accountSize: Dollars;
+    activationWindowDays?: null | number;
     availability?: PlanAvailability;
     basketDiscount?: BasketDiscount;
     bulkDiscount?: { minAccounts: number; percent: Fraction0to1 };
@@ -197,6 +198,8 @@ export abstract class Plan {
     readonly contractLimits: ContractLimits | null;
 
     readonly drawdown: DrawdownStrategy;
+
+    readonly activationWindowDays: null | number;
 
     readonly evalAccessWindowDays: null | number;
 
@@ -345,17 +348,18 @@ export abstract class Plan {
         }
 
         this.drawdown = init.drawdown;
+        this.activationWindowDays = init.activationWindowDays ?? null;
         this.evalAccessWindowDays = init.evalAccessWindowDays ?? null;
-
-        if (
-            this.evalAccessWindowDays !== null &&
-            (!Number.isSafeInteger(this.evalAccessWindowDays) ||
-                this.evalAccessWindowDays <= 0)
-        ) {
-            throw new Error(
-                `${init.label}: evalAccessWindowDays must be a positive integer or omitted, got ${this.evalAccessWindowDays}`,
-            );
-        }
+        assertWindowDays(
+            this.activationWindowDays,
+            'activationWindowDays',
+            init.label,
+        );
+        assertWindowDays(
+            this.evalAccessWindowDays,
+            'evalAccessWindowDays',
+            init.label,
+        );
 
         this.evalDailyLossLimit = init.evalDailyLossLimit;
         this.evalDailyLossLimitBreach =
@@ -1197,6 +1201,17 @@ function assertDistinctThresholds(
         }
         seenThresholds.add(tier.thresholdProfit);
     }
+}
+
+function assertWindowDays(
+    days: null | number,
+    field: string,
+    label: string,
+): void {
+    if (days === null || (Number.isSafeInteger(days) && days > 0)) return;
+    throw new Error(
+        `${label}: ${field} must be a positive integer or omitted, got ${days}`,
+    );
 }
 
 function lifetimeConclusionOf(

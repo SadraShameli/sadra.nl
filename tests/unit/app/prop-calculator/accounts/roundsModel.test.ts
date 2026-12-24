@@ -27,7 +27,10 @@ import {
 } from '~/lib/prop-accounts/bankroll';
 import { findFirm, FirmId, fraction } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK, RebuyLagBasis } from '~/lib/prop-calculator/advisor';
-import { type BankrollTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
+import {
+    type BankrollTimelineResult,
+    WaitingLimitKind,
+} from '~/lib/prop-calculator/portfolioTimeline';
 
 import {
     account,
@@ -807,7 +810,7 @@ function bankrollTimelineResult(
             accountLimit: 3,
             isDefaultLimit: true,
             liveTransferHazard: null,
-            waitingSessionLimit: 5,
+            waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
         },
         cardsBoughtP50: 1,
         cashP10: [100, 100],

@@ -55,6 +55,8 @@ import {
 import {
     type BankrollPolicy,
     type BankrollTimelineResult,
+    type WaitingLimit,
+    WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
 import { type UncertainValue } from '~/lib/prop-calculator/stats';
 import { dayStopRuleSchema } from '~/lib/schemas/url';
@@ -804,12 +806,17 @@ const toolsRequestSchema = z.discriminatedUnion('kind', [
     }),
 ]) satisfies z.ZodType<ToolsWorkerRequest>;
 
+const waitingLimitSchema = z.object({
+    kind: z.enum(WaitingLimitKind),
+    sessions: positiveIntSchema,
+}) satisfies z.ZodType<WaitingLimit>;
+
 const bankrollTimelineResultSchema = z.object({
     buyingPolicy: z.object({
         accountLimit: positiveIntSchema,
         isDefaultLimit: z.boolean(),
         liveTransferHazard: fractionSchema.transform(fraction).nullable(),
-        waitingSessionLimit: positiveIntSchema.nullable(),
+        waitingLimit: waitingLimitSchema.nullable(),
     }),
     cardsBoughtP50: finiteNumberSchema,
     cashP10: z.array(finiteNumberSchema),

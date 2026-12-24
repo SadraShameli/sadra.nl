@@ -17,8 +17,10 @@ import { compoundedBankroll } from '~/lib/prop-calculator/economics';
 import { findFirm } from '~/lib/prop-calculator/firms';
 import {
     type BankrollPolicy,
+    bankrollPolicyText,
     type BankrollTimelineInputs,
     simulateBankrollTimeline,
+    WaitingLimitKind,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
 const ATTEMPT_COST = 150;
@@ -587,16 +589,54 @@ describe('simulateBankrollTimeline charges each fee on the day it falls due (N-9
         expect(out.payoutP50[21]).toBe(0);
         expect(out.cumulativeSpendP50[22]).toBe(150);
         expect(out.payoutP50[22]).toBe(PAYOUT);
-        expect(out.buyingPolicy.waitingSessionLimit).toBeNull();
+        expect(out.buyingPolicy.waitingLimit).toBeNull();
     });
 
     it('loses a passed account, fee included, once it waited the 5 sessions of a 7-day idle limit', () => {
         const out = monthTooSmallForActivation(toyEvalPlan({ activation: 50 }));
 
-        expect(out.buyingPolicy.waitingSessionLimit).toBe(5);
+        expect(out.buyingPolicy.waitingLimit).toEqual({
+            kind: WaitingLimitKind.Idle,
+            sessions: 5,
+        });
         expect(out.cardsBoughtP50).toBe(2);
         expect(out.cumulativeSpendP50[22]).toBe(200);
         expect(out.payoutP50.at(-1)).toBe(0);
+    });
+
+    it('loses a passed account when the activation window ends before the idle limit, and names the window', () => {
+        const out = monthTooSmallForActivation(
+            toyEvalPlan({ activation: 50 }).withOverrides({
+                activationWindowDays: 7,
+                maxConsecutiveIdleDays: 30,
+            }),
+        );
+
+        expect(out.buyingPolicy.waitingLimit).toEqual({
+            kind: WaitingLimitKind.Activation,
+            sessions: 5,
+        });
+        expect(bankrollPolicyText(out.buyingPolicy)).toContain(
+            'not activated within 5 sessions of the pass, the activation window of the firm, is lost with its fee',
+        );
+        expect(out.cumulativeSpendP50[22]).toBe(200);
+        expect(out.payoutP50.at(-1)).toBe(0);
+    });
+
+    it('keeps the idle limit when that ends first', () => {
+        const out = monthTooSmallForActivation(
+            toyEvalPlan({ activation: 50 }).withOverrides({
+                activationWindowDays: 30,
+            }),
+        );
+
+        expect(out.buyingPolicy.waitingLimit).toEqual({
+            kind: WaitingLimitKind.Idle,
+            sessions: 5,
+        });
+        expect(bankrollPolicyText(out.buyingPolicy)).toContain(
+            'waits 5 sessions, the idle limit of the firm,',
+        );
     });
 
     it('counts a bankroll without the cash for one evaluation and its activation as ruined', () => {

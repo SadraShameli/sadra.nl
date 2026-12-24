@@ -16,6 +16,7 @@ import {
     BankrollLeverKind,
     BankrollLeverLabel,
 } from '~/lib/prop-calculator/economics';
+import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
 import { type SimOutputs } from '~/lib/prop-calculator/simulator';
 
 import { hasComputingIndicator } from '../computingIndicator';
@@ -223,7 +224,7 @@ function timelineResult(finalCashP50 = 7000) {
             accountLimit: 3,
             isDefaultLimit: true,
             liveTransferHazard: null,
-            waitingSessionLimit: 5,
+            waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
         },
         cardsBoughtP50: 2,
         cashP10: [5000, 4000],
@@ -873,7 +874,10 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                                     accountLimit: 3,
                                     isDefaultLimit: true,
                                     liveTransferHazard: null,
-                                    waitingSessionLimit: 5,
+                                    waitingLimit: {
+                                        kind: WaitingLimitKind.Idle,
+                                        sessions: 5,
+                                    },
                                 },
                                 cardsBoughtP50: 2,
                                 cashP10: [5000, 4000],
@@ -898,7 +902,10 @@ describe('BankrollView (PT-62a): no video figure renders unless the user typed t
                                     accountLimit: 3,
                                     isDefaultLimit: true,
                                     liveTransferHazard: null,
-                                    waitingSessionLimit: 5,
+                                    waitingLimit: {
+                                        kind: WaitingLimitKind.Idle,
+                                        sessions: 5,
+                                    },
                                 },
                                 cardsBoughtP50: 3,
                                 cashP10: [5000, 4500],

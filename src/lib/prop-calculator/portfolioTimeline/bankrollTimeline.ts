@@ -27,6 +27,8 @@ import {
     type BankrollTimelineInputs,
     type BankrollTimelineResult,
     DEFAULT_DAY_BUDGET,
+    type WaitingLimit,
+    WaitingLimitKind,
 } from './types';
 
 export function simulateBankrollTimeline(
@@ -117,7 +119,7 @@ export function simulateBankrollTimeline(
     }
     const accountLimit =
         bankroll.maxConcurrentAccounts ?? plan.maxFundedAccounts;
-    const waitingSessionLimit = waitingSessionLimitOf(plan);
+    const waitingLimit = waitingLimitOf(plan);
     const context: BankrollTrialContext = {
         bankroll,
         cardCapacity: Math.floor(accountLimit / copyAccounts),
@@ -145,7 +147,7 @@ export function simulateBankrollTimeline(
         replay,
         replayTally: inputs.replayTally,
         seed,
-        waitingSessionLimit,
+        waitingSessionLimit: waitingLimit?.sessions ?? null,
     };
 
     const perTrial = Array.from({ length: trials }, (_, trial) =>
@@ -207,7 +209,7 @@ export function simulateBankrollTimeline(
                 liveTransferHazard === undefined || liveTransferHazard === 0
                     ? null
                     : liveTransferHazard,
-            waitingSessionLimit,
+            waitingLimit,
         },
         cardsBoughtP50: percentile(
             perTrial.map((trial) => trial.cardsBought),
@@ -251,6 +253,15 @@ function declaredPhaseDayPolicy(
     }
 }
 
+function idleSessionLimitOf(plan: Plan): null | number {
+    const idleDays =
+        plan.maxConsecutiveIdleDaysFor(TradingPhase.Eval) ??
+        plan.maxConsecutiveIdleDays;
+    return idleDays === null
+        ? (plan.calendarWeekInactivity?.sessionsPerWeek ?? null)
+        : sessionDaysForCalendarDays(idleDays);
+}
+
 function resolvePhaseDayPolicy(
     inputs: BankrollTimelineInputs,
     phase: TradingPhase,
@@ -276,11 +287,17 @@ function resolvePhaseDayPolicy(
     return declared;
 }
 
-function waitingSessionLimitOf(plan: Plan): null | number {
-    const idleDays =
-        plan.maxConsecutiveIdleDaysFor(TradingPhase.Eval) ??
-        plan.maxConsecutiveIdleDays;
-    return idleDays === null
-        ? (plan.calendarWeekInactivity?.sessionsPerWeek ?? null)
-        : sessionDaysForCalendarDays(idleDays);
+function waitingLimitOf(plan: Plan): null | WaitingLimit {
+    const { activationWindowDays } = plan;
+    const idle = idleSessionLimitOf(plan);
+    const activation =
+        activationWindowDays === null
+            ? null
+            : sessionDaysForCalendarDays(activationWindowDays);
+    if (activation !== null && activation <= (idle ?? Infinity)) {
+        return { kind: WaitingLimitKind.Activation, sessions: activation };
+    }
+    return idle === null
+        ? null
+        : { kind: WaitingLimitKind.Idle, sessions: idle };
 }

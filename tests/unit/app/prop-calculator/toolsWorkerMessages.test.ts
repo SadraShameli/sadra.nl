@@ -32,6 +32,7 @@ import {
     BankrollLeverKind,
     EconomicsReason,
 } from '~/lib/prop-calculator/economics';
+import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
 
 function bankrollPolicy(startingBankroll = 5000) {
     return {
@@ -318,7 +319,7 @@ function timelineResult() {
             accountLimit: 3,
             isDefaultLimit: true,
             liveTransferHazard: null,
-            waitingSessionLimit: 5,
+            waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
         },
         cardsBoughtP50: 3,
         cashP10: [5000, 4800],

@@ -44,6 +44,7 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { type Plan, TopStepVariant } from '~/lib/prop-calculator/core';
 import { EconomicsReason } from '~/lib/prop-calculator/economics';
+import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
 import {
     type SimInputs,
     type SimOutputs,
@@ -331,7 +332,7 @@ describe('bankrollProjectionSummary', () => {
                 accountLimit: 3,
                 isDefaultLimit: true,
                 liveTransferHazard: null,
-                waitingSessionLimit: 5,
+                waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
             },
             cardsBoughtP50: 2,
             cashP10: [5000, 4000],
@@ -370,7 +371,7 @@ describe('bankrollProjectionSummary', () => {
                 accountLimit: 3,
                 isDefaultLimit: true,
                 liveTransferHazard: null,
-                waitingSessionLimit: 5,
+                waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
             },
             cardsBoughtP50: 0,
             cashP10: [0],
@@ -638,7 +639,7 @@ describe('bankrollTwoStrategiesRequest and bankrollTwoStrategiesSummary (PT-62b)
                 accountLimit: 3,
                 isDefaultLimit: true,
                 liveTransferHazard: null,
-                waitingSessionLimit: 5,
+                waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
             },
             cardsBoughtP50: 2,
             cashP10: [5000, 4000],

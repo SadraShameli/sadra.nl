@@ -9,6 +9,7 @@ import {
     LifetimePayoutCapBasis,
     RebuyLagBasis,
 } from '~/lib/prop-calculator/advisor';
+import { WaitingLimitKind } from '~/lib/prop-calculator/portfolioTimeline';
 
 export class FakeWorker {
     static instances: FakeWorker[] = [];
@@ -101,7 +102,7 @@ export function projectionResult(runId: number): ToolsWorkerResult {
                 accountLimit: 3,
                 isDefaultLimit: true,
                 liveTransferHazard: null,
-                waitingSessionLimit: 5,
+                waitingLimit: { kind: WaitingLimitKind.Idle, sessions: 5 },
             },
             cardsBoughtP50: 1,
             cashP10: [5000],

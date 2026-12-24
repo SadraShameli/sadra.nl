@@ -161,10 +161,13 @@ const ZERO_FUNDED_CONTRACT_LIMITS = {
     },
 } as const;
 
+const ACTIVATION_WINDOW_DAYS = 30;
+
 export class AlphaFutures extends TradingFirm {
     readonly displayName = 'Alpha Futures';
     readonly id = FirmId.AlphaFutures;
     readonly notes = [
+        "A passed Evaluation has 30 calendar days to become a Qualified Account (activationWindowDays). help.alpha-futures.com/en/articles/9820801-activating-your-qualified-account, read 2026-12-24: 'You have 30 days to sign this contract from passing your Evaluation, after that is expires.'",
         "Read again 2026-12-23 on help.alpha-futures.com. Zero 50K costs $169 a month with a $149 reset (11771813), Standard 50K $149 and $129 (11632512); Advanced is unchanged. The Payout Policy (9492051) still says 'trader received 90% of this request' while the signed General Service Agreement pays 70%, 80% and 90% by payout count; the Agreement is kept, see the split note below. Bots are banned on every account type, so the new Daily, Direct and Static accounts are not modeled.",
         "help.alpha-futures.com's Payout Policy article (updated 2026-07-27, fetched live 2026-09-23) states a standing minimum withdrawal request on every payout, not only the first: 'The minimum withdrawal request on Zero Accounts is $200', 'on Standard Accounts is $500', 'on Advanced Qualified Accounts is $1,000'. Modeled as minPayoutRequest $200/$500/$1,000. The old minPayoutProfit first-payout gate at the same figures is removed: no source states a separate first-payout profit gate beyond the 5 winning days of $200, and with the 50% request cap any request at the minimum already needs twice the minimum in profit.",
         "Payout Policy: 'You may request up to 50% of the profit in your account each withdrawal request (up to withdrawal limit), the rest of the balance stays on the account for drawdown or future withdrawals.' Modeled as payoutBalanceShareCap 0.5 on account profit with payoutProfitPool AccountProfit, so profit left in the account by an earlier request can be drawn on later. Previously modeled as 50% of the current cycle's profit only (payoutProfitShare), which undercounted every payout after the first.",
@@ -192,6 +195,7 @@ export class AlphaFutures extends TradingFirm {
 function buildAdvancedPlan(size: AfAdvancedSize): PlanInit {
     return {
         accountSize: size.accountSize,
+        activationWindowDays: ACTIVATION_WINDOW_DAYS,
         consistency: new ConsistencyRule(ConsistencyScope.Eval, fraction(0.4)),
         contractLimits: ADVANCED_CONTRACT_LIMITS,
         drawdown: trailingLockedAtStart(size.maxDrawdown),
@@ -221,6 +225,7 @@ function buildAdvancedPlan(size: AfAdvancedSize): PlanInit {
 function buildStandardPlan(size: AfStandardSize): PlanInit {
     return {
         accountSize: size.accountSize,
+        activationWindowDays: ACTIVATION_WINDOW_DAYS,
         consistency: new ConsistencyRule(ConsistencyScope.Eval, fraction(0.5)),
         contractLimits: STANDARD_CONTRACT_LIMITS,
         drawdown: trailingLockedAtStart(size.maxDrawdown),
@@ -255,6 +260,7 @@ function buildStandardPlan(size: AfStandardSize): PlanInit {
 function buildZeroPlan(size: AfZeroSize): PlanInit {
     return {
         accountSize: size.accountSize,
+        activationWindowDays: ACTIVATION_WINDOW_DAYS,
         consistency: QUALIFIED_CONSISTENCY,
         contractLimits: {
             ...ZERO_EVAL_CONTRACT_LIMITS,

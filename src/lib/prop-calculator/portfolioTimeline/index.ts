@@ -17,4 +17,6 @@ export {
     type PayoutEvent,
     type PortfolioTimelineInputs,
     type PortfolioTimelineResult,
+    type WaitingLimit,
+    WaitingLimitKind,
 } from './types';
