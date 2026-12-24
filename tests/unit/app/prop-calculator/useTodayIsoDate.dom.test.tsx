@@ -23,6 +23,18 @@ describe('useTodayIsoDate', () => {
     let container: HTMLElement;
     let seen: string[];
 
+    function openAt(now: string) {
+        vi.setSystemTime(new Date(now));
+        act(() => {
+            root.unmount();
+        });
+        root = createRoot(container);
+        seen = [];
+        act(() => {
+            root.render(<Harness seen={seen} />);
+        });
+    }
+
     beforeEach(() => {
         vi.useFakeTimers({ now: new Date('2026-09-26T23:30:00Z') });
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
@@ -46,7 +58,7 @@ describe('useTodayIsoDate', () => {
         Reflect.deleteProperty(document, 'visibilityState');
     });
 
-    it('starts on the current UTC day', () => {
+    it('starts on the current day', () => {
         expect(seen.at(-1)).toBe('2026-09-26');
     });
 
@@ -97,6 +109,34 @@ describe('useTodayIsoDate', () => {
             document.dispatchEvent(new Event('visibilitychange'));
         });
         expect(seen.at(-1)).toBe('2026-09-26');
+    });
+
+    describe('in the Netherlands', () => {
+        beforeEach(() => {
+            vi.stubEnv('TZ', 'Europe/Amsterdam');
+        });
+
+        afterEach(() => {
+            vi.unstubAllEnvs();
+        });
+
+        it('shows the Dutch day between Dutch midnight and midnight UTC', () => {
+            openAt('2026-07-01T22:30:00Z');
+            expect(seen.at(-1)).toBe('2026-07-02');
+        });
+
+        it('moves to the next day at Dutch midnight, also over a clock change', () => {
+            openAt('2026-10-24T22:30:00Z');
+            expect(seen.at(-1)).toBe('2026-10-25');
+            act(() => {
+                vi.advanceTimersByTime(24 * 60 * MS_PER_MINUTE);
+            });
+            expect(seen.at(-1)).toBe('2026-10-25');
+            act(() => {
+                vi.advanceTimersByTime(31 * MS_PER_MINUTE);
+            });
+            expect(seen.at(-1)).toBe('2026-10-26');
+        });
     });
 
     it('stops listening after unmount', () => {

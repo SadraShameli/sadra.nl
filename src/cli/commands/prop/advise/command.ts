@@ -19,6 +19,7 @@ import {
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
 import { formatCurrency, formatPercent } from '~/lib/format';
+import { localIsoDate } from '~/lib/localDate';
 import {
     type AccountStage,
     describeLifecycleRejection,
@@ -26,7 +27,6 @@ import {
     isAccountDate,
     offeredPlanOptIns,
     PlanOptIn,
-    todayIsoDate,
     validateStageForPlan,
 } from '~/lib/prop-accounts/core';
 import {
@@ -583,7 +583,7 @@ export function adviceReportLines(
 
 export function coverageMatrixLines(firmId: FirmId | undefined): string[] {
     const firms = firmId === undefined ? ALL_FIRMS : [requireFirm(firmId)];
-    const today = todayIsoDate(new Date());
+    const today = localIsoDate(new Date());
     return firms.flatMap((firm) => [
         `-- ${firm.id} --`,
         ...rankablePlans(firm.plans, true).flatMap((plan) =>
@@ -865,7 +865,7 @@ export function readAdviseInputs(arguments_: AdviseArguments): AdviseInputs {
         sims: trials,
         snapshotAsOf: snapshot.asOf,
         substate: arguments_.suspended ? AccountSubstate.Suspended : null,
-        today: todayIsoDate(new Date()),
+        today: localIsoDate(new Date()),
         trials,
     };
 
@@ -1591,7 +1591,7 @@ function readSnapshotDraft(
     const draft: Record<string, unknown> = {
         asOf:
             arguments_['snapshot-date'] === undefined
-                ? todayIsoDate(new Date())
+                ? localIsoDate(new Date())
                 : readDate(arguments_['snapshot-date'], 'snapshot-date'),
         dashboardConvention: z
             .enum(DashboardBalanceConvention)

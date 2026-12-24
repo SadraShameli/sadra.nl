@@ -49,6 +49,7 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
 import { formatDisplayDate, formatPercent } from '~/lib/format';
+import { localIsoDate } from '~/lib/localDate';
 import {
     type ExternalFirmName,
     type FirmColumns,
@@ -61,7 +62,6 @@ import {
     FirmKeyKind,
     firmKeyLabel,
     PortfolioLedger,
-    todayIsoDate,
 } from '~/lib/prop-accounts';
 import {
     SCALE_GATE_STATUS_TEXT,
@@ -437,7 +437,7 @@ function FirmStatusForm({
             sinceOn:
                 existingEngagement?.sinceOn ??
                 entry.firstPurchaseOn ??
-                todayIsoDate(new Date()),
+                localIsoDate(new Date()),
             status: existingEngagement?.status ?? FirmEngagementStatus.Active,
         },
         resolver: zodResolver(schema, undefined, { raw: true }),

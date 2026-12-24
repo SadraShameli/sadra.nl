@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
     buildLiveToolModel,
@@ -13,6 +13,7 @@ import {
 } from '~/app/(app)/prop-calculator/_components/live/liveToolModel';
 import {
     ALL_FIRMS,
+    buildApexLivePlan,
     effectivePayoutRequest,
     FirmId,
     InstrumentSymbol,
@@ -281,11 +282,12 @@ describe('modeledLiveTool', () => {
             (candidate) => candidate.id.firm === FirmId.Apex,
             'an Apex plan',
         );
-        const brokenPlan = {
-            defaultRetainedCushion: () => {
+        const brokenPlan = buildApexLivePlan();
+        vi.spyOn(brokenPlan, 'defaultRetainedCushion').mockImplementation(
+            () => {
                 throw new TypeError('broken plan data');
             },
-        } as unknown as LivePlan;
+        );
 
         expect(() =>
             modeledLiveTool(

@@ -129,10 +129,12 @@ function rowWithCash(
     cash: readonly number[],
     standardError: number,
 ): PayoutSizeSweepRow {
+    if (winner.kind !== StartBasis.Fresh) {
+        throw new Error('expected a fresh row');
+    }
     const mean = cash.reduce((sum, value) => sum + value, 0) / cash.length;
     return {
         ...winner,
-        kind: StartBasis.Fresh,
         out: {
             ...winner.out,
             creditInclusiveNetValues: [...cash],
@@ -143,7 +145,7 @@ function rowWithCash(
             expectedMonthlyNet: mean,
             slotDayValues: cash.map(() => TRADING_DAYS_PER_MONTH),
         },
-    } as PayoutSizeSweepRow;
+    };
 }
 
 function specFor(

@@ -80,6 +80,15 @@ export function daysInIsoMonth(isoMonth: string): number {
     return lastDay.getUTCDate();
 }
 
+export function isoDateInZone(now: Date, timeZone: string): string {
+    return new Intl.DateTimeFormat('en-CA', {
+        day: '2-digit',
+        month: '2-digit',
+        timeZone,
+        year: 'numeric',
+    }).format(now);
+}
+
 export function isoDateOfDay(day: number): string {
     return new Date(day * MS_PER_DAY).toISOString().slice(0, ISO_DATE_LENGTH);
 }
@@ -103,7 +112,7 @@ export function isWeekendDay(day: number): boolean {
     return weekday === UtcWeekday.Saturday || weekday === UtcWeekday.Sunday;
 }
 
-export function todayIsoDate(now: Date): string {
+export function utcIsoDate(now: Date): string {
     return isoDateOfDay(Math.floor(now.getTime() / MS_PER_DAY));
 }
 

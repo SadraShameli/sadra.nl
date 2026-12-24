@@ -40,6 +40,7 @@ import { Skeleton } from '~/components/ui/skeleton';
 import { Textarea } from '~/components/ui/textarea';
 import { errorMessage } from '~/lib/errorMessage';
 import { formatDisplayDate } from '~/lib/format';
+import { localIsoDate } from '~/lib/localDate';
 import {
     AccountStage,
     accountStageLabel,
@@ -58,7 +59,6 @@ import {
     RoundStatus,
     SnapshotField,
     type SnapshotFieldRule,
-    todayIsoDate,
     trackedAccountOf,
     type TrackedAccountRow,
     UNLISTED_FIRM_LABEL,
@@ -410,7 +410,7 @@ export function AccountCreator({
                     overrideRoundBudget: false,
                     personalRules: EMPTY_PERSONAL_RULES_TEXT,
                     planLabel: '',
-                    purchasedOn: todayIsoDate(new Date()),
+                    purchasedOn: localIsoDate(new Date()),
                     replacesAccountId: NONE,
                     roundId: NONE,
                     stage: stage?.stage ?? AccountStage.Funded,
@@ -1806,7 +1806,7 @@ function useAccountFormSubmit({
     );
     const [includeSnapshot, setIncludeSnapshot] = useState(true);
     const [snapshotValues, setSnapshotValues] = useState<SnapshotFormValues>(
-        () => emptySnapshotFormValues(todayIsoDate(new Date())),
+        () => emptySnapshotFormValues(localIsoDate(new Date())),
     );
     const [isSnapshotChecked, setIsSnapshotChecked] = useState(false);
     const isLedgerOnlySnapshot =

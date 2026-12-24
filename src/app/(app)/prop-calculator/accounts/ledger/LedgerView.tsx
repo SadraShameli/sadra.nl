@@ -76,6 +76,7 @@ import {
 import { Skeleton } from '~/components/ui/skeleton';
 import { useSession } from '~/lib/auth/client';
 import { formatDisplayDate, NOT_APPLICABLE } from '~/lib/format';
+import { localIsoDate } from '~/lib/localDate';
 import {
     BankrollTransferKind,
     bankrollTransferKindLabel,
@@ -97,7 +98,6 @@ import {
     reportedPayoutBasisLabel,
     type SampledEstimate,
     summarizeCash,
-    todayIsoDate,
     usdCents,
     usdCentsToText,
 } from '~/lib/prop-accounts';
@@ -332,7 +332,7 @@ export function LedgerView() {
                         }
                         onClick={() => {
                             if (externalFirms === undefined) return;
-                            const today = todayIsoDate(new Date());
+                            const today = localIsoDate(new Date());
                             downloadCsv(
                                 ledgerCsv(visible, externalFirms),
                                 ledgerCsvFileName(today),
@@ -567,7 +567,7 @@ function editingStatementValues(row: StatementRow): StatementFormValues {
 
 function emptyStatementValues(): StatementFormValues {
     return {
-        asOf: todayIsoDate(new Date()),
+        asOf: localIsoDate(new Date()),
         basis: UNSET_SELECT_VALUE,
         firmValue: '',
         note: '',
@@ -580,7 +580,7 @@ function emptyTransferValues(): TransferFormValues {
         amountCents: '',
         kind: BankrollTransferKind.Deposit,
         note: '',
-        occurredOn: todayIsoDate(new Date()),
+        occurredOn: localIsoDate(new Date()),
     };
 }
 

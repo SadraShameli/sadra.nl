@@ -5,7 +5,7 @@ import type * as DpValidatedPlansModule from '~/lib/prop-calculator/advisor/dp/D
 import type * as AverageRewardSolverModule from '~/lib/prop-calculator/core/AverageRewardSolver';
 
 import advise from '~/cli/commands/prop/advise/command';
-import { todayIsoDate } from '~/lib/prop-accounts/core';
+import { localIsoDate } from '~/lib/localDate';
 import {
     findFirm,
     FirmId,
@@ -102,7 +102,7 @@ const USER_TABLE = 'sadranl_user';
 const EMAIL = 'Owner@Example.com';
 const OTHER_ACCOUNT_ID = IDS.otherAccount;
 const OTHER_SNAPSHOT_ID = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const TODAY = todayIsoDate(new Date());
+const TODAY = localIsoDate(new Date());
 
 interface CapturedRun {
     readonly exitCode: number | string | undefined;

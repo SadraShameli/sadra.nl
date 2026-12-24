@@ -35,7 +35,6 @@ import {
     readPlanOptInsOrNull,
     readRulebookParameters,
     resolvePlanKey,
-    todayIsoDate,
     trackedAccountOf,
     type TrackedAccountRow,
 } from '~/lib/prop-accounts/core';
@@ -89,6 +88,7 @@ import {
     type PropSizingDecisionRow,
 } from '~/server/db/schemas/prop';
 
+import { ownerIsoDate } from './OwnerDay';
 import { PROP_QUOTA_LIMITS } from './PropAccountQuotas';
 
 export const MAX_EVENT_LIST_ROWS = 5000;
@@ -1121,7 +1121,7 @@ export class PropAccountRepo {
         edits: readonly EditedAccount[],
         now: Date,
     ): Promise<void> {
-        const today = todayIsoDate(now);
+        const today = ownerIsoDate(now);
         const values = edits
             .filter((edit) => edit.changes.length > 0)
             .map((edit) => ({

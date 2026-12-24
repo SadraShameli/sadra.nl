@@ -6,11 +6,11 @@ import {
     payoutDebitedOn,
     type PayoutDebitFields,
     payoutsDebitedBetween,
-    todayIsoDate,
 } from '~/lib/prop-accounts/core';
 import {
     type DpAdviceRecord,
     DpAdviceRepo,
+    ownerIsoDate,
     PropAccountRepo,
     withPlanRulesChanged,
 } from '~/lib/prop-accounts/server';
@@ -88,11 +88,11 @@ function hasPayoutSinceSolve(
     if (snapshotAsOf === undefined) return false;
     const debitDay = payoutDebitDayOf(firmId);
     const solvedAt = new Date(record.solvedAt);
-    const solvedOn = todayIsoDate(solvedAt);
+    const solvedOn = ownerIsoDate(solvedAt);
     return payoutsDebitedBetween(
         payouts.filter((payout) => payout.accountId === record.accountId),
         snapshotAsOf,
-        todayIsoDate(new Date()),
+        ownerIsoDate(new Date()),
         debitDay,
     ).some(
         (payout) =>

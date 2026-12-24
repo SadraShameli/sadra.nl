@@ -21,7 +21,7 @@ const MOVED_HELPERS = [
     'isoMonthOf',
     'isWeekendDay',
     'MS_PER_DAY',
-    'todayIsoDate',
+    'utcIsoDate',
     'UtcWeekday',
     'utcWeekdayOfDay',
     'weekdaysInRange',

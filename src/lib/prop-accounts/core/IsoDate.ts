@@ -1,4 +1,4 @@
-import { addIsoDays, isoYearOf, todayIsoDate } from '~/lib/prop-calculator';
+import { addIsoDays, isoYearOf, utcIsoDate } from '~/lib/prop-calculator';
 
 export {
     addCalendarYears,
@@ -8,12 +8,13 @@ export {
     daysInIsoMonth,
     ISO_DATE_LENGTH,
     IsoDateError,
+    isoDateInZone,
     isoDateOfDay,
     isoDaysBetween,
     isoMonthOf,
     isWeekendDay,
     MS_PER_DAY,
-    todayIsoDate,
+    utcIsoDate,
     UtcWeekday,
     utcWeekdayOfDay,
     weekdaysInRange,
@@ -37,5 +38,5 @@ export function isAccountDate(text: string): boolean {
 }
 
 export function latestIsoDateAnywhere(now: Date): string {
-    return addIsoDays(todayIsoDate(now), 1);
+    return addIsoDays(utcIsoDate(now), 1);
 }

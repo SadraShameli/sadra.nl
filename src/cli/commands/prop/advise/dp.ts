@@ -18,6 +18,7 @@ import {
     readUserEmail,
 } from '~/cli/commands/prop/userByEmail';
 import { ui } from '~/cli/ui';
+import { localIsoDate } from '~/lib/localDate';
 import {
     AccountStateKind,
     accountStatesOf,
@@ -30,7 +31,6 @@ import {
     type PersonalRules,
     UNREADABLE_PERSONAL_RULES_TEXT,
 } from '~/lib/prop-accounts';
-import { todayIsoDate } from '~/lib/prop-accounts/core';
 import {
     dollars,
     findFirm,
@@ -530,7 +530,7 @@ export async function runDpDatabase(
             database: db,
             settings,
             store,
-            today: todayIsoDate(new Date()),
+            today: localIsoDate(new Date()),
             userId,
         });
         await runDpWithReporter(

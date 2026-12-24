@@ -16,11 +16,8 @@ import {
     readUserEmail,
 } from '~/cli/commands/prop/userByEmail';
 import { ui } from '~/cli/ui';
-import {
-    AccountStage,
-    formatUsdCents,
-    todayIsoDate,
-} from '~/lib/prop-accounts/core';
+import { localIsoDate } from '~/lib/localDate';
+import { AccountStage, formatUsdCents } from '~/lib/prop-accounts/core';
 
 const command = defineCommand({
     args: {
@@ -79,7 +76,7 @@ const command = defineCommand({
                 fundedOn: args['funded-on'] ?? null,
                 label: args.label ?? plan.label,
                 plan,
-                purchasedOn: args['purchased-on'] ?? todayIsoDate(new Date()),
+                purchasedOn: args['purchased-on'] ?? localIsoDate(new Date()),
                 stage: args.stage,
             };
             const { db, endDb } = await import('~/server/db');

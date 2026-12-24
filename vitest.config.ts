@@ -20,6 +20,7 @@ const config = defineConfig({
             provider: 'v8',
             reporter: ['text', 'html'],
         },
+        env: { TZ: 'UTC' },
         exclude: ['**/node_modules/**', '**/.next/**', 'tests/e2e/**'],
         projects: [
             {
