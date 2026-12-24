@@ -2,14 +2,17 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { EVENT_LABELS } from '~/lib/notify/types';
+import { Locale } from '~/lib/i18n/Locale';
 
+import { withPageMessages } from '../../../stubs/withMessages';
 import {
     chooseRowAction,
     clickRowAction,
     openRowActions,
     rowActionLabels,
 } from '../../components/rowActionsMenu';
+
+const LOUDNESS_ALERT = 'Loudness threshold exceeded';
 
 const harness = vi.hoisted(() => ({
     saved: [] as unknown[],
@@ -45,7 +48,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { SubscriptionsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/SubscriptionsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/SubscriptionsPanel');
 
 describe('SubscriptionsPanel row menu', () => {
     let container: HTMLDivElement;
@@ -74,12 +77,27 @@ describe('SubscriptionsPanel row menu', () => {
         expect(container.querySelector('[role="switch"]')).toBeNull();
         const loudnessRow = [
             ...container.querySelectorAll(':scope tbody tr'),
-        ].find((row) => row.textContent.includes(EVENT_LABELS.loudness_alert));
+        ].find((row) => row.textContent.includes(LOUDNESS_ALERT));
         expect(loudnessRow?.textContent).toContain('On');
     });
 
+    it('reads in Dutch on the Dutch site', () => {
+        act(() => {
+            root.render(
+                withPageMessages(
+                    Locale.Dutch,
+                    ['profile', 'sensorHub'],
+                    <SubscriptionsPanel />,
+                ),
+            );
+        });
+        expect(container.textContent).toContain('Gebeurtenis');
+        expect(container.textContent).toContain('Geluidsdrempel overschreden');
+        expect(container.textContent).not.toContain(LOUDNESS_ALERT);
+    });
+
     it('subscribes to an event from its row menu', () => {
-        openRowActions(EVENT_LABELS.device_created);
+        openRowActions('New device registered');
         expect(rowActionLabels()).toEqual(['Subscribe']);
         clickRowAction('Subscribe');
         expect(harness.saved).toEqual([
@@ -88,7 +106,7 @@ describe('SubscriptionsPanel row menu', () => {
     });
 
     it('unsubscribes from an event that already emails', () => {
-        chooseRowAction(EVENT_LABELS.loudness_alert, 'Unsubscribe');
+        chooseRowAction(LOUDNESS_ALERT, 'Unsubscribe');
         expect(harness.saved).toEqual([
             { enabled: false, eventType: 'loudness_alert' },
         ]);

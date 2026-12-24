@@ -5,12 +5,14 @@ import type { ApiSourceContext } from '~/lib/accounting/sources/source';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import {
     ApiSourceBase,
     SourceAuthority,
     SourceRegistry,
 } from '~/lib/accounting/sources/source';
 import { WiseClient } from '~/lib/accounting/wise/client';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 class WiseApiSource extends ApiSourceBase {
     readonly authority = SourceAuthority.Bank;
@@ -28,8 +30,8 @@ class WiseApiSource extends ApiSourceBase {
                 ? context.meta.profileId
                 : null;
         if (profileId === null) {
-            throw new Error(
-                'Wise credential is missing profileId. Open Connections and pick a profile.',
+            throw new ExplainedError(
+                errorText('accounting.wiseProfileMissing'),
             );
         }
 

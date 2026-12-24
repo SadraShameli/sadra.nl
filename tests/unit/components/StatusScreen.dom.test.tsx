@@ -6,9 +6,11 @@ import { StatusCode, StatusScreen } from '~/components/StatusScreen';
 import { siteTools } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
+import { navigationLabel } from '../app/navigationLabel';
+
 const QUICK_LINKS = [
     ['Home', routes.home],
-    ...siteTools.map((tool) => [tool.title, tool.href]),
+    ...siteTools.map((tool) => [navigationLabel(tool.titleKey), tool.href]),
 ];
 
 describe('StatusScreen', () => {

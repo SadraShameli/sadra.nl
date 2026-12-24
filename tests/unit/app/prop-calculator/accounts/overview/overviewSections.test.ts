@@ -3,15 +3,16 @@ import { describe, expect, it } from 'vitest';
 import {
     OVERVIEW_DEFAULT_TAB,
     OVERVIEW_READY_LAYOUT,
-    OVERVIEW_TAB_LABEL,
     OVERVIEW_TABS,
     overviewSectionAnchor,
     overviewSectionHref,
     OverviewSectionId,
     OverviewTab,
     overviewTabSections,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
 import { routes } from '~/lib/site/routes';
+
+import { OVERVIEW_TEXT } from '../../../../../stubs/overviewText';
 
 function sorted(values: readonly string[]): string[] {
     return values.toSorted((left, right) => left.localeCompare(right));
@@ -52,13 +53,9 @@ describe('the overview sections', () => {
             sorted(Object.values(OverviewTab)),
         );
         expect(OVERVIEW_DEFAULT_TAB).toBe(OverviewTab.Today);
-        expect(OVERVIEW_TABS.map((tab) => OVERVIEW_TAB_LABEL[tab])).toEqual([
-            'Today',
-            'Money',
-            'Payouts',
-            'Costs',
-            'Timeline',
-        ]);
+        expect(
+            OVERVIEW_TABS.map((tab) => OVERVIEW_TEXT.t(`tab.${tab}`)),
+        ).toEqual(['Today', 'Money', 'Payouts', 'Costs', 'Timeline']);
         for (const tab of OVERVIEW_TABS) {
             expect(overviewTabSections(tab).length).toBeGreaterThan(0);
         }

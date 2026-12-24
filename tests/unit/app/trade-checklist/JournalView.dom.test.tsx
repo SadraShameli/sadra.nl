@@ -2,8 +2,10 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { assessmentLabel } from '~/app/(app)/trade-checklist/_components/AssessmentBadges';
-import { JournalView } from '~/app/(app)/trade-checklist/_components/JournalView';
+import { assessmentLabel } from '~/app/[locale]/(app)/trade-checklist/_components/AssessmentBadges';
+import { JournalView } from '~/app/[locale]/(app)/trade-checklist/_components/JournalView';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 
 import { chooseRowAction } from '../../components/rowActionsMenu';
 import { assessment } from './assessmentFixture';
@@ -47,7 +49,10 @@ describe('the journal assessments table', () => {
                 ?.textContent,
         ).toBe(row.grade);
         expect(document.body.querySelector('[role="dialog"]')).toBeNull();
-        chooseRowAction(assessmentLabel(row), 'View');
+        chooseRowAction(
+            assessmentLabel(textIn(Locale.English, 'tradeChecklist'), row),
+            'View',
+        );
         expect(
             document.body.querySelector(':scope [role="dialog"]')?.textContent,
         ).toContain(`${row.score.toFixed(1)} / 100`);

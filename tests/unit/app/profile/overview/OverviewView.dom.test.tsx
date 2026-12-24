@@ -3,7 +3,7 @@ import { createRoot, hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { OverviewView } from '~/app/(dashboard)/profile/_components/overview/OverviewView';
+import { OverviewView } from '~/app/[locale]/(dashboard)/profile/_components/overview/OverviewView';
 import {
     ActivityKind,
     AttentionKind,
@@ -11,6 +11,9 @@ import {
     type OverviewWorkout,
     type ProfileOverview,
 } from '~/lib/dashboard';
+import { Locale } from '~/lib/i18n/Locale';
+
+import { withPageMessages } from '../../../../stubs/withMessages';
 
 const NOW = new Date(2026, 11, 23, 14, 0);
 
@@ -128,6 +131,23 @@ describe('OverviewView', () => {
         vi.useRealTimers();
         vi.unstubAllGlobals();
     });
+
+    function showInDutch(overview: ProfileOverview): string {
+        act(() =>
+            root.render(
+                withPageMessages(
+                    Locale.Dutch,
+                    ['profile', 'tradeChecklist'],
+                    <OverviewView
+                        isAdmin
+                        name="Ada Lovelace"
+                        overview={overview}
+                    />,
+                ),
+            ),
+        );
+        return container.textContent;
+    }
 
     function show(overview: ProfileOverview, isAdmin = true): string {
         act(() =>
@@ -250,6 +270,48 @@ describe('OverviewView', () => {
         expect(text).toContain('Mon 21: no trades');
         expect(text).toContain('Entered late1 trade');
         expect(choose('radio', '28 days')).toContain('Week from 17 Dec');
+    });
+
+    it('reads in Dutch on the Dutch site', () => {
+        const text = showInDutch(FULL);
+        for (const expected of [
+            'Goedemiddag, Ada',
+            'woensdag 23 dec. 2026',
+            'Nog 4 checks',
+            'Vandaag 3 van de 7 gedaan.',
+            'Belangrijke niveaus gemarkeerd',
+            '2 resultaten vastleggen',
+            'Laatste: beoordeling B+ om 16:05',
+            'Beoordeling met cijfer A-',
+            '1 trade beoordeeld, 1 training',
+            'Bij 1 van de 2 trades het plan gevolgd',
+            'di 22: bij 0 van de 1 het plan gevolgd',
+            'ma 21: geen trades',
+            'Te laat ingestapt1 trade',
+            '1 actieve sessie',
+        ]) {
+            expect(text).toContain(expected);
+        }
+        expect(choose('radio', 'PR’s')).toContain('92,5 kg voor 5 reps');
+        expect(choose('radio', '28 dagen')).toContain('Week vanaf 17 dec.');
+        const hidden = choose('tab', 'di 22');
+        expect(hidden).toContain('di 22');
+        expect(choose('radio', 'Krachttraining')).toContain(
+            'Verborgen door het filter: 1 trade beoordeeld.',
+        );
+    });
+
+    it('shows calm empty states in Dutch', () => {
+        const text = showInDutch(EMPTY);
+        for (const expected of [
+            'Nog geen tradingplan',
+            'Alles bijgewerkt',
+            'Niets gelogd',
+            'Nog geen activiteit',
+            'Geen trades in deze periode',
+        ]) {
+            expect(text).toContain(expected);
+        }
     });
 
     it('shows calm empty states without a division by zero', () => {

@@ -2,9 +2,9 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseAccountAdviceModule from '~/app/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
+import type * as UseAccountAdviceModule from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice';
 
-import { advisorWorkerCacheKey } from '~/app/(app)/prop-calculator/_workers/advisorWorkerMessages';
+import { advisorWorkerCacheKey } from '~/app/[locale]/(app)/prop-calculator/_workers/advisorWorkerMessages';
 import {
     AccountEventKind,
     AccountStage,
@@ -22,11 +22,12 @@ import {
     TopStepVariant,
 } from '~/lib/prop-calculator';
 import {
-    BELOW_ONE_CONTRACT_TEXT,
     DEFAULT_RULEBOOK,
     RungPlacement,
     type SizingAdvisor,
 } from '~/lib/prop-calculator/advisor';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const USER_ID = 'user-a';
 const ACCOUNT_ID = 'account-a';
@@ -99,9 +100,12 @@ const adviceBox = vi.hoisted(() => ({
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/useTodayIsoDate', () => ({
-    useTodayIsoDate: () => '2026-09-28',
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/useTodayIsoDate',
+    () => ({
+        useTodayIsoDate: () => '2026-09-28',
+    }),
+);
 
 vi.mock('~/lib/auth/client', () => ({
     useSession: () => ({
@@ -159,7 +163,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/useAccountAdvice',
     async (importOriginal) => {
         const actual = await importOriginal<typeof UseAccountAdviceModule>();
         return {
@@ -181,7 +185,7 @@ vi.mock(
 );
 
 const { AdvicePanel } =
-    await import('~/app/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/AdvicePanel');
 
 function account(overrides: Record<string, unknown> = {}) {
     return {
@@ -392,7 +396,7 @@ describe('the advice panel passes the entered instrument and stop to the advisor
         settle();
 
         expect(container.textContent).toContain(
-            `The documented rung ${BELOW_ONE_CONTRACT_TEXT}.`,
+            `The documented rung ${ENGINE_TEXT.t('advisor.engine.belowOneContract')}.`,
         );
     });
 

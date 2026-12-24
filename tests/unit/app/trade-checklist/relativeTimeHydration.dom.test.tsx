@@ -3,9 +3,10 @@ import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HistoryPanel } from '~/app/(app)/trade-checklist/_components/HistoryPanel';
-import { JournalView } from '~/app/(app)/trade-checklist/_components/JournalView';
+import { HistoryPanel } from '~/app/[locale]/(app)/trade-checklist/_components/HistoryPanel';
+import { JournalView } from '~/app/[locale]/(app)/trade-checklist/_components/JournalView';
 
+import { withEnglishMessages } from '../../../stubs/withMessages';
 import { assessment } from './assessmentFixture';
 
 vi.mock('next/navigation', () => ({
@@ -31,7 +32,7 @@ describe('relative assessment times', () => {
         vi.setSystemTime(CLIENT_NOW);
         const errors: unknown[] = [];
         act(() => {
-            root = hydrateRoot(container, element, {
+            root = hydrateRoot(container, withEnglishMessages(element), {
                 onRecoverableError: (error) => {
                     errors.push(error);
                 },

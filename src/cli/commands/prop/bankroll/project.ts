@@ -1,5 +1,6 @@
 import { defineCommand } from 'citty';
 
+import { failureText } from '~/cli/commands/prop/engineText';
 import {
     planArguments,
     planResolver,
@@ -106,7 +107,7 @@ const command = defineCommand({
             const illustration = closedFormIllustration(project);
             ui.note(illustration);
         } catch (error) {
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },

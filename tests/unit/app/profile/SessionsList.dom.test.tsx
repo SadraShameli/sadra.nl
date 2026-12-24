@@ -42,7 +42,7 @@ vi.mock('~/trpc/react', () => ({
 }));
 
 const { SessionsList } =
-    await import('~/app/(dashboard)/profile/_components/SessionsList');
+    await import('~/app/[locale]/(dashboard)/profile/_components/SessionsList');
 
 function settle(): Promise<void> {
     return new Promise((resolve) => {
@@ -97,7 +97,7 @@ describe('SessionsList row menu', () => {
 
     it('retains the current session when signing out everywhere else', async () => {
         const button = [...container.querySelectorAll('button')].find((node) =>
-            node.textContent.includes('Sign out everywhere else'),
+            node.textContent.includes('Log out everywhere else'),
         );
         await act(async () => {
             button?.click();

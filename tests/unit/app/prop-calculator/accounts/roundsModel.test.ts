@@ -9,7 +9,7 @@ import {
     NextRoundRecommendation,
     nextRoundResultSummaryOf,
     roundsPageModel,
-} from '~/app/(app)/prop-calculator/accounts/rounds/roundsModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/rounds/roundsModel';
 import { NOT_APPLICABLE } from '~/lib/format';
 import {
     AccountEventKind,
@@ -29,6 +29,14 @@ import { findFirm, FirmId, fraction } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK, RebuyLagBasis } from '~/lib/prop-calculator/advisor';
 import { type BankrollTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 
+import {
+    DUTCH_ROUNDS_TEXT,
+    ROUNDS_TEXT,
+} from '../../../../stubs/accountPagesText';
+import {
+    ACCOUNTS_TEXT,
+    DUTCH_ACCOUNTS_TEXT,
+} from '../../../../stubs/accountsText';
 import {
     account,
     EVAL_PLAN,
@@ -134,6 +142,8 @@ describe('roundsPageModel', () => {
             roundId: openRound.id,
         });
         const model = roundsPageModel(
+            ROUNDS_TEXT,
+            ACCOUNTS_TEXT,
             ledger({ accounts: [member], rounds: [openRound] }),
             THRESHOLDS,
             14,
@@ -179,6 +189,8 @@ describe('roundsPageModel', () => {
             roundId: openRound.id,
         });
         const model = roundsPageModel(
+            ROUNDS_TEXT,
+            ACCOUNTS_TEXT,
             ledger({
                 accounts: [closedMember, busted, stillOpen],
                 events: [
@@ -237,6 +249,8 @@ describe('roundsPageModel', () => {
         );
         const payoutCents = [100_000, 25_000, 100_000];
         const model = roundsPageModel(
+            ROUNDS_TEXT,
+            ACCOUNTS_TEXT,
             ledger({
                 accounts: members,
                 fees: members.map((member, index) =>
@@ -292,6 +306,8 @@ describe('roundsPageModel', () => {
             account(EVAL_PLAN, { roundId: r.id }),
         );
         const model = roundsPageModel(
+            ROUNDS_TEXT,
+            ACCOUNTS_TEXT,
             ledger({
                 accounts: [winnerMember, ...openMembers],
                 fees: [
@@ -342,6 +358,8 @@ describe('roundsPageModel', () => {
             { externalFirmId: null, firmId: null },
         );
         const model = roundsPageModel(
+            ROUNDS_TEXT,
+            ACCOUNTS_TEXT,
             ledger({ rounds: [unassigned] }),
             THRESHOLDS,
             14,
@@ -366,6 +384,8 @@ describe('roundsPageModel', () => {
             status: AccountStatus.Busted,
         });
         const model = roundsPageModel(
+            ROUNDS_TEXT,
+            ACCOUNTS_TEXT,
             ledger({
                 accounts: [member],
                 events: [event(member, AccountEventKind.Busted, '2026-06-15')],
@@ -399,6 +419,8 @@ describe('roundsPageModel', () => {
             roundId: null,
         });
         const model = roundsPageModel(
+            ROUNDS_TEXT,
+            ACCOUNTS_TEXT,
             ledger({ accounts: [first, second, otherFirm] }),
             THRESHOLDS,
             14,
@@ -420,6 +442,8 @@ describe('roundsPageModel', () => {
             roundId: null,
         });
         const model = roundsPageModel(
+            ROUNDS_TEXT,
+            ACCOUNTS_TEXT,
             ledger({ accounts: [alone] }),
             THRESHOLDS,
             14,
@@ -447,7 +471,7 @@ function measuredLagCard() {
         replacesAccountId: replaced.id,
         roundId: closedRound.id,
     });
-    const model = nextRoundCardModelOf({
+    const model = nextRoundCardModelOf(ROUNDS_TEXT, {
         availableCents: null,
         ledger: ledger({
             accounts: [replaced, member],
@@ -479,7 +503,7 @@ describe('nextRoundCardModelOf', () => {
             purchasedOn: '2026-06-01',
             roundId: openRound.id,
         });
-        const model = nextRoundCardModelOf({
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
             availableCents: null,
             ledger: ledger({ accounts: [member], rounds: [openRound] }),
             rulebook: DEFAULT_RULEBOOK,
@@ -500,7 +524,7 @@ describe('nextRoundCardModelOf', () => {
                 closedOn: '2026-07-01',
             },
         );
-        const model = nextRoundCardModelOf({
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
             availableCents: null,
             ledger: ledger({ accounts: [], rounds: [closedRound] }),
             rulebook: DEFAULT_RULEBOOK,
@@ -525,7 +549,7 @@ describe('nextRoundCardModelOf', () => {
             purchasedOn: '2026-06-01',
             roundId: closedRound.id,
         });
-        const model = nextRoundCardModelOf({
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
             availableCents: 20_000,
             ledger: ledger({
                 accounts: [member],
@@ -568,7 +592,7 @@ describe('nextRoundCardModelOf', () => {
                 purchasedOn: '2026-06-01',
                 roundId: closedRound.id,
             });
-            const model = nextRoundCardModelOf({
+            const model = nextRoundCardModelOf(ROUNDS_TEXT, {
                 availableCents: null,
                 ledger: ledger({
                     accounts: [member],
@@ -614,7 +638,7 @@ describe('nextRoundCardModelOf', () => {
                 purchasedOn: '2026-06-01',
                 roundId: closedRound.id,
             });
-            const model = nextRoundCardModelOf({
+            const model = nextRoundCardModelOf(ROUNDS_TEXT, {
                 availableCents: null,
                 ledger: ledger({ accounts: [member], rounds: [closedRound] }),
                 rulebook: DEFAULT_RULEBOOK,
@@ -649,7 +673,7 @@ describe('nextRoundCardModelOf', () => {
             purchasedOn: '2026-06-02',
             roundId: closedRound.id,
         });
-        const model = nextRoundCardModelOf({
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
             availableCents: null,
             ledger: ledger({
                 accounts: [memberA, memberB],
@@ -685,7 +709,7 @@ describe('nextRoundCardModelOf', () => {
             roundId: closedRound.id,
             tracking: AccountTracking.LedgerOnly,
         });
-        const model = nextRoundCardModelOf({
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
             availableCents: null,
             ledger: ledger({
                 accounts: [member, ledgerOnlyMember],
@@ -725,7 +749,7 @@ describe('nextRoundCardModelOf', () => {
             purchasedOn: '2026-06-01',
             roundId: closedRound.id,
         });
-        const model = nextRoundCardModelOf({
+        const model = nextRoundCardModelOf(ROUNDS_TEXT, {
             availableCents: null,
             ledger: ledger({
                 accounts: [member],
@@ -775,7 +799,7 @@ function bankrollTimelineResult(
 
 describe('nextRoundResultSummaryOf', () => {
     it('measures the median monthly net as payouts minus spend, never the cash path that payouts never reach (PT-50 escalation on PT-62)', () => {
-        const summary = nextRoundResultSummaryOf({
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
             dayBudget: 21,
             optionABudget: 300,
             optionAResult: bankrollTimelineResult({
@@ -797,7 +821,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('marks option B "scale gate not met" when the gate has an unmet condition', () => {
-        const summary = nextRoundResultSummaryOf({
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult({ finalNetP50: 0 }),
@@ -814,7 +838,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('never recommends option B while the scale gate is not ready, even when it has the higher expected monthly net', () => {
-        const summary = nextRoundResultSummaryOf({
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult({ finalNetP50: 10 }),
@@ -831,7 +855,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('recommends option B once the scale gate is ready and option B has the higher expected monthly net', () => {
-        const summary = nextRoundResultSummaryOf({
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult({ finalNetP50: 10 }),
@@ -843,7 +867,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('marks option B "thresholds not set" when the scale gate has no thresholds', () => {
-        const summary = nextRoundResultSummaryOf({
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult(),
@@ -858,7 +882,7 @@ describe('nextRoundResultSummaryOf', () => {
     });
 
     it('reports P(round net negative) and path ruin as percentages, and recommends the option with the higher expected monthly net', () => {
-        const summary = nextRoundResultSummaryOf({
+        const summary = nextRoundResultSummaryOf(ROUNDS_TEXT, {
             dayBudget: 60,
             optionABudget: 100,
             optionAResult: bankrollTimelineResult({
@@ -878,21 +902,69 @@ describe('nextRoundResultSummaryOf', () => {
     });
 });
 
+describe('the rounds model in Dutch', () => {
+    it('writes the budget, cycle and share of a round in Dutch and keeps its status value', () => {
+        const closedRound = round(
+            EVAL_PLAN,
+            'Q1 push',
+            '2026-01-01',
+            RoundStatus.Closed,
+            { budgetCents: usdCents(100_000), closedOn: '2026-03-01' },
+        );
+        const member = account(EVAL_PLAN, {
+            purchasedOn: '2026-01-05',
+            roundId: closedRound.id,
+        });
+        const model = roundsPageModel(
+            DUTCH_ROUNDS_TEXT,
+            DUTCH_ACCOUNTS_TEXT,
+            ledger({
+                accounts: [member],
+                events: [event(member, AccountEventKind.Busted, '2026-02-20')],
+                fees: [fee(member, FeeKind.EvalPurchase, 10_000, '2026-01-05')],
+                payouts: [
+                    payout(member, 35_000, {
+                        netCents: 35_000,
+                        paidOn: '2026-02-15',
+                    }),
+                ],
+                rounds: [closedRound],
+            }),
+            THRESHOLDS,
+            14,
+            [],
+            TODAY,
+        );
+        expect(model.rounds[0]).toMatchObject({
+            budgetText: '$\u{A0}100 van $\u{A0}1.000',
+            cycleDays: '41 dagen',
+            inProgressText: 'geen',
+            label: 'Q1 push',
+            realizedMultiple: '3,50x',
+            status: RoundStatus.Closed,
+            statusLabel: 'Gesloten',
+        });
+        expect(model.perFirm[0]?.sharePositive).toBe(
+            '100,0% (95%-BI 20,7% tot 100,0%, n = 1)',
+        );
+    });
+});
+
 describe('roundsModel duplication guards (PT-62e)', () => {
     const roundsModelSource = readFileSync(
         path.join(
             process.cwd(),
-            'src/app/(app)/prop-calculator/accounts/rounds/roundsModel.ts',
+            'src/app/[locale]/(app)/prop-calculator/accounts/rounds/roundsModel.ts',
         ),
         'utf8',
     );
 
     it('reads the shared default eval and funded day constants, not its own copy', () => {
         expect(roundsModelSource).toMatch(
-            /import\s*{[^}]*DEFAULT_FUNDED_HORIZON_DAYS[^}]*}\s*from\s*'~\/app\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
+            /import\s*{[^}]*DEFAULT_FUNDED_HORIZON_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
         );
         expect(roundsModelSource).toMatch(
-            /import\s*{[^}]*DEFAULT_MAX_EVAL_DAYS[^}]*}\s*from\s*'~\/app\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
+            /import\s*{[^}]*DEFAULT_MAX_EVAL_DAYS[^}]*}\s*from\s*'~\/app\/\[locale\]\/\(app\)\/prop-calculator\/_components\/calculatorReducer'/,
         );
         expect(roundsModelSource).not.toMatch(/=\s*60;/);
     });

@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ledgerOnlySnapshotRules } from '~/app/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
+import { ledgerOnlySnapshotRules } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
 import {
     AccountEventKind,
     AccountStage,
     AccountTracking,
     FirmEngagementStatus,
     INT4_MAX,
-    LEDGER_ONLY_SNAPSHOT_FIELD_LIST,
+    ledgerOnlySnapshotFieldNames,
     readAccountEventDetail,
     ReportedPayoutBasis,
     SnapshotField,
@@ -38,6 +38,7 @@ import {
     accountTagsSchema,
 } from '~/lib/schemas/propAccounts';
 
+import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
 import {
     alertsOf,
     ANY_EVAL_PLAN,
@@ -874,7 +875,7 @@ describe('propAccounts.snapshot with ledger-only accounts', () => {
             ),
         });
         expect(errorShapeOf(error).message).toContain(
-            `takes only ${LEDGER_ONLY_SNAPSHOT_FIELD_LIST} in a snapshot`,
+            `takes only ${ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT)} in a snapshot`,
         );
         expect(propWrites(queries)).toHaveLength(0);
     });
@@ -946,7 +947,7 @@ describe('propAccounts.account.upgradeToModeled', () => {
         expect(changes).toHaveLength(2);
         for (const change of changes) {
             expect(errorShapeOf(error).message).toContain(
-                upgradeChangeText(change, []),
+                upgradeChangeText(ACCOUNTS_TEXT, change, []),
             );
         }
         expect(propWrites(queries)).toHaveLength(0);
@@ -1020,7 +1021,7 @@ describe('propAccounts.account.upgradeToModeled', () => {
             target,
         );
         expect(errorShapeOf(error).message).toContain(
-            upgradeChangeText(defined(change), [
+            upgradeChangeText(ACCOUNTS_TEXT, defined(change), [
                 { id: EXTERNAL_FIRM_ID, name: 'Hola Prime' },
             ]),
         );

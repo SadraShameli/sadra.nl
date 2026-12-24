@@ -15,13 +15,12 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/(app)/prop-calculator/accounts/_components/AccountForm';
-import { AccountDetailView } from '~/app/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
-import { OverviewTab } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewSections';
-import { OverviewView } from '~/app/(app)/prop-calculator/accounts/_components/overview/OverviewView';
-import { LEDGER_ONLY_SNAPSHOT_NOTICE } from '~/app/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
-import { ImportView } from '~/app/(app)/prop-calculator/accounts/import/ImportView';
-import { LedgerView } from '~/app/(app)/prop-calculator/accounts/ledger/LedgerView';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
+import { AccountDetailView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
+import { OverviewTab } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewSections';
+import { OverviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView';
+import { ImportView } from '~/app/[locale]/(app)/prop-calculator/accounts/import/ImportView';
+import { LedgerView } from '~/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView';
 import {
     AccountEventKind,
     AccountStage,
@@ -39,7 +38,6 @@ import {
     type SampledEstimate,
     SnapshotField,
     SnapshotSource,
-    UNLISTED_FIRM_LABEL,
     usdCents,
 } from '~/lib/prop-accounts';
 import {
@@ -53,12 +51,16 @@ import {
     serializePlanId,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { typeInto } from '../../../components/formDialog';
 import { infoContent } from '../infoPopover';
 import { AccountsTable } from './AccountsTableWithData';
 import { detailListEntries } from './detailListEntries';
 import { openOverviewTab, overviewNavigation } from './overviewTabs';
 import { pickOption } from './pickOption';
+
+const LEDGER_ONLY_SNAPSHOT_NOTICE =
+    'This account is ledger-only, so no plan plausibility check runs on this snapshot: it is stored as you enter it. A modeled plan needs fields a ledger-only snapshot cannot hold, such as trading days, so remove its snapshots before you upgrade it to a modeled plan.';
 
 interface FakeQuery {
     data: unknown;
@@ -575,7 +577,9 @@ describe('ledger-only accounts across the accounts pages', () => {
                     }),
             );
             expect(selected?.textContent).toBe(HOLA.name);
-            expect(container.textContent).not.toContain(UNLISTED_FIRM_LABEL);
+            expect(container.textContent).not.toContain(
+                ACCOUNTS_TEXT.t('firm.unlisted'),
+            );
         });
     });
 
@@ -590,14 +594,18 @@ describe('ledger-only accounts across the accounts pages', () => {
         render(<AccountsTable />);
         const [row] = container.querySelectorAll(':scope tbody tr');
         expect(row?.textContent).toContain(HOLA.name);
-        expect(container.textContent).not.toContain(UNLISTED_FIRM_LABEL);
+        expect(container.textContent).not.toContain(
+            ACCOUNTS_TEXT.t('firm.unlisted'),
+        );
     });
 
     it('names a firm of your own in the detail header and plan summary', () => {
         renderDetail(atHola());
         expect(element(container, 'header').textContent).toContain(HOLA.name);
         expect(sectionTitled('Plan rules').textContent).toContain(HOLA.name);
-        expect(container.textContent).not.toContain(UNLISTED_FIRM_LABEL);
+        expect(container.textContent).not.toContain(
+            ACCOUNTS_TEXT.t('firm.unlisted'),
+        );
     });
 
     it('names a firm of your own on the overview and hides the realized net per slot tile while no slot-month is counted', () => {
@@ -637,10 +645,14 @@ describe('ledger-only accounts across the accounts pages', () => {
         expect(sectionTitled('Key figures').textContent).not.toContain(
             'Realized net per slot per month',
         );
-        expect(container.textContent).not.toContain(UNLISTED_FIRM_LABEL);
+        expect(container.textContent).not.toContain(
+            ACCOUNTS_TEXT.t('firm.unlisted'),
+        );
         openOverviewTab(container, OverviewTab.Costs);
         expect(sectionTitled('Costs').textContent).toContain(HOLA.name);
-        expect(container.textContent).not.toContain(UNLISTED_FIRM_LABEL);
+        expect(container.textContent).not.toContain(
+            ACCOUNTS_TEXT.t('firm.unlisted'),
+        );
     });
 
     it('checks a ledger-only import row against your own firms', async () => {
@@ -706,7 +718,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         if (blob === undefined) throw new Error('nothing was exported');
         const text = await blob.text();
         expect(text).toContain(HOLA.name);
-        expect(text).not.toContain(UNLISTED_FIRM_LABEL);
+        expect(text).not.toContain(ACCOUNTS_TEXT.t('firm.unlisted'));
     });
 
     it('shows the payout approval date column and a payout lag table by firm', () => {
@@ -805,7 +817,7 @@ describe('ledger-only accounts across the accounts pages', () => {
         );
         expect(rendered).toEqual(
             expected.map((entry) => [
-                firmKeyLabel(entry.firmKey, [HOLA]),
+                firmKeyLabel(ACCOUNTS_TEXT, entry.firmKey, [HOLA]),
                 lagText(entry.requestToApproval),
                 lagText(entry.requestToPaid),
             ]),
@@ -1029,7 +1041,7 @@ describe('the ledger page shares the library payout lag (PT-91, F-V32)', () => {
     const source = readFileSync(
         path.resolve(
             import.meta.dirname,
-            '../../../../../src/app/(app)/prop-calculator/accounts/ledger/LedgerView.tsx',
+            '../../../../../src/app/[locale]/(app)/prop-calculator/accounts/ledger/LedgerView.tsx',
         ),
         'utf8',
     );

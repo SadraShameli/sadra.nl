@@ -43,7 +43,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { DecisionLog } =
-    await import('~/app/(app)/prop-calculator/accounts/_components/advice/DecisionLog');
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/DecisionLog');
 
 type DecisionRow = ComponentProps<typeof DecisionLog>['decisions'][number];
 

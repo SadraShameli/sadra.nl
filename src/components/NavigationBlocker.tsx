@@ -1,8 +1,6 @@
 'use client';
 
-import { type Route } from 'next';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import {
     type ComponentProps,
     createContext,
@@ -13,9 +11,11 @@ import {
 } from 'react';
 
 import { ConfirmDialog } from '~/components/ui/confirm-dialog';
+import { type AppRoute } from '~/lib/i18n/AppRoute';
+import { Link, useRouter } from '~/lib/i18n/navigation';
 
 interface NavigationBlockerState {
-    readonly askToLeave: (destination: Route) => void;
+    readonly askToLeave: (destination: AppRoute) => void;
     readonly isBlocked: boolean;
     readonly setIsBlocked: (isBlocked: boolean) => void;
 }
@@ -35,7 +35,7 @@ export function BlockableLink({
     href,
     onNavigate,
     ...properties
-}: Omit<ComponentProps<typeof Link>, 'href'> & { readonly href: Route }) {
+}: Omit<ComponentProps<typeof Link>, 'href'> & { readonly href: AppRoute }) {
     const { askToLeave, isBlocked } = useNavigationBlocker();
     return (
         <Link
@@ -59,16 +59,17 @@ export function NavigationBlockerProvider({
     readonly children: ReactNode;
 }) {
     const router = useRouter();
+    const t = useTranslations('common.navigationBlocker');
     const [isBlocked, setIsBlocked] = useState(false);
-    const [destination, askToLeave] = useState<null | Route>(null);
+    const [destination, askToLeave] = useState<AppRoute | null>(null);
     return (
         <NavigationBlockerContext
             value={{ askToLeave, isBlocked, setIsBlocked }}
         >
             {children}
             <ConfirmDialog
-                confirmLabel="Leave"
-                description="You have unsaved changes. Leaving now discards them."
+                confirmLabel={t('confirm')}
+                description={t('description')}
                 onConfirm={() => {
                     if (destination !== null) router.push(destination);
                 }}
@@ -76,7 +77,7 @@ export function NavigationBlockerProvider({
                     if (!isOpen) askToLeave(null);
                 }}
                 open={destination !== null}
-                title="Leave without saving?"
+                title={t('title')}
             />
         </NavigationBlockerContext>
     );

@@ -3,6 +3,8 @@ import { z } from 'zod';
 
 import type { DeviceRow } from '~/lib/schemas/sensorRows';
 
+import { errorText } from '~/lib/i18n/ErrorText';
+
 export const publicDeviceColumns = {
     device_id: true,
     id: true,
@@ -109,7 +111,7 @@ export const readingsQueryProperties = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message: 'The end date must not be before the start date',
+                message: errorText('sensorHub.endBeforeStart'),
                 path: ['date_to'],
             });
             return;
@@ -123,7 +125,9 @@ export const readingsQueryProperties = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message: `The date range is too long for ${value.granularity} granularity`,
+                message: errorText('sensorHub.rangeTooLong', {
+                    granularity: value.granularity,
+                }),
                 path: ['date_to'],
             });
         }

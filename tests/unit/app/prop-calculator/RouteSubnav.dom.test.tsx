@@ -2,14 +2,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PropCalculatorSubnav } from '~/app/(app)/prop-calculator/_components/PropCalculatorSubnav';
+import { PropCalculatorSubnav } from '~/app/[locale]/(app)/prop-calculator/_components/PropCalculatorSubnav';
 import {
     LINKED_TOOL_CATALOG,
     toolCatalogEntry,
     ToolId,
     toolsByGroup,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 
+import { navigationLabel } from '../navigationLabel';
 import { basePath } from './toolPageFiles';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
@@ -18,11 +19,14 @@ vi.mock('next/navigation', () => ({
     usePathname: () => navigation.pathname,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorInputs: () => ({
-        debouncedQuery: 'firm=apex&lab=LAB&pf=PF',
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorInputs: () => ({
+            debouncedQuery: 'firm=apex&lab=LAB&pf=PF',
+        }),
     }),
-}));
+);
 
 describe('PropCalculatorSubnav', () => {
     let container: HTMLDivElement;
@@ -69,14 +73,18 @@ describe('PropCalculatorSubnav', () => {
         ).toEqual(groups.map((group) => group.tools[0].route));
         expect(links().map((link) => link.textContent)).toEqual(
             groups.map((group) =>
-                group.tools.length === 1 ? group.tools[0].label : group.label,
+                navigationLabel(
+                    group.tools.length === 1
+                        ? group.tools[0].labelKey
+                        : group.labelKey,
+                ),
             ),
         );
     });
 
     it.each(
         LINKED_TOOL_CATALOG.map((entry): [string, string, string] => [
-            entry.label,
+            navigationLabel(entry.labelKey),
             entry.route,
             toolsByGroup(LINKED_TOOL_CATALOG).find(
                 (group) => group.group === entry.group,

@@ -6,20 +6,23 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import optimizeFunded from '~/cli/commands/prop/optimize/funded/command';
 import { findFirm, FirmId, simulate } from '~/lib/prop-calculator';
 import {
-    FUNDED_ROW_HEADERS,
     fundedRowCells,
+    fundedRowHeaders,
 } from '~/lib/prop-calculator/optimize';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
 
 const SCANNED_FOLDERS = [
-    path.join('app', '(app)', 'prop-calculator'),
+    path.join('app', '[locale]', '(app)', 'prop-calculator'),
     'cli',
     path.join('lib', 'prop-calculator'),
+    path.join('lib', 'i18n', 'messages', 'en'),
 ];
 
 const HEADER_COPIES = [
-    /label:\s*'(?:funded policy|horizon credit|monthly ex-credit|survivors)'/u,
+    /[a-z]+:\s*'(?:funded policy|horizon credit|monthly ex-credit|survivors)'/iu,
     /'horizon credit',\s*'monthly net'/u,
 ];
 
@@ -100,7 +103,7 @@ afterEach(() => {
 
 describe('FUNDED_ROW_HEADERS is the one header list of the funded sweep table (F-27 (8))', () => {
     it('names the seven columns fundedRowCells fills, in the printed order', () => {
-        expect(FUNDED_ROW_HEADERS).toStrictEqual([
+        expect(fundedRowHeaders(ENGINE_TEXT)).toStrictEqual([
             'funded policy',
             'per-cycle net',
             'horizon credit',
@@ -122,15 +125,15 @@ describe('FUNDED_ROW_HEADERS is the one header list of the funded sweep table (F
             trials: 5,
             winrate: 0.5,
         });
-        expect(fundedRowCells('flat $200', out, 5)).toHaveLength(
-            FUNDED_ROW_HEADERS.length,
+        expect(fundedRowCells(ENGINE_TEXT, 'flat $200', out, 5)).toHaveLength(
+            fundedRowHeaders(ENGINE_TEXT).length,
         );
     });
 
     it('is what the CLI prints as its table header', async () => {
         const header = await printedCliHeader();
         expect(header.trim().split(/\s{2,}/u)).toStrictEqual([
-            ...FUNDED_ROW_HEADERS,
+            ...fundedRowHeaders(ENGINE_TEXT),
         ]);
     });
 
@@ -138,9 +141,11 @@ describe('FUNDED_ROW_HEADERS is the one header list of the funded sweep table (F
         expect(await filesMatching(HEADER_COPIES)).toStrictEqual([
             path.join(
                 'lib',
-                'prop-calculator',
-                'optimize',
-                'FundedCandidateText.ts',
+                'i18n',
+                'messages',
+                'en',
+                'propEngine',
+                'optimize.ts',
             ),
         ]);
     });

@@ -1,17 +1,13 @@
 import { defineCommand } from 'citty';
 
+import { ENGINE_TEXT, failureText } from '~/cli/commands/prop/engineText';
 import {
     planArguments,
     planResolver,
     planVariant,
 } from '~/cli/commands/prop/shared';
 import { ui } from '~/cli/ui';
-import {
-    findFirm,
-    type FirmId,
-    type Plan,
-    PLAN_AVAILABILITY_LABEL,
-} from '~/lib/prop-calculator';
+import { findFirm, type FirmId, type Plan } from '~/lib/prop-calculator';
 import {
     describePlanRules,
     formatPlanRuleLine,
@@ -61,7 +57,7 @@ const command = defineCommand({
             }
             ui.muted(`\n${plans.length} plan(s)`);
         } catch (error) {
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },
@@ -73,11 +69,11 @@ export function planHeadline(plan: Plan): string {
     const headline = `${plan.label}  --firm ${plan.id.firm} --variant ${planVariant(plan)}`;
     return plan.isPurchasable
         ? headline
-        : `${headline}  [${PLAN_AVAILABILITY_LABEL[plan.availability]}]`;
+        : `${headline}  [${ENGINE_TEXT.t(`core.planAvailability.${plan.availability}`)}]`;
 }
 
 export function planRuleLines(plan: Plan): string[] {
-    return describePlanRules(plan).map(
+    return describePlanRules(ENGINE_TEXT, plan).map(
         (line) => `    ${formatPlanRuleLine(line)}`,
     );
 }

@@ -6,8 +6,10 @@ import {
     DashboardGroupId,
     dashboardGroupsFor,
     dashboardPageLabel,
-} from '~/app/(dashboard)/_components/navigationItems';
+} from '~/app/[locale]/(dashboard)/_components/navigationItems';
 import { ROLE, type Role } from '~/lib/auth/roles';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import { isPrivatePath } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 
@@ -15,6 +17,7 @@ const PROFILE_FOLDER = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(dashboard)',
     'profile',
 );
@@ -78,14 +81,24 @@ describe('dashboardGroupsFor', () => {
 });
 
 describe('dashboardPageLabel', () => {
+    const { t } = textIn(Locale.English, 'profile');
+
     it('names the open page', () => {
-        expect(dashboardPageLabel(routes.profile.index)).toBe('Overview');
-        expect(dashboardPageLabel(routes.lifting.settings)).toBe(
+        expect(dashboardPageLabel(t, routes.profile.index)).toBe('Overview');
+        expect(dashboardPageLabel(t, routes.lifting.settings)).toBe(
             'Lifting settings',
         );
     });
 
+    it('names the open page in Dutch', () => {
+        const dutch = textIn(Locale.Dutch, 'profile').t;
+        expect(dashboardPageLabel(dutch, routes.profile.index)).toBe(
+            'Overzicht',
+        );
+        expect(dashboardPageLabel(dutch, '/profile/unknown')).toBe('Profiel');
+    });
+
     it('falls back to the profile itself', () => {
-        expect(dashboardPageLabel('/profile/unknown')).toBe('Profile');
+        expect(dashboardPageLabel(t, '/profile/unknown')).toBe('Profile');
     });
 });

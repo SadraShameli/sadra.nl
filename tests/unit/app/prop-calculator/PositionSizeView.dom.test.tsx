@@ -2,17 +2,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PositionSizeView } from '~/app/(app)/prop-calculator/(tools)/position-size/PositionSizeView';
-import { PositionSizeUrlParameter } from '~/app/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
+import { PositionSizeView } from '~/app/[locale]/(app)/prop-calculator/(tools)/position-size/PositionSizeView';
+import { PositionSizeUrlParameter } from '~/app/[locale]/(app)/prop-calculator/_components/positionSize/positionSizeUrlState';
 import {
     DEFAULT_RULEBOOK,
     RiskDisplayUnit,
 } from '~/lib/prop-calculator/advisor';
-import {
-    ECONOMICS_DISCLOSURE_TEXT,
-    EconomicsDisclosure,
-} from '~/lib/prop-calculator/economics';
+import { EconomicsDisclosure } from '~/lib/prop-calculator/economics';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { statStripCaption, statStripValue } from './statStripValue';
 
 const harness = vi.hoisted(() => ({
@@ -42,8 +40,9 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-const NEAR_FRESH_EVAL_TEXT =
-    ECONOMICS_DISCLOSURE_TEXT[EconomicsDisclosure.NearFreshEvalApproximation];
+const NEAR_FRESH_EVAL_TEXT = ENGINE_TEXT.t(
+    `economics.disclosure.${EconomicsDisclosure.NearFreshEvalApproximation}`,
+);
 const EV_AT_STAKE_NOTE = 'EV at stake needs an account; see the account pages';
 
 function savedRulebook(riskUnit: RiskDisplayUnit) {
@@ -57,36 +56,42 @@ vi.mock('next/navigation', () => ({
     useSearchParams: () => new URLSearchParams(harness.query),
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: ({ ownQuery }: { ownQuery: string }) => (
-        <div className="own-query-under-test" data-own-query={ownQuery} />
-    ),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: ({ ownQuery }: { ownQuery: string }) => (
+            <div className="own-query-under-test" data-own-query={ownQuery} />
+        ),
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/FirmPlanPicker', () => ({
-    default: ({
-        firms,
-        onPlanChange,
-        plan,
-    }: {
-        firms: readonly { plans: readonly { retryFee: () => number }[] }[];
-        onPlanChange: (plan: { retryFee: () => number }) => void;
-        plan: { retryFee: () => number };
-    }) => {
-        const other = firms
-            .flatMap((firm) => firm.plans)
-            .find((candidate) => candidate.retryFee() !== plan.retryFee());
-        return (
-            <button
-                data-testid="switch-plan"
-                onClick={() => other !== undefined && onPlanChange(other)}
-                type="button"
-            >
-                switch-plan
-            </button>
-        );
-    },
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/FirmPlanPicker',
+    () => ({
+        default: ({
+            firms,
+            onPlanChange,
+            plan,
+        }: {
+            firms: readonly { plans: readonly { retryFee: () => number }[] }[];
+            onPlanChange: (plan: { retryFee: () => number }) => void;
+            plan: { retryFee: () => number };
+        }) => {
+            const other = firms
+                .flatMap((firm) => firm.plans)
+                .find((candidate) => candidate.retryFee() !== plan.retryFee());
+            return (
+                <button
+                    data-testid="switch-plan"
+                    onClick={() => other !== undefined && onPlanChange(other)}
+                    type="button"
+                >
+                    switch-plan
+                </button>
+            );
+        },
+    }),
+);
 
 beforeEach(() => {
     harness.rulebook = undefined;

@@ -1,5 +1,7 @@
 import { type UrlObject } from 'node:url';
 
+import { type MessageKey } from '~/lib/i18n/Translator';
+
 import { routes } from './routes';
 
 export enum HomeSectionId {
@@ -12,55 +14,34 @@ export enum HomeSectionId {
 }
 
 export interface HomeSection {
-    readonly eyebrow: string;
     readonly id: HomeSectionId;
-    readonly indexLabel: string;
-    readonly navLabel: string;
-    readonly number: string;
+    readonly labelKey: MessageKey<'navigation'>;
 }
 
 export const HOME_SECTIONS: readonly HomeSection[] = [
     {
-        eyebrow: 'Toolkit',
         id: HomeSectionId.Tools,
-        indexLabel: 'Tools',
-        navLabel: 'Tools',
-        number: '01',
+        labelKey: 'homeSections.tools',
     },
     {
-        eyebrow: 'Portfolio',
         id: HomeSectionId.Portfolio,
-        indexLabel: 'Portfolio',
-        navLabel: 'Portfolio',
-        number: '02',
+        labelKey: 'homeSections.portfolio',
     },
     {
-        eyebrow: 'Hardware',
         id: HomeSectionId.SensorHub,
-        indexLabel: 'Sensor Hub',
-        navLabel: 'Sensor Hub',
-        number: '03',
+        labelKey: 'homeSections.sensorHub',
     },
     {
-        eyebrow: 'Data',
         id: HomeSectionId.Readings,
-        indexLabel: 'Live readings',
-        navLabel: 'Readings',
-        number: '04',
+        labelKey: 'homeSections.readings',
     },
     {
-        eyebrow: 'Audio',
         id: HomeSectionId.Recordings,
-        indexLabel: 'Recordings',
-        navLabel: 'Recordings',
-        number: '05',
+        labelKey: 'homeSections.recordings',
     },
     {
-        eyebrow: 'Off the clock',
         id: HomeSectionId.About,
-        indexLabel: 'About',
-        navLabel: 'About',
-        number: '06',
+        labelKey: 'homeSections.about',
     },
 ];
 

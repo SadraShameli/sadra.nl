@@ -48,7 +48,7 @@ describe('scheduleFanOut', () => {
 
         const [eventType] = EVENT_TYPES;
         if (eventType === undefined) throw new TypeError('no event types');
-        scheduleFanOut(eventType, (to) => new AlertEmail(to), 'notify.test');
+        scheduleFanOut(eventType, (_, to) => new AlertEmail(to), 'notify.test');
         await Promise.all(state.tasks.map((task) => task()));
 
         expect(state.captureError).toHaveBeenCalledOnce();

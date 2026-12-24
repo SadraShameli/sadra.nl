@@ -4,13 +4,14 @@ import { act, cloneElement, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 
 import {
     type BankrollPlanVariantInputs,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { Locale } from '~/lib/i18n/Locale';
 import { FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     LifetimePayoutCapBasis,
@@ -18,6 +19,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { TopStepVariant } from '~/lib/prop-calculator/core';
 import { EconomicsReason } from '~/lib/prop-calculator/economics';
+
+import { withMessages } from '../../../../stubs/withMessages';
 
 const toolsWorkerBox = vi.hoisted(() => ({
     instances: [] as {
@@ -40,7 +43,7 @@ const variantBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useBankrollVariant',
     () => ({
         useBankrollVariant: () => ({
             rulebook: undefined,
@@ -51,7 +54,7 @@ vi.mock(
 );
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const React = await import('react');
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
@@ -84,9 +87,9 @@ vi.mock(
 );
 
 const { SpendPayoutCurveCard } =
-    await import('~/app/(app)/prop-calculator/_components/bankroll/SpendPayoutCurveCard');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/bankroll/SpendPayoutCurveCard');
 const { ToolsWorkerPhase: RealToolsWorkerPhase } =
-    await import('~/app/(app)/prop-calculator/_components/useToolsWorker');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
 
 function requireInput(element: Element | null): HTMLInputElement {
     if (element === null) throw new Error('expected the input to exist');
@@ -271,7 +274,7 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         });
 
         await act(async () => {
-            await import('~/app/(app)/prop-calculator/_components/bankroll/CurveChart');
+            await import('~/app/[locale]/(app)/prop-calculator/_components/bankroll/CurveChart');
         });
 
         expect(
@@ -341,5 +344,44 @@ describe('SpendPayoutCurveCard (F-V14, PT-82 step 2)', () => {
         typeBudgets('');
 
         expect(container.querySelector('table')).toBeNull();
+    });
+
+    it.each([
+        ['5.000, 10.000, 20.000', [5000, 10_000, 20_000]],
+        ['312,50', [312.5]],
+        ['312,50; 400', [312.5, 400]],
+    ])('compares the Dutch budgets %s', (typed, budgets) => {
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <SpendPayoutCurveCard />));
+        });
+        act(() => {
+            setInputValue(
+                requireInput(
+                    container.querySelector('#bankroll-curve-budgets'),
+                ),
+                typed,
+            );
+        });
+        expect(toolsWorkerBox.instances[0]?.runSpy).toHaveBeenLastCalledWith(
+            expect.objectContaining({ budgets }),
+        );
+    });
+
+    it('marks an unreadable Dutch list instead of dropping it silently', () => {
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <SpendPayoutCurveCard />));
+        });
+        const input = requireInput(
+            container.querySelector('#bankroll-curve-budgets'),
+        );
+        expect(input.placeholder).toBe('bijv. 5000; 10000; 20000');
+        act(() => {
+            setInputValue(input, '1,2,3');
+        });
+        expect(toolsWorkerBox.instances[0]?.runSpy).not.toHaveBeenCalled();
+        expect(input.getAttribute('aria-invalid')).toBe('true');
+        expect(container.textContent).toContain(
+            'Vul getallen boven 0 in, gescheiden door puntkomma’s.',
+        );
     });
 });

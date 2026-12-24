@@ -1,3 +1,6 @@
+import { useTranslations } from 'next-intl';
+
+import { type MessageKey } from '~/lib/i18n/Translator';
 import { cn } from '~/lib/utilities';
 
 export function ListLimitNote({
@@ -9,12 +12,13 @@ export function ListLimitNote({
     readonly className?: string;
     readonly count: number;
     readonly limit: number;
-    readonly noun: string;
+    readonly noun: MessageKey<'common.listLimit'>;
 }) {
+    const t = useTranslations('common.listLimit');
     if (count < limit) return null;
     return (
         <p className={cn('m-0 text-xs text-muted-foreground', className)}>
-            Only the newest {limit} {noun} are listed.
+            {t(noun, { limit: String(limit) })}
         </p>
     );
 }

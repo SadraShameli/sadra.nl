@@ -1,11 +1,11 @@
 import { and, eq, or } from 'drizzle-orm';
 
 import { ROLE } from '~/lib/auth/roles';
-import { type ResumeLocale } from '~/lib/schemas/resume';
+import { type Locale } from '~/lib/i18n/Locale';
 import { db, type resumeCoverLetter, type resumeCv, user } from '~/server/db';
 
 interface SeedVersion {
-    readonly locale: ResumeLocale;
+    readonly locale: Locale;
     readonly title: string;
 }
 
@@ -53,7 +53,7 @@ export async function seedTranslations<Version extends SeedVersion>(
     const translationGroupId = storedGroupId ?? crypto.randomUUID();
     const groupLocales =
         storedGroupId === undefined
-            ? new Set<ResumeLocale>()
+            ? new Set<Locale>()
             : await localesInGroup(table, userId, storedGroupId);
     for (const version of versions) {
         if (!groupLocales.has(version.locale)) {
@@ -66,7 +66,7 @@ async function localesInGroup(
     table: typeof resumeCoverLetter | typeof resumeCv,
     userId: string,
     translationGroupId: string,
-): Promise<Set<ResumeLocale>> {
+): Promise<Set<Locale>> {
     const rows = await db
         .select({ locale: table.locale })
         .from(table)

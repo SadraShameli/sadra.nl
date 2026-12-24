@@ -14,7 +14,6 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import {
     applicableTimelineGaps,
-    DOCUMENTED_POLICY_TIMELINE_GAP_TEXT,
     type DocumentedPolicySpec,
     DocumentedPolicyTimelineGap,
     type EnginePolicy,
@@ -28,6 +27,8 @@ import {
     valueAtState,
 } from '~/lib/prop-calculator/advisor/value';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
+
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 
 function registryPlan(id: PlanId): Plan {
     const firm = ALL_FIRMS.find((candidate) => candidate.id === id.firm);
@@ -157,10 +158,9 @@ describe('the portfolio timeline says it does not price the live-transfer hazard
     });
 
     it('words the gap as not pricing a transfer, without a dash', () => {
-        const text =
-            DOCUMENTED_POLICY_TIMELINE_GAP_TEXT[
-                DocumentedPolicyTimelineGap.LiveTransferHazard
-            ];
+        const text = ENGINE_TEXT.t(
+            `advisor.policy.timelineGap.${DocumentedPolicyTimelineGap.LiveTransferHazard}`,
+        );
 
         expect(text).toContain('live-transfer hazard');
         expect(text).not.toContain('\u{2014}');

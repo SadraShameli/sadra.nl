@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { loadProfileOverview } from '~/lib/dashboard/loadProfileOverview';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import { DEFAULT_PLAN } from '~/lib/trading/defaults';
 import { PREP_CHECK_KEYS } from '~/lib/trading/types';
 
@@ -10,6 +12,7 @@ import {
     type IssuedQuery,
 } from '../../server/fakeDatabase';
 
+const ENGLISH = textIn(Locale.English, 'lifting');
 const USER_ID = 'user-overview';
 const NOW = new Date('2026-12-23T03:00:00Z');
 const TOTALS_TABLE = 'from "sadranl_user"';
@@ -64,7 +67,7 @@ describe('loadProfileOverview', () => {
     });
 
     it('scopes every query to the user and leaves the large columns unread', async () => {
-        await loadProfileOverview({
+        await loadProfileOverview(ENGLISH, {
             isAdmin: false,
             now: NOW,
             userId: USER_ID,
@@ -78,7 +81,7 @@ describe('loadProfileOverview', () => {
 
     it('reads the weight unit the user chose for the lifting tools', async () => {
         respondWith({ lifting_settings: [{ unit_weight: 'lb' }] });
-        const overview = await loadProfileOverview({
+        const overview = await loadProfileOverview(ENGLISH, {
             isAdmin: false,
             now: NOW,
             userId: USER_ID,
@@ -87,7 +90,7 @@ describe('loadProfileOverview', () => {
     });
 
     it('is empty for a new user', async () => {
-        const overview = await loadProfileOverview({
+        const overview = await loadProfileOverview(ENGLISH, {
             isAdmin: false,
             now: NOW,
             userId: USER_ID,
@@ -104,7 +107,7 @@ describe('loadProfileOverview', () => {
     });
 
     it('counts only rows of the user in every total', async () => {
-        await loadProfileOverview({
+        await loadProfileOverview(ENGLISH, {
             isAdmin: false,
             now: NOW,
             userId: USER_ID,
@@ -120,7 +123,7 @@ describe('loadProfileOverview', () => {
     });
 
     it('counts devices for an admin only', async () => {
-        const overview = await loadProfileOverview({
+        const overview = await loadProfileOverview(ENGLISH, {
             isAdmin: true,
             now: NOW,
             userId: USER_ID,
@@ -129,7 +132,7 @@ describe('loadProfileOverview', () => {
     });
 
     it('picks the newest finished workouts before it counts their sets', async () => {
-        await loadProfileOverview({
+        await loadProfileOverview(ENGLISH, {
             isAdmin: false,
             now: NOW,
             userId: USER_ID,
@@ -147,7 +150,7 @@ describe('loadProfileOverview', () => {
 
     it('opens every check when today has no preparation', async () => {
         respondWith({ trading_plan: [PLAN_ROW] });
-        const { prep } = await loadProfileOverview({
+        const { prep } = await loadProfileOverview(ENGLISH, {
             isAdmin: false,
             now: NOW,
             userId: USER_ID,
@@ -168,7 +171,7 @@ describe('loadProfileOverview', () => {
             daily_preparation: [{ checks }],
             trading_plan: [PLAN_ROW],
         });
-        const { prep } = await loadProfileOverview({
+        const { prep } = await loadProfileOverview(ENGLISH, {
             isAdmin: false,
             now: NOW,
             userId: USER_ID,

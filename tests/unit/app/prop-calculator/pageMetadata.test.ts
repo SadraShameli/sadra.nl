@@ -3,18 +3,20 @@ import { describe, expect, it } from 'vitest';
 import {
     buildHubMetadata,
     buildToolMetadata,
-} from '~/app/(app)/prop-calculator/_components/pageMetadata';
+} from '~/app/[locale]/(app)/prop-calculator/_components/pageMetadata';
 import {
     TOOL_CATALOG,
     toolCatalogEntry,
     ToolId,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { ALL_FIRMS } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 
+import { navigationLabel } from '../navigationLabel';
+
 describe('buildToolMetadata', () => {
-    it('gives the simulator a title, a description and a query-free canonical', () => {
-        const metadata = buildToolMetadata(ToolId.Simulator);
+    it('gives the simulator a title, a description and a query-free canonical', async () => {
+        const metadata = await buildToolMetadata(ToolId.Simulator);
         expect(metadata.title).toEqual(expect.stringContaining('Simulator'));
         expect(typeof metadata.description).toBe('string');
         expect(metadata.alternates?.canonical).toBe(
@@ -22,11 +24,11 @@ describe('buildToolMetadata', () => {
         );
     });
 
-    it('covers every tool with its own canonical route and a description naming the firm count', () => {
+    it('covers every tool with its own canonical route and a description naming the firm count', async () => {
         for (const entry of TOOL_CATALOG) {
-            const metadata = buildToolMetadata(entry.id);
+            const metadata = await buildToolMetadata(entry.id);
             expect(metadata.title).toEqual(
-                expect.stringContaining(entry.label),
+                expect.stringContaining(navigationLabel(entry.labelKey)),
             );
             expect(metadata.alternates?.canonical).toBe(entry.route);
             expect(metadata.description).toEqual(
@@ -35,25 +37,27 @@ describe('buildToolMetadata', () => {
         }
     });
 
-    it('keeps descriptions short enough for a search snippet', () => {
+    it('keeps descriptions short enough for a search snippet', async () => {
         for (const entry of TOOL_CATALOG) {
-            const metadata = buildToolMetadata(entry.id);
+            const metadata = await buildToolMetadata(entry.id);
             expect((metadata.description ?? '').length).toBeLessThanOrEqual(
                 320,
             );
         }
     });
 
-    it('uses the catalog label for the planner', () => {
-        expect(buildToolMetadata(ToolId.Planner).title).toEqual(
-            expect.stringContaining(toolCatalogEntry(ToolId.Planner).label),
+    it('uses the catalog label for the planner', async () => {
+        const { labelKey } = toolCatalogEntry(ToolId.Planner);
+        const { title } = await buildToolMetadata(ToolId.Planner);
+        expect(title).toEqual(
+            expect.stringContaining(navigationLabel(labelKey)),
         );
     });
 });
 
 describe('buildHubMetadata', () => {
-    it('names the firm count and every firm from ALL_FIRMS', () => {
-        const metadata = buildHubMetadata();
+    it('names the firm count and every firm from ALL_FIRMS', async () => {
+        const metadata = await buildHubMetadata();
         expect(ALL_FIRMS.length).toBeGreaterThan(6);
         expect(metadata.description).toEqual(
             expect.stringContaining(`${ALL_FIRMS.length} `),

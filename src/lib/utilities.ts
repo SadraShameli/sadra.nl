@@ -52,3 +52,13 @@ export function parseEnum<T extends string>(
 ): null | T {
     return Object.values(enumObject).find((member) => member === value) ?? null;
 }
+
+export function pickKeys<Source extends object, Key extends keyof Source>(
+    source: Source,
+    keys: readonly Key[],
+): Pick<Source, Key> {
+    return Object.fromEntries(keys.map((key) => [key, source[key]])) as Pick<
+        Source,
+        Key
+    >;
+}

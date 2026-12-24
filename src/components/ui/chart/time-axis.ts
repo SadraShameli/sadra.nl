@@ -1,8 +1,4 @@
-import {
-    formatDisplayDayMonth,
-    formatDisplayDayMonthTime,
-    formatDisplayMonth,
-} from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
 
 export interface TimeAxis {
     readonly domain: readonly [number, number];
@@ -36,7 +32,10 @@ const LONGEST_STEP_MS = 3 * MONTH_MS;
 
 const MAX_TICKS = 6;
 
-export function timeAxisOf(times: readonly number[]): null | TimeAxis {
+export function timeAxisOf(
+    format: LocaleFormat,
+    times: readonly number[],
+): null | TimeAxis {
     if (times.length === 0) return null;
     const start = Math.min(...times);
     const end = Math.max(...times);
@@ -50,12 +49,15 @@ export function timeAxisOf(times: readonly number[]): null | TimeAxis {
     }
     return {
         domain: [start, end],
-        format: (ms) => labelFormatOf(step)(new Date(ms)),
+        format: (ms) => labelFormatOf(format, step)(new Date(ms)),
         ticks,
     };
 }
 
-function labelFormatOf(stepMs: number): (date: Date) => string {
-    if (stepMs < DAY_MS) return formatDisplayDayMonthTime;
-    return stepMs < MONTH_MS ? formatDisplayDayMonth : formatDisplayMonth;
+function labelFormatOf(
+    { dayMonth, dayMonthTime, month }: LocaleFormat,
+    stepMs: number,
+): (date: Date) => string {
+    if (stepMs < DAY_MS) return dayMonthTime;
+    return stepMs < MONTH_MS ? dayMonth : month;
 }

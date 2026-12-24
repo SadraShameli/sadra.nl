@@ -50,15 +50,12 @@ export {
     FundedRiskBasis,
 } from './CushionBoard';
 export {
-    DAY_LOSS_EVAL_FROM_STATE_NOTE,
-    DAY_LOSS_EVAL_NOTE,
-    DAY_LOSS_FUNDED_NOTE,
     DAY_LOSS_MAX_WEEKDAYS_APART,
     type DayLoss,
     type DayLossAccount,
     DayLossBasis,
     dayLossBasisNotes,
-    dayLossBreakdownText,
+    dayLossBreakdown,
     type DayLossEntry,
     type DayLossShare,
     type DayLossShareInputs,
@@ -67,7 +64,6 @@ export {
     DayLossUnmeasuredReason,
 } from './DayLossShare';
 export {
-    ADHERENCE_STEP_REASON,
     type AdherenceDecision,
     type DecisionAdherence,
     decisionAdherenceOf,
@@ -164,7 +160,6 @@ export {
     earliestActivityMonth,
     filledMonths,
     ledgerTimeline,
-    MONTHLY_MULTIPLE_CAVEAT,
     type MonthlyStatement,
     monthlyStatement,
     type MonthlyStatementTargets,
@@ -280,7 +275,6 @@ export {
 } from './PurchaseCohorts';
 export {
     isCohortEndedAttempt,
-    MARGIN_ABOVE_BREAKEVEN_HELP_TEXT,
     perAttemptNetCents,
     type PlanAttemptEconomics,
     realizedAttemptEconomics,

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { englishMessages } from '~/lib/i18n/messages/en';
 import {
     annualisedRoiOnCost,
-    ROI_BASIS_LABEL,
     RoiBasis,
     totalRoiOnCost,
 } from '~/lib/prop-calculator/core';
+
+const ROI_BASIS_LABEL = englishMessages.propEngine.core.roiBasis;
 
 describe('totalRoiOnCost', () => {
     it('divides net by cost and tags the total basis', () => {

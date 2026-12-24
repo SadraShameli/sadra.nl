@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as root from '~/lib/prop-accounts';
 import * as core from '~/lib/prop-accounts/core';
 import {
+    type AccountsText,
     BankrollTransferKind,
     bankrollTransferKindLabel,
     BustCause,
@@ -21,13 +22,14 @@ import {
     violationSourceLabel,
 } from '~/lib/prop-accounts/core';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { EM_DASH } from '../../../proseDashes';
 
 const STORED_ENUM_LENGTH = 32;
 const KEBAB_CASE = /^[a-z]+(?:-[a-z]+)*$/;
 interface EnumCase {
     readonly enumName: string;
-    readonly label: (value: never) => string;
+    readonly label: (text: AccountsText, value: never) => string;
     readonly labelName: string;
     readonly members: readonly string[];
     readonly values: Readonly<Record<string, string>>;
@@ -122,7 +124,9 @@ function byName(a: string, b: string): number {
 }
 
 function labelsOf({ label, values }: EnumCase): string[] {
-    return Object.values(values).map((value) => label(value as never));
+    return Object.values(values).map((value) =>
+        label(ACCOUNTS_TEXT, value as never),
+    );
 }
 
 describe('the video record enums', () => {
@@ -181,68 +185,95 @@ describe('the video record enums', () => {
 
 describe('rule violation labels', () => {
     it('reads ForcedRecovery as risk above the documented rung, so the documented ladder step after a loss is never one', () => {
-        expect(ruleViolationKindLabel(RuleViolationKind.ForcedRecovery)).toBe(
-            'Risk above the documented rung to recover a loss',
-        );
+        expect(
+            ruleViolationKindLabel(
+                ACCOUNTS_TEXT,
+                RuleViolationKind.ForcedRecovery,
+            ),
+        ).toBe('Risk above the documented rung to recover a loss');
     });
 
     it('reads TradedWhenPayoutReady as risk above the documented rung while payout-eligible', () => {
         expect(
-            ruleViolationKindLabel(RuleViolationKind.TradedWhenPayoutReady),
+            ruleViolationKindLabel(
+                ACCOUNTS_TEXT,
+                RuleViolationKind.TradedWhenPayoutReady,
+            ),
         ).toBe('Risk above the documented rung while payout-eligible');
     });
 
     it('reads BrokeDailyStop as trading after the documented day stop fired', () => {
-        expect(ruleViolationKindLabel(RuleViolationKind.BrokeDailyStop)).toBe(
-            'Traded after the documented day stop fired',
-        );
+        expect(
+            ruleViolationKindLabel(
+                ACCOUNTS_TEXT,
+                RuleViolationKind.BrokeDailyStop,
+            ),
+        ).toBe('Traded after the documented day stop fired');
     });
 });
 
 describe('the other pinned labels', () => {
     it('names a personal withdrawal apart from a firm payout', () => {
-        expect(bankrollTransferKindLabel(BankrollTransferKind.Withdrawal)).toBe(
-            'Personal withdrawal',
-        );
-        expect(bankrollTransferKindLabel(BankrollTransferKind.Deposit)).toBe(
-            'Deposit',
-        );
+        expect(
+            bankrollTransferKindLabel(
+                ACCOUNTS_TEXT,
+                BankrollTransferKind.Withdrawal,
+            ),
+        ).toBe('Personal withdrawal');
+        expect(
+            bankrollTransferKindLabel(
+                ACCOUNTS_TEXT,
+                BankrollTransferKind.Deposit,
+            ),
+        ).toBe('Deposit');
     });
 
     it('names the basis a firm dashboard total is reported on', () => {
-        expect(reportedPayoutBasisLabel(ReportedPayoutBasis.Gross)).toBe(
-            'Gross, before the profit split',
-        );
-        expect(reportedPayoutBasisLabel(ReportedPayoutBasis.Net)).toBe(
-            'Net, what you received',
-        );
+        expect(
+            reportedPayoutBasisLabel(ACCOUNTS_TEXT, ReportedPayoutBasis.Gross),
+        ).toBe('Gross, before the profit split');
+        expect(
+            reportedPayoutBasisLabel(ACCOUNTS_TEXT, ReportedPayoutBasis.Net),
+        ).toBe('Net, what you received');
     });
 
     it('names the retired-after-sent-live reason the roster uses', () => {
-        expect(firmEngagementStatusLabel(FirmEngagementStatus.Retired)).toBe(
-            'Retired',
-        );
-        expect(firmEngagementReasonLabel(FirmEngagementReason.SentLive)).toBe(
-            'Sent live',
-        );
+        expect(
+            firmEngagementStatusLabel(
+                ACCOUNTS_TEXT,
+                FirmEngagementStatus.Retired,
+            ),
+        ).toBe('Retired');
+        expect(
+            firmEngagementReasonLabel(
+                ACCOUNTS_TEXT,
+                FirmEngagementReason.SentLive,
+            ),
+        ).toBe('Sent live');
     });
 
     it('labels a bust by its cause and an unknown cause as unknown', () => {
-        expect(bustCauseLabel(BustCause.MaxDrawdown)).toBe('Maximum drawdown');
-        expect(bustCauseLabel(BustCause.DailyLossLimit)).toBe(
+        expect(bustCauseLabel(ACCOUNTS_TEXT, BustCause.MaxDrawdown)).toBe(
+            'Maximum drawdown',
+        );
+        expect(bustCauseLabel(ACCOUNTS_TEXT, BustCause.DailyLossLimit)).toBe(
             'Daily loss limit',
         );
-        expect(bustCauseLabel(BustCause.Unknown)).toBe('Unknown');
+        expect(bustCauseLabel(ACCOUNTS_TEXT, BustCause.Unknown)).toBe(
+            'Unknown',
+        );
     });
 
     it('labels round status and violation source', () => {
-        expect(roundStatusLabel(RoundStatus.Open)).toBe('Open');
-        expect(roundStatusLabel(RoundStatus.Closed)).toBe('Closed');
-        expect(violationSourceLabel(ViolationSource.Manual)).toBe(
-            'Logged by you',
+        expect(roundStatusLabel(ACCOUNTS_TEXT, RoundStatus.Open)).toBe('Open');
+        expect(roundStatusLabel(ACCOUNTS_TEXT, RoundStatus.Closed)).toBe(
+            'Closed',
         );
-        expect(violationSourceLabel(ViolationSource.Detected)).toBe(
-            'Detected from your journal',
-        );
+        expect(
+            violationSourceLabel(ACCOUNTS_TEXT, ViolationSource.Manual),
+        ).toBe('Logged by you');
+        expect(
+            violationSourceLabel(ACCOUNTS_TEXT, ViolationSource.Detected),
+        ).toBe('Detected from your journal');
     });
 });

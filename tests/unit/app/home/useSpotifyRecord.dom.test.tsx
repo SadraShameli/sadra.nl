@@ -2,7 +2,7 @@ import { act, useRef } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useSpotifyRecord } from '~/app/(app)/_components/home/about/record/useSpotifyRecord';
+import { useSpotifyRecord } from '~/app/[locale]/(app)/_components/home/about/record/useSpotifyRecord';
 import { DeckStatus, RecordDeck } from '~/lib/site/record/RecordDeck';
 import {
     loadSpotifyEmbedApi,

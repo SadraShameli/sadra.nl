@@ -31,6 +31,7 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { EM_DASH } from '../../../proseDashes';
 
 interface RegistryEntry {
@@ -433,10 +434,10 @@ describe('resolvePlanKey on corrupt stored opt-ins', () => {
 describe('describeUnresolvedPlan', () => {
     it('describes a plan key without needing its read issues', () => {
         expectTypeOf(describeUnresolvedPlan)
-            .parameter(0)
+            .parameter(1)
             .toEqualTypeOf<Omit<PlanKeyInput, 'readIssues'>>();
         expectTypeOf(describeAccountReadIssue)
-            .parameter(0)
+            .parameter(1)
             .toEqualTypeOf<
                 LedgerOnlyPlanKey | Omit<PlanKeyInput, 'readIssues'>
             >();
@@ -445,12 +446,16 @@ describe('describeUnresolvedPlan', () => {
     it('names the serial and the reason in plain words', () => {
         const key = keyFor(FIRST, { planSerial: 'nope' });
         for (const reason of Object.values(UnresolvedPlanReason)) {
-            const text = describeUnresolvedPlan(key, reason);
+            const text = describeUnresolvedPlan(ACCOUNTS_TEXT, key, reason);
             expect(text.length).toBeGreaterThan(0);
             expect(text).not.toContain(EM_DASH);
         }
         expect(
-            describeUnresolvedPlan(key, UnresolvedPlanReason.UnknownPlanSerial),
+            describeUnresolvedPlan(
+                ACCOUNTS_TEXT,
+                key,
+                UnresolvedPlanReason.UnknownPlanSerial,
+            ),
         ).toContain('"nope"');
     });
 });
@@ -513,14 +518,18 @@ describe('describeAccountReadIssue', () => {
     it('describes an unresolvable plan like describeUnresolvedPlan and unreadable personal rules in plain words', () => {
         const key = keyFor(FIRST, { planSerial: 'retired-plan' });
         expect(
-            describeAccountReadIssue(key, {
+            describeAccountReadIssue(ACCOUNTS_TEXT, key, {
                 kind: AccountReadIssueKind.UnresolvablePlan,
                 reason: UnresolvedPlanReason.UnknownPlanSerial,
             }),
         ).toBe(
-            describeUnresolvedPlan(key, UnresolvedPlanReason.UnknownPlanSerial),
+            describeUnresolvedPlan(
+                ACCOUNTS_TEXT,
+                key,
+                UnresolvedPlanReason.UnknownPlanSerial,
+            ),
         );
-        const text = describeAccountReadIssue(key, {
+        const text = describeAccountReadIssue(ACCOUNTS_TEXT, key, {
             kind: AccountReadIssueKind.CorruptPersonalRules,
         });
         expect(text).toMatch(/personal rules/i);

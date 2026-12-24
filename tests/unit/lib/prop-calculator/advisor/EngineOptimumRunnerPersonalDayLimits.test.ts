@@ -44,6 +44,8 @@ import {
     simulateFromState,
 } from '~/lib/prop-calculator/simulator';
 
+import { labelText } from '../../../../stubs/fundedCandidateLabels';
+
 const DAY_GREEN = { kind: DayStopRuleKind.DayGreen } as const;
 const RR = 2;
 
@@ -259,10 +261,12 @@ describe('the funded sweep runs every candidate through the personal day limits 
                 const row = result.sweep.optimum.rows.find(
                     (placed) =>
                         placed.kind === EngineOptimumRowKind.Placed &&
-                        placed.label === candidate.label,
+                        labelText(placed.label) === labelText(candidate.label),
                 );
                 if (row?.kind !== EngineOptimumRowKind.Placed) {
-                    throw new Error(`missing row ${candidate.label}`);
+                    throw new Error(
+                        `missing row ${labelText(candidate.label)}`,
+                    );
                 }
                 expect(row.out.expectedMonthlyNet).toBe(
                     expected.expectedMonthlyNet,
@@ -331,10 +335,12 @@ describe('the from-state funded sweep runs every candidate through the personal 
                 const row = result.sweep.optimum.rows.find(
                     (placed) =>
                         placed.kind === EngineOptimumRowKind.Placed &&
-                        placed.label === candidate.label,
+                        labelText(placed.label) === labelText(candidate.label),
                 );
                 if (row?.kind !== EngineOptimumRowKind.Placed) {
-                    throw new Error(`missing row ${candidate.label}`);
+                    throw new Error(
+                        `missing row ${labelText(candidate.label)}`,
+                    );
                 }
                 expect(row.out.fromStateExpectedCash).toBe(
                     expected.fromStateExpectedCash,

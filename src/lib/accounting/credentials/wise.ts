@@ -21,21 +21,20 @@ CredentialRegistry.instance.register({
     metaFields: [
         {
             defaultValue: false,
-            description:
-                'Also import incoming transfers (payouts). When a payout CSV, such as Plane or Rise, covers the same money (same amount and currency within 3 days), the Wise row is skipped and the log says so.',
+            descriptionKey: 'wiseIncomingDescription',
             key: 'includeIncoming',
-            label: 'Import incoming transfers',
+            labelKey: 'wiseIncoming',
             type: MetaFieldType.Boolean,
         },
         {
             defaultValue: false,
             key: 'sandbox',
-            label: 'Sandbox',
+            labelKey: 'wiseSandbox',
             type: MetaFieldType.Boolean,
         },
         {
             key: 'profileId',
-            label: 'Profile',
+            labelKey: 'wiseProfile',
             required: true,
             type: MetaFieldType.Select,
         },
@@ -43,7 +42,7 @@ CredentialRegistry.instance.register({
     metaSchema,
     role: CredentialRole.Transactions,
     secret: {
-        label: 'API token',
+        labelKey: 'wiseSecret',
         minLength: 16,
         placeholder: 'wise-…',
     },

@@ -9,7 +9,7 @@ import {
     previousReconstructionOf,
     StateCardKind,
     stateCardOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/detailState';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/detailState';
 import {
     type FirmPayoutCount,
     firmPayoutCountOf,
@@ -70,6 +70,7 @@ import {
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT, englishErrorText } from '../../../../stubs/engineText';
 import { reconstructedEntry } from '../../../lib/prop-accounts/reconstructionFixtures';
 
 const APEX_EOD_ID: PlanId = {
@@ -231,7 +232,9 @@ describe('stateCardOf', () => {
             throw new Error('expected a ready state card');
         }
         expect(view.issues.length).toBeGreaterThan(0);
-        expect(view.issues[0]?.message).toContain('highest end-of-day balance');
+        expect(englishErrorText(view.issues[0]?.message ?? '')).toContain(
+            'highest end-of-day balance',
+        );
     });
 
     it("carries the account's personal max risk per trade into the reconstruction", () => {
@@ -273,7 +276,7 @@ describe('stateCardOf', () => {
         expect(view.reason).toBe(
             ReconstructionErrorReason.IntradayPeakRequired,
         );
-        expect(view.message).toContain('intraday');
+        expect(englishErrorText(view.message)).toContain('intraday');
     });
 });
 
@@ -576,11 +579,14 @@ describe('performanceCardOf', () => {
 describe('assumptionKindText for the reconstruction assumptions', () => {
     it('gives a readable label for every input assumption kind used by reconstruction', () => {
         expect(
-            assumptionKindText(AssumptionKind.LiveModelApproximation),
+            assumptionKindText(
+                ENGINE_TEXT,
+                AssumptionKind.LiveModelApproximation,
+            ),
         ).toContain('approximation');
-        expect(assumptionKindText(AssumptionKind.LiveNotModeled)).toContain(
-            'No live stage',
-        );
+        expect(
+            assumptionKindText(ENGINE_TEXT, AssumptionKind.LiveNotModeled),
+        ).toContain('No live stage');
     });
 });
 

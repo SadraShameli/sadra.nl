@@ -2,21 +2,23 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { stepAssumptionsHeading } from '~/app/(app)/prop-calculator/_components/value/valueChainStepLabels';
-import {
-    VALUE_CHAIN_STEP_LABEL,
-    ValueChainStepKind,
-} from '~/lib/prop-calculator/advisor/value';
+import { stepAssumptionsHeading } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueChainStepLabels';
+import { englishMessages } from '~/lib/i18n/messages/en';
+import { ValueChainStepKind } from '~/lib/prop-calculator/advisor/value';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { posixPath } from '../../posixPath';
 
+const VALUE_CHAIN_STEP_LABEL = englishMessages.propEngine.advisor.value.step;
+
 const APP_ROOT = path.resolve(import.meta.dirname, '../../../../src/app');
-const VALUE_CHAIN_FILE = path.resolve(
+const VALUE_MESSAGES_FILE = path.resolve(
     import.meta.dirname,
-    '../../../../src/lib/prop-calculator/advisor/value/ValueChain.ts',
+    '../../../../src/lib/i18n/messages/en/propEngine/advisor/value.ts',
 );
 const LABEL_LEAF =
-    '(app)/prop-calculator/_components/value/valueChainStepLabels.ts';
+    '[locale]/(app)/prop-calculator/_components/value/valueChainStepLabels.ts';
 
 function compareText(a: string, b: string): number {
     return a.localeCompare(b);
@@ -45,7 +47,7 @@ describe('the value chain step labels (PT-37b, F-V18)', () => {
         });
     });
 
-    it('spells the step labels out only in the value chain library, never under src/app', () => {
+    it('spells the step labels out only in the engine messages, never under src/app', () => {
         const offenders = readdirSync(APP_ROOT, {
             recursive: true,
             withFileTypes: true,
@@ -59,14 +61,18 @@ describe('the value chain step labels (PT-37b, F-V18)', () => {
             )
             .map((file) => posixPath(path.relative(APP_ROOT, file)));
         expect(offenders).toEqual([]);
-        expect(readFileSync(VALUE_CHAIN_FILE, 'utf8')).toContain(
-            "[ValueChainStepKind.FirstPayoutEligible]: 'First payout eligible'",
+        expect(readFileSync(VALUE_MESSAGES_FILE, 'utf8')).toContain(
+            "'first-payout-eligible': 'First payout eligible'",
         );
     });
 
     it('builds every step assumptions heading in the label leaf only', () => {
         expect(
-            stepAssumptionsHeading(ValueChainStepKind.FirstPayoutEligible),
+            stepAssumptionsHeading(
+                TOOL_PAGES_TEXT,
+                ENGINE_TEXT,
+                ValueChainStepKind.FirstPayoutEligible,
+            ),
         ).toBe('First payout eligible assumptions');
         const builders = readdirSync(APP_ROOT, {
             recursive: true,
@@ -75,7 +81,7 @@ describe('the value chain step labels (PT-37b, F-V18)', () => {
             .filter((entry) => entry.isFile() && /\.tsx?$/u.test(entry.name))
             .map((entry) => path.join(entry.parentPath, entry.name))
             .filter((file) =>
-                /\} assumptions`|\]\}\{' '\}\s*assumptions/u.test(
+                /valueChain\.assumptions'|\} assumptions`|\]\}\{' '\}\s*assumptions/u.test(
                     readFileSync(file, 'utf8'),
                 ),
             )

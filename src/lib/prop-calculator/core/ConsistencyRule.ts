@@ -1,3 +1,5 @@
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
+
 import {
     dollars,
     type Dollars,
@@ -33,10 +35,6 @@ export enum ConsistencyViolationEffect {
 }
 
 export class ConsistencyRule {
-    static formatShare(share: number): string {
-        return `${Math.round(share * 10_000) / 100}%`;
-    }
-
     constructor(
         readonly scope: ConsistencyScope,
         readonly maxBestDayShare: Fraction0to1,
@@ -64,22 +62,25 @@ export class ConsistencyRule {
         return this.basis === ConsistencyBasis.Perpetual;
     }
 
-    shareLabel(): string {
+    shareLabel({ format, t }: EngineText): string {
         const qualifiers = [
             ...(this.boundary === ConsistencyBoundary.Inclusive
-                ? ['inclusive']
+                ? [t('core.consistency.inclusive')]
                 : []),
             ...(this.nonPositiveProfit === ConsistencyNonPositiveProfit.Violates
-                ? ['fails on a net-losing cycle']
+                ? [t('core.consistency.failsOnNetLoss')]
                 : []),
             ...(this.violationEffect === ConsistencyViolationEffect.DoubleTarget
-                ? ['raises the goal above 2x the best day on violation']
+                ? [t('core.consistency.doublesTarget')]
                 : []),
         ];
-        const share = ConsistencyRule.formatShare(this.maxBestDayShare);
+        const share = `${format.exact(Math.round(this.maxBestDayShare * 10_000) / 100)}%`;
         return qualifiers.length === 0
             ? share
-            : `${share} (${qualifiers.join(', ')})`;
+            : t('core.consistency.qualified', {
+                  qualifiers: qualifiers.join(', '),
+                  share,
+              });
     }
 
     maxDayProfitBeforeViolation(priorCycleProfit: number): Dollars {

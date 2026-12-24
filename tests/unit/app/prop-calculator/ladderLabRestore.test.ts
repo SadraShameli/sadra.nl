@@ -11,21 +11,21 @@ import {
     LadderRowActionKind,
     ladderSearchInputsFor,
     settledSlotEvent,
-} from '~/app/(app)/prop-calculator/_components/ladderLabRestore';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderLabForm,
     type LadderResultSlot,
     LadderSlotEvent,
     ladderSlotFor,
     restoreForm,
-} from '~/app/(app)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchInputs,
     type LadderSearchRun,
     type LadderSearchState,
-} from '~/app/(app)/prop-calculator/_components/ladderSearchTypes';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
 import {
     ApexVariant,
     type CouponDiscounts,
@@ -44,6 +44,8 @@ import {
     type SimInputs,
 } from '~/lib/prop-calculator';
 import { findFirm } from '~/lib/prop-calculator/firms';
+
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function apexPlan(): Plan {
     const plan = findFirm(FirmId.Apex)?.findPlan({
@@ -262,15 +264,18 @@ describe('initialLadderLabForm', () => {
             RungSizing.CapToCushion,
         );
         expect(
-            labViewForSlot(slot, ladderSearchInputsFor(simInputs, restored))
-                .kind,
+            labViewForSlot(
+                TOOLS_TEXT,
+                slot,
+                ladderSearchInputsFor(simInputs, restored),
+            ).kind,
         ).toBe(LadderLabViewKind.Restored);
     });
 });
 
 describe('labViewForSlot', () => {
     it('is Empty without a slot', () => {
-        expect(labViewForSlot(null, searchInputs)).toEqual({
+        expect(labViewForSlot(TOOLS_TEXT, null, searchInputs)).toEqual({
             kind: LadderLabViewKind.Empty,
         });
     });
@@ -278,7 +283,7 @@ describe('labViewForSlot', () => {
     it('is Restored with the stored result, form and display instrument when the inputs match', () => {
         const slot = slotFor(LadderSlotEvent.Completed, succeeded);
         const view = expectKind(
-            labViewForSlot(slot, { ...searchInputs }),
+            labViewForSlot(TOOLS_TEXT, slot, { ...searchInputs }),
             LadderLabViewKind.Restored,
         );
         expect(view.result).toBe(run);
@@ -290,7 +295,10 @@ describe('labViewForSlot', () => {
     it('is InputsChanged when only the stop points differ', () => {
         const slot = slotFor(LadderSlotEvent.Completed, succeeded);
         const view = expectKind(
-            labViewForSlot(slot, { ...searchInputs, stopPoints: 12 }),
+            labViewForSlot(TOOLS_TEXT, slot, {
+                ...searchInputs,
+                stopPoints: 12,
+            }),
             LadderLabViewKind.InputsChanged,
         );
         expect(view.notice).toContain('Inputs changed since this run');
@@ -307,7 +315,7 @@ describe('labViewForSlot', () => {
         ['the sims per ladder', { ...searchInputs, sims: 4000 }],
     ])('is InputsChanged when %s differs', (_name, current) => {
         const slot = slotFor(LadderSlotEvent.Completed, succeeded);
-        expect(labViewForSlot(slot, current).kind).toBe(
+        expect(labViewForSlot(TOOLS_TEXT, slot, current).kind).toBe(
             LadderLabViewKind.InputsChanged,
         );
     });
@@ -315,7 +323,7 @@ describe('labViewForSlot', () => {
     it('is Cancelled with the navigation notice and the kept progress after a run interrupted by navigation', () => {
         const slot = slotFor(LadderSlotEvent.Unmounted, running);
         const view = expectKind(
-            labViewForSlot(slot, searchInputs),
+            labViewForSlot(TOOLS_TEXT, slot, searchInputs),
             LadderLabViewKind.Cancelled,
         );
         expect(view.notice).toContain('Search cancelled by navigation');
@@ -327,7 +335,7 @@ describe('labViewForSlot', () => {
     it('is Cancelled without blaming navigation after a user cancel', () => {
         const slot = slotFor(LadderSlotEvent.Cancelled, cancelled);
         const view = expectKind(
-            labViewForSlot(slot, searchInputs),
+            labViewForSlot(TOOLS_TEXT, slot, searchInputs),
             LadderLabViewKind.Cancelled,
         );
         expect(view.notice).toContain('Search cancelled');
@@ -337,7 +345,10 @@ describe('labViewForSlot', () => {
     it('stays Cancelled when the inputs changed too, since there is no result to apply', () => {
         const slot = slotFor(LadderSlotEvent.Unmounted, running);
         expect(
-            labViewForSlot(slot, { ...searchInputs, stopPoints: 12 }).kind,
+            labViewForSlot(TOOLS_TEXT, slot, {
+                ...searchInputs,
+                stopPoints: 12,
+            }).kind,
         ).toBe(LadderLabViewKind.Cancelled);
     });
 });
@@ -352,7 +363,7 @@ describe('ladderRowAction', () => {
 
     it('applies a restored row under the stored stop rule and rung sizing', () => {
         const slot = slotFor(LadderSlotEvent.Completed, succeeded);
-        const view = labViewForSlot(slot, searchInputs);
+        const view = labViewForSlot(TOOLS_TEXT, slot, searchInputs);
         expect(ladderRowAction(view, score, otherPolicy, scoredSizing)).toEqual(
             {
                 kind: LadderRowActionKind.Apply,
@@ -376,7 +387,7 @@ describe('ladderRowAction', () => {
             const inputs = { ...searchInputs, rungSizing };
             const slot = slotFor(LadderSlotEvent.Completed, succeeded, inputs);
             const action = ladderRowAction(
-                labViewForSlot(slot, inputs),
+                labViewForSlot(TOOLS_TEXT, slot, inputs),
                 score,
                 null,
                 RungSizing.CapToCushion,
@@ -390,7 +401,10 @@ describe('ladderRowAction', () => {
 
     it('disables Apply when the inputs changed since the run', () => {
         const slot = slotFor(LadderSlotEvent.Completed, succeeded);
-        const view = labViewForSlot(slot, { ...searchInputs, stopPoints: 12 });
+        const view = labViewForSlot(TOOLS_TEXT, slot, {
+            ...searchInputs,
+            stopPoints: 12,
+        });
         expect(ladderRowAction(view, score, otherPolicy, scoredSizing)).toEqual(
             {
                 kind: LadderRowActionKind.Unavailable,
@@ -412,7 +426,7 @@ describe('ladderRowAction', () => {
         ]) {
             expect(
                 ladderRowAction(
-                    labViewForSlot(slot, current),
+                    labViewForSlot(TOOLS_TEXT, slot, current),
                     score,
                     active,
                     scoredSizing,
@@ -465,7 +479,7 @@ describe('ladderRowAction', () => {
             const slot = slotFor(LadderSlotEvent.Completed, succeeded);
             expect(
                 ladderRowAction(
-                    labViewForSlot(slot, searchInputs),
+                    labViewForSlot(TOOLS_TEXT, slot, searchInputs),
                     score,
                     active,
                     scoredSizing,
@@ -493,7 +507,7 @@ describe('ladderRowAction', () => {
         };
         expect(
             ladderRowAction(
-                labViewForSlot(slot, searchInputs),
+                labViewForSlot(TOOLS_TEXT, slot, searchInputs),
                 score,
                 active,
                 RungSizing.CapToCushion,
@@ -515,7 +529,10 @@ describe('ladderRowAction', () => {
         };
         expect(
             ladderRowAction(
-                labViewForSlot(slot, { ...searchInputs, stopPoints: 12 }),
+                labViewForSlot(TOOLS_TEXT, slot, {
+                    ...searchInputs,
+                    stopPoints: 12,
+                }),
                 score,
                 active,
                 RungSizing.CapToCushion,
@@ -533,7 +550,10 @@ describe('ladderRowAction', () => {
         };
         expect(
             ladderRowAction(
-                labViewForSlot(slot, { ...searchInputs, stopPoints: 12 }),
+                labViewForSlot(TOOLS_TEXT, slot, {
+                    ...searchInputs,
+                    stopPoints: 12,
+                }),
                 score,
                 active,
                 scoredSizing,
@@ -544,7 +564,7 @@ describe('ladderRowAction', () => {
     it('has nothing to apply on an empty or cancelled view', () => {
         const interrupted = slotFor(LadderSlotEvent.Unmounted, running);
         for (const slot of [null, interrupted]) {
-            const view = labViewForSlot(slot, searchInputs);
+            const view = labViewForSlot(TOOLS_TEXT, slot, searchInputs);
             expect(
                 ladderRowAction(view, score, otherPolicy, scoredSizing),
             ).toEqual({
@@ -568,7 +588,7 @@ describe('isActiveLadderRow', () => {
             searchInputs,
             { ...searchInputs, stopPoints: 12 },
         ]) {
-            const view = labViewForSlot(slot, current);
+            const view = labViewForSlot(TOOLS_TEXT, slot, current);
             expect(isActiveLadderRow(view, score, applied, scoredSizing)).toBe(
                 true,
             );
@@ -605,7 +625,7 @@ describe('isActiveLadderRow', () => {
             searchInputs,
             { ...searchInputs, stopPoints: 12 },
         ]) {
-            const view = labViewForSlot(slot, current);
+            const view = labViewForSlot(TOOLS_TEXT, slot, current);
             expect(
                 isActiveLadderRow(
                     view,
@@ -626,7 +646,7 @@ describe('isActiveLadderRow', () => {
     });
 
     it('compares stop rules by value, not by object identity or key order', () => {
-        const view = labViewForSlot(slot, searchInputs);
+        const view = labViewForSlot(TOOLS_TEXT, slot, searchInputs);
         const reordered = Object.fromEntries([
             ['kind', DayStopRuleKind.AfterKLosses],
             ['k', 2],
@@ -652,7 +672,7 @@ describe('isActiveLadderRow', () => {
             ...searchInputs,
             stopRule: { dollars: 500, kind: DayStopRuleKind.AfterTarget },
         });
-        const view = labViewForSlot(targetSlot, {
+        const view = labViewForSlot(TOOLS_TEXT, targetSlot, {
             ...searchInputs,
             stopRule: { dollars: 500, kind: DayStopRuleKind.AfterTarget },
         });
@@ -684,7 +704,7 @@ describe('isActiveLadderRow', () => {
         for (const stored of [null, interrupted]) {
             expect(
                 isActiveLadderRow(
-                    labViewForSlot(stored, searchInputs),
+                    labViewForSlot(TOOLS_TEXT, stored, searchInputs),
                     score,
                     applied,
                     scoredSizing,

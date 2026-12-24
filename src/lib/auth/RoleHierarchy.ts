@@ -5,6 +5,7 @@ import {
 } from 'better-auth/api';
 import { z } from 'zod';
 
+import { AuthErrorCode } from '~/lib/auth/AuthErrorCode';
 import { isRoot } from '~/lib/auth/roles';
 
 enum UserAdminPath {
@@ -69,6 +70,7 @@ export const enforceRoleHierarchy = createAuthMiddleware(async (context) => {
     ];
     if (isAboveActorRole(actorRole, targetRole, requestedRoles)) {
         throw new APIError('FORBIDDEN', {
+            code: AuthErrorCode.RootUserProtected,
             message:
                 'Only a root user can manage a root user or grant the root role',
         });

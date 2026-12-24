@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { WeeklyReviewView } from '~/app/(app)/prop-calculator/accounts/review/WeeklyReviewView';
+import { WeeklyReviewView } from '~/app/[locale]/(app)/prop-calculator/accounts/review/WeeklyReviewView';
 import { formatDisplayDate } from '~/lib/format';
 import {
     AccountStage,
@@ -24,6 +24,7 @@ import {
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { englishErrorText } from '../../../../stubs/engineText';
 import { typeInto } from '../../../components/formDialog';
 import { infoText } from '../infoPopover';
 
@@ -414,7 +415,9 @@ describe('WeeklyReviewView form', () => {
     it('shows the parse issue when Balance is typed as text and leaves that row out of the submission', async () => {
         const first = cardOf('Eval one');
         typeInto(fieldIn(first, snapshotIdOf(FIRST_ID, 'balanceCents')), 'abc');
-        expect(cardOf('Eval one').textContent).toContain(MONEY_ENTRY_MESSAGE);
+        expect(cardOf('Eval one').textContent).toContain(
+            englishErrorText(MONEY_ENTRY_MESSAGE),
+        );
         expect(cardOf('Eval one').textContent).toContain(
             'Complete the entry above to size it',
         );
@@ -428,7 +431,9 @@ describe('WeeklyReviewView form', () => {
             fieldIn(cardOf('Eval one'), snapshotIdOf(FIRST_ID, 'balanceCents'))
                 .value,
         ).toBe('abc');
-        expect(cardOf('Eval one').textContent).toContain(MONEY_ENTRY_MESSAGE);
+        expect(cardOf('Eval one').textContent).toContain(
+            englishErrorText(MONEY_ENTRY_MESSAGE),
+        );
     });
 
     it('blocks a row whose required field was emptied and never posts last week values for it', async () => {

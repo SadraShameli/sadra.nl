@@ -5,7 +5,7 @@ import {
     type CopyGroupWorkerMember,
     CopyGroupWorkerOutcomeKind,
     simulateGroupOutcomeOf,
-} from '~/app/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
 import {
     CumulativeAmountTrigger,
     dollars,
@@ -27,6 +27,8 @@ import {
     LifetimePayoutCapBasis,
     RebuyLagBasis,
 } from '~/lib/prop-calculator/advisor';
+
+import { TOOLS_TEXT } from '../../../../stubs/toolsText';
 
 const PLAN_SERIAL = serializePlanId({
     accountSize: 50_000,
@@ -148,7 +150,7 @@ describe('the copy-group simulation says it does not price the trigger (PT-36r, 
     it('names the confirmed amount and says payouts past it are not stopped', () => {
         const note = withTriggers(
             [new CumulativeAmountTrigger(dollars(100_000), CONFIRMED_SOURCE)],
-            () => copyGroupUnpricedTriggerNoteOf(request),
+            () => copyGroupUnpricedTriggerNoteOf(TOOLS_TEXT, request),
         );
         expect(note).toContain('$100,000');
         expect(note).toContain('does not price');
@@ -159,7 +161,7 @@ describe('the copy-group simulation says it does not price the trigger (PT-36r, 
         const note = withTriggers(
             [new CumulativeAmountTrigger(dollars(100_000), CONFIRMED_SOURCE)],
             () =>
-                copyGroupUnpricedTriggerNoteOf({
+                copyGroupUnpricedTriggerNoteOf(TOOLS_TEXT, {
                     ...request,
                     members: [MEMBER, { ...MEMBER, id: 'b' }],
                 }),
@@ -174,13 +176,13 @@ describe('the copy-group simulation says it does not price the trigger (PT-36r, 
             planSerial: 'no-such-plan',
         };
         expect(() =>
-            copyGroupUnpricedTriggerNoteOf({
+            copyGroupUnpricedTriggerNoteOf(TOOLS_TEXT, {
                 ...request,
                 members: [unresolved],
             }),
         ).not.toThrow();
         expect(
-            copyGroupUnpricedTriggerNoteOf({
+            copyGroupUnpricedTriggerNoteOf(TOOLS_TEXT, {
                 ...request,
                 members: [unresolved],
             }),
@@ -196,7 +198,7 @@ describe('the copy-group simulation says it does not price the trigger (PT-36r, 
         const note = withTriggers(
             [new CumulativeAmountTrigger(dollars(100_000), CONFIRMED_SOURCE)],
             () =>
-                copyGroupUnpricedTriggerNoteOf({
+                copyGroupUnpricedTriggerNoteOf(TOOLS_TEXT, {
                     ...request,
                     members: [unresolved, MEMBER],
                 }),
@@ -205,6 +207,6 @@ describe('the copy-group simulation says it does not price the trigger (PT-36r, 
     });
 
     it('says nothing when no member has a confirmed cumulative trigger', () => {
-        expect(copyGroupUnpricedTriggerNoteOf(request)).toBeNull();
+        expect(copyGroupUnpricedTriggerNoteOf(TOOLS_TEXT, request)).toBeNull();
     });
 });

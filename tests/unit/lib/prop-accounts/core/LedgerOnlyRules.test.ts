@@ -5,20 +5,22 @@ import {
     AccountStage,
     AccountStatus,
     applyLifecycleEvent,
-    compareText,
     describeLedgerOnlyLifecycleRejection,
     describeLifecycleRejection,
     impliedEvalPassOn,
     isLedgerOnlySnapshotField,
     LEDGER_ONLY_LIFECYCLE_FACTS,
-    LEDGER_ONLY_SNAPSHOT_FIELD_LIST,
-    LEDGER_ONLY_SNAPSHOT_FIELD_NAMES,
     LEDGER_ONLY_SNAPSHOT_FIELDS,
+    ledgerOnlySnapshotFieldErrors,
+    ledgerOnlySnapshotFieldName,
+    ledgerOnlySnapshotFieldNames,
     LifecycleOutcomeKind,
     LifecycleRejection,
     SnapshotField,
 } from '~/lib/prop-accounts';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { englishErrorText } from '../../../../stubs/engineText';
 import { EM_DASH } from '../../../proseDashes';
 
 describe('LEDGER_ONLY_SNAPSHOT_FIELDS', () => {
@@ -44,19 +46,24 @@ describe('LEDGER_ONLY_SNAPSHOT_FIELDS', () => {
     );
 
     it('names every field of the set in its list, in the set order', () => {
-        expect(LEDGER_ONLY_SNAPSHOT_FIELD_LIST).toBe(
+        const list = ledgerOnlySnapshotFieldNames(ACCOUNTS_TEXT);
+        expect(list).toBe(
             'the snapshot date, the balance, the dashboard floor, the payouts taken and the cumulative payouts',
         );
         const positions = LEDGER_ONLY_SNAPSHOT_FIELDS.map((field) =>
-            LEDGER_ONLY_SNAPSHOT_FIELD_LIST.indexOf(
-                LEDGER_ONLY_SNAPSHOT_FIELD_NAMES[field],
-            ),
+            list.indexOf(ledgerOnlySnapshotFieldName(ACCOUNTS_TEXT, field)),
         );
         expect(positions.every((position) => position >= 0)).toBe(true);
         expect(positions).toEqual(positions.toSorted((a, b) => a - b));
         expect(
-            Object.keys(LEDGER_ONLY_SNAPSHOT_FIELD_NAMES).toSorted(compareText),
-        ).toEqual(LEDGER_ONLY_SNAPSHOT_FIELDS.toSorted(compareText));
+            ledgerOnlySnapshotFieldErrors().texts.map((field) =>
+                englishErrorText(field),
+            ),
+        ).toEqual(
+            LEDGER_ONLY_SNAPSHOT_FIELDS.map((field) =>
+                ledgerOnlySnapshotFieldName(ACCOUNTS_TEXT, field),
+            ),
+        );
     });
 
     it('never counts a non-snapshot key as a ledger-only field', () => {
@@ -107,6 +114,7 @@ describe('LEDGER_ONLY_LIFECYCLE_FACTS', () => {
 describe('describeLedgerOnlyLifecycleRejection', () => {
     it('says a funded reset needs plan rules and how to record a reinstatement instead', () => {
         const text = describeLedgerOnlyLifecycleRejection(
+            ACCOUNTS_TEXT,
             LifecycleRejection.FundedResetNotOffered,
             AccountStage.Funded,
         );
@@ -122,9 +130,13 @@ describe('describeLedgerOnlyLifecycleRejection', () => {
         ),
     )('describes %s with the ledger-only lifecycle facts', (reason) => {
         expect(
-            describeLedgerOnlyLifecycleRejection(reason, AccountStage.Funded),
+            describeLedgerOnlyLifecycleRejection(
+                ACCOUNTS_TEXT,
+                reason,
+                AccountStage.Funded,
+            ),
         ).toBe(
-            describeLifecycleRejection(reason, {
+            describeLifecycleRejection(ACCOUNTS_TEXT, reason, {
                 facts: LEDGER_ONLY_LIFECYCLE_FACTS,
                 stage: AccountStage.Funded,
             }),

@@ -1,4 +1,4 @@
-import { formatCurrency, formatPercent } from '~/lib/format';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 import { type RunAttemptEconomics } from './AttemptEconomics';
 
@@ -14,6 +14,7 @@ interface PaidFundedPayoutStats {
 }
 
 export function filledEvFormulaText(
+    { format, t }: EngineText,
     economics: Pick<
         RunAttemptEconomics,
         | 'attemptCost'
@@ -23,11 +24,20 @@ export function filledEvFormulaText(
     >,
     resultText: string,
 ): string {
-    const liveTransferTerm =
-        economics.liveTransferCashPerAttempt === 0
-            ? ''
-            : ` + live transfer cash per attempt ${formatCurrency(economics.liveTransferCashPerAttempt)}`;
-    return `pass ${formatPercent(economics.passProbability)} × funded value ${formatCurrency(economics.fundedValue)}${liveTransferTerm} − attempt cost ${formatCurrency(economics.attemptCost)} = ${resultText}`;
+    const figures = {
+        attemptCost: format.currency(economics.attemptCost),
+        fundedValue: format.currency(economics.fundedValue),
+        pass: format.percent(economics.passProbability),
+        result: resultText,
+    };
+    return economics.liveTransferCashPerAttempt === 0
+        ? t('economics.attemptEv.formula', figures)
+        : t('economics.attemptEv.formulaWithLiveTransfer', {
+              ...figures,
+              liveTransferCash: format.currency(
+                  economics.liveTransferCashPerAttempt,
+              ),
+          });
 }
 
 export function paidFundedPayoutStatsOf(

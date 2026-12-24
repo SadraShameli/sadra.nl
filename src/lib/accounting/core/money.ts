@@ -3,12 +3,11 @@ import { EUR } from 'dinero.js/currencies';
 
 import type { CurrencyCode, RawTransaction } from '~/lib/accounting/core/types';
 import type { RateProvider } from '~/lib/accounting/rates/provider';
+import type { TextContext } from '~/lib/i18n/Translator';
 
 import { currencyCodeSchema, EUR_CODE } from '~/lib/accounting/core/currency';
 
 const CENTS_PER_UNIT = 100;
-
-const AMOUNT_LOCALE = 'en-US';
 
 const AMOUNT_FRACTION_DIGITS = 2;
 
@@ -20,32 +19,16 @@ const EUR_FEE_MARKER = '+fee';
 
 const UNSUPPORTED_CURRENCY_PREFIX = 'unsupported currency ';
 
-const EUR_AMOUNT_FORMAT = new Intl.NumberFormat(AMOUNT_LOCALE, {
-    currency: EUR_CODE,
-    maximumFractionDigits: AMOUNT_FRACTION_DIGITS,
-    minimumFractionDigits: AMOUNT_FRACTION_DIGITS,
-    style: 'currency',
-});
-
-const EUR_WHOLE_FORMAT = new Intl.NumberFormat(AMOUNT_LOCALE, {
-    currency: EUR_CODE,
-    maximumFractionDigits: 0,
-    style: 'currency',
-});
-
 export interface ConversionSummary {
     readonly descriptions: readonly string[];
     readonly feeEur: number;
 }
 
+export type ConversionText = TextContext<'accounting.labels.conversion'>;
+
 export interface ConvertedAmount {
     eur: Eur | null;
     note: string;
-}
-
-export interface CurrencyAmount {
-    readonly amount: number;
-    readonly currency: CurrencyCode;
 }
 
 export type Eur = Dinero<number, 'EUR'>;
@@ -55,8 +38,6 @@ export function toCents(amount: number): number {
 }
 export const Eur = {
     add: (a: Eur, b: Eur): Eur => add(a, b),
-    format: (amount: number): string => EUR_AMOUNT_FORMAT.format(amount),
-    formatWhole: (amount: number): string => EUR_WHOLE_FORMAT.format(amount),
     fromNumber: (n: number): Eur =>
         dinero({ amount: Math.round(n * 10 ** EUR.exponent), currency: EUR }),
     subtract: (a: Eur, b: Eur): Eur => subtract(a, b),
@@ -64,18 +45,8 @@ export const Eur = {
     zero: (): Eur => dinero({ amount: 0, currency: EUR }),
 };
 
-export const CurrencyAmount = {
-    format: (value: CurrencyAmount): string =>
-        new Intl.NumberFormat(AMOUNT_LOCALE, {
-            currency: value.currency,
-            maximumFractionDigits: AMOUNT_FRACTION_DIGITS,
-            minimumFractionDigits: AMOUNT_FRACTION_DIGITS,
-            style: 'currency',
-        }).format(value.amount),
-};
-
 abstract class ConversionNoteBase {
-    abstract describe(): string;
+    abstract describe(text: ConversionText): string;
 
     feeEur(): Eur {
         return Eur.zero();
@@ -108,8 +79,11 @@ class EcbConversionNote extends ConversionNoteBase {
         return this.rate.toFixed(ECB_RATE_FRACTION_DIGITS);
     }
 
-    describe(): string {
-        return `${this.currency} → ${EUR_CODE} at ${this.formattedRate()} (${ECB_SOURCE})`;
+    describe({ format, t }: ConversionText): string {
+        return t('ecb', {
+            currency: this.currency,
+            rate: format.exchangeRate(this.rate),
+        });
     }
 
     toString(): string {
@@ -130,8 +104,8 @@ class EurConversionNote extends ConversionNoteBase {
         super();
     }
 
-    describe(): string {
-        return `${EUR_CODE}, no conversion`;
+    describe({ t }: ConversionText): string {
+        return t('eur');
     }
 
     override feeEur(): Eur {
@@ -154,8 +128,8 @@ class UnsupportedConversionNote extends ConversionNoteBase {
         super();
     }
 
-    describe(): string {
-        return `Unsupported currency ${this.currency}`;
+    describe({ t }: ConversionText): string {
+        return t('unsupported', { currency: this.currency });
     }
 
     toString(): string {
@@ -186,12 +160,15 @@ export const ConversionNote = {
         new EcbConversionNote(currency, rate),
     eur: (fee: number): ConversionNote => new EurConversionNote(fee),
     parse: parseConversionNote,
-    summarize: (notes: readonly string[]): ConversionSummary => {
+    summarize: (
+        text: ConversionText,
+        notes: readonly string[],
+    ): ConversionSummary => {
         const descriptions = new Set<string>();
         let fee = Eur.zero();
         for (const note of notes) {
             const parsed = parseConversionNote(note);
-            descriptions.add(parsed?.describe() ?? note);
+            descriptions.add(parsed?.describe(text) ?? note);
             if (parsed !== null) fee = Eur.add(fee, parsed.feeEur());
         }
         return { descriptions: [...descriptions], feeEur: Eur.toNumber(fee) };

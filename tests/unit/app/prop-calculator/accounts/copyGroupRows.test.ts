@@ -7,7 +7,7 @@ import {
     memberStateLabel,
     stageConflictsOf,
     stageRosterOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     AccountStage,
     AccountStatus,
@@ -22,6 +22,10 @@ import { isActive } from '~/lib/prop-accounts/alerts/AlertContext';
 import { ALL_FIRMS, serializePlanId } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { MAX_ACCOUNT_LABEL_LENGTH } from '~/lib/schemas/propAccounts';
+
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { englishErrorText, englishOf } from '../../../../stubs/engineText';
 
 const FIRST_FIRM = modeledFirm(0);
 const SECOND_FIRM = modeledFirm(1);
@@ -58,6 +62,8 @@ function modeledFirm(index: number) {
 describe('copyGroupRows with ledger-only accounts', () => {
     it('keeps ledger-only accounts out of every group and out of the joinable accounts', () => {
         const overview = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
             [MAIN],
             [
                 account('modeled-member', { copyGroupId: MAIN.id }),
@@ -174,7 +180,12 @@ describe('the one active-account predicate', () => {
                 ...overrides,
             });
             const loose = { ...grouped, copyGroupId: null };
-            const [row] = copyGroupRows([MAIN], [grouped]).groups;
+            const [row] = copyGroupRows(
+                ACCOUNT_DETAIL_TEXT,
+                ACCOUNTS_TEXT,
+                [MAIN],
+                [grouped],
+            ).groups;
             expect([name, isActiveAccount(grouped)]).toEqual([
                 name,
                 isExpectedActive,
@@ -189,7 +200,12 @@ describe('the one active-account predicate', () => {
             ]);
             expect([
                 name,
-                copyGroupRows([MAIN], [loose]).unassigned.length === 1,
+                copyGroupRows(
+                    ACCOUNT_DETAIL_TEXT,
+                    ACCOUNTS_TEXT,
+                    [MAIN],
+                    [loose],
+                ).unassigned.length === 1,
             ]).toEqual([name, isExpectedActive]);
             expect([name, isActiveInAlerts(grouped)]).toEqual([
                 name,
@@ -202,6 +218,8 @@ describe('the one active-account predicate', () => {
 describe('copyGroupRows', () => {
     it('lists each group with its active members, their stages and firms', () => {
         const overview = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
             [MAIN, SPARE],
             [
                 account('b-funded', {
@@ -251,6 +269,8 @@ describe('copyGroupRows', () => {
 
     it('flags a group whose active members span more than one stage', () => {
         const [row] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
             [MAIN],
             [
                 account('funded-1', { copyGroupId: MAIN.id }),
@@ -272,6 +292,8 @@ describe('copyGroupRows', () => {
 
     it('keeps inactive and archived members out of the stage check but lists them apart', () => {
         const [row] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
             [MAIN],
             [
                 account('funded', { copyGroupId: MAIN.id }),
@@ -300,6 +322,8 @@ describe('copyGroupRows', () => {
 
     it('lists unassigned active accounts and leaves out archived, inactive and grouped ones', () => {
         const overview = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
             [MAIN],
             [
                 account('zeta'),
@@ -319,7 +343,12 @@ describe('copyGroupRows', () => {
     });
 
     it('shows an empty group with no stage and no members', () => {
-        const [row] = copyGroupRows([SPARE], []).groups;
+        const [row] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [SPARE],
+            [],
+        ).groups;
         expect(row).toMatchObject({
             firmNames: [],
             isMixedStage: false,
@@ -332,11 +361,18 @@ describe('copyGroupRows', () => {
     });
 
     it('returns no groups and no accounts for empty inputs', () => {
-        expect(copyGroupRows([], [])).toEqual({ groups: [], unassigned: [] });
+        expect(
+            copyGroupRows(ACCOUNT_DETAIL_TEXT, ACCOUNTS_TEXT, [], []),
+        ).toEqual({
+            groups: [],
+            unassigned: [],
+        });
     });
 
     it('falls back to the stored firm id for a firm that is no longer modeled', () => {
         const [member] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
             [],
             [account('old', { firmId: 'gone-firm' })],
         ).unassigned;
@@ -347,6 +383,8 @@ describe('copyGroupRows', () => {
 describe('stageRosterOf', () => {
     it('names the members of each stage, in stage order', () => {
         const [row] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
             [MAIN],
             [
                 account('funded-b', { copyGroupId: MAIN.id }),
@@ -358,7 +396,7 @@ describe('stageRosterOf', () => {
             ],
         ).groups;
         expect(
-            stageRosterOf(row?.members ?? []).map((roster) => [
+            stageRosterOf(ACCOUNTS_TEXT, row?.members ?? []).map((roster) => [
                 roster.stage,
                 roster.stageLabel,
                 roster.members.map((member) => member.label),
@@ -367,13 +405,15 @@ describe('stageRosterOf', () => {
             [AccountStage.Eval, 'Evaluation', ['eval-a']],
             [AccountStage.Funded, 'Funded', ['funded-a', 'funded-b']],
         ]);
-        expect(stageRosterOf([])).toEqual([]);
+        expect(stageRosterOf(ACCOUNTS_TEXT, [])).toEqual([]);
     });
 });
 
 describe('stageConflictsOf', () => {
     it('names every member of another stage, inactive and archived ones included', () => {
         const [row] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
             [MAIN],
             [
                 account('funded', { copyGroupId: MAIN.id }),
@@ -406,7 +446,12 @@ describe('stageConflictsOf', () => {
     });
 
     it('finds no conflict in an empty group', () => {
-        const [row] = copyGroupRows([SPARE], []).groups;
+        const [row] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
+            [SPARE],
+            [],
+        ).groups;
         if (row === undefined) throw new Error('a group row is needed');
         expect(stageConflictsOf(row, AccountStage.Eval)).toEqual([]);
     });
@@ -415,6 +460,8 @@ describe('stageConflictsOf', () => {
 describe('memberStateLabel', () => {
     it('says archived or names the status of a member that is not active', () => {
         const [active, archived, busted] = copyGroupRows(
+            ACCOUNT_DETAIL_TEXT,
+            ACCOUNTS_TEXT,
             [MAIN],
             [
                 account('a-active', { copyGroupId: MAIN.id }),
@@ -430,16 +477,26 @@ describe('memberStateLabel', () => {
             ],
         ).groups.flatMap((row) => [...row.members, ...row.otherMembers]);
         expect(
-            active === undefined ? 'missing' : memberStateLabel(active),
+            active === undefined
+                ? 'missing'
+                : memberStateLabel(ACCOUNT_DETAIL_TEXT, active),
         ).toBe(null);
         expect(
-            archived === undefined ? 'missing' : memberStateLabel(archived),
+            archived === undefined
+                ? 'missing'
+                : memberStateLabel(ACCOUNT_DETAIL_TEXT, archived),
         ).toBe('archived');
         expect(
-            busted === undefined ? 'missing' : memberStateLabel(busted),
+            busted === undefined
+                ? 'missing'
+                : memberStateLabel(ACCOUNT_DETAIL_TEXT, busted),
         ).toBe('busted');
     });
 });
+
+function nameErrorOf(name: string): string {
+    return englishOf(copyGroupNameError(name));
+}
 
 describe('copyGroupNameError', () => {
     it('accepts a name up to the account label limit, trimmed', () => {
@@ -450,23 +507,21 @@ describe('copyGroupNameError', () => {
     });
 
     it('asks for a name when it is empty or blank', () => {
-        expect(copyGroupNameError('')).toBe('Enter a group name.');
-        expect(copyGroupNameError(' '.repeat(3))).toBe('Enter a group name.');
+        expect(nameErrorOf('')).toBe('Enter a group name.');
+        expect(nameErrorOf(' '.repeat(3))).toBe('Enter a group name.');
     });
 
     it('names the limit when the name is too long', () => {
-        expect(
-            copyGroupNameError('x'.repeat(MAX_ACCOUNT_LABEL_LENGTH + 1)),
-        ).toBe(
+        expect(nameErrorOf('x'.repeat(MAX_ACCOUNT_LABEL_LENGTH + 1))).toBe(
             `Keep the group name to ${MAX_ACCOUNT_LABEL_LENGTH} characters or fewer.`,
         );
     });
 
     it('refuses control, bidirectional and invisible characters', () => {
-        expect(copyGroupNameError('Main\ncopy')).toMatch(
-            /^The group name must be one line/,
-        );
-        expect(copyGroupNameError('Main‮copy')).toMatch(
+        expect(
+            englishErrorText(copyGroupNameError('Main\ncopy') ?? ''),
+        ).toMatch(/^The group name must be one line/);
+        expect(englishErrorText(copyGroupNameError('Main‮copy') ?? '')).toMatch(
             /^The group name must be one line/,
         );
     });

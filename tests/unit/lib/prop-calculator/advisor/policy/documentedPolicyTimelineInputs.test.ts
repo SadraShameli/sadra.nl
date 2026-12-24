@@ -35,7 +35,6 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import {
     applicableTimelineGaps,
-    DOCUMENTED_POLICY_TIMELINE_GAP_TEXT,
     DOCUMENTED_POLICY_TIMELINE_GAPS,
     type DocumentedPolicySpec,
     DocumentedPolicyTimelineGap,
@@ -54,6 +53,7 @@ import {
     TradeTotals,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../../stubs/engineText';
 import { dayRunOptionsFor } from '../../dayRunOptions';
 
 function registryPlan(id: PlanId): Plan {
@@ -276,7 +276,7 @@ describe('documentedPolicyTimelineInputs (PT-48b, F-148)', () => {
         );
         for (const gap of DOCUMENTED_POLICY_TIMELINE_GAPS) {
             expect(
-                DOCUMENTED_POLICY_TIMELINE_GAP_TEXT[gap].length,
+                ENGINE_TEXT.t(`advisor.policy.timelineGap.${gap}`).length,
             ).toBeGreaterThan(0);
         }
     });
@@ -358,10 +358,9 @@ describe('documentedPolicyTimelineInputs (PT-48b, F-148)', () => {
             expect(DOCUMENTED_POLICY_TIMELINE_GAPS).toContain(
                 DocumentedPolicyTimelineGap.CumulativePayoutTrigger,
             );
-            const text =
-                DOCUMENTED_POLICY_TIMELINE_GAP_TEXT[
-                    DocumentedPolicyTimelineGap.CumulativePayoutTrigger
-                ];
+            const text = ENGINE_TEXT.t(
+                `advisor.policy.timelineGap.${DocumentedPolicyTimelineGap.CumulativePayoutTrigger}`,
+            );
             expect(text).toContain('does not simulate');
             expect(text).toContain('cumulative');
             expect(text).not.toContain('\u{2014}');

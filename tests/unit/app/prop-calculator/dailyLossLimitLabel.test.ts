@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { dailyLossLimitLabel } from '~/app/(app)/prop-calculator/_components/dailyLossLimitLabel';
+import { dailyLossLimitLabel } from '~/app/[locale]/(app)/prop-calculator/_components/dailyLossLimitLabel';
 import {
     ALL_FIRMS,
     APEX_LIVE_DAILY_LOSS_LIMIT,
@@ -11,28 +11,33 @@ import {
 } from '~/lib/prop-calculator';
 import { dailyLossLimitText } from '~/lib/prop-calculator/describe';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+
 describe('web daily loss limit badge label', () => {
     it('reads the same as the plan rules text, so the two never drift apart', () => {
         const plans = ALL_FIRMS.flatMap((firm) => firm.plans);
         for (const plan of plans) {
-            const label = dailyLossLimitLabel(plan.fundedDailyLossLimit);
+            const label = dailyLossLimitLabel(
+                ENGINE_TEXT,
+                plan.fundedDailyLossLimit,
+            );
             if (label !== null) {
                 expect(label).toBe(
-                    dailyLossLimitText(plan.fundedDailyLossLimit),
+                    dailyLossLimitText(ENGINE_TEXT, plan.fundedDailyLossLimit),
                 );
             }
         }
     });
 
     it('shows the Apex Live Level 1 no-limit tier next to its $5,000 to $10,000 range (WP22b)', () => {
-        expect(dailyLossLimitLabel(APEX_LIVE_DAILY_LOSS_LIMIT)).toBe(
-            '$5,000 to $10,000, none on some tiers',
-        );
+        expect(
+            dailyLossLimitLabel(ENGINE_TEXT, APEX_LIVE_DAILY_LOSS_LIMIT),
+        ).toBe('$5,000 to $10,000, none on some tiers');
     });
 
     it('shows a single limited tier beside an unlimited one', () => {
         expect(
-            dailyLossLimitLabel({
+            dailyLossLimitLabel(ENGINE_TEXT, {
                 kind: DailyLossLimitKind.Tiered,
                 tiers: [
                     {
@@ -52,7 +57,7 @@ describe('web daily loss limit badge label', () => {
 
     it('keeps the finite range, fixed, share and none labels', () => {
         expect(
-            dailyLossLimitLabel({
+            dailyLossLimitLabel(ENGINE_TEXT, {
                 kind: DailyLossLimitKind.Tiered,
                 tiers: [
                     {
@@ -69,20 +74,20 @@ describe('web daily loss limit badge label', () => {
             }),
         ).toBe('$1,000 to $3,000');
         expect(
-            dailyLossLimitLabel({
+            dailyLossLimitLabel(ENGINE_TEXT, {
                 amount: dollars(1200),
                 kind: DailyLossLimitKind.Flat,
             }),
         ).toBe('$1,200');
         expect(
-            dailyLossLimitLabel({
+            dailyLossLimitLabel(ENGINE_TEXT, {
                 kind: DailyLossLimitKind.PeakProfitShare,
                 share: fraction(0.6),
             }),
         ).toBe('60% of the peak day-close profit');
-        expect(dailyLossLimitLabel({ kind: DailyLossLimitKind.None })).toBe(
-            null,
-        );
+        expect(
+            dailyLossLimitLabel(ENGINE_TEXT, { kind: DailyLossLimitKind.None }),
+        ).toBe(null);
     });
 });
 
@@ -92,8 +97,8 @@ describe('web daily loss limit badge label for every registry plan (PT-31a pin)'
             ALL_FIRMS.flatMap((firm) => firm.plans).map((plan) => [
                 `${plan.id.firm} ${plan.label}`,
                 [
-                    dailyLossLimitLabel(plan.evalDailyLossLimit),
-                    dailyLossLimitLabel(plan.fundedDailyLossLimit),
+                    dailyLossLimitLabel(ENGINE_TEXT, plan.evalDailyLossLimit),
+                    dailyLossLimitLabel(ENGINE_TEXT, plan.fundedDailyLossLimit),
                 ],
             ]),
         );

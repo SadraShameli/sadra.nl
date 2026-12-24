@@ -4,6 +4,7 @@ import type * as React from 'react';
 
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { XIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
 import { useReturnFocus } from '~/components/ui/use-return-focus';
@@ -31,6 +32,7 @@ function DialogContent({
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
     showCloseButton?: boolean;
 }) {
+    const t = useTranslations('common.actions');
     const focus = useReturnFocus({ onCloseAutoFocus, onOpenAutoFocus });
     return (
         <DialogPortal data-slot="dialog-portal">
@@ -51,7 +53,7 @@ function DialogContent({
                         data-slot="dialog-close"
                     >
                         <XIcon />
-                        <span className="sr-only">Close</span>
+                        <span className="sr-only">{t('close')}</span>
                     </DialogPrimitive.Close>
                 )}
             </DialogPrimitive.Content>
@@ -80,6 +82,7 @@ function DialogFooter({
 }: React.ComponentProps<'div'> & {
     showCloseButton?: boolean;
 }) {
+    const t = useTranslations('common.actions');
     return (
         <div
             className={cn(
@@ -92,7 +95,7 @@ function DialogFooter({
             {children}
             {showCloseButton && (
                 <DialogPrimitive.Close asChild>
-                    <Button variant="outline">Close</Button>
+                    <Button variant="outline">{t('close')}</Button>
                 </DialogPrimitive.Close>
             )}
         </div>

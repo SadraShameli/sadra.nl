@@ -2,6 +2,7 @@ import { and, eq } from 'drizzle-orm';
 import 'server-only';
 import { z } from 'zod';
 
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     type AccountEventChange,
     type AccountEventChangeValue,
@@ -11,12 +12,12 @@ import {
     AccountStatus,
     AccountTracking,
     compareText,
-    describeLifecycleRejection,
     LEDGER_ONLY_LIFECYCLE_FACTS,
+    lifecycleRejectionError,
     type PlanLifecycleFacts,
     planOptInsSchema,
+    upgradeChangeError,
     upgradeChanges,
-    upgradeChangeText,
     validateStageForPlan,
 } from '~/lib/prop-accounts';
 import {
@@ -76,8 +77,8 @@ import {
 import { assertStoredSnapshotsFit } from './snapshot';
 
 enum PurchaseBound {
-    LifecycleEvent = 'lifecycle event',
-    RuleViolation = 'rule violation',
+    LifecycleEvent = 'propAccounts.account.purchaseAfterEvent',
+    RuleViolation = 'propAccounts.account.purchaseAfterViolation',
 }
 
 type AccountCreateInput = z.output<typeof accountCreateSchema>;
@@ -124,10 +125,10 @@ const PLAN_KEY_FIELDS: ReadonlySet<string> = new Set<
 
 const CORRUPT_TAGS_EVENT_VALUE = 'unreadable';
 
-const COPY_GROUP_NOT_OWNED =
-    'The copy group you picked is not one of your copy groups';
-const REPLACED_ACCOUNT_NOT_OWNED =
-    'The account this one replaces is not one of your accounts';
+const COPY_GROUP_NOT_OWNED = errorText('propAccounts.notOwned.copyGroup');
+const REPLACED_ACCOUNT_NOT_OWNED = errorText(
+    'propAccounts.notOwned.replacedAccount',
+);
 
 const mutation = propMutationProcedure(PropRouterBucket.Account);
 
@@ -465,7 +466,9 @@ export const propAccountRouter = createTRPCRouter({
                     if (changes.length === 0) return stored;
                     throw new PropMutationRejectionError(
                         PropMutationRejection.TrackingChange,
-                        `Account "${stored.label}" is already modeled; change its plan on the edit page instead`,
+                        errorText('propAccounts.account.alreadyModeled', {
+                            account: stored.label,
+                        }),
                     );
                 }
                 assertStageOffered(stored, plan);
@@ -534,7 +537,9 @@ function assertDistinctLabels(rows: readonly AccountCreateInput[]): void {
         if (seen.has(row.label)) {
             throw new PropMutationRejectionError(
                 PropMutationRejection.DuplicateImportLabel,
-                `Two rows share the label "${row.label}"; every active account needs its own label`,
+                errorText('propAccounts.account.repeatedImportLabel', {
+                    label: row.label,
+                }),
             );
         }
         seen.add(row.label);
@@ -555,7 +560,10 @@ async function assertFundedBeforeLifecycle(
     ) {
         throw new PropMutationRejectionError(
             PropMutationRejection.OutOfOrderEvent,
-            `The funded date ${impliedPassOn} is after the first recorded lifecycle event on ${earliestEventOn}, which needs the evaluation already passed; pick a funded date on or before it, or record the pass itself first`,
+            errorText('propAccounts.account.fundedAfterLifecycle', {
+                eventOn: earliestEventOn,
+                fundedOn: impliedPassOn,
+            }),
         );
     }
 }
@@ -586,7 +594,7 @@ function assertPurchaseBefore(
     if (earliestOn !== null && compareText(earliestOn, purchasedOn) < 0) {
         throw new PropMutationRejectionError(
             PropMutationRejection.OutOfOrderEvent,
-            `The purchase date ${purchasedOn} is after the first recorded ${bound} on ${earliestOn}; pick a purchase date on or before it`,
+            errorText(bound, { earliestOn, purchasedOn }),
         );
     }
 }
@@ -606,7 +614,7 @@ function assertStageOffered(stored: OwnedAccount, plan: Plan): void {
     if (rejection !== null) {
         throw new PropMutationRejectionError(
             PropMutationRejection.StageNotOfferedByPlan,
-            describeLifecycleRejection(rejection, {
+            lifecycleRejectionError(rejection, {
                 facts: plan,
                 stage: stored.stage,
             }),
@@ -631,9 +639,14 @@ function assertTrackingKept(
     if (stored.tracking === input.tracking) return;
     throw new PropMutationRejectionError(
         PropMutationRejection.TrackingChange,
-        stored.tracking === AccountTracking.LedgerOnly
-            ? `Account "${stored.label}" is ledger-only; upgrade it to a modeled plan instead of editing its plan`
-            : `Account "${stored.label}" is modeled and cannot be turned into a ledger-only account`,
+        errorText(
+            stored.tracking === AccountTracking.LedgerOnly
+                ? 'propAccounts.account.ledgerOnlyKept'
+                : 'propAccounts.account.modeledKept',
+            {
+                account: stored.label,
+            },
+        ),
     );
 }
 
@@ -650,9 +663,16 @@ async function assertUpgradeKeepsAccount(
         stored.externalFirmId === null
             ? []
             : [await repo.loadOwnedExternalFirmOrThrow(stored.externalFirmId)];
+    const changeErrors = changes.map((change) =>
+        upgradeChangeError(change, externalFirms),
+    );
     throw new PropMutationRejectionError(
         PropMutationRejection.UpgradeChangesAccount,
-        `Upgrading "${stored.label}" to ${plan.label} changes ${changes.map((change) => upgradeChangeText(change, externalFirms)).join(' and ')}; confirm the change to go ahead`,
+        errorText('propAccounts.account.upgradeChanges', {
+            account: stored.label,
+            changes: errorTextList(changeErrors),
+            plan: plan.label,
+        }),
     );
 }
 

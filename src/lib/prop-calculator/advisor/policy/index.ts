@@ -1,7 +1,8 @@
 export {
-    COPY_SPLIT_CORRELATION_NOTE,
     COPY_SPLIT_MIN_TRIALS,
     COPY_SPLIT_NOISE_SIGMAS,
+    type CopySplitBasis,
+    copySplitBasis,
     copySplitBasisLines,
     type CopySplitCandidate,
     copySplitCandidates,
@@ -23,7 +24,6 @@ export {
 } from './CopySplit';
 export {
     DayLedger,
-    DOCUMENTED_POLICY_DISCLOSURE_TEXT,
     documentedDayRisk,
     DocumentedPolicyDisclosure,
 } from './DocumentedDayRisk';
@@ -51,7 +51,6 @@ export {
 } from './DocumentedPolicySpec';
 export {
     applicableTimelineGaps,
-    DOCUMENTED_POLICY_TIMELINE_GAP_TEXT,
     DOCUMENTED_POLICY_TIMELINE_GAPS,
     DocumentedPolicyTimelineGap,
     documentedPolicyTimelineInputs,

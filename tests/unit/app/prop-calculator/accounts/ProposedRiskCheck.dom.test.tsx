@@ -7,13 +7,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type PayoutStakeView,
     ValueSectionKind,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
-import { PayoutReadyBanner } from '~/app/(app)/prop-calculator/accounts/_components/advice/PayoutReadyBanner';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/adviceValueModel';
+import { PayoutReadyBanner } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/PayoutReadyBanner';
 import {
     type RecordedRiskCheck,
     type RiskCheckInputs,
     type RiskCheckView,
-} from '~/app/(app)/prop-calculator/accounts/_components/advice/riskCheckModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/riskCheckModel';
 import { RuleViolationKind } from '~/lib/prop-accounts';
 import { NextTradeRiskVerdict } from '~/lib/prop-calculator/advisor';
 
@@ -89,7 +89,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { ProposedRiskCheck } =
-    await import('~/app/(app)/prop-calculator/accounts/_components/advice/ProposedRiskCheck');
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/_components/advice/ProposedRiskCheck');
 
 const VIDEO_FIGURES = ['600', '350', '466'];
 
@@ -136,7 +136,6 @@ const STAKE: PayoutStakeView = {
     requestNow: { standardError: 9, value: 1300 },
     traderReceivesNow: 450,
     whatIf: {
-        label: 'what-if: your documented rung is unchanged (QV-18)',
         risk: 125,
         value: { standardError: 11, value: 900 },
     },

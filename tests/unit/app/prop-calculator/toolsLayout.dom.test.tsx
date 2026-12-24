@@ -2,10 +2,13 @@ import { act, type Context, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PropCalculatorToolsLayout from '~/app/(app)/prop-calculator/(tools)/layout';
-import { readRecentTools } from '~/app/(app)/prop-calculator/_components/hub/recentTools';
-import { ToolId } from '~/app/(app)/prop-calculator/_components/toolCatalog';
+import PropCalculatorToolsLayout from '~/app/[locale]/(app)/prop-calculator/(tools)/layout';
+import { readRecentTools } from '~/app/[locale]/(app)/prop-calculator/_components/hub/recentTools';
+import { ToolId } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+import { Locale } from '~/lib/i18n/Locale';
 import { routes } from '~/lib/site/routes';
+
+import { resolveServerTree } from '../resolveServerTree';
 
 const harness = vi.hoisted(() => ({
     pathname: '/',
@@ -14,7 +17,7 @@ const harness = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { createContext } = await import('react');
         const context = createContext(false);
@@ -44,26 +47,35 @@ vi.mock('~/lib/auth/client', () => ({
     useSession: () => ({ data: null, error: null, isPending: false }),
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/PropCalculatorSubnav', () => ({
-    PropCalculatorSubnav: ({ children }: { children: ReactNode }) => children,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/PropCalculatorSubnav',
+    () => ({
+        PropCalculatorSubnav: ({ children }: { children: ReactNode }) =>
+            children,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/LinkParameterNotice', () => ({
-    LinkParameterNotice: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/LinkParameterNotice',
+    () => ({
+        LinkParameterNotice: () => null,
+    }),
+);
 
 describe('prop calculator tools layout', () => {
     let container: HTMLDivElement;
     let root: Root;
 
-    function visit(pathname: string) {
+    async function visit(pathname: string) {
         harness.pathname = pathname;
+        const page = await resolveServerTree(
+            PropCalculatorToolsLayout({
+                children: <p className="tool-page-under-test">tool page</p>,
+                params: Promise.resolve({ locale: Locale.English }),
+            }),
+        );
         act(() => {
-            root.render(
-                <PropCalculatorToolsLayout params={Promise.resolve({})}>
-                    <p className="tool-page-under-test">tool page</p>
-                </PropCalculatorToolsLayout>,
-            );
+            root.render(page);
         });
     }
 
@@ -85,8 +97,8 @@ describe('prop calculator tools layout', () => {
         vi.unstubAllGlobals();
     });
 
-    it('mounts the recent tool recorder inside the calculator provider', () => {
-        visit(routes.propCalculator.simulator);
+    it('mounts the recent tool recorder inside the calculator provider', async () => {
+        await visit(routes.propCalculator.simulator);
         expect(harness.pathnameReads.length).toBeGreaterThan(0);
         expect(harness.pathnameReads.every(Boolean)).toBe(true);
         expect(
@@ -95,10 +107,10 @@ describe('prop calculator tools layout', () => {
         ).toBe('tool page');
     });
 
-    it('records every tool page visited through the layout, most recent first', () => {
-        visit(routes.propCalculator.simulator);
+    it('records every tool page visited through the layout, most recent first', async () => {
+        await visit(routes.propCalculator.simulator);
         expect(readRecentTools()).toEqual([ToolId.Simulator]);
-        visit(routes.propCalculator.compare);
+        await visit(routes.propCalculator.compare);
         expect(readRecentTools()).toEqual([ToolId.Compare, ToolId.Simulator]);
     });
 });

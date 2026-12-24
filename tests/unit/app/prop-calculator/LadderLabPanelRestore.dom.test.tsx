@@ -2,23 +2,19 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import LadderLabPanel from '~/app/(app)/prop-calculator/_components/LadderLabPanel';
-import { ladderSearchInputsFor } from '~/app/(app)/prop-calculator/_components/ladderLabRestore';
+import LadderLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/LadderLabPanel';
+import { ladderSearchInputsFor } from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderLabForm,
     type LadderResultSlot,
     LadderSlotEvent,
     ladderSlotFor,
-} from '~/app/(app)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchState,
-} from '~/app/(app)/prop-calculator/_components/ladderSearchTypes';
-import {
-    RUNG_SIZING_LABELS,
-    UNAFFORDABLE_RUNG_LABEL,
-} from '~/app/(app)/prop-calculator/_components/rungSizingLabels';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
 import { formatWholeOrCentsCurrency } from '~/lib/format';
 import {
     ApexVariant,
@@ -33,6 +29,7 @@ import {
 } from '~/lib/prop-calculator';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     isRowActionDisabled,
     openRowActions,
@@ -50,19 +47,25 @@ interface RestoreHarness {
 
 const harness = vi.hoisted((): RestoreHarness => ({ ladderSlot: null }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({
-        dispatch: vi.fn(),
-        setRungSizing: vi.fn(),
-        writeLadderSlot: vi.fn(),
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({
+            dispatch: vi.fn(),
+            setRungSizing: vi.fn(),
+            writeLadderSlot: vi.fn(),
+        }),
+        useCalculatorInputs: () => ({ state: { objective: 'monthly-net' } }),
+        useLabSlots: () => ({ ladderSlot: harness.ladderSlot }),
+        useObjectiveChoice: () => ({
+            automaticBasis: null,
+            queryFailure: null,
+        }),
     }),
-    useCalculatorInputs: () => ({ state: { objective: 'monthly-net' } }),
-    useLabSlots: () => ({ ladderSlot: harness.ladderSlot }),
-    useObjectiveChoice: () => ({ automaticBasis: null, queryFailure: null }),
-}));
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/charts/LadderFrontierChartView',
+    '~/app/[locale]/(app)/prop-calculator/_components/charts/LadderFrontierChartView',
     () => ({ default: () => null }),
 );
 
@@ -231,9 +234,13 @@ describe('LadderLabPanel restored from the result slot', () => {
         expect(selectedText(labelledSelect(container, 'Instrument'))).toBe(
             `${InstrumentSymbol.ES} (${formatWholeOrCentsCurrency(INSTRUMENTS[InstrumentSymbol.ES].pointValue)}/pt)`,
         );
-        expect(
-            selectedText(labelledSelect(container, UNAFFORDABLE_RUNG_LABEL)),
-        ).toBe(RUNG_SIZING_LABELS[RungSizing.SkipIfUnaffordable]);
+        const rungSelect = labelledSelect(
+            container,
+            TOOLS_TEXT.t('rungSizing.title'),
+        );
+        expect(selectedText(rungSelect)).toBe(
+            TOOLS_TEXT.t(`rungSizing.label.${RungSizing.SkipIfUnaffordable}`),
+        );
         const dayStopLabel = container.querySelector(
             'label[for="ladder-day-stop-rule"]',
         );

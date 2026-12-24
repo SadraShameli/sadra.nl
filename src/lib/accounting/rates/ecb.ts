@@ -9,6 +9,8 @@ import type { RateProvider } from '~/lib/accounting/rates/provider';
 
 import { USD_CODE } from '~/lib/accounting/core/currency';
 import { IsoDate, isoDateSchema } from '~/lib/accounting/core/date';
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const ECB_BASE = 'https://data-api.ecb.europa.eu/service/data';
 const ECB_CLOSURE_LOOKBACK_DAYS = 14;
@@ -71,7 +73,10 @@ export class EcbRateProvider implements RateProvider {
 
         const controller = new AbortController();
         const timeout = setTimeout(
-            () => controller.abort(new Error('ECB request timed out')),
+            () =>
+                controller.abort(
+                    new ExplainedError(errorText('accounting.ecbTimedOut')),
+                ),
             this.timeoutMs,
         );
         try {
@@ -80,8 +85,11 @@ export class EcbRateProvider implements RateProvider {
                 signal: controller.signal,
             });
             if (!resp.ok) {
-                throw new Error(
-                    `ECB fetch failed: ${resp.status} ${resp.statusText}`,
+                throw new ExplainedError(
+                    errorText('accounting.ecbUnavailable', {
+                        status: String(resp.status),
+                        statusText: resp.statusText,
+                    }),
                 );
             }
             const csv = await resp.text();
@@ -113,8 +121,10 @@ export class EcbRateProvider implements RateProvider {
         }
         const rates = this.ratesByCurrency.get(options.quote);
         if (!rates) {
-            throw new Error(
-                `No ECB rates loaded for currency ${options.quote}`,
+            throw new ExplainedError(
+                errorText('accounting.ecbCurrencyMissing', {
+                    currency: options.quote,
+                }),
             );
         }
         const exact = rates.get(options.on);
@@ -126,11 +136,15 @@ export class EcbRateProvider implements RateProvider {
             .toSorted((a, b) => Number(a > b) - Number(a < b));
         const fallback = earlier.at(-1);
         if (fallback === undefined) {
-            throw new Error(`No ECB rate available on or before ${options.on}`);
+            throw new ExplainedError(
+                errorText('accounting.ecbRateMissing', { date: options.on }),
+            );
         }
         const value = rates.get(fallback);
         if (value === undefined) {
-            throw new Error(`No ECB rate available on or before ${options.on}`);
+            throw new ExplainedError(
+                errorText('accounting.ecbRateMissing', { date: options.on }),
+            );
         }
         return value;
     }

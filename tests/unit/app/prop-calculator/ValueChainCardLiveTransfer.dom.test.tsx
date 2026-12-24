@@ -2,14 +2,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type * as UseToolsWorkerModule from '~/app/(app)/prop-calculator/_components/useToolsWorker';
+import type * as UseToolsWorkerModule from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
 
 import {
     type ValueCardsInput,
     ValueCardsInputKind,
     type ValueCardsSpec,
-} from '~/app/(app)/prop-calculator/_components/value/valueCardsModel';
-import { ToolsResponseKind } from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
+import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import {
     AssumptionBias,
@@ -25,8 +25,12 @@ import {
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { MffuVariant } from '~/lib/prop-calculator/core';
-import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
+import {
+    LiveTransferContinuationKind,
+    LiveTransferNoteKind,
+} from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { infoContent } from './infoPopover';
 
 const toolsWorkerBox = vi.hoisted(() => ({
@@ -38,7 +42,7 @@ const toolsWorkerBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useToolsWorker',
+    '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker',
     async (importOriginal) => {
         const React = await import('react');
         const actual = await importOriginal<typeof UseToolsWorkerModule>();
@@ -72,9 +76,9 @@ vi.mock(
 );
 
 const { ValueChainCard } =
-    await import('~/app/(app)/prop-calculator/_components/value/ValueChainCard');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/value/ValueChainCard');
 const { ToolsWorkerPhase: RealToolsWorkerPhase } =
-    await import('~/app/(app)/prop-calculator/_components/useToolsWorker');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker');
 
 function fakeCards(): ValueCardsSpec {
     const firm = findFirm(FirmId.Mffu);
@@ -114,7 +118,7 @@ const LIVE_TRANSFER: LiveTransferHazardAssumption = {
     continuation: LiveTransferContinuationKind.NotModeled,
     hazard: 0.3,
     kind: AssumptionKind.LiveTransferHazard,
-    notes: ['A plan note.'],
+    notes: [{ kind: LiveTransferNoteKind.UnfollowedSettings }],
     sentLiveShare: 0.41,
 };
 
@@ -123,7 +127,7 @@ const PRICED_TRIGGER: CumulativePayoutTriggerAssumption = {
     bias: AssumptionBias.Neutral,
     continuation: LiveTransferContinuationKind.NotModeled,
     kind: AssumptionKind.CumulativePayoutTriggerPriced,
-    notes: ['A plan note.'],
+    notes: [{ kind: LiveTransferNoteKind.UnfollowedSettings }],
     source: {
         fetchedOn: '2026-09-01',
         quote: 'a synthetic test quote',
@@ -244,7 +248,9 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
                 'Live transfer: 30.0% per paid payout (your assumption, not a firm rule).',
             );
             expect(text).toContain('41.0% of runs are sent live');
-            expect(text).toContain('A plan note.');
+            expect(text).toContain(
+                ENGINE_TEXT.t('simulator.liveTransfer.unfollowedSettings'),
+            );
         }
     });
 
@@ -271,7 +277,9 @@ describe('ValueChainCard prints the live-transfer hazard behind each step (PT-73
         const info = valueChainInfo();
         const list = info.querySelector(FUNDED_TRIGGER_LIST);
         expect(list).not.toBeNull();
-        expect(list?.textContent).toContain(assumptionText(PRICED_TRIGGER));
+        expect(list?.textContent).toContain(
+            assumptionText(ENGINE_TEXT, PRICED_TRIGGER),
+        );
         expect(info.querySelector(EVAL_TRIGGER_LIST)).toBeNull();
         expect(info.querySelector(FUNDED_STEP_LIST)).toBeNull();
     });

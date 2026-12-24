@@ -3,6 +3,7 @@
 import type * as React from 'react';
 
 import { Info } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 
 import { Button } from '~/components/ui/button';
 import {
@@ -35,11 +36,12 @@ export default function InfoPopover({
     title,
     width = InfoPopoverWidth.Default,
 }: InfoPopoverProperties) {
+    const t = useTranslations('common.info');
     return (
         <Popover>
             <PopoverTrigger asChild>
                 <Button
-                    aria-label={`About ${title}`}
+                    aria-label={t('about', { title })}
                     className={cn(
                         'relative size-4 rounded-full p-0 text-muted-foreground',
                         'before:absolute before:top-1/2 before:left-1/2 before:size-8 before:-translate-1/2 pointer-coarse:before:size-11',

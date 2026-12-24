@@ -1,3 +1,5 @@
+import { type MessageKey, type TextContext } from '~/lib/i18n/Translator';
+
 const SECONDS_PER_MINUTE = 60;
 const MS_PER_SECOND = 1000;
 
@@ -12,9 +14,14 @@ export type WorkoutDurationBucket =
     (typeof WorkoutDurationBucket)[keyof typeof WorkoutDurationBucket];
 
 export interface WorkoutDurationBucketDefinition {
-    label: string;
+    label: MessageKey<'lifting.labels.durations'>;
     range: WorkoutDurationRange;
     value: WorkoutDurationBucket;
+}
+
+export interface WorkoutDurationOption {
+    readonly label: string;
+    readonly value: WorkoutDurationBucket;
 }
 
 export type WorkoutDurationRange = readonly [number, number];
@@ -27,22 +34,22 @@ export interface WorkoutTiming {
 export const WORKOUT_DURATION_BUCKETS: readonly WorkoutDurationBucketDefinition[] =
     [
         {
-            label: 'Under 15 min',
+            label: 'under15',
             range: [0, 15 * SECONDS_PER_MINUTE - 1],
             value: WorkoutDurationBucket.Under15,
         },
         {
-            label: '15 to 60 min',
+            label: 'from15To60',
             range: [15 * SECONDS_PER_MINUTE, 60 * SECONDS_PER_MINUTE - 1],
             value: WorkoutDurationBucket.From15To60,
         },
         {
-            label: '1 to 2 h',
+            label: 'from60To120',
             range: [60 * SECONDS_PER_MINUTE, 120 * SECONDS_PER_MINUTE - 1],
             value: WorkoutDurationBucket.From60To120,
         },
         {
-            label: 'Over 2 h',
+            label: 'over120',
             range: [120 * SECONDS_PER_MINUTE, Infinity],
             value: WorkoutDurationBucket.Over120,
         },
@@ -66,6 +73,15 @@ export const WorkoutDuration = {
         return WORKOUT_DURATION_BUCKETS.find(
             (bucket) => bucket.value === value,
         );
+    },
+
+    options({
+        t,
+    }: Pick<TextContext<'lifting'>, 't'>): readonly WorkoutDurationOption[] {
+        return WORKOUT_DURATION_BUCKETS.map(({ label, value }) => ({
+            label: t(`labels.durations.${label}`),
+            value,
+        }));
     },
 
     seconds(workout: WorkoutTiming): null | number {

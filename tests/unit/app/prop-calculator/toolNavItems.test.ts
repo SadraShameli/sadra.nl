@@ -1,24 +1,25 @@
 import { describe, expect, it } from 'vitest';
 
-import { type RouteSubnavItem } from '~/app/(app)/_components/RouteSubnav';
+import { type RouteSubnavItem } from '~/app/[locale]/(app)/_components/RouteSubnav';
 import {
     activeSubnavGroup,
     activeSubnavHref,
     subnavHref,
-} from '~/app/(app)/_components/routeSubnavLinks';
-import { withPageStateBlobsOnly } from '~/app/(app)/prop-calculator/_components/pageQuery';
+} from '~/app/[locale]/(app)/_components/routeSubnavLinks';
+import { withPageStateBlobsOnly } from '~/app/[locale]/(app)/prop-calculator/_components/pageQuery';
 import {
     LINKED_TOOL_CATALOG,
     pageStateBlobsOf,
     toolCatalogEntry,
     ToolId,
     toolsByGroup,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import {
     toolNavItems,
     toolNavPage,
-} from '~/app/(app)/prop-calculator/_components/toolNavItems';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolNavItems';
 
+import { navigationLabel } from '../navigationLabel';
 import { hasToolPage } from './toolPageFiles';
 
 const QUERY = 'firm=apex&lab=LAB&pf=PF';
@@ -28,7 +29,9 @@ function byText(a: string, b: string): number {
 }
 
 function itemLabelled(label: string): RouteSubnavItem {
-    const item = toolNavItems(QUERY).find((entry) => entry.label === label);
+    const item = toolNavItems(QUERY).find(
+        (entry) => navigationLabel(entry.labelKey) === label,
+    );
     if (item === undefined) throw new Error(`no nav item ${label}`);
     return item;
 }
@@ -45,19 +48,20 @@ function tabHrefOf(id: ToolId): string {
 
 describe('toolNavItems', () => {
     it('has one item per tool group, in the hub order, labelled by the group or by its only tool', () => {
-        expect(toolNavItems(QUERY).map((item) => item.label)).toEqual(
+        expect(
+            toolNavItems(QUERY).map((item) => navigationLabel(item.labelKey)),
+        ).toEqual(
             toolsByGroup(LINKED_TOOL_CATALOG).map((group) =>
-                group.tools.length === 1 ? group.tools[0].label : group.label,
+                navigationLabel(
+                    group.tools.length === 1
+                        ? group.tools[0].labelKey
+                        : group.labelKey,
+                ),
             ),
         );
-        expect(toolNavItems(QUERY).map((item) => item.label)).toEqual([
-            'Simulate',
-            'Analysis',
-            'Size',
-            'Compare',
-            'Plan',
-            'Labs',
-        ]);
+        expect(
+            toolNavItems(QUERY).map((item) => navigationLabel(item.labelKey)),
+        ).toEqual(['Simulate', 'Analysis', 'Size', 'Compare', 'Plan', 'Labs']);
     });
 
     it('makes a group with one tool a plain item with no pages', () => {
@@ -71,12 +75,14 @@ describe('toolNavItems', () => {
     it('lists each group tools as its pages, in catalog order, and opens the group on its first page', () => {
         for (const group of toolsByGroup(LINKED_TOOL_CATALOG)) {
             if (group.tools.length === 1) continue;
-            const item = itemLabelled(group.label);
+            const item = itemLabelled(navigationLabel(group.labelKey));
             expect(item.pages?.map((page) => page.href)).toEqual(
                 group.tools.map((tool) => tool.route),
             );
-            expect(item.pages?.map((page) => page.label)).toEqual(
-                group.tools.map((tool) => tool.label),
+            expect(
+                item.pages?.map((page) => navigationLabel(page.labelKey)),
+            ).toEqual(
+                group.tools.map((tool) => navigationLabel(tool.labelKey)),
             );
             expect(item.href).toBe(group.tools[0].route);
             expect(item.query).toBe(item.pages?.[0].query);
@@ -118,7 +124,7 @@ describe('toolNavItems', () => {
             expect(toolNavPage(entry, QUERY)).toEqual({
                 carriesQuery: entry.usesCalculatorInputs,
                 href: entry.route,
-                label: entry.label,
+                labelKey: entry.labelKey,
                 prefetch: false,
                 query: withPageStateBlobsOnly(
                     QUERY,

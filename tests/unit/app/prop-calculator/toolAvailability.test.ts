@@ -2,8 +2,8 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { HubToolCards } from '~/app/(app)/prop-calculator/_components/HubToolCards';
-import { TOOL_CATALOG } from '~/app/(app)/prop-calculator/_components/toolCatalog';
+import { HubToolCards } from '~/app/[locale]/(app)/prop-calculator/_components/HubToolCards';
+import { TOOL_CATALOG } from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 import { indexableRoutes } from '~/lib/site/routes';
 
 import { basePath, hasToolPage, toolPageRoutes } from './toolPageFiles';

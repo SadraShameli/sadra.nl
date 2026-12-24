@@ -1,3 +1,4 @@
+import { errorText } from '~/lib/i18n/ErrorText';
 import { type AccountState } from '~/lib/prop-calculator/core/AccountState';
 import {
     type DayPolicy,
@@ -178,8 +179,7 @@ export function simulateCopyGroup(
     if (stages.length > 1) {
         return rejected({
             kind: CopyGroupSimulationRejectionKind.MixedStage,
-            message:
-                'Every member of a simulated copy group must be in one stage before it can be simulated; group simulation needs one stage.',
+            message: errorText('propEngine.copyGroup.mixedStageSimulation'),
             stages,
         });
     }
@@ -187,8 +187,7 @@ export function simulateCopyGroup(
     if (stage !== TradingPhase.Funded) {
         return rejected({
             kind: CopyGroupSimulationRejectionKind.EvalGroupsNotSupported,
-            message:
-                'Copy-group simulation covers funded-stage groups only; eval-stage copy groups are not modeled yet.',
+            message: errorText('propEngine.copyGroup.evalNotSupported'),
         });
     }
 
@@ -197,7 +196,9 @@ export function simulateCopyGroup(
         return rejected({
             kind: CopyGroupSimulationRejectionKind.DuplicateMemberId,
             memberId: duplicateId,
-            message: `Copy-group member ids must be unique; "${duplicateId}" appears more than once.`,
+            message: errorText('propEngine.copyGroup.duplicateMember', {
+                id: duplicateId,
+            }),
         });
     }
 

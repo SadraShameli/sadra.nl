@@ -12,7 +12,8 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '~/components/ui/popover';
-import { formatDisplayDate, formatDisplayDateRange } from '~/lib/format';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { useText } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 interface DatePickerProperties {
@@ -53,7 +54,7 @@ export function DatePicker({
     maxDate,
     minDate,
     onChange,
-    placeholder = 'Pick a date',
+    placeholder,
     value,
 }: DatePickerProperties) {
     const disabledMatcher =
@@ -64,6 +65,7 @@ export function DatePicker({
               : maxDate
                 ? { after: maxDate }
                 : undefined;
+    const { format, t } = useText('common');
     const [isOpen, setIsOpen] = React.useState(false);
     return (
         <Popover onOpenChange={setIsOpen} open={isOpen}>
@@ -84,9 +86,9 @@ export function DatePicker({
                 >
                     <CalendarIcon className="size-4 text-muted-foreground" />
                     {value ? (
-                        formatDisplayDate(value)
+                        format.date(value)
                     ) : (
-                        <span>{placeholder}</span>
+                        <span>{placeholder ?? t('datePicker.pickDate')}</span>
                     )}
                 </Button>
             </PopoverTrigger>
@@ -116,10 +118,15 @@ export function DateRangePicker({
     maxDate,
     minDate,
     onChange,
-    placeholder = 'Pick a date range',
+    placeholder,
     value,
 }: DateRangePickerProperties) {
-    const label = formatRange(value, placeholder);
+    const { format, t } = useText('common');
+    const label = formatRange(
+        format,
+        value,
+        placeholder ?? t('datePicker.pickRange'),
+    );
     const disabledMatcher =
         minDate && maxDate
             ? [{ before: minDate }, { after: maxDate }]
@@ -170,11 +177,12 @@ export function DateRangePicker({
 }
 
 function formatRange(
+    format: LocaleFormat,
     range: DateRange | undefined,
     placeholder: string,
 ): React.ReactNode {
     if (!range?.from) return <span>{placeholder}</span>;
     return range.to
-        ? formatDisplayDateRange(range.from, range.to)
-        : formatDisplayDate(range.from);
+        ? format.dateRange(range.from, range.to)
+        : format.date(range.from);
 }

@@ -6,6 +6,9 @@ import {
     type DifferenceReasonDetail,
     documentedPayoutRequest,
     type DpGateFailureCode,
+    type DpGateResult,
+    type DpIneligibility,
+    DpIneligibleKind,
     fundedRetainedCushionResolution,
     peakRiskOf,
     type ReconstructedFundedOrEvalAccount,
@@ -89,13 +92,13 @@ export interface DpAdviceInput {
 }
 
 export type DpEligibility =
-    | { readonly eligible: false; readonly reason: string }
+    | { readonly eligible: false; readonly reason: DpIneligibility }
     | { readonly eligible: true };
 
 export interface DpNotValidatedDetail {
     readonly citation: DpGateCitation | null;
     readonly failure: DpGateFailureCode;
-    readonly result: null | string;
+    readonly result: DpGateResult | null;
 }
 
 export interface DpSolutionView {
@@ -205,19 +208,25 @@ export function dpEligibility(plan: Plan): DpEligibility {
     if (plan.isInstantFunded) {
         return {
             eligible: false,
-            reason: `${plan.label} is instant-funded, so there is no eval phase for the DP to solve. Use a fixed funded-phase policy sweep instead (cli prop optimize funded).`,
+            reason: {
+                kind: DpIneligibleKind.InstantFunded,
+                planLabel: plan.label,
+            },
         };
     }
     if (!isEvalDpEligible(plan)) {
         return {
             eligible: false,
-            reason: `${plan.label}: eval phase is not DP-eligible (intraday-trailing drawdown, an eval daily loss limit that scales continuously with peak-day-close profit (PeakProfitShare), or an eval tier keyed on the intraday peak (TierBasis.PeakIntradayProfit), which the eval DP does not track).`,
+            reason: { kind: DpIneligibleKind.EvalPhase, planLabel: plan.label },
         };
     }
     if (!isFundedDpEligible(plan)) {
         return {
             eligible: false,
-            reason: `${plan.label}: funded phase is not DP-eligible (intraday-trailing drawdown, a funded daily loss limit that scales continuously with peak-day-close profit (PeakProfitShare), no drawdown lock / ReleaseFloor payout effect, or a payout cap keyed on cumulative qualifying days (QualifyingDaysMilestonePayoutCap)).`,
+            reason: {
+                kind: DpIneligibleKind.FundedPhase,
+                planLabel: plan.label,
+            },
         };
     }
     return { eligible: true };
@@ -283,7 +292,7 @@ export function fundedFailureReason(
 
 export function ineligibleDpAdvice(input: {
     readonly config: DpSolveConfig;
-    readonly reason: string;
+    readonly reason: DpIneligibility;
     readonly stage: DpSampleStage;
 }): DpAdvice {
     const { config, reason, stage } = input;

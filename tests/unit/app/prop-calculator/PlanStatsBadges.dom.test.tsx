@@ -2,17 +2,19 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import PlanStatsBadges from '~/app/(app)/prop-calculator/_components/PlanStatsBadges';
+import PlanStatsBadges from '~/app/[locale]/(app)/prop-calculator/_components/PlanStatsBadges';
 import {
     formatPtdd,
     PtddBench,
-} from '~/app/(app)/prop-calculator/_components/ptddBench';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ptddBench';
 import {
     ALL_FIRMS,
     dollars,
     type Plan,
     TradingPhase,
 } from '~/lib/prop-calculator';
+
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const COLOUR_CODING_CLASS =
     /(?:text|bg|border)-(?:success|warning|destructive|danger)/;
@@ -118,7 +120,7 @@ describe('PlanStatsBadges lays the plan rules out as a definition list (F009)', 
                     profitTarget: dollars(base.drawdown.amount * ratio),
                 }),
             );
-            const graded = `${formatPtdd(ratio)} (${bench})`;
+            const graded = `${formatPtdd(TOOLS_TEXT.format, ratio)} (${bench})`;
             expect(detailValue('PT:DD')?.textContent).toBe(graded);
             expect(chipRow()?.textContent).toContain(`PT:DD${graded}`);
         }

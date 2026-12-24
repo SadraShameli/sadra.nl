@@ -1,4 +1,3 @@
-import { formatUsdCents, usdCentsFromDollars } from '~/lib/prop-accounts/core';
 import {
     AccountStateKind,
     type ConsistencyStatus,
@@ -28,6 +27,11 @@ import {
 import { AlertKind } from './AlertKind';
 import { AccountAlertRule } from './AlertRule';
 import { AlertSeverity } from './AlertSeverity';
+import {
+    type ConsistencyFinding,
+    ConsistencyFindingKind,
+    consistencyRuleFields,
+} from './ConsistencyFinding';
 
 const DOUBLE_TARGET_BEST_DAY_MULTIPLE = 2;
 
@@ -57,12 +61,12 @@ export class ConsistencyNearBreachRule extends AccountAlertRule {
             return this.alertFor(
                 monitored,
                 AlertSeverity.Critical,
-                violationText(reconstructed, status),
+                violationOf(reconstructed, status),
             );
         }
         const documentedWin = documentedWinningDayOf(reconstructed, context);
         if (documentedWin === null) return null;
-        const warning = warningTextOf(reconstructed, status, documentedWin);
+        const warning = warningOf(reconstructed, status, documentedWin);
         return warning === null
             ? null
             : this.alertFor(monitored, AlertSeverity.Warning, warning);
@@ -119,20 +123,25 @@ function documentedWinningDayOf(
     }
 }
 
-function dollarText(amount: number): string {
-    return formatUsdCents(usdCentsFromDollars(amount));
-}
-
-function doubledTargetText(
+function doubledTargetOf(
     plan: Plan,
     status: EvaluatedConsistencyStatus,
-): string {
+): ConsistencyFinding {
     const doubledBestDay =
         DOUBLE_TARGET_BEST_DAY_MULTIPLE * status.bestDayProfit;
-    const isTargetBinding = plan.profitTarget > doubledBestDay;
     const required = Math.max(plan.profitTarget, doubledBestDay);
-    const more = Math.max(0, required - status.totalProfit);
-    return `${status.violationEffectLabel}, so the account needs ${isTargetBinding ? 'its' : 'more than'} ${dollarText(required)} of profit${isTargetBinding ? ' (the profit target)' : ` (twice the ${dollarText(status.bestDayProfit)} best day)`}, ${dollarText(more)} more, to pass`;
+    const finding = {
+        more: Math.max(0, required - status.totalProfit),
+        required,
+        rule: consistencyRuleFields(status.rule),
+    };
+    return plan.profitTarget > doubledBestDay
+        ? { ...finding, kind: ConsistencyFindingKind.ViolatedEvalAtTarget }
+        : {
+              ...finding,
+              bestDay: status.bestDayProfit,
+              kind: ConsistencyFindingKind.ViolatedEvalAboveDoubleBestDay,
+          };
 }
 
 function moreCycleProfitNeeded(
@@ -145,34 +154,38 @@ function moreCycleProfitNeeded(
     return Math.max(0, required - totalProfit);
 }
 
-function violationText(
+function violationOf(
     account: ReconstructedFundedOrEvalAccount,
     status: EvaluatedConsistencyStatus,
-): string {
+): ConsistencyFinding {
     const needed = moreCycleProfitNeeded(
         status.rule,
         status.bestDayProfit,
         status.totalProfit,
     );
-    const lead = `Consistency already violated (max ${status.rule.shareLabel()} best day share)`;
+    const rule = consistencyRuleFields(status.rule);
     switch (account.kind) {
         case TradingPhase.Eval: {
-            return status.violationEffectLabel === null
-                ? `${lead}: ${dollarText(needed)} more profit needed to bring the best day back within the rule`
-                : `${lead}: ${doubledTargetText(account.plan, status)}`;
+            return status.doublesTarget
+                ? doubledTargetOf(account.plan, status)
+                : { kind: ConsistencyFindingKind.ViolatedEval, needed, rule };
         }
         case TradingPhase.Funded: {
-            return `${lead}: ${dollarText(needed)} more cycle profit needed to bring the best day back within the rule`;
+            return {
+                kind: ConsistencyFindingKind.ViolatedFunded,
+                needed,
+                rule,
+            };
         }
     }
 }
 
-function warningTextOf(
+function warningOf(
     account: ReconstructedFundedOrEvalAccount,
     status: EvaluatedConsistencyStatus,
     documentedWin: number,
-): null | string {
-    const share = status.rule.shareLabel();
+): ConsistencyFinding | null {
+    const rule = consistencyRuleFields(status.rule);
     switch (account.kind) {
         case TradingPhase.Eval: {
             const bestDay = Math.max(status.bestDayProfit, documentedWin);
@@ -181,7 +194,13 @@ function warningTextOf(
                 account.plan.profitTarget,
             );
             return status.rule.isViolated(bestDay, profitAtPass)
-                ? `One documented winning eval day of ${dollarText(documentedWin)} would break the ${share} consistency rule once the account holds ${dollarText(profitAtPass)} of profit (the profit target or more), with a best day of ${dollarText(bestDay)}`
+                ? {
+                      bestDay,
+                      kind: ConsistencyFindingKind.EvalWarning,
+                      profitAtPass,
+                      rule,
+                      win: documentedWin,
+                  }
                 : null;
         }
         case TradingPhase.Funded: {
@@ -189,7 +208,12 @@ function warningTextOf(
                 status.totalProfit,
             );
             return room < documentedWin
-                ? `One documented winning day of ${dollarText(documentedWin)} would break the ${share} consistency rule (${dollarText(room)} of room left before violation)`
+                ? {
+                      kind: ConsistencyFindingKind.FundedWarning,
+                      room,
+                      rule,
+                      win: documentedWin,
+                  }
                 : null;
         }
     }

@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import Navbar from '~/app/(app)/_components/Navbar';
-import { NavProductCard } from '~/app/(app)/_components/navigation/NavProductCard';
+import Navbar from '~/app/[locale]/(app)/_components/Navbar';
+import { NavProductCard } from '~/app/[locale]/(app)/_components/navigation/NavProductCard';
 import {
     ACCOUNTING_NAV_PRODUCT,
     NAV_ITEMS,
@@ -11,9 +11,11 @@ import {
     NavMenuId,
     type NavProduct,
     NavProductId,
-} from '~/app/(app)/_components/navigation/siteNavigation';
+} from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
 import { HOME_SECTIONS, HomeSectionId } from '~/lib/site/homeSections';
 import { routes } from '~/lib/site/routes';
+
+import { navigationLabel } from './navigationLabel';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
 
@@ -154,7 +156,7 @@ describe('Navbar', () => {
         await act(async () => {
             root.render(
                 <Navbar
-                    accountLink={null}
+                    accountMenu={null}
                     menuExtras={{
                         [NavMenuId.Tools]: (
                             <NavProductCard product={ACCOUNTING_NAV_PRODUCT} />
@@ -223,11 +225,15 @@ describe('Navbar', () => {
         ].entries()) {
             const card = cards[index];
             if (card === undefined) throw new Error(`no card ${product.id}`);
-            expect(cardTitle(card).textContent).toBe(product.label);
+            expect(cardTitle(card).textContent).toBe(
+                navigationLabel(product.labelKey),
+            );
             expect(cardTitle(card).getAttribute('href')).toBe(product.href);
-            expect(card.textContent).toContain(product.description);
+            expect(card.textContent).toContain(
+                navigationLabel(product.descriptionKey),
+            );
             expect(cardLinks(card)).toEqual(
-                product.links.map((link) => link.label),
+                product.links.map((link) => navigationLabel(link.labelKey)),
             );
         }
         const calculator = cards[0];
@@ -341,8 +347,10 @@ describe('Navbar', () => {
         const grid = tiles[0]?.parentElement;
         expect(grid?.className).toContain('grid-cols-2');
         expect(tiles.map((tile) => cardTitle(tile).textContent)).toEqual([
-            ...productsMenu().map((product) => product.label),
-            ACCOUNTING_NAV_PRODUCT.label,
+            ...productsMenu().map((product) =>
+                navigationLabel(product.labelKey),
+            ),
+            navigationLabel(ACCOUNTING_NAV_PRODUCT.labelKey),
         ]);
         for (const tile of tiles) {
             expect(cardTitle(tile).className).toContain('max-md:after:inset-0');

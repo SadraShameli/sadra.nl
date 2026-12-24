@@ -3,16 +3,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import {
-    NEXT_PAYOUT_AMONG_PAYING_TEXT,
-    NEXT_PAYOUT_ELIGIBILITY_CHECK_TEXT,
-    NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT,
-    NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
-    NEXT_PAYOUT_NO_TRIAL_PAID_TEXT,
     nextPayoutEvidenceText,
     type NextPayoutProjection,
     NextPayoutTimingKind,
     nextPayoutTimingOf,
 } from '~/lib/prop-calculator/advisor';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 function projection(
     overrides: Partial<NextPayoutProjection> = {},
@@ -95,20 +92,27 @@ describe('nextPayoutTimingOf', () => {
 
 describe('next payout timing texts', () => {
     it('says eligible now and no trial paid in words with no day count', () => {
-        expect(NEXT_PAYOUT_ELIGIBLE_NOW_TEXT).toBe('Eligible now');
-        expect(NEXT_PAYOUT_NO_TRIAL_PAID_TEXT).toBe(
+        expect(ENGINE_TEXT.t('advisor.nextPayout.eligibleNow')).toBe(
+            'Eligible now',
+        );
+        expect(ENGINE_TEXT.t('advisor.nextPayout.noTrialPaid')).toBe(
             'No simulated trial reached a payout within the horizon',
         );
-        expect(NEXT_PAYOUT_ELIGIBLE_NOW_TEXT).not.toMatch(/days/);
-        expect(NEXT_PAYOUT_NO_TRIAL_PAID_TEXT).not.toMatch(/0\.0/);
+        expect(ENGINE_TEXT.t('advisor.nextPayout.eligibleNow')).not.toMatch(
+            /days/,
+        );
+        expect(ENGINE_TEXT.t('advisor.nextPayout.noTrialPaid')).not.toMatch(
+            /0\.0/,
+        );
     });
 
     it('words the paying share with the trial counts', () => {
-        expect(nextPayoutEvidenceText(projection())).toBe(
+        expect(nextPayoutEvidenceText(ENGINE_TEXT, projection())).toBe(
             '100 of 200 trials reached a payout (50.0%)',
         );
         expect(
             nextPayoutEvidenceText(
+                ENGINE_TEXT,
                 projection({ payingTrials: 1234, trials: 2000 }),
             ),
         ).toBe('1,234 of 2,000 trials reached a payout (61.7%)');
@@ -116,32 +120,43 @@ describe('next payout timing texts', () => {
 
     it('attributes an already-eligible projection to the eligibility check instead of a placeholder trial count', () => {
         const text = nextPayoutEvidenceText(
+            ENGINE_TEXT,
             projection({ alreadyEligible: true, payingTrials: 200 }),
         );
-        expect(text).toBe(NEXT_PAYOUT_ELIGIBILITY_CHECK_TEXT);
+        expect(text).toBe(ENGINE_TEXT.t('advisor.nextPayout.eligibilityCheck'));
         expect(text).toContain("the engine's payout eligibility check");
         expect(text).not.toMatch(/\d/);
     });
 
     it('carries the live trigger and payout count caveat on an already-eligible projection, and only on that one (PT-68e, F-V18)', () => {
-        expect(NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT).toContain('live trigger');
-        expect(NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT).toContain('payout count');
-        expect(NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT).not.toMatch(/\d/);
-        expect(
-            nextPayoutEvidenceText(
-                projection({ alreadyEligible: true, payingTrials: 200 }),
-            ),
-        ).toContain(NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT);
-        expect(nextPayoutEvidenceText(projection())).not.toContain(
-            NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT,
+        expect(ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat')).toContain(
+            'live trigger',
+        );
+        expect(ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat')).toContain(
+            'payout count',
         );
         expect(
-            nextPayoutEvidenceText(projection({ payingTrials: 0 })),
-        ).not.toContain(NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT);
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat'),
+        ).not.toMatch(/\d/);
+        expect(
+            nextPayoutEvidenceText(
+                ENGINE_TEXT,
+                projection({ alreadyEligible: true, payingTrials: 200 }),
+            ),
+        ).toContain(ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat'));
+        expect(nextPayoutEvidenceText(ENGINE_TEXT, projection())).not.toContain(
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat'),
+        );
+        expect(
+            nextPayoutEvidenceText(
+                ENGINE_TEXT,
+                projection({ payingTrials: 0 }),
+            ),
+        ).not.toContain(ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat'));
     });
 
     it('words the conditional mean as among the trials that paid', () => {
-        expect(NEXT_PAYOUT_AMONG_PAYING_TEXT).toBe(
+        expect(ENGINE_TEXT.t('advisor.nextPayout.amongPaying')).toBe(
             'among the trials that paid',
         );
     });
@@ -152,6 +167,7 @@ describe('one already-eligible rule on the advice panel, the payout planner and 
         path.join(
             'src',
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             'accounts',
@@ -162,6 +178,7 @@ describe('one already-eligible rule on the advice panel, the payout planner and 
         path.join(
             'src',
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             '(tools)',
@@ -201,6 +218,7 @@ describe('one next-payout wording on the account list and the from-state card (P
         path.join(
             'src',
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             'accounts',
@@ -210,6 +228,7 @@ describe('one next-payout wording on the account list and the from-state card (P
         path.join(
             'src',
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             'accounts',
@@ -237,8 +256,8 @@ describe('one next-payout wording on the account list and the from-state card (P
     it('takes the eligible-now, no-trial-paid and paying-share wording from the timing module, never its own copy', () => {
         for (const surface of SURFACES) {
             const source = sourceOf(surface);
-            expect(source, surface).toContain('NEXT_PAYOUT_ELIGIBLE_NOW_TEXT');
-            expect(source, surface).toContain('NEXT_PAYOUT_NO_TRIAL_PAID_TEXT');
+            expect(source, surface).toContain('advisor.nextPayout.eligibleNow');
+            expect(source, surface).toContain('advisor.nextPayout.noTrialPaid');
             expect(source, surface).toContain('nextPayoutEvidenceText(');
             expect(source, surface).not.toMatch(/eligible now['"`]/i);
             expect(source, surface).not.toMatch(
@@ -254,6 +273,7 @@ describe('one eligible-now caveat on every surface (PT-68e, F-V18)', () => {
         path.join(
             'src',
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             'accounts',
@@ -263,6 +283,7 @@ describe('one eligible-now caveat on every surface (PT-68e, F-V18)', () => {
         path.join(
             'src',
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             'accounts',
@@ -273,6 +294,7 @@ describe('one eligible-now caveat on every surface (PT-68e, F-V18)', () => {
         path.join(
             'src',
             'app',
+            '[locale]',
             '(app)',
             'prop-calculator',
             'accounts',
@@ -298,6 +320,6 @@ describe('one eligible-now caveat on every surface (PT-68e, F-V18)', () => {
             path.join(process.cwd(), SURFACES[0] ?? ''),
             'utf8',
         );
-        expect(source).toContain('NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT');
+        expect(source).toContain('advisor.nextPayout.eligibleNowCaveat');
     });
 });

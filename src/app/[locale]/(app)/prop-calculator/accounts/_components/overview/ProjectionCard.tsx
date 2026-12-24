@@ -1,0 +1,180 @@
+import { TrendingUp } from 'lucide-react';
+import { memo } from 'react';
+
+import CashFlowBandChartView from '~/app/[locale]/(app)/prop-calculator/_components/charts/CashFlowBandChartView';
+import { SimulationFailureNotice } from '~/app/[locale]/(app)/prop-calculator/_components/SimulationFailureNotice';
+import { figureColumns } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
+import { PanelSubheading } from '~/components/PanelSubheading';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import { useText } from '~/lib/i18n/useText';
+
+import { ModelFailureNote, ModelStatusPanel } from './ModelStatusPanel';
+import {
+    ExpectedNetStatus,
+    type ProjectionCardModel,
+    type ProjectionRow,
+} from './overviewModel';
+import { InfoLines, InfoStack, OverviewPanel } from './OverviewPanel';
+import { OverviewSectionId } from './overviewSections';
+
+enum ProjectionCardColumn {
+    Accounts = 'accounts',
+    BreakEvenMonth = 'break-even-month',
+    ChanceOfEverBeingCashPositive = 'chance-of-ever-being-cash-positive',
+    ChanceTheFinalNetIsNegative = 'chance-the-final-net-is-negative',
+    FinalNetMedian = 'final-net-median',
+    FinalNetP10 = 'final-net-p10',
+    FinalNetP90 = 'final-net-p90',
+    MedianPayouts = 'median-payouts',
+    MedianSpend = 'median-spend',
+    Plan = 'plan',
+}
+
+export const ProjectionCard = memo(function ProjectionCard({
+    model,
+}: {
+    readonly model: ProjectionCardModel;
+}) {
+    const { t } = useText('propOverview');
+    if (model.rows.length === 0) {
+        return (
+            <ModelStatusPanel
+                emptyTitle={t('projection.emptyTitle')}
+                icon={TrendingUp}
+                section={OverviewSectionId.FreshStartProjection}
+                status={model.status}
+                statusNote={model.statusNote}
+            />
+        );
+    }
+    return (
+        <OverviewPanel
+            info={
+                <InfoStack>
+                    {model.rows.map((row) => (
+                        <p key={row.key}>
+                            {row.plan}: {row.labels.startBasis};{' '}
+                            {row.labels.trials}; {row.labels.horizon};{' '}
+                            {row.labels.retainedCushion};{' '}
+                            {row.labels.payoutPolicy};{' '}
+                            {row.labels.lifetimeCapBasis};{' '}
+                            {row.labels.tradesPerDay}. {row.labels.creditBasis}
+                        </p>
+                    ))}
+                    <InfoLines lines={model.disclosures} />
+                </InfoStack>
+            }
+            isComputing={model.status === ExpectedNetStatus.Pending}
+            section={OverviewSectionId.FreshStartProjection}
+        >
+            <ModelFailureNote
+                status={model.status}
+                statusNote={model.statusNote}
+            />
+            <DataTable
+                columns={figureColumns(
+                    [
+                        {
+                            header: t('columns.plan'),
+                            id: ProjectionCardColumn.Plan,
+                            isRowHeader: true,
+                            textOf: (row) => row.plan,
+                        },
+                        {
+                            header: t('columns.accounts'),
+                            id: ProjectionCardColumn.Accounts,
+                            textOf: (row) => row.accounts,
+                        },
+                        {
+                            align: DataTableAlign.End,
+                            header: t('projection.finalNetP10'),
+                            id: ProjectionCardColumn.FinalNetP10,
+                            textOf: (row) => row.finalNet.p10,
+                        },
+                        {
+                            align: DataTableAlign.End,
+                            header: t('projection.finalNetMedian'),
+                            id: ProjectionCardColumn.FinalNetMedian,
+                            textOf: (row) => row.finalNet.p50,
+                        },
+                        {
+                            align: DataTableAlign.End,
+                            header: t('projection.finalNetP90'),
+                            id: ProjectionCardColumn.FinalNetP90,
+                            textOf: (row) => row.finalNet.p90,
+                        },
+                        {
+                            align: DataTableAlign.End,
+                            header: t('projection.medianSpend'),
+                            id: ProjectionCardColumn.MedianSpend,
+                            textOf: (row) => row.finalSpendMedian,
+                        },
+                        {
+                            align: DataTableAlign.End,
+                            header: t('projection.medianPayouts'),
+                            id: ProjectionCardColumn.MedianPayouts,
+                            textOf: (row) => row.finalPayoutMedian,
+                        },
+                        {
+                            align: DataTableAlign.End,
+                            header: t('projection.finalNegative'),
+                            id: ProjectionCardColumn.ChanceTheFinalNetIsNegative,
+                            textOf: (row) => row.probabilityFinalNetNegative,
+                        },
+                        {
+                            align: DataTableAlign.End,
+                            header: t('projection.everPositive'),
+                            id: ProjectionCardColumn.ChanceOfEverBeingCashPositive,
+                            textOf: (row) => row.probabilityEverPositive,
+                        },
+                        {
+                            header: t('projection.breakEvenHeader'),
+                            id: ProjectionCardColumn.BreakEvenMonth,
+                            textOf: (row) => row.breakEvenMonth,
+                        },
+                    ],
+                    model.rows,
+                )}
+                data={[...model.rows]}
+                isSortable={false}
+                pageSize={null}
+                rowId={(row) => row.key}
+            />
+            {model.rows.map((row) => (
+                <ProjectionDetail key={row.key} row={row} />
+            ))}
+            {model.refused.map((refusal) => (
+                <SimulationFailureNotice
+                    key={refusal.key}
+                    message={`${refusal.plan}: ${refusal.reason}`}
+                />
+            ))}
+        </OverviewPanel>
+    );
+});
+
+function ProjectionDetail({ row }: { readonly row: ProjectionRow }) {
+    const { t } = useText('propOverview');
+    return (
+        <div className="flex flex-col gap-2">
+            {row.result !== null && (
+                <>
+                    <PanelSubheading>
+                        {t('projection.chartTitle', { plan: row.plan })}
+                    </PanelSubheading>
+                    <CashFlowBandChartView result={row.result} />
+                </>
+            )}
+            {row.notHonoured.length > 0 && (
+                <ul
+                    aria-label={t('projection.notHonoured', { plan: row.plan })}
+                    className="flex list-disc flex-col gap-1 pl-5 text-xs"
+                >
+                    {row.notHonoured.map((text) => (
+                        <li key={text}>{text}</li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}

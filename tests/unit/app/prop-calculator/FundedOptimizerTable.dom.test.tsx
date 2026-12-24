@@ -5,18 +5,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type {
     FundedSweepProgress,
     FundedSweepResult,
-} from '~/app/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/fundedSweepWorkerMessages';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
-import { WorkerTaskPhase } from '~/app/(app)/prop-calculator/_components/workerTaskState';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { WorkerTaskPhase } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
+import { Locale } from '~/lib/i18n/Locale';
 import { findFirm, FirmId, serializePlanId } from '~/lib/prop-calculator';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
-import { TopStepVariant } from '~/lib/prop-calculator/core';
+import { InstrumentSymbol, TopStepVariant } from '~/lib/prop-calculator/core';
 import {
-    FUNDED_ROW_HEADERS,
     FundedCandidateBuildKind,
+    fundedCandidateLabelText,
     FundedCandidateRefusal,
+    fundedRowHeaders,
     fundedRowStandardErrors,
     fundedSortDescription,
     FundedSortKey,
@@ -25,6 +27,9 @@ import {
 } from '~/lib/prop-calculator/optimize';
 import { simulate } from '~/lib/prop-calculator/simulator';
 
+import { DUTCH_ENGINE_TEXT, ENGINE_TEXT } from '../../../stubs/engineText';
+import { flatLabel, labelText } from '../../../stubs/fundedCandidateLabels';
+import { withMessages } from '../../../stubs/withMessages';
 import { infoText } from './infoPopover';
 
 vi.mock('~/lib/auth/client', () => ({
@@ -48,27 +53,39 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: renderNothing,
+    }),
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: renderNothing,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: renderNothing,
+    }),
+);
 
 const currentState = vi.hoisted(() => ({
     state: null as CalculatorState | null,
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    ObjectiveQueryFailure: {
-        BankrollSummary: 'bankroll-summary',
-        Rulebook: 'rulebook',
-    },
-    useCalculatorActions: () => ({ dispatch: vi.fn() }),
-    useCalculatorInputs: () => ({ state: currentState.state }),
-    useObjectiveChoice: () => ({ automaticBasis: null, queryFailure: null }),
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        ObjectiveQueryFailure: {
+            BankrollSummary: 'bankroll-summary',
+            Rulebook: 'rulebook',
+        },
+        useCalculatorActions: () => ({ dispatch: vi.fn() }),
+        useCalculatorInputs: () => ({ state: currentState.state }),
+        useObjectiveChoice: () => ({
+            automaticBasis: null,
+            queryFailure: null,
+        }),
+    }),
+);
 
 const sweepBox = vi.hoisted(() => ({
     phase: 'running',
@@ -78,7 +95,7 @@ const sweepBox = vi.hoisted(() => ({
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/fundedOptimizer/useFundedSweep',
+    '~/app/[locale]/(app)/prop-calculator/_components/fundedOptimizer/useFundedSweep',
     () => ({
         useFundedSweep: () => ({
             phase: sweepBox.phase,
@@ -94,7 +111,7 @@ function renderNothing(): null {
 }
 
 const { FundedOptimizerView } =
-    await import('~/app/(app)/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
+    await import('~/app/[locale]/(app)/prop-calculator/(tools)/funded-optimizer/FundedOptimizerView');
 
 const TRIALS = 20;
 
@@ -130,12 +147,23 @@ function simulated(riskPerTrade: number) {
 }
 
 const ROWS: FundedSweepRow[] = [
-    { candidate: { label: 'flat $200', overrides: {} }, out: simulated(200) },
-    { candidate: { label: 'flat $400', overrides: {} }, out: simulated(400) },
+    {
+        candidate: { label: flatLabel(200), overrides: {} },
+        out: simulated(200),
+    },
+    {
+        candidate: { label: flatLabel(400), overrides: {} },
+        out: simulated(400),
+    },
 ];
 
-function built(notes: string[] = []): FundedSweepResult {
-    return { kind: FundedCandidateBuildKind.Built, notes, rows: ROWS };
+function built(flatsBelowOneContract: number[] = []): FundedSweepResult {
+    return {
+        flatsBelowOneContract,
+        kind: FundedCandidateBuildKind.Built,
+        placedFlats: [],
+        rows: ROWS,
+    };
 }
 
 function stateWith(patch: Partial<CalculatorState> = {}): CalculatorState {
@@ -204,9 +232,9 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
 
     it('prints the headers of the shared list and one row per policy in the ranked order', () => {
         render();
-        expect(headerTexts()).toStrictEqual([...FUNDED_ROW_HEADERS]);
+        expect(headerTexts()).toStrictEqual([...fundedRowHeaders(ENGINE_TEXT)]);
         const ranked = sortFundedResults(ROWS, FundedSortKey.Monthly).map(
-            (row) => row.candidate.label,
+            (row) => labelText(row.candidate.label),
         );
         expect(rowTexts().map((cells) => cells[0])).toStrictEqual(ranked);
     });
@@ -216,34 +244,72 @@ describe('FundedOptimizerView renders the sweep table (F-27 (3), (5), (7), (10))
         const ranked = sortFundedResults(ROWS, FundedSortKey.Monthly);
         const shown = rowTexts();
         for (const [index, row] of ranked.entries()) {
-            const errors = fundedRowStandardErrors(row.out, TRIALS);
+            const errors = fundedRowStandardErrors(
+                ENGINE_TEXT,
+                row.out,
+                TRIALS,
+            );
             const cells = shown[index] ?? [];
-            expect(cells).toHaveLength(FUNDED_ROW_HEADERS.length);
-            expect(cells[0]).toBe(row.candidate.label);
+            expect(cells).toHaveLength(fundedRowHeaders(ENGINE_TEXT).length);
+            expect(cells[0]).toBe(labelText(row.candidate.label));
             for (const [column, error] of errors.entries()) {
                 if (error === null) continue;
                 expect(cells[column]).toContain(`(SE ${error})`);
             }
             expect(cells.filter((cell) => cell.includes('(SE '))).toHaveLength(
-                FUNDED_ROW_HEADERS.length - 1,
+                fundedRowHeaders(ENGINE_TEXT).length - 1,
             );
         }
     });
 
+    it('writes the engine headers, policy labels and figures in Dutch for a Dutch reader', () => {
+        currentState.state = stateWith();
+        sweepBox.result = built();
+        sweepBox.phase = WorkerTaskPhase.Done;
+        act(() => {
+            root.render(withMessages(Locale.Dutch, <FundedOptimizerView />));
+        });
+
+        expect(headerTexts()).toStrictEqual([
+            'funded beleid',
+            'netto per cyclus',
+            'horizoncredit',
+            'netto per maand',
+            'per maand zonder credit',
+            'verloren in funded',
+            'overlevers',
+        ]);
+        const ranked = sortFundedResults(ROWS, FundedSortKey.Monthly);
+        const [best] = ranked;
+        if (best === undefined) throw new Error('expected a ranked row');
+        const [shown] = rowTexts();
+        expect(shown?.[0]).toBe(
+            fundedCandidateLabelText(DUTCH_ENGINE_TEXT, best.candidate.label),
+        );
+        expect(shown?.[3]).toContain(
+            DUTCH_ENGINE_TEXT.format.currency(best.out.expectedMonthlyNet),
+        );
+        expect(container.textContent).not.toContain('propEngine.');
+        expect(container.textContent).not.toContain('error-text:');
+    });
+
     it('ranks by cycle net under the cycle cash objective', () => {
         render({ objective: SizingObjective.CycleCash });
-        const ranked = sortFundedResults(ROWS, FundedSortKey.Cycle).map(
-            (row) => row.candidate.label,
+        const ranked = sortFundedResults(ROWS, FundedSortKey.Cycle).map((row) =>
+            labelText(row.candidate.label),
         );
         expect(rowTexts().map((cells) => cells[0])).toStrictEqual(ranked);
     });
 
     it('prints the placement notes and the ranking description', () => {
-        render({}, built(['flat $150 left out: below one contract']));
+        render(
+            { instrument: InstrumentSymbol.NQ, stopPoints: 8 },
+            built([150]),
+        );
         const info = rankingInfo();
-        expect(info).toContain('flat $150 left out: below one contract');
+        expect(info).toContain('flat $150 left out: below one NQ contract');
         expect(info).toContain(
-            fundedSortDescription(FundedSortKey.Monthly, {
+            fundedSortDescription(ENGINE_TEXT, FundedSortKey.Monthly, {
                 fundedHorizonDays: 20,
                 maxEvalDays: 20,
                 plan: PLAN,

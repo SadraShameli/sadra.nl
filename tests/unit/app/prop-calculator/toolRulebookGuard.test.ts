@@ -3,7 +3,13 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const SRC_ROOT = path.join(process.cwd(), 'src');
-const CALCULATOR_ROOT = path.join(SRC_ROOT, 'app', '(app)', 'prop-calculator');
+const CALCULATOR_ROOT = path.join(
+    SRC_ROOT,
+    'app',
+    '[locale]',
+    '(app)',
+    'prop-calculator',
+);
 const COMPONENTS_ROOT = path.join(CALCULATOR_ROOT, '_components');
 const HOOK_FILE = path.join(COMPONENTS_ROOT, 'useToolRulebook.ts');
 const PROVIDER_FILE = path.join(COMPONENTS_ROOT, 'CalculatorProvider.tsx');
@@ -13,7 +19,7 @@ const COMPARE_VIEW_FILE = path.join(TOOLS_ROOT, 'compare', 'CompareView.tsx');
 const GATED_RULEBOOK_QUERY =
     /rulebook\.get\.queryOptions\(\s*undefined,\s*\{\s*enabled/;
 const BANKROLL_SUMMARY_QUERY = /bankroll\.summary\.queryOptions\(/;
-const CHOSEN_AUTOMATICALLY = 'Chosen automatically: your available bankroll ${';
+const CHOSEN_AUTOMATICALLY = "t('objective.automatic', {";
 const SOURCE_FILE = /\.tsx?$/;
 
 const textByFile = new Map<string, string>();
@@ -69,7 +75,7 @@ describe('the anonymous-tools rulebook rule lives in one place (PT-112, F-155)',
         expect(countIn(PROVIDER_FILE, BANKROLL_SUMMARY_QUERY)).toBe(1);
     });
 
-    it('writes the chosen-automatically sentence once, in ObjectiveChip', () => {
+    it('builds the chosen-automatically sentence once, in ObjectiveChip', () => {
         const writers = TOOL_SOURCE_FILES.filter(
             (file) => countIn(file, CHOSEN_AUTOMATICALLY) > 0,
         );

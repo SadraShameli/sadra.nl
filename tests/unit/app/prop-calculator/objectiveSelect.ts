@@ -1,9 +1,7 @@
-import { OBJECTIVE_OPTIONS } from '~/app/(app)/prop-calculator/_components/objectiveRanking';
-import {
-    SIZING_OBJECTIVE_LABEL,
-    type SizingObjective,
-} from '~/lib/prop-calculator/advisor';
+import { objectiveOptions } from '~/app/[locale]/(app)/prop-calculator/_components/objectiveRanking';
+import { type SizingObjective } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
 import { pickOption } from './accounts/pickOption';
 import { labelledSelect, optionTexts, selectedText } from './labelledControl';
 
@@ -11,7 +9,7 @@ const OBJECTIVE_SELECT_LABEL = 'Ranking objective';
 
 export function chosenObjective(scope: ParentNode): SizingObjective {
     const text = selectedText(objectiveSelect(scope));
-    const option = OBJECTIVE_OPTIONS.find(
+    const option = objectiveOptions(ENGINE_TEXT).find(
         (candidate) => candidate.label === text,
     );
     if (option === undefined) throw new Error(`no objective named ${text}`);
@@ -38,5 +36,8 @@ export async function pickObjective(
     scope: ParentNode,
     objective: SizingObjective,
 ): Promise<void> {
-    await pickOption(objectiveSelect(scope), SIZING_OBJECTIVE_LABEL[objective]);
+    await pickOption(
+        objectiveSelect(scope),
+        ENGINE_TEXT.t(`advisor.objective.label.${objective}`),
+    );
 }

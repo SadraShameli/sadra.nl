@@ -1,7 +1,0 @@
-import { type Metadata } from 'next';
-
-export const metadata: Metadata = { robots: { follow: false, index: false } };
-
-export default function ProfileLayout({ children }: LayoutProps<'/profile'>) {
-    return children;
-}

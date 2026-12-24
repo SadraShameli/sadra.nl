@@ -1,0 +1,239 @@
+'use client';
+
+import { useToolsRequest } from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest';
+import { SIM_DEBOUNCE_MS } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
+import { useDebouncedValue } from '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation';
+import { ToolsWorkerPhase } from '~/app/[locale]/(app)/prop-calculator/_components/useToolsWorker';
+import { ToolsResponseKind } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import { InfoNote } from '~/components/InfoNote';
+import { PanelSubheading } from '~/components/PanelSubheading';
+import { StatStrip } from '~/components/StatStrip';
+import { ToolPanel } from '~/components/ToolPanel';
+import { Alert, AlertDescription } from '~/components/ui/alert';
+import { Skeleton } from '~/components/ui/skeleton';
+import { useErrorText, useText } from '~/lib/i18n/useText';
+import {
+    assumptionText,
+    liveTransferAssumptionLines,
+} from '~/lib/prop-calculator/advisor';
+import {
+    valueAssumptionText,
+    type ValueChainStepKind,
+} from '~/lib/prop-calculator/advisor/value';
+import { stableJson } from '~/lib/stableJson';
+
+import {
+    signedCurrencyText,
+    toolsWorkerCancelledText,
+    toolsWorkerFailureReason,
+    uncertainCurrencyText,
+    type ValueCardsInput,
+    ValueCardsInputKind,
+    valueChainCardFailures,
+    valueChainCardSteps,
+    valueChainToolsRequest,
+} from './valueCardsModel';
+import { stepAssumptionsHeading } from './valueChainStepLabels';
+
+export function ValueChainCard({ cards }: { cards: ValueCardsInput }) {
+    const writeError = useErrorText();
+    const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const { format, t } = toolText;
+    const settledInput = useDebouncedValue(cards, SIM_DEBOUNCE_MS);
+    const settledCards =
+        settledInput.kind === ValueCardsInputKind.Ready
+            ? settledInput.cards
+            : null;
+    const worker = useToolsRequest(
+        settledCards === null ? null : stableJson(settledCards),
+        (runId) =>
+            settledCards === null
+                ? null
+                : valueChainToolsRequest(settledCards, runId),
+    );
+
+    const refusal =
+        cards.kind === ValueCardsInputKind.Refused ? cards.reason : null;
+    const result =
+        refusal === null &&
+        worker.state.phase === ToolsWorkerPhase.Succeeded &&
+        worker.state.result.kind === ToolsResponseKind.ValueChain
+            ? worker.state.result.result
+            : null;
+    const cardSteps = result === null ? [] : valueChainCardSteps(result);
+    const stepFailures =
+        result === null ? [] : valueChainCardFailures(engineText, result);
+    const failureReason = refusal ?? toolsWorkerFailureReason(worker.state);
+    const cancelledText =
+        refusal === null
+            ? toolsWorkerCancelledText(toolText, worker.state)
+            : null;
+    const isComputing =
+        refusal === null && worker.state.phase === ToolsWorkerPhase.Running;
+
+    return (
+        <section aria-labelledby="value-chain-heading">
+            <ToolPanel
+                info={
+                    result === null ? undefined : (
+                        <ValueChainAssumptions cardSteps={cardSteps} />
+                    )
+                }
+                isComputing={isComputing}
+                title={t('valueChain.title')}
+                titleAs="h3"
+                titleId="value-chain-heading"
+            >
+                <div aria-live="polite" className="flex flex-col gap-4">
+                    {failureReason === null ? null : (
+                        <Alert variant="destructive">
+                            <AlertDescription>
+                                {writeError(failureReason)}
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                    {cancelledText === null ? null : (
+                        <InfoNote>{cancelledText}</InfoNote>
+                    )}
+                    {isComputing && result === null ? (
+                        <Skeleton className="h-24 w-full rounded-lg" />
+                    ) : null}
+                    {stepFailures.map((failure) => (
+                        <Alert key={failure.kind} variant="destructive">
+                            <AlertDescription>
+                                {writeError(failure.text)}
+                            </AlertDescription>
+                        </Alert>
+                    ))}
+                    {result === null ? null : (
+                        <StatStrip
+                            items={cardSteps.map((step) => ({
+                                caption: [
+                                    step.gapFromPrevious === null
+                                        ? null
+                                        : t('valueChain.gap', {
+                                              gap: signedCurrencyText(
+                                                  format,
+                                                  step.gapFromPrevious.value,
+                                              ),
+                                          }),
+                                    t('valueChain.credit', {
+                                        value: uncertainCurrencyText(
+                                            format,
+                                            step.creditInclusive,
+                                        ),
+                                    }),
+                                ]
+                                    .filter((line) => line !== null)
+                                    .join(' · '),
+                                id: step.kind,
+                                label: engineText.t(
+                                    `advisor.value.step.${step.kind}`,
+                                ),
+                                value: uncertainCurrencyText(
+                                    format,
+                                    step.creditFree,
+                                ),
+                            }))}
+                        />
+                    )}
+                </div>
+            </ToolPanel>
+        </section>
+    );
+}
+
+function ValueChainAssumptions({
+    cardSteps,
+}: {
+    cardSteps: ReturnType<typeof valueChainCardSteps>;
+}) {
+    const engineText = useText('propEngine');
+    const toolText = useText('propToolPages');
+    const { t } = toolText;
+    const stepLabel = (kind: ValueChainStepKind) =>
+        engineText.t(`advisor.value.step.${kind}`);
+    return (
+        <div className="flex flex-col gap-3">
+            <p>{t('valueChain.lead')}</p>
+            {cardSteps.map((step) =>
+                step.liveTransfer === undefined ? null : (
+                    <div className="flex flex-col gap-1" key={step.kind}>
+                        <PanelSubheading as="h4">
+                            {t('valueChain.hazard', {
+                                step: stepLabel(step.kind),
+                            })}
+                        </PanelSubheading>
+                        <ul
+                            aria-label={t('valueChain.assumptionsLabel', {
+                                step: stepLabel(step.kind),
+                            })}
+                            className="flex flex-col gap-1"
+                        >
+                            {liveTransferAssumptionLines(
+                                engineText,
+                                step.liveTransfer,
+                            ).map((line, index) => (
+                                <li key={String(index)}>{line}</li>
+                            ))}
+                        </ul>
+                    </div>
+                ),
+            )}
+            {cardSteps.map((step) =>
+                step.cumulativePayoutTrigger === undefined ? null : (
+                    <div className="flex flex-col gap-1" key={step.kind}>
+                        <PanelSubheading as="h4">
+                            {t('valueChain.trigger', {
+                                step: stepLabel(step.kind),
+                            })}
+                        </PanelSubheading>
+                        <ul
+                            aria-label={t('valueChain.triggerLabel', {
+                                step: stepLabel(step.kind),
+                            })}
+                            className="flex flex-col gap-1"
+                        >
+                            <li>
+                                {assumptionText(
+                                    engineText,
+                                    step.cumulativePayoutTrigger,
+                                )}
+                            </li>
+                        </ul>
+                    </div>
+                ),
+            )}
+            {cardSteps
+                .filter((step) => step.assumptions.length > 0)
+                .map((step) => (
+                    <div className="flex flex-col gap-1" key={step.kind}>
+                        <PanelSubheading as="h4">
+                            {stepAssumptionsHeading(
+                                toolText,
+                                engineText,
+                                step.kind,
+                            )}
+                        </PanelSubheading>
+                        <ul
+                            aria-label={stepAssumptionsHeading(
+                                toolText,
+                                engineText,
+                                step.kind,
+                            )}
+                            className="list-disc pl-4"
+                        >
+                            {step.assumptions
+                                .map((assumption) =>
+                                    valueAssumptionText(engineText, assumption),
+                                )
+                                .map((assumption, index) => (
+                                    <li key={String(index)}>{assumption}</li>
+                                ))}
+                        </ul>
+                    </div>
+                ))}
+        </div>
+    );
+}

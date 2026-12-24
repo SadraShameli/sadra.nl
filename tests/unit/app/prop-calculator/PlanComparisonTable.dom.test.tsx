@@ -2,12 +2,15 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
+
 const synthetic = vi.hoisted(() => ({
     rows: null as null | readonly unknown[],
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/useDebouncedSimulation',
+    '~/app/[locale]/(app)/prop-calculator/_components/useDebouncedSimulation',
     () => {
         const computed = new Map<string, unknown>();
         return {
@@ -49,10 +52,10 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/CalculatorProvider',
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
     async () => {
         const { defaultCalculatorState } =
-            await import('~/app/(app)/prop-calculator/_components/calculatorReducer');
+            await import('~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer');
         return {
             useCalculatorActions: () => ({ applyState: vi.fn() }),
             useCalculatorInputs: () => ({ state: defaultCalculatorState() }),
@@ -60,18 +63,13 @@ vi.mock(
     },
 );
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import {
-    RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-    RUIN_FIRST_NO_ATTEMPT_NOTE,
-    RUIN_FIRST_UNPRICED_NOTE,
-} from '~/app/(app)/prop-calculator/_components/objectiveRanking';
-import PlanComparisonTable from '~/app/(app)/prop-calculator/_components/PlanComparisonTable';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import PlanComparisonTable from '~/app/[locale]/(app)/prop-calculator/_components/PlanComparisonTable';
 import {
     formatPtdd,
     PtddBench,
-} from '~/app/(app)/prop-calculator/_components/ptddBench';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ptddBench';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { formatCurrency, formatPercent } from '~/lib/format';
 import {
     ALL_FIRMS,
@@ -359,7 +357,9 @@ describe('PlanComparisonTable follows and names the objective (PT-83, F-V15, F-V
         expect(rowLabels(container)).toStrictEqual(
             labelsBy((entry) => entry.out.expectedMonthlyNet),
         );
-        expect(container.textContent).toContain(RUIN_FIRST_NEEDS_BANKROLL_NOTE);
+        expect(container.textContent).toContain(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
+        );
         expect(container.textContent).toContain('Ranked by monthly net');
     });
 
@@ -512,15 +512,21 @@ describe('PlanComparisonTable ranks RuinFirst by the batch loss risk at a known 
         expect(rowLabels(container)).toStrictEqual(
             labelsOf(RUIN_FIXTURE_MONTHLY_ORDER),
         );
-        expect(container.textContent).toContain(RUIN_FIRST_NO_ATTEMPT_NOTE);
+        expect(container.textContent).toContain(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
+        );
         expect(container.textContent).toContain('Ranked by monthly net');
     });
 
     it('says the risk could not be priced, not that no attempt is affordable, for a bankroll far above the plan cost', () => {
         useRows(1);
         render(5_000_000_000, SizingObjective.RuinFirst);
-        expect(container.textContent).toContain(RUIN_FIRST_UNPRICED_NOTE);
-        expect(container.textContent).not.toContain(RUIN_FIRST_NO_ATTEMPT_NOTE);
+        expect(container.textContent).toContain(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.unpriced'),
+        );
+        expect(container.textContent).not.toContain(
+            ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
+        );
         expect(container.textContent).toContain('Ranked by monthly net');
     });
 
@@ -645,7 +651,9 @@ describe('PlanComparisonTable grades each PT:DD ratio in words under the figure 
         expect(plans).toHaveLength(graded.length);
         for (const [index, { bench, ratio }] of graded.entries()) {
             const label = plans[index]?.label ?? '';
-            expect(ptddCellText(label)).toBe(`${formatPtdd(ratio)}${bench}`);
+            expect(ptddCellText(label)).toBe(
+                `${formatPtdd(TOOLS_TEXT.format, ratio)}${bench}`,
+            );
         }
     });
 });

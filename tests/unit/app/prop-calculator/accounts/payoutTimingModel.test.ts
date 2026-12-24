@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { payoutTimingCardOf } from '~/app/(app)/prop-calculator/accounts/_components/overview/payoutTimingModel';
+import { payoutTimingCardOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/payoutTimingModel';
 import {
     AccountEventKind,
     AccountStatus,
@@ -10,6 +10,7 @@ import {
 import { payoutTiming } from '~/lib/prop-accounts/metrics';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 
+import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
 import {
     account,
     EVAL_PLAN,
@@ -39,6 +40,7 @@ function cardOf(
     thresholds = UNSET_THRESHOLDS,
 ) {
     return payoutTimingCardOf(
+        OVERVIEW_TEXT,
         payoutTiming(ledger(rows), TODAY),
         PLAN_NAMES,
         thresholds,

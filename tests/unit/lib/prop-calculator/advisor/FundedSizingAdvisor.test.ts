@@ -38,7 +38,11 @@ import {
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
 import { firmDataProvenance } from '~/lib/prop-calculator/describe';
-import { FundedCandidateRefusal } from '~/lib/prop-calculator/optimize';
+import {
+    fundedCandidateKey,
+    FundedCandidateLabelKind,
+    FundedCandidateRefusal,
+} from '~/lib/prop-calculator/optimize';
 
 const ZERO_DAY = {
     dayPnL: dollars(0),
@@ -632,8 +636,16 @@ function realResults(
 }
 
 describe('FundedSizingAdvisor: noise on the funded sweeps (PT-104, F-121)', () => {
-    const DOCUMENTED_LABEL = 'flat $250';
-    const WINNER_LABEL = 'flat $400';
+    const DOCUMENTED_LABEL = {
+        dollars: 250,
+        kind: FundedCandidateLabelKind.Flat,
+        placement: null,
+    } as const;
+    const WINNER_LABEL = {
+        dollars: 400,
+        kind: FundedCandidateLabelKind.Flat,
+        placement: null,
+    } as const;
 
     function withDocumentedRow(
         results: readonly EngineOptimumRunnerResult[],
@@ -667,7 +679,8 @@ describe('FundedSizingAdvisor: noise on the funded sweeps (PT-104, F-121)', () =
                             label: WINNER_LABEL,
                             rows: optimum.rows.map((row) =>
                                 row.kind === EngineOptimumRowKind.Placed &&
-                                row.label === DOCUMENTED_LABEL
+                                fundedCandidateKey(row.label) ===
+                                    fundedCandidateKey(DOCUMENTED_LABEL)
                                     ? {
                                           ...row,
                                           out: {
@@ -823,7 +836,8 @@ describe('FundedSizingAdvisor: noise on the funded sweeps (PT-104, F-121)', () =
                         label: WINNER_LABEL,
                         rows: optimum.rows.map((row) =>
                             row.kind === EngineOptimumRowKind.Placed &&
-                            row.label === DOCUMENTED_LABEL
+                            fundedCandidateKey(row.label) ===
+                                fundedCandidateKey(DOCUMENTED_LABEL)
                                 ? {
                                       ...row,
                                       out: {

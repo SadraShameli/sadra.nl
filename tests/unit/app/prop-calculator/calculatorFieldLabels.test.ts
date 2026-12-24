@@ -2,13 +2,17 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { CALCULATOR_FIELD_LABELS } from '~/app/(app)/prop-calculator/_components/calculatorFieldLabels';
-import { calculatorFieldLabelOf } from '~/app/(app)/prop-calculator/_components/value/valueCardsModel';
+import { calculatorFieldLabelOf } from '~/app/[locale]/(app)/prop-calculator/_components/value/valueCardsModel';
+import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
+
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 const SOURCE_ROOT = path.resolve(import.meta.dirname, '../../../../src');
 
-const LABEL_MODULE =
-    'app/(app)/prop-calculator/_components/calculatorFieldLabels.ts';
+const LABEL_MODULE = 'lib/i18n/messages/en/propTools/shared.ts';
+
+const CALCULATOR_FIELD_LABELS = propToolsMessages.fieldLabel;
 
 function sourceFiles(directory: string): string[] {
     return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -41,12 +45,12 @@ describe('calculator field labels (PT-67b step 5)', () => {
         const form = readFileSync(
             path.join(
                 SOURCE_ROOT,
-                'app/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
+                'app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
             ),
             'utf8',
         );
         expect(
-            /<LabelWithInfo\s+htmlFor="rebuy-lag-days"[^>]*\slabel=\{\s*CALCULATOR_FIELD_LABELS\.rebuyLagDays\s*\}/.test(
+            /<LabelWithInfo\s+htmlFor="rebuy-lag-days"[^>]*\slabel=\{\s*t\('fieldLabel\.rebuyLagDays'\)\s*\}/.test(
                 form,
             ),
         ).toBe(true);
@@ -57,15 +61,13 @@ describe('calculator field labels (PT-67b step 5)', () => {
         const form = readFileSync(
             path.join(
                 SOURCE_ROOT,
-                'app/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
+                'app/[locale]/(app)/prop-calculator/_components/CalculatorInputsForm.tsx',
             ),
             'utf8',
         );
-        expect(form).toMatch(
-            /import \{ CALCULATOR_FIELD_LABELS \} from '(~\/app\/\(app\)\/prop-calculator\/_components|\.)\/calculatorFieldLabels';/,
-        );
+
         expect(
-            /<LabelWithInfo\s+htmlFor="funded-horizon-days"[^>]*\slabel=\{\s*CALCULATOR_FIELD_LABELS\.fundedHorizonDays\s*\}/.test(
+            /<LabelWithInfo\s+htmlFor="funded-horizon-days"[^>]*\slabel=\{\s*t\('fieldLabel\.fundedHorizonDays'\)\s*\}/.test(
                 form,
             ),
         ).toBe(true);
@@ -73,12 +75,16 @@ describe('calculator field labels (PT-67b step 5)', () => {
     });
 
     it('names the calculator fields in the value refusal text from the same labels', () => {
-        expect(calculatorFieldLabelOf(['payoutRequestOverride'])).toBe(
-            CALCULATOR_FIELD_LABELS.payoutRequestOverride,
-        );
-        expect(calculatorFieldLabelOf(['retainedCushionRequest'])).toBe(
-            CALCULATOR_FIELD_LABELS.retainedCushionRequest,
-        );
+        expect(
+            calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
+                'payoutRequestOverride',
+            ]),
+        ).toBe(CALCULATOR_FIELD_LABELS.payoutRequestOverride);
+        expect(
+            calculatorFieldLabelOf(TOOL_PAGES_TEXT, TOOLS_TEXT, [
+                'retainedCushionRequest',
+            ]),
+        ).toBe(CALCULATOR_FIELD_LABELS.retainedCushionRequest);
     });
 
     it('spells the payout request, retained cushion, instrument, funded horizon and rebuy lag labels in one source file only', () => {

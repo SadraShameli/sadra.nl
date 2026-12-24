@@ -42,6 +42,8 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 
+import { englishIssues } from '../../../../stubs/accountsText';
+import { englishOf } from '../../../../stubs/engineText';
 import { EM_DASH } from '../../../proseDashes';
 
 type InputOverrides = Partial<z.input<typeof accountSnapshotInputSchema>>;
@@ -221,7 +223,7 @@ function issuesFor(
     plan: Plan,
     overrides: InputOverrides = {},
 ): readonly SnapshotPlausibilityIssue[] {
-    return snapshotInputIssues(plan, snapshot(overrides));
+    return englishIssues(snapshotInputIssues(plan, snapshot(overrides)));
 }
 
 function kindsFor(
@@ -1086,8 +1088,9 @@ describe('SnapshotPlausibility: keys, draft entry and fail-loud entry', () => {
         expect(everythingWrongIssues.length).toBeGreaterThanOrEqual(4);
         for (const issue of everythingWrongIssues) {
             expect(fields.has(issue.field)).toBe(true);
-            expect(issue.message).not.toContain(EM_DASH);
-            expect(issue.message.length).toBeGreaterThan(0);
+            const message = englishOf(issue.message);
+            expect(message).not.toContain(EM_DASH);
+            expect(message.length).toBeGreaterThan(0);
         }
     });
 
@@ -1142,8 +1145,8 @@ describe('SnapshotPlausibility: keys, draft entry and fail-loud entry', () => {
         expect((caught as ImplausibleSnapshotError).issues).toEqual(
             everythingWrongIssues,
         );
-        expect((caught as ImplausibleSnapshotError).message).toContain(
-            SnapshotInputField.Balance,
+        expect(englishOf((caught as ImplausibleSnapshotError).message)).toMatch(
+            /^Implausible account snapshot: .*balance/,
         );
     });
 

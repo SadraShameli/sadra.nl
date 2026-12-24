@@ -27,7 +27,6 @@ import {
 } from '~/lib/prop-calculator';
 import {
     AssumptionKind,
-    DAY_STOP_REASON_TEXT,
     DayStopReason,
     DEFAULT_RULEBOOK,
     DifferenceReason,
@@ -41,6 +40,8 @@ import {
     type ReconstructedFundedOrEvalAccount,
     SizingConstraint,
 } from '~/lib/prop-calculator/advisor';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const MFF_PRO_ID: PlanId = {
     accountSize: 50_000,
@@ -417,7 +418,9 @@ describe('FundedSizingAdvisor: verified single-day trigger caps the daily plan (
         expect(card?.rungs).toStrictEqual([]);
         expect(card?.stopReason).toBe(DayStopReason.CeilingReached);
         expect(
-            DAY_STOP_REASON_TEXT[DayStopReason.CeilingReached].length,
+            ENGINE_TEXT.t(
+                `advisor.sizing.dayStopReason.${DayStopReason.CeilingReached}`,
+            ).length,
         ).toBeGreaterThan(0);
     });
 

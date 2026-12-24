@@ -3,9 +3,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DeleteAccountDialog } from '~/app/(dashboard)/profile/_components/DeleteAccountDialog';
+import { DeleteAccountDialog } from '~/app/[locale]/(dashboard)/profile/_components/DeleteAccountDialog';
+import { AuthErrorCode } from '~/lib/auth/AuthErrorCode';
 import { EmailLink, emailLinkSentText } from '~/lib/auth/EmailLink';
-import { routes } from '~/lib/site/routes';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 
 import { stubLocationAssign } from '../stubLocationAssign';
 
@@ -19,7 +21,7 @@ const auth = vi.hoisted(() => ({
         (options?: {
             callbackURL?: string;
         }) => Promise<
-            | { data: null; error: { message: string } }
+            | { data: null; error: { code: string; message: string } }
             | { data: { success: boolean }; error: null }
         >
     >(() => Promise.resolve({ data: { success: true }, error: null })),
@@ -124,10 +126,13 @@ describe('DeleteAccountDialog', () => {
         await confirmDelete();
 
         expect(auth.deleteUser).toHaveBeenCalledWith({
-            callbackURL: routes.home,
+            callbackURL: '/en',
         });
         expect(toast.success).toHaveBeenCalledWith(
-            emailLinkSentText(EmailLink.AccountDeletion),
+            emailLinkSentText(
+                textIn(Locale.English, 'common'),
+                EmailLink.AccountDeletion,
+            ),
         );
         expect(assign).not.toHaveBeenCalled();
         expect(cachedQueryCount(client)).toBe(2);
@@ -138,6 +143,7 @@ describe('DeleteAccountDialog', () => {
         auth.deleteUser.mockResolvedValueOnce({
             data: null,
             error: {
+                code: AuthErrorCode.SessionExpired,
                 message:
                     'Session expired. Re-authenticate to perform this action.',
             },

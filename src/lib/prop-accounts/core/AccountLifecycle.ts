@@ -1,6 +1,9 @@
+import { errorText } from '~/lib/i18n/ErrorText';
+import { type MessageKey } from '~/lib/i18n/Translator';
 import { type Plan } from '~/lib/prop-calculator';
 
 import { AccountEventKind } from './AccountEventKind';
+import { type AccountsText } from './AccountsMessage';
 import { AccountStage } from './AccountStage';
 import { AccountStatus } from './AccountStatus';
 
@@ -49,6 +52,8 @@ export interface LifecycleRejectionContext {
 
 export type PlanLifecycleFacts = Pick<Plan, 'fundedReset' | 'isInstantFunded'>;
 
+type LifecycleMessageKey = MessageKey<'propAccounts.lifecycle'>;
+
 const ENDED_STATUSES: ReadonlySet<AccountStatus> = new Set([
     AccountStatus.Closed,
     AccountStatus.Concluded,
@@ -81,56 +86,20 @@ export function applyLifecycleEvent(
 }
 
 export function describeLifecycleRejection(
+    text: AccountsText,
     reason: LifecycleRejection,
     context: LifecycleRejectionContext,
 ): string {
-    switch (reason) {
-        case LifecycleRejection.AccountAlreadyOpen: {
-            return 'The account is already open; a re-buy is a new account';
-        }
-        case LifecycleRejection.AccountNotOpen: {
-            return 'The account has no purchase recorded yet';
-        }
-        case LifecycleRejection.AlreadyEnded: {
-            return 'The account has already ended';
-        }
-        case LifecycleRejection.BustedAccountStaysBusted: {
-            return describeStayingBusted(context);
-        }
-        case LifecycleRejection.EvalCannotConclude: {
-            return 'An evaluation cannot conclude; only funded or live accounts do';
-        }
-        case LifecycleRejection.EvalOnInstantFundedPlan: {
-            return 'This plan is instant-funded and has no evaluation stage';
-        }
-        case LifecycleRejection.FundedResetNotOffered: {
-            return 'This plan offers no funded reset';
-        }
-        case LifecycleRejection.LiveBustIsFinal: {
-            return 'A busted live account comes back only through a bust reversal';
-        }
-        case LifecycleRejection.NotActive: {
-            return 'The account is not active';
-        }
-        case LifecycleRejection.NotBusted: {
-            return 'Only a busted account can take a funded reset or a bust reversal';
-        }
-        case LifecycleRejection.NotEval: {
-            return 'The account is not in its evaluation';
-        }
-        case LifecycleRejection.NotFunded: {
-            return 'The account is not funded';
-        }
-        case LifecycleRejection.NotReopenable: {
-            return 'Only a closed or busted account can be reopened';
-        }
-        case LifecycleRejection.NotSuspended: {
-            return 'The account is not suspended';
-        }
-        case LifecycleRejection.UseFundedReset: {
-            return 'A busted funded account comes back only through a funded reset or a bust reversal';
-        }
-    }
+    return text.t(`lifecycle.${lifecycleRejectionKey(reason, context)}`);
+}
+
+export function lifecycleRejectionError(
+    reason: LifecycleRejection,
+    context: LifecycleRejectionContext,
+): string {
+    return errorText(
+        `propAccounts.lifecycle.${lifecycleRejectionKey(reason, context)}`,
+    );
 }
 
 export function validateStageForPlan(
@@ -176,23 +145,6 @@ function bustedReopenRejection(
     }
 }
 
-function describeStayingBusted(context: LifecycleRejectionContext): string {
-    switch (context.stage) {
-        case AccountStage.Eval:
-        case null: {
-            return 'A busted account stays busted; record a bust reversal instead';
-        }
-        case AccountStage.Funded: {
-            return context.facts.fundedReset === null
-                ? 'A busted funded account stays busted; only a bust reversal by the firm brings it back'
-                : 'A busted funded account stays busted; record a funded reset or a bust reversal instead';
-        }
-        case AccountStage.Live: {
-            return 'A busted live account stays busted; only a bust reversal by the firm brings it back';
-        }
-    }
-}
-
 function isBustFinalUntilReversed(state: AccountLifecycleState): boolean {
     if (state.status !== AccountStatus.Busted) return false;
     switch (state.stage) {
@@ -206,8 +158,36 @@ function isBustFinalUntilReversed(state: AccountLifecycleState): boolean {
     }
 }
 
+function lifecycleRejectionKey(
+    reason: LifecycleRejection,
+    context: LifecycleRejectionContext,
+): LifecycleMessageKey {
+    return reason === LifecycleRejection.BustedAccountStaysBusted
+        ? staysBustedKey(context)
+        : reason;
+}
+
 function rejected(reason: LifecycleRejection): LifecycleOutcome {
     return { kind: LifecycleOutcomeKind.Rejected, reason };
+}
+
+function staysBustedKey(
+    context: LifecycleRejectionContext,
+): LifecycleMessageKey {
+    switch (context.stage) {
+        case AccountStage.Eval:
+        case null: {
+            return 'staysBusted';
+        }
+        case AccountStage.Funded: {
+            return context.facts.fundedReset === null
+                ? 'staysBustedFunded'
+                : 'staysBustedFundedWithReset';
+        }
+        case AccountStage.Live: {
+            return 'staysBustedLive';
+        }
+    }
 }
 
 function transition(

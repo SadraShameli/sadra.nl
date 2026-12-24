@@ -8,16 +8,10 @@ import type {
     WeightCategory,
 } from './types';
 
+import { assessmentText, codeList, MENTAL_FLAG_KEYS } from './AssessmentText';
 import { GRADE_THRESHOLDS, PLAN_TIMEZONE } from './defaults';
 
 const EXCEPTIONAL_EXPECTED_R = 3;
-
-const MENTAL_LABELS = {
-    boredomHunt: 'boredom-driven setup hunt',
-    distracted: 'lack of focus',
-    hesitation: 'hesitation',
-    revengeOrFomo: 'revenge / FOMO impulse',
-} as const;
 
 export function findCurrentWindow(
     plan: TradingPlanConfig,
@@ -42,22 +36,22 @@ export function scoreAssessment(
 ): AssessmentResult {
     const redFlags: string[] = [
         ...(plan.knockouts.distracted && answers.mental.distracted
-            ? ['Distracted: execution risk too high to trade.']
+            ? [assessmentText('distracted')]
             : []),
         ...(plan.knockouts.revengeOrFomo && answers.mental.revengeOrFomo
-            ? ['Revenge / FOMO impulse detected. Stand down.']
+            ? [assessmentText('revengeOrFomo')]
             : []),
         ...(plan.knockouts.boredomHunt && answers.mental.boredomHunt
-            ? ['Setup is invented out of boredom. Walk away.']
+            ? [assessmentText('inventedSetup')]
             : []),
         ...(plan.knockouts.outsideMacroWindow && !answers.context.windowId
-            ? ['Outside macro time window.']
+            ? [assessmentText('outsideWindow')]
             : []),
         ...(plan.knockouts.bothSidedLiquidity && answers.dol.bothSided
-            ? ['Both-sided liquidity: sit out until one side is taken.']
+            ? [assessmentText('bothSided')]
             : []),
         ...(plan.knockouts.dolAlreadyTaken && answers.finals.dolAlreadyTaken
-            ? ['Draw on liquidity already taken or invalidated.']
+            ? [assessmentText('dolTaken')]
             : []),
     ];
     const slCount =
@@ -69,7 +63,10 @@ export function scoreAssessment(
         slCount < plan.setup.requiredPdArrays
     ) {
         redFlags.push(
-            `Stop has only ${slCount}/${plan.setup.requiredPdArrays} PD arrays, so protection is insufficient.`,
+            assessmentText('stopUnderProtected', {
+                count: slCount,
+                required: plan.setup.requiredPdArrays,
+            }),
         );
     }
 
@@ -149,10 +146,10 @@ export function scoreAssessment(
     ];
 
     if (answers.finals.overExtended) {
-        weaknesses.push('Market already expanded too far: late entry risk.');
+        weaknesses.push(assessmentText('overExtended'));
     }
     if (answers.mental.hesitation) {
-        weaknesses.push('Hesitation flagged: execution may not match plan.');
+        weaknesses.push(assessmentText('hesitation'));
     }
 
     const grade = gradeFromScore(score);
@@ -205,15 +202,13 @@ function makeKnockoutResult(redFlags: string[]): AssessmentResult {
     return {
         componentScores: emptyComponentScores(),
         grade: 'F',
-        improvements: [
-            'Wait for the next valid window with a clean mental state and protected setup.',
-        ],
+        improvements: [assessmentText('knockoutImprovement')],
         recommendation: 'hard-skip',
         redFlags,
         score: 0,
         strengths: [],
         suggestedSizeMultiplier: 0,
-        weaknesses: ['Knockout violation prevents this trade.'],
+        weaknesses: [assessmentText('knockoutViolation')],
     };
 }
 
@@ -274,14 +269,12 @@ function scoreBias(
 
     if (isHtfAligned) {
         earned += max * 0.6;
-        strengths.push(`Weekly + daily aligned ${weekly}.`);
+        strengths.push(assessmentText('biasAligned', { direction: weekly }));
     } else if (daily === 'unclear') {
-        weaknesses.push('Higher-timeframe bias unclear.');
+        weaknesses.push(assessmentText('biasUnclear'));
     } else {
         earned += max * 0.35;
-        improvements.push(
-            'Wait for weekly alignment to push this into A-tier bias.',
-        );
+        improvements.push(assessmentText('weeklyMissing'));
     }
 
     const directionalLtf = ltfAligned(
@@ -291,7 +284,7 @@ function scoreBias(
     if (directionalLtf > 0) {
         earned += max * 0.3 * (directionalLtf / 3);
         if (directionalLtf >= 2)
-            strengths.push('Lower timeframes confirm the HTF read.');
+            strengths.push(assessmentText('lowerTimeframesConfirm'));
     }
 
     earned +=
@@ -303,7 +296,9 @@ function scoreBias(
             earned: Math.min(earned, max),
             label: 'HTF bias',
             max,
-            note: isHtfAligned ? 'Weekly + daily aligned' : 'Partial alignment',
+            note: assessmentText(
+                isHtfAligned ? 'biasAlignedNote' : 'biasPartialNote',
+            ),
         },
         strengths,
         weaknesses,
@@ -320,13 +315,13 @@ function scoreContext(
 
     if (answers.windowId) {
         earned += max * 0.6;
-        strengths.push('Currently inside an approved macro time window.');
+        strengths.push(assessmentText('insideWindow'));
     } else {
-        weaknesses.push('Outside the defined macro windows.');
+        weaknesses.push(assessmentText('outsideWindows'));
     }
 
     if (answers.windowQuotaUsed) {
-        weaknesses.push('Window quota already used on this account.');
+        weaknesses.push(assessmentText('quotaUsed'));
     } else {
         earned += max * 0.4;
     }
@@ -347,28 +342,30 @@ function scoreDol(
     let earned = 0;
 
     if (answers.type === 'None') {
-        weaknesses.push('No defined draw on liquidity.');
+        weaknesses.push(assessmentText('dolMissing'));
     } else {
         earned += max * 0.4;
-        strengths.push(`Clear draw on liquidity (${answers.type}).`);
+        strengths.push(assessmentText('dolClear', { liquidity: answers.type }));
     }
 
     if (answers.singular) {
         earned += max * 0.4;
     } else {
-        weaknesses.push('Draw on liquidity is not singular / well-defined.');
+        weaknesses.push(assessmentText('dolNotSingular'));
     }
 
     if (answers.distanceR >= 1.5 && answers.distanceR <= 5) {
         earned += max * 0.2;
         strengths.push(
-            `Draw is ${answers.distanceR}R away: clean target room.`,
+            assessmentText('dolRoom', { distance: answers.distanceR }),
         );
     } else if (answers.distanceR < 1.5 && answers.distanceR > 0) {
-        weaknesses.push(`Draw only ${answers.distanceR}R away: limited room.`);
+        weaknesses.push(
+            assessmentText('dolNear', { distance: answers.distanceR }),
+        );
     } else if (answers.distanceR > 5) {
         weaknesses.push(
-            `Draw ${answers.distanceR}R away: risk of mid-leg failure.`,
+            assessmentText('dolFar', { distance: answers.distanceR }),
         );
     }
 
@@ -395,9 +392,9 @@ function scoreEntry(
 
     if (answers.onFvg) {
         earned += max * 0.4;
-        strengths.push('Entering on a Fair Value Gap.');
+        strengths.push(assessmentText('fvgEntry'));
     } else {
-        weaknesses.push('Entry is not anchored to an FVG.');
+        weaknesses.push(assessmentText('fvgMissing'));
     }
 
     const count = answers.confluences.length;
@@ -405,14 +402,17 @@ function scoreEntry(
 
     if (count >= 3) {
         strengths.push(
-            `${count} confluences stacked at entry (${answers.confluences.join(', ')}).`,
+            assessmentText('confluencesStacked', {
+                confluences: codeList(answers.confluences),
+                count,
+            }),
         );
     } else if (count > 0) {
         improvements.push(
-            `Add ${3 - count} more confluence(s) at entry to reach A-tier setup quality.`,
+            assessmentText('confluencesMissing', { count: 3 - count }),
         );
     } else {
-        weaknesses.push('No paired confluences at entry.');
+        weaknesses.push(assessmentText('confluencesNone'));
     }
 
     return {
@@ -421,7 +421,7 @@ function scoreEntry(
             earned,
             label: 'Entry quality',
             max,
-            note: `${count} confluence(s)`,
+            note: assessmentText('confluencesNote', { count }),
         },
         strengths,
         weaknesses,
@@ -432,23 +432,18 @@ function scoreMental(
     answers: Answers['mental'],
     max: number,
 ): { score: ComponentScore; strengths: string[]; weaknesses: string[] } {
-    const fails: string[] = [
-        ...(answers.hesitation ? [MENTAL_LABELS.hesitation] : []),
-        ...(answers.boredomHunt ? [MENTAL_LABELS.boredomHunt] : []),
-        ...(answers.revengeOrFomo ? [MENTAL_LABELS.revengeOrFomo] : []),
-        ...(answers.distracted ? [MENTAL_LABELS.distracted] : []),
-    ];
+    const fails = MENTAL_FLAG_KEYS.filter((flag) => answers[flag]);
 
     const earned = Math.max(0, max * (1 - fails.length / 4));
     const strengths: string[] = [];
     const weaknesses: string[] = [];
 
     if (fails.length === 0) {
-        strengths.push(
-            'All four mental-state checks passed: clean execution mindset.',
-        );
+        strengths.push(assessmentText('mentalClear'));
     } else {
-        weaknesses.push(`Mental flags raised: ${fails.join(', ')}.`);
+        weaknesses.push(
+            assessmentText('mentalFlagged', { flags: codeList(fails) }),
+        );
     }
 
     return {
@@ -458,8 +453,10 @@ function scoreMental(
             max,
             note:
                 fails.length === 0
-                    ? 'Clear-headed.'
-                    : `${fails.length} flag(s).`,
+                    ? assessmentText('mentalClearNote')
+                    : assessmentText('mentalFlagsNote', {
+                          count: fails.length,
+                      }),
         },
         strengths,
         weaknesses,
@@ -485,9 +482,7 @@ function scoreRiskReward(
 
     if (expected >= minRR && expected >= EXCEPTIONAL_EXPECTED_R) {
         earned = max;
-        strengths.push(
-            `Expected ${expected.toFixed(1)}R after slippage: exceptional payoff.`,
-        );
+        strengths.push(assessmentText('rrExceptional', { expected }));
     } else if (expected >= minRR) {
         earned =
             max *
@@ -499,18 +494,16 @@ function scoreRiskReward(
                             Math.max(0.1, EXCEPTIONAL_EXPECTED_R - minRR),
                     ));
         strengths.push(
-            `Expected ${expected.toFixed(1)}R meets plan minimum (${minRR}R).`,
+            assessmentText('rrMeetsMinimum', { expected, minimum: minRR }),
         );
     } else if (expected > 0) {
         earned = max * 0.3;
         weaknesses.push(
-            `Expected ${expected.toFixed(1)}R is below plan minimum of ${minRR}R.`,
+            assessmentText('rrBelowMinimum', { expected, minimum: minRR }),
         );
-        improvements.push(
-            `Lift target or tighten stop to reach at least ${minRR}R net.`,
-        );
+        improvements.push(assessmentText('rrLiftTarget', { minimum: minRR }));
     } else {
-        weaknesses.push('Expected R is zero or negative after slippage.');
+        weaknesses.push(assessmentText('rrZero'));
     }
 
     return {
@@ -519,7 +512,7 @@ function scoreRiskReward(
             earned,
             label: 'Risk / reward',
             max,
-            note: `${expected.toFixed(1)}R net`,
+            note: assessmentText('rrNote', { expected }),
         },
         strengths,
         weaknesses,
@@ -536,22 +529,16 @@ function scoreState(
 
     if (answers.opposingSweep) {
         earned += max * 0.3;
-        strengths.push('Recent sweep of opposing liquidity present.');
+        strengths.push(assessmentText('sweepPresent'));
     } else {
-        weaknesses.push(
-            'No recent opposing sweep, so entries are less protected.',
-        );
+        weaknesses.push(assessmentText('sweepMissing'));
     }
 
     if (answers.displacement === 'toward') {
         earned += max * 0.35;
-        strengths.push(
-            'Displacement is pointing toward the draw on liquidity.',
-        );
+        strengths.push(assessmentText('displacementToward'));
     } else if (answers.displacement === 'away') {
-        weaknesses.push(
-            'Displacement away from DOL: order flow conflicts with the setup.',
-        );
+        weaknesses.push(assessmentText('displacementAway'));
     }
 
     const isCoherent =
@@ -562,14 +549,14 @@ function scoreState(
     if (isCoherent) {
         earned += max * 0.35;
         strengths.push(
-            answers.dayType === 'balanced'
-                ? 'Balanced day with reversal at range extreme: coherent narrative.'
-                : 'Imbalanced day with HTF continuation: coherent narrative.',
+            assessmentText(
+                answers.dayType === 'balanced'
+                    ? 'balancedCoherent'
+                    : 'imbalancedCoherent',
+            ),
         );
     } else {
-        weaknesses.push(
-            'Setup type does not match the day type (incoherent narrative).',
-        );
+        weaknesses.push(assessmentText('incoherent'));
     }
 
     return {
@@ -600,14 +587,19 @@ function scoreStopLoss(
 
     if (count >= requiredPdArrays) {
         strengths.push(
-            `Stop protected by ${count} PD arrays (target ${requiredPdArrays}).`,
+            assessmentText('stopProtected', {
+                count,
+                required: requiredPdArrays,
+            }),
         );
     } else if (count > 0) {
         improvements.push(
-            `Add ${requiredPdArrays - count} more PD array(s) at the stop to reach required protection.`,
+            assessmentText('stopMissingArrays', {
+                count: requiredPdArrays - count,
+            }),
         );
     } else {
-        weaknesses.push('Stop loss is not protected by any PD array.');
+        weaknesses.push(assessmentText('stopExposed'));
     }
 
     return {
@@ -616,7 +608,10 @@ function scoreStopLoss(
             earned,
             label: 'Stop protection',
             max,
-            note: `${count}/${requiredPdArrays}`,
+            note: assessmentText('stopNote', {
+                count,
+                required: requiredPdArrays,
+            }),
         },
         strengths,
         weaknesses,

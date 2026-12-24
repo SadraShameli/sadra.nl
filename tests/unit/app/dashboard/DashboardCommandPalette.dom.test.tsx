@@ -2,8 +2,8 @@ import { act, type MouseEvent, type ReactNode, type Ref } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DashboardCommandPalette } from '~/app/(dashboard)/_components/DashboardCommandPalette';
-import { dashboardGroupsFor } from '~/app/(dashboard)/_components/navigationItems';
+import { DashboardCommandPalette } from '~/app/[locale]/(dashboard)/_components/DashboardCommandPalette';
+import { dashboardGroupsFor } from '~/app/[locale]/(dashboard)/_components/navigationItems';
 import {
     NavigationBlockerProvider,
     useBlockNavigationWhile,

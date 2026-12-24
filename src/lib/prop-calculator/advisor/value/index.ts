@@ -1,5 +1,4 @@
 export {
-    FUNDED_VALUE_SAMPLE_RANGE_LABEL,
     fundedValueEstimate,
     type FundedValueEstimateResult,
     type FundedValueSampleRange,
@@ -37,7 +36,6 @@ export {
 } from './RetireComparison';
 export {
     continuationValue,
-    RISK_CANDIDATE_LABEL,
     RiskCandidateBasis,
     type RiskCandidatePlacement,
     type RiskCandidateRequest,
@@ -48,12 +46,19 @@ export {
 } from './RiskCandidateValues';
 export {
     netOfReplacementFee,
-    TRADE_VALUE_SWING_ASSUMPTION,
     tradeValueSwing,
     type TradeValueSwingOutcome,
     type TradeValueSwingRequest,
     type TradeValueSwingResult,
 } from './TradeValueSwing';
+export {
+    type SessionReason,
+    SessionReasonKind,
+    type ValueAssumption,
+    ValueAssumptionKind,
+    valueAssumptionSchema,
+    valueAssumptionText,
+} from './ValueAssumption';
 export { startStateOf, valueAtState } from './ValueAtState';
 export {
     evalStartAccount,
@@ -67,7 +72,6 @@ export {
     requestNowValue,
     type RequestNowValue,
     requireValue,
-    VALUE_CHAIN_STEP_LABEL,
     VALUE_CHAIN_STEP_ORDER,
     valueChain,
     type ValueChainResult,

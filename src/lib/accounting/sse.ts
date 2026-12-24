@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { explanationOf } from '~/lib/accounting/core/ExplainedError';
+
 export function asSseResponse<T>(source: AsyncIterable<T>): Response {
     const encoder = new TextEncoder();
     const stream = new ReadableStream<Uint8Array>({
@@ -10,10 +12,8 @@ export function asSseResponse<T>(source: AsyncIterable<T>): Response {
                     controller.enqueue(encoder.encode(payload));
                 }
             } catch (error) {
-                const message =
-                    error instanceof Error ? error.message : String(error);
                 const payload = `event: error\ndata: ${JSON.stringify({
-                    message,
+                    message: explanationOf(error),
                 })}\n\n`;
                 controller.enqueue(encoder.encode(payload));
             } finally {

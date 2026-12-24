@@ -4,14 +4,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type * as BrowserStorageModule from '~/lib/browserStorage';
 
-import { HubToolCards } from '~/app/(app)/prop-calculator/_components/HubToolCards';
-import { writeLastToolQuery } from '~/app/(app)/prop-calculator/_components/lastToolQuery';
+import { HubToolCards } from '~/app/[locale]/(app)/prop-calculator/_components/HubToolCards';
+import { writeLastToolQuery } from '~/app/[locale]/(app)/prop-calculator/_components/lastToolQuery';
 import {
     LINKED_TOOL_CATALOG,
     type ToolCatalogEntry,
     toolsByGroup,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
 
+import { navigationLabel } from '../navigationLabel';
 import { basePath } from './toolPageFiles';
 
 interface StorageHarness {
@@ -102,7 +103,9 @@ describe('HubToolCards', () => {
                 (heading) => heading.textContent,
             ),
         ).toEqual(
-            toolsByGroup(LINKED_TOOL_CATALOG).map((group) => group.label),
+            toolsByGroup(LINKED_TOOL_CATALOG).map((group) =>
+                navigationLabel(group.labelKey),
+            ),
         );
     });
 

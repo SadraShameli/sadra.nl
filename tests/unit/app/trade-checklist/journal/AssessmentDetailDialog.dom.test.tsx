@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TradeAssessmentRow } from '~/lib/trading/types';
 
-import { AssessmentDetailDialog } from '~/app/(app)/trade-checklist/_components/journal/AssessmentDetailDialog';
+import { AssessmentDetailDialog } from '~/app/[locale]/(app)/trade-checklist/_components/journal/AssessmentDetailDialog';
 import { scoreAssessment } from '~/lib/trading/scoring';
 
 import { assessment } from '../assessmentFixture';

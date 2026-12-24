@@ -21,7 +21,7 @@ CredentialRegistry.instance.register({
         {
             defaultValue: 'sadranl',
             key: 'source',
-            label: 'Source identifier',
+            labelKey: 'eboekhoudenSource',
             placeholder: 'sadranl',
             type: MetaFieldType.Text,
         },
@@ -29,7 +29,7 @@ CredentialRegistry.instance.register({
     metaSchema,
     role: CredentialRole.Accounting,
     secret: {
-        label: 'Access token',
+        labelKey: 'eboekhoudenSecret',
         minLength: 16,
         placeholder: 'eyJxxx…',
     },

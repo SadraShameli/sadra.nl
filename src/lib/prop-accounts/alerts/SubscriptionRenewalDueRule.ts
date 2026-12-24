@@ -1,5 +1,12 @@
-import { formatCurrency, formatDisplayDate } from '~/lib/format';
-import { AccountStage, PlanKeyResolutionKind } from '~/lib/prop-accounts/core';
+import {
+    accountsMessage,
+    AccountStage,
+    CentsDisplay,
+    centsPart,
+    datePart,
+    PlanKeyResolutionKind,
+    usdCentsFromDollars,
+} from '~/lib/prop-accounts/core';
 
 import { type AccountAlert, AlertDisclosure } from './AccountAlert';
 import {
@@ -15,8 +22,6 @@ import { TradingSessionCalendar } from './TradingSessionCalendar';
 
 export const SUBSCRIPTION_CYCLE_DAYS = 30;
 export const SUBSCRIPTION_RENEWAL_WARNING_DAYS = 3;
-
-const CENT_DIGITS = 2;
 
 export class SubscriptionRenewalDueRule extends AccountAlertRule {
     readonly kind = AlertKind.SubscriptionRenewalDue;
@@ -47,11 +52,17 @@ export class SubscriptionRenewalDueRule extends AccountAlertRule {
             context.today,
             daysUntil,
         );
-        const when = daysUntil === 0 ? 'today' : `in ${daysUntil} days`;
+        const feeCents = usdCentsFromDollars(fee);
         return this.alertFor(
             monitored,
             AlertSeverity.Info,
-            `Monthly subscription of ${formatCurrency(fee, CENT_DIGITS)} (plan list price) renews ${when} (${formatDisplayDate(renewsOn)}), assuming a ${SUBSCRIPTION_CYCLE_DAYS}-day cycle from the purchase on ${formatDisplayDate(purchasedOn)}`,
+            accountsMessage('alerts.subscriptionRenewal', {
+                cycleDays: SUBSCRIPTION_CYCLE_DAYS,
+                daysUntil,
+                fee: centsPart(feeCents, CentsDisplay.Always),
+                purchasedOn: datePart(purchasedOn),
+                renewsOn: datePart(renewsOn),
+            }),
             [AlertDisclosure.ThirtyDayBillingCycle],
         );
     }

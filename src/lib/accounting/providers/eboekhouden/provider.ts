@@ -19,6 +19,7 @@ import type {
     ProviderMutationHistory,
 } from '~/lib/accounting/providers/provider';
 
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import {
     type LedgerMovement,
     LedgerMovementCategory,
@@ -47,6 +48,7 @@ import {
     ProviderRegistry,
     ProviderSessionBase,
 } from '~/lib/accounting/providers/provider';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const MUTATION_PAGE_SIZE = 2000;
 const DETAIL_BATCH_SIZE = 6;
@@ -94,11 +96,9 @@ interface SharedSession {
     readonly session: Promise<EBoekhoudenSession>;
 }
 
-class DuplicateMutationPageError extends Error {
+class DuplicateMutationPageError extends ExplainedError {
     constructor() {
-        super(
-            'eBoekhouden returned duplicate mutations across the requested pages.',
-        );
+        super(errorText('accounting.duplicateMutationPages'));
     }
 }
 

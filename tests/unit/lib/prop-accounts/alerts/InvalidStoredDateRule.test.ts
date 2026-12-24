@@ -13,9 +13,11 @@ import {
 } from '~/lib/prop-accounts/alerts';
 import { AccountStage, IsoDateError } from '~/lib/prop-accounts/core';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { EM_DASH } from '../../../proseDashes';
 import {
     accountFor,
+    alertsOf,
     ANY_EVAL_PLAN,
     contextOf,
     movedLiveEvent,
@@ -109,12 +111,10 @@ describe('InvalidStoredDateRule', () => {
             purchasedOn: '2026-13-01',
             stage: AccountStage.Funded,
         });
-        const alerts = new InvalidStoredDateRule().evaluate(
-            contextOf({
-                accounts: [clean, broken],
-                snapshots: [snapshotFor(broken, { asOf: 'yesterday' })],
-            }),
-        );
+        const alerts = alertsOf(new InvalidStoredDateRule(), {
+            accounts: [clean, broken],
+            snapshots: [snapshotFor(broken, { asOf: 'yesterday' })],
+        });
         expect(alerts).toHaveLength(1);
         expect(alerts[0]).toMatchObject({
             kind: AlertKind.InvalidStoredDate,
@@ -132,12 +132,10 @@ describe('InvalidStoredDateRule', () => {
 
     it('names a malformed move-live date the same way as other malformed stored dates', () => {
         const broken = accountFor(ANY_EVAL_PLAN, { stage: AccountStage.Live });
-        const alerts = new InvalidStoredDateRule().evaluate(
-            contextOf({
-                accounts: [broken],
-                events: [movedLiveEvent(broken, '2026-13-01')],
-            }),
-        );
+        const alerts = alertsOf(new InvalidStoredDateRule(), {
+            accounts: [broken],
+            events: [movedLiveEvent(broken, '2026-13-01')],
+        });
         expect(alerts).toHaveLength(1);
         expect(alerts[0]?.message).toContain('move-live date "2026-13-01"');
     });
@@ -155,12 +153,14 @@ describe('InvalidStoredDateRule', () => {
 
 describe('the guarded account rule fallback', () => {
     it('names the alert by its display label and blames the code for an ordinary error', () => {
-        const alerts = new ThrowingRule(new Error('boom')).evaluate(
-            contextOf({ accounts: [accountFor(ANY_EVAL_PLAN)] }),
-        );
+        const alerts = alertsOf(new ThrowingRule(new Error('boom')), {
+            accounts: [accountFor(ANY_EVAL_PLAN)],
+        });
         expect(alerts).toHaveLength(1);
         const message = alerts[0]?.message ?? '';
-        expect(message).toContain(alertKindLabel(AlertKind.EvalDayCapNear));
+        expect(message).toContain(
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.EvalDayCapNear),
+        );
         expect(message).not.toContain(AlertKind.EvalDayCapNear);
         expect(message).toContain('failed in the code');
         expect(message).toContain('boom');
@@ -168,11 +168,14 @@ describe('the guarded account rule fallback', () => {
     });
 
     it('blames the stored data for a date error', () => {
-        const alerts = new ThrowingRule(
-            new IsoDateError('Not a calendar date: "2026-02-30"'),
-        ).evaluate(contextOf({ accounts: [accountFor(ANY_EVAL_PLAN)] }));
+        const error = new IsoDateError('Not a calendar date: "2026-02-30"');
+        const alerts = alertsOf(new ThrowingRule(error), {
+            accounts: [accountFor(ANY_EVAL_PLAN)],
+        });
         const message = alerts[0]?.message ?? '';
-        expect(message).toContain(alertKindLabel(AlertKind.EvalDayCapNear));
+        expect(message).toContain(
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.EvalDayCapNear),
+        );
         expect(message).toContain('stored data');
         expect(message).toContain('2026-02-30');
         expect(message).not.toContain('failed in the code');
@@ -183,7 +186,7 @@ describe('alertKindLabel', () => {
     it('gives every alert kind a readable label that is not its raw value', () => {
         const labels = Object.values(AlertKind).map((kind) => [
             kind,
-            alertKindLabel(kind),
+            alertKindLabel(ACCOUNTS_TEXT, kind),
         ]);
         for (const [kind, label] of labels) {
             expect(label, kind).not.toBe(kind);

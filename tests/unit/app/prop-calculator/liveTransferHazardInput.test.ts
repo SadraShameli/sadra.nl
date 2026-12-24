@@ -3,26 +3,27 @@ import { describe, expect, it } from 'vitest';
 import {
     CalculatorActionType,
     calculatorReducer,
-    defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { simInputsCacheKey } from '~/app/(app)/prop-calculator/_components/simInputsCacheKey';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { simInputsCacheKey } from '~/app/[locale]/(app)/prop-calculator/_components/simInputsCacheKey';
 import {
     decodeState,
     encodeState,
-} from '~/app/(app)/prop-calculator/_components/urlState';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { fraction } from '~/lib/prop-calculator';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { CALCULATOR_SCALAR_BOUNDS } from '~/lib/schemas/url';
 
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
+
 const HAZARD_PARAMETER = 'lth';
 
 function decoded(parameters: URLSearchParams) {
-    return decodeState(parameters, ALL_FIRMS, defaultCalculatorState());
+    return decodeState(parameters, ALL_FIRMS, namedCalculatorState());
 }
 
 function setHazard(value: number) {
-    return calculatorReducer(defaultCalculatorState(), {
+    return calculatorReducer(namedCalculatorState(), {
         type: CalculatorActionType.SetLiveTransferHazard,
         value,
     });
@@ -30,7 +31,7 @@ function setHazard(value: number) {
 
 describe('web calculator input for the live-transfer hazard (PT-73, F-V26)', () => {
     it('starts at 0, so nothing changes until the user sets one', () => {
-        expect(defaultCalculatorState().liveTransferHazard).toBe(0);
+        expect(namedCalculatorState().liveTransferHazard).toBe(0);
     });
 
     it('sets the hazard through the reducer and clamps it to a probability', () => {
@@ -53,9 +54,9 @@ describe('web calculator input for the live-transfer hazard (PT-73, F-V26)', () 
     });
 
     it('leaves the share link untouched at 0 and writes it only once set', () => {
-        expect(
-            encodeState(defaultCalculatorState()).has(HAZARD_PARAMETER),
-        ).toBe(false);
+        expect(encodeState(namedCalculatorState()).has(HAZARD_PARAMETER)).toBe(
+            false,
+        );
         expect(encodeState(setHazard(0.25)).get(HAZARD_PARAMETER)).toBe('0.25');
     });
 
@@ -78,14 +79,14 @@ describe('web calculator input for the live-transfer hazard (PT-73, F-V26)', () 
     it.each(['-0.5', '1.5', 'abc'])(
         'reads an unusable link value %s as 0',
         (raw) => {
-            const parameters = encodeState(defaultCalculatorState());
+            const parameters = encodeState(namedCalculatorState());
             parameters.set(HAZARD_PARAMETER, raw);
             expect(decoded(parameters).liveTransferHazard).toBe(0);
         },
     );
 
     it('keeps the hazard out of the shared simulation inputs that results, sizing, compare and the other tools run on', () => {
-        const unpriced = buildSimInputs(defaultCalculatorState());
+        const unpriced = buildSimInputs(namedCalculatorState());
         const priced = buildSimInputs(setHazard(0.25));
         expect(unpriced.liveTransferHazard).toBeUndefined();
         expect(priced.liveTransferHazard).toBeUndefined();
@@ -93,7 +94,7 @@ describe('web calculator input for the live-transfer hazard (PT-73, F-V26)', () 
     });
 
     it('still tells the simulation cache a hazard changes the money', () => {
-        const base = buildSimInputs(defaultCalculatorState());
+        const base = buildSimInputs(namedCalculatorState());
         expect(
             simInputsCacheKey({ ...base, liveTransferHazard: fraction(0.25) }),
         ).not.toBe(simInputsCacheKey(base));

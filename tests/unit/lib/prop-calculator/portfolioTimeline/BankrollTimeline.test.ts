@@ -21,6 +21,8 @@ import {
     simulateBankrollTimeline,
 } from '~/lib/prop-calculator/portfolioTimeline';
 
+import { inEnglish } from '../../../../stubs/engineText';
+
 const ATTEMPT_COST = 150;
 const PAYOUT = 300;
 
@@ -460,14 +462,16 @@ describe('simulateBankrollTimeline (PT-55)', () => {
 
 describe('simulateBankrollTimeline: funded risk sizing', () => {
     it('refuses a funded risk override below one contract even when the eval risk places', () => {
-        expect(() =>
-            simulateBankrollTimeline(
-                baseInputs({
-                    fundedRiskPerTrade: 1,
-                    instrument: InstrumentSymbol.NQ,
-                    riskPerTrade: 100,
-                    stopPoints: 5,
-                }),
+        expect(
+            inEnglish(() =>
+                simulateBankrollTimeline(
+                    baseInputs({
+                        fundedRiskPerTrade: 1,
+                        instrument: InstrumentSymbol.NQ,
+                        riskPerTrade: 100,
+                        stopPoints: 5,
+                    }),
+                ),
             ),
         ).toThrow(/fundedRiskPerTrade \$1 is below one NQ contract/);
     });

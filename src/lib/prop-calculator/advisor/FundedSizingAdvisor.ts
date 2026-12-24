@@ -16,6 +16,8 @@ import {
     DEFAULT_FUNDED_FLAT_CANDIDATES,
     DEFAULT_FUNDED_PERCENT_CANDIDATES,
     FundedCandidateBuildKind,
+    fundedCandidateKey,
+    type FundedCandidateLabel,
 } from '~/lib/prop-calculator/optimize';
 import {
     type FundedSimStart,
@@ -44,7 +46,7 @@ import {
 } from './AggressiveOptimumChurn';
 import {
     type Assumption,
-    assumptionText,
+    assumptionDisclosureKey,
     cumulativePayoutTriggerAssumption,
     type CumulativePayoutTriggerInputs,
     type LiveTransferHazardAssumption,
@@ -126,7 +128,7 @@ import {
     fundedStopRuleToDayStopRule,
     type RulebookParameters,
 } from './Rulebook';
-import { documentedRuleLabel, rulebookDeviation } from './RulebookDeviation';
+import { rulebookDeviation } from './RulebookDeviation';
 import { type FundedRuleContext, ruleContextAt } from './RuleContext';
 import { SizingAdvisor } from './SizingAdvisor';
 import { SizingObjective } from './SizingObjective';
@@ -344,7 +346,7 @@ export class FundedSizingAdvisor extends SizingAdvisor<FundedRuleContext> {
         });
     }
 
-    private optimumPeakRisk(label: null | string): null | number {
+    private optimumPeakRisk(label: FundedCandidateLabel | null): null | number {
         if (label === null) return null;
         const { account } = this.input;
         const build = buildFundedCandidates({
@@ -353,7 +355,9 @@ export class FundedSizingAdvisor extends SizingAdvisor<FundedRuleContext> {
         });
         if (build.kind !== FundedCandidateBuildKind.Built) return null;
         const overrides = build.candidates.find(
-            (candidate) => candidate.label === label,
+            (candidate) =>
+                fundedCandidateKey(candidate.label) ===
+                fundedCandidateKey(label),
         )?.overrides;
         if (overrides === undefined) return null;
         const { fundedCushionPercent, fundedDayPolicy, fundedRiskPerTrade } =
@@ -430,23 +434,24 @@ export class FundedSizingAdvisor extends SizingAdvisor<FundedRuleContext> {
               ];
     }
 
-    private documentedSweepRowLabel(policy: EnginePolicy): null | string {
+    private documentedSweepRowKey(policy: EnginePolicy): null | string {
         const { account, rulebook } = this.input;
         const documentedRisk = documentedFundedRisk(rulebook, policy);
         const build = buildFundedCandidates({
             ...this.candidateLists(),
             plan: account.plan,
         });
-        return build.kind === FundedCandidateBuildKind.Built
-            ? (build.candidates.find(
-                  (candidate) =>
-                      candidate.overrides.fundedRiskPerTrade !== undefined &&
-                      Math.abs(
-                          candidate.overrides.fundedRiskPerTrade -
-                              documentedRisk,
-                      ) < DOCUMENTED_RISK_CENT_TOLERANCE,
-              )?.label ?? null)
-            : null;
+        if (build.kind !== FundedCandidateBuildKind.Built) return null;
+        const documented = build.candidates.find(
+            (candidate) =>
+                candidate.overrides.fundedRiskPerTrade !== undefined &&
+                Math.abs(
+                    candidate.overrides.fundedRiskPerTrade - documentedRisk,
+                ) < DOCUMENTED_RISK_CENT_TOLERANCE,
+        );
+        return documented === undefined
+            ? null
+            : fundedCandidateKey(documented.label);
     }
 
     private withinNoiseReasons(
@@ -456,15 +461,15 @@ export class FundedSizingAdvisor extends SizingAdvisor<FundedRuleContext> {
     ): readonly DifferenceReasonDetail[] {
         const optimum =
             fromStateOptimumOf(fromStateResult) ?? freshOptimumOf(fundedResult);
-        const documentedLabel = this.documentedSweepRowLabel(policy);
+        const documentedKey = this.documentedSweepRowKey(policy);
         if (
             optimum === null ||
-            documentedLabel === null ||
-            optimum.label === documentedLabel
+            documentedKey === null ||
+            fundedCandidateKey(optimum.label) === documentedKey
         ) {
             return [];
         }
-        const measured = sweepMeasurementsOf(optimum, documentedLabel);
+        const measured = sweepMeasurementsOf(optimum, documentedKey);
         if (measured === null) return [];
         const { documented, winner } = measured;
         if (
@@ -645,7 +650,7 @@ export class FundedSizingAdvisor extends SizingAdvisor<FundedRuleContext> {
             dailyPlanCard: this.dailyPlanCard(),
             differenceReasons: reasons,
             documented,
-            headline: documentedRuleLabel(rulebookDeviation(rulebook)),
+            headline: rulebookDeviation(rulebook),
             optima: results,
             payoutAdvice: advicePayoutAdvice,
             provenance: adviceProvenance({
@@ -830,7 +835,7 @@ function distinctAssumptions(
 ): readonly Assumption[] {
     const seen = new Set<string>();
     return assumptions.filter((assumption) => {
-        const key = assumptionText(assumption);
+        const key = assumptionDisclosureKey(assumption);
         if (seen.has(key)) return false;
         seen.add(key);
         return true;
@@ -881,14 +886,14 @@ function personalBoundedFlats(
     ].toSorted((a, b) => a - b);
 }
 
-function placedRowLabelled<
+function placedRowKeyed<
     TRow extends {
         readonly kind: EngineOptimumRowKind;
-        readonly label: string;
+        readonly label: FundedCandidateLabel;
     },
 >(
     rows: readonly TRow[],
-    label: string,
+    key: string,
 ): Extract<TRow, { readonly kind: EngineOptimumRowKind.Placed }> | undefined {
     return rows.find(
         (
@@ -896,7 +901,9 @@ function placedRowLabelled<
         ): row is Extract<
             TRow,
             { readonly kind: EngineOptimumRowKind.Placed }
-        > => row.kind === EngineOptimumRowKind.Placed && row.label === label,
+        > =>
+            row.kind === EngineOptimumRowKind.Placed &&
+            fundedCandidateKey(row.label) === key,
     );
 }
 
@@ -914,9 +921,9 @@ function sweepLiveTransferAssumptions(
     const found: LiveTransferHazardAssumption[] = [];
     for (const candidate of candidates) {
         if (candidate === undefined) continue;
-        const text = assumptionText(candidate);
-        if (seen.has(text)) continue;
-        seen.add(text);
+        const key = assumptionDisclosureKey(candidate);
+        if (seen.has(key)) continue;
+        seen.add(key);
         found.push(candidate);
     }
     return found;
@@ -924,13 +931,13 @@ function sweepLiveTransferAssumptions(
 
 function sweepMeasurementsOf(
     optimum: SweepOptimum,
-    documentedLabel: string,
+    documentedKey: string,
 ): null | {
     readonly documented: UncertainValue;
     readonly winner: UncertainValue;
 } {
     if ('fromStateExpectedCash' in optimum) {
-        const row = placedRowLabelled(optimum.rows, documentedLabel);
+        const row = placedRowKeyed(optimum.rows, documentedKey);
         if (row === undefined) return null;
         return {
             documented: {
@@ -945,7 +952,7 @@ function sweepMeasurementsOf(
             },
         };
     }
-    const row = placedRowLabelled(optimum.rows, documentedLabel);
+    const row = placedRowKeyed(optimum.rows, documentedKey);
     if (row === undefined) return null;
     return {
         documented: {

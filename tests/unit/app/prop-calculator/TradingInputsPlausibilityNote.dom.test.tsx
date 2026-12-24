@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import TradingInputs, {
     PLAUSIBILITY_NOTE_ID,
-} from '~/app/(app)/prop-calculator/_components/TradingInputs';
+} from '~/app/[locale]/(app)/prop-calculator/_components/TradingInputs';
+import { Locale } from '~/lib/i18n/Locale';
 
+import { withMessages } from '../../../stubs/withMessages';
 import { tradingInputsProperties } from './tradingInputsFixture';
 
 const PLAUSIBILITY_WINRATE = 0.7;
@@ -202,5 +204,48 @@ describe('TradingInputs plausibility note live region (F-V22, PT-86b)', () => {
         type('compounding-start', '2500');
         pressEnter('compounding-start');
         expect(note().textContent).toContain('$2,500');
+    });
+
+    describe('in Dutch', () => {
+        beforeEach(() => {
+            act(() => {
+                root.render(
+                    withMessages(
+                        Locale.Dutch,
+                        <Harness tradesPerDayRef={tradesPerDayRef} />,
+                    ),
+                );
+            });
+        });
+
+        it.each([
+            ['2.500', '$\u{A0}2.500'],
+            ['2500,50', '$\u{A0}2.501'],
+            ['2500.50', '$\u{A0}2.501'],
+        ])('reads a compounding start of %s as %s', (typed, amount) => {
+            type('compounding-start', typed);
+            expect(field('compounding-start').value).toBe(typed);
+            blur('compounding-start');
+            expect(note().textContent).toContain(amount);
+            expect(
+                field('compounding-start').getAttribute('aria-invalid'),
+            ).toBeNull();
+        });
+
+        it.each(['1,2,3', '1.2.3', '2,500.50', '$ 2.500', 'veel'])(
+            'refuses a compounding start of %s instead of guessing',
+            (typed) => {
+                const before = note().textContent;
+                type('compounding-start', typed);
+                blur('compounding-start');
+                expect(note().textContent).toBe(before);
+                expect(
+                    field('compounding-start').getAttribute('aria-invalid'),
+                ).toBe('true');
+                expect(container.textContent).toContain(
+                    'Vul een bedrag boven 0 in, zoals 2500,50',
+                );
+            },
+        );
     });
 });

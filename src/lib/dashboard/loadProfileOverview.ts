@@ -16,6 +16,7 @@ import 'server-only';
 import type { UnitWeight } from '~/lib/lifting/types';
 
 import { activeSessionFilter } from '~/lib/auth/activeSessionFilter';
+import { type TextContext } from '~/lib/i18n/Translator';
 import { workoutName } from '~/lib/lifting/workout-name';
 import { PayoutStatus } from '~/lib/prop-accounts';
 import {
@@ -57,6 +58,8 @@ const ASSESSMENT_WINDOW_DAYS = 92;
 const WORKOUT_WINDOW_DAYS = 8;
 const RECORD_LIMIT = 3;
 
+type LiftingText = TextContext<'lifting'>;
+
 interface ProfileOverviewRequest {
     readonly isAdmin: boolean;
     readonly now: Date;
@@ -70,11 +73,10 @@ class OverviewUserMissingError extends Error {
     }
 }
 
-export async function loadProfileOverview({
-    isAdmin,
-    now,
-    userId,
-}: ProfileOverviewRequest): Promise<ProfileOverview> {
+export async function loadProfileOverview(
+    text: LiftingText,
+    { isAdmin, now, userId }: ProfileOverviewRequest,
+): Promise<ProfileOverview> {
     const assessmentsSince = subDays(now, ASSESSMENT_WINDOW_DAYS);
     const workoutsSince = subDays(now, WORKOUT_WINDOW_DAYS);
     const [
@@ -93,8 +95,12 @@ export async function loadProfileOverview({
         loadPrep(userId, now),
         loadAssessments(userId, assessmentsSince),
         loadMissingOutcome(userId),
-        loadWorkouts(userId, gte(liftingWorkout.startedAt, workoutsSince)),
-        loadFinishedWorkouts(userId),
+        loadWorkouts(
+            text,
+            userId,
+            gte(liftingWorkout.startedAt, workoutsSince),
+        ),
+        loadFinishedWorkouts(text, userId),
         loadOpenWorkout(userId),
         loadRecords(userId),
         loadPaidPayouts(userId),
@@ -111,7 +117,11 @@ export async function loadProfileOverview({
             workouts: finishedWorkouts,
         }),
         assessments,
-        attention: listAttention({ missingOutcome, openWorkout, propAccounts }),
+        attention: listAttention(text, {
+            missingOutcome,
+            openWorkout,
+            propAccounts,
+        }),
         prep,
         records: records.slice(0, RECORD_LIMIT),
         totals: { ...totals, propAccounts: propAccounts.length },
@@ -148,6 +158,7 @@ async function loadAssessments(
 }
 
 async function loadFinishedWorkouts(
+    text: LiftingText,
     userId: string,
 ): Promise<OverviewWorkout[]> {
     const newest = db
@@ -162,6 +173,7 @@ async function loadFinishedWorkouts(
         .orderBy(desc(liftingWorkout.endedAt))
         .limit(ACTIVITY_LIMIT);
     return namedWorkouts(
+        text,
         await workoutQuery(userId, inArray(liftingWorkout.id, newest)).orderBy(
             desc(liftingWorkout.endedAt),
         ),
@@ -329,10 +341,12 @@ async function loadUnitWeight(userId: string): Promise<UnitWeight> {
 }
 
 async function loadWorkouts(
+    text: LiftingText,
     userId: string,
     condition: SQL,
 ): Promise<OverviewWorkout[]> {
     return namedWorkouts(
+        text,
         await workoutQuery(userId, condition).orderBy(
             desc(liftingWorkout.startedAt),
         ),
@@ -340,11 +354,12 @@ async function loadWorkouts(
 }
 
 function namedWorkouts(
+    text: LiftingText,
     rows: readonly (Omit<OverviewWorkout, 'name'> & {
         readonly name: null | string;
     })[],
 ): OverviewWorkout[] {
-    return rows.map((row) => ({ ...row, name: workoutName(row) }));
+    return rows.map((row) => ({ ...row, name: workoutName(text, row) }));
 }
 
 function workoutQuery(userId: string, condition: SQL) {

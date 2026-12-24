@@ -32,6 +32,9 @@ import {
     type PlausibilityThresholds,
 } from '~/lib/prop-calculator/economics';
 
+import { englishIssues } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const PROP_CALCULATOR_SOURCE = path.join(
     process.cwd(),
     'src',
@@ -637,7 +640,7 @@ describe('rulebookSchema', () => {
         });
         const overshoot = rulebookSchema.safeParse(maxRisk(3));
         expect(overshoot.success).toBe(false);
-        expect(overshoot.error?.issues).toEqual([
+        expect(englishIssues(overshoot.error?.issues ?? [])).toEqual([
             expect.objectContaining({
                 message:
                     'The daily cap multiple (2) must be at least the reward to risk (3), or one win overshoots the daily cap',
@@ -963,9 +966,9 @@ describe('the documented rule label and the v2 sections', () => {
                 withSection(section, { [key]: value }),
             );
             expect(Reflect.get(edited[section] as object, key)).toEqual(value);
-            expect(documentedRuleLabel(rulebookDeviation(edited))).toBe(
-                documentedRuleLabel([]),
-            );
+            expect(
+                documentedRuleLabel(ENGINE_TEXT, rulebookDeviation(edited)),
+            ).toBe(documentedRuleLabel(ENGINE_TEXT, []));
         },
     );
 });

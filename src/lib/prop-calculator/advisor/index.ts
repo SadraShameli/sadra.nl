@@ -102,7 +102,6 @@ export {
     type SizingAdvisorCreateOptions,
 } from './createSizingAdvisor';
 export {
-    BELOW_ONE_CONTRACT_TEXT,
     combinedProfitCeiling,
     type DailyPlanCard,
     dailyPlanCard,
@@ -120,15 +119,9 @@ export {
     EngineInputsRefusalKind,
 } from './DifferenceReason';
 export {
-    CONSISTENCY_CEILING_NOTE_TEXT,
-    DAY_STOP_REASON_TEXT,
     differenceReasonHeadline,
     differenceReasonText,
-    ENGINE_INPUTS_REFUSAL_TEXT,
     personalPayoutOverrideWarningText,
-    RETAINED_CUSHION_BASIS_TEXT,
-    SIZING_ASSUMPTION_TEXT,
-    SIZING_CONSTRAINT_TEXT,
 } from './DifferenceReasons';
 export {
     documentedPayoutRequest,
@@ -174,15 +167,24 @@ export {
     DpSamplesUnavailableReason,
 } from './DpAdviceRow';
 export {
-    DP_GATE_FAILURE_TEXT,
-    DP_SAMPLES_UNAVAILABLE_TEXT,
+    DpGateMetric,
+    type DpGateResult,
+    DpGateResultKind,
+    type DpIneligibility,
+    DpIneligibleKind,
+} from './DpAdviceStoredText';
+export {
     dpAdviceGapText,
     type DpAdviceOwnGapEntry,
     dpGateFailureText,
+    dpGateResultText,
+    dpIneligibilityText,
     dpMoney,
     dpOwnGapText,
     fundedDpModelGapClause,
     isFundedDpModelGap,
+    storedDpGaps,
+    storedDpIneligibilityText,
 } from './DpAdviceText';
 export {
     type EngineOptimum,
@@ -299,11 +301,6 @@ export {
     runNextPayoutProjection,
 } from './NextPayoutProjection';
 export {
-    NEXT_PAYOUT_AMONG_PAYING_TEXT,
-    NEXT_PAYOUT_ELIGIBILITY_CHECK_TEXT,
-    NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT,
-    NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
-    NEXT_PAYOUT_NO_TRIAL_PAID_TEXT,
     nextPayoutEvidenceText,
     NextPayoutTimingKind,
     nextPayoutTimingOf,
@@ -336,8 +333,6 @@ export {
     wouldTriggerLiveBlockReason,
 } from './PayoutBlockReason';
 export {
-    OPTIMUM_MISSING_DISCLOSURE,
-    PAYOUT_POLICY_SENSITIVE_NOTE,
     payoutPolicySensitivity,
     type PayoutPolicySensitivityFigure,
     type PayoutPolicySensitivityLabels,
@@ -441,7 +436,7 @@ export {
     LadderFractionSource,
     type LiveSizingParameters,
     type LiveTransferAssumptions,
-    MIN_RETAINED_CUSHION_TEXT,
+    minRetainedCushionText,
     type PayoutParameters,
     type ReviewParameters,
     ReviewWeekday,
@@ -472,7 +467,7 @@ export {
     ruleContextSchema,
     tighterOf,
 } from './RuleContext';
-export { RULE_SOURCE_LABEL, RuleSource } from './RuleSource';
+export { RuleSource } from './RuleSource';
 export { DEFAULT_FUNDED_HORIZON_DAYS, SizingAdvisor } from './SizingAdvisor';
 export {
     assertSizingInvariant,
@@ -480,12 +475,7 @@ export {
     SizingInvariantBreach,
     SizingInvariantError,
 } from './SizingInvariant';
-export {
-    SIZING_OBJECTIVE_LABEL,
-    SizingObjective,
-    sizingObjectiveText,
-    SpeedObjective,
-} from './SizingObjective';
+export { SizingObjective, SpeedObjective } from './SizingObjective';
 export { SizingStage } from './SizingStage';
 export { SnapshotInputField } from './SnapshotInputField';
 export {

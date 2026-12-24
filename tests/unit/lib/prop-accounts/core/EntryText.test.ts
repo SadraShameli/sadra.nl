@@ -11,6 +11,8 @@ import {
     usdCentsToText,
 } from '~/lib/prop-accounts';
 
+import { englishErrorText } from '../../../../stubs/engineText';
+
 describe('parseMoneyText', () => {
     it.each([
         ['$52,400.00', 5_240_000],
@@ -51,7 +53,7 @@ describe('parseMoneyText', () => {
             const result = parseMoneyText(text);
             expect(result.kind).toBe(EntryTextKind.Invalid);
             if (result.kind !== EntryTextKind.Invalid) return;
-            expect(result.message).toContain('out of range');
+            expect(englishErrorText(result.message)).toContain('out of range');
         },
     );
 
@@ -64,7 +66,7 @@ describe('parseMoneyText', () => {
     });
 
     it('keeps the entry message wording of the form', () => {
-        expect(MONEY_ENTRY_MESSAGE).toBe(
+        expect(englishErrorText(MONEY_ENTRY_MESSAGE)).toBe(
             'Enter a dollar amount with at most 2 decimals',
         );
     });
@@ -98,6 +100,8 @@ describe('parseCountText', () => {
     );
 
     it('keeps the entry message wording of the form', () => {
-        expect(COUNT_ENTRY_MESSAGE).toBe('Enter a whole number of 0 or more');
+        expect(englishErrorText(COUNT_ENTRY_MESSAGE)).toBe(
+            'Enter a whole number of 0 or more',
+        );
     });
 });

@@ -1,5 +1,6 @@
-import { formatPercent } from '~/lib/format';
 import {
+    accountsMessage,
+    percentPart,
     sampleAdequacy,
     SampleKind,
     SampleLevel,
@@ -40,7 +41,12 @@ export class BankrollLossRiskAboveThresholdRule extends AlertRule {
             {
                 disclosures: [],
                 kind: this.kind,
-                message: `Your realized P(batch net < 0) is ${formatPercent(result.batchLossProbability.value)} at the ${String(result.attempts ?? 0)} attempts your available bankroll buys (n=${String(result.sampleCount)}), above your ${formatPercent(threshold)} threshold`,
+                message: accountsMessage('alerts.bankrollLossRisk', {
+                    attempts: result.attempts ?? 0,
+                    risk: percentPart(result.batchLossProbability.value),
+                    sample: result.sampleCount,
+                    threshold: percentPart(threshold),
+                }),
                 severity: AlertSeverity.Warning,
                 subject: { accountIds: [], kind: AlertSubjectKind.Portfolio },
             },

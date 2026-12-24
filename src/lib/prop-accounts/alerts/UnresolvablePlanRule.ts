@@ -1,6 +1,7 @@
 import {
-    describeUnresolvedPlan,
+    accountsMessage,
     PlanKeyResolutionKind,
+    unresolvedPlanMessage,
 } from '~/lib/prop-accounts/core';
 
 import { type AccountAlert } from './AccountAlert';
@@ -21,7 +22,12 @@ export class UnresolvablePlanRule extends AccountAlertRule {
             ? this.alertFor(
                   monitored,
                   AlertSeverity.Warning,
-                  `${describeUnresolvedPlan(monitored.planKey, resolution.reason)}; the account is read-only and gets no sizing advice until its plan is fixed`,
+                  accountsMessage('alerts.unresolvablePlan', {
+                      problem: unresolvedPlanMessage(
+                          monitored.planKey,
+                          resolution.reason,
+                      ),
+                  }),
               )
             : null;
     }

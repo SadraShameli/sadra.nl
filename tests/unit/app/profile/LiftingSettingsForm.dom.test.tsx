@@ -3,6 +3,10 @@ import { createRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+
+import { withPageMessages } from '../../../stubs/withMessages';
+
 const harness = vi.hoisted(() => ({
     patches: [] as unknown[],
 }));
@@ -38,7 +42,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { LiftingSettingsForm } =
-    await import('~/app/(dashboard)/profile/_components/LiftingSettingsForm');
+    await import('~/app/[locale]/(dashboard)/profile/_components/LiftingSettingsForm');
 
 const INITIAL = {
     availablePlatesKg: [25, 20, 15, 10, 5, 2.5, 1.25],
@@ -145,5 +149,31 @@ describe('LiftingSettingsForm', () => {
             (trigger) => trigger.textContent.trim(),
         );
         expect(shown).toEqual(['kg', 'cm', 'm', 'Monday']);
+    });
+
+    it('reads in Dutch on the Dutch site', () => {
+        act(() => {
+            root.render(
+                withPageMessages(
+                    Locale.Dutch,
+                    ['profile'],
+                    <LiftingSettingsForm initial={INITIAL as never} />,
+                ),
+            );
+        });
+        for (const expected of [
+            'Eenheden',
+            'Schijven per kant (kg)',
+            '1,25',
+            'Maandag',
+            'Opslaan',
+        ]) {
+            expect(container.textContent).toContain(expected);
+        }
+        expect(
+            container.querySelector(
+                '[aria-label="Schijf van 1,25 kg verwijderen"]',
+            ),
+        ).not.toBeNull();
     });
 });

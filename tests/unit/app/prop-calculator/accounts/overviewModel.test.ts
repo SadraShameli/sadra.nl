@@ -14,13 +14,13 @@ import {
     type PlanValuesFigures,
     type PortfolioProjectionFigures,
     ValueChainStepOutcomeKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { accountAlerts } from '~/app/(app)/prop-calculator/accounts/_components/detail/accountAlerts';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { accountAlerts } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/accountAlerts';
 import {
     AccountFromStateViewKind,
     MilestoneValueViewKind,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
-import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
+import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     accountEventKindLabel,
     accountStatesFromLoad,
@@ -37,6 +37,7 @@ import {
     hubPortfolioOf,
     KpiState,
     ledgerOrDateFailure,
+    loadFailureTitle,
     NO_OVERVIEW_ENGINE,
     OVERVIEW_TIMELINE_LIMIT,
     overviewAccountRequestsOf,
@@ -62,6 +63,7 @@ import {
     type OverviewViolationRow,
     PayoutBalanceBandKey,
     payoutStatusLabel,
+    PooledCapScope,
     portfolioAlerts,
     portfolioLoad,
     type PortfolioQueries,
@@ -71,14 +73,17 @@ import {
     scaleModelAtBudget,
     setupChecklistCardOf,
     SetupRowStatus,
+    staleLoadNoticeOf,
     violationsFor,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     formatCurrency,
     formatDisplayDate,
     formatPercent,
     NOT_APPLICABLE,
 } from '~/lib/format';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import {
     AccountEventKind,
     AccountReadIssueKind,
@@ -89,6 +94,7 @@ import {
     AlertEvaluator,
     AlertKind,
     alertKindLabel,
+    alertMessage,
     AlertSeverity,
     AlertSubjectKind,
     BankrollTransferKind,
@@ -161,18 +167,12 @@ import {
     LifetimePayoutCapBasis,
     liveTransferAssumptionOf,
     type LiveTransferHazardAssumption,
-    NEXT_PAYOUT_ELIGIBILITY_CHECK_TEXT,
-    NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT,
-    NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
-    NEXT_PAYOUT_NO_TRIAL_PAID_TEXT,
-    OPTIMUM_MISSING_DISCLOSURE,
     PayoutBlockReasonKind,
     RebuyLagBasis,
     SizingStage,
     StartBasis,
 } from '~/lib/prop-calculator/advisor';
 import {
-    DOCUMENTED_POLICY_TIMELINE_GAP_TEXT,
     DocumentedPolicyTimelineGap,
     resolveDocumentedPayoutRequestSize,
 } from '~/lib/prop-calculator/advisor/policy';
@@ -182,6 +182,7 @@ import {
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { firmDataProvenance } from '~/lib/prop-calculator/describe';
+import { fundedValueToAttemptCostLabel } from '~/lib/prop-calculator/economics';
 import { type PortfolioTimelineResult } from '~/lib/prop-calculator/portfolioTimeline';
 import {
     PropLimitRejection,
@@ -193,6 +194,17 @@ import {
 } from '~/lib/schemas/propAccountOutputs';
 import { routes } from '~/lib/site/routes';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import {
+    ACCOUNTS_TEXT,
+    DUTCH_ACCOUNTS_TEXT,
+} from '../../../../stubs/accountsText';
+import { DUTCH_ENGINE_TEXT, ENGINE_TEXT } from '../../../../stubs/engineText';
+import {
+    DUTCH_OVERVIEW_TEXT,
+    OVERVIEW_TEXT,
+} from '../../../../stubs/overviewText';
+import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
 import {
     account,
     EVAL_PLAN,
@@ -314,14 +326,31 @@ function awaitingOf(
 }
 
 function capAlertOf(rows: PortfolioRows): OverviewAlert | undefined {
-    return readyAlerts(buildOverview(inputs(rows)).alerts).find(
+    return readyAlerts(
+        buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        ).alerts,
+    ).find(
         (alert) =>
-            alert.kindLabel === alertKindLabel(AlertKind.LifetimeDollarCapNear),
+            alert.kindLabel ===
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.LifetimeDollarCapNear),
     );
 }
 
 function cardsOf(rows: Partial<PortfolioRows>): OverviewLedgerCards {
-    return readyCards(buildOverview(inputs(rows)).ledger);
+    return readyCards(
+        buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        ).ledger,
+    );
 }
 
 function cents(value: number): string {
@@ -348,19 +377,28 @@ function detailAlertsOf(
     overrides: Partial<PortfolioQueries> = {},
 ): OverviewAlerts {
     const answeredRows = { ...answered(rows), ...overrides };
-    return accountAlerts({
-        accountId,
-        queries: {
-            [PortfolioSource.Accounts]: answeredRows[PortfolioSource.Accounts],
-            [PortfolioSource.CopyGroups]:
-                answeredRows[PortfolioSource.CopyGroups],
-            [PortfolioSource.Payouts]: answeredRows[PortfolioSource.Payouts],
-            [PortfolioSource.Rulebook]: answeredRows[PortfolioSource.Rulebook],
-            [PortfolioSource.Snapshots]:
-                answeredRows[PortfolioSource.Snapshots],
+    return accountAlerts(
+        ACCOUNT_DETAIL_TEXT,
+        OVERVIEW_TEXT,
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
+        {
+            accountId,
+            queries: {
+                [PortfolioSource.Accounts]:
+                    answeredRows[PortfolioSource.Accounts],
+                [PortfolioSource.CopyGroups]:
+                    answeredRows[PortfolioSource.CopyGroups],
+                [PortfolioSource.Payouts]:
+                    answeredRows[PortfolioSource.Payouts],
+                [PortfolioSource.Rulebook]:
+                    answeredRows[PortfolioSource.Rulebook],
+                [PortfolioSource.Snapshots]:
+                    answeredRows[PortfolioSource.Snapshots],
+            },
+            today: TODAY,
         },
-        today: TODAY,
-    });
+    );
 }
 
 function errorWith(message: string, data: unknown): Error {
@@ -711,7 +749,13 @@ describe('portfolioLoad', () => {
                 [PortfolioSource.Rulebook]: unreadableRulebook(),
             }),
         );
-        expect(load.failures).toEqual([
+        expect(
+            load.failures.map((issue) => ({
+                message: issue.error,
+                source: issue.source,
+                title: loadFailureTitle(OVERVIEW_TEXT, issue),
+            })),
+        ).toEqual([
             {
                 message:
                     'More than 5000 account event rows match; narrow the date range or pick one account.',
@@ -748,7 +792,12 @@ describe('portfolioLoad', () => {
         expect(load.failures).toEqual([]);
         expect(load.alerts.status).toBe(OverviewSectionStatus.Ready);
         expect(load.ledger.status).toBe(OverviewSectionStatus.Ready);
-        expect(load.stale).toEqual([
+        expect(
+            load.stale.map((issue) => ({
+                ...staleLoadNoticeOf(OVERVIEW_TEXT, issue),
+                source: issue.source,
+            })),
+        ).toEqual([
             {
                 message:
                     'Failed to fetch. The figures below use the last loaded latest balances.',
@@ -762,6 +811,10 @@ describe('portfolioLoad', () => {
 describe('buildOverview sections', () => {
     it('keeps the key figures and ledger cards when the rulebook cannot be read, and fails only the alerts', () => {
         const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs(pinnedRows(), {
                 [PortfolioSource.Rulebook]: unreadableRulebook(),
             }),
@@ -777,6 +830,10 @@ describe('buildOverview sections', () => {
 
     it('keeps the alerts when a ledger procedure fails, and says which one', () => {
         const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs(pinnedRows(), {
                 [PortfolioSource.Events]: {
                     data: undefined,
@@ -798,6 +855,10 @@ describe('buildOverview sections', () => {
 
     it('is pending in a section whose procedures are still loading', () => {
         const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs(pinnedRows(), {
                 [PortfolioSource.CopyGroups]: { data: undefined, error: null },
                 [PortfolioSource.Payouts]: { data: undefined, error: null },
@@ -814,13 +875,29 @@ describe('buildOverview sections', () => {
                 error: new Error('down'),
             },
         });
-        expect(buildOverview(unloaded).hasAccounts).toBe(false);
+        expect(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                unloaded,
+            ).hasAccounts,
+        ).toBe(false);
     });
 });
 
 describe('buildOverview KPI row', () => {
     it('leads with spend, payouts received and net, then realized net per slot, the pending expected net, ROI, payout multiple, total funding and never puts average payout ahead of net or the monthly figures (VD-28)', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.kpis.map((kpi) => kpi.kind)).toEqual([
             OverviewKpiKind.Spend,
             OverviewKpiKind.PayoutsReceived,
@@ -837,7 +914,15 @@ describe('buildOverview KPI row', () => {
     });
 
     it('pins the ledger figures of one fixture', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(
             cards.kpis.map(({ detail, label, state, value }) => ({
                 detail,
@@ -916,7 +1001,13 @@ describe('buildOverview KPI row', () => {
     });
 
     it('shows n/a for ROI at zero spend and for a realized net with no funded slot-month', () => {
-        const model = buildOverview(inputs({}));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs({}),
+        );
         const cards = readyCards(model.ledger);
         const byKind = new Map(cards.kpis.map((kpi) => [kpi.kind, kpi]));
         expect(model.hasAccounts).toBe(false);
@@ -959,7 +1050,15 @@ describe('buildOverview KPI row', () => {
 
 describe('buildOverview cards', () => {
     it('pins the cap usage, cost, outcomes and replacement cards of the fixture', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         const plan = `${EVAL_PLAN.firm.displayName} ${EVAL_PLAN.plan.label}`;
         const cap = EVAL_PLAN.firm.maxFundedAccounts(EVAL_PLAN.plan);
         expect(cards.capUsage).toEqual({
@@ -1054,7 +1153,13 @@ describe('buildOverview cards', () => {
             },
         };
         const withThresholds = readyCards(
-            buildOverview(inputs(thresholdRows)).ledger,
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(thresholdRows),
+            ).ledger,
         );
         expect(withThresholds.outcomes.rows[0]?.passRate).toBe(
             '50.0% (SE 35.4%, 95% CI 9.5% to 90.5%, n = 2), low sample',
@@ -1095,7 +1200,15 @@ describe('buildOverview cards', () => {
     });
 
     it('pins the funnel, diversification, statement and timeline of the fixture', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.funnel.rows).toEqual([
             {
                 fees: cents(35_000),
@@ -1338,7 +1451,7 @@ describe('buildOverview cards', () => {
         });
         const eventLabels = new Set(
             Object.values(AccountEventKind).map((kind) =>
-                accountEventKindLabel(kind),
+                accountEventKindLabel(ACCOUNTS_TEXT, kind),
             ),
         );
         const cash = cards.timeline.entries
@@ -1388,7 +1501,15 @@ describe('buildOverview cards', () => {
     });
 
     it('shows the payout multiple, accounts and dates per firm, with a noise verdict', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.firmReturns.rows).toEqual([
             {
                 accounts: '2',
@@ -1405,6 +1526,14 @@ describe('buildOverview cards', () => {
                 multiple: '2.57x',
                 net: cents(55_000),
                 payouts: cents(90_000),
+                sortValues: {
+                    attempts: 2,
+                    fundedAccounts: 1,
+                    multiple: 900 / 350,
+                    net: 55_000,
+                    payouts: 90_000,
+                    spend: 35_000,
+                },
                 spend: cents(35_000),
                 verdict: 'Unknown (not enough data)',
             },
@@ -1412,7 +1541,15 @@ describe('buildOverview cards', () => {
     });
 
     it('shows repeatability over complete months and per funded slot', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.repeatability.overall).toMatchObject({
             count: '3',
             shareAtOrAboveTarget: null,
@@ -1423,7 +1560,15 @@ describe('buildOverview cards', () => {
     });
 
     it('shows the sample deviation once two months exist and n/a with a single complete month', () => {
-        const three = readyCards(buildOverview(pinnedFixture()).ledger);
+        const three = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         const alpha = account(EVAL_PLAN, {
             label: 'Alpha',
             purchasedOn: '2026-08-10',
@@ -1456,7 +1601,15 @@ describe('buildOverview cards', () => {
                 error: null,
             },
         });
-        const cards = readyCards(buildOverview(load).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                load,
+            ).ledger,
+        );
         expect(cards.repeatability.overall?.shareAtOrAboveTarget).toBe(
             '0.0% (95% CI 0.0% to 56.1%, n = 3)',
         );
@@ -1475,7 +1628,15 @@ describe('buildOverview cards', () => {
                 error: null,
             },
         });
-        const cards = readyCards(buildOverview(load).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                load,
+            ).ledger,
+        );
         expect(cards.repeatability.perSlot?.shareAtOrAboveTarget).toBe(
             '0.0% (95% CI 0.0% to 56.1%, n = 3)',
         );
@@ -1497,7 +1658,15 @@ describe('buildOverview cards', () => {
                 error: null,
             },
         });
-        const cards = readyCards(buildOverview(load).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                load,
+            ).ledger,
+        );
         const august = cards.statement.months.find(
             (month) => month.key === '2026-08',
         );
@@ -1508,7 +1677,15 @@ describe('buildOverview cards', () => {
     });
 
     it('shows cost per attempt by account size and firm, and discounts captured per firm', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.cost.byAccountSize).toEqual([
             {
                 accountSize: String(EVAL_PLAN.plan.id.accountSize),
@@ -1630,7 +1807,15 @@ describe('buildOverview bankroll card (F-V3)', () => {
     });
 
     it('says nothing grew from injected capital when no deposit exists', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.bankroll.deposits).toBe(cents(0));
         expect(cards.bankroll.grownFromText).toBeNull();
     });
@@ -1687,7 +1872,15 @@ describe('buildOverview bankroll card (F-V3)', () => {
     });
 
     it('hides the scale-at-multiple line with CapacityNotSet when an account has ended but no capacity is set', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.bankroll.scale).toEqual({
             kind: ScaleAtMultipleKind.Unavailable,
             reason: 'Set your daily account capacity in the rulebook to see what running your full capacity once would project.',
@@ -1855,6 +2048,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
 
     it('caps an entered monthly budget above the capacity fill and says so', () => {
         const model = scaleAtMultipleModel(
+            OVERVIEW_TEXT,
             scaleAtMeasuredMultiple(
                 {
                     interval: { lower: 1.5, upper: 2.5 },
@@ -1884,6 +2078,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
 
     it('labels the projection monthly only when the entered monthly budget is the budget used', () => {
         const model = scaleAtMultipleModel(
+            OVERVIEW_TEXT,
             scaleAtMeasuredMultiple(
                 {
                     interval: { lower: 1.5, upper: 2.5 },
@@ -1909,6 +2104,7 @@ describe('buildOverview bankroll card (F-V3)', () => {
 
     it('caps an entered monthly budget above the plan limits and names the plan limits', () => {
         const model = scaleAtMultipleModel(
+            OVERVIEW_TEXT,
             scaleAtMeasuredMultiple(
                 {
                     interval: { lower: 1.5, upper: 2.5 },
@@ -1934,7 +2130,15 @@ describe('buildOverview bankroll card (F-V3)', () => {
 
 describe('buildOverview payout sizes, funded payouts and attempt economics cards (F-V8, F-V9)', () => {
     it('shows payout size stats, the mean with n, and breakdowns by account size, firm and stage', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.payoutSizes.count).toBe(1);
         expect(cards.payoutSizes.mean).toBe(`${cents(90_000)}, n = 1`);
         expect(cards.payoutSizes.median).toBe(cents(90_000));
@@ -2052,7 +2256,15 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
         const overviewInputs = inputs(pinnedRows(), {
             [PortfolioSource.Rulebook]: { data: undefined, error: null },
         });
-        const cards = readyCards(buildOverview(overviewInputs).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                overviewInputs,
+            ).ledger,
+        );
         expect(
             cards.payoutSizes.disclosures.some((text) =>
                 text.includes('is not wired to a stored account balance yet'),
@@ -2188,7 +2400,15 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
     });
 
     it('lists a funded account younger than the horizon as open in the payout-count distribution (old 0 open and 1 with one payout, new 1 open and none), with the modeled distribution disclosed as pending', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         const row = cards.fundedPayouts.rows.find(
             (candidate) => candidate.key === EVAL_PLAN.serial,
         );
@@ -2204,7 +2424,15 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
     });
 
     it('gives realized attempt economics per plan with the open funded account out of the strict cohort (old attempts 2, payouts per paid funded 1.00, average payout 900 dollars, EV 275 dollars; new 1, n/a, n/a, -120 dollars)', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         const row = cards.attemptEconomics.rows.find(
             (candidate) => candidate.key === EVAL_PLAN.serial,
         );
@@ -2246,7 +2474,15 @@ describe('buildOverview payout sizes, funded payouts and attempt economics cards
 
 describe('buildOverview notices', () => {
     it('always discloses the bounded event window', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.notices).toEqual([
             {
                 kind: OverviewNoticeKind.EventWindow,
@@ -2374,7 +2610,16 @@ describe('buildOverview with ledger-only accounts', () => {
             payouts: [paid],
         });
         const cards = readyCards(
-            buildOverview({ ...rows, externalFirms: [hola] }).ledger,
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                {
+                    ...rows,
+                    externalFirms: [hola],
+                },
+            ).ledger,
         );
         const firmNames = [
             ...cards.cost.byFirm,
@@ -2392,7 +2637,13 @@ describe('buildOverview with ledger-only accounts', () => {
         );
         expect(perSlot?.note).toBe('1 ledger-only account not counted');
         const modeledOnly = readyCards(
-            buildOverview(pinnedFixture()).ledger,
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
         ).kpis.find((kpi) => kpi.kind === OverviewKpiKind.RealizedNetPerSlot);
         expect(modeledOnly?.note).toBeNull();
     });
@@ -2413,7 +2664,13 @@ describe('buildOverview alerts', () => {
             }),
         );
         const rows = rowsOf({ accounts: [unknown, badDate] });
-        const model = buildOverview(inputs(rows));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         const expected = new AlertEvaluator(DEFAULT_ALERT_RULES).evaluate(
             createAlertContext({
                 accounts: rows.accounts,
@@ -2428,17 +2685,21 @@ describe('buildOverview alerts', () => {
         expect(expected.length).toBeGreaterThan(1);
         const alerts = readyAlerts(model.alerts);
         expect(alerts.map((alert) => alert.kindLabel)).toEqual(
-            expected.map((alert) => alertKindLabel(alert.kind)),
+            expected.map((alert) => alertKindLabel(ACCOUNTS_TEXT, alert.kind)),
         );
         expect(alerts.map((alert) => alert.message)).toEqual(
-            expected.map((alert) => alert.message),
+            expected.map((alert) =>
+                alertMessage(ACCOUNTS_TEXT, ENGINE_TEXT, alert),
+            ),
         );
         expect(
             alerts.some(
                 (alert) =>
                     alert.kindLabel ===
-                        alertKindLabel(AlertKind.InvalidStoredDate) &&
-                    alert.subjectLabel === 'Bad date',
+                        alertKindLabel(
+                            ACCOUNTS_TEXT,
+                            AlertKind.InvalidStoredDate,
+                        ) && alert.subjectLabel === 'Bad date',
             ),
         ).toBe(true);
         expect(new Set(alerts.map((alert) => alert.key)).size).toBe(
@@ -2453,7 +2714,13 @@ describe('buildOverview alerts', () => {
                 purchasedOn: '2026-02-30',
             }),
         );
-        const model = buildOverview(inputs({ accounts: [badDate] }));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs({ accounts: [badDate] }),
+        );
         expect(model.ledger).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
@@ -2464,7 +2731,13 @@ describe('buildOverview alerts', () => {
 
     it('counts the same alerts through portfolioAlerts', () => {
         const rows = pinnedRows();
-        const model = buildOverview(inputs(rows));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         expect(
             portfolioAlerts({
                 ...rows,
@@ -2535,7 +2808,13 @@ describe('buildOverview alerts', () => {
         const owner = overviewAccount(
             account(EVAL_PLAN, { label: 'Stale', purchasedOn: '2026-01-05' }),
         );
-        const model = buildOverview(inputs({ accounts: [owner] }));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs({ accounts: [owner] }),
+        );
         for (const alert of readyAlerts(model.alerts)) {
             for (const disclosure of alert.disclosures) {
                 expect(disclosure).toMatch(/^[A-Z][^-]+\.$/);
@@ -2554,7 +2833,13 @@ describe('buildOverview alerts', () => {
         expect(eventsStillLoading.load.ledger.status).toBe(
             OverviewSectionStatus.Pending,
         );
-        const model = buildOverview(eventsStillLoading);
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            eventsStillLoading,
+        );
         expect(model.alerts.kind).toBe(OverviewSectionStatus.Ready);
         expect(readyAlerts(model.alerts).length).toBeGreaterThan(0);
         expect(
@@ -2596,7 +2881,13 @@ describe('buildOverview alerts', () => {
         expect(eventsFailed.load.ledger.status).toBe(
             OverviewSectionStatus.Failed,
         );
-        const model = buildOverview(eventsFailed);
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            eventsFailed,
+        );
         expect(model.alerts.kind).toBe(OverviewSectionStatus.Ready);
         expect(readyAlerts(model.alerts).length).toBeGreaterThan(0);
         expect(
@@ -2623,11 +2914,19 @@ describe('buildOverview payout alerts follow the personal policy (PT-113)', () =
             ],
             snapshots: [funded.snapshot],
         });
-        const messages = readyAlerts(buildOverview(inputs(rows)).alerts)
+        const messages = readyAlerts(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ).alerts,
+        )
             .filter(
                 (alert) =>
                     alert.kindLabel ===
-                    alertKindLabel(AlertKind.PayoutEligible),
+                    alertKindLabel(ACCOUNTS_TEXT, AlertKind.PayoutEligible),
             )
             .map((alert) => alert.message);
         expect(messages).toEqual([
@@ -2640,17 +2939,43 @@ describe('buildOverview payout alerts follow the personal policy (PT-113)', () =
 describe('alertsFor', () => {
     it('keeps every overview alert, in order, for a predicate that keeps every alert', () => {
         const rows = alertRichRows();
-        const model = buildOverview(inputs(rows));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         const load = portfolioLoad(answered(rows));
-        expect(alertsFor(load.alerts, TODAY, () => true)).toEqual(model.alerts);
+        expect(
+            alertsFor(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                load.alerts,
+                TODAY,
+                () => true,
+            ),
+        ).toEqual(model.alerts);
     });
 
     it('maps only the alerts the predicate keeps, with the overview labels', () => {
         const rows = alertRichRows();
         const load = portfolioLoad(answered(rows));
-        const all = readyAlerts(buildOverview(inputs(rows)).alerts);
+        const all = readyAlerts(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ).alerts,
+        );
         const accountOnly = readyAlerts(
             alertsFor(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
                 load.alerts,
                 TODAY,
                 (alert) => alert.subject.kind === AlertSubjectKind.Account,
@@ -2678,12 +3003,30 @@ describe('alertsFor', () => {
                 [PortfolioSource.Snapshots]: { data: undefined, error: null },
             }),
         ).alerts;
-        expect(alertsFor(failed, TODAY, () => true)).toEqual({
+        expect(
+            alertsFor(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                failed,
+                TODAY,
+                () => true,
+            ),
+        ).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
                 'Alerts could not be checked because your rulebook could not be loaded.',
         });
-        expect(alertsFor(pending, TODAY, () => true)).toEqual({
+        expect(
+            alertsFor(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                pending,
+                TODAY,
+                () => true,
+            ),
+        ).toEqual({
             kind: OverviewSectionStatus.Pending,
         });
     });
@@ -2711,12 +3054,16 @@ describe('violationsFor (F-V20)', () => {
                 },
             }),
         ).violations;
-        expect(violationsFor(failed, null)).toEqual({
+        expect(
+            violationsFor(OVERVIEW_TEXT, ACCOUNTS_TEXT, failed, null),
+        ).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
                 'Rule violations could not be shown because your rule violations could not be loaded.',
         });
-        expect(violationsFor(pending, null)).toEqual({
+        expect(
+            violationsFor(OVERVIEW_TEXT, ACCOUNTS_TEXT, pending, null),
+        ).toEqual({
             kind: OverviewSectionStatus.Pending,
         });
     });
@@ -2739,7 +3086,12 @@ describe('violationsFor (F-V20)', () => {
         const ready = portfolioLoad(
             queries({ [PortfolioSource.Violations]: violationsQuery }),
         ).violations;
-        const model = violationsFor(ready, usdCents(150_000));
+        const model = violationsFor(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ready,
+            usdCents(150_000),
+        );
         expect(model).toEqual({
             kind: OverviewSectionStatus.Ready,
             model: {
@@ -2768,7 +3120,12 @@ describe('violationsFor (F-V20)', () => {
 
     it('builds an empty model with no violations recorded', () => {
         const ready = portfolioLoad(queries({})).violations;
-        const model = violationsFor(ready, usdCents(150_000));
+        const model = violationsFor(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ready,
+            usdCents(150_000),
+        );
         expect(model).toEqual({
             kind: OverviewSectionStatus.Ready,
             model: {
@@ -2796,6 +3153,10 @@ describe('buildOverview violations (F-V20)', () => {
             }),
         ];
         const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs({ ...rows, violations: violationRows }),
         );
         expect(model.violations.kind).toBe(OverviewSectionStatus.Ready);
@@ -2826,6 +3187,10 @@ describe('buildOverview violations (F-V20)', () => {
         });
         const withViolation = readyCards(
             buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
                 inputs({
                     ...rows,
                     events: bustCauseEvents,
@@ -2835,6 +3200,10 @@ describe('buildOverview violations (F-V20)', () => {
         );
         const withFollowedDecision = readyCards(
             buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
                 inputs({
                     ...rows,
                     decisions: [followedDecision],
@@ -2843,7 +3212,13 @@ describe('buildOverview violations (F-V20)', () => {
             ).ledger,
         );
         const withNeither = readyCards(
-            buildOverview(inputs({ ...rows, events: bustCauseEvents })).ledger,
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs({ ...rows, events: bustCauseEvents }),
+            ).ledger,
         );
         expect(withViolation.funnel.rows[0]).toEqual(
             expect.objectContaining({
@@ -2872,6 +3247,10 @@ describe('buildOverview violations (F-V20)', () => {
         const rows = pinnedRows();
         const withPendingViolations = readyCards(
             buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
                 inputs(rows, {
                     [PortfolioSource.Violations]: {
                         data: undefined,
@@ -2902,6 +3281,10 @@ describe('buildOverview violations (F-V20)', () => {
         });
         const withFailedViolations = readyCards(
             buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
                 inputs(rows, {
                     [PortfolioSource.Violations]: {
                         data: undefined,
@@ -2927,6 +3310,10 @@ describe('buildOverview violations (F-V20)', () => {
         const rows = pinnedRows();
         const withPendingDecisions = readyCards(
             buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
                 inputs(rows, {
                     [PortfolioSource.Decisions]: {
                         data: undefined,
@@ -2958,6 +3345,10 @@ describe('buildOverview violations (F-V20)', () => {
         });
         const withFailedDecisions = readyCards(
             buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
                 inputs(rows, {
                     [PortfolioSource.Decisions]: {
                         data: undefined,
@@ -2992,8 +3383,13 @@ describe('buildOverview tilt vs variance (F-V20)', () => {
             occurredOn: '2026-08-12',
         });
         const cards = readyCards(
-            buildOverview(inputs({ ...rows, violations: [augustViolation] }))
-                .ledger,
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs({ ...rows, violations: [augustViolation] }),
+            ).ledger,
         );
         const row = cards.tiltVariance.rows.find(
             (candidate) => candidate.month === '2026-08',
@@ -3013,6 +3409,10 @@ describe('buildOverview tilt vs variance (F-V20)', () => {
         const rows = pinnedRows();
         const cards = readyCards(
             buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
                 inputs(rows, {
                     [PortfolioSource.Violations]: {
                         data: undefined,
@@ -3073,9 +3473,18 @@ describe('accountStatesFromLoad', () => {
             accounts: [overviewAccountRow],
             snapshots: [snapshot],
         };
-        const nearFloorLabel = alertKindLabel(AlertKind.NearFloor);
+        const nearFloorLabel = alertKindLabel(
+            ACCOUNTS_TEXT,
+            AlertKind.NearFloor,
+        );
 
-        const model = buildOverview(inputs(rows));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         const withStates = readyAlerts(model.alerts);
         expect(
             withStates.some((alert) => alert.kindLabel === nearFloorLabel),
@@ -3083,7 +3492,14 @@ describe('accountStatesFromLoad', () => {
 
         const load = portfolioLoad(answered(rowsOf(rows)));
         const withoutStates = readyAlerts(
-            alertsFor(load.alerts, TODAY, () => true),
+            alertsFor(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                load.alerts,
+                TODAY,
+                () => true,
+            ),
         );
         expect(
             withoutStates.some((alert) => alert.kindLabel === nearFloorLabel),
@@ -3140,10 +3556,18 @@ describe('accountStatesFromLoad', () => {
             snapshots: [snapshot],
         };
 
-        const model = buildOverview(inputs(rows));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         const alerts = readyAlerts(model.alerts);
         const nearFloor = alerts.find(
-            (alert) => alert.kindLabel === alertKindLabel(AlertKind.NearFloor),
+            (alert) =>
+                alert.kindLabel ===
+                alertKindLabel(ACCOUNTS_TEXT, AlertKind.NearFloor),
         );
         expect(nearFloor?.message).toContain('the personal max risk per trade');
     });
@@ -3194,9 +3618,18 @@ function thresholdedLossRiskRows(lossRiskThreshold: null | number) {
 describe('buildOverview realized loss risk (PT-58a3 leftover)', () => {
     it('wires a real realizedLossRisk from the ledger so BankrollLossRiskAboveThreshold can fire', () => {
         const rows = thresholdedLossRiskRows(0.3);
-        const model = buildOverview(inputs(rows));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         const alerts = readyAlerts(model.alerts);
-        const label = alertKindLabel(AlertKind.BankrollLossRiskAboveThreshold);
+        const label = alertKindLabel(
+            ACCOUNTS_TEXT,
+            AlertKind.BankrollLossRiskAboveThreshold,
+        );
         const alert = alerts.find((entry) => entry.kindLabel === label);
         expect(alert).toBeDefined();
         expect(alert?.message).toContain('above your 30.0% threshold');
@@ -3204,12 +3637,23 @@ describe('buildOverview realized loss risk (PT-58a3 leftover)', () => {
 
     it('counts the bankroll loss risk alert on the hub the same as the overview lists it', () => {
         const rows = thresholdedLossRiskRows(0.3);
-        const overviewAlerts = readyAlerts(buildOverview(inputs(rows)).alerts);
-        const label = alertKindLabel(AlertKind.BankrollLossRiskAboveThreshold);
+        const overviewAlerts = readyAlerts(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ).alerts,
+        );
+        const label = alertKindLabel(
+            ACCOUNTS_TEXT,
+            AlertKind.BankrollLossRiskAboveThreshold,
+        );
         expect(overviewAlerts.some((entry) => entry.kindLabel === label)).toBe(
             true,
         );
-        const hub = hubPortfolioOf({
+        const hub = hubPortfolioOf(OVERVIEW_TEXT, ACCOUNTS_TEXT, {
             accounts: rows.accounts,
             copyGroups: rows.copyGroups,
             decisions: rows.decisions,
@@ -3227,8 +3671,16 @@ describe('buildOverview realized loss risk (PT-58a3 leftover)', () => {
 
     it('counts no bankroll loss risk alert on the hub when the rulebook sets no threshold', () => {
         const rows = thresholdedLossRiskRows(null);
-        const overviewAlerts = readyAlerts(buildOverview(inputs(rows)).alerts);
-        const hub = hubPortfolioOf({
+        const overviewAlerts = readyAlerts(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ).alerts,
+        );
+        const hub = hubPortfolioOf(OVERVIEW_TEXT, ACCOUNTS_TEXT, {
             accounts: rows.accounts,
             copyGroups: rows.copyGroups,
             decisions: rows.decisions,
@@ -3279,9 +3731,18 @@ describe('buildOverview realized loss risk (PT-58a3 leftover)', () => {
                 }),
             ],
         });
-        const model = buildOverview(inputs(rows));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         const alerts = readyAlerts(model.alerts);
-        const label = alertKindLabel(AlertKind.BankrollLossRiskAboveThreshold);
+        const label = alertKindLabel(
+            ACCOUNTS_TEXT,
+            AlertKind.BankrollLossRiskAboveThreshold,
+        );
         expect(alerts.some((entry) => entry.kindLabel === label)).toBe(false);
     });
 
@@ -3330,9 +3791,18 @@ describe('buildOverview realized loss risk (PT-58a3 leftover)', () => {
                 samples: { ...DEFAULT_RULEBOOK.samples, minEvalAttempts: 1 },
             },
         });
-        const model = buildOverview(inputs(rows));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         const alerts = readyAlerts(model.alerts);
-        const label = alertKindLabel(AlertKind.BankrollLossRiskAboveThreshold);
+        const label = alertKindLabel(
+            ACCOUNTS_TEXT,
+            AlertKind.BankrollLossRiskAboveThreshold,
+        );
         const alert = alerts.find((entry) => entry.kindLabel === label);
         expect(alert).toBeDefined();
         expect(alert?.message).toContain('at the 4 attempts');
@@ -3340,9 +3810,9 @@ describe('buildOverview realized loss risk (PT-58a3 leftover)', () => {
 });
 
 describe('accountAlerts', () => {
-    const STALE = alertKindLabel(AlertKind.StaleSnapshot);
-    const WEEKLY = alertKindLabel(AlertKind.WeeklyReviewDue);
-    const MIXED = alertKindLabel(AlertKind.MixedStageCopyGroup);
+    const STALE = alertKindLabel(ACCOUNTS_TEXT, AlertKind.StaleSnapshot);
+    const WEEKLY = alertKindLabel(ACCOUNTS_TEXT, AlertKind.WeeklyReviewDue);
+    const MIXED = alertKindLabel(ACCOUNTS_TEXT, AlertKind.MixedStageCopyGroup);
     const WEEKLY_ON_PORTFOLIO = [WEEKLY, 'Portfolio'];
     const MIXED_ON_MIRROR = [MIXED, 'Mirror'];
 
@@ -3365,7 +3835,10 @@ describe('accountAlerts', () => {
                     'Bad date',
                     [
                         [
-                            alertKindLabel(AlertKind.InvalidStoredDate),
+                            alertKindLabel(
+                                ACCOUNTS_TEXT,
+                                AlertKind.InvalidStoredDate,
+                            ),
                             'Bad date',
                         ],
                         WEEKLY_ON_PORTFOLIO,
@@ -3375,7 +3848,13 @@ describe('accountAlerts', () => {
                 [
                     'Charlie',
                     [
-                        [alertKindLabel(AlertKind.EvalDayCapNear), 'Charlie'],
+                        [
+                            alertKindLabel(
+                                ACCOUNTS_TEXT,
+                                AlertKind.EvalDayCapNear,
+                            ),
+                            'Charlie',
+                        ],
                         [STALE, 'Charlie'],
                         MIXED_ON_MIRROR,
                         WEEKLY_ON_PORTFOLIO,
@@ -3386,7 +3865,10 @@ describe('accountAlerts', () => {
                     [
                         [STALE, 'Unknown plan'],
                         [
-                            alertKindLabel(AlertKind.UnresolvablePlan),
+                            alertKindLabel(
+                                ACCOUNTS_TEXT,
+                                AlertKind.UnresolvablePlan,
+                            ),
                             'Unknown plan',
                         ],
                         WEEKLY_ON_PORTFOLIO,
@@ -3400,7 +3882,15 @@ describe('accountAlerts', () => {
         'shows each account of the $fixture fixture exactly the overview alerts listed for it',
         ({ expected, rows: rowsFor }) => {
             const rows = rowsFor();
-            const overview = readyAlerts(buildOverview(inputs(rows)).alerts);
+            const overview = readyAlerts(
+                buildOverview(
+                    OVERVIEW_TEXT,
+                    ACCOUNTS_TEXT,
+                    ENGINE_TEXT,
+                    TOOL_PAGES_TEXT,
+                    inputs(rows),
+                ).alerts,
+            );
             expect(new Set(rows.accounts.map((row) => row.label))).toEqual(
                 new Set(expected.keys()),
             );
@@ -3471,14 +3961,27 @@ describe('accountAlerts', () => {
                 answeredRows[PortfolioSource.Snapshots],
         };
         const capAlertMessage = (
-            queries: Parameters<typeof accountAlerts>[0]['queries'],
+            queries: Parameters<typeof accountAlerts>[4]['queries'],
         ) =>
             readyAlerts(
-                accountAlerts({ accountId: active.id, queries, today: TODAY }),
+                accountAlerts(
+                    ACCOUNT_DETAIL_TEXT,
+                    OVERVIEW_TEXT,
+                    ACCOUNTS_TEXT,
+                    ENGINE_TEXT,
+                    {
+                        accountId: active.id,
+                        queries,
+                        today: TODAY,
+                    },
+                ),
             ).find(
                 (alert) =>
                     alert.kindLabel ===
-                    alertKindLabel(AlertKind.LifetimeDollarCapNear),
+                    alertKindLabel(
+                        ACCOUNTS_TEXT,
+                        AlertKind.LifetimeDollarCapNear,
+                    ),
             )?.message;
         expect(
             capAlertMessage({
@@ -3568,18 +4071,20 @@ describe('ledgerOrDateFailure', () => {
 
 describe('ledger labels', () => {
     it.each(Object.values(FeeKind))('labels fee kind %s', (kind) => {
-        expect(feeKindLabel(kind)).toMatch(/^[A-Z]/);
+        expect(feeKindLabel(ACCOUNTS_TEXT, kind)).toMatch(/^[A-Z]/);
     });
 
     it.each(Object.values(PayoutStatus))(
         'labels payout status %s',
         (status) => {
-            expect(payoutStatusLabel(status)).toMatch(/^Payout /);
+            expect(payoutStatusLabel(ACCOUNTS_TEXT, status)).toMatch(
+                /^Payout /,
+            );
         },
     );
 
     it.each(Object.values(AccountEventKind))('labels event kind %s', (kind) => {
-        expect(accountEventKindLabel(kind)).toMatch(/^[A-Z]/);
+        expect(accountEventKindLabel(ACCOUNTS_TEXT, kind)).toMatch(/^[A-Z]/);
     });
 });
 
@@ -3631,7 +4136,13 @@ function engineCards(
     failure: null | string = null,
 ): OverviewLedgerCards {
     return readyCards(
-        buildOverview(engineInputs(rows, answers, failure)).ledger,
+        buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            engineInputs(rows, answers, failure),
+        ).ledger,
     );
 }
 
@@ -4066,7 +4577,7 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
             documented: documentedFigures(),
             optimum: optimumFigures(),
         });
-        const text = assumptionText(assumption);
+        const text = assumptionText(ENGINE_TEXT, assumption);
 
         expect(priced?.liveTransferNotes).toEqual([
             `Documented policy. ${text}`,
@@ -4102,7 +4613,7 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         });
 
         expect(priced?.liveTransferNotes).toEqual([
-            `Documented policy. ${assumptionText(assumption)}`,
+            `Documented policy. ${assumptionText(ENGINE_TEXT, assumption)}`,
         ]);
         expect(priced?.liveTransferNotes[0]).toContain(TRIGGER_SOURCE.url);
         expect(unpriced?.liveTransferNotes).toEqual([]);
@@ -4128,8 +4639,8 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
         });
 
         expect(priced?.liveTransferNotes).toEqual([
-            `Documented policy. ${assumptionText(assumption)}`,
-            `Payout-size optimum. ${assumptionText(assumption)}`,
+            `Documented policy. ${assumptionText(ENGINE_TEXT, assumption)}`,
+            `Payout-size optimum. ${assumptionText(ENGINE_TEXT, assumption)}`,
         ]);
     });
 
@@ -4272,6 +4783,10 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
 
     it('fills the expected net KPI with the slot-weighted credit-free monthly net and names the credit-inclusive figure in its detail', () => {
         const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             engineInputs(twoPlanRows(), {
                 [EVAL_PLAN.serial]: {
                     documented: documentedFigures(),
@@ -4318,7 +4833,15 @@ describe('buildOverview expected net card (F-85, F-152)', () => {
     });
 
     it('keeps the expected net KPI pending without an engine answer, and not applicable with a failure', () => {
-        const pending = readyCards(buildOverview(pinnedFixture()).ledger).kpis;
+        const pending = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        ).kpis;
         expect(
             pending.find((kpi) => kpi.kind === OverviewKpiKind.ExpectedNet),
         ).toMatchObject({ state: KpiState.Pending, value: 'Pending' });
@@ -4599,7 +5122,15 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
         const funnel = engineCards(pinnedRows(), {}).funnel;
         expect(funnel.weaknesses).toEqual([]);
         expect(funnel.biggestWeakness).toContain('pending the engine cards');
-        const withoutEngine = readyCards(buildOverview(pinnedFixture()).ledger);
+        const withoutEngine = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(withoutEngine.funnel.biggestWeakness).toContain(
             'pending the engine cards',
         );
@@ -4614,7 +5145,15 @@ describe('buildOverview modeled halves of the cards (F-73, F-78, F-V8, F-V9, F-V
             null,
             null,
         ]);
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(cards.expectedNet.status).toBe(ExpectedNetStatus.Pending);
     });
 });
@@ -4633,7 +5172,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
                 accounts: [active.row, { ...ended.row, status }],
                 snapshots: [active.snapshot, ended.snapshot],
             });
-            const { boards } = buildOverview(inputs(rows));
+            const { boards } = buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            );
             if (boards.kind !== OverviewSectionStatus.Ready) {
                 throw new Error(`boards not ready: ${boards.kind}`);
             }
@@ -4666,7 +5211,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
             ],
             snapshots: [comfortable.snapshot, near.snapshot],
         });
-        const { boards } = buildOverview(inputs(rows));
+        const { boards } = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         if (boards.kind !== OverviewSectionStatus.Ready) {
             throw new Error(`boards not ready: ${boards.kind}`);
         }
@@ -4711,7 +5262,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         const rows = rowsOf({
             accounts: [unsnapshotted, ledgerOnly].map(overviewAccount),
         });
-        const { boards } = buildOverview(inputs(rows));
+        const { boards } = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         if (boards.kind !== OverviewSectionStatus.Ready) {
             throw new Error(`boards not ready: ${boards.kind}`);
         }
@@ -4723,7 +5280,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
             ['No snapshot', true],
             ['Ledger only', false],
         ]);
-        const exposure = buildOverview(inputs(rows)).exposure;
+        const exposure = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        ).exposure;
         if (exposure.kind !== OverviewSectionStatus.Ready) {
             throw new Error(`exposure not ready: ${exposure.kind}`);
         }
@@ -4746,7 +5309,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         if (expected?.kind !== PayoutReadinessRowKind.Eligible) {
             throw new Error('expected one eligible funded row');
         }
-        const { boards } = buildOverview(inputs(rows));
+        const { boards } = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         if (boards.kind !== OverviewSectionStatus.Ready) {
             throw new Error(`boards not ready: ${boards.kind}`);
         }
@@ -4786,7 +5355,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         const states = accountStatesFromLoad(USER_ID, TODAY, load);
         const board = payoutReadinessBoardOf(DEFAULT_RULEBOOK, states);
         expect(board.rows[0]?.kind).toBe(PayoutReadinessRowKind.Blocked);
-        const { boards } = buildOverview(inputs(rows));
+        const { boards } = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         if (boards.kind !== OverviewSectionStatus.Ready) {
             throw new Error(`boards not ready: ${boards.kind}`);
         }
@@ -4819,7 +5394,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
                 },
             ];
             try {
-                const { boards } = buildOverview(inputs(rows));
+                const { boards } = buildOverview(
+                    OVERVIEW_TEXT,
+                    ACCOUNTS_TEXT,
+                    ENGINE_TEXT,
+                    TOOL_PAGES_TEXT,
+                    inputs(rows),
+                );
                 if (boards.kind !== OverviewSectionStatus.Ready) {
                     throw new Error(`boards not ready: ${boards.kind}`);
                 }
@@ -4848,7 +5429,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
             ],
             snapshots: [funded.snapshot],
         });
-        const { boards } = buildOverview(inputs(rows));
+        const { boards } = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         if (boards.kind !== OverviewSectionStatus.Ready) {
             throw new Error(`boards not ready: ${boards.kind}`);
         }
@@ -4869,7 +5456,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
         const rows = rowsOf({
             accounts: [unsnapshotted, evalAccount].map(overviewAccount),
         });
-        const { boards } = buildOverview(inputs(rows));
+        const { boards } = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         if (boards.kind !== OverviewSectionStatus.Ready) {
             throw new Error(`boards not ready: ${boards.kind}`);
         }
@@ -4881,6 +5474,10 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
 
     it('is pending while the ledger has not loaded and failed with the missing source when a source failed', () => {
         const pending = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs(
                 pinnedRows(),
                 queries({
@@ -4897,10 +5494,16 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
                 },
             }),
         );
-        const failed = buildOverview({
-            ...inputs(pinnedRows()),
-            load: failedLoad,
-        }).boards;
+        const failed = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            {
+                ...inputs(pinnedRows()),
+                load: failedLoad,
+            },
+        ).boards;
         expect(failed).toMatchObject({ kind: OverviewSectionStatus.Failed });
     });
 
@@ -4915,7 +5518,13 @@ describe('buildOverview cushion and payout readiness boards (F-80, F-81)', () =>
             DEFAULT_RULEBOOK,
             accountStatesFromLoad(USER_ID, TODAY, load),
         );
-        const { boards } = buildOverview(inputs(rows));
+        const { boards } = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         if (boards.kind !== OverviewSectionStatus.Ready) {
             throw new Error(`boards not ready: ${boards.kind}`);
         }
@@ -5049,12 +5658,16 @@ describe('buildOverview expected net card with a partial payout-size answer (F-1
             threePlanRows(),
             answersWith('one ES contract risks more than your risk'),
         ).expectedNet;
-        expect(refused.disclosures).toContain(OPTIMUM_MISSING_DISCLOSURE);
+        expect(refused.disclosures).toContain(
+            ENGINE_TEXT.t('advisor.payoutPolicySensitivity.optimumMissing'),
+        );
         const answered = engineCards(
             threePlanRows(),
             answersWith(netOptimum(1100)),
         ).expectedNet;
-        expect(answered.disclosures).not.toContain(OPTIMUM_MISSING_DISCLOSURE);
+        expect(answered.disclosures).not.toContain(
+            ENGINE_TEXT.t('advisor.payoutPolicySensitivity.optimumMissing'),
+        );
     });
 
     it('still marks every row when all three optima reorder the plans', () => {
@@ -5383,7 +5996,15 @@ describe('buildOverview expected net KPI coverage (F-99)', () => {
 });
 
 function exposureModelOf(rows: PortfolioRows) {
-    return readyExposure(buildOverview(inputs(rows)).exposure);
+    return readyExposure(
+        buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        ).exposure,
+    );
 }
 
 function projectionFigures(
@@ -5437,7 +6058,13 @@ function projectionModelOf(
     rows: PortfolioRows = multiSlotRows(),
     failure: null | string = null,
 ) {
-    const built = buildOverview(projectionInputs(rows, answer, failure));
+    const built = buildOverview(
+        OVERVIEW_TEXT,
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
+        TOOL_PAGES_TEXT,
+        projectionInputs(rows, answer, failure),
+    );
     return readyProjection(built.projection);
 }
 
@@ -5650,6 +6277,10 @@ describe('buildOverview exposure (PT-33, F-86)', () => {
 
     it('is pending while the ledger has not loaded and failed with the missing source when a source failed', () => {
         const pending = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs(
                 pinnedRows(),
                 queries({
@@ -5666,10 +6297,16 @@ describe('buildOverview exposure (PT-33, F-86)', () => {
                 },
             }),
         );
-        const failed = buildOverview({
-            ...inputs(pinnedRows()),
-            load: failedLoad,
-        }).exposure;
+        const failed = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            {
+                ...inputs(pinnedRows()),
+                load: failedLoad,
+            },
+        ).exposure;
         expect(failed).toMatchObject({ kind: OverviewSectionStatus.Failed });
     });
 
@@ -5821,9 +6458,9 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
             }),
         );
         expect(withTrigger.rows[0]?.notHonoured).toEqual([
-            DOCUMENTED_POLICY_TIMELINE_GAP_TEXT[
-                DocumentedPolicyTimelineGap.CumulativePayoutTrigger
-            ],
+            ENGINE_TEXT.t(
+                `advisor.policy.timelineGap.${DocumentedPolicyTimelineGap.CumulativePayoutTrigger}`,
+            ),
         ]);
         const plain = projectionModelOf(projectionFigures());
         expect(plain.rows[0]?.notHonoured).toEqual([]);
@@ -5849,12 +6486,12 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
             ],
         });
         expect(projectionModelOf(figures).rows[0]?.notHonoured).toEqual([
-            DOCUMENTED_POLICY_TIMELINE_GAP_TEXT[
-                DocumentedPolicyTimelineGap.CumulativePayoutTrigger
-            ],
-            DOCUMENTED_POLICY_TIMELINE_GAP_TEXT[
-                DocumentedPolicyTimelineGap.RebuyLagDays
-            ],
+            ENGINE_TEXT.t(
+                `advisor.policy.timelineGap.${DocumentedPolicyTimelineGap.CumulativePayoutTrigger}`,
+            ),
+            ENGINE_TEXT.t(
+                `advisor.policy.timelineGap.${DocumentedPolicyTimelineGap.RebuyLagDays}`,
+            ),
         ]);
     });
 
@@ -5907,10 +6544,16 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
             ...answered(multiSlotRows()),
             [PortfolioSource.Rulebook]: { data: undefined, error: null },
         });
-        const waiting = buildOverview({
-            ...inputs(multiSlotRows()),
-            load: waitingLoad,
-        });
+        const waiting = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            {
+                ...inputs(multiSlotRows()),
+                load: waitingLoad,
+            },
+        );
         expect(readyProjection(waiting.projection).status).toBe(
             ExpectedNetStatus.Pending,
         );
@@ -5918,6 +6561,10 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
 
     it('is pending while the ledger has not loaded and failed with the missing source when a source failed', () => {
         const pending = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs(
                 pinnedRows(),
                 queries({
@@ -5934,10 +6581,16 @@ describe('buildOverview fresh-start projection (PT-33, F-87)', () => {
                 },
             }),
         );
-        const failed = buildOverview({
-            ...inputs(pinnedRows()),
-            load: failedLoad,
-        }).projection;
+        const failed = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            {
+                ...inputs(pinnedRows()),
+                load: failedLoad,
+            },
+        ).projection;
         expect(failed).toMatchObject({ kind: OverviewSectionStatus.Failed });
     });
 });
@@ -6039,7 +6692,7 @@ describe('buildOverview pooled cap card', () => {
                 freeSlots: String(freeSlots),
                 key: EVAL_PLAN.serial,
                 poolFreeSlots: 'Unverified',
-                scope: 'Cap scope unverified',
+                scope: PooledCapScope.CapScopeUnverified,
                 used: '1',
             }),
         ]);
@@ -6067,13 +6720,13 @@ describe('buildOverview pooled cap card', () => {
         expect(pooled.get(EVAL_PLAN.serial)).toMatchObject({
             freeSlots: '0',
             poolFreeSlots: '0',
-            scope: 'Shared pool',
+            scope: PooledCapScope.SharedPool,
             used: '4',
         });
         expect(pooled.get(SAME_FIRM_SECOND_EVAL_PLAN.serial)).toMatchObject({
             freeSlots: '0',
             poolFreeSlots: '0',
-            scope: 'Shared pool',
+            scope: PooledCapScope.SharedPool,
             used: '1',
         });
         expect(cards.pooledCaps.disclosure).not.toContain(
@@ -6818,7 +7471,13 @@ function readyFromStateView(
     failure: null | string = null,
 ) {
     const model = readyNextPayout(
-        buildOverview(fromStateInputs(rows, answer, failure)).nextPayout,
+        buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            fromStateInputs(rows, answer, failure),
+        ).nextPayout,
     );
     const [row] = model.rows;
     if (row === undefined) throw new Error('expected a next payout row');
@@ -7140,7 +7799,16 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
             ...answered(rowsOf({})),
             [PortfolioSource.Accounts]: { data: undefined, error: null },
         });
-        const model = buildOverview({ ...inputs({}), load });
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            {
+                ...inputs({}),
+                load,
+            },
+        );
         expect(model.nextPayout).toEqual({
             kind: OverviewSectionStatus.Pending,
         });
@@ -7233,10 +7901,14 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
             throw new Error('expected a ready view');
         }
         const { nextPayout } = row.view.model;
-        expect(nextPayout?.calendarDays).toBe(NEXT_PAYOUT_NO_TRIAL_PAID_TEXT);
-        expect(nextPayout?.sessionDays).toBe(NEXT_PAYOUT_NO_TRIAL_PAID_TEXT);
+        expect(nextPayout?.calendarDays).toBe(
+            ENGINE_TEXT.t('advisor.nextPayout.noTrialPaid'),
+        );
+        expect(nextPayout?.sessionDays).toBe(
+            ENGINE_TEXT.t('advisor.nextPayout.noTrialPaid'),
+        );
         expect(nextPayout?.breachAtFirstPayout).toBe(
-            NEXT_PAYOUT_NO_TRIAL_PAID_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.noTrialPaid'),
         );
         expect(nextPayout?.calendarDays).not.toContain('0.0');
         expect(nextPayout?.payingTrials).toBe(
@@ -7268,16 +7940,16 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
             throw new Error('expected a ready view');
         }
         expect(row.view.model.nextPayout?.calendarDays).toBe(
-            NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         );
         expect(row.view.model.nextPayout?.sessionDays).toBe(
-            NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         );
         expect(row.view.model.nextPayout?.payingTrials).toBe(
-            NEXT_PAYOUT_ELIGIBILITY_CHECK_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibilityCheck'),
         );
         expect(row.view.model.nextPayout?.payingTrials).toContain(
-            NEXT_PAYOUT_ELIGIBLE_NOW_CAVEAT_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNowCaveat'),
         );
     });
 
@@ -7301,13 +7973,13 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
             throw new Error('expected a ready view');
         }
         expect(row.view.model.nextPayout?.calendarDays).toBe(
-            NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         );
         expect(row.view.model.nextPayout?.sessionDays).toBe(
-            NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         );
         expect(row.view.model.nextPayout?.payingTrials).toBe(
-            NEXT_PAYOUT_ELIGIBILITY_CHECK_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibilityCheck'),
         );
     });
 
@@ -7329,7 +8001,7 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
             throw new Error('expected a ready view');
         }
         expect(row.view.model.nextPayout?.calendarDays).not.toBe(
-            NEXT_PAYOUT_ELIGIBLE_NOW_TEXT,
+            ENGINE_TEXT.t('advisor.nextPayout.eligibleNow'),
         );
     });
 
@@ -7444,8 +8116,18 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
     it('never merges the from-state figures into the fresh-start projection: the projection model is the same with or without them, and says where the from-state figures are', () => {
         const funded = mffFundedAccount('Funded', 1800);
         const rows = { accounts: [funded.row], snapshots: [funded.snapshot] };
-        const without = buildOverview(inputs(rows)).projection;
+        const without = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        ).projection;
         const withFromState = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             fromStateInputs(rows, accountFromStateFigures()),
         ).projection;
         expect(withFromState).toEqual(without);
@@ -7479,7 +8161,16 @@ describe('buildOverview next payout card (PT-37, F-87, F-88)', () => {
 });
 
 function builtWithEngine(engine: OverviewEngine) {
-    return buildOverview({ ...inputs(multiSlotRows()), engine });
+    return buildOverview(
+        OVERVIEW_TEXT,
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
+        TOOL_PAGES_TEXT,
+        {
+            ...inputs(multiSlotRows()),
+            engine,
+        },
+    );
 }
 
 describe('a failed request group stays in its own cards (PT-37b)', () => {
@@ -7575,6 +8266,10 @@ function decisionsCaveatOf(
     decisions: PortfolioQueries[PortfolioSource.Decisions],
 ) {
     const model = buildOverview(
+        OVERVIEW_TEXT,
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
+        TOOL_PAGES_TEXT,
         inputs(
             {
                 ...pinnedRows(),
@@ -7659,7 +8354,13 @@ function kpiOf(model: ReturnType<typeof buildOverview>, kind: OverviewKpiKind) {
 }
 
 function pinnedModelWith(overrides: Partial<PortfolioQueries>) {
-    return buildOverview(inputs(pinnedRows(), overrides));
+    return buildOverview(
+        OVERVIEW_TEXT,
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
+        TOOL_PAGES_TEXT,
+        inputs(pinnedRows(), overrides),
+    );
 }
 
 function planValuesFigures(
@@ -7798,7 +8499,15 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
         const rows = pinnedRows();
         const alpha = rows.accounts[0];
         if (alpha === undefined) throw new Error('expected an account');
-        const setup = readySetup(buildOverview(inputs(rows)));
+        const setup = readySetup(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         expect(setup.isComplete).toBe(false);
         expect(setup.totalSteps).toBe(5);
         expect(setup.steps.map((step) => [step.key, step.status])).toEqual([
@@ -7849,7 +8558,16 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
             [EVAL_PLAN.serial]: { documented: documentedFigures() },
         });
         const setup = readySetup(
-            buildOverview({ ...inputs(complete), engine }),
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                {
+                    ...inputs(complete),
+                    engine,
+                },
+            ),
         );
         expect(setup.steps.map((step) => step.status)).toEqual([
             SetupRowStatus.Done,
@@ -7867,7 +8585,18 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
         const engine = engineFor(rows, {
             [EVAL_PLAN.serial]: { documented: 'the engine refused this plan' },
         });
-        const setup = readySetup(buildOverview({ ...inputs(rows), engine }));
+        const setup = readySetup(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                {
+                    ...inputs(rows),
+                    engine,
+                },
+            ),
+        );
         const step = setup.steps.find(
             (candidate) => candidate.key === SetupStep.ExpectedValueComputed,
         );
@@ -7880,7 +8609,15 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
     it('shows the expected value step as failed with the engine reason, not waiting, when the engine fails, and keeps the count at the steps done', () => {
         const failure = 'Web workers are not available in this browser.';
         const failedInputs = engineInputs(pinnedRows(), {}, failure);
-        const setup = readySetup(buildOverview(failedInputs));
+        const setup = readySetup(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                failedInputs,
+            ),
+        );
         const step = setup.steps.find(
             (candidate) => candidate.key === SetupStep.ExpectedValueComputed,
         );
@@ -7895,7 +8632,15 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
 
     it('keeps the expected value step waiting, not failed, while the engine has not answered', () => {
         const pendingInputs = inputs(pinnedRows());
-        const setup = readySetup(buildOverview(pendingInputs));
+        const setup = readySetup(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pendingInputs,
+            ),
+        );
         const step = setup.steps.find(
             (candidate) => candidate.key === SetupStep.ExpectedValueComputed,
         );
@@ -7904,7 +8649,15 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
     });
 
     it('asks a new user to add an account first instead of showing the account steps as done', () => {
-        const setup = readySetup(buildOverview(inputs({})));
+        const setup = readySetup(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs({}),
+            ),
+        );
         expect(
             setup.steps
                 .filter((step) => step.key !== SetupStep.BudgetSet)
@@ -7921,7 +8674,15 @@ describe('buildOverview setup checklist (PT-69, F-V28)', () => {
 describe('setupChecklistCardOf (PT-69, F-V28)', () => {
     it('labels every status and carries the done count', () => {
         const rows = pinnedRows();
-        const card = readySetup(buildOverview(inputs(rows)));
+        const card = readySetup(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         const labels = new Map(
             card.steps.map((step) => [step.status, step.statusLabel]),
         );
@@ -7952,7 +8713,11 @@ describe('setupChecklistCardOf (PT-69, F-V28)', () => {
             ],
             userId: USER_ID,
         };
-        const complete = hubPortfolioOf(hubInputs).setup;
+        const complete = hubPortfolioOf(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            hubInputs,
+        ).setup;
         expect(complete?.steps.map((step) => step.status)).toEqual([
             SetupRowStatus.Done,
             SetupRowStatus.Done,
@@ -7963,7 +8728,7 @@ describe('setupChecklistCardOf (PT-69, F-V28)', () => {
         expect(complete?.isComplete).toBe(true);
         expect(complete?.doneCount).toBe(4);
         expect(complete?.totalSteps).toBe(4);
-        const incomplete = hubPortfolioOf({
+        const incomplete = hubPortfolioOf(OVERVIEW_TEXT, ACCOUNTS_TEXT, {
             ...hubInputs,
             transfers: [],
         }).setup;
@@ -7981,6 +8746,8 @@ describe('setupChecklistCardOf (PT-69, F-V28)', () => {
             transfers: [],
         });
         const card = setupChecklistCardOf(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
             setupChecklistOf({
                 expectedValuePlanSerials: null,
                 ledger,
@@ -7998,7 +8765,15 @@ describe('setupChecklistCardOf (PT-69, F-V28)', () => {
 describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
     it('is pending until the engine answers and shows nothing computed', () => {
         const { rows } = fundedMffRows();
-        const card = readyEvSources(buildOverview(inputs(rows)));
+        const card = readyEvSources(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         expect(card.plans).toHaveLength(1);
         expect(card.plans[0]?.modeledConversionEv).toBe('Pending');
         expect(card.plans[0]?.freshFundedValue).toBe('Pending');
@@ -8013,7 +8788,18 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
             }),
             values: { [serial]: planValuesFigures() },
         });
-        const card = readyEvSources(buildOverview({ ...inputs(rows), engine }));
+        const card = readyEvSources(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                {
+                    ...inputs(rows),
+                    engine,
+                },
+            ),
+        );
         const [plan] = card.plans;
         expect(plan?.plan).toBe(planName(mffProEntry()));
         expect(plan?.attemptCost).toBe('$120 (SE $1)');
@@ -8060,13 +8846,19 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
             liveTransfer: LiveTransferHazardAssumption | undefined,
         ) =>
             readyEvSources(
-                buildOverview({
-                    ...inputs(rows),
-                    engine: engineOf(liveTransfer),
-                }),
+                buildOverview(
+                    OVERVIEW_TEXT,
+                    ACCOUNTS_TEXT,
+                    ENGINE_TEXT,
+                    TOOL_PAGES_TEXT,
+                    {
+                        ...inputs(rows),
+                        engine: engineOf(liveTransfer),
+                    },
+                ),
             );
         const plan = planName(mffProEntry());
-        const text = assumptionText(assumption);
+        const text = assumptionText(ENGINE_TEXT, assumption);
 
         expect(cardOf(assumption).liveTransferNotes).toEqual([
             `${plan}, fresh funded value. ${text}`,
@@ -8126,10 +8918,21 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
                 CumulativePayoutTriggerAssumption | undefined,
         ) => {
             const engine = engineOf(cumulativePayoutTrigger);
-            return readyEvSources(buildOverview({ ...inputs(rows), engine }));
+            return readyEvSources(
+                buildOverview(
+                    OVERVIEW_TEXT,
+                    ACCOUNTS_TEXT,
+                    ENGINE_TEXT,
+                    TOOL_PAGES_TEXT,
+                    {
+                        ...inputs(rows),
+                        engine,
+                    },
+                ),
+            );
         };
         const plan = planName(mffProEntry());
-        const text = assumptionText(assumption);
+        const text = assumptionText(ENGINE_TEXT, assumption);
 
         expect(cardOf(assumption).liveTransferNotes).toEqual([
             `${plan}, fresh funded value. ${text}`,
@@ -8145,7 +8948,18 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
             documented: { [serial]: documentedFigures() },
             values: { [serial]: planValuesFigures() },
         });
-        const card = readyEvSources(buildOverview({ ...inputs(rows), engine }));
+        const card = readyEvSources(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                {
+                    ...inputs(rows),
+                    engine,
+                },
+            ),
+        );
         expect(card.accounts[0]?.valueNow).toBe('Pending');
         expect(card.accounts[0]?.heldInFundedProgress).toBe('Pending');
     });
@@ -8156,7 +8970,15 @@ describe('buildOverview where EV comes from (PT-69, F-V28)', () => {
             paidDollars: 900,
             passed: 1,
         });
-        const card = readyEvSources(buildOverview(inputs(rows)));
+        const card = readyEvSources(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         expect(card.plans[0]?.realizedConversionEv).not.toBe(NOT_APPLICABLE);
     });
 
@@ -8185,7 +9007,15 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
             accounts: [first.row, second.row],
             snapshots: [first.snapshot, second.snapshot],
         });
-        const card = readyConcentration(buildOverview(inputs(rows)));
+        const card = readyConcentration(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         expect(card.rows).toHaveLength(1);
         const [row] = card.rows;
         expect(row?.firm).toBe(mffProEntry().firm.displayName);
@@ -8201,7 +9031,15 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
             accounts: [first.row],
             snapshots: [first.snapshot],
         });
-        const card = readyConcentration(buildOverview(inputs(rows)));
+        const card = readyConcentration(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         const text = card.disclosures.join(' ');
         expect(text).toContain('room above the retained cushion');
         expect(text).toContain(
@@ -8220,7 +9058,15 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
             accounts: [fresh.row, stale.row, noSnapshot.row],
             snapshots: [fresh.snapshot, stale.snapshot],
         });
-        const card = readyConcentration(buildOverview(inputs(rows)));
+        const card = readyConcentration(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         expect(card.caveats).toHaveLength(1);
         expect(card.caveats[0]).toContain(mffProEntry().firm.displayName);
         expect(card.caveats[0]).toContain(
@@ -8237,7 +9083,15 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
             accounts: [first.row],
             snapshots: [first.snapshot],
         });
-        const card = readyConcentration(buildOverview(inputs(rows)));
+        const card = readyConcentration(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         expect(card.caveats).toEqual([]);
     });
 
@@ -8254,7 +9108,15 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
             },
             snapshots: [first.snapshot],
         });
-        const card = readyConcentration(buildOverview(inputs(rows)));
+        const card = readyConcentration(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         expect(card.thresholdNote).toContain('2 funded accounts in profit');
     });
 
@@ -8277,7 +9139,13 @@ describe('buildOverview profit concentration (PT-69, F-V26)', () => {
 
 describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V29, F-V20)', () => {
     it('puts both KPIs after net, the realized and expected monthly figures', () => {
-        const model = buildOverview(pinnedFixture());
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            pinnedFixture(),
+        );
         const kinds = readyCards(model.ledger).kpis.map((kpi) => kpi.kind);
         for (const late of [
             OverviewKpiKind.WorstDay,
@@ -8305,7 +9173,13 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             ],
         });
         const kpi = kpiOf(
-            buildOverview(inputs(rows)),
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
             OverviewKpiKind.WorstDay,
         );
         const expected = usdCentsFromDollars(
@@ -8330,7 +9204,13 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             ],
         });
         const kpi = kpiOf(
-            buildOverview(inputs(rows)),
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
             OverviewKpiKind.WorstDay,
         );
         expect(kpi.value).toBe(NOT_APPLICABLE);
@@ -8347,7 +9227,13 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             ],
         });
         const kpi = kpiOf(
-            buildOverview(inputs(rows)),
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
             OverviewKpiKind.WorstDay,
         );
         expect(kpi.detail).toContain('of estimated eval value');
@@ -8360,7 +9246,13 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             snapshots: [...gaining.snapshots],
         });
         const kpi = kpiOf(
-            buildOverview(inputs(rows)),
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
             OverviewKpiKind.WorstDay,
         );
         expect(kpi.value).toBe(formatUsdCents(usdCents(0)));
@@ -8392,7 +9284,13 @@ describe('buildOverview worst day and followed recommendations KPIs (PT-69, F-V2
             ],
         });
         const kpi = kpiOf(
-            buildOverview(inputs(rows)),
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
             OverviewKpiKind.FollowedRecommendations,
         );
         expect(kpi.value).toBe(formatPercent(2 / 3));
@@ -8448,10 +9346,18 @@ describe('buildOverview protection, concentration and capacity alerts (PT-69, F-
                 transfer(BankrollTransferKind.Deposit, 1_000_000, '2026-08-01'),
             ],
         });
-        const labels = readyAlerts(buildOverview(inputs(rows)).alerts).map(
-            (alert) => alert.kindLabel,
+        const labels = readyAlerts(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ).alerts,
+        ).map((alert) => alert.kindLabel);
+        expect(labels).toContain(
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.LargeDayLoss),
         );
-        expect(labels).toContain(alertKindLabel(AlertKind.LargeDayLoss));
     });
 
     it('raises the capacity alert when active accounts exceed the daily capacity', () => {
@@ -8465,10 +9371,18 @@ describe('buildOverview protection, concentration and capacity alerts (PT-69, F-
                 },
             },
         });
-        const labels = readyAlerts(buildOverview(inputs(rows)).alerts).map(
-            (alert) => alert.kindLabel,
+        const labels = readyAlerts(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ).alerts,
+        ).map((alert) => alert.kindLabel);
+        expect(labels).toContain(
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.CapacityExceeded),
         );
-        expect(labels).toContain(alertKindLabel(AlertKind.CapacityExceeded));
     });
 
     it('raises the concentration alert at the configured count of funded accounts in profit', () => {
@@ -8485,11 +9399,17 @@ describe('buildOverview protection, concentration and capacity alerts (PT-69, F-
             },
             snapshots: [first.snapshot, second.snapshot],
         });
-        const labels = readyAlerts(buildOverview(inputs(rows)).alerts).map(
-            (alert) => alert.kindLabel,
-        );
+        const labels = readyAlerts(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ).alerts,
+        ).map((alert) => alert.kindLabel);
         expect(labels).toContain(
-            alertKindLabel(AlertKind.ConcentratedFirmProfit),
+            alertKindLabel(ACCOUNTS_TEXT, AlertKind.ConcentratedFirmProfit),
         );
     });
 
@@ -8504,7 +9424,13 @@ describe('buildOverview protection, concentration and capacity alerts (PT-69, F-
                 transfer(BankrollTransferKind.Deposit, 1_000_000, '2026-08-01'),
             ],
         });
-        const { alerts } = buildOverview(inputs(rows));
+        const { alerts } = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        );
         const labels = new Set(
             readyAlerts(alerts).map((alert) => alert.kindLabel),
         );
@@ -8514,7 +9440,7 @@ describe('buildOverview protection, concentration and capacity alerts (PT-69, F-
             AlertKind.LargeDayLoss,
             AlertKind.PayoutReadyOpenRisk,
         ]) {
-            expect(labels.has(alertKindLabel(kind))).toBe(false);
+            expect(labels.has(alertKindLabel(ACCOUNTS_TEXT, kind))).toBe(false);
         }
     });
 
@@ -8533,6 +9459,9 @@ describe('buildOverview protection, concentration and capacity alerts (PT-69, F-
         });
         const load = portfolioLoad(answered(rows));
         const withBankroll = alertsFor(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
             load.alerts,
             TODAY,
             () => true,
@@ -8544,8 +9473,11 @@ describe('buildOverview protection, concentration and capacity alerts (PT-69, F-
         );
         expect(
             readyAlerts(withBankroll).map((alert) => alert.kindLabel),
-        ).toContain(alertKindLabel(AlertKind.LargeDayLoss));
+        ).toContain(alertKindLabel(ACCOUNTS_TEXT, AlertKind.LargeDayLoss));
         const without = alertsFor(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
             load.alerts,
             TODAY,
             () => true,
@@ -8554,7 +9486,8 @@ describe('buildOverview protection, concentration and capacity alerts (PT-69, F-
         );
         const unchecked = readyAlerts(without).find(
             (alert) =>
-                alert.kindLabel === alertKindLabel(AlertKind.LargeDayLoss),
+                alert.kindLabel ===
+                alertKindLabel(ACCOUNTS_TEXT, AlertKind.LargeDayLoss),
         );
         expect(unchecked?.severity).toBe(AlertSeverity.Info);
         expect(unchecked?.message).toContain('no available bankroll');
@@ -8634,13 +9567,22 @@ describe('buildOverview payout-ready withdrawable drop across two snapshots (PT-
         return { droppedCents, owner, rows };
     }
 
-    const dropLabel = alertKindLabel(AlertKind.PayoutReadyWithdrawableDrop);
+    const dropLabel = alertKindLabel(
+        ACCOUNTS_TEXT,
+        AlertKind.PayoutReadyWithdrawableDrop,
+    );
 
     it('raises the critical drop alert from the previous and latest snapshots when nothing was paid in between', () => {
         const { rows } = eligibleThenDrop();
-        const labels = readyAlerts(buildOverview(inputs(rows)).alerts).map(
-            (alert) => alert.kindLabel,
-        );
+        const labels = readyAlerts(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ).alerts,
+        ).map((alert) => alert.kindLabel);
         expect(labels).toContain(dropLabel);
     });
 
@@ -8653,7 +9595,13 @@ describe('buildOverview payout-ready withdrawable drop across two snapshots (PT-
             requestedOn: '2026-09-21',
         });
         const labels = readyAlerts(
-            buildOverview(inputs({ ...rows, payouts: [paidInBetween] })).alerts,
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs({ ...rows, payouts: [paidInBetween] }),
+            ).alerts,
         ).map((alert) => alert.kindLabel);
         expect(labels).not.toContain(dropLabel);
     });
@@ -8712,17 +9660,21 @@ describe('the alert-extras assembly shared with the detail page (PT-69c, F-V29)'
                 error: new Error('down'),
             },
         });
-        expect(decisionsCaveatFor(failed)).toContain('could not be loaded');
+        expect(decisionsCaveatFor(OVERVIEW_TEXT, failed)).toContain(
+            'could not be loaded',
+        );
         const pending = portfolioLoad({
             ...answered(rowsOf({ rulebook: decisionsRulebook })),
             [PortfolioSource.Decisions]: { data: undefined, error: null },
         });
-        expect(decisionsCaveatFor(pending)).toContain('still loading');
+        expect(decisionsCaveatFor(OVERVIEW_TEXT, pending)).toContain(
+            'still loading',
+        );
         const off = portfolioLoad({
             ...answered(rowsOf({})),
             [PortfolioSource.Decisions]: { data: undefined, error: null },
         });
-        expect(decisionsCaveatFor(off)).toBeNull();
+        expect(decisionsCaveatFor(OVERVIEW_TEXT, off)).toBeNull();
     });
 
     it('assembles the bankroll, the loaded decisions and the caveat in one place', () => {
@@ -8734,6 +9686,7 @@ describe('the alert-extras assembly shared with the detail page (PT-69c, F-V29)'
             ],
         });
         const extras = alertExtrasOf(
+            OVERVIEW_TEXT,
             portfolioLoad(answered(rows)),
             TODAY,
             USER_ID,
@@ -8753,7 +9706,13 @@ function paidAt(owner: LedgerAccountRow, count: number) {
 }
 
 function readinessRowsOf(rows: Partial<PortfolioRows>) {
-    const { boards } = buildOverview(inputs(rows));
+    const { boards } = buildOverview(
+        OVERVIEW_TEXT,
+        ACCOUNTS_TEXT,
+        ENGINE_TEXT,
+        TOOL_PAGES_TEXT,
+        inputs(rows),
+    );
     if (boards.kind !== OverviewSectionStatus.Ready) {
         throw new Error(`boards not ready: ${boards.kind}`);
     }
@@ -8888,8 +9847,14 @@ function statementOf(
 }
 
 describe('buildOverview firm statement and round alerts (PT-96 step 1, F-V6)', () => {
-    const MISMATCH = alertKindLabel(AlertKind.FirmPayoutTotalMismatch);
-    const ROUND_BUDGET = alertKindLabel(AlertKind.RoundBudgetReached);
+    const MISMATCH = alertKindLabel(
+        ACCOUNTS_TEXT,
+        AlertKind.FirmPayoutTotalMismatch,
+    );
+    const ROUND_BUDGET = alertKindLabel(
+        ACCOUNTS_TEXT,
+        AlertKind.RoundBudgetReached,
+    );
 
     it('raises a Warning when a firm statement is 500,000 cents below the ledger paid payouts', () => {
         const statement = statementOf(
@@ -8937,7 +9902,15 @@ describe('buildOverview firm statement and round alerts (PT-96 step 1, F-V6)', (
 
     it('raises RoundBudgetReached for an open round whose members spent its budget, and not for one under budget', () => {
         const rows = twoRoundRows();
-        const alerts = readyAlerts(buildOverview(inputs(rows)).alerts);
+        const alerts = readyAlerts(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ).alerts,
+        );
         const reached = alerts.filter(
             (entry) => entry.kindLabel === ROUND_BUDGET,
         );
@@ -8952,7 +9925,13 @@ describe('buildOverview firm statement and round alerts (PT-96 step 1, F-V6)', (
                 error: null,
             },
         };
-        const model = buildOverview(inputs(paidAlphaRows(), pending));
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(paidAlphaRows(), pending),
+        );
         expect(model.alerts).toEqual({ kind: OverviewSectionStatus.Pending });
     });
 
@@ -8965,20 +9944,28 @@ describe('buildOverview firm statement and round alerts (PT-96 step 1, F-V6)', (
                 },
             }),
         );
-        const model = buildOverview({
-            externalFirms: [],
-            load,
-            today: TODAY,
-            userId: USER_ID,
-        });
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            {
+                externalFirms: [],
+                load,
+                today: TODAY,
+                userId: USER_ID,
+            },
+        );
         expect(model.alerts).toEqual({
             kind: OverviewSectionStatus.Failed,
             message:
                 'Alerts could not be checked because your rounds could not be loaded.',
         });
-        expect(load.failures.map((issue) => issue.title)).toEqual([
-            'Your rounds could not be loaded',
-        ]);
+        expect(
+            load.failures.map((issue) =>
+                loadFailureTitle(OVERVIEW_TEXT, issue),
+            ),
+        ).toEqual(['Your rounds could not be loaded']);
     });
 
     it('counts the same firm statement alert on the hub as the overview lists', () => {
@@ -8989,7 +9976,7 @@ describe('buildOverview firm statement and round alerts (PT-96 step 1, F-V6)', (
             100_000,
         );
         const overviewAlerts = alertsWithStatements([statement]);
-        const hub = hubPortfolioOf({
+        const hub = hubPortfolioOf(OVERVIEW_TEXT, ACCOUNTS_TEXT, {
             accounts: rows.accounts,
             copyGroups: rows.copyGroups,
             decisions: rows.decisions,
@@ -9021,7 +10008,15 @@ describe('buildOverview money KPIs read one as-of cash summary (PT-96 step 4, F-
     ];
 
     it('changes none of the five money KPIs for fee and payout rows dated after today', () => {
-        const plain = readyCards(buildOverview(pinnedFixture()).ledger);
+        const plain = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         const future = cardsOf(withFutureRows());
         for (const kind of MONEY_KINDS) {
             const before = plain.kpis.find((kpi) => kpi.kind === kind);
@@ -9040,7 +10035,15 @@ describe('buildOverview money KPIs read one as-of cash summary (PT-96 step 4, F-
     });
 
     it('says nothing about future rows when none exist', () => {
-        const plain = readyCards(buildOverview(pinnedFixture()).ledger);
+        const plain = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         for (const kind of MONEY_KINDS) {
             const kpi = plain.kpis.find((entry) => entry.kind === kind);
             expect(kpi?.note ?? '').not.toContain('dated after today');
@@ -9056,6 +10059,10 @@ describe('buildOverview money KPIs read one as-of cash summary (PT-96 step 4, F-
             costCents: usdCents(5500),
         });
         const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs({ ...rows, violations: [violation] }),
         );
         if (model.violations.kind !== OverviewSectionStatus.Ready) {
@@ -9130,7 +10137,15 @@ describe('buildOverview firm returns coverage (PT-96 addendum d, F-V1, F-V5)', (
     });
 
     it('has no coverage note when every account of the firm is modeled', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(
             cards.firmReturns.rows.every((row) => row.coverageNote === null),
         ).toBe(true);
@@ -9157,7 +10172,15 @@ describe('buildOverview notices for unreadable tags (PT-96 addendum g, F-44)', (
     });
 
     it('has no tags notice when every tags value reads', () => {
-        const cards = readyCards(buildOverview(pinnedFixture()).ledger);
+        const cards = readyCards(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
+        );
         expect(
             cards.notices.some(
                 (entry) => entry.kind === OverviewNoticeKind.CorruptTags,
@@ -9169,7 +10192,15 @@ describe('buildOverview notices for unreadable tags (PT-96 addendum g, F-44)', (
 describe('buildOverview setup checklist on the hub and the overview (PT-96 step 13, F-V28)', () => {
     it('reads a ledger-only-only portfolio with budget and purchase fee done as complete on both', () => {
         const rows = ledgerOnlyOnlyRows();
-        const overview = readySetup(buildOverview(inputs(rows)));
+        const overview = readySetup(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         const hub = hubSetupOf(rows);
         expect(overview.isComplete).toBe(true);
         expect(hub?.isComplete).toBe(true);
@@ -9183,7 +10214,15 @@ describe('buildOverview setup checklist on the hub and the overview (PT-96 step 
                 transfer(BankrollTransferKind.Deposit, 100_000, '2026-08-01'),
             ],
         });
-        const overview = readySetup(buildOverview(inputs(rows)));
+        const overview = readySetup(
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
+        );
         const hub = hubSetupOf(rows);
         expect(overview.isComplete).toBe(false);
         expect(hub?.isComplete).toBe(false);
@@ -9283,7 +10322,16 @@ describe('buildOverview worst day KPI with the from-state eval value (PT-96 step
                 valueNow: valueFigure(1800, 70),
             }),
         );
-        const model = buildOverview({ ...inputs(rows), engine });
+        const model = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            {
+                ...inputs(rows),
+                engine,
+            },
+        );
         const kpi = kpiOf(model, OverviewKpiKind.WorstDay);
         expect(kpi.value).toBe(formatUsdCents(usdCentsFromDollars(200)));
         expect(kpi.note).toContain(
@@ -9298,7 +10346,13 @@ describe('buildOverview worst day KPI with the from-state eval value (PT-96 step
     it('falls back to the retry-fee heuristic with its note while the values are pending', () => {
         const rows = lossDayRows();
         const kpi = kpiOf(
-            buildOverview(inputs(rows)),
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs(rows),
+            ),
             OverviewKpiKind.WorstDay,
         );
         expect(kpi.detail).toContain('of estimated eval value');
@@ -9318,7 +10372,13 @@ describe('buildOverview worst day KPI with the from-state eval value (PT-96 step
             }),
         );
         const load = portfolioLoad(answered(rows));
-        const extras = alertExtrasOf(load, TODAY, USER_ID, engine);
+        const extras = alertExtrasOf(
+            OVERVIEW_TEXT,
+            load,
+            TODAY,
+            USER_ID,
+            engine,
+        );
         expect(extras.evalValueLossDollars?.size).toBe(1);
         expect([...(extras.evalValueLossDollars?.values() ?? [])]).toEqual([
             200,
@@ -9387,7 +10447,13 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
 
     it('is unavailable with the reason while no attempt has a recorded cost', () => {
         const { lossRisk } = readyCards(
-            buildOverview(inputs({})).ledger,
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                inputs({}),
+            ).ledger,
         ).bankroll;
         expect(lossRisk).toEqual({
             kind: BankrollLossRiskKind.Unavailable,
@@ -9397,7 +10463,7 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
 
     it('rebuilds the scale line for a candidate monthly budget and caps it at the capacity fill', () => {
         const { scaleInputs } = cardsOf(scaleRows()).bankroll;
-        const capped = scaleModelAtBudget(scaleInputs, 50_000);
+        const capped = scaleModelAtBudget(OVERVIEW_TEXT, scaleInputs, 50_000);
         if (capped.kind !== ScaleAtMultipleKind.Available) {
             throw new Error('expected an available scale line');
         }
@@ -9405,7 +10471,7 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
         expect(capped.cappedNote).toBe(
             `Your entered monthly budget is above your daily account capacity fill, so it is capped at ${cents(30_000)}.`,
         );
-        const monthly = scaleModelAtBudget(scaleInputs, 20_000);
+        const monthly = scaleModelAtBudget(OVERVIEW_TEXT, scaleInputs, 20_000);
         if (monthly.kind !== ScaleAtMultipleKind.Available) {
             throw new Error('expected an available scale line');
         }
@@ -9417,7 +10483,9 @@ describe('buildOverview bankroll realized loss risk and card-local budget (PT-96
 
     it('keeps the fill basis when no candidate budget is entered', () => {
         const { scale, scaleInputs } = cardsOf(scaleRows()).bankroll;
-        expect(scaleModelAtBudget(scaleInputs, null)).toEqual(scale);
+        expect(scaleModelAtBudget(OVERVIEW_TEXT, scaleInputs, null)).toEqual(
+            scale,
+        );
     });
 
     it.each([
@@ -9657,7 +10725,9 @@ describe('buildOverview attempt economics with the realized funded value (PT-96 
         const ratio = decomposition.fundedValueToAttemptCost.value;
         if (ratio === null) throw new Error('expected a ratio');
         const row = cardsOf(rows).attemptEconomics.rows[0];
-        expect(row?.fundedValueToAttemptCost).toBe(ratio.label);
+        expect(row?.fundedValueToAttemptCost).toBe(
+            fundedValueToAttemptCostLabel(ENGINE_TEXT, ratio.netToOne),
+        );
         expect(row?.formula).toBe(
             `pass ${formatPercent(decomposition.passProbability)} × funded value ${formatCurrency(decomposition.fundedValue)} − attempt cost ${formatCurrency(decomposition.attemptCost)} = ${formatCurrency(decomposition.expectedNetPerAttempt)} per attempt`,
         );
@@ -9872,7 +10942,13 @@ describe('buildOverview payout timing card (PT-96 step 12, F-V27)', () => {
 describe('buildOverview repeatability basis labels (PT-96 step 5, F-V4)', () => {
     it('names the net basis of the statistics and the payouts basis of the target share', () => {
         const { repeatability } = readyCards(
-            buildOverview(pinnedFixture()).ledger,
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ).ledger,
         );
         expect(repeatability.basisNote).toBe(
             'Mean, standard deviation, worst, best and share positive are net per month. The share at or above target compares payouts per month with your monthly payout target.',
@@ -9884,7 +10960,15 @@ function alertsWithStatements(
     statements: PortfolioRows['firmStatements'],
 ): readonly OverviewAlert[] {
     const rows = { ...paidAlphaRows(), firmStatements: statements };
-    return readyAlerts(buildOverview(inputs(rows)).alerts);
+    return readyAlerts(
+        buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
+            inputs(rows),
+        ).alerts,
+    );
 }
 
 function copiedRows(): PortfolioRows {
@@ -9966,7 +11050,7 @@ function engineAnswering(
 }
 
 function hubSetupOf(rows: PortfolioRows) {
-    return hubPortfolioOf({
+    return hubPortfolioOf(OVERVIEW_TEXT, ACCOUNTS_TEXT, {
         accounts: rows.accounts,
         copyGroups: rows.copyGroups,
         decisions: rows.decisions,
@@ -10131,6 +11215,10 @@ function withFutureRows(): PortfolioRows {
 describe('the engine cards while the rulebook is missing', () => {
     it('fails the expected net, the projection and the expected net KPI with the rulebook as the cause once the rulebook cannot be loaded', () => {
         const built = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs(multiSlotRows(), {
                 [PortfolioSource.Rulebook]: unreadableRulebook(),
             }),
@@ -10153,6 +11241,10 @@ describe('the engine cards while the rulebook is missing', () => {
 
     it('keeps the engine cards and the expected net KPI pending while the rulebook is still loading', () => {
         const built = buildOverview(
+            OVERVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            TOOL_PAGES_TEXT,
             inputs(multiSlotRows(), {
                 [PortfolioSource.Rulebook]: { data: undefined, error: null },
             }),
@@ -10196,10 +11288,109 @@ describe('the KPI state of a figure that could not be computed', () => {
 
     it('keeps a KPI with no figure for an ordinary reason ready, not failed', () => {
         const none = kpiOf(
-            buildOverview(pinnedFixture()),
+            buildOverview(
+                OVERVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                TOOL_PAGES_TEXT,
+                pinnedFixture(),
+            ),
             OverviewKpiKind.FollowedRecommendations,
         );
         expect(none.value).toBe(NOT_APPLICABLE);
         expect(none.state).toBe(KpiState.Ready);
     });
 });
+
+describe('buildOverview in Dutch', () => {
+    it('writes the ledger-only notice for one account and for two', () => {
+        expect(ledgerOnlyNoticeOf(['Een'])).toBe(
+            '1 account is een kasboekaccount (Een); de engine modelleert het plan niet, dus de kosten en payouts tellen mee in de cashtotalen, de tabellen per firm en de funnel, maar niet in het gerealiseerde netto per plek of de kaarten per plan (kosten per plan, uitkomsten, vervanging en planlimieten).',
+        );
+        expect(ledgerOnlyNoticeOf(['Een', 'Twee'])).toBe(
+            '2 accounts zijn kasboekaccounts (Een, Twee); de engine modelleert hun plannen niet, dus hun kosten en payouts tellen mee in de cashtotalen, de tabellen per firm en de funnel, maar niet in het gerealiseerde netto per plek of de kaarten per plan (kosten per plan, uitkomsten, vervanging en planlimieten).',
+        );
+    });
+
+    it('writes the realized horizon, the copy group bet and the key figures as whole sentences', () => {
+        const model = dutchOverviewOf(exposureRows().rows);
+        const cards = readyCards(model.ledger);
+        expect(cards.attemptEconomics.disclosures[0]).toBe(
+            'Er wordt geen enginerun vergeleken, dus een funded account telt hier als afgerond zodra het is geëindigd of minstens 365 kalenderdagen funded is (een benadering van de standaard funded horizon van de simulator, ongeveer één handelsjaar); een jonger funded account dat nog open is staat als open in de lijst en telt niet mee in de aantallen payouts, de gerealiseerde funded waarde, de payouts per uitbetalend funded account en de gemiddelde payout, terwijl het payoutpercentage een account dat al is uitbetaald meteen als afgerond telt.',
+        );
+        if (model.exposure.kind !== OverviewSectionStatus.Ready) {
+            throw new Error('the exposure is not ready');
+        }
+        expect(plainSpaces(model.exposure.model.groups[0]?.note ?? '')).toBe(
+            'Telt als één gecorreleerde positie: 2 accounts kopiëren dezelfde trades, dus op één dag kan tot $ 1.125 van de gezamenlijke cushion van $ 1.125 verloren gaan.',
+        );
+        expect(
+            cards.kpis.find((kpi) => kpi.kind === OverviewKpiKind.ExpectedNet)
+                ?.detail,
+        ).toBe(
+            'Gemodelleerd netto per plek per maand volgens je gedocumenteerde regel: wacht op de enginekaarten',
+        );
+    });
+
+    it('names the sources that did not load', () => {
+        const model = buildOverview(
+            DUTCH_OVERVIEW_TEXT,
+            DUTCH_ACCOUNTS_TEXT,
+            DUTCH_ENGINE_TEXT,
+            textIn(Locale.Dutch, 'propToolPages'),
+            inputs(
+                {},
+                {
+                    [PortfolioSource.Events]: FAILED_QUERY,
+                    [PortfolioSource.Fees]: FAILED_QUERY,
+                },
+            ),
+        );
+        expect(model.exposure).toEqual({
+            kind: OverviewSectionStatus.Failed,
+            message:
+                'De blootstelling kon niet worden berekend omdat het laden van je accountgebeurtenissen en kosten is mislukt.',
+        });
+    });
+});
+
+const FAILED_QUERY = { data: undefined, error: new Error('down') };
+
+function dutchOverviewOf(rows: Partial<PortfolioRows>) {
+    return buildOverview(
+        DUTCH_OVERVIEW_TEXT,
+        DUTCH_ACCOUNTS_TEXT,
+        DUTCH_ENGINE_TEXT,
+        textIn(Locale.Dutch, 'propToolPages'),
+        inputs(rows),
+    );
+}
+
+function ledgerOnlyNoticeOf(labels: readonly string[]) {
+    const seats = labels.map((label) => ledgerOnlySeat(label));
+    return readyCards(
+        dutchOverviewOf({
+            accounts: seats.map(overviewAccount),
+            fees: seats.map((owner) =>
+                fee(owner, FeeKind.EvalPurchase, 10_000, '2026-09-01'),
+            ),
+        }).ledger,
+    ).notices.find(
+        (notice) => notice.kind === OverviewNoticeKind.LedgerOnlyAccounts,
+    )?.message;
+}
+
+function ledgerOnlySeat(label: string) {
+    return account(EVAL_PLAN, {
+        label,
+        planLabel: 'Rapid 150K',
+        planSerial: null,
+        purchasedOn: '2026-09-01',
+        stage: AccountStage.Funded,
+        tracking: AccountTracking.LedgerOnly,
+    });
+}
+
+function plainSpaces(text: string): string {
+    return text.replaceAll('\u{A0}', ' ');
+}

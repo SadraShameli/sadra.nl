@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { describe, expect, it } from 'vitest';
 
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { Locale } from '~/lib/i18n/Locale';
 import {
     callbackUrlSchema,
     displayNameSchema,
@@ -179,9 +181,9 @@ describe('signupInputSchema', () => {
             undefined,
             { fields: {}, shouldUseNativeValidation: false },
         );
-        expect(result.errors.password?.message).toBe(
-            'Password is too weak or too common',
-        );
+        expect(
+            errorTextIn(Locale.English)(result.errors.password?.message ?? ''),
+        ).toBe('Password is too weak or too common');
     });
 
     it('rejects mismatched passwords', async () => {

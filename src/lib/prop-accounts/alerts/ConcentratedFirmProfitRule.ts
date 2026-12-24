@@ -1,8 +1,12 @@
-import { formatPercent } from '~/lib/format';
 import {
-    FirmKeyKind,
-    firmKeyLabel,
-    formatUsdCents,
+    type AccountsMessage,
+    accountsMessage,
+    type AccountsPart,
+    bothParts,
+    centsPart,
+    joinedParts,
+    modeledFirmName,
+    percentPart,
     usdCents,
 } from '~/lib/prop-accounts/core';
 import {
@@ -46,13 +50,16 @@ const NON_NUMERIC_TRIGGER_KINDS: ReadonlySet<LiveTriggerKind> = new Set([
     LiveTriggerKind.NotChecked,
 ]);
 
-const STANCE_TEXT: Readonly<Record<FirmThresholdStance, string>> = {
-    [FirmThresholdStance.PublishesNone]:
-        'The firm publishes no threshold for moving accounts live, so this limit is your own.',
-    [FirmThresholdStance.PublishesTrigger]:
-        "The firm's own published live trigger is tracked by the live trigger alert; this limit is your own.",
-    [FirmThresholdStance.Unverified]:
-        'No verified firm threshold is known for this firm, so this limit is your own.',
+const STANCE_MESSAGE: Readonly<Record<FirmThresholdStance, AccountsMessage>> = {
+    [FirmThresholdStance.PublishesNone]: accountsMessage(
+        'alerts.concentratedFirmProfit.publishesNoThreshold',
+    ),
+    [FirmThresholdStance.PublishesTrigger]: accountsMessage(
+        'alerts.concentratedFirmProfit.publishesTrigger',
+    ),
+    [FirmThresholdStance.Unverified]: accountsMessage(
+        'alerts.concentratedFirmProfit.unverifiedThreshold',
+    ),
 };
 
 export class ConcentratedFirmProfitRule extends AlertRule {
@@ -81,11 +88,15 @@ export class ConcentratedFirmProfitRule extends AlertRule {
                   {
                       disclosures: [],
                       kind: this.kind,
-                      message: flagged
-                          .map((firm) =>
-                              messageOf(firm, resolved.get(firm.firmId) ?? []),
-                          )
-                          .join(' '),
+                      message: joinedParts(
+                          flagged.flatMap((firm) =>
+                              sentencesOf(
+                                  firm,
+                                  resolved.get(firm.firmId) ?? [],
+                              ),
+                          ),
+                          ' ',
+                      ),
                       severity: AlertSeverity.Warning,
                       subject: {
                           accountIds: flagged.flatMap(
@@ -124,18 +135,32 @@ export function firmProfitConcentrationOfContext(
     );
 }
 
-function caveatOf(firm: FirmConcentration): string {
+function caveatsOf(firm: FirmConcentration): readonly AccountsPart[] {
     const caveats = [
-        firm.staleAccounts === 0
-            ? null
-            : `${plural(firm.staleAccounts, 'funded account has', 'funded accounts have')} a stale snapshot`,
-        firm.unreadableAccounts === 0
-            ? null
-            : `${plural(firm.unreadableAccounts, 'active account', 'active accounts')} could not be read from a snapshot`,
-    ].filter((caveat): caveat is string => caveat !== null);
+        ...(firm.staleAccounts === 0
+            ? []
+            : [
+                  accountsMessage(
+                      'alerts.concentratedFirmProfit.staleAccounts',
+                      { count: firm.staleAccounts },
+                  ),
+              ]),
+        ...(firm.unreadableAccounts === 0
+            ? []
+            : [
+                  accountsMessage(
+                      'alerts.concentratedFirmProfit.unreadableAccounts',
+                      { count: firm.unreadableAccounts },
+                  ),
+              ]),
+    ];
     return caveats.length === 0
-        ? ''
-        : ` Withdrawable may be out of date: ${caveats.join(' and ')}.`;
+        ? []
+        : [
+              accountsMessage('alerts.concentratedFirmProfit.caveat', {
+                  caveats: bothParts(caveats),
+              }),
+          ];
 }
 
 function isConfirmed(source: FirmPolicySource | undefined): boolean {
@@ -158,32 +183,30 @@ function isStaleSnapshot(
     );
 }
 
-function messageOf(
+function sentencesOf(
     firm: FirmConcentration,
     entries: readonly ResolvedFirmAccount[],
-): string {
-    const label = firmKeyLabel(
-        { firmId: firm.firmId, kind: FirmKeyKind.Modeled },
-        [],
-    );
-    const accounts =
-        firm.inProfitAccounts === 1
-            ? '1 funded account is'
-            : `${String(firm.inProfitAccounts)} funded accounts are`;
-    const share =
-        firm.withdrawableShare === null
-            ? ''
-            : ` (${formatPercent(firm.withdrawableShare)} of everything withdrawable across your firms)`;
+): readonly AccountsPart[] {
     const { payoutsSinceLastMovedLive: since, recentPayouts } = firm;
-    const sinceText =
-        since.since === null
-            ? 'in total (no move live is recorded for this firm)'
-            : `since the last move live on ${since.since}`;
-    return `${label}: ${accounts} in profit with ${formatUsdCents(firm.withdrawableCents)} withdrawable${share}; ${String(recentPayouts.count)} paid in the last ${String(FIRM_CONCENTRATION_RECENT_PAYOUT_DAYS)} days (${formatUsdCents(usdCents(recentPayouts.cents))}), ${String(since.count)} paid ${sinceText} (${formatUsdCents(usdCents(since.cents))}).${caveatOf(firm)} ${STANCE_TEXT[stanceOf(entries)]}`;
-}
-
-function plural(count: number, singular: string, many: string): string {
-    return `${String(count)} ${count === 1 ? singular : many}`;
+    return [
+        accountsMessage('alerts.concentratedFirmProfit.firm', {
+            accounts: firm.inProfitAccounts,
+            firm: modeledFirmName(firm.firmId),
+            recentAmount: centsPart(usdCents(recentPayouts.cents)),
+            recentCount: recentPayouts.count,
+            recentDays: FIRM_CONCENTRATION_RECENT_PAYOUT_DAYS,
+            share:
+                firm.withdrawableShare === null
+                    ? 'none'
+                    : percentPart(firm.withdrawableShare),
+            since: since.since ?? 'never',
+            sinceAmount: centsPart(usdCents(since.cents)),
+            sinceCount: since.count,
+            withdrawable: centsPart(firm.withdrawableCents),
+        }),
+        ...caveatsOf(firm),
+        STANCE_MESSAGE[stanceOf(entries)],
+    ];
 }
 
 function stanceOf(

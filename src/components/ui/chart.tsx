@@ -4,6 +4,7 @@ import * as React from 'react';
 import * as RechartsPrimitive from 'recharts';
 
 import { CHART_SIZE_CLASS, ChartSize } from '~/components/ChartSkeleton';
+import { useLocaleFormat } from '~/lib/i18n/useText';
 import { cn } from '~/lib/utilities';
 
 const THEMES = { dark: '.dark', light: '' } as const;
@@ -66,6 +67,8 @@ export const CHART_BAR_PROPS = {
     maxBarSize: 48,
     radius: CHART_BAR_RADIUS,
 } as const;
+
+const TOOLTIP_FRACTION_DIGITS = 3;
 
 const INITIAL_DIMENSION = { height: 200, width: 320 } as const;
 
@@ -202,6 +205,10 @@ const ChartTooltipContent = React.forwardRef<
         reference,
     ) => {
         const { config } = useChart();
+        const format = useLocaleFormat();
+        const formatValue =
+            valueFormatter ??
+            ((value: number) => format.number(value, TOOLTIP_FRACTION_DIGITS));
 
         function tooltipLabelOf() {
             if (hideLabel || !payload?.length) {
@@ -362,13 +369,14 @@ const ChartTooltipContent = React.forwardRef<
                                                     {item.value !==
                                                         undefined && (
                                                         <span className="font-mono font-medium whitespace-nowrap text-ink tabular-nums">
-                                                            {valueFormatter &&
-                                                            typeof item.value ===
-                                                                'number'
-                                                                ? valueFormatter(
+                                                            {typeof item.value ===
+                                                            'number'
+                                                                ? formatValue(
                                                                       item.value,
                                                                   )
-                                                                : item.value.toLocaleString()}
+                                                                : String(
+                                                                      item.value,
+                                                                  )}
                                                         </span>
                                                     )}
                                                 </div>

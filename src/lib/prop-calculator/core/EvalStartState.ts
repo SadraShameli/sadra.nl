@@ -1,3 +1,5 @@
+import { errorText } from '~/lib/i18n/ErrorText';
+
 import { type AccountState } from './AccountState';
 import { type Plan } from './Plan';
 import { TradingPhase } from './TradingPhase';
@@ -22,16 +24,21 @@ export function evalStartStateIssue(
         return `startingBalance must equal the account size ${String(plan.accountSize)}, got ${String(state.startingBalance)}`;
     }
     if (plan.isBust(state, TradingPhase.Eval)) {
-        return 'the account is already busted';
+        return errorText('propEngine.start.evalBusted');
     }
-    if (plan.isPassed(state)) return 'the account has already passed the eval';
+    if (plan.isPassed(state)) return errorText('propEngine.start.evalPassed');
     const dayCap = plan.evalDayCap(maxDays);
     if (elapsedDays < dayCap) return null;
-    const window =
-        plan.maxEvalTradingDays !== null && plan.maxEvalTradingDays <= maxDays
-            ? `the eval-day cap (${String(dayCap)})`
-            : `the simulation horizon (maxDays ${String(maxDays)})`;
-    return `elapsedDays (${String(elapsedDays)}) leaves no session under ${window}`;
+    return plan.maxEvalTradingDays !== null &&
+        plan.maxEvalTradingDays <= maxDays
+        ? errorText('propEngine.start.noSessionUnderDayCap', {
+              cap: String(dayCap),
+              elapsed: String(elapsedDays),
+          })
+        : errorText('propEngine.start.noSessionInHorizon', {
+              elapsed: String(elapsedDays),
+              horizon: String(maxDays),
+          });
 }
 
 export function remainingEvalSessions(

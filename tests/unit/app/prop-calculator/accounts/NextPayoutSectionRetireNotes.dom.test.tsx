@@ -7,13 +7,13 @@ import {
     OverviewOutcomeKind,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     FromStateDetailKind,
     fromStateDetailRequestsOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
-import { NextPayoutSection } from '~/app/(app)/prop-calculator/accounts/_components/detail/NextPayoutSection';
-import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/fromStateDetail';
+import { NextPayoutSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/NextPayoutSection';
+import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
 import {
     dollars,
     findFirm,
@@ -41,6 +41,7 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { infoContent } from '../infoPopover';
 
 vi.mock('next/navigation', () => ({
@@ -174,8 +175,8 @@ describe('NextPayoutSection renders the retire hazard lines as a list (PT-73g st
             (item) => item.textContent,
         );
         expect(items).toStrictEqual([
-            `Keeping this account. ${assumptionText(KEEP_HAZARD)}`,
-            `A fresh account. ${assumptionText(FRESH_HAZARD)}`,
+            `Keeping this account. ${assumptionText(ENGINE_TEXT, KEEP_HAZARD)}`,
+            `A fresh account. ${assumptionText(ENGINE_TEXT, FRESH_HAZARD)}`,
         ]);
         expect(retire.textContent.toLowerCase()).toContain('information only');
     });

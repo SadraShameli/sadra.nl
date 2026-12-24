@@ -2,6 +2,7 @@ import 'server-only';
 import { TRPCError } from '@trpc/server';
 import { eq, max } from 'drizzle-orm';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     completeSetInputSchema,
     idActionSchema,
@@ -25,7 +26,7 @@ export const liftingSetRouter = createTRPCRouter({
             if (!set) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Set not found',
+                    message: errorText('lifting.setNotFound'),
                 });
             }
             const exerciseId = await sync.resolveExerciseId(
@@ -35,7 +36,7 @@ export const liftingSetRouter = createTRPCRouter({
             if (!exerciseId) {
                 throw new TRPCError({
                     code: 'FORBIDDEN',
-                    message: 'Set does not belong to current user',
+                    message: errorText('lifting.setNotYours'),
                 });
             }
             await ctx.db
@@ -57,7 +58,7 @@ export const liftingSetRouter = createTRPCRouter({
             if (!exerciseId) {
                 throw new TRPCError({
                     code: 'FORBIDDEN',
-                    message: 'Workout exercise does not belong to current user',
+                    message: errorText('lifting.workoutExerciseNotYours'),
                 });
             }
             const row = await retryOnUniqueViolation(async () => {
@@ -93,7 +94,7 @@ export const liftingSetRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not create set',
+                    message: errorText('lifting.setNotCreated'),
                 });
             }
             await sync.syncExercise(ctx.userId, exerciseId);
@@ -114,7 +115,7 @@ export const liftingSetRouter = createTRPCRouter({
             if (set.workoutExercise.workout.userId !== ctx.userId) {
                 throw new TRPCError({
                     code: 'FORBIDDEN',
-                    message: 'Set does not belong to current user',
+                    message: errorText('lifting.setNotYours'),
                 });
             }
             const exerciseId = set.workoutExercise.exerciseId;
@@ -133,7 +134,7 @@ export const liftingSetRouter = createTRPCRouter({
             if (wex?.workout.userId !== ctx.userId) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Workout exercise not found',
+                    message: errorText('lifting.workoutExerciseNotFound'),
                 });
             }
             return ctx.db
@@ -156,13 +157,13 @@ export const liftingSetRouter = createTRPCRouter({
             if (!set) {
                 throw new TRPCError({
                     code: 'NOT_FOUND',
-                    message: 'Set not found',
+                    message: errorText('lifting.setNotFound'),
                 });
             }
             if (set.workoutExercise.workout.userId !== ctx.userId) {
                 throw new TRPCError({
                     code: 'FORBIDDEN',
-                    message: 'Set does not belong to current user',
+                    message: errorText('lifting.setNotYours'),
                 });
             }
             const { id, ...rest } = input;

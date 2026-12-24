@@ -1,13 +1,17 @@
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
+
+import { type AccountsText } from './AccountsMessage';
 import {
     type ExternalFirmName,
     type FirmColumns,
     type FirmKey,
     FirmKeyKind,
     firmKeyLabel,
+    firmKeyName,
     firmKeyOf,
+    modeledFirmName,
 } from './FirmKey';
 import { type StoredFirmId } from './PlanKey';
-import { formatUsdCents, usdCentsFromDollars } from './UsdCents';
 
 export enum UpgradeChangeKind {
     Firm = 'firm',
@@ -31,6 +35,28 @@ export type UpgradeSource = FirmColumns & { readonly accountSize: number };
 export interface UpgradeTarget {
     readonly accountSize: number;
     readonly firmId: StoredFirmId;
+}
+
+export function upgradeChangeError(
+    change: UpgradeChange,
+    externalFirms: readonly ExternalFirmName[],
+): string {
+    switch (change.kind) {
+        case UpgradeChangeKind.Firm: {
+            return errorText('propAccounts.upgradeChange.firm', {
+                from:
+                    firmKeyName(change.from, externalFirms) ??
+                    errorTextList([errorText('propAccounts.unlistedFirm')]),
+                to: modeledFirmName(change.to),
+            });
+        }
+        case UpgradeChangeKind.Size: {
+            return errorText('propAccounts.upgradeChange.size', {
+                from: change.from,
+                to: change.to,
+            });
+        }
+    }
 }
 
 export function upgradeChanges(
@@ -61,15 +87,22 @@ export function upgradeChanges(
 }
 
 export function upgradeChangeText(
+    text: AccountsText,
     change: UpgradeChange,
     externalFirms: readonly ExternalFirmName[],
 ): string {
     switch (change.kind) {
         case UpgradeChangeKind.Firm: {
-            return `the firm from ${firmKeyLabel(change.from, externalFirms)} to ${firmKeyLabel({ firmId: change.to, kind: FirmKeyKind.Modeled }, externalFirms)}`;
+            return text.t('upgradeChange.firm', {
+                from: firmKeyLabel(text, change.from, externalFirms),
+                to: modeledFirmName(change.to),
+            });
         }
         case UpgradeChangeKind.Size: {
-            return `the account size from ${sizeLabel(change.from)} to ${sizeLabel(change.to)}`;
+            return text.t('upgradeChange.size', {
+                from: change.from,
+                to: change.to,
+            });
         }
     }
 }
@@ -83,8 +116,4 @@ function isSameFirm(stored: FirmKey, target: StoredFirmId): boolean {
             return stored.firmId === target;
         }
     }
-}
-
-function sizeLabel(accountSize: number): string {
-    return formatUsdCents(usdCentsFromDollars(accountSize));
 }

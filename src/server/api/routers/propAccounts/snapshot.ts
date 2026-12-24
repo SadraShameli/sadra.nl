@@ -46,21 +46,17 @@ import {
     assertNotStored,
     assertPlausible,
     assertRequiredFields,
+    SnapshotRemedy,
     type StagedSnapshot,
 } from './snapshotGuards';
 import { loadStageStarts } from './stageStarts';
 
 type SnapshotInput = z.output<typeof snapshotCreateSchema>;
 
-const NEW_SNAPSHOT_REMEDY = '';
-
 const SNAPSHOT_RECORD_KEYS: ReadonlySet<string> = new Set<keyof SnapshotInput>([
     'accountId',
     'source',
 ]);
-
-const UPGRADE_SNAPSHOT_REMEDY =
-    '; remove that snapshot before upgrading and enter a new one once the account follows the plan';
 
 const mutation = propMutationProcedure(PropRouterBucket.Snapshot);
 
@@ -85,8 +81,8 @@ export async function assertStoredSnapshotsFit(
         snapshot,
         stage: accountStageOn(account, plan, stageStarts, snapshot.asOf),
     }));
-    assertRequiredFields(staged, UPGRADE_SNAPSHOT_REMEDY);
-    assertPlausible(staged, UPGRADE_SNAPSHOT_REMEDY);
+    assertRequiredFields(staged, SnapshotRemedy.Upgrade);
+    assertPlausible(staged, SnapshotRemedy.Upgrade);
 }
 
 function assertLedgerOnlyFields(
@@ -119,8 +115,8 @@ async function assertStorable(
 ): Promise<void> {
     assertLedgerOnlyFields(input, accounts);
     const staged = await stagedSnapshots(database, userId, input, accounts);
-    assertRequiredFields(staged, NEW_SNAPSHOT_REMEDY);
-    assertPlausible(staged, NEW_SNAPSHOT_REMEDY);
+    assertRequiredFields(staged, SnapshotRemedy.None);
+    assertPlausible(staged, SnapshotRemedy.None);
 }
 
 async function stagedSnapshots(

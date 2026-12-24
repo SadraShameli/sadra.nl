@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { HEADER_HEIGHT_VARIABLE } from '~/app/(app)/_components/headerHeight';
+import { HEADER_HEIGHT_VARIABLE } from '~/app/[locale]/(app)/_components/headerHeight';
 
 const VIEWPORTS = [
     { height: 812, width: 375 },

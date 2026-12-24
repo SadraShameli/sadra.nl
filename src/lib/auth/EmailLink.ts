@@ -1,4 +1,5 @@
-import { formatDuration, intervalToDuration } from 'date-fns';
+import { type LocaleFormat } from '~/lib/i18n/LocaleFormat';
+import { type TextContext } from '~/lib/i18n/Translator';
 
 export enum EmailLink {
     AccountDeletion = 'account-deletion',
@@ -12,21 +13,18 @@ export const EMAIL_LINK_LIFETIME_SECONDS: Record<EmailLink, number> = {
     [EmailLink.Verification]: 60 * 60,
 };
 
-const EMAIL_LINK_NAME: Record<EmailLink, string> = {
-    [EmailLink.AccountDeletion]: 'an account deletion link',
-    [EmailLink.SignIn]: 'a sign-in link',
-    [EmailLink.Verification]: 'a verification link',
-};
-
-export function emailLinkLifetimeText(link: EmailLink): string {
-    return formatDuration(
-        intervalToDuration({
-            end: EMAIL_LINK_LIFETIME_SECONDS[link] * 1000,
-            start: 0,
-        }),
-    );
+export function emailLinkLifetimeText(
+    { duration }: LocaleFormat,
+    link: EmailLink,
+): string {
+    return duration(EMAIL_LINK_LIFETIME_SECONDS[link]);
 }
 
-export function emailLinkSentText(link: EmailLink): string {
-    return `We've sent you ${EMAIL_LINK_NAME[link]}. Click it to continue. The link expires in ${emailLinkLifetimeText(link)}.`;
+export function emailLinkSentText(
+    { format, t }: TextContext<'common'>,
+    link: EmailLink,
+): string {
+    return t(`emailLink.sent.${link}`, {
+        lifetime: emailLinkLifetimeText(format, link),
+    });
 }

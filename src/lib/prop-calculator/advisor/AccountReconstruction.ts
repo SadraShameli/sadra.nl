@@ -1,3 +1,4 @@
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     type AccountState,
     applyPayoutFloorEffect,
@@ -774,7 +775,7 @@ function replayDrawdownPeak(
                     nominal,
                     assumptions,
                     ReconstructionErrorReason.EodPeakRequired,
-                    'An EOD-trailing drawdown needs the highest EOD balance to reconstruct the threshold',
+                    errorText('propEngine.reconstruction.highestEod'),
                 );
                 return;
             }
@@ -793,7 +794,7 @@ function replayDrawdownPeak(
                     nominal,
                     assumptions,
                     ReconstructionErrorReason.IntradayPeakRequired,
-                    'An intraday-trailing drawdown needs the highest intraday balance to reconstruct the threshold',
+                    errorText('propEngine.reconstruction.highestIntraday'),
                 );
                 return;
             }

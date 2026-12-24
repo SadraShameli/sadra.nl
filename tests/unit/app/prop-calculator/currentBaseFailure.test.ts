@@ -2,16 +2,17 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     baseSimulationFailure,
     currentBaseFailure,
-} from '~/app/(app)/prop-calculator/_components/simulationFailure';
-import { type CalculatorState } from '~/app/(app)/prop-calculator/_components/types';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/simulationFailure';
+import { type CalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/types';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { InstrumentSymbol, simulate } from '~/lib/prop-calculator';
 import { simInputsSizingIssue } from '~/lib/prop-calculator/simulator';
 
+import { englishOf } from '../../../stubs/engineText';
 import { importSpecifiersOf } from '../../importSpecifiers';
 
 const BASE_FAILURE_TEXT =
@@ -20,6 +21,7 @@ const COMPONENTS_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     '_components',
@@ -28,6 +30,7 @@ const TOOLS_ROOT = path.join(
     process.cwd(),
     'src',
     'app',
+    '[locale]',
     '(app)',
     'prop-calculator',
     '(tools)',
@@ -84,13 +87,12 @@ describe('currentBaseFailure, the one page failure rule (PT-11h)', () => {
     });
 
     it('shows the generic failure when a settled run gave no result and no error', () => {
-        expect(
-            currentBaseFailure(acceptedInputs(), {
-                error: null,
-                isPending: false,
-                result: null,
-            }),
-        ).toBe(BASE_FAILURE_TEXT);
+        const failure = currentBaseFailure(acceptedInputs(), {
+            error: null,
+            isPending: false,
+            result: null,
+        });
+        expect(englishOf(failure)).toBe(BASE_FAILURE_TEXT);
     });
 
     it('shows nothing once the run for the current inputs has a result', () => {
@@ -144,12 +146,11 @@ describe('simulationFailure.ts and useBaseSimulation.ts form no import cycle (PT
                 result: null,
             }),
         ).toBe(requiredRefusal());
-        expect(
-            baseSimulationFailure(acceptedInputs(), {
-                isPending: false,
-                result: null,
-            }),
-        ).toBe(BASE_FAILURE_TEXT);
+        const failure = baseSimulationFailure(acceptedInputs(), {
+            isPending: false,
+            result: null,
+        });
+        expect(englishOf(failure)).toBe(BASE_FAILURE_TEXT);
         expect(
             baseSimulationFailure(acceptedInputs(), {
                 isPending: true,

@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PlaybackTimeline } from '~/app/(app)/_components/Recording/PlaybackTimeline';
+import { PlaybackTimeline } from '~/app/[locale]/(app)/_components/Recording/PlaybackTimeline';
 
 const DURATION = 60;
 const FRAME_MS = 16;

@@ -1,5 +1,6 @@
 import {
     AccountEventKind,
+    type AccountsText,
     AccountTracking,
     compareText,
     type FirmColumnsRow,
@@ -73,8 +74,8 @@ export function firmRosterOf(ledger: PortfolioLedger): FirmRoster {
     };
 }
 
-export function recordedAtLiveText(count: number): string {
-    return `includes ${String(count)} account${count === 1 ? '' : 's'} recorded straight at Live`;
+export function recordedAtLiveText(text: AccountsText, count: number): string {
+    return text.t('firm.recordedAtLive', { count });
 }
 
 function firmRosterEntry(

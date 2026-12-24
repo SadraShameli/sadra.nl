@@ -35,9 +35,6 @@ import {
 import { realizedOutcomes, realizedPayoutRates } from './RealizedOutcomes';
 import { summarizeCash } from './SpendAndPayouts';
 
-export const MARGIN_ABOVE_BREAKEVEN_HELP_TEXT =
-    'Above breakeven only when the pass-rate interval alone clears the breakeven pass rate; the payout-rate and average-payout intervals are not applied.';
-
 export interface PlanAttemptEconomics {
     readonly attemptCost: null | number;
     readonly attempts: number;

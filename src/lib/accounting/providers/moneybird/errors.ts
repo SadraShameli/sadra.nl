@@ -1,4 +1,5 @@
 import { AccountingProviderError } from '~/lib/accounting/core/provider-error';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 export class MoneybirdApiError extends AccountingProviderError {
     readonly raw: unknown;
@@ -6,7 +7,10 @@ export class MoneybirdApiError extends AccountingProviderError {
 
     constructor(status: number, body: unknown) {
         super(
-            `Moneybird API error (status=${status}): ${extractMessage(body)}`,
+            errorText('accounting.moneybirdFailed', {
+                reason: extractMessage(body),
+                status: String(status),
+            }),
         );
         this.name = 'MoneybirdApiError';
         this.status = status;

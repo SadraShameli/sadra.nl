@@ -2,19 +2,18 @@ import { act, Activity } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { WorkerTaskEventKind } from '~/app/(app)/prop-calculator/_components/workerTaskState';
+import { WorkerTaskEventKind } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
 import {
-    COPY_GROUP_TRIGGER_NOT_PRICED_TEXT,
     type CopyGroupWorkerMember,
     type CopyGroupWorkerOutcome,
     CopyGroupWorkerOutcomeKind,
     type CopyGroupWorkerRequest,
-} from '~/app/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
-import { CopyGroupSimulationCard } from '~/app/(app)/prop-calculator/accounts/copy-groups/CopyGroupSimulationCard';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+import { CopyGroupSimulationCard } from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/CopyGroupSimulationCard';
 import {
     type CopyGroupSimulationPlan,
     CopyGroupSimulationPlanKind,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSimulationModel';
 import {
     CumulativeAmountTrigger,
     dollars,
@@ -40,6 +39,8 @@ import {
     CopyGroupSimulationRejectionKind,
 } from '~/lib/prop-calculator/simulator';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../../stubs/toolsText';
 import { withInfoTexts } from '../infoPopover';
 
 class FakeWorker {
@@ -323,13 +324,20 @@ describe('CopyGroupSimulationCard', () => {
         render(READY);
         const text = withInfoTexts(container);
         expect(text).toContain(
-            assumptionKindText(AssumptionKind.PositionSizingUnspecified),
+            assumptionKindText(
+                ENGINE_TEXT,
+                AssumptionKind.PositionSizingUnspecified,
+            ),
         );
         expect(text).toContain(
-            assumptionKindText(AssumptionKind.LiveTriggersNotChecked),
+            assumptionKindText(
+                ENGINE_TEXT,
+                AssumptionKind.LiveTriggersNotChecked,
+            ),
         );
         expect(text).toContain(
             assumptionText(
+                ENGINE_TEXT,
                 sizingRuleAssumption(
                     SizingAssumption.NoCommission,
                     AssumptionBias.Optimistic,
@@ -337,7 +345,7 @@ describe('CopyGroupSimulationCard', () => {
             ),
         );
         expect(text).not.toContain(
-            assumptionKindText(AssumptionKind.RebuyLagAssumed),
+            assumptionKindText(ENGINE_TEXT, AssumptionKind.RebuyLagAssumed),
         );
     });
 
@@ -346,14 +354,20 @@ describe('CopyGroupSimulationCard', () => {
         click(runButton());
         finish(simulated());
         expect(withInfoTexts(container)).toContain(
-            assumptionKindText(AssumptionKind.LiveTriggersNotChecked),
+            assumptionKindText(
+                ENGINE_TEXT,
+                AssumptionKind.LiveTriggersNotChecked,
+            ),
         );
     });
 
     it('lists no assumption block when the plan carries none', () => {
         render({ ...READY, assumptions: [] });
         expect(withInfoTexts(container)).not.toContain(
-            assumptionKindText(AssumptionKind.PositionSizingUnspecified),
+            assumptionKindText(
+                ENGINE_TEXT,
+                AssumptionKind.PositionSizingUnspecified,
+            ),
         );
         expect(withInfoTexts(container)).not.toMatch(/assum/i);
     });
@@ -502,7 +516,7 @@ describe('CopyGroupSimulationCard', () => {
             render({ ...READY, request: { ...REQUEST, members: [member] } });
 
             expect(withInfoTexts(container)).toContain(
-                COPY_GROUP_TRIGGER_NOT_PRICED_TEXT,
+                TOOLS_TEXT.t('copyGroup.triggerNotPriced'),
             );
             expect(withInfoTexts(container)).toContain('$100,000');
         });
@@ -511,7 +525,7 @@ describe('CopyGroupSimulationCard', () => {
             render({ ...READY, request: { ...REQUEST, members: [member] } });
 
             expect(withInfoTexts(container)).not.toContain(
-                COPY_GROUP_TRIGGER_NOT_PRICED_TEXT,
+                TOOLS_TEXT.t('copyGroup.triggerNotPriced'),
             );
         });
     });

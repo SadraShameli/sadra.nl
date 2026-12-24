@@ -1,4 +1,9 @@
-import { AccountStage, isEndedStatus } from '~/lib/prop-accounts/core';
+import {
+    type AccountsMessage,
+    accountsMessage,
+    AccountStage,
+    isEndedStatus,
+} from '~/lib/prop-accounts/core';
 import { PolicyVerification, SimAccountEffect } from '~/lib/prop-calculator';
 
 import { type AccountAlert, AlertSubjectKind } from './AccountAlert';
@@ -32,13 +37,16 @@ export class LiveExclusivityRule extends AlertRule {
         if (policy.source?.verification !== PolicyVerification.Confirmed) {
             return [];
         }
-        const description = descriptionFor(policy.simAccountEffect);
-        if (description === null) return [];
+        const message = effectMessage(
+            policy.simAccountEffect,
+            live.monitored.account.label,
+        );
+        if (message === null) return [];
         return [
             {
                 disclosures: [],
                 kind: this.kind,
-                message: `${live.monitored.account.label} is live; the firm's verified policy makes its other accounts ${description}`,
+                message,
                 severity: AlertSeverity.Warning,
                 subject: {
                     accountIds: [
@@ -65,19 +73,28 @@ export class LiveExclusivityRule extends AlertRule {
     }
 }
 
-function descriptionFor(effect: SimAccountEffect): null | string {
+function effectMessage(
+    effect: SimAccountEffect,
+    account: string,
+): AccountsMessage | null {
     switch (effect) {
         case SimAccountEffect.Closed: {
-            return 'closed while live';
+            return accountsMessage('alerts.liveExclusivity.closed', {
+                account,
+            });
         }
         case SimAccountEffect.Dormant: {
-            return 'dormant while live';
+            return accountsMessage('alerts.liveExclusivity.dormant', {
+                account,
+            });
         }
         case SimAccountEffect.Unknown: {
             return null;
         }
         case SimAccountEffect.UpgradedAccountOnHold: {
-            return 'flagged and put on hold while live';
+            return accountsMessage('alerts.liveExclusivity.onHold', {
+                account,
+            });
         }
     }
 }

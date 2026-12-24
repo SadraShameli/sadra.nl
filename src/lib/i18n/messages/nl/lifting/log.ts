@@ -1,0 +1,41 @@
+import { type liftingLogMessages } from '~/lib/i18n/messages/en/lifting/log';
+import { type Translated } from '~/lib/i18n/messages/Translated';
+
+export const dutchLiftingLogMessages: Translated<typeof liftingLogMessages> = {
+    addExercise: 'Oefening toevoegen',
+    addSet: 'Set toevoegen',
+    completeSet: 'Set afronden',
+    decrease: '{label} verlagen',
+    deleteSetDescription: 'Set {order, number} wordt definitief verwijderd.',
+    deleteSetTitle: 'Set verwijderen?',
+    distance: 'Afstand ({unit})',
+    duration: 'Duur (s)',
+    elapsed: 'Verstreken',
+    emptyDescription:
+        'Start een lege training en voeg gaandeweg oefeningen toe.',
+    emptyTitle: 'Geen actieve training',
+    exercisesEmptyDescription: 'Voeg je eerste oefening toe om sets te loggen.',
+    exercisesEmptyTitle: 'Nog geen oefeningen',
+    finish: 'Afronden',
+    finishing: 'Afronden…',
+    finishWorkout: 'Training afronden',
+    increase: '{label} verhogen',
+    lastSet: 'Laatste set: {weight} × {reps}',
+    noMatchesDescription: 'Probeer een andere zoekterm.',
+    noMatchesTitle: 'Geen oefeningen gevonden',
+    perSide: 'Per kant',
+    platesShort: '({amount} tekort)',
+    remove: 'Verwijderen',
+    removeExercise: 'Oefening verwijderen',
+    removeExerciseDescription:
+        '{exercise} en alle gelogde sets eronder worden uit deze training verwijderd.',
+    removeExerciseTitle: 'Oefening verwijderen?',
+    rest: 'Rust',
+    restOver: '+{duration} te lang',
+    restTarget: 'Doel {duration}',
+    searchExercises: 'Oefeningen zoeken…',
+    setDone: 'Set afgerond, wijzigingen opslaan',
+    skipRest: 'Rust overslaan',
+    tempo: 'Tempo',
+    togglePlates: 'Schijven tonen of verbergen',
+};

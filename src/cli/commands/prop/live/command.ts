@@ -3,6 +3,7 @@ import type { ArgsDef } from 'citty';
 import { defineCommand } from 'citty';
 import { z } from 'zod';
 
+import { ENGINE_TEXT, failureText } from '~/cli/commands/prop/engineText';
 import {
     commissionArgument,
     commonSimArguments,
@@ -39,7 +40,6 @@ import {
     TRADING_DAYS_PER_YEAR,
 } from '~/lib/prop-calculator';
 import { LiveApplicabilityNote } from '~/lib/prop-calculator/firms';
-import { LIVE_TRANSFER_NOTE_TEXT } from '~/lib/prop-calculator/simulator';
 
 export interface LiveArguments {
     commission: string;
@@ -66,10 +66,9 @@ const TRANSITION_CREDIT_FIRMS = Object.values(FirmId).filter(
     (id) => findLiveTransitionPlanBuilder(id) !== undefined,
 );
 
-const LUCID_DAILY_CREDIT_NOTE =
-    LIVE_TRANSFER_NOTE_TEXT[
-        LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash
-    ];
+const LUCID_DAILY_CREDIT_NOTE = ENGINE_TEXT.t(
+    `simulator.liveTransfer.note.${LiveApplicabilityNote.LucidDailyTransitionPayoutIsPastCash}`,
+);
 
 const DEFAULT_CUSHION_PERCENT = { postLock: '10', preLock: '5' } as const;
 
@@ -399,7 +398,7 @@ const command = defineCommand({
             for (const note of liveCreditNotes(plan)) ui.muted(`\n  ${note}`);
         } catch (error) {
             spinner?.fail();
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },
@@ -433,7 +432,7 @@ function resolveRequestSize(
         return plan.resolvePayoutRequestSize(requestSize);
     } catch (error) {
         throw new TypeError(
-            `--request-size ${requestSize}: ${error instanceof Error ? error.message : String(error)}`,
+            `--request-size ${requestSize}: ${failureText(error)}`,
             { cause: error },
         );
     }

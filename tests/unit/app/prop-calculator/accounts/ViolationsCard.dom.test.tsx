@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { type ViolationsCardModel } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { ViolationsCard } from '~/app/(app)/prop-calculator/accounts/_components/overview/ViolationsCard';
+import { type ViolationsCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { ViolationsCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/ViolationsCard';
 import { RuleViolationKind } from '~/lib/prop-accounts';
 
 import { infoText } from '../infoPopover';

@@ -4,6 +4,7 @@ import { and, eq, isNull, or, type SQL } from 'drizzle-orm';
 
 import type { db as DatabaseType } from '~/server/db';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { liftingExercise, liftingProgram } from '~/server/db';
 
 export async function assertExerciseVisible(
@@ -21,7 +22,7 @@ export async function assertExerciseVisible(
     if (!row) {
         throw new TRPCError({
             code: 'NOT_FOUND',
-            message: 'Exercise not found',
+            message: errorText('lifting.exerciseNotFound'),
         });
     }
 }

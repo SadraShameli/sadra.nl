@@ -44,6 +44,7 @@ describe('one value chain assembly in src (PT-67e, F-V18)', () => {
         expect(filesMatching(/\bvalueChain\(/u)).toEqual([
             path.join(
                 'app',
+                '[locale]',
                 '(app)',
                 'prop-calculator',
                 '_workers',
@@ -51,6 +52,7 @@ describe('one value chain assembly in src (PT-67e, F-V18)', () => {
             ),
             path.join(
                 'app',
+                '[locale]',
                 '(app)',
                 'prop-calculator',
                 '_workers',

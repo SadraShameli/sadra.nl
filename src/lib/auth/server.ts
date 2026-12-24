@@ -17,6 +17,7 @@ import { authBaseUrl } from '~/lib/auth/baseUrl';
 import { authCookiePrefix } from '~/lib/auth/cookiePrefix';
 import { authEmailAndPasswordOptions } from '~/lib/auth/emailAndPasswordOptions';
 import { EMAIL_LINK_LIFETIME_SECONDS, EmailLink } from '~/lib/auth/EmailLink';
+import { mailText } from '~/lib/auth/mailText';
 import { adminPluginOptions } from '~/lib/auth/permissions';
 import {
     authIpAddressOptions,
@@ -95,15 +96,17 @@ export const auth = betterAuth({
             },
         },
     },
-    emailAndPassword: authEmailAndPasswordOptions(async (to, url) => {
-        await mailer.send(new PasswordResetEmail(to, url));
+    emailAndPassword: authEmailAndPasswordOptions(async (to, url, request) => {
+        await mailer.send(new PasswordResetEmail(mailText(request), to, url));
     }),
     emailVerification: {
         autoSignInAfterVerification: true,
         expiresIn: EMAIL_LINK_LIFETIME_SECONDS[EmailLink.Verification],
         sendOnSignUp: true,
-        sendVerificationEmail: async ({ url, user }) => {
-            await mailer.send(new EmailVerificationEmail(user.email, url));
+        sendVerificationEmail: async ({ url, user }, request) => {
+            await mailer.send(
+                new EmailVerificationEmail(mailText(request), user.email, url),
+            );
         },
     },
     hooks: { after: retireReplacedSession, before: enforceRoleHierarchy },
@@ -111,8 +114,10 @@ export const auth = betterAuth({
     plugins: [
         magicLink({
             expiresIn: EMAIL_LINK_LIFETIME_SECONDS[EmailLink.SignIn],
-            sendMagicLink: async ({ email, url }) => {
-                await mailer.send(new MagicLinkEmail(email, url));
+            sendMagicLink: async ({ email, url }, context) => {
+                await mailer.send(
+                    new MagicLinkEmail(mailText(context?.request), email, url),
+                );
             },
         }),
         admin(adminPluginOptions),
@@ -144,12 +149,19 @@ export const auth = betterAuth({
     },
     trustedOrigins: [getPublicSiteOrigin()],
     user: authUserOptions({
-        confirmAccountDeletion: async (to, url) => {
-            await mailer.send(new AccountDeletionEmail(to, url));
-        },
-        confirmEmailChange: async (to, newEmail, url) => {
+        confirmAccountDeletion: async (to, url, request) => {
             await mailer.send(
-                new EmailChangeConfirmationEmail(to, newEmail, url),
+                new AccountDeletionEmail(mailText(request), to, url),
+            );
+        },
+        confirmEmailChange: async (to, newEmail, url, request) => {
+            await mailer.send(
+                new EmailChangeConfirmationEmail(
+                    mailText(request),
+                    to,
+                    newEmail,
+                    url,
+                ),
             );
         },
     }),

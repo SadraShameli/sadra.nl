@@ -5,11 +5,11 @@
         "src/components/ui/**/*.{ts,tsx}",
         "src/lib/**/*.{ts,tsx}",
         "src/trpc/**/*.{ts,tsx}",
-        "src/app/\\(app\\)/prop-calculator/_components/**/*.{ts,tsx}",
+        "src/app/\\[locale\\]/\\(app\\)/prop-calculator/_components/**/*.{ts,tsx}",
         "src/server/db/relations.ts",
         "src/server/db/seeds/**/*.ts"
     ],
-    "ignore": ["src/app/(app)/_components/brand/GlitchBrand.tsx"],
+    "ignore": ["src/app/[locale]/(app)/_components/brand/GlitchBrand.tsx"],
     "ignoreDependencies": [
         "@next/eslint-plugin-next",
         "baseline-browser-mapping",

@@ -11,16 +11,16 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { LiveTransitionPreviewCard } from '~/app/(app)/prop-calculator/accounts/_components/detail/LiveTransitionPreviewCard';
-import { SimulateAccountLink } from '~/app/(app)/prop-calculator/accounts/_components/detail/SimulateAccountLink';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { LiveTransitionPreviewCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/LiveTransitionPreviewCard';
+import { SimulateAccountLink } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/SimulateAccountLink';
 import {
     AccountFromStateViewKind,
     accountFromStateViewOf,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
-import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { NextPayoutCard } from '~/app/(app)/prop-calculator/accounts/_components/overview/NextPayoutCard';
-import { type NextPayoutCardModel } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/accountFromStateModel';
+import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+import { NextPayoutCard } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/NextPayoutCard';
+import { type NextPayoutCardModel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import { usdCents } from '~/lib/prop-accounts';
 import {
     dollars,
@@ -46,6 +46,8 @@ import {
 } from '~/lib/prop-calculator/advisor/value';
 import { routes } from '~/lib/site/routes';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { OVERVIEW_TEXT } from '../../../../stubs/overviewText';
 import { infoContent, infoText, withInfoTexts } from '../infoPopover';
 import { detailListEntries } from './detailListEntries';
 import { NextPayoutSectionWithWorker } from './NextPayoutSectionWithWorker';
@@ -158,6 +160,8 @@ function readyView(request: OverviewRequest) {
         },
     };
     return accountFromStateViewOf(
+        OVERVIEW_TEXT,
+        ENGINE_TEXT,
         {
             ...uniformSlotEngine(null),
             outcomes: new Map([[outcome.key, outcome]]),

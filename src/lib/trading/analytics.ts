@@ -354,7 +354,6 @@ export function dayOfWeekStats(rows: LightAssessment[]): {
     avgR: number;
     count: number;
     dow: number;
-    label: string;
     winRate: number;
 }[] {
     const buckets = new Map<
@@ -371,7 +370,6 @@ export function dayOfWeekStats(rows: LightAssessment[]): {
             b.rs.push(r.outcomeR);
         buckets.set(dow, b);
     }
-    const labels = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
     return [1, 2, 3, 4, 5].map((dow) => {
         const b = buckets.get(dow);
         return {
@@ -381,7 +379,6 @@ export function dayOfWeekStats(rows: LightAssessment[]): {
                     : 0,
             count: b?.total ?? 0,
             dow,
-            label: labels[dow] ?? '',
             winRate: b && b.total > 0 ? b.wins / b.total : 0,
         };
     });

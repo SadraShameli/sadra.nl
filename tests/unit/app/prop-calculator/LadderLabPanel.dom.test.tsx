@@ -12,28 +12,24 @@ import {
 
 import type * as DataTableModule from '~/components/ui/data-table';
 
-import { type CalculatorAction } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import LadderLabPanel from '~/app/(app)/prop-calculator/_components/LadderLabPanel';
+import { type CalculatorAction } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import LadderLabPanel from '~/app/[locale]/(app)/prop-calculator/_components/LadderLabPanel';
 import {
     initialLadderLabForm,
     ladderSearchInputsFor,
-} from '~/app/(app)/prop-calculator/_components/ladderLabRestore';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderLabRestore';
 import {
     type LadderDisplayInstrument,
     type LadderResultSlot,
     LadderSlotEvent,
     ladderSlotFor,
-} from '~/app/(app)/prop-calculator/_components/ladderResultSlot';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderResultSlot';
 import {
     type LadderProgress,
     LadderRunPhase,
     type LadderSearchInputs,
     type LadderSearchState,
-} from '~/app/(app)/prop-calculator/_components/ladderSearchTypes';
-import {
-    RUNG_SIZING_LABELS,
-    UNAFFORDABLE_RUNG_LABEL,
-} from '~/app/(app)/prop-calculator/_components/rungSizingLabels';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ladderSearchTypes';
 import {
     ApexVariant,
     type DayPolicy,
@@ -49,6 +45,7 @@ import {
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { findFirm } from '~/lib/prop-calculator/firms';
 
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 import {
     isRowActionDisabled,
     openRowActions,
@@ -93,30 +90,39 @@ vi.mock('~/components/ui/data-table', async (importOriginal) => {
     };
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({
-        dispatch: harness.dispatch,
-        setRungSizing: harness.setRungSizing,
-        writeLadderSlot: harness.writeLadderSlot,
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({
+            dispatch: harness.dispatch,
+            setRungSizing: harness.setRungSizing,
+            writeLadderSlot: harness.writeLadderSlot,
+        }),
+        useCalculatorInputs: () => ({
+            state: { objective: harness.objective ?? 'monthly-net' },
+        }),
+        useLabSlots: () => ({ ladderSlot: harness.ladderSlot }),
+        useObjectiveChoice: () => ({
+            automaticBasis: null,
+            queryFailure: null,
+        }),
     }),
-    useCalculatorInputs: () => ({
-        state: { objective: harness.objective ?? 'monthly-net' },
-    }),
-    useLabSlots: () => ({ ladderSlot: harness.ladderSlot }),
-    useObjectiveChoice: () => ({ automaticBasis: null, queryFailure: null }),
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/useLadderSearch', () => ({
-    useLadderSearch: () => ({
-        cancel: vi.fn(),
-        run: vi.fn(),
-        runInputs: harness.runInputs,
-        state: harness.search,
-    }),
-}));
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/charts/LadderFrontierChartView',
+    '~/app/[locale]/(app)/prop-calculator/_components/useLadderSearch',
+    () => ({
+        useLadderSearch: () => ({
+            cancel: vi.fn(),
+            run: vi.fn(),
+            runInputs: harness.runInputs,
+            state: harness.search,
+        }),
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/charts/LadderFrontierChartView',
     () => ({ default: () => null }),
 );
 
@@ -326,11 +332,13 @@ describe('LadderLabPanel', () => {
         'seeds the unaffordable rung choice from the calculator inputs (%s)',
         (rungSizing) => {
             render(baseInputsWith(rungSizing), null);
-            expect(
-                selectedText(
-                    labelledSelect(container, UNAFFORDABLE_RUNG_LABEL),
-                ),
-            ).toBe(RUNG_SIZING_LABELS[rungSizing]);
+            const select = labelledSelect(
+                container,
+                TOOLS_TEXT.t('rungSizing.title'),
+            );
+            expect(selectedText(select)).toBe(
+                TOOLS_TEXT.t(`rungSizing.label.${rungSizing}`),
+            );
         },
     );
 

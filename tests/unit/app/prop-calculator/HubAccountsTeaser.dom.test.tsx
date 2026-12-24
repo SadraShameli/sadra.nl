@@ -2,13 +2,13 @@ import { act, useSyncExternalStore } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HubAccountsTeaser } from '~/app/(app)/prop-calculator/_components/hub/HubAccountsTeaser';
-import { type AccountListAccount } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { HubAccountsTeaser } from '~/app/[locale]/(app)/prop-calculator/_components/hub/HubAccountsTeaser';
+import { type AccountListAccount } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
 import {
     accountStatesForRows,
     type OverviewSnapshotRow,
     portfolioAlerts,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     AccountEventKind,
     AccountStage,

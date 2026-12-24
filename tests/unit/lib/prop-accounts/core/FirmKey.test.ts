@@ -12,6 +12,8 @@ import {
 } from '~/lib/prop-accounts';
 import { findFirm, FirmId } from '~/lib/prop-calculator';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+
 const EXTERNAL_FIRM_ID = '0b8c7f0e-6f3a-4f55-9a3e-8f4c1d2e3a4b';
 const OTHER_EXTERNAL_FIRM_ID = '5d1e2f3a-4b5c-4d6e-8f70-81a2b3c4d5e6';
 
@@ -112,12 +114,14 @@ describe('FirmKey', () => {
     it('labels a modeled firm with its display name and an external firm with its name', () => {
         expect(
             firmKeyLabel(
+                ACCOUNTS_TEXT,
                 { firmId: FirmId.Mffu, kind: FirmKeyKind.Modeled },
                 EXTERNAL_FIRMS,
             ),
         ).toBe(findFirm(FirmId.Mffu)?.displayName);
         expect(
             firmKeyLabel(
+                ACCOUNTS_TEXT,
                 {
                     externalFirmId: OTHER_EXTERNAL_FIRM_ID,
                     kind: FirmKeyKind.External,
@@ -130,12 +134,14 @@ describe('FirmKey', () => {
     it('labels a removed modeled firm by its stored id and an unknown external firm plainly', () => {
         expect(
             firmKeyLabel(
+                ACCOUNTS_TEXT,
                 { firmId: 'gone-firm', kind: FirmKeyKind.Modeled },
                 EXTERNAL_FIRMS,
             ),
         ).toBe('gone-firm');
         expect(
             firmKeyLabel(
+                ACCOUNTS_TEXT,
                 { externalFirmId: 'missing', kind: FirmKeyKind.External },
                 [],
             ),

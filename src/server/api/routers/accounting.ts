@@ -5,6 +5,10 @@ import { z } from 'zod';
 
 import { isAbortError } from '~/lib/abort';
 import {
+    ExplainedError,
+    explanationOf,
+} from '~/lib/accounting/core/ExplainedError';
+import {
     CredentialId,
     LedgerId,
     RunId,
@@ -13,7 +17,10 @@ import {
 import { isValidRulePattern } from '~/lib/accounting/core/rules/matcher';
 import { Rule } from '~/lib/accounting/core/rules/rule';
 import { RuleSet } from '~/lib/accounting/core/rules/rule-set';
-import { BOOKING_DIRECTIONS } from '~/lib/accounting/core/types';
+import {
+    BOOKING_DIRECTIONS,
+    type RawTransaction,
+} from '~/lib/accounting/core/types';
 import '~/lib/accounting/credentials/server';
 import {
     CredentialRegistry,
@@ -39,19 +46,24 @@ import {
 } from '~/lib/accounting/runs/types';
 import {
     type ApiSource,
+    type ApiSourceContext,
     SourceRegistry,
 } from '~/lib/accounting/sources/source';
 import {
-    accountingChartPeriods,
     accountingDateRangeSchema,
     AccountingGrouping,
     accountingGroupingOptions,
+    accountingPeriodRanges,
     ledgerMovementReportSchema,
     mutationHistorySchema,
     readLedgerMovementReport,
     summarizeMutationHistory,
 } from '~/lib/accounting/visualization';
 import { openSecret, sealSecret } from '~/lib/crypto/secrets';
+import { errorText } from '~/lib/i18n/ErrorText';
+import { errorTextIn } from '~/lib/i18n/errorTextIn';
+import { localeFromHeaders } from '~/lib/i18n/requestLocale';
+import { type MessageKey } from '~/lib/i18n/Translator';
 import { captureError, logger } from '~/lib/observability/logger';
 import {
     bankAccountUpsertSchema,
@@ -78,11 +90,37 @@ enum VisualizationRead {
     LedgerMovements = 'ledger movements',
 }
 
+const UNAVAILABLE_READ = {
+    [VisualizationRead.History]: 'accounting.historyUnavailable',
+    [VisualizationRead.LedgerMovements]:
+        'accounting.ledgerMovementsUnavailable',
+} as const satisfies Record<VisualizationRead, MessageKey<'errors'>>;
+
 interface LoadedCredential {
     kind: string;
     label: string;
     meta: Record<string, unknown>;
     secret: null | string;
+}
+
+async function explained<T>(read: () => Promise<T>): Promise<T> {
+    try {
+        return await read();
+    } catch (error) {
+        if (!(error instanceof ExplainedError)) throw error;
+        throw new TRPCError({
+            cause: error,
+            code: 'INTERNAL_SERVER_ERROR',
+            message: error.explanation,
+        });
+    }
+}
+
+function fetchTransactions(
+    source: ApiSource,
+    context: ApiSourceContext,
+): Promise<RawTransaction[]> {
+    return explained(() => source.fetch(context));
 }
 
 async function loadCredentialOrThrow(
@@ -102,7 +140,7 @@ async function loadCredentialOrThrow(
     if (!row) {
         throw new TRPCError({
             code: 'NOT_FOUND',
-            message: 'Credential not found',
+            message: errorText('accounting.credentialNotFound'),
         });
     }
     const secret =
@@ -127,21 +165,29 @@ async function loadFieldOptions(input: {
     if (!descriptor) {
         throw new TRPCError({
             code: 'BAD_REQUEST',
-            message: `Unknown credential kind "${input.kind}"`,
+            message: errorText('accounting.credentialKindUnknown', {
+                kind: input.kind,
+            }),
         });
     }
     const field = descriptor.metaFields.find((f) => f.key === input.fieldKey);
     if (field?.type !== MetaFieldType.Select) {
         throw new TRPCError({
             code: 'BAD_REQUEST',
-            message: `Field "${input.fieldKey}" is not a select on ${descriptor.label}`,
+            message: errorText('accounting.fieldNotSelect', {
+                field: input.fieldKey,
+                label: descriptor.label,
+            }),
         });
     }
     const loader = getFieldOptionsLoader(input.kind, input.fieldKey);
     if (!loader) {
         throw new TRPCError({
             code: 'NOT_IMPLEMENTED',
-            message: `No options loader registered for ${descriptor.label}.${field.key}`,
+            message: errorText('accounting.fieldLoaderMissing', {
+                field: field.key,
+                label: descriptor.label,
+            }),
         });
     }
     try {
@@ -160,10 +206,17 @@ async function loadFieldOptions(input: {
             code: 'BAD_REQUEST',
             message:
                 error instanceof Error
-                    ? error.message
-                    : 'Could not load options',
+                    ? explanationOf(error)
+                    : errorText('accounting.optionsNotLoaded'),
         });
     }
+}
+
+function readAccounting<T>(
+    cred: LoadedCredential,
+    run: (session: ProviderSession) => Promise<T>,
+): Promise<T> {
+    return explained(() => withAccountingSession(cred, run));
 }
 
 function requireAccountingSession(cred: LoadedCredential) {
@@ -171,7 +224,9 @@ function requireAccountingSession(cred: LoadedCredential) {
     if (!descriptor) {
         throw new TRPCError({
             code: 'BAD_REQUEST',
-            message: `Unknown credential kind "${cred.kind}"`,
+            message: errorText('accounting.credentialKindUnknown', {
+                kind: cred.kind,
+            }),
         });
     }
     if (
@@ -180,7 +235,9 @@ function requireAccountingSession(cred: LoadedCredential) {
     ) {
         throw new TRPCError({
             code: 'BAD_REQUEST',
-            message: `Credential "${descriptor.label}" cannot reach an accounting backend`,
+            message: errorText('accounting.accountingUnreachable', {
+                label: descriptor.label,
+            }),
         });
     }
     const provider = ProviderRegistry.instance().get(
@@ -189,7 +246,9 @@ function requireAccountingSession(cred: LoadedCredential) {
     if (!provider) {
         throw new TRPCError({
             code: 'INTERNAL_SERVER_ERROR',
-            message: `Accounting provider "${descriptor.accountingProviderId}" not registered`,
+            message: errorText('accounting.providerNotRegistered', {
+                provider: descriptor.accountingProviderId,
+            }),
         });
     }
     return { descriptor, provider };
@@ -199,7 +258,9 @@ function requireSecret(cred: LoadedCredential): string {
     if (cred.secret === null) {
         throw new TRPCError({
             code: 'BAD_REQUEST',
-            message: `Credential kind "${cred.kind}" has no secret to use here`,
+            message: errorText('accounting.credentialWithoutSecret', {
+                kind: cred.kind,
+            }),
         });
     }
     return cred.secret;
@@ -210,7 +271,9 @@ function requireTransactionSource(cred: LoadedCredential): ApiSource {
     if (!descriptor) {
         throw new TRPCError({
             code: 'BAD_REQUEST',
-            message: `Unknown credential kind "${cred.kind}"`,
+            message: errorText('accounting.credentialKindUnknown', {
+                kind: cred.kind,
+            }),
         });
     }
     const source = descriptor.transactionSourceId
@@ -219,7 +282,9 @@ function requireTransactionSource(cred: LoadedCredential): ApiSource {
     if (source?.kind !== 'api') {
         throw new TRPCError({
             code: 'BAD_REQUEST',
-            message: `Credential "${descriptor.label}" has no transaction source`,
+            message: errorText('accounting.sourceMissing', {
+                label: descriptor.label,
+            }),
         });
     }
     return source;
@@ -264,7 +329,7 @@ async function withVisualizationSession<T>(
         });
         throw new TRPCError({
             code: 'BAD_GATEWAY',
-            message: `Could not load ${operation} from the accounting provider.`,
+            message: errorText(UNAVAILABLE_READ[operation]),
         });
     }
 }
@@ -316,7 +381,7 @@ const ledgerMovementReportInputSchema = credentialIdInputSchema
         ({ grouping, range }) =>
             grouping === undefined ||
             accountingGroupingOptions(range).includes(grouping),
-        { error: 'Choose a larger grouping for this date range.' },
+        { error: errorText('accounting.groupingTooFine') },
     );
 
 const runsListInputSchema = z.object({
@@ -440,7 +505,9 @@ export const accountingRouter = createTRPCRouter({
                 if (!descriptor) {
                     throw new TRPCError({
                         code: 'BAD_REQUEST',
-                        message: `Unknown credential kind "${input.kind}"`,
+                        message: errorText('accounting.credentialKindUnknown', {
+                            kind: input.kind,
+                        }),
                     });
                 }
                 const meta = descriptor.metaSchema.parse(input.meta);
@@ -460,7 +527,7 @@ export const accountingRouter = createTRPCRouter({
                 if (!row) {
                     throw new TRPCError({
                         code: 'INTERNAL_SERVER_ERROR',
-                        message: 'Could not save credential',
+                        message: errorText('accounting.credentialNotSaved'),
                     });
                 }
                 return { id: row.id };
@@ -506,7 +573,9 @@ export const accountingRouter = createTRPCRouter({
                 if (!role) {
                     throw new TRPCError({
                         code: 'BAD_REQUEST',
-                        message: `Unknown credential kind "${cred.kind}"`,
+                        message: errorText('accounting.credentialKindUnknown', {
+                            kind: cred.kind,
+                        }),
                     });
                 }
                 const roleKinds = CredentialRegistry.instance
@@ -537,11 +606,16 @@ export const accountingRouter = createTRPCRouter({
         test: rootProcedure
             .input(credentialIdSchema)
             .mutation(async ({ ctx, input }) => {
+                const translate = errorTextIn(localeFromHeaders(ctx.headers));
                 const cred = await loadCredentialOrThrow(input.id, ctx.userId);
                 const descriptor = CredentialRegistry.instance.get(cred.kind);
                 if (!descriptor) {
                     return {
-                        detail: `Unknown credential kind "${cred.kind}"`,
+                        detail: translate(
+                            errorText('accounting.credentialKindUnknown', {
+                                kind: cred.kind,
+                            }),
+                        ),
                         latencyMs: 0,
                         ok: false as const,
                     };
@@ -549,14 +623,22 @@ export const accountingRouter = createTRPCRouter({
                 const testFunction = getCredentialTest(cred.kind);
                 if (!testFunction) {
                     return {
-                        detail: `No test implementation for "${descriptor.label}"`,
+                        detail: translate(
+                            errorText('accounting.credentialUntestable', {
+                                label: descriptor.label,
+                            }),
+                        ),
                         latencyMs: 0,
                         ok: false as const,
                     };
                 }
                 if (cred.secret === null) {
                     return {
-                        detail: `"${descriptor.label}" has no secret to test`,
+                        detail: translate(
+                            errorText('accounting.credentialSecretMissing', {
+                                label: descriptor.label,
+                            }),
+                        ),
                         latencyMs: 0,
                         ok: false as const,
                     };
@@ -574,7 +656,7 @@ export const accountingRouter = createTRPCRouter({
                             .where(eq(accountingCredential.id, input.id));
                     }
                     return {
-                        detail: result.detail,
+                        detail: translate(result.detail),
                         latencyMs: Date.now() - started,
                         ok: result.ok,
                     };
@@ -584,10 +666,7 @@ export const accountingRouter = createTRPCRouter({
                         tag: 'accounting.credential.test',
                     });
                     return {
-                        detail:
-                            error instanceof Error
-                                ? error.message
-                                : String(error),
+                        detail: translate(explanationOf(error)),
                         latencyMs: Date.now() - started,
                         ok: false as const,
                     };
@@ -616,7 +695,7 @@ export const accountingRouter = createTRPCRouter({
                     if (!row) {
                         throw new TRPCError({
                             code: 'NOT_FOUND',
-                            message: 'Credential not found',
+                            message: errorText('accounting.credentialNotFound'),
                         });
                     }
                     const descriptor = CredentialRegistry.instance.get(
@@ -645,7 +724,7 @@ export const accountingRouter = createTRPCRouter({
     descriptors: rootProcedure.query(() =>
         CredentialRegistry.instance.list().map((d) => ({
             accountingProviderId: d.accountingProviderId ?? null,
-            description: d.description ?? null,
+            descriptionKey: d.descriptionKey ?? null,
             id: d.id,
             label: d.label,
             metaFields: d.metaFields,
@@ -690,7 +769,7 @@ export const accountingRouter = createTRPCRouter({
                     input.credentialId,
                     ctx.userId,
                 );
-                return withAccountingSession(cred, (session) =>
+                return readAccounting(cred, (session) =>
                     session.listLedgers({ category: input.category }),
                 );
             }),
@@ -704,7 +783,7 @@ export const accountingRouter = createTRPCRouter({
                     input.credentialId,
                     ctx.userId,
                 );
-                return withAccountingSession(cred, (session) =>
+                return readAccounting(cred, (session) =>
                     session.countMutations({
                         dateFrom: input.dateFrom,
                         dateTo: input.dateTo,
@@ -719,7 +798,7 @@ export const accountingRouter = createTRPCRouter({
                     input.credentialId,
                     ctx.userId,
                 );
-                return withAccountingSession(cred, (session) =>
+                return readAccounting(cred, (session) =>
                     session.latestMutationDate(),
                 );
             }),
@@ -731,7 +810,7 @@ export const accountingRouter = createTRPCRouter({
                     input.credentialId,
                     ctx.userId,
                 );
-                return withAccountingSession(cred, (session) =>
+                return readAccounting(cred, (session) =>
                     session.listMutations({
                         dateFrom: input.dateFrom,
                         dateTo: input.dateTo,
@@ -751,7 +830,7 @@ export const accountingRouter = createTRPCRouter({
                     ctx.userId,
                 );
                 const source = requireTransactionSource(cred);
-                const txns = await source.fetch({
+                const txns = await fetchTransactions(source, {
                     from: input.from,
                     meta: cred.meta,
                     secret: requireSecret(cred),
@@ -820,7 +899,7 @@ export const accountingRouter = createTRPCRouter({
                 if (!row) {
                     throw new TRPCError({
                         code: 'INTERNAL_SERVER_ERROR',
-                        message: 'Could not create rule',
+                        message: errorText('accounting.ruleNotCreated'),
                     });
                 }
                 return { id: row.id };
@@ -974,7 +1053,7 @@ export const accountingRouter = createTRPCRouter({
                 if (!run) {
                     throw new TRPCError({
                         code: 'NOT_FOUND',
-                        message: 'Run not found',
+                        message: errorText('accounting.runNotFound'),
                     });
                 }
                 return run;
@@ -1028,8 +1107,8 @@ export const accountingRouter = createTRPCRouter({
                         code: 'BAD_REQUEST',
                         message:
                             error instanceof Error
-                                ? error.message
-                                : 'Could not update booking',
+                                ? explanationOf(error)
+                                : errorText('accounting.bookingNotUpdated'),
                     });
                 }
                 return { ok: true };
@@ -1056,7 +1135,7 @@ export const accountingRouter = createTRPCRouter({
                     input.credentialId,
                     ctx.userId,
                 );
-                return withAccountingSession(cred, async (session) => {
+                return readAccounting(cred, async (session) => {
                     const catalog = await session.taxCodes();
                     return catalog.list().map((opt) => ({
                         code: opt.code.toString(),
@@ -1076,7 +1155,7 @@ export const accountingRouter = createTRPCRouter({
                 );
                 const source = requireTransactionSource(cred);
                 const [txns, ruleSet] = await Promise.all([
-                    source.fetch({
+                    fetchTransactions(source, {
                         from: input.from,
                         meta: cred.meta,
                         secret: requireSecret(cred),
@@ -1124,14 +1203,15 @@ export const accountingRouter = createTRPCRouter({
                         if (read === undefined) {
                             throw new TRPCError({
                                 code: 'NOT_IMPLEMENTED',
-                                message:
-                                    'This accounting provider does not expose ledger movements.',
+                                message: errorText(
+                                    'accounting.ledgerMovementsUnsupported',
+                                ),
                             });
                         }
                         const periods =
                             input.grouping === undefined
-                                ? [{ ...input.range, label: 'Selected period' }]
-                                : accountingChartPeriods(
+                                ? [input.range]
+                                : accountingPeriodRanges(
                                       input.range,
                                       input.grouping,
                                   );

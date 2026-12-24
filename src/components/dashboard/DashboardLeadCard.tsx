@@ -1,6 +1,4 @@
 import { type LucideIcon } from 'lucide-react';
-import { type Route } from 'next';
-import Link from 'next/link';
 import { type ReactNode, useId } from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -11,6 +9,8 @@ import {
     ItemDescription,
     ItemTitle,
 } from '~/components/ui/item';
+import { type AppRoute } from '~/lib/i18n/AppRoute';
+import { Link } from '~/lib/i18n/navigation';
 
 import { DashboardRow } from './DashboardRow';
 
@@ -27,7 +27,7 @@ export function DashboardLeadCard({
     readonly children?: ReactNode;
     readonly detail: ReactNode;
     readonly headline: string;
-    readonly href: Route;
+    readonly href: AppRoute;
     readonly icon: LucideIcon;
     readonly label: string;
 }) {
@@ -67,7 +67,7 @@ export function DashboardLeadCard({
     );
 }
 
-export function DashboardLeadRow<THref extends string>({
+export function DashboardLeadRow({
     detail,
     end,
     href,
@@ -75,7 +75,7 @@ export function DashboardLeadRow<THref extends string>({
 }: {
     readonly detail: ReactNode;
     readonly end?: ReactNode;
-    readonly href: Route<THref>;
+    readonly href: AppRoute;
     readonly title: ReactNode;
 }) {
     return (

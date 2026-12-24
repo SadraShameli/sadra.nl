@@ -1,5 +1,5 @@
-import { formatDisplayDate } from '~/lib/format';
 import { type PayoutGate, type PolicyQuote } from '~/lib/prop-calculator/core';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 
 export enum LiveTriggerScope {
     Account = 'account',
@@ -40,12 +40,23 @@ export interface WouldTriggerLiveBlockReason {
     readonly trigger: LiveTriggerInfo;
 }
 
-export function liveTriggerCountText(trigger: LiveTriggerInfo): string {
-    const counts = `${String(trigger.payoutsTaken)} of ${String(trigger.triggerAtPayoutCount)} payouts taken`;
-    const text = `${counts} ${liveTriggerScopeText(trigger.scope)}`;
-    return trigger.source === undefined
-        ? text
-        : `${text} (${policyCitationText(trigger.source)})`;
+export function liveTriggerCountText(
+    { format, t }: EngineText,
+    trigger: LiveTriggerInfo,
+): string {
+    const count = t(`advisor.liveTrigger.${trigger.scope}`, {
+        limit: format.exact(trigger.triggerAtPayoutCount),
+        taken: format.exact(trigger.payoutsTaken),
+    });
+    const { source } = trigger;
+    return source === undefined
+        ? count
+        : t('advisor.liveTrigger.withSource', {
+              count,
+              fetchedOn: format.date(source.fetchedOn),
+              quote: source.quote,
+              url: source.url,
+          });
 }
 
 export function payoutBlockReasonFromGate(gate: PayoutGate): PayoutBlockReason {
@@ -60,19 +71,4 @@ export function wouldTriggerLiveBlockReason(
     trigger: LiveTriggerInfo,
 ): PayoutBlockReason {
     return { kind: PayoutBlockReasonKind.WouldTriggerLive, trigger };
-}
-
-function liveTriggerScopeText(scope: LiveTriggerScope): string {
-    switch (scope) {
-        case LiveTriggerScope.Account: {
-            return 'on this account';
-        }
-        case LiveTriggerScope.Firm: {
-            return "across the firm's accounts since the last live account";
-        }
-    }
-}
-
-function policyCitationText(source: PolicyCitation): string {
-    return `source: ${source.url}, fetched ${formatDisplayDate(source.fetchedOn)}: "${source.quote}"`;
 }

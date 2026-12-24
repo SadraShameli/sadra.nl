@@ -200,25 +200,25 @@ vi.mock('~/trpc/react', async () => {
 
 const { DashboardPage } = await import('~/components/dashboard');
 const { ExercisesManager } =
-    await import('~/app/(dashboard)/profile/_components/lifting/ExercisesManager');
+    await import('~/app/[locale]/(dashboard)/profile/_components/lifting/ExercisesManager');
 const { ProgramsManager } =
-    await import('~/app/(dashboard)/profile/_components/lifting/ProgramsManager');
+    await import('~/app/[locale]/(dashboard)/profile/_components/lifting/ProgramsManager');
 const { WorkoutsManager } =
-    await import('~/app/(dashboard)/profile/_components/lifting/WorkoutsManager');
+    await import('~/app/[locale]/(dashboard)/profile/_components/lifting/WorkoutsManager');
 const { DevicesPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/DevicesPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/DevicesPanel');
 const { LocationsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/LocationsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/LocationsPanel');
 const { ReadingsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/ReadingsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/ReadingsPanel');
 const { RecordingsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/RecordingsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/RecordingsPanel');
 const { SensorsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/SensorsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/SensorsPanel');
 const { SubscriptionsPanel } =
-    await import('~/app/(dashboard)/profile/_components/sensor-hub/SubscriptionsPanel');
+    await import('~/app/[locale]/(dashboard)/profile/_components/sensor-hub/SubscriptionsPanel');
 const { SessionsList } =
-    await import('~/app/(dashboard)/profile/_components/SessionsList');
+    await import('~/app/[locale]/(dashboard)/profile/_components/SessionsList');
 
 const Sessions = () => <SessionsList userId="member" />;
 

@@ -1,16 +1,16 @@
 import { and, eq, inArray } from 'drizzle-orm';
 import 'server-only';
 
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     type AccountStage,
-    accountStageLabel,
     checkSnapshotEntry,
-    compareText,
     type MissingSnapshotField,
     missingSnapshotFields,
     type SnapshotEntryAccount,
     snapshotEntryIssueMessage,
     type SnapshotEntryValues,
+    SnapshotField,
     snapshotFieldRules,
 } from '~/lib/prop-accounts';
 import {
@@ -26,7 +26,12 @@ import {
 } from '~/lib/schemas/propAccountOutputs';
 import { propAccountSnapshot } from '~/server/db/schemas/prop';
 
-import { PropMutationRejectionError } from './mutationGuard';
+import { PropMutationRejectionError, stageErrorOf } from './mutationGuard';
+
+export enum SnapshotRemedy {
+    None = 'none',
+    Upgrade = 'upgrade',
+}
 
 export interface StagedSnapshot {
     readonly account: Pick<OwnedAccount, 'label'> & SnapshotEntryAccount;
@@ -39,6 +44,11 @@ export interface StagedSnapshotEntry extends SnapshotEntryValues {
     readonly accountId: string;
     readonly asOf: string;
 }
+
+const EITHER_FIELD_ORDER: readonly SnapshotField[] = [
+    SnapshotField.DashboardFloor,
+    SnapshotField.HighestIntradayBalance,
+];
 
 interface ImplausibleEntry {
     readonly issues: readonly SnapshotPlausibilityIssue[];
@@ -83,13 +93,16 @@ export async function assertNotStored(
     if (duplicate === undefined) return;
     throw new PropMutationRejectionError(
         PropMutationRejection.DuplicateSnapshot,
-        `A snapshot for "${accountLabelOf(accounts, duplicate.accountId)}" on ${duplicate.asOf} is already stored; remove it first or use another date`,
+        errorText('propAccounts.snapshot.alreadyStored', {
+            account: accountLabelOf(accounts, duplicate.accountId),
+            asOf: duplicate.asOf,
+        }),
     );
 }
 
 export function assertPlausible(
     staged: readonly StagedSnapshot[],
-    remedy: string,
+    remedy: SnapshotRemedy,
 ): void {
     const implausible = staged.flatMap((entry): ImplausibleEntry[] => {
         const { blocking } = checkSnapshotEntry(
@@ -105,22 +118,28 @@ export function assertPlausible(
     const [first] = implausible;
     if (first === undefined) return;
     const { account, snapshot, stage } = first.staged;
-    const others =
-        implausible.length > 1
-            ? ` (and ${String(implausible.length - 1)} more implausible snapshots)`
-            : '';
+    const problems = first.issues.map((issue) =>
+        snapshotEntryIssueMessage(issue),
+    );
     throw new PropMutationRejectionError(
         PropMutationRejection.ImplausibleSnapshot,
-        `The snapshot for "${account.label}" on ${snapshot.asOf} does not fit the account in the ${accountStageLabel(stage)} stage: ${first.issues.map(snapshotEntryIssueMessage).join(' ')}${others}${remedy}`,
+        errorText('propAccounts.snapshot.implausible', {
+            account: account.label,
+            asOf: snapshot.asOf,
+            others: othersOf(implausible),
+            problems: errorTextList(problems, ' '),
+            remedy,
+            stage: stageErrorOf(stage),
+        }),
     );
 }
 
 export function assertRequiredFields(
     staged: readonly StagedSnapshot[],
-    remedy: string,
+    remedy: SnapshotRemedy,
 ): void {
     const gaps = staged.flatMap((entry): SnapshotGap[] => {
-        const missing = missingFieldLabels(
+        const missing = missingFieldErrors(
             missingSnapshotFields(
                 snapshotFieldRules(entry.plan, entry.stage),
                 (field) => entry.snapshot[field] !== null,
@@ -131,13 +150,16 @@ export function assertRequiredFields(
     const [first] = gaps;
     if (first === undefined) return;
     const { account, snapshot, stage } = first.staged;
-    const others =
-        gaps.length > 1
-            ? ` (and ${String(gaps.length - 1)} more snapshots with missing fields)`
-            : '';
     throw new PropMutationRejectionError(
         PropMutationRejection.MissingSnapshotField,
-        `The snapshot for "${account.label}" on ${snapshot.asOf} needs what its plan requires in the ${accountStageLabel(stage)} stage: ${first.missing.join('; ')}${others}${remedy}`,
+        errorText('propAccounts.snapshot.missingFields', {
+            account: account.label,
+            asOf: snapshot.asOf,
+            fields: errorTextList(first.missing, '; '),
+            others: othersOf(gaps),
+            remedy,
+            stage: stageErrorOf(stage),
+        }),
     );
 }
 
@@ -148,20 +170,39 @@ function accountLabelOf(
     return accounts.get(accountId)?.label ?? accountId;
 }
 
-function missingFieldLabels(
+function eitherFieldErrorOf(
+    field: SnapshotField,
+    other: SnapshotField,
+): string {
+    const [first, second] = [field, other].toSorted(
+        (a, b) => EITHER_FIELD_ORDER.indexOf(a) - EITHER_FIELD_ORDER.indexOf(b),
+    );
+    return errorText('propAccounts.snapshot.fieldEither', {
+        first: errorTextList([fieldErrorOf(first ?? field)]),
+        second: errorTextList([fieldErrorOf(second ?? other)]),
+    });
+}
+
+function fieldErrorOf(field: SnapshotField): string {
+    return errorText(`propAccounts.snapshotField.${field}`);
+}
+
+function missingFieldErrors(
     missing: readonly MissingSnapshotField[],
 ): string[] {
     return [
         ...new Set(
-            missing.map((field) =>
-                field.alternative === null
-                    ? field.label
-                    : [field.label, field.alternative.label]
-                          .toSorted(compareText)
-                          .join(' or '),
+            missing.map(({ alternative, field }) =>
+                alternative === null
+                    ? fieldErrorOf(field)
+                    : eitherFieldErrorOf(field, alternative),
             ),
         ),
     ];
+}
+
+function othersOf(entries: readonly unknown[]): string {
+    return entries.length > 1 ? String(entries.length - 1) : 'none';
 }
 
 function snapshotKey(accountId: string, asOf: string): string {

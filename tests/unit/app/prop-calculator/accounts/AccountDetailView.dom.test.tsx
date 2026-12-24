@@ -2,8 +2,8 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { decodeState } from '~/app/(app)/prop-calculator/_components/urlState';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { decodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import {
     type AccountFromStateFigures,
     type OverviewOutcome,
@@ -12,13 +12,13 @@ import {
     overviewRequestKey,
     OverviewRequestKind,
     ValueChainStepOutcomeKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { AccountDetailView } from '~/app/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { AccountDetailView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
 import {
     type EventPreviewer,
     NO_EVENT_PREVIEW,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/eventOptions';
-import { EventsSection } from '~/app/(app)/prop-calculator/accounts/_components/detail/EventsSection';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/eventOptions';
+import { EventsSection } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/EventsSection';
 import {
     AccountEventKind,
     AccountStage,

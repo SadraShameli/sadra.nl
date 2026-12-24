@@ -1,6 +1,7 @@
 import { defineCommand } from 'citty';
 import { z } from 'zod';
 
+import { ENGINE_TEXT, failureText } from '~/cli/commands/prop/engineText';
 import {
     type EdgeModelArguments,
     edgeModelArguments,
@@ -57,16 +58,17 @@ import {
     DEFAULT_FUNDED_FLAT_CANDIDATES,
     DEFAULT_FUNDED_PERCENT_CANDIDATES,
     flatsBelowOneContractNote,
-    FUNDED_ROW_HEADERS,
     FUNDED_SORT_KEYS,
     type FundedCandidate,
     FundedCandidateBuildKind,
+    fundedCandidateLabelText,
     FundedCandidateRefusal,
     type FundedCandidateRefusalDetail,
     fundedFlatCandidateSchema,
     fundedPercentCandidateSchema,
     fundedPlacementNotes,
     fundedRowCells,
+    fundedRowHeaders,
     fundedSortDescription,
     FundedSortKey,
     fundedSortOfObjective,
@@ -219,15 +221,21 @@ const command = defineCommand({
             )) {
                 ui.note(note);
             }
-            ui.muted(fundedSortDescription(sort, base));
-            ui.muted(fundedSurvivorsNote(inputs.trials));
+            ui.muted(`  ${fundedSortDescription(ENGINE_TEXT, sort, base)}\n`);
+            ui.muted(`  ${fundedSurvivorsNote(ENGINE_TEXT, inputs.trials)}\n`);
 
             const policyColumnWidth = Math.max(
                 MIN_POLICY_COLUMN_WIDTH,
-                ...rows.map((row) => row.candidate.label.length),
+                ...rows.map(
+                    (row) =>
+                        fundedCandidateLabelText(
+                            ENGINE_TEXT,
+                            row.candidate.label,
+                        ).length,
+                ),
             );
             const table = new TablePrinter(
-                FUNDED_ROW_HEADERS.map((label, index) => ({
+                fundedRowHeaders(ENGINE_TEXT).map((label, index) => ({
                     ...(index === 0 && { align: 'left' as const }),
                     label,
                     width:
@@ -240,12 +248,20 @@ const command = defineCommand({
             table.printHeader();
             for (const row of rows) {
                 table.printRow(
-                    fundedRowCells(row.candidate.label, row.out, inputs.trials),
+                    fundedRowCells(
+                        ENGINE_TEXT,
+                        fundedCandidateLabelText(
+                            ENGINE_TEXT,
+                            row.candidate.label,
+                        ),
+                        row.out,
+                        inputs.trials,
+                    ),
                 );
             }
         } catch (error) {
             spinner?.fail();
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },
@@ -292,7 +308,7 @@ export function printTakeProfitWhatIf(
     ui.muted(`  ${objectiveHeadingLine(objectiveOfFundedSort(sort))}`);
     printLiveTransferLines(plan, base, outputs[0]?.liveTransferContinuation);
     ui.warn(TAKE_PROFIT_WHAT_IF_LABEL);
-    ui.muted(fundedSortDescription(sort, base));
+    ui.muted(`  ${fundedSortDescription(ENGINE_TEXT, sort, base)}\n`);
 
     const table = new TablePrinter([
         { align: 'left', label: 'take-profit (rr)', width: 17 },
@@ -374,10 +390,11 @@ function fundedCandidateRefusalMessage(
             return `Invalid funded candidates: ${refusal.issues}`;
         }
         case FundedCandidateRefusal.LadderRungBelowOneContract: {
-            return `Invalid --funded-ladder "${refusal.ladder.join(',')}": ${ladderRungsBelowOneContractText(refusal.rungsBelowOneContract, refusal.positionSizing)}`;
+            return `Invalid --funded-ladder "${refusal.ladder.join(',')}": ${ladderRungsBelowOneContractText(ENGINE_TEXT, refusal.rungsBelowOneContract, refusal.positionSizing)}`;
         }
         case FundedCandidateRefusal.NoCandidates: {
             const belowOneContract = flatsBelowOneContractNote(
+                ENGINE_TEXT,
                 refusal.flatsBelowOneContract,
                 positionSizing,
             );
@@ -402,7 +419,7 @@ function fundedSizingNotes(
               ]
             : [];
     }
-    return fundedPlacementNotes(build, positionSizing, plan);
+    return fundedPlacementNotes(ENGINE_TEXT, build, positionSizing, plan);
 }
 
 function isSortFlag(argument: string): boolean {

@@ -84,9 +84,6 @@ export const MAX_DP_VALUE_SAMPLES = 256;
 
 export const MAX_SAVED_SCENARIOS = 100;
 
-export const STORED_DATA_OWNER_REPAIR =
-    'Ask the site owner to repair the stored data, which loses nothing';
-
 export const propRejectionSchema = z.object({
     lifecycleRejection: z.enum(LifecycleRejection).nullable(),
     limit: z.number().int().nonnegative().nullable(),

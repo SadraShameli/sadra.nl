@@ -1,4 +1,5 @@
 import { type AlertKind } from './AlertKind';
+import { type AlertMessage } from './AlertMessage';
 import { type AlertSeverity } from './AlertSeverity';
 
 export enum AlertDisclosure {
@@ -18,7 +19,7 @@ export enum AlertSubjectKind {
 export interface AccountAlert {
     readonly disclosures: readonly AlertDisclosure[];
     readonly kind: AlertKind;
-    readonly message: string;
+    readonly message: AlertMessage;
     readonly severity: AlertSeverity;
     readonly subject: AlertSubject;
 }

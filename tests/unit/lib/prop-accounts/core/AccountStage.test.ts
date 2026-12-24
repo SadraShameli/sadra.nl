@@ -11,6 +11,8 @@ import {
 } from '~/lib/prop-accounts/core';
 import * as stageModule from '~/lib/prop-accounts/core/AccountStage';
 
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+
 const REPO_ROOT = path.resolve(import.meta.dirname, '../../../../..');
 
 const USER_TEXT_ROOTS = [
@@ -18,7 +20,7 @@ const USER_TEXT_ROOTS = [
     'src/server/api/routers/propAccounts',
 ];
 
-const RAW_STAGE_INTERPOLATION = /\$\{\s*[\w.?!]*stage\s*\}/gi;
+const RAW_STAGE_INTERPOLATION = /(?<!\.)\$\{\s*[\w.?!]*stage\s*\}/gi;
 
 function rawStageInterpolations(text: string): readonly string[] {
     return text
@@ -40,7 +42,7 @@ describe('accountStageLabel', () => {
     it('labels every stage', () => {
         expect(
             Object.values(AccountStage).map((stage) =>
-                accountStageLabel(stage),
+                accountStageLabel(ACCOUNTS_TEXT, stage),
             ),
         ).toEqual(['Evaluation', 'Funded', 'Live']);
     });
@@ -67,6 +69,7 @@ describe('user-facing stage names', () => {
                     '`from ${fromStage}`',
                     '`this ${accountStageLabel(stage)} account`',
                     '`${stageNamesOf(stages)}`',
+                    'text.t(`stage.${stage}`)',
                 ].join('\n'),
             ),
         ).toEqual([
@@ -92,7 +95,7 @@ describe('user-facing stage names', () => {
 describe('accountStageBreakdown', () => {
     it('counts each stage by its label, in the order given', () => {
         expect(
-            accountStageBreakdown([
+            accountStageBreakdown(ACCOUNTS_TEXT, [
                 { count: 1, stage: AccountStage.Eval },
                 { count: 2, stage: AccountStage.Funded },
                 { count: 3, stage: AccountStage.Live },
@@ -102,9 +105,11 @@ describe('accountStageBreakdown', () => {
 
     it('prints a single stage without a separator and nothing for no stages', () => {
         expect(
-            accountStageBreakdown([{ count: 4, stage: AccountStage.Funded }]),
+            accountStageBreakdown(ACCOUNTS_TEXT, [
+                { count: 4, stage: AccountStage.Funded },
+            ]),
         ).toBe('4 Funded');
-        expect(accountStageBreakdown([])).toBe('');
+        expect(accountStageBreakdown(ACCOUNTS_TEXT, [])).toBe('');
     });
 
     it('is exported through the library root barrel', () => {

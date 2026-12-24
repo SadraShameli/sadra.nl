@@ -2,9 +2,11 @@
 
 import { and, eq, sql } from 'drizzle-orm';
 import { refresh } from 'next/cache';
-import { redirect } from 'next/navigation';
 
 import { getServerSession } from '~/lib/auth/server';
+import { redirect } from '~/lib/i18n/navigation';
+import { requestLocale } from '~/lib/i18n/requestLocale';
+import { textIn } from '~/lib/i18n/textIn';
 import {
     type AssessmentIdActionInput,
     assessmentIdActionSchema,
@@ -27,6 +29,12 @@ import {
 } from '~/lib/schemas/trading';
 import { routes, withQuery } from '~/lib/site/routes';
 import { DEFAULT_PLAN, DEFAULT_PLAN_NAME } from '~/lib/trading/defaults';
+import {
+    shownPlanName,
+    storedPlanConfig,
+    storedPlanName,
+} from '~/lib/trading/planText';
+import { storedAssessmentResult } from '~/lib/trading/storedAssessment';
 import { PREP_CHECK_KEYS } from '~/lib/trading/types';
 import {
     dailyPreparations,
@@ -52,30 +60,35 @@ export async function cloneTradingPlan(
         .limit(1);
 
     if (!source) {
-        redirect(
-            withQuery(routes.profile.tradingPlans, {
+        redirect({
+            href: withQuery(routes.profile.tradingPlans, {
                 error: 'plan_not_found',
             }),
-        );
+            locale: await requestLocale(),
+        });
     }
 
+    const text = textIn(await requestLocale(), 'tradeChecklist');
     const [copy] = await db
         .insert(tradingPlans)
         .values({
             config: source.config,
             isActive: false,
-            name: `${source.name} (copy)`,
+            name: text.t('plan.copyName', {
+                name: shownPlanName(text, source.name),
+            }),
             userId,
         })
         .returning({ id: tradingPlans.id });
 
     if (!copy) throw new Error('Failed to clone trading plan');
-    redirect(
-        withQuery(routes.profile.tradingPlans, {
+    redirect({
+        href: withQuery(routes.profile.tradingPlans, {
             plan: copy.id,
             success: 'plan_cloned',
         }),
-    );
+        locale: await requestLocale(),
+    });
 }
 
 export async function createDefaultTradingPlan(): Promise<void> {
@@ -112,24 +125,26 @@ export async function createTradingPlan(
         .where(eq(tradingPlans.userId, userId))
         .limit(1);
     const shouldBeActive = existing.length === 0;
+    const text = textIn(await requestLocale(), 'tradeChecklist');
 
     const [created] = await db
         .insert(tradingPlans)
         .values({
             config: DEFAULT_PLAN,
             isActive: shouldBeActive,
-            name: data.name,
+            name: storedPlanName(text, data.name),
             userId,
         })
         .returning({ id: tradingPlans.id });
 
     if (!created) throw new Error('Failed to create trading plan');
-    redirect(
-        withQuery(routes.profile.tradingPlans, {
+    redirect({
+        href: withQuery(routes.profile.tradingPlans, {
             plan: created.id,
             success: 'plan_created',
         }),
-    );
+        locale: await requestLocale(),
+    });
 }
 
 export async function deleteAllAssessments(): Promise<void> {
@@ -182,20 +197,22 @@ export async function deleteTradingPlan(
         .where(eq(tradingPlans.userId, userId));
 
     if (all.length <= 1) {
-        redirect(
-            withQuery(routes.profile.tradingPlans, {
+        redirect({
+            href: withQuery(routes.profile.tradingPlans, {
                 error: 'plan_last_remaining',
             }),
-        );
+            locale: await requestLocale(),
+        });
     }
 
     const target = all.find((p) => p.id === planId);
     if (!target) {
-        redirect(
-            withQuery(routes.profile.tradingPlans, {
+        redirect({
+            href: withQuery(routes.profile.tradingPlans, {
                 error: 'plan_not_found',
             }),
-        );
+            locale: await requestLocale(),
+        });
     }
 
     await db
@@ -219,11 +236,12 @@ export async function deleteTradingPlan(
         }
     }
 
-    redirect(
-        withQuery(routes.profile.tradingPlans, {
+    redirect({
+        href: withQuery(routes.profile.tradingPlans, {
             success: 'plan_deleted',
         }),
-    );
+        locale: await requestLocale(),
+    });
 }
 
 export async function recordAssessmentOutcome(
@@ -281,15 +299,16 @@ export async function saveAssessment(
 ): Promise<{ id: string }> {
     const data = saveAssessmentInputSchema.parse(input);
     const userId = await requireUserId();
+    const text = textIn(await requestLocale(), 'tradeChecklist');
     const [row] = await db
         .insert(tradeAssessments)
         .values({
             answers: data.answers,
             grade: data.result.grade,
             planId: data.planId,
-            planSnapshot: data.planSnapshot,
+            planSnapshot: storedPlanConfig(text, data.planSnapshot),
             recommendation: data.result.recommendation,
-            result: data.result,
+            result: storedAssessmentResult(data.result),
             score: data.result.score,
             userId,
         })
@@ -355,25 +374,36 @@ export async function updateTradingPlan(
 ): Promise<void> {
     const data = updateTradingPlanInputSchema.parse(input);
     const userId = await requireUserId();
+    const text = textIn(await requestLocale(), 'tradeChecklist');
     await db
         .update(tradingPlans)
-        .set({ config: data.config, name: data.name, updatedAt: new Date() })
+        .set({
+            config: storedPlanConfig(text, data.config),
+            name: storedPlanName(text, data.name),
+            updatedAt: new Date(),
+        })
         .where(
             and(
                 eq(tradingPlans.id, data.planId),
                 eq(tradingPlans.userId, userId),
             ),
         );
-    redirect(
-        withQuery(routes.profile.tradingPlans, {
+    redirect({
+        href: withQuery(routes.profile.tradingPlans, {
             plan: data.planId,
             success: 'plan_saved',
         }),
-    );
+        locale: await requestLocale(),
+    });
 }
 
 async function requireUserId(): Promise<string> {
     const session = await getServerSession();
-    if (!session?.user.id) redirect(routes.auth.login);
+    if (!session?.user.id) {
+        redirect({
+            href: routes.auth.login,
+            locale: await requestLocale(),
+        });
+    }
     return session.user.id;
 }

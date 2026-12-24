@@ -2,14 +2,16 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { ADHERENCE_STEP_REASON } from '~/lib/prop-accounts/metrics';
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 const SOURCE_ROOT = path.join(process.cwd(), 'src');
-const RULE_FILE = path.join(
+const CATALOG_FILE = path.join(
     'lib',
-    'prop-accounts',
-    'metrics',
-    'DecisionAdherence.ts',
+    'i18n',
+    'messages',
+    'en',
+    'propAccounts',
+    'metrics.ts',
 );
 
 function sourceFiles(directory: string): string[] {
@@ -22,12 +24,12 @@ function sourceFiles(directory: string): string[] {
 
 describe('the followed rule explains its step in one place', () => {
     it('states why the step is one rounding step', () => {
-        expect(ADHERENCE_STEP_REASON).toBe(
+        expect(ACCOUNTS_TEXT.t('metricNote.adherenceStep')).toBe(
             'one rounding step, because a decision records no stop',
         );
     });
 
-    it('writes the reason only next to the rule, for the review and the overview to share', () => {
+    it('writes the reason only in the catalog, for the review and the overview to share', () => {
         const writers = sourceFiles(SOURCE_ROOT)
             .filter((file) =>
                 readFileSync(file, 'utf8').includes(
@@ -35,6 +37,6 @@ describe('the followed rule explains its step in one place', () => {
                 ),
             )
             .map((file) => path.relative(SOURCE_ROOT, file));
-        expect(writers).toEqual([RULE_FILE]);
+        expect(writers).toEqual([CATALOG_FILE]);
     });
 });

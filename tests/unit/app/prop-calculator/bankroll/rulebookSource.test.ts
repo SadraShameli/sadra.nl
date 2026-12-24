@@ -6,8 +6,10 @@ import {
     RulebookSource,
     rulebookSourceNotice,
     rulebookSourceOf,
-} from '~/app/(app)/prop-calculator/_components/bankroll/rulebookSource';
+} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
 import { CopySplitFundedSource } from '~/lib/prop-calculator/advisor/policy';
+
+import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
 
 describe('rulebookSourceOf (PT-63d)', () => {
     it('is the user rulebook once a signed-in session has its rulebook, even if a refetch failed after', () => {
@@ -138,33 +140,47 @@ describe('what each rulebook source says (PT-63d)', () => {
     });
 
     it('names the owner as your rulebook only for the user rulebook', () => {
-        expect(rulebookOwnerText(RulebookSource.User)).toBe('your rulebook');
-        expect(rulebookOwnerText(RulebookSource.DefaultSignedOut)).toBe(
-            'the default rulebook',
+        expect(rulebookOwnerText(TOOL_PAGES_TEXT, RulebookSource.User)).toBe(
+            'your rulebook',
         );
-        expect(rulebookOwnerText(RulebookSource.DefaultFailed)).toBe(
-            'the default rulebook',
-        );
-        expect(rulebookOwnerText(RulebookSource.DefaultLoading)).toBe(
-            'the default rulebook',
-        );
-        expect(rulebookOwnerText(RulebookSource.DefaultSessionFailed)).toBe(
-            'the default rulebook',
-        );
-        expect(rulebookOwnerText(RulebookSource.DefaultSessionPending)).toBe(
-            'the default rulebook',
-        );
+        expect(
+            rulebookOwnerText(TOOL_PAGES_TEXT, RulebookSource.DefaultSignedOut),
+        ).toBe('the default rulebook');
+        expect(
+            rulebookOwnerText(TOOL_PAGES_TEXT, RulebookSource.DefaultFailed),
+        ).toBe('the default rulebook');
+        expect(
+            rulebookOwnerText(TOOL_PAGES_TEXT, RulebookSource.DefaultLoading),
+        ).toBe('the default rulebook');
+        expect(
+            rulebookOwnerText(
+                TOOL_PAGES_TEXT,
+                RulebookSource.DefaultSessionFailed,
+            ),
+        ).toBe('the default rulebook');
+        expect(
+            rulebookOwnerText(
+                TOOL_PAGES_TEXT,
+                RulebookSource.DefaultSessionPending,
+            ),
+        ).toBe('the default rulebook');
     });
 
     it('says the default rulebook is used while the sign-in is unknown, as a status when pending and an alert when failed', () => {
         expect(
-            rulebookSourceNotice(RulebookSource.DefaultSessionPending),
+            rulebookSourceNotice(
+                TOOL_PAGES_TEXT,
+                RulebookSource.DefaultSessionPending,
+            ),
         ).toStrictEqual({
             isFailure: false,
             text: 'Checking your sign-in: the default rulebook is used until it finishes.',
         });
         expect(
-            rulebookSourceNotice(RulebookSource.DefaultSessionFailed),
+            rulebookSourceNotice(
+                TOOL_PAGES_TEXT,
+                RulebookSource.DefaultSessionFailed,
+            ),
         ).toStrictEqual({
             isFailure: true,
             text: 'Your sign-in could not be checked, so the default rulebook is used here.',
@@ -173,20 +189,28 @@ describe('what each rulebook source says (PT-63d)', () => {
 
     it('says a failed or loading signed-in rulebook and nothing for the user or signed-out sources', () => {
         expect(
-            rulebookSourceNotice(RulebookSource.DefaultFailed),
+            rulebookSourceNotice(TOOL_PAGES_TEXT, RulebookSource.DefaultFailed),
         ).toStrictEqual({
             isFailure: true,
             text: 'Your rulebook could not be loaded, so the default rulebook is used here.',
         });
         expect(
-            rulebookSourceNotice(RulebookSource.DefaultLoading),
+            rulebookSourceNotice(
+                TOOL_PAGES_TEXT,
+                RulebookSource.DefaultLoading,
+            ),
         ).toStrictEqual({
             isFailure: false,
             text: 'Loading your rulebook: the default rulebook is used until it loads.',
         });
-        expect(rulebookSourceNotice(RulebookSource.User)).toBeNull();
         expect(
-            rulebookSourceNotice(RulebookSource.DefaultSignedOut),
+            rulebookSourceNotice(TOOL_PAGES_TEXT, RulebookSource.User),
+        ).toBeNull();
+        expect(
+            rulebookSourceNotice(
+                TOOL_PAGES_TEXT,
+                RulebookSource.DefaultSignedOut,
+            ),
         ).toBeNull();
     });
 });

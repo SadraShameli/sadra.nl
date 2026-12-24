@@ -1,5 +1,6 @@
 import { defineCommand } from 'citty';
 
+import { ENGINE_TEXT, failureText } from '~/cli/commands/prop/engineText';
 import {
     bankrollArguments,
     type BankrollInputs,
@@ -48,8 +49,8 @@ import {
     bankrollNoPayout,
     type BankrollRisk,
     bankrollRisk,
-    ECONOMICS_REASON_TEXT,
     EconomicsReason,
+    economicsReasonText,
     evalPace,
     expectancyPerTradeR,
     filledEvFormulaText,
@@ -171,7 +172,7 @@ const command = defineCommand({
             }
         } catch (error) {
             spinner?.fail();
-            ui.fail(error instanceof Error ? error.message : String(error));
+            ui.fail(failureText(error));
             process.exitCode = 1;
         }
     },
@@ -334,6 +335,7 @@ export function simEconomicsRows(
             'EV per attempt formula',
             economicsText((economics) =>
                 filledEvFormulaText(
+                    ENGINE_TEXT,
                     economics,
                     formatCurrencyWithSe(
                         economics.expectedNetPerAttempt.value,
@@ -546,7 +548,7 @@ function formatNoPayout(probability: null | number): string {
 }
 
 function formatQuantityReason(reason: EconomicsReason): string {
-    return `n/a: ${ECONOMICS_REASON_TEXT[reason]}`;
+    return `n/a: ${economicsReasonText(ENGINE_TEXT, reason)}`;
 }
 
 function fundedValueLabel(fundedHorizonDays: number): string {

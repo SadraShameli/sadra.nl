@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { type Dollars } from '~/lib/prop-calculator';
+import { formBoundedNumberSchema } from '~/lib/schemas/formNumber';
 
 import {
     positiveUsdCentsSchema,
@@ -23,12 +24,11 @@ export const personalRulesSchema = z.object({
     dailyLossLimitCents: positiveUsdCentsSchema.optional(),
     dailyProfitCapCents: positiveUsdCentsSchema.optional(),
     maxRiskPerTradeCents: positiveUsdCentsSchema.optional(),
-    maxTradesPerDay: z
-        .number()
-        .int()
-        .min(1)
-        .max(MAX_PERSONAL_TRADES_PER_DAY)
-        .optional(),
+    maxTradesPerDay: formBoundedNumberSchema({
+        isInteger: true,
+        max: MAX_PERSONAL_TRADES_PER_DAY,
+        min: 1,
+    }).optional(),
     payoutRequestOverrideCents: positiveUsdCentsSchema.optional(),
     retainedCushionCents: positiveUsdCentsSchema.optional(),
 }) satisfies z.ZodType<PersonalRules>;

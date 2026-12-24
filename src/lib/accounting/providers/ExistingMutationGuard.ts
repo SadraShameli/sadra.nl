@@ -9,8 +9,10 @@ import {
     isIncomingPayout,
 } from '~/lib/accounting/core/CrossSourceDeduplicator';
 import { IsoDate } from '~/lib/accounting/core/date';
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import { toCents } from '~/lib/accounting/core/money';
 import { RetryPolicy } from '~/lib/accounting/core/retry-policy';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const MUTATION_LOOKUP_LIMIT = 2000;
 
@@ -36,8 +38,12 @@ export class ExistingMutationGuard {
             }),
         );
         if (mutations.length >= MUTATION_LOOKUP_LIMIT) {
-            throw new Error(
-                `${mutations.length} mutations fall in ${range.start} to ${range.end}, which is more than can be checked for duplicates. Post a shorter date range.`,
+            throw new ExplainedError(
+                errorText('accounting.duplicateCheckTooLarge', {
+                    count: String(mutations.length),
+                    end: range.end,
+                    start: range.start,
+                }),
             );
         }
         return new ExistingMutationGuard(mutations, ownExternalIds);

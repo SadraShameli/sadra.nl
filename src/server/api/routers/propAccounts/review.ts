@@ -45,14 +45,13 @@ import {
     assertNotStored,
     assertPlausible,
     assertRequiredFields,
+    SnapshotRemedy,
     type StagedSnapshot,
     type StagedSnapshotEntry,
 } from './snapshotGuards';
 import { loadStageStarts } from './stageStarts';
 
 type WeeklyReviewInput = z.output<typeof weeklyReviewSubmitSchema>;
-
-const REVIEW_REMEDY = '';
 
 const mutation = propMutationProcedure(PropRouterBucket.Snapshot);
 
@@ -153,8 +152,8 @@ export const propReviewRouter = createTRPCRouter({
                     accounts,
                     await loadStageStarts(tx, ctx.userId, accounts),
                 );
-                assertRequiredFields(staged, REVIEW_REMEDY);
-                assertPlausible(staged, REVIEW_REMEDY);
+                assertRequiredFields(staged, SnapshotRemedy.None);
+                assertPlausible(staged, SnapshotRemedy.None);
                 const snapshotEntries: StagedSnapshotEntry[] = staged.map(
                     (entry) => entry.snapshot,
                 );

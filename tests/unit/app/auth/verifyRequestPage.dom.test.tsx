@@ -1,7 +1,7 @@
 import { renderToReadableStream } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import VerifyRequestPage from '~/app/(auth)/verify-request/page';
+import VerifyRequestPage from '~/app/[locale]/(auth)/verify-request/page';
 import { EmailLink } from '~/lib/auth/EmailLink';
 
 async function pageHtml(link: EmailLink): Promise<string> {

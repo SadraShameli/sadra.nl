@@ -11,10 +11,10 @@ import {
     type OverviewRequest,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { type OverviewEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { NextSlotView } from '~/app/(app)/prop-calculator/accounts/next-slot/NextSlotView';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+import { type OverviewEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { NextSlotView } from '~/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView';
 import {
     ALL_FIRMS,
     CumulativeAmountTrigger,
@@ -25,10 +25,10 @@ import {
 } from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
-    SIZING_OBJECTIVE_LABEL,
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { infoContent, infoText, withInfoTexts } from '../infoPopover';
 import { ariaLabelledSelect } from '../labelledControl';
 import {
@@ -96,7 +96,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker',
     () => {
         const engines = new WeakMap<
             readonly OverviewRequest[],
@@ -404,7 +404,7 @@ describe('NextSlotView', () => {
         const source = readFileSync(
             path.resolve(
                 import.meta.dirname,
-                '../../../../../src/app/(app)/prop-calculator/accounts/next-slot/NextSlotView.tsx',
+                '../../../../../src/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView.tsx',
             ),
             'utf8',
         );
@@ -470,7 +470,9 @@ describe('NextSlotView', () => {
                 SizingObjective.CycleCash,
                 SizingObjective.MonthlyNet,
                 SizingObjective.RuinFirst,
-            ].map((objective) => SIZING_OBJECTIVE_LABEL[objective]),
+            ].map((objective) =>
+                ENGINE_TEXT.t(`advisor.objective.label.${objective}`),
+            ),
         );
         expect(chosenObjective(container)).toBe(SizingObjective.MonthlyNet);
         const before = rankedPlans();

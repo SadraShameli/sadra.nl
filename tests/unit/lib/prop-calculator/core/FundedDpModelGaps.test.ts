@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { fundedDpModelGapClause } from '~/lib/prop-calculator/advisor';
 import {
     ApexVariant,
     dollars,
@@ -24,6 +25,8 @@ import { FtmoFutures } from '~/lib/prop-calculator/firms/ftmo-futures/FtmoFuture
 import { MyFundedFutures } from '~/lib/prop-calculator/firms/mffu/MyFundedFutures';
 import { TopStep } from '~/lib/prop-calculator/firms/topstep/TopStep';
 import { TakeProfitTrader } from '~/lib/prop-calculator/firms/tpt/TakeProfitTrader';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 function apexEodPlan(): Plan {
     const plan = new ApexTraderFunding().findPlan({
@@ -240,10 +243,9 @@ describe('fundedDpModelGaps', () => {
         if (calendarWeekGap === undefined) {
             throw new Error('expected a calendar-week gap for TPT PRO');
         }
-        expect(calendarWeekGap.message.startsWith(plan.label)).toBe(false);
-        expect(calendarWeekGap.message).toContain(
-            'closes its funded phase for an empty',
-        );
+        const clause = fundedDpModelGapClause(ENGINE_TEXT, calendarWeekGap);
+        expect(clause.startsWith(plan.label)).toBe(false);
+        expect(clause).toContain('closes its funded phase for an empty');
     });
 });
 

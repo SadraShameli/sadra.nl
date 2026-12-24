@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type StreamHandle,
     useImportStream,
-} from '~/app/(app)/accounting/_components/useImportStream';
+} from '~/app/[locale]/(app)/accounting/_components/useImportStream';
 import { asSseResponse } from '~/lib/accounting/sse';
 
 interface StageEvent {

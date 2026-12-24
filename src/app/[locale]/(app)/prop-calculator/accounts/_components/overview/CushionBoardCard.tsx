@@ -1,0 +1,132 @@
+import { Gauge } from 'lucide-react';
+import { memo } from 'react';
+
+import { EnterBalancesButton } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/EnterBalancesButton';
+import {
+    type FigureColumn,
+    figureColumns,
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/FigureText';
+import { sentenceOf } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/sentenceText';
+import { DataTable, DataTableAlign } from '~/components/ui/data-table';
+import { useText } from '~/lib/i18n/useText';
+
+import {
+    type CushionBoardCardModel,
+    isAwaitingOnlySnapshots,
+} from './overviewModel';
+import { OverviewEmptyPanel, OverviewPanel } from './OverviewPanel';
+import { OverviewSectionId } from './overviewSections';
+import { type OverviewText } from './OverviewText';
+
+enum CushionBoardCardColumn {
+    Account = 'account',
+    AsOf = 'as-of',
+    Cushion = 'cushion',
+    CushionInRiskUnits = 'cushion-in-risk-units',
+    Floor = 'floor',
+    Rank = 'rank',
+    Stage = 'stage',
+}
+
+interface CushionBoardDisplayRow extends CushionBoardRow {
+    readonly reason: null | string;
+}
+
+type CushionBoardRow = CushionBoardCardModel['rows'][number];
+
+function cushionBoardColumns({
+    format,
+    t,
+}: OverviewText): readonly FigureColumn<CushionBoardDisplayRow>[] {
+    return [
+        {
+            align: DataTableAlign.End,
+            header: t('boards.cushion.rank'),
+            id: CushionBoardCardColumn.Rank,
+            textOf: (row) => row.rank,
+        },
+        {
+            header: t('columns.account'),
+            id: CushionBoardCardColumn.Account,
+            isRowHeader: true,
+            textOf: (row) => row.account,
+        },
+        {
+            header: t('columns.stage'),
+            id: CushionBoardCardColumn.Stage,
+            textOf: (row) => row.basis,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('boards.cushion.floor'),
+            id: CushionBoardCardColumn.Floor,
+            textOf: (row) => row.floor,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('columns.cushion'),
+            id: CushionBoardCardColumn.Cushion,
+            reasonOf: (row) => row.reason ?? undefined,
+            textOf: (row) => row.cushion,
+        },
+        {
+            align: DataTableAlign.End,
+            header: t('boards.cushion.ratioHeader'),
+            id: CushionBoardCardColumn.CushionInRiskUnits,
+            textOf: (row) => row.ratio,
+        },
+        {
+            header: t('columns.asOf'),
+            id: CushionBoardCardColumn.AsOf,
+            textOf: (row) => (row.asOf === '' ? '' : format.date(row.asOf)),
+        },
+    ];
+}
+
+export const CushionBoardCard = memo(function CushionBoardCard({
+    model,
+}: {
+    readonly model: CushionBoardCardModel;
+}) {
+    const text = useText('propOverview');
+    const { format, t } = text;
+    if (model.rows.length === 0 && isAwaitingOnlySnapshots(model.unavailable)) {
+        return (
+            <OverviewEmptyPanel
+                action={<EnterBalancesButton />}
+                description={t('boards.cushion.emptyDescription')}
+                icon={Gauge}
+                section={OverviewSectionId.CushionBoard}
+                title={t('boards.cushion.emptyTitle')}
+            />
+        );
+    }
+    const rows: readonly CushionBoardDisplayRow[] = [
+        ...model.rows.map((row) => ({ ...row, reason: null })),
+        ...model.unavailable.map((row) => ({
+            account: row.account,
+            asOf: '',
+            basis: format.notApplicable,
+            cushion: format.notApplicable,
+            floor: format.notApplicable,
+            key: row.key,
+            rank: '',
+            ratio: format.notApplicable,
+            reason: sentenceOf(row.reason),
+        })),
+    ];
+    return (
+        <OverviewPanel
+            info={model.disclosure}
+            section={OverviewSectionId.CushionBoard}
+        >
+            <DataTable
+                columns={figureColumns(cushionBoardColumns(text), rows)}
+                data={[...rows]}
+                isSortable={false}
+                pageSize={null}
+                rowId={(row) => row.key}
+            />
+        </OverviewPanel>
+    );
+});

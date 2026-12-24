@@ -13,6 +13,7 @@ import 'server-only';
 
 import type { Booking } from '~/lib/accounting/core/types';
 import type {
+    RunFailure,
     RunOutcome,
     RunSortKey,
     RunStatus,
@@ -20,11 +21,13 @@ import type {
     SortDirection,
 } from '~/lib/accounting/runs/types';
 
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import { CredentialId, RunId, UserId } from '~/lib/accounting/core/ids';
 import {
     LOCKED_RUN_STATUSES,
     POSTED_OUTCOME,
 } from '~/lib/accounting/runs/edit-policy';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { accountingCredential, accountingRun, db } from '~/server/db';
 
 const RUN_SORT_EXPRESSIONS: Record<RunSortKey, SQLWrapper> = {
@@ -88,7 +91,7 @@ export class AccountingRunRepo {
             })
             .returning({ id: accountingRun.id });
         if (!row) {
-            throw new Error('Could not create accounting run');
+            throw new ExplainedError(errorText('accounting.runNotCreated'));
         }
         return RunId(row.id);
     }
@@ -173,13 +176,14 @@ export class AccountingRunRepo {
         id: RunId,
         userId: UserId,
         status: RunStatus,
-        errorMessage: null | string = null,
+        failure: null | RunFailure = null,
     ): Promise<void> {
         await db
             .update(accountingRun)
             .set({
-                errorMessage,
+                errorMessage: failure?.error ?? null,
                 status,
+                summary: sql`(${accountingRun.summary} - 'errorText') || ${JSON.stringify({ errorText: failure?.errorText })}::jsonb`,
                 updatedAt: new Date(),
             })
             .where(
@@ -234,10 +238,13 @@ export class AccountingRunRepo {
         if (edited.length > 0) return;
         const run = await this.get(id, userId);
         if (!run) {
-            throw new Error('Run not found');
+            throw new ExplainedError(errorText('accounting.runNotFound'));
         }
-        throw new Error(
-            `Cannot edit booking "${txnId}" on a run with status "${run.status}"`,
+        throw new ExplainedError(
+            errorText('accounting.bookingLocked', {
+                status: run.status,
+                txnId,
+            }),
         );
     }
 }

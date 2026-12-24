@@ -14,7 +14,6 @@ import {
 
 import type {
     Answers,
-    AssessmentResult,
     ExecutionDeviation,
     Grade,
     Outcome,
@@ -22,6 +21,8 @@ import type {
     Recommendation,
     TradingPlanConfig,
 } from '~/lib/trading/types';
+
+import { type StoredAssessmentResult } from '~/lib/schemas/trading';
 
 import { user } from './auth';
 import { createTable } from './main';
@@ -74,7 +75,7 @@ export const tradeAssessments = createTable(
         recommendation: varchar('recommendation', { length: 32 })
             .$type<Recommendation>()
             .notNull(),
-        result: jsonb('result').$type<AssessmentResult>().notNull(),
+        result: jsonb('result').$type<StoredAssessmentResult>().notNull(),
         score: real('score').notNull(),
         userId: text('user_id')
             .notNull()

@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     RulebookSource,
     rulebookSourceNotice,
-} from '~/app/(app)/prop-calculator/_components/bankroll/rulebookSource';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/_components/bankroll/rulebookSource';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
+
+import { TOOL_PAGES_TEXT } from '../../../../stubs/toolPagesText';
 
 interface Harness {
     data: typeof DEFAULT_RULEBOOK | undefined;
@@ -55,44 +57,65 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorInputs: () => ({
-        simInputs: {},
-        state: defaultCalculatorState(),
-    }),
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/ToolPageHeading', () => ({
-    ToolPageHeading: () => null,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/InputsSummary', () => ({
-    InputsSummary: () => null,
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/bankroll/SetupCard', () => ({
-    SetupCard: () => null,
-}));
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/ProjectionCard',
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorInputs: () => ({
+            simInputs: {},
+            state: defaultCalculatorState(),
+        }),
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading',
+    () => ({
+        ToolPageHeading: () => null,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/InputsSummary',
+    () => ({
+        InputsSummary: () => null,
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/SetupCard',
+    () => ({
+        SetupCard: () => null,
+    }),
+);
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/ProjectionCard',
     () => ({ ProjectionCard: () => null }),
 );
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/TwoStrategiesCard',
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/TwoStrategiesCard',
     () => ({ TwoStrategiesCard: () => null }),
 );
-vi.mock('~/app/(app)/prop-calculator/_components/bankroll/BatchCard', () => ({
-    BatchCard: () => null,
-}));
-vi.mock('~/app/(app)/prop-calculator/_components/bankroll/SameEvCard', () => ({
-    SameEvCard: () => null,
-}));
-vi.mock('~/app/(app)/prop-calculator/_components/bankroll/LeversCard', () => ({
-    LeversCard: () => null,
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/BatchCard',
+    () => ({
+        BatchCard: () => null,
+    }),
+);
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/SameEvCard',
+    () => ({
+        SameEvCard: () => null,
+    }),
+);
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/LeversCard',
+    () => ({
+        LeversCard: () => null,
+    }),
+);
 
 vi.mock(
-    '~/app/(app)/prop-calculator/_components/bankroll/useToolsRequest',
+    '~/app/[locale]/(app)/prop-calculator/_components/bankroll/useToolsRequest',
     () => ({
         useToolsRequest: () => ({
             cancel: vi.fn(),
@@ -103,16 +126,24 @@ vi.mock(
 );
 
 const { BankrollView } =
-    await import('~/app/(app)/prop-calculator/(tools)/bankroll/BankrollView');
+    await import('~/app/[locale]/(app)/prop-calculator/(tools)/bankroll/BankrollView');
 const { default: TakeProfitWhatIf } =
-    await import('~/app/(app)/prop-calculator/_components/TakeProfitWhatIf');
+    await import('~/app/[locale]/(app)/prop-calculator/_components/TakeProfitWhatIf');
 
-const FAILED_TEXT = rulebookSourceNotice(RulebookSource.DefaultFailed)?.text;
-const LOADING_TEXT = rulebookSourceNotice(RulebookSource.DefaultLoading)?.text;
+const FAILED_TEXT = rulebookSourceNotice(
+    TOOL_PAGES_TEXT,
+    RulebookSource.DefaultFailed,
+)?.text;
+const LOADING_TEXT = rulebookSourceNotice(
+    TOOL_PAGES_TEXT,
+    RulebookSource.DefaultLoading,
+)?.text;
 const SESSION_FAILED_TEXT = rulebookSourceNotice(
+    TOOL_PAGES_TEXT,
     RulebookSource.DefaultSessionFailed,
 )?.text;
 const SESSION_PENDING_TEXT = rulebookSourceNotice(
+    TOOL_PAGES_TEXT,
     RulebookSource.DefaultSessionPending,
 )?.text;
 

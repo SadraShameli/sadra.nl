@@ -1,4 +1,8 @@
-import { formatUsdCents, usdCentsFromDollars } from '~/lib/prop-accounts/core';
+import {
+    accountsMessage,
+    dollarsPart,
+    joinedParts,
+} from '~/lib/prop-accounts/core';
 import { AccountStateKind } from '~/lib/prop-accounts/metrics';
 import { TradingPhase } from '~/lib/prop-calculator';
 import {
@@ -26,7 +30,7 @@ import {
     liveTriggerLimitsIn,
     type MonitoredAccount,
     pendingPayoutCountsIn,
-    personalCushionSourceOf,
+    personalCushionPart,
     personalPolicyIn,
 } from './AlertContext';
 import { AlertKind } from './AlertKind';
@@ -66,30 +70,33 @@ export class PayoutEligibleRule extends AccountAlertRule {
             ruleContext.stage === SizingStage.Live
                 ? [AlertDisclosure.LiveTriggersNotChecked]
                 : liveTriggerDisclosuresOf(liveTrigger.coverage, counts);
-        const amount = formatUsdCents(
-            usdCentsFromDollars(decision.requestAmount),
-        );
+        const amount = dollarsPart(decision.requestAmount);
         const qualifiers = [
             ...(decision.notice === null
                 ? []
                 : [
-                      `the firm's minimum payout request; your target of ${formatUsdCents(usdCentsFromDollars(decision.notice.requestedAmount))} is below it`,
+                      accountsMessage('alerts.payoutEligible.firmMinimum', {
+                          target: dollarsPart(decision.notice.requestedAmount),
+                      }),
                   ]),
             ...(decision.notice === null &&
             policy.payoutRequestOverride !== null
-                ? ['your personal payout request']
+                ? [accountsMessage('alerts.payoutEligible.personalRequest')]
                 : []),
-            personalCushionSourceOf({
+            personalCushionPart({
                 amount: decision.retainedCushion,
                 basis: decision.retainedCushionBasis,
             }),
         ].filter((qualifier) => qualifier !== null);
-        const qualifierText =
-            qualifiers.length === 0 ? '' : ` (${qualifiers.join('; ')})`;
         return this.alertFor(
             monitored,
             AlertSeverity.Info,
-            `Eligible to request ${amount}${qualifierText}`,
+            qualifiers.length === 0
+                ? accountsMessage('alerts.payoutEligible.plain', { amount })
+                : accountsMessage('alerts.payoutEligible.qualified', {
+                      amount,
+                      qualifiers: joinedParts(qualifiers, '; '),
+                  }),
             disclosures,
         );
     }

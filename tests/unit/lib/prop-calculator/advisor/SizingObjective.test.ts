@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import {
     SizingObjective,
-    sizingObjectiveText,
     SpeedObjective,
 } from '~/lib/prop-calculator/advisor/SizingObjective';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 describe('SizingObjective (F-118..F-121, PD-42 type declaration)', () => {
     it('declares the objectives the engine optima and the ladder/sweep sources rank by', () => {
@@ -14,14 +15,18 @@ describe('SizingObjective (F-118..F-121, PD-42 type declaration)', () => {
     });
 
     it('says RuinFirst ranks which plan to buy only', () => {
-        expect(sizingObjectiveText(SizingObjective.RuinFirst)).toMatch(
-            /ranks (which )?plans? to buy only/i,
-        );
+        expect(
+            ENGINE_TEXT.t(
+                `advisor.objective.text.${SizingObjective.RuinFirst}`,
+            ),
+        ).toMatch(/ranks (which )?plans? to buy only/i);
     });
 
     it('gives every objective non-empty text', () => {
         for (const objective of Object.values(SizingObjective)) {
-            expect(sizingObjectiveText(objective).length).toBeGreaterThan(0);
+            expect(
+                ENGINE_TEXT.t(`advisor.objective.text.${objective}`).length,
+            ).toBeGreaterThan(0);
         }
     });
 
@@ -35,7 +40,9 @@ describe('SizingObjective (F-118..F-121, PD-42 type declaration)', () => {
     });
 
     it('says SpeedToFunded ranks by speed to funded, not by expected monthly net', () => {
-        const text = sizingObjectiveText(SpeedObjective.SpeedToFunded);
+        const text = ENGINE_TEXT.t(
+            `advisor.objective.text.${SpeedObjective.SpeedToFunded}`,
+        );
 
         expect(text).toMatch(/speed to funded/i);
         expect(text).toMatch(/not .*monthly net/i);

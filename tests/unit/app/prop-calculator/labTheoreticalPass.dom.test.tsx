@@ -10,12 +10,11 @@ import {
     vi,
 } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { type LabScenario } from '~/app/(app)/prop-calculator/_components/types';
+import { type LabScenario } from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     type LabResult,
     useLabSimulation,
-} from '~/app/(app)/prop-calculator/_components/useLabSimulation';
+} from '~/app/[locale]/(app)/prop-calculator/_components/useLabSimulation';
 import {
     CorrelationMode,
     DayStopRuleKind,
@@ -30,6 +29,7 @@ import {
     walkPassProbability,
 } from '~/lib/prop-calculator/economics';
 
+import { namedCalculatorState } from '../../../stubs/namedCalculatorState';
 import { InlineToolsWorker } from './labWorkerFixtures';
 
 vi.mock(import('~/lib/prop-calculator'), async (importOriginal) => {
@@ -51,7 +51,7 @@ vi.mock(import('~/lib/prop-calculator/economics'), async (importOriginal) => {
     };
 });
 
-const plan = defaultCalculatorState().plan;
+const plan = namedCalculatorState().plan;
 
 const baseScenario: LabScenario = {
     accounts: 1,

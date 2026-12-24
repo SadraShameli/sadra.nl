@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
 import {
     CV_LANGUAGE_CODES,
     defaultCvSections,
     ResumeFormat,
     ResumePdfKind,
 } from '~/lib/resume';
-import {
-    CV_LANGUAGE_LEVELS,
-    CV_MONTHS,
-    ResumeLocale,
-} from '~/lib/schemas/resume';
+import { CV_LANGUAGE_LEVELS, CV_MONTHS } from '~/lib/schemas/resume';
 
 import { textsMissingGlyphs } from './pdfGlyphs';
 
@@ -34,7 +31,7 @@ function renderedText(format: ResumeFormat): string[] {
 }
 
 describe('the resume PDF font', () => {
-    it.each(Object.values(ResumeLocale))(
+    it.each(Object.values(Locale))(
         'has a glyph for every character the %s PDF can print',
         (locale) => {
             const texts = renderedText(new ResumeFormat(locale));

@@ -2,6 +2,7 @@
 
 import * as Sentry from '@sentry/nextjs';
 import { RotateCcw, TriangleAlert } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useEffect } from 'react';
 
 import { StatusCode, StatusScreen } from '~/components/StatusScreen';
@@ -12,11 +13,6 @@ export enum SectionErrorScope {
     Page = 'page',
     Panel = 'panel',
 }
-
-const SCOPE_TEXT: Readonly<Record<SectionErrorScope, string>> = {
-    [SectionErrorScope.Page]: 'this page',
-    [SectionErrorScope.Panel]: 'this section',
-};
 
 export interface SectionErrorProperties {
     readonly error: Error & { digest?: string };
@@ -55,11 +51,12 @@ export function SectionError({
     readonly scope?: SectionErrorScope;
     readonly section: string;
 }) {
+    const t = useTranslations('common.error');
     const notice: ErrorNoticeProperties = {
         error,
-        lead: `Something went wrong while loading ${SCOPE_TEXT[scope]}. Your data is safe. Try again, and if it keeps happening, reload the page or come back in a few minutes.`,
+        lead: t('sectionLead', { scope }),
         retry,
-        title: `${section} could not load`,
+        title: t('sectionTitle', { section }),
     };
     switch (scope) {
         case SectionErrorScope.Page: {
@@ -89,10 +86,11 @@ function PanelError({ error, lead, retry, title }: ErrorNoticeProperties) {
 }
 
 function RetryButton({ retry }: Pick<SectionErrorProperties, 'retry'>) {
+    const t = useTranslations('common.actions');
     return (
         <Button onClick={retry} type="button" variant="outline">
             <RotateCcw />
-            Try again
+            {t('tryAgain')}
         </Button>
     );
 }

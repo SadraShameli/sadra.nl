@@ -7,8 +7,8 @@ import {
     type EventPreviewer,
     NO_EVENT_PREVIEW,
     RECORDABLE_EVENT_KINDS,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/eventOptions';
-import { accountEventKindLabel } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/eventOptions';
+import { accountEventKindLabel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
 import {
     AccountEventKind,
     type AccountLifecycleState,
@@ -21,6 +21,8 @@ import {
 } from '~/lib/prop-accounts';
 import { ALL_FIRMS, type Plan } from '~/lib/prop-calculator';
 import { eventRecordSchema } from '~/lib/schemas/propAccounts';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 const ACCOUNT_ID = '5b0c3f7e-8a51-4c4e-9f0a-3d0f1c2b4a61';
 
@@ -89,7 +91,7 @@ describe('eventOptions', () => {
                         kind !== AccountEventKind.Purchased,
                 );
                 expect(
-                    eventOptions(facts, state)
+                    eventOptions(ACCOUNTS_TEXT, facts, state)
                         .map((option) => option.kind)
                         .toSorted(compareText),
                 ).toEqual(expected.toSorted(compareText));
@@ -100,7 +102,7 @@ describe('eventOptions', () => {
     it('never offers Edited or Purchased', () => {
         for (const facts of FACTS) {
             for (const state of ALL_STATES) {
-                const kinds = eventOptions(facts, state).map(
+                const kinds = eventOptions(ACCOUNTS_TEXT, facts, state).map(
                     (option) => option.kind,
                 );
                 expect(kinds).not.toContain(AccountEventKind.Edited);
@@ -115,7 +117,9 @@ describe('eventOptions', () => {
         for (const facts of instant) {
             for (const state of ALL_STATES) {
                 expect(
-                    eventOptions(facts, state).map((option) => option.kind),
+                    eventOptions(ACCOUNTS_TEXT, facts, state).map(
+                        (option) => option.kind,
+                    ),
                 ).not.toContain(AccountEventKind.EvalPassed);
             }
         }
@@ -123,6 +127,7 @@ describe('eventOptions', () => {
 
     it('offers an eval pass on an active evaluation of a plan with an evaluation', () => {
         const kinds = eventOptions(
+            ACCOUNTS_TEXT,
             { fundedReset: null, isInstantFunded: false },
             { stage: AccountStage.Eval, status: AccountStatus.Active },
         ).map((option) => option.kind);
@@ -132,6 +137,7 @@ describe('eventOptions', () => {
 
     it('requires a note exactly where the record schema does, which is a bust reversal', () => {
         const busted = eventOptions(
+            ACCOUNTS_TEXT,
             { fundedReset: null, isInstantFunded: false },
             { stage: AccountStage.Funded, status: AccountStatus.Busted },
         );
@@ -141,7 +147,11 @@ describe('eventOptions', () => {
         expect(reversal?.requiresNote).toBe(true);
         for (const facts of FACTS) {
             for (const state of ALL_STATES) {
-                for (const option of eventOptions(facts, state)) {
+                for (const option of eventOptions(
+                    ACCOUNTS_TEXT,
+                    facts,
+                    state,
+                )) {
                     expect(option.requiresNote, option.kind).toBe(
                         isNoteRequiredBySchema(option.kind),
                     );
@@ -152,17 +162,21 @@ describe('eventOptions', () => {
 
     it('labels each option with the shared event kind label', () => {
         const options = eventOptions(
+            ACCOUNTS_TEXT,
             { fundedReset: null, isInstantFunded: false },
             { stage: AccountStage.Eval, status: AccountStatus.Active },
         );
         for (const option of options) {
-            expect(option.label).toBe(accountEventKindLabel(option.kind));
+            expect(option.label).toBe(
+                accountEventKindLabel(ACCOUNTS_TEXT, option.kind),
+            );
         }
     });
 
     it('offers nothing for an evaluation stored on an instant-funded plan', () => {
         expect(
             eventOptions(
+                ACCOUNTS_TEXT,
                 { fundedReset: null, isInstantFunded: true },
                 { stage: AccountStage.Eval, status: AccountStatus.Active },
             ),

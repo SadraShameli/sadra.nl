@@ -4,10 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
     emptySnapshotFormValues,
-    LEDGER_ONLY_SNAPSHOT_NOTICE,
     ledgerOnlySnapshotRules,
-} from '~/app/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
-import { SnapshotFields } from '~/app/(app)/prop-calculator/accounts/_components/SnapshotFields';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/snapshotFieldRules';
+import { SnapshotFields } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/SnapshotFields';
 import {
     AccountStage,
     AccountTracking,
@@ -15,7 +14,13 @@ import {
     SnapshotField,
     snapshotFieldRules,
 } from '~/lib/prop-accounts';
+import { snapshotFieldLabel } from '~/lib/prop-accounts/snapshots';
 import { ALL_FIRMS, type Plan } from '~/lib/prop-calculator';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+
+const LEDGER_ONLY_SNAPSHOT_NOTICE =
+    'This account is ledger-only, so no plan plausibility check runs on this snapshot: it is stored as you enter it. A modeled plan needs fields a ledger-only snapshot cannot hold, such as trading days, so remove its snapshots before you upgrade it to a modeled plan.';
 
 const AS_OF = '2026-09-25';
 
@@ -98,7 +103,11 @@ describe('SnapshotFields for a ledger-only account', () => {
             [...container.querySelectorAll('label')].map((label) =>
                 label.textContent.replace(/\s*\(.*\)$/, ''),
             ),
-        ).toEqual(ledgerOnlySnapshotRules().map((rule) => rule.label));
+        ).toEqual(
+            ledgerOnlySnapshotRules().map((rule) =>
+                snapshotFieldLabel(ACCOUNTS_TEXT, rule.field),
+            ),
+        );
     });
 
     it('says no plan plausibility check runs on a ledger-only snapshot', () => {

@@ -2,9 +2,12 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { portfolioRoiItem } from '~/app/(app)/prop-calculator/_components/PortfolioPanel';
+import { portfolioRoiItem } from '~/app/[locale]/(app)/prop-calculator/_components/PortfolioPanel';
 import { StatStrip, type StatStripItem } from '~/components/StatStrip';
 import { annualisedRoiOnCost } from '~/lib/prop-calculator';
+
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
 
 function renderedRoiCard(monthlyNet: number, totalCost: number): string {
     return renderToStaticMarkup(
@@ -13,7 +16,11 @@ function renderedRoiCard(monthlyNet: number, totalCost: number): string {
 }
 
 function roiItem(monthlyNet: number, totalCost: number): StatStripItem {
-    return portfolioRoiItem(annualisedRoiOnCost(monthlyNet, totalCost));
+    return portfolioRoiItem(
+        TOOLS_TEXT,
+        ENGINE_TEXT,
+        annualisedRoiOnCost(monthlyNet, totalCost),
+    );
 }
 
 describe('portfolioRoiItem: the portfolio "Annual ROI on fees" figure (R1-29)', () => {
@@ -30,7 +37,7 @@ describe('portfolioRoiItem: the portfolio "Annual ROI on fees" figure (R1-29)', 
     });
 
     it('holds a skeleton in place of the figure while the portfolio is still computing', () => {
-        const item = portfolioRoiItem(null);
+        const item = portfolioRoiItem(TOOLS_TEXT, ENGINE_TEXT, null);
         expect(item.isLoading).toBe(true);
         expect(item.label).toBe('Annual ROI on fees');
         expect(

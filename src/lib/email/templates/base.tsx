@@ -12,6 +12,7 @@ import {
     Text,
 } from 'react-email';
 
+import { type TextContext } from '~/lib/i18n/Translator';
 import { SITE_NAME } from '~/lib/site/siteName';
 import { getPublicSiteOrigin } from '~/lib/site/url';
 
@@ -33,18 +34,20 @@ interface BaseEmailProperties {
     children: ReactNode;
     notificationSettingsUrl?: string;
     preview: string;
+    text: TextContext<'email'>;
 }
 
 export function BaseEmail({
     children,
     notificationSettingsUrl,
     preview,
+    text,
 }: BaseEmailProperties) {
     const year = new Date().getFullYear();
     const siteOrigin = getPublicSiteOrigin();
 
     return (
-        <Html lang="en">
+        <Html lang={text.format.locale}>
             <Head />
             <Preview>{preview}</Preview>
             <Tailwind config={EMAIL_TAILWIND_CONFIG}>
@@ -80,7 +83,7 @@ export function BaseEmail({
                                     className="text-ink-muted underline"
                                     href={notificationSettingsUrl}
                                 >
-                                    Manage notifications
+                                    {text.t('layout.manageNotifications')}
                                 </Link>
                             </Text>
                         )}

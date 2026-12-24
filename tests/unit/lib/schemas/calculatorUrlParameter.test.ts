@@ -10,6 +10,7 @@ const FIRM_KEY_CHECKERS = [
     path.join(
         SOURCE_ROOT,
         'app',
+        '[locale]',
         '(app)',
         'prop-calculator',
         '_components',

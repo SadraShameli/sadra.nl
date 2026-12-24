@@ -3,7 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { FirmId } from '~/lib/prop-calculator';
 import { firmDataProvenance } from '~/lib/prop-calculator/describe';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function openItemTexts(firmId: FirmId): string[] {
+    return firmDataProvenance(firmId).openItems.map((item) =>
+        ENGINE_TEXT.t(`describe.firmOpenItem.${item}`),
+    );
+}
 
 describe('firmDataProvenance: per-firm verification date and open items (PT-45, F-126)', () => {
     it('is exhaustive over every FirmId', () => {
@@ -39,28 +47,28 @@ describe('firmDataProvenance: per-firm verification date and open items (PT-45, 
     });
 
     it('no longer carries the FTMO bulk adversarial-verifier item, which REMAINING.md records as done', () => {
-        const items = firmDataProvenance(FirmId.FtmoFutures).openItems;
+        const items = openItemTexts(FirmId.FtmoFutures);
         expect(
             items.some((item) => item.includes('bulk adversarial-verifier')),
         ).toBe(false);
     });
 
     it('lists the Alpha Futures audit questions U30 and U31', () => {
-        const items = firmDataProvenance(FirmId.AlphaFutures).openItems;
+        const items = openItemTexts(FirmId.AlphaFutures);
         expect(items.some((item) => item.startsWith('U30'))).toBe(true);
         expect(items.some((item) => item.startsWith('U31'))).toBe(true);
     });
 
     it('lists the TopStep audit questions U32 and U33 and the audit item N-53', () => {
-        const items = firmDataProvenance(FirmId.TopStep).openItems;
+        const items = openItemTexts(FirmId.TopStep);
         expect(items.some((item) => item.startsWith('U32'))).toBe(true);
         expect(items.some((item) => item.startsWith('U33'))).toBe(true);
         expect(items.some((item) => item.startsWith('N-53'))).toBe(true);
     });
 
     it('lists the FundedNext audit question U29 and the E8 audit item N-40', () => {
-        const fundedNext = firmDataProvenance(FirmId.FundedNext).openItems;
-        const e8 = firmDataProvenance(FirmId.E8Futures).openItems;
+        const fundedNext = openItemTexts(FirmId.FundedNext);
+        const e8 = openItemTexts(FirmId.E8Futures);
         expect(fundedNext.some((item) => item.startsWith('U29'))).toBe(true);
         expect(e8.some((item) => item.startsWith('N-40'))).toBe(true);
     });
@@ -73,14 +81,14 @@ describe('firmDataProvenance: per-firm verification date and open items (PT-45, 
     ])(
         'names the open paste request that blocks a modeled %s figure',
         (firmId, needle) => {
-            const items = firmDataProvenance(firmId).openItems;
+            const items = openItemTexts(firmId);
             expect(items.some((item) => item.includes(needle))).toBe(true);
         },
     );
 
     it('ends every open item with the parenthesised source it comes from', () => {
         for (const firmId of Object.values(FirmId)) {
-            for (const item of firmDataProvenance(firmId).openItems) {
+            for (const item of openItemTexts(firmId)) {
                 expect(item, firmId).toMatch(
                     /\([^()]*(\.md|audit tracker|PLAN\.md)[^()]*\)$/u,
                 );
@@ -89,7 +97,7 @@ describe('firmDataProvenance: per-firm verification date and open items (PT-45, 
     });
 
     it('lists the Tradeify audit questions U12 and U27 and the Lightning consistency ladder conflict', () => {
-        const items = firmDataProvenance(FirmId.Tradeify).openItems;
+        const items = openItemTexts(FirmId.Tradeify);
         expect(items.some((item) => item.startsWith('U12'))).toBe(true);
         expect(items.some((item) => item.startsWith('U27'))).toBe(true);
         expect(
@@ -102,7 +110,7 @@ describe('firmDataProvenance: per-firm verification date and open items (PT-45, 
 
     it('keeps every open item non-empty and unique within its firm', () => {
         for (const firmId of Object.values(FirmId)) {
-            const items = firmDataProvenance(firmId).openItems;
+            const items = openItemTexts(firmId);
             for (const item of items) {
                 expect(item.trim().length, firmId).toBeGreaterThan(0);
             }

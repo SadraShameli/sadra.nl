@@ -2,6 +2,7 @@ export { dailyLossLimitText } from './DailyLossLimitText';
 export {
     firmDataProvenance,
     type FirmDataProvenanceEntry,
+    type FirmOpenItem,
 } from './FirmDataProvenance';
 export {
     ContractUnit,
@@ -10,9 +11,7 @@ export {
     describePayoutSplit,
     describePlanRules,
     describeShare,
-    DRAWDOWN_KIND_TEXT,
     formatPlanRuleLine,
-    PLAN_RULE_SEGMENT_LABEL,
     planConsistencyLabels,
     type PlanConsistencyLabels,
     type PlanRuleLine,

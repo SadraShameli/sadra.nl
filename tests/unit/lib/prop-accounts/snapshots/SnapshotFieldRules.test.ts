@@ -11,6 +11,7 @@ import * as snapshots from '~/lib/prop-accounts/snapshots';
 import {
     missingSnapshotFields,
     SnapshotField,
+    snapshotFieldLabel,
     SnapshotFieldRequirement,
     type SnapshotFieldRule,
     snapshotFieldRules,
@@ -24,6 +25,8 @@ import {
     StaticDrawdown,
     TradingPhase,
 } from '~/lib/prop-calculator';
+
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 
 const ALL_PLANS: readonly Plan[] = ALL_FIRMS.flatMap((firm) => firm.plans);
 
@@ -206,11 +209,12 @@ describe('snapshotFieldRules', () => {
     });
 
     it('labels the cumulative payout as received after the split', () => {
-        const rule = ruleOf(
-            snapshotFieldRules(eodPlan, AccountStage.Funded),
-            SnapshotField.CumulativePayout,
-        );
-        expect(rule.label.toLowerCase()).toContain('received after split');
+        expect(
+            snapshotFieldLabel(
+                ACCOUNTS_TEXT,
+                SnapshotField.CumulativePayout,
+            ).toLowerCase(),
+        ).toContain('received after split');
     });
 
     it('requires the payout count after the evaluation and hides it during it', () => {
@@ -260,7 +264,7 @@ describe('snapshotFieldRules', () => {
 });
 
 describe('missingSnapshotFields', () => {
-    it('lists every empty required field with its label and no alternative', () => {
+    it('lists every empty required field with no alternative', () => {
         const rules = snapshotFieldRules(eodPlan, AccountStage.Funded);
         const missing = missingSnapshotFields(
             rules,
@@ -270,17 +274,14 @@ describe('missingSnapshotFields', () => {
             {
                 alternative: null,
                 field: SnapshotField.HighestEodBalance,
-                label: 'Highest end-of-day balance',
             },
             {
                 alternative: null,
                 field: SnapshotField.PayoutsTaken,
-                label: 'Payouts taken',
             },
             {
                 alternative: null,
                 field: SnapshotField.TradingDays,
-                label: 'Trading days',
             },
         ]);
     });
@@ -313,20 +314,12 @@ describe('missingSnapshotFields', () => {
         );
         expect(missing).toEqual([
             {
-                alternative: {
-                    field: SnapshotField.HighestIntradayBalance,
-                    label: 'Highest intraday balance',
-                },
+                alternative: SnapshotField.HighestIntradayBalance,
                 field: SnapshotField.DashboardFloor,
-                label: 'Drawdown floor on the dashboard',
             },
             {
-                alternative: {
-                    field: SnapshotField.DashboardFloor,
-                    label: 'Drawdown floor on the dashboard',
-                },
+                alternative: SnapshotField.DashboardFloor,
                 field: SnapshotField.HighestIntradayBalance,
-                label: 'Highest intraday balance',
             },
         ]);
     });

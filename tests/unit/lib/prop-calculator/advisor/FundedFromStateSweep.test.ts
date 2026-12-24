@@ -29,6 +29,7 @@ import { findFirm } from '~/lib/prop-calculator/firms';
 import {
     buildFundedCandidates,
     FundedCandidateBuildKind,
+    fundedCandidateLabelText,
 } from '~/lib/prop-calculator/optimize';
 import {
     type FromStateSimInputs,
@@ -37,6 +38,9 @@ import {
     simulate,
     simulateFromState,
 } from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+import { labelText } from '../../../../stubs/fundedCandidateLabels';
 
 const stopRule = { kind: DayStopRuleKind.DayGreen } as const;
 
@@ -155,7 +159,9 @@ describe('runFundedFromStateSweep (PT-32)', () => {
         const expectedWinner = expectedRanked[0];
         if (!expectedWinner) throw new Error('no expected winner');
 
-        expect(result.optimum.label).toBe(expectedWinner.candidate.label);
+        expect(result.optimum.label).toStrictEqual(
+            expectedWinner.candidate.label,
+        );
         expect(result.optimum.fromStateExpectedCash).toBe(
             expectedWinner.out.fromStateExpectedCash,
         );
@@ -230,7 +236,13 @@ describe('runFundedFromStateSweep (PT-32)', () => {
         expect(
             result.optimum.rows
                 .filter((row) => row.kind === EngineOptimumRowKind.Placed)
-                .every((row) => !row.label.startsWith('flat $10')),
+                .every(
+                    (row) =>
+                        !fundedCandidateLabelText(
+                            ENGINE_TEXT,
+                            row.label,
+                        ).startsWith('flat $10'),
+                ),
         ).toBe(true);
     });
 
@@ -320,7 +332,9 @@ describe('runFundedFromStateSweep (PT-32)', () => {
         )[0];
         if (!freshWinner) throw new Error('no fresh winner');
 
-        expect(fromStateResult.optimum.label).toBe(freshWinner.candidate.label);
+        expect(fromStateResult.optimum.label).toStrictEqual(
+            freshWinner.candidate.label,
+        );
     });
 });
 
@@ -364,7 +378,7 @@ describe('FundedFromStateOptimum.policy names the winner as a typed policy (PT-1
     it('names a flat winner by its dollars and keeps the label', () => {
         const optimum = optimumOf({ flat: [250] }, false);
 
-        expect(optimum.label).toBe('flat $250');
+        expect(labelText(optimum.label)).toBe('flat $250');
         expect(optimum.policy).toStrictEqual({
             dollars: 250,
             kind: FundedWinnerPolicyKind.Flat,
@@ -375,7 +389,7 @@ describe('FundedFromStateOptimum.policy names the winner as a typed policy (PT-1
     it('names a percent winner by its percent and prices it at a cushion', () => {
         const optimum = optimumOf({ flat: [], percent: [7.5] }, true);
 
-        expect(optimum.label).toBe('7.5% cushion');
+        expect(labelText(optimum.label)).toBe('7.5% cushion');
         expect(optimum.policy).toStrictEqual({
             kind: FundedWinnerPolicyKind.PercentOfCushion,
             percent: 7.5,

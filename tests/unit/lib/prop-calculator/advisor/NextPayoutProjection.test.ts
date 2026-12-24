@@ -27,6 +27,7 @@ import {
 } from '~/lib/prop-calculator/simulator';
 import { binomialStandardError } from '~/lib/prop-calculator/stats';
 
+import { inEnglish } from '../../../../stubs/engineText';
 import { payoutCapToyPlan } from '../simulator/toyPlans';
 
 function baseFor(
@@ -197,7 +198,7 @@ describe('runNextPayoutProjection (PT-32)', () => {
             start: { phase: TradingPhase.Funded, seed, state },
         };
 
-        expect(() => runNextPayoutProjection(plan, request)).toThrow(
+        expect(inEnglish(() => runNextPayoutProjection(plan, request))).toThrow(
             /Invalid SimInputs: .*already busted/,
         );
     });

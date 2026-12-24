@@ -82,7 +82,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 const { SensorHubTab } =
-    await import('~/app/(dashboard)/profile/_components/SensorHubTab');
+    await import('~/app/[locale]/(dashboard)/profile/_components/SensorHubTab');
 
 describe('SensorHubTab', () => {
     let container: HTMLDivElement;

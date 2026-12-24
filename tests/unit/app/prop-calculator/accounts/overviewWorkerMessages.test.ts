@@ -27,7 +27,7 @@ import {
     type ValueChainFigures,
     ValueChainStepOutcomeKind,
     withPreviousAccount,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
 import {
     CENTS_PER_DOLLAR,
     CumulativeAmountTrigger,
@@ -69,7 +69,6 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import {
     applicableTimelineGaps,
-    DOCUMENTED_POLICY_TIMELINE_GAP_TEXT,
     DocumentedPolicyTimelineGap,
     documentedPolicyTimelineInputs,
 } from '~/lib/prop-calculator/advisor/policy';
@@ -84,6 +83,7 @@ import {
     retireComparison,
     RetireComparisonBasis,
     startStateOf,
+    valueAssumptionText,
     valueAtState,
     valueChain,
     ValueChainStepKind,
@@ -98,6 +98,8 @@ import {
     simulate,
 } from '~/lib/prop-calculator/simulator';
 import { standardDeviation } from '~/lib/prop-calculator/stats';
+
+import { ENGINE_TEXT, englishOf } from '../../../../stubs/engineText';
 
 function requirePlan(value: null | Plan | undefined, message: string): Plan {
     if (value === null || value === undefined) throw new Error(message);
@@ -1015,7 +1017,7 @@ describe('overviewOutcomeOf projection requests (PT-33, F-87)', () => {
         ]);
         for (const gap of gaps) {
             expect(
-                DOCUMENTED_POLICY_TIMELINE_GAP_TEXT[gap].length,
+                ENGINE_TEXT.t(`advisor.policy.timelineGap.${gap}`).length,
             ).toBeGreaterThan(0);
         }
     });
@@ -1037,7 +1039,7 @@ describe('overviewOutcomeOf projection requests (PT-33, F-87)', () => {
         expect(outcome.kind).toBe(OverviewOutcomeKind.Failed);
         if (outcome.kind !== OverviewOutcomeKind.Failed) return;
         expect(outcome.reason).toBe(issue);
-        expect(outcome.reason).not.toContain('runAccountTimeline');
+        expect(englishOf(outcome.reason)).not.toContain('runAccountTimeline');
         expect(outcome.key).toBe(overviewRequestKey(request));
     });
 
@@ -1121,6 +1123,7 @@ describe('the projection timeline gaps come from the one shared rule', () => {
                 process.cwd(),
                 'src',
                 'app',
+                '[locale]',
                 '(app)',
                 'prop-calculator',
                 '_workers',
@@ -1138,6 +1141,7 @@ describe('the projection timeline gaps come from the one shared rule', () => {
                 process.cwd(),
                 'src',
                 'app',
+                '[locale]',
                 '(app)',
                 'prop-calculator',
                 '_workers',
@@ -1966,6 +1970,7 @@ describe('the funded milestone is the lib request-now value (PT-37b)', () => {
                 process.cwd(),
                 'src',
                 'app',
+                '[locale]',
                 '(app)',
                 'prop-calculator',
                 '_workers',
@@ -2022,7 +2027,7 @@ describe('a value chain step that throws fails only the steps that depend on it 
             expect(outcome?.kind).toBe(ValueChainStepOutcomeKind.Unavailable);
             expect(
                 outcome?.kind === ValueChainStepOutcomeKind.Unavailable
-                    ? outcome.reason
+                    ? englishOf(outcome.reason)
                     : '',
             ).toMatch(/no first-payout-eligible account/u);
         }
@@ -2084,7 +2089,9 @@ describe('the overview chain is the lib value chain (PT-67e, F-V17, F-V18)', () 
         const eligible = direct.steps.find(
             (step) => step.kind === ValueChainStepKind.FirstPayoutEligible,
         );
-        const text = (eligible?.assumptions ?? []).join('\n');
+        const text = (eligible?.assumptions ?? [])
+            .map((assumption) => valueAssumptionText(ENGINE_TEXT, assumption))
+            .join('\n');
 
         expect(text).toContain(
             "Documented request $1,000.00 from the rulebook's payout size, raised from $500.00 to the firm minimum",
@@ -2121,6 +2128,7 @@ describe('the overview chain is the lib value chain (PT-67e, F-V17, F-V18)', () 
                 process.cwd(),
                 'src',
                 'app',
+                '[locale]',
                 '(app)',
                 'prop-calculator',
                 '_workers',

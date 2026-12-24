@@ -2,10 +2,10 @@ import { act, type ReactElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { MagicLinkForm } from '~/app/(auth)/_components/MagicLinkForm';
-import { OAuthButtons } from '~/app/(auth)/_components/OAuthButtons';
-import { LoginForm } from '~/app/(auth)/login/LoginForm';
-import { SignupForm } from '~/app/(auth)/signup/SignupForm';
+import { MagicLinkForm } from '~/app/[locale]/(auth)/_components/MagicLinkForm';
+import { OAuthButtons } from '~/app/[locale]/(auth)/_components/OAuthButtons';
+import { LoginForm } from '~/app/[locale]/(auth)/login/LoginForm';
+import { SignupForm } from '~/app/[locale]/(auth)/signup/SignupForm';
 import { routes } from '~/lib/site/routes';
 
 import { stubLocationAssign } from '../stubLocationAssign';
@@ -13,6 +13,7 @@ import { stubLocationAssign } from '../stubLocationAssign';
 type AuthCall = ReturnType<typeof vi.fn>;
 
 interface AuthPath {
+    readonly isMailed: boolean;
     readonly name: string;
     readonly run: () => Promise<void>;
     readonly sent: AuthCall;
@@ -156,6 +157,7 @@ function withCallbackUrl(callbackUrl: null | string): void {
 
 const AUTH_PATHS: readonly AuthPath[] = [
     {
+        isMailed: false,
         name: 'the login form',
         run: async () => {
             await render(<LoginForm />);
@@ -166,6 +168,7 @@ const AUTH_PATHS: readonly AuthPath[] = [
         sent: auth.email,
     },
     {
+        isMailed: true,
         name: 'the signup form',
         run: async () => {
             await render(<SignupForm />);
@@ -178,6 +181,7 @@ const AUTH_PATHS: readonly AuthPath[] = [
         sent: auth.signUpEmail,
     },
     {
+        isMailed: true,
         name: 'the magic link form',
         run: async () => {
             await render(<MagicLinkForm />);
@@ -187,6 +191,7 @@ const AUTH_PATHS: readonly AuthPath[] = [
         sent: auth.magicLink,
     },
     {
+        isMailed: false,
         name: 'the OAuth buttons',
         run: async () => {
             await render(<OAuthButtons hasGithub hasGoogle />);
@@ -213,7 +218,7 @@ afterEach(async () => {
 });
 
 describe('callbackUrl on every auth path', () => {
-    describe.each(AUTH_PATHS)('$name', ({ run, sent }) => {
+    describe.each(AUTH_PATHS)('$name', ({ isMailed, run, sent }) => {
         it.each(REJECTED_CALLBACK_URLS)(
             'sends the home route to better-auth for $label',
             async ({ url }) => {
@@ -222,7 +227,9 @@ describe('callbackUrl on every auth path', () => {
                 await vi.waitFor(() => {
                     expect(sent).toHaveBeenCalledTimes(1);
                 });
-                expect(callbackUrlSentBy(sent)).toBe(routes.home);
+                expect(callbackUrlSentBy(sent)).toBe(
+                    isMailed ? '/en' : routes.home,
+                );
             },
         );
 
@@ -232,7 +239,11 @@ describe('callbackUrl on every auth path', () => {
             await vi.waitFor(() => {
                 expect(sent).toHaveBeenCalledTimes(1);
             });
-            expect(callbackUrlSentBy(sent)).toBe(ACCEPTED_CALLBACK_URL);
+            expect(callbackUrlSentBy(sent)).toBe(
+                isMailed
+                    ? `/en${ACCEPTED_CALLBACK_URL}`
+                    : ACCEPTED_CALLBACK_URL,
+            );
         });
     });
 
@@ -241,7 +252,9 @@ describe('callbackUrl on every auth path', () => {
             await call.run();
             expect(call.sent).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    errorCallbackURL: routes.auth.error,
+                    errorCallbackURL: call.isMailed
+                        ? `/en${routes.auth.error}`
+                        : routes.auth.error,
                 }),
             );
         }

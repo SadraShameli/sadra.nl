@@ -2,6 +2,7 @@ import 'server-only';
 import { TRPCError } from '@trpc/server';
 import { and, desc, eq, gte, lt } from 'drizzle-orm';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import { rangeEnd } from '~/lib/lifting/date-range';
 import {
     idActionSchema,
@@ -31,7 +32,7 @@ export const liftingMeasurementRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not save measurement',
+                    message: errorText('lifting.measurementNotSaved'),
                 });
             }
             return row;

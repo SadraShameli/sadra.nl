@@ -2,12 +2,14 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { AccountingPageFrame } from '~/app/(app)/accounting/_components/AccountingPageFrame';
+import { AccountingPageFrame } from '~/app/[locale]/(app)/accounting/_components/AccountingPageFrame';
 import {
     AccountingSection,
     accountingSectionPage,
-} from '~/app/(app)/accounting/_components/AccountingSection';
+} from '~/app/[locale]/(app)/accounting/_components/AccountingSection';
 import { routes } from '~/lib/site/routes';
+
+import { navigationLabel } from '../navigationLabel';
 
 const navigation = vi.hoisted(() => ({ pathname: '/' }));
 
@@ -89,7 +91,9 @@ describe('AccountingPageFrame', () => {
         render(AccountingSection.RunDetail, routes.accounting.run('run-1'));
         const back = container.querySelector(':scope header a');
         expect(back?.textContent).toBe(
-            accountingSectionPage(AccountingSection.Runs).title,
+            navigationLabel(
+                accountingSectionPage(AccountingSection.Runs).titleKey,
+            ),
         );
         expect(back?.getAttribute('href')).toBe(routes.accounting.runs);
         expect(tabsNav()).toBeNull();

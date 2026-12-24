@@ -30,6 +30,7 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNTS_TEXT, englishIssues } from '../../../../stubs/accountsText';
 import { documentedLiveStartEntry } from '../liveStartFixtures';
 
 interface RegistryEntry {
@@ -69,7 +70,7 @@ const RESET_PLAN = firstEntry(
 const INSTANT_PLAN = firstEntry(({ plan }) => plan.isInstantFunded);
 
 function issuesOf(preview: AccountCsvPreview): readonly CsvIssue[] {
-    return csvIssues(preview);
+    return englishIssues(csvIssues(preview));
 }
 
 function row(
@@ -385,6 +386,7 @@ describe('previewAccountCsv', () => {
             )?.message,
         ).toBe(
             describeLifecycleRejection(
+                ACCOUNTS_TEXT,
                 LifecycleRejection.EvalOnInstantFundedPlan,
                 { facts: INSTANT_PLAN.plan, stage: AccountStage.Eval },
             ),
@@ -434,6 +436,7 @@ describe('previewAccountCsv', () => {
                 column: AccountCsvColumn.Stage,
                 kind: CsvIssueKind.Schema,
                 message: describeLifecycleRejection(
+                    ACCOUNTS_TEXT,
                     LifecycleRejection.EvalOnInstantFundedPlan,
                     { facts: INSTANT_PLAN.plan, stage: AccountStage.Eval },
                 ),
@@ -565,11 +568,13 @@ describe('previewAccountCsv', () => {
             ),
             [],
         );
-        const [expected] = liveStartEntryIssues(live.plan, AccountStage.Live, {
-            accountSize: live.plan.id.accountSize,
-            dashboardConvention: DashboardBalanceConvention.Nominal,
-            liveStartBalanceCents: outOfRangeCents,
-        });
+        const [expected] = englishIssues(
+            liveStartEntryIssues(live.plan, AccountStage.Live, {
+                accountSize: live.plan.id.accountSize,
+                dashboardConvention: DashboardBalanceConvention.Nominal,
+                liveStartBalanceCents: outOfRangeCents,
+            }),
+        );
 
         expect(expected?.message).toContain('A live account after');
         expect(issuesOf(preview)).toEqual(

@@ -1,6 +1,8 @@
-import { formatCurrency } from '~/lib/format';
 import {
     DpGateFailureCode,
+    DpGateMetric,
+    type DpGateResult,
+    DpGateResultKind,
     DpNotValidatedCause,
 } from '~/lib/prop-calculator/advisor';
 import {
@@ -63,7 +65,7 @@ export interface DpGateSolveRecord {
 export interface DpNotValidatedVerdict {
     readonly citation: DpGateCitation | null;
     readonly failure: DpGateFailureCode;
-    readonly result: null | string;
+    readonly result: DpGateResult | null;
     readonly validated: false;
 }
 
@@ -79,7 +81,7 @@ export type DpValidationVerdict = DpNotValidatedVerdict | DpValidatedVerdict;
 interface MetricComparison {
     readonly dp: number;
     readonly flat: number;
-    readonly label: string;
+    readonly metric: DpGateMetric;
 }
 
 export function dpNotValidatedCauseOf(
@@ -114,7 +116,7 @@ export function evaluateDpGateRun(
     const { citation, dpBasis, flatBasis } = run;
     const notValidated = (
         failure: DpGateFailureCode,
-        result: null | string = null,
+        result: DpGateResult | null = null,
     ): DpNotValidatedVerdict => ({
         citation,
         failure,
@@ -133,10 +135,11 @@ export function evaluateDpGateRun(
         return notValidated(DpGateFailureCode.SolveNotConverged, unconverged);
     }
     if (dpBasis.retainedCushion !== flatBasis.retainedCushion) {
-        return notValidated(
-            DpGateFailureCode.RetainedCushionMismatch,
-            `DP retained cushion ${formatCurrency(dpBasis.retainedCushion)} against the flat baseline ${formatCurrency(flatBasis.retainedCushion)}`,
-        );
+        return notValidated(DpGateFailureCode.RetainedCushionMismatch, {
+            dp: dpBasis.retainedCushion,
+            flat: flatBasis.retainedCushion,
+            kind: DpGateResultKind.Cushion,
+        });
     }
     if (
         dpBasis.payoutRequestPolicy !== flatBasis.payoutRequestPolicy ||
@@ -154,12 +157,12 @@ export function evaluateDpGateRun(
         {
             dp: run.dp.creditInclusive,
             flat: run.flat.creditInclusive,
-            label: 'credit-inclusive',
+            metric: DpGateMetric.CreditInclusive,
         },
         {
             dp: run.dp.creditFree,
             flat: run.flat.creditFree,
-            label: 'credit-free',
+            metric: DpGateMetric.CreditFree,
         },
     ];
     const below = comparisons.find(({ dp, flat }) => dp < flat);
@@ -183,25 +186,40 @@ export function evaluateDpGateRun(
     };
 }
 
-function belowBestFlatResult({ dp, flat, label }: MetricComparison): string {
+function belowBestFlatResult({
+    dp,
+    flat,
+    metric,
+}: MetricComparison): DpGateResult {
     const ratio = ratioOf(dp, flat);
     return ratio === null
-        ? `${formatCurrency(dp)} against a best flat of ${formatCurrency(flat)} (${label})`
-        : `${ratio.toFixed(2)}x best flat (${label})`;
+        ? { dp, flat, kind: DpGateResultKind.BelowFlatAmounts, metric }
+        : { kind: DpGateResultKind.BelowFlat, metric, ratio };
 }
 
 function ratioOf(dp: number, flat: number): null | number {
     return flat > 0 ? dp / flat : null;
 }
 
-function unconvergedResult(solve: DpGateSolveRecord): null | string {
+function unconvergedResult(solve: DpGateSolveRecord): DpGateResult | null {
     const { exitCode, iterations, status, unconvergedLevels } = solve;
-    if (status !== RateSearchStatus.Converged) return status;
-    if (unconvergedLevels > 0) {
-        return `${unconvergedLevels} unconverged funded level${unconvergedLevels === 1 ? '' : 's'}`;
+    if (status !== RateSearchStatus.Converged) {
+        return { kind: DpGateResultKind.SolveCapReached };
     }
-    if (exitCode !== 0) return `exit ${exitCode}`;
+    if (unconvergedLevels > 0) {
+        return {
+            count: unconvergedLevels,
+            kind: DpGateResultKind.UnconvergedLevels,
+        };
+    }
+    if (exitCode !== 0) {
+        return { code: exitCode, kind: DpGateResultKind.ExitCode };
+    }
     return iterations < DP_GATE_MIN_ITERATIONS
-        ? `${iterations} of ${DP_GATE_MIN_ITERATIONS} iterations`
+        ? {
+              count: iterations,
+              kind: DpGateResultKind.Iterations,
+              minimum: DP_GATE_MIN_ITERATIONS,
+          }
         : null;
 }

@@ -5,21 +5,21 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     type CopyGroupAccount,
     copyGroupRows,
-} from '~/app/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/copyGroups/copyGroupRows';
 import {
     type OverviewAccountRow,
     type OverviewSnapshotRow,
-} from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { ruleSourceListText } from '~/app/(app)/prop-calculator/accounts/_components/ruleSourceText';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { ruleSourceListText } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/ruleSourceText';
 import {
     bindingMemberIdsOf,
     copyGroupSizingSectionsOf,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
-import { CopyGroupsView } from '~/app/(app)/prop-calculator/accounts/copy-groups/CopyGroupsView';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/copyGroupSizingModel';
+import { CopyGroupsView } from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/CopyGroupsView';
 import {
     GroupSizingSection,
     GroupSizingViewKind,
-} from '~/app/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/copy-groups/GroupSizingSection';
 import { formatCurrency, formatDisplayDate, formatPercent } from '~/lib/format';
 import {
     AccountStage,
@@ -41,8 +41,6 @@ import {
 import {
     CopyGroupSizingResultKind,
     DEFAULT_RULEBOOK,
-    SIZING_ASSUMPTION_TEXT,
-    SIZING_CONSTRAINT_TEXT,
 } from '~/lib/prop-calculator/advisor';
 import {
     PropLimitRejection,
@@ -53,6 +51,10 @@ import {
 } from '~/lib/schemas/propAccountOutputs';
 import { MAX_ACCOUNT_LABEL_LENGTH } from '~/lib/schemas/propAccounts';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { COPY_GROUPS_TEXT } from '../../../../stubs/accountPagesText';
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 import { chooseRowAction } from '../../../components/rowActionsMenu';
 import { withInfoTexts } from '../infoPopover';
 import { pickOption } from './pickOption';
@@ -1097,8 +1099,16 @@ describe('CopyGroupsView', () => {
         function exposureFor(
             accounts: readonly ReturnType<typeof sizingAccount>[],
         ) {
-            const groups = copyGroupRows([MAIN], accounts).groups;
+            const groups = copyGroupRows(
+                ACCOUNT_DETAIL_TEXT,
+                ACCOUNTS_TEXT,
+                [MAIN],
+                accounts,
+            ).groups;
             const sections = copyGroupSizingSectionsOf(
+                COPY_GROUPS_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
                 DEFAULT_RULEBOOK,
                 USER_ID,
                 TODAY,
@@ -1132,8 +1142,16 @@ describe('CopyGroupsView', () => {
         function expectedSection(
             accounts: readonly ReturnType<typeof sizingAccount>[],
         ) {
-            const groups = copyGroupRows([MAIN], accounts).groups;
+            const groups = copyGroupRows(
+                ACCOUNT_DETAIL_TEXT,
+                ACCOUNTS_TEXT,
+                [MAIN],
+                accounts,
+            ).groups;
             const sections = copyGroupSizingSectionsOf(
+                COPY_GROUPS_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
                 DEFAULT_RULEBOOK,
                 USER_ID,
                 TODAY,
@@ -1234,6 +1252,7 @@ describe('CopyGroupsView', () => {
             expect(text).toContain('could not be sized');
             expect(text).toContain(
                 describeUnresolvedPlan(
+                    ACCOUNTS_TEXT,
                     {
                         accountSize: SIZING_PLAN.accountSize,
                         firmId: SIZING_PLAN.id.firm,
@@ -1331,13 +1350,17 @@ describe('CopyGroupsView', () => {
             expect(text).toContain(formatDisplayDate(TODAY));
             const cappedBy = section.result.sizing.rungs[0]?.cappedBy ?? [];
             for (const constraint of cappedBy) {
-                expect(text).toContain(SIZING_CONSTRAINT_TEXT[constraint]);
+                expect(text).toContain(
+                    ENGINE_TEXT.t(`advisor.sizing.constraint.${constraint}`),
+                );
             }
             for (const assumption of section.result.sizing.assumptions) {
-                expect(text).toContain(SIZING_ASSUMPTION_TEXT[assumption]);
+                expect(text).toContain(
+                    ENGINE_TEXT.t(`advisor.assumption.sizing.${assumption}`),
+                );
             }
             expect(text).toContain(
-                ruleSourceListText(section.result.sizing.sources),
+                ruleSourceListText(ENGINE_TEXT, section.result.sizing.sources),
             );
         });
 
@@ -1485,7 +1508,12 @@ describe('CopyGroupsView', () => {
                     sizing: { ...section.result.sizing, rungs: [] },
                 },
             };
-            const [row] = copyGroupRows([MAIN], accounts).groups;
+            const [row] = copyGroupRows(
+                ACCOUNT_DETAIL_TEXT,
+                ACCOUNTS_TEXT,
+                [MAIN],
+                accounts,
+            ).groups;
             if (row === undefined) throw new Error('no row for the group');
             act(() => {
                 root.render(

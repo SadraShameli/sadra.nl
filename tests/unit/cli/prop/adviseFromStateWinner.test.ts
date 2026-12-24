@@ -18,6 +18,9 @@ import {
     FundedWinnerPolicyKind,
     NO_PENDING_PAYOUT_COUNTS,
 } from '~/lib/prop-calculator/advisor';
+import { type FundedCandidateLabel } from '~/lib/prop-calculator/optimize';
+
+import { flatLabel, percentLabel } from '../../../stubs/fundedCandidateLabels';
 
 const FUNDED_APEX_EOD = [
     '--firm',
@@ -42,7 +45,7 @@ const FROM_STATE_LINE_PREFIX = 'from-state funded sweep:';
 
 function fromStateLineOf(
     policy: FundedWinnerPolicy,
-    label: string,
+    label: FundedCandidateLabel,
     cushion: null | number,
 ): string {
     const advice = fundedAdvice();
@@ -61,7 +64,7 @@ function fromStateLineOf(
 
 function fromStateResultWith(
     policy: FundedWinnerPolicy,
-    label: string,
+    label: FundedCandidateLabel,
 ): EngineOptimumRunnerResult {
     return {
         source: AdviceSource.FundedSweepFromState,
@@ -104,7 +107,7 @@ describe('prop advise prints the from-state funded winner in dollars at the cush
     it('prints a percent-of-cushion winner as dollars at the day-start cushion', () => {
         const line = fromStateLineOf(
             { kind: FundedWinnerPolicyKind.PercentOfCushion, percent: 7.5 },
-            '7.5% cushion',
+            percentLabel(7.5),
             1700,
         );
 
@@ -116,7 +119,7 @@ describe('prop advise prints the from-state funded winner in dollars at the cush
     it('prints a flat winner by its label alone', () => {
         const line = fromStateLineOf(
             { dollars: 250, kind: FundedWinnerPolicyKind.Flat },
-            'flat $250',
+            flatLabel(250),
             1700,
         );
 
@@ -129,7 +132,7 @@ describe('prop advise prints the from-state funded winner in dollars at the cush
     it('never prints a made-up dollar figure for a percent winner when the cushion is unknown', () => {
         const line = fromStateLineOf(
             { kind: FundedWinnerPolicyKind.PercentOfCushion, percent: 7.5 },
-            '7.5% cushion',
+            percentLabel(7.5),
             null,
         );
 

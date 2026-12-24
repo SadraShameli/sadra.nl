@@ -2,8 +2,7 @@
 
 import { type RowData } from '@tanstack/react-table';
 import { type LucideIcon, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
-import { type Route } from 'next';
-import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { type ReactNode, useRef, useState } from 'react';
 
 import { Button } from '~/components/ui/button';
@@ -20,11 +19,19 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu';
+import { type AppRoute } from '~/lib/i18n/AppRoute';
+import { Link } from '~/lib/i18n/navigation';
+import { type Translator } from '~/lib/i18n/Translator';
 
 export enum RowActionKind {
     Download = 'download',
     Link = 'link',
     Select = 'select',
+}
+
+export enum StandardRowAction {
+    Delete = 'delete',
+    Edit = 'edit',
 }
 
 export type RowAction = RowDownloadAction | RowLinkAction | RowSelectAction;
@@ -39,14 +46,16 @@ export interface RowSelectAction extends RowActionBase {
 interface RowActionBase {
     readonly icon?: LucideIcon;
     readonly isDisabled?: boolean;
-    readonly label: string;
+    readonly label: RowActionLabel;
 }
 
 interface RowActionConfirm {
-    readonly confirmLabel: string;
+    readonly confirmLabel: RowActionLabel;
     readonly description: ReactNode;
     readonly title: ReactNode;
 }
+
+type RowActionLabel = string | { readonly standard: StandardRowAction };
 
 interface RowDownloadAction extends RowActionBase {
     readonly fileName?: string;
@@ -61,9 +70,9 @@ interface RowLinkAction extends RowActionBase {
 
 const ROW_ACTIONS_COLUMN_ID = 'actions';
 
-const EDIT_LABEL = 'Edit';
+const EDIT_LABEL = { standard: StandardRowAction.Edit } as const;
 
-const DELETE_LABEL = 'Delete';
+const DELETE_LABEL = { standard: StandardRowAction.Delete } as const;
 
 export function deleteRowAction({
     description,
@@ -109,10 +118,10 @@ export function editRowAction(
     };
 }
 
-export function linkRowAction<T extends string>({
+export function linkRowAction({
     href,
     ...action
-}: RowActionBase & { readonly href: Route<T> }): RowAction {
+}: RowActionBase & { readonly href: AppRoute }): RowAction {
     return {
         ...action,
         kind: RowActionKind.Link,
@@ -156,7 +165,7 @@ export function rowActionsColumn<TData extends RowData>({
             />
         ),
         enableSorting: false,
-        header: () => <span className="sr-only">Actions</span>,
+        header: RowActionsHeader,
         id: ROW_ACTIONS_COLUMN_ID,
         meta: { align: DataTableAlign.End, isRowActions: true },
     };
@@ -171,6 +180,7 @@ export function RowActionsMenu({
     readonly isPending?: boolean;
     readonly label: string;
 }) {
+    const t = useTranslations('common');
     const triggerReference = useRef<HTMLButtonElement>(null);
     const [confirming, setConfirming] = useState<null | RowSelectAction>(null);
     if (actions.length === 0) return null;
@@ -187,7 +197,7 @@ export function RowActionsMenu({
             <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
                     <Button
-                        aria-label={`Actions for ${label}`}
+                        aria-label={t('rowActions.menu', { label })}
                         className="app-row-actions"
                         disabled={isPending}
                         ref={triggerReference}
@@ -203,7 +213,7 @@ export function RowActionsMenu({
                         {actions.map((action) => (
                             <RowActionItem
                                 action={action}
-                                key={action.label}
+                                key={labelText(t, action.label)}
                                 onSelect={select}
                             />
                         ))}
@@ -212,7 +222,7 @@ export function RowActionsMenu({
             </DropdownMenu>
             {confirming?.confirm !== undefined && (
                 <ConfirmDialog
-                    confirmLabel={confirming.confirm.confirmLabel}
+                    confirmLabel={labelText(t, confirming.confirm.confirmLabel)}
                     description={confirming.confirm.description}
                     isPending={isPending}
                     onConfirm={() => {
@@ -230,6 +240,10 @@ export function RowActionsMenu({
     );
 }
 
+function labelText(t: Translator<'common'>, label: RowActionLabel): string {
+    return typeof label === 'string' ? label : t(`actions.${label.standard}`);
+}
+
 function RowActionItem({
     action,
     onSelect,
@@ -237,10 +251,11 @@ function RowActionItem({
     readonly action: RowAction;
     readonly onSelect: (action: RowSelectAction) => void;
 }) {
+    const t = useTranslations('common');
     const content = (
         <>
             {action.icon === undefined ? null : <action.icon aria-hidden />}
-            {action.label}
+            {labelText(t, action.label)}
         </>
     );
     switch (action.kind) {
@@ -276,4 +291,9 @@ function RowActionItem({
             );
         }
     }
+}
+
+function RowActionsHeader() {
+    const t = useTranslations('common.rowActions');
+    return <span className="sr-only">{t('column')}</span>;
 }

@@ -33,21 +33,6 @@ const FUNDED_RR_TOLERANCE = 1e-9;
 export const DOCUMENTED_POLICY_TIMELINE_GAPS: readonly DocumentedPolicyTimelineGap[] =
     Object.values(DocumentedPolicyTimelineGap);
 
-export const DOCUMENTED_POLICY_TIMELINE_GAP_TEXT: Readonly<
-    Record<DocumentedPolicyTimelineGap, string>
-> = {
-    [DocumentedPolicyTimelineGap.CumulativePayoutTrigger]:
-        "The portfolio timeline does not simulate the firm's confirmed cumulative payout trigger, so it never sends an account live once its payouts reach that amount; the account value runs do price it.",
-    [DocumentedPolicyTimelineGap.FundedRrDiffersFromStrategyRr]:
-        'The portfolio timeline has one reward-to-risk ratio for both the eval and the funded phase; a funded rr different from the rulebook strategy rr is not honoured, so the timeline reuses the strategy rr for the funded phase too.',
-    [DocumentedPolicyTimelineGap.IntradayPathStepsPerR]:
-        "The portfolio timeline has no intraday path-walk granularity input, so an intraday-trailing plan's engine policy path steps are not honoured here.",
-    [DocumentedPolicyTimelineGap.LiveTransferHazard]:
-        'The portfolio timeline does not price a live-transfer hazard, so a hazard entered in the rulebook is not honoured here; the account value runs do price it.',
-    [DocumentedPolicyTimelineGap.RebuyLagDays]:
-        'The portfolio timeline has no rebuy lag input, so a measured rebuy lag from the engine policy is not honoured here.',
-};
-
 export function applicableTimelineGaps(
     spec: DocumentedPolicySpec,
     plan: Plan,

@@ -8,11 +8,6 @@ export interface Roi {
     readonly value: null | number;
 }
 
-export const ROI_BASIS_LABEL: Record<RoiBasis, string> = {
-    [RoiBasis.AnnualisedOnCost]: 'Annual ROI on fees',
-    [RoiBasis.TotalOnCost]: 'ROI on cost',
-};
-
 export function annualisedRoiOnCost(monthlyNet: number, cost: number): Roi {
     return {
         basis: RoiBasis.AnnualisedOnCost,

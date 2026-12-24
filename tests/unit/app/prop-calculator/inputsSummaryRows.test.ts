@@ -1,31 +1,27 @@
 import { describe, expect, it } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
-    DAY_STOP_KIND_LABELS,
     DayStopRuleStyle,
     describeDayStopRule,
-} from '~/app/(app)/prop-calculator/_components/describeDayStopRule';
+} from '~/app/[locale]/(app)/prop-calculator/_components/describeDayStopRule';
 import {
     describeNonDefaultRungSizing,
     InputsSummaryField,
     inputsSummaryRows,
-} from '~/app/(app)/prop-calculator/_components/inputsSummaryRows';
-import {
-    RUNG_SIZING_LABELS,
-    RUNG_SIZING_OPTIONS,
-    RUNG_SIZING_OUTCOMES,
-} from '~/app/(app)/prop-calculator/_components/rungSizingLabels';
+} from '~/app/[locale]/(app)/prop-calculator/_components/inputsSummaryRows';
+import { RUNG_SIZING_OPTIONS } from '~/app/[locale]/(app)/prop-calculator/_components/rungSizingLabels';
 import {
     type CalculatorState,
     SizingMode,
-} from '~/app/(app)/prop-calculator/_components/types';
+} from '~/app/[locale]/(app)/prop-calculator/_components/types';
 import {
     formatCurrency,
     formatDays,
     formatPercent,
     formatRatio,
 } from '~/lib/format';
+import { propToolsMessages } from '~/lib/i18n/messages/en/propTools';
 import { describePlanOptIn, PlanOptIn } from '~/lib/prop-accounts';
 import {
     type DayStopRule,
@@ -34,15 +30,24 @@ import {
     RungSizing,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNTS_TEXT } from '../../../stubs/accountsText';
+import { TOOLS_TEXT } from '../../../stubs/toolsText';
+
 function valueOf(state: CalculatorState, field: InputsSummaryField): string {
-    const row = inputsSummaryRows(state).find((r) => r.field === field);
+    const row = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
+        (r) => r.field === field,
+    );
     if (!row) throw new Error(`missing row ${field}`);
     return row.value;
 }
 
 describe('inputsSummaryRows', () => {
     it('lists firm, plan, opt-ins, winrate, RR, trades per day, risk and horizon in order', () => {
-        const rows = inputsSummaryRows(defaultCalculatorState());
+        const rows = inputsSummaryRows(
+            TOOLS_TEXT,
+            ACCOUNTS_TEXT,
+            defaultCalculatorState(),
+        );
         expect(rows.map((row) => row.field)).toEqual([
             InputsSummaryField.Firm,
             InputsSummaryField.Plan,
@@ -61,11 +66,13 @@ describe('inputsSummaryRows', () => {
 
     it('adds a rebuy lag row after the funded horizon only when the lag is not the default', () => {
         expect(
-            inputsSummaryRows(defaultCalculatorState()).some(
-                (row) => row.field === InputsSummaryField.RebuyLag,
-            ),
+            inputsSummaryRows(
+                TOOLS_TEXT,
+                ACCOUNTS_TEXT,
+                defaultCalculatorState(),
+            ).some((row) => row.field === InputsSummaryField.RebuyLag),
         ).toBe(false);
-        const fields = inputsSummaryRows({
+        const fields = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, {
             ...defaultCalculatorState(),
             rebuyLagDays: 2.5,
         }).map((row) => row.field);
@@ -76,7 +83,7 @@ describe('inputsSummaryRows', () => {
 
     it('formats the rebuy lag with the same day formatter as the funded horizon', () => {
         const state = { ...defaultCalculatorState(), rebuyLagDays: 2.5 };
-        const row = inputsSummaryRows(state).find(
+        const row = inputsSummaryRows(TOOLS_TEXT, ACCOUNTS_TEXT, state).find(
             (candidate) => candidate.field === InputsSummaryField.RebuyLag,
         );
         expect(row?.label).toBe('Rebuy lag');
@@ -154,18 +161,22 @@ describe('inputsSummaryRows', () => {
             takesOneTimeEarlyWithdrawal: true,
         };
         const value = valueOf(state, InputsSummaryField.OptIns);
-        expect(value).toContain(describePlanOptIn(PlanOptIn.FundedReset));
         expect(value).toContain(
-            describePlanOptIn(PlanOptIn.OneTimeEarlyWithdrawal),
+            describePlanOptIn(ACCOUNTS_TEXT, PlanOptIn.FundedReset),
+        );
+        expect(value).toContain(
+            describePlanOptIn(ACCOUNTS_TEXT, PlanOptIn.OneTimeEarlyWithdrawal),
         );
 
         const onlyReset = valueOf(
             { ...state, takesOneTimeEarlyWithdrawal: false },
             InputsSummaryField.OptIns,
         );
-        expect(onlyReset).toContain(describePlanOptIn(PlanOptIn.FundedReset));
+        expect(onlyReset).toContain(
+            describePlanOptIn(ACCOUNTS_TEXT, PlanOptIn.FundedReset),
+        );
         expect(onlyReset).not.toContain(
-            describePlanOptIn(PlanOptIn.OneTimeEarlyWithdrawal),
+            describePlanOptIn(ACCOUNTS_TEXT, PlanOptIn.OneTimeEarlyWithdrawal),
         );
     });
 });
@@ -199,17 +210,19 @@ describe('describeDayStopRule', () => {
         ],
         [{ kind: DayStopRuleKind.None }, 'Take all', 'no day stop'],
     ])('describes %o compactly and in prose', (rule, compact, prose) => {
-        expect(describeDayStopRule(rule, DayStopRuleStyle.Compact)).toBe(
-            compact,
-        );
-        expect(describeDayStopRule(rule, DayStopRuleStyle.Prose)).toBe(prose);
+        expect(
+            describeDayStopRule(TOOLS_TEXT, rule, DayStopRuleStyle.Compact),
+        ).toBe(compact);
+        expect(
+            describeDayStopRule(TOOLS_TEXT, rule, DayStopRuleStyle.Prose),
+        ).toBe(prose);
     });
 
     it('labels every stop rule kind for the picker, in the enum order', () => {
-        expect(Object.keys(DAY_STOP_KIND_LABELS)).toEqual(
+        expect(Object.keys(propToolsMessages.dayStop.kind)).toEqual(
             Object.values(DayStopRuleKind),
         );
-        expect(DAY_STOP_KIND_LABELS).toEqual({
+        expect(propToolsMessages.dayStop.kind).toEqual({
             [DayStopRuleKind.AfterKLosses]: 'Stop after K losses',
             [DayStopRuleKind.AfterTarget]: 'Stop after $ target',
             [DayStopRuleKind.DayGreen]: 'Stop when day is green',
@@ -222,25 +235,29 @@ describe('describeDayStopRule', () => {
 describe('the rung sizing labels', () => {
     it('offers every rung sizing, in the enum order, each with a label and an outcome', () => {
         expect(RUNG_SIZING_OPTIONS).toEqual(Object.values(RungSizing));
-        expect(RUNG_SIZING_LABELS).toEqual({
+        expect(propToolsMessages.rungSizing.label).toEqual({
             [RungSizing.CapToCushion]: 'Cap to cushion',
             [RungSizing.SkipIfUnaffordable]: 'Skip trade',
         });
         for (const option of RUNG_SIZING_OPTIONS) {
-            expect(RUNG_SIZING_OUTCOMES[option].trim().length).toBeGreaterThan(
-                0,
-            );
+            expect(
+                TOOLS_TEXT.t(`rungSizing.outcome.${option}`).trim().length,
+            ).toBeGreaterThan(0);
         }
     });
 
     it('says a skipped rung ends the day, as the simulator and the ladder search do', () => {
-        const outcome = RUNG_SIZING_OUTCOMES[RungSizing.SkipIfUnaffordable];
+        const outcome = TOOLS_TEXT.t(
+            `rungSizing.outcome.${RungSizing.SkipIfUnaffordable}`,
+        );
         expect(outcome).toContain('the trade is skipped');
         expect(outcome).toContain('the day ends');
     });
 
     it('says a capped rung is cut to the room left and still placed', () => {
-        const outcome = RUNG_SIZING_OUTCOMES[RungSizing.CapToCushion];
+        const outcome = TOOLS_TEXT.t(
+            `rungSizing.outcome.${RungSizing.CapToCushion}`,
+        );
         expect(outcome).toContain('cut down');
         expect(outcome).toContain('still placed');
         expect(outcome).not.toContain('day ends');
@@ -248,22 +265,32 @@ describe('the rung sizing labels', () => {
 
     it('names both limits that bound the room a rung can use', () => {
         for (const option of RUNG_SIZING_OPTIONS) {
-            expect(RUNG_SIZING_OUTCOMES[option]).toContain('drawdown floor');
-            expect(RUNG_SIZING_OUTCOMES[option]).toContain('daily loss limit');
+            expect(TOOLS_TEXT.t(`rungSizing.outcome.${option}`)).toContain(
+                'drawdown floor',
+            );
+            expect(TOOLS_TEXT.t(`rungSizing.outcome.${option}`)).toContain(
+                'daily loss limit',
+            );
         }
     });
 
     it('has no em dash', () => {
         for (const option of RUNG_SIZING_OPTIONS) {
-            expect(RUNG_SIZING_LABELS[option]).not.toContain('\u{2014}');
-            expect(RUNG_SIZING_OUTCOMES[option]).not.toContain('\u{2014}');
+            expect(TOOLS_TEXT.t(`rungSizing.label.${option}`)).not.toContain(
+                '\u{2014}',
+            );
+            expect(TOOLS_TEXT.t(`rungSizing.outcome.${option}`)).not.toContain(
+                '\u{2014}',
+            );
         }
     });
 });
 
 describe('describeNonDefaultRungSizing', () => {
     it('is null for the default rung sizing', () => {
-        expect(describeNonDefaultRungSizing(DEFAULT_RUNG_SIZING)).toBeNull();
+        expect(
+            describeNonDefaultRungSizing(TOOLS_TEXT, DEFAULT_RUNG_SIZING),
+        ).toBeNull();
     });
 
     it.each(
@@ -271,8 +298,8 @@ describe('describeNonDefaultRungSizing', () => {
             (rungSizing) => rungSizing !== DEFAULT_RUNG_SIZING,
         ),
     )('names %s by its shared label, for eval and funded', (rungSizing) => {
-        expect(describeNonDefaultRungSizing(rungSizing)).toBe(
-            `${RUNG_SIZING_LABELS[rungSizing]}, eval and funded`,
+        expect(describeNonDefaultRungSizing(TOOLS_TEXT, rungSizing)).toBe(
+            `${TOOLS_TEXT.t(`rungSizing.label.${rungSizing}`)}, eval and funded`,
         );
     });
 
@@ -282,7 +309,10 @@ describe('describeNonDefaultRungSizing', () => {
             rungSizing: RungSizing.SkipIfUnaffordable,
         };
         expect(valueOf(state, InputsSummaryField.RungSizing)).toBe(
-            describeNonDefaultRungSizing(RungSizing.SkipIfUnaffordable),
+            describeNonDefaultRungSizing(
+                TOOLS_TEXT,
+                RungSizing.SkipIfUnaffordable,
+            ),
         );
     });
 });

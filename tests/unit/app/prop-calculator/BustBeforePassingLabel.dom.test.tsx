@@ -13,13 +13,14 @@ vi.mock('recharts', async (importOriginal) => {
     };
 });
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { kpiDescriptions } from '~/app/(app)/prop-calculator/_components/kpiDescriptions';
-import ResultsPanel from '~/app/(app)/prop-calculator/_components/ResultsPanel';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/useCalculator';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { kpiDescription } from '~/app/[locale]/(app)/prop-calculator/_components/kpiDescriptions';
+import ResultsPanel from '~/app/[locale]/(app)/prop-calculator/_components/ResultsPanel';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { formatPercent } from '~/lib/format';
 import { type SimOutputs, simulate } from '~/lib/prop-calculator';
 
+import { TOOL_PAGES_TEXT } from '../../../stubs/toolPagesText';
 import { statStripValue } from './statStripValue';
 
 vi.mock('~/components/ui/info-popover', () => ({
@@ -74,7 +75,9 @@ describe('the simulator results (PT-93, F-V9, F-V13): "Bust before passing" nami
         const info = container.querySelector(
             '[data-info-title="Bust before passing"]',
         );
-        expect(info?.textContent).toBe(kpiDescriptions.bustBeforePassing);
+        expect(info?.textContent).toBe(
+            kpiDescription(TOOL_PAGES_TEXT, 'bustBeforePassing'),
+        );
     });
 
     it('never says "Risk of ruin" anywhere on the page', () => {
@@ -106,6 +109,6 @@ describe('the simulator results (PT-93, F-V9, F-V13): "Bust before passing" nami
         expect(
             card.querySelector('[data-info-title="Breakeven pass rate"]')
                 ?.textContent,
-        ).toBe(kpiDescriptions.breakevenPassRate);
+        ).toBe(kpiDescription(TOOL_PAGES_TEXT, 'breakevenPassRate'));
     });
 });

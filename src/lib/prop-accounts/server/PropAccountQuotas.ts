@@ -2,6 +2,7 @@ import { eq, sql } from 'drizzle-orm';
 import { type PgColumn, type PgTable } from 'drizzle-orm/pg-core';
 import 'server-only';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     MAX_SAVED_SCENARIOS,
     PropLimitRejection,
@@ -45,23 +46,6 @@ export const PROP_QUOTA_LIMITS: Readonly<Record<PropQuota, number>> = {
     [PropQuota.Violations]: 20_000,
 };
 
-const QUOTA_LABELS: Readonly<Record<PropQuota, string>> = {
-    [PropQuota.Accounts]: 'accounts',
-    [PropQuota.BankrollTransfers]: 'bankroll transfers',
-    [PropQuota.CopyGroups]: 'copy groups',
-    [PropQuota.Decisions]: 'sizing decisions',
-    [PropQuota.Events]: 'account events',
-    [PropQuota.ExternalFirms]: 'external firms',
-    [PropQuota.Fees]: 'fees',
-    [PropQuota.FirmEngagements]: 'firm statuses',
-    [PropQuota.FirmStatements]: 'firm statements',
-    [PropQuota.Payouts]: 'payouts',
-    [PropQuota.Rounds]: 'rounds',
-    [PropQuota.Scenarios]: 'saved scenarios',
-    [PropQuota.Snapshots]: 'balance snapshots',
-    [PropQuota.Violations]: 'rule violations',
-};
-
 export const PROP_MUTATIONS_PER_WINDOW = 60;
 export const PROP_MUTATION_WINDOW_MS = 60_000;
 
@@ -82,7 +66,9 @@ export class PropQuotaExceededError
         readonly quota: PropQuota,
         readonly limit: number,
     ) {
-        super(`You can keep at most ${limit} ${QUOTA_LABELS[quota]}`);
+        super(
+            errorText(`propAccounts.quota.${quota}`, { limit: String(limit) }),
+        );
         this.name = 'PropQuotaExceededError';
         this.propRejection = {
             lifecycleRejection: null,

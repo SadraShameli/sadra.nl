@@ -10,19 +10,24 @@ import {
     labelledAssumptionLines,
     type LiveTransferHazardAssumption,
 } from '~/lib/prop-calculator/advisor';
-import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
+import {
+    LiveTransferContinuationKind,
+    LiveTransferNoteKind,
+} from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const LIVE_TRANSFER: LiveTransferHazardAssumption = {
     bias: AssumptionBias.Neutral,
     continuation: LiveTransferContinuationKind.NotModeled,
     hazard: 0.3,
     kind: AssumptionKind.LiveTransferHazard,
-    notes: ['A plan note.'],
+    notes: [{ kind: LiveTransferNoteKind.UnfollowedSettings }],
     sentLiveShare: 0.41,
 };
 
 const SRC = path.join(process.cwd(), 'src');
-const APP = path.join(SRC, 'app', '(app)', 'prop-calculator');
+const APP = path.join(SRC, 'app', '[locale]', '(app)', 'prop-calculator');
 const CALLERS: readonly string[] = [
     path.join(APP, 'accounts', '_components', 'overview', 'overviewModel.ts'),
     path.join(
@@ -35,20 +40,29 @@ const CALLERS: readonly string[] = [
     path.join(APP, 'accounts', 'next-slot', 'nextSlotModel.ts'),
     path.join(APP, 'accounts', '_components', 'detail', 'fromStateDetail.ts'),
 ];
-const LABEL_THEN_TEXT = /\.\s\$\{assumptionText\(/;
+const LABEL_THEN_TEXT =
+    /\.\s\$\{assumptionText\(|'advisor\.assumption\.labelled'/;
 
 describe('labelledAssumptionLines (PT-73g step 5)', () => {
     it('is the label, a full stop, a space and the assumption text', () => {
         expect(
-            labelledAssumptionLines('Documented policy', LIVE_TRANSFER),
+            labelledAssumptionLines(
+                ENGINE_TEXT,
+                'Documented policy',
+                LIVE_TRANSFER,
+            ),
         ).toStrictEqual([
-            `Documented policy. ${assumptionText(LIVE_TRANSFER)}`,
+            `Documented policy. ${assumptionText(ENGINE_TEXT, LIVE_TRANSFER)}`,
         ]);
     });
 
     it('is empty for an absent assumption', () => {
         expect(
-            labelledAssumptionLines('Documented policy', undefined),
+            labelledAssumptionLines(
+                ENGINE_TEXT,
+                'Documented policy',
+                undefined,
+            ),
         ).toStrictEqual([]);
     });
 
@@ -58,9 +72,9 @@ describe('labelledAssumptionLines (PT-73g step 5)', () => {
             AssumptionBias.Neutral,
         );
 
-        expect(labelledAssumptionLines('Note', input)).toStrictEqual([
-            `Note. ${assumptionText(input)}`,
-        ]);
+        expect(
+            labelledAssumptionLines(ENGINE_TEXT, 'Note', input),
+        ).toStrictEqual([`Note. ${assumptionText(ENGINE_TEXT, input)}`]);
     });
 });
 

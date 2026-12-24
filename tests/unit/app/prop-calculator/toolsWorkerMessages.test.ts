@@ -10,8 +10,13 @@ import {
     ToolsResponseKind,
     type ToolsWorkerRequest,
     type ToolsWorkerResult,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
-import { dollars, FirmId, fraction } from '~/lib/prop-calculator';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
+import {
+    DayStopRuleKind,
+    dollars,
+    FirmId,
+    fraction,
+} from '~/lib/prop-calculator';
 import {
     DEFAULT_RULEBOOK,
     type DocumentedPolicySpec,
@@ -20,11 +25,14 @@ import {
     SizingObjective,
 } from '~/lib/prop-calculator/advisor';
 import {
+    type CopySplitBasis,
+    CopySplitFundedSource,
     CopySplitRowKind,
     DEFAULT_COPY_SPLIT_FUNDED,
 } from '~/lib/prop-calculator/advisor/policy';
 import {
-    FUNDED_VALUE_SAMPLE_RANGE_LABEL,
+    SessionReasonKind,
+    ValueAssumptionKind,
     ValueChainStepKind,
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
@@ -32,6 +40,24 @@ import {
     BankrollLeverKind,
     EconomicsReason,
 } from '~/lib/prop-calculator/economics';
+
+const COPY_SPLIT_BASIS: CopySplitBasis = {
+    evalStop: null,
+    fundedHorizonDays: 30,
+    fundedRisk: 250,
+    fundedRr: 2,
+    fundedSource: CopySplitFundedSource.DefaultRulebook,
+    fundedStop: { kind: DayStopRuleKind.None },
+    fundedTradesPerDay: 4,
+    isFundedRiskGiven: false,
+    isLifetimeCapUnchecked: true,
+    isSizedInContracts: false,
+    measuredRebuyLagDays: null,
+    payoutRequest: 500,
+    retainedCushionRequest: 2000,
+    rr: 2,
+    winrate: 0.4,
+};
 
 function bankrollPolicy(startingBankroll = 5000) {
     return {
@@ -486,7 +512,6 @@ describe('toolsResultSchema (VD-24)', () => {
                     payoutCountDistribution: [0.1, 0.4, 0.3, 0.2],
                     probabilityZeroPayouts: { standardError: 0.02, value: 0.1 },
                     sampleRange: {
-                        label: FUNDED_VALUE_SAMPLE_RANGE_LABEL,
                         lower: 1.5,
                         sampleSize: 10,
                         upper: 2.7,
@@ -514,7 +539,6 @@ describe('toolsResultSchema (VD-24)', () => {
                 kind: ToolsResponseKind.FundedValueEstimate,
                 result: {
                     dollarSampleRange: {
-                        label: FUNDED_VALUE_SAMPLE_RANGE_LABEL,
                         lower: 2100,
                         sampleSize: 10,
                         upper: 6900,
@@ -565,8 +589,21 @@ describe('toolsResultSchema (VD-24)', () => {
                 steps: [
                     {
                         assumptions: [
-                            '3 equal winning sessions: the plan payout day gate needs 3 sessions',
-                            'Total profit $2,600.01, $866.67 per session',
+                            {
+                                kind: ValueAssumptionKind.EqualSessions,
+                                reasons: [
+                                    {
+                                        kind: SessionReasonKind.DayGate,
+                                        sessions: 3,
+                                    },
+                                ],
+                                sessions: 3,
+                            },
+                            {
+                                kind: ValueAssumptionKind.TotalProfit,
+                                perSession: 866.67,
+                                total: 2600.01,
+                            },
                         ],
                         kind: ValueChainStepKind.FirstPayoutEligible,
                         value: {
@@ -585,7 +622,7 @@ describe('toolsResultSchema (VD-24)', () => {
         expect(parseToolsResult(structuredClone(response))).toEqual(response);
     });
 
-    it('rejects a value chain step without its assumptions or with a non-text assumption', () => {
+    it('rejects a value chain step without its assumptions or with an untyped assumption', () => {
         const value = {
             creditFree: { standardError: 10, value: 100 },
             creditInclusive: { standardError: 12, value: 120 },
@@ -774,28 +811,27 @@ describe('toolsResultSchema (VD-24)', () => {
         }
     });
 
-    it('rejects a funded value dollar range under another label', () => {
-        expect(() =>
-            parseToolsResult({
-                kind: ToolsResponseKind.FundedValueEstimate,
-                result: {
-                    dollarSampleRange: {
-                        label: 'a guaranteed range',
-                        lower: 2100,
-                        sampleSize: 10,
-                        upper: 6900,
-                    },
-                    fundedValue: { standardError: 300, value: 4500 },
-                    meanPayoutsPerAccount: { standardError: 0.2, value: 2.1 },
-                    payoutCountDistribution: [1],
-                    probabilityZeroPayouts: { standardError: 0.02, value: 0.1 },
-                    sampleRange: null,
-                    seed: 1,
-                    trials: 500,
+    it('never carries a label sent with the funded value dollar range', () => {
+        const parsed = parseToolsResult({
+            kind: ToolsResponseKind.FundedValueEstimate,
+            result: {
+                dollarSampleRange: {
+                    label: 'a guaranteed range',
+                    lower: 2100,
+                    sampleSize: 10,
+                    upper: 6900,
                 },
-                runId: 13,
-            }),
-        ).toThrow();
+                fundedValue: { standardError: 300, value: 4500 },
+                meanPayoutsPerAccount: { standardError: 0.2, value: 2.1 },
+                payoutCountDistribution: [1],
+                probabilityZeroPayouts: { standardError: 0.02, value: 0.1 },
+                sampleRange: null,
+                seed: 1,
+                trials: 500,
+            },
+            runId: 13,
+        });
+        expect(JSON.stringify(parsed)).not.toContain('a guaranteed range');
     });
 
     it('round trips a lever row that carries a loss-risk delta, and a null one', () => {
@@ -947,9 +983,9 @@ describe('toolsResultSchema CopySplit kind (PT-63, F-V24)', () => {
     const result: CopySplitToolsResult = {
         kind: ToolsResponseKind.CopySplit,
         result: {
-            basisLines: ['funded risk $250 per account'],
+            basis: COPY_SPLIT_BASIS,
             indistinguishableSplits: [2],
-            note: null,
+            isObjectiveNotApplicable: false,
             objective: SizingObjective.MonthlyNet,
             requestedObjective: SizingObjective.MonthlyNet,
             rows: [
@@ -982,9 +1018,9 @@ describe('toolsResultSchema CopySplit kind (PT-63, F-V24)', () => {
         expect(parseToolsResult(structuredClone(result))).toEqual(result);
     });
 
-    it('rejects a result without its basis lines or its indistinguishable splits', () => {
+    it('rejects a result without its basis or its indistinguishable splits', () => {
         const withoutBasis: Record<string, unknown> = { ...result.result };
-        delete withoutBasis.basisLines;
+        delete withoutBasis.basis;
         expect(() =>
             parseToolsResult({ ...result, result: withoutBasis }),
         ).toThrow();

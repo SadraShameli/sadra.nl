@@ -1,8 +1,8 @@
 import { ArrowUpRight, ChevronRight, type LucideIcon } from 'lucide-react';
-import { type Route } from 'next';
-import Link from 'next/link';
 import { type ReactNode } from 'react';
 
+import { type AppRoute } from '~/lib/i18n/AppRoute';
+import { Link } from '~/lib/i18n/navigation';
 import { cn } from '~/lib/utilities';
 
 export function DashboardLink({
@@ -14,7 +14,7 @@ export function DashboardLink({
 }: {
     readonly children: ReactNode;
     readonly className?: string;
-    readonly href: Route;
+    readonly href: AppRoute;
     readonly icon?: LucideIcon;
     readonly isOutside?: boolean;
 }) {

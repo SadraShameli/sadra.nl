@@ -6,7 +6,6 @@ import {
     FirmId,
     formatOneContractRisk,
     formatWholeCentDollars,
-    FUNDED_START_TIER_CONTRACT_LIMIT,
     fundedStartContractLimit,
     InstrumentSymbol,
     LucidVariant,
@@ -20,6 +19,8 @@ import {
     wholeContractCount,
 } from '~/lib/prop-calculator';
 import { findFirm } from '~/lib/prop-calculator/firms';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 function apexEod50k(): Plan {
     const found = findFirm(FirmId.Apex)?.findPlan({
@@ -207,11 +208,11 @@ describe('wholeContractCount and the money formatter are on the core barrel (WP3
     });
 
     it('prints dollars in whole cents, without cents when there are none', () => {
-        expect(formatWholeCentDollars(50 * 1.1)).toBe('$55');
-        expect(formatWholeCentDollars(12.5)).toBe('$12.50');
-        expect(formatWholeCentDollars(3 * 24.6)).toBe('$73.80');
-        expect(formatWholeCentDollars(1200)).toBe('$1,200');
-        expect(formatWholeCentDollars(54.99)).toBe('$54.99');
+        expect(formatWholeCentDollars(ENGINE_TEXT, 50 * 1.1)).toBe('$55');
+        expect(formatWholeCentDollars(ENGINE_TEXT, 12.5)).toBe('$12.50');
+        expect(formatWholeCentDollars(ENGINE_TEXT, 3 * 24.6)).toBe('$73.80');
+        expect(formatWholeCentDollars(ENGINE_TEXT, 1200)).toBe('$1,200');
+        expect(formatWholeCentDollars(ENGINE_TEXT, 54.99)).toBe('$54.99');
     });
 });
 
@@ -231,7 +232,9 @@ describe('formatOneContractRisk rounds the one-contract minimum up to whole cent
         ({ expected, stopPoints, symbol }) => {
             const positionSizing = resolvePositionSizing(symbol, stopPoints);
             if (positionSizing === null) throw new Error('no sizing');
-            expect(formatOneContractRisk(positionSizing)).toBe(expected);
+            expect(formatOneContractRisk(ENGINE_TEXT, positionSizing)).toBe(
+                expected,
+            );
             expect(
                 wholeContractCount(dollarAmount(expected), positionSizing),
             ).toBe(1);
@@ -319,7 +322,7 @@ describe('placedFundedRisk and placedFundedRiskAt take a null plan as no plan', 
 
 describe('FUNDED_START_TIER_CONTRACT_LIMIT is the one cap phrase the CLI and the web print (WP39f)', () => {
     it('names the funded contract limit at the start tier, from the prop-calculator barrel', () => {
-        expect(FUNDED_START_TIER_CONTRACT_LIMIT).toBe(
+        expect(ENGINE_TEXT.t('core.fundedStartTierContractLimit')).toBe(
             'the funded contract limit at the start tier',
         );
     });

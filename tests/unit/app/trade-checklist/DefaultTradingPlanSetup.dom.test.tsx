@@ -2,7 +2,7 @@ import { act, StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DefaultTradingPlanSetup } from '~/app/(app)/trade-checklist/_components/DefaultTradingPlanSetup';
+import { DefaultTradingPlanSetup } from '~/app/[locale]/(app)/trade-checklist/_components/DefaultTradingPlanSetup';
 
 const actions = vi.hoisted(() => ({
     createDefaultTradingPlan: vi.fn(() => Promise.resolve()),

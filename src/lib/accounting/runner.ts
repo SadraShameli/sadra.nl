@@ -9,7 +9,11 @@ import type {
     PushInput,
 } from '~/lib/accounting/runner-types';
 import type { AccountingRun } from '~/lib/accounting/runs/repo';
-import type { RunOutcome, RunSummary } from '~/lib/accounting/runs/types';
+import type {
+    RunFailure,
+    RunOutcome,
+    RunSummary,
+} from '~/lib/accounting/runs/types';
 
 import {
     BookingAggregator,
@@ -18,6 +22,10 @@ import {
 } from '~/lib/accounting/core/aggregator';
 import { CrossSourceDeduplicator } from '~/lib/accounting/core/CrossSourceDeduplicator';
 import { IsoDate } from '~/lib/accounting/core/date';
+import {
+    englishErrorText,
+    explanationOf,
+} from '~/lib/accounting/core/ExplainedError';
 import { type ExternalId, type RunId, UserId } from '~/lib/accounting/core/ids';
 import { CurrencyConverter, Eur } from '~/lib/accounting/core/money';
 import { RetryPolicy } from '~/lib/accounting/core/retry-policy';
@@ -36,6 +44,11 @@ import { EcbRateProvider } from '~/lib/accounting/rates/ecb';
 import { accountingRunRepo } from '~/lib/accounting/runs/repo';
 import '~/lib/accounting/sources/index';
 import { SourceRegistry } from '~/lib/accounting/sources/source';
+import {
+    errorText,
+    type ErrorTextList,
+    errorTextList,
+} from '~/lib/i18n/ErrorText';
 
 export type {
     DecryptedCredential,
@@ -78,7 +91,15 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'warn',
-            message: `Skipped ${tx.sourceId} payout of ${tx.sourceAmount} ${tx.sourceCurrency} on ${tx.date} (${tx.merchant}): the same payout is already imported from ${keptBy.sourceId} on ${keptBy.date}.`,
+            message: errorText('accounting.runLog.duplicatePayoutSkipped', {
+                amount: String(tx.sourceAmount),
+                currency: tx.sourceCurrency,
+                date: tx.date,
+                keptDate: keptBy.date,
+                keptSource: keptBy.sourceId,
+                merchant: tx.merchant,
+                source: tx.sourceId,
+            }),
         };
     }
     all.splice(0, all.length, ...kept);
@@ -86,7 +107,15 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
     yield {
         durationMs: Date.now() - sourcesStart,
         kind: 'stage',
-        message: `Total transactions: ${all.length}${dropped.length > 0 ? ` (${dropped.length} duplicate payout(s) skipped)` : ''}`,
+        message:
+            dropped.length > 0
+                ? errorText('accounting.runLog.transactionsDeduplicated', {
+                      duplicates: dropped.length,
+                      total: String(all.length),
+                  })
+                : errorText('accounting.runLog.transactionsCollected', {
+                      total: String(all.length),
+                  }),
         stage: 'sources',
         status: 'finished',
     };
@@ -96,7 +125,7 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'warn',
-            message: 'No transactions found.',
+            message: errorText('accounting.runLog.noTransactions'),
         };
         yield await persistRun(input, result);
         yield { kind: 'preview', result };
@@ -113,7 +142,11 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         const fxStart = Date.now();
         yield {
             kind: 'stage',
-            message: `Fetching ECB rates ${range.start} → ${range.end} for ${fxCurrencies.join(', ')}`,
+            message: errorText('accounting.runLog.ratesFetchStarted', {
+                currencies: fxCurrencies.join(', '),
+                end: range.end,
+                start: range.start,
+            }),
             stage: 'fetch-fx',
             status: 'started',
         };
@@ -132,12 +165,12 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
                 status: 'finished',
             };
         } catch (error) {
-            const message =
-                error instanceof Error ? error.message : String(error);
             yield {
                 kind: 'log',
                 level: 'error',
-                message: `ECB rate fetch failed: ${message}`,
+                message: errorText('accounting.runLog.ratesFetchFailed', {
+                    reason: reasonOf(error),
+                }),
             };
             yield { kind: 'done' };
             return;
@@ -146,7 +179,7 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'info',
-            message: 'No bookable transactions in range; skipping FX fetch.',
+            message: errorText('accounting.runLog.fxSkipped'),
         };
     }
     const buildStart = Date.now();
@@ -166,13 +199,20 @@ export async function* runPlan(input: PlanInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'warn',
-            message: `Skipped ${result.skippedNoBank} transaction(s): no bank account configured for ${result.missingBankCurrencies.join(', ')}. Add it under Booking rules.`,
+            message: errorText('accounting.runLog.bankAccountsMissing', {
+                currencies: result.missingBankCurrencies.join(', '),
+                skipped: result.skippedNoBank,
+            }),
         };
     }
     yield {
         durationMs: Date.now() - buildStart,
         kind: 'stage',
-        message: `${result.bookings.length} booking(s), ${result.unknowns.length} unknown counterpart(s), ${result.skippedCurrency} skipped.`,
+        message: errorText('accounting.runLog.bookingsBuilt', {
+            bookings: result.bookings.length,
+            skipped: String(result.skippedCurrency),
+            unknowns: result.unknowns.length,
+        }),
         stage: 'build',
         status: 'finished',
     };
@@ -188,7 +228,9 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message: `Run ${input.runId} not found.`,
+            message: errorText('accounting.runLog.runNotFound', {
+                runId: input.runId,
+            }),
         };
         yield { kind: 'done' };
         return;
@@ -198,8 +240,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message:
-                'This run was planned for a different accounting connection. Plan a new run for the active connection.',
+            message: errorText('accounting.runLog.otherConnection'),
         };
         yield { kind: 'done' };
         return;
@@ -209,7 +250,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'warn',
-            message: 'No bookings to post.',
+            message: errorText('accounting.runLog.nothingToPost'),
         };
         yield { kind: 'done' };
         return;
@@ -222,7 +263,9 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message: `Credential kind "${input.accountingCredential.kind}" has no accounting provider attached.`,
+            message: errorText('accounting.runLog.credentialWithoutProvider', {
+                credentialKind: input.accountingCredential.kind,
+            }),
         };
         yield { kind: 'done' };
         return;
@@ -234,7 +277,9 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message: `Accounting provider "${descriptor.accountingProviderId}" not registered.`,
+            message: errorText('accounting.runLog.providerNotRegistered', {
+                provider: descriptor.accountingProviderId,
+            }),
         };
         yield { kind: 'done' };
         return;
@@ -248,7 +293,7 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
         yield {
             kind: 'log',
             level: 'error',
-            message: 'This run is already being posted.',
+            message: errorText('accounting.runLog.alreadyPosting'),
         };
         yield { kind: 'done' };
         return;
@@ -258,7 +303,10 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
     const postStart = Date.now();
     yield {
         kind: 'stage',
-        message: `Posting ${bookingsToPost.length} mutation(s) to ${descriptor.label}…`,
+        message: errorText('accounting.runLog.postingStarted', {
+            count: bookingsToPost.length,
+            label: descriptor.label,
+        }),
         stage: 'post',
         status: 'started',
     };
@@ -270,17 +318,20 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
             secret: input.accountingCredential.secret,
         });
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = errorText('accounting.runLog.connectFailed', {
+            label: descriptor.label,
+            reason: reasonOf(error),
+        });
         await accountingRunRepo.setStatus(
             input.runId,
             userId,
             'failed',
-            `Could not connect to ${descriptor.label}: ${message}`,
+            failureOf(message),
         );
         yield {
             kind: 'log',
             level: 'error',
-            message: `Could not connect to ${descriptor.label}: ${message}`,
+            message,
         };
         yield { kind: 'done' };
         return;
@@ -294,16 +345,20 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
                 postedExternalIds(claimed),
             );
         } catch (error) {
-            const message =
-                error instanceof Error ? error.message : String(error);
-            const text = `Could not check ${descriptor.label} for existing payouts, so nothing was posted: ${message}`;
+            const message = errorText(
+                'accounting.runLog.duplicateCheckFailed',
+                {
+                    label: descriptor.label,
+                    reason: reasonOf(error),
+                },
+            );
             await accountingRunRepo.setStatus(
                 input.runId,
                 userId,
                 'planned',
-                text,
+                failureOf(message),
             );
-            yield { kind: 'log', level: 'error', message: text };
+            yield { kind: 'log', level: 'error', message };
             yield { kind: 'done' };
             return;
         }
@@ -311,12 +366,19 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
             bookingsToPost.map(async (booking) => {
                 const duplicate = guard.findDuplicate(booking);
                 if (duplicate !== undefined) {
-                    const message = `Possible duplicate: ${descriptor.label} already has mutation ${duplicate.externalId} on ${duplicate.date} for the same amount and ledger. Not posted.`;
+                    const message = errorText(
+                        'accounting.runLog.possibleDuplicate',
+                        {
+                            date: duplicate.date,
+                            externalId: duplicate.externalId,
+                            label: descriptor.label,
+                        },
+                    );
                     await accountingRunRepo.recordOutcome(
                         input.runId,
                         userId,
                         booking.txnId,
-                        { error: message, status: 'failed' },
+                        { ...failureOf(message), status: 'failed' },
                     );
                     return {
                         error: message,
@@ -344,13 +406,12 @@ export async function* runPush(input: PushInput): AsyncIterable<ImportEvent> {
                         txnId: booking.txnId,
                     };
                 } catch (error) {
-                    const message =
-                        error instanceof Error ? error.message : String(error);
+                    const message = explanationOf(error);
                     await accountingRunRepo.recordOutcome(
                         input.runId,
                         userId,
                         booking.txnId,
-                        { error: message, status: 'failed' },
+                        { ...failureOf(message), status: 'failed' },
                     );
                     return {
                         error: message,
@@ -412,6 +473,11 @@ function emptyResult(): ConversionResult {
     };
 }
 
+function failureOf(message: string): RunFailure {
+    const error = englishErrorText(message);
+    return error === message ? { error } : { error, errorText: message };
+}
+
 async function fetchFromApiCredential(
     credential: DecryptedCredential,
     startDate: ISODate,
@@ -426,7 +492,9 @@ async function fetchFromApiCredential(
         events.push({
             kind: 'log',
             level: 'warn',
-            message: `No API source registered for credential kind "${credential.kind}"; skipping.`,
+            message: errorText('accounting.runLog.apiSourceMissing', {
+                credentialKind: credential.kind,
+            }),
         });
         return { events, txns: [] };
     }
@@ -434,7 +502,7 @@ async function fetchFromApiCredential(
     events.push({
         kind: 'log',
         level: 'info',
-        message: `Fetching ${label} transactions via API…`,
+        message: errorText('accounting.runLog.apiFetchStarted', { label }),
     });
     try {
         const txns = await source.fetch({
@@ -447,15 +515,20 @@ async function fetchFromApiCredential(
         events.push({
             kind: 'log',
             level: 'info',
-            message: `${label} API returned ${txns.length} transaction(s).`,
+            message: errorText('accounting.runLog.apiReturned', {
+                count: txns.length,
+                label,
+            }),
         });
         return { events, txns };
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
         events.push({
             kind: 'log',
             level: 'error',
-            message: `${label} API fetch failed: ${message}`,
+            message: errorText('accounting.runLog.apiFetchFailed', {
+                label,
+                reason: reasonOf(error),
+            }),
         });
         return { events, txns: [] };
     }
@@ -478,7 +551,9 @@ function parseFromFileInput(fileInput: FileInput): {
         events.push({
             kind: 'log',
             level: 'warn',
-            message: `No file source registered for credential kind "${fileInput.credential.kind}"; skipping.`,
+            message: errorText('accounting.runLog.fileSourceMissing', {
+                credentialKind: fileInput.credential.kind,
+            }),
         });
         return { events, txns: [] };
     }
@@ -490,15 +565,20 @@ function parseFromFileInput(fileInput: FileInput): {
         events.push({
             kind: 'log',
             level: 'info',
-            message: `${label} file provided ${txns.length} transaction(s).`,
+            message: errorText('accounting.runLog.fileParsed', {
+                count: txns.length,
+                label,
+            }),
         });
         return { events, txns };
     } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
         events.push({
             kind: 'log',
             level: 'error',
-            message: `${label} file parse failed: ${message}`,
+            message: errorText('accounting.runLog.fileParseFailed', {
+                label,
+                reason: reasonOf(error),
+            }),
         });
         return { events, txns: [] };
     }
@@ -525,6 +605,10 @@ function postedExternalIds(run: AccountingRun): Set<string> {
             .map((outcome) => outcome.externalId)
             .filter((id): id is ExternalId => id !== undefined),
     );
+}
+
+function reasonOf(error: unknown): ErrorTextList {
+    return errorTextList([explanationOf(error)], '');
 }
 
 function toRunSummary(result: ConversionResult): RunSummary {

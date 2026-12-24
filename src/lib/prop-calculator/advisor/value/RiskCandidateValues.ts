@@ -41,9 +41,6 @@ export enum RiskCandidateBasis {
 
 const NO_AGGREGATE_SENT_LIVE_SHARE = null;
 
-export const RISK_CANDIDATE_LABEL =
-    'one-step comparison, documented sizing afterwards';
-
 export interface RiskCandidatePlacement {
     readonly contracts: ContractCount | null;
     readonly intendedRisk: number;
@@ -70,7 +67,6 @@ export interface RiskCandidateValuesResult {
     readonly basis: RiskCandidateBasis;
     readonly cumulativePayoutTrigger?: CumulativePayoutTriggerAssumption;
     readonly kind: ValueResultKind.Candidates;
-    readonly label: typeof RISK_CANDIDATE_LABEL;
     readonly liveTransfer?: LiveTransferHazardAssumption;
     readonly rows: readonly RiskCandidateRow[];
 }
@@ -136,7 +132,6 @@ export function riskCandidateValues(
             cumulativePayoutTrigger,
         }),
         kind: ValueResultKind.Candidates,
-        label: RISK_CANDIDATE_LABEL,
         ...(liveTransfer !== undefined && { liveTransfer }),
         rows: rows.toSorted(
             (a, b) => b.netOfDurationCharge - a.netOfDurationCharge,

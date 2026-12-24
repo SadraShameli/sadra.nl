@@ -2,7 +2,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { RulesManager } from '~/app/(app)/accounting/_components/RulesManager';
+import { RulesManager } from '~/app/[locale]/(app)/accounting/_components/RulesManager';
 
 import {
     cancelDialog,
@@ -109,19 +109,22 @@ vi.mock('~/trpc/react', async () => {
     });
 });
 
-vi.mock('~/app/(app)/accounting/_components/useActiveCredentials', () => ({
-    useActiveCredentials: () => ({
-        accounting: {
-            id: 'books',
-            isActive: true,
-            kind: 'eboekhouden',
-            label: 'Books',
-        },
-        isLoading: false,
-        source: backend.source,
-        sources: [],
+vi.mock(
+    '~/app/[locale]/(app)/accounting/_components/useActiveCredentials',
+    () => ({
+        useActiveCredentials: () => ({
+            accounting: {
+                id: 'books',
+                isActive: true,
+                kind: 'eboekhouden',
+                label: 'Books',
+            },
+            isLoading: false,
+            source: backend.source,
+            sources: [],
+        }),
     }),
-}));
+);
 
 function mutationHook(mutate: (input: unknown) => void) {
     return {

@@ -25,7 +25,7 @@ describe('advisor shared definitions', () => {
     it('defines the live cushion percent schema once and reuses it', () => {
         expect(
             definitionsOf(
-                /z\s*\.number\(\)\s*\.gt\(0\)\s*\.max\(1\)\s*\.transform\(fraction\)/,
+                /(?:z\s*\.number\(\)\s*\.gt\(0\)\s*\.max\(1\)|formPositiveNumberSchema\(1\))\s*\.transform\(fraction\)/,
             ),
         ).toEqual(['Rulebook.ts']);
     });

@@ -1,13 +1,13 @@
 import { afterAll, describe, expect, it, vi } from 'vitest';
 
-import { computeToolsResult } from '~/app/(app)/prop-calculator/_workers/toolsWorker';
+import { computeToolsResult } from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorker';
 import {
     type LabRunInputs,
     type LabScenarioInputs,
     parseToolsRequest,
     ToolsRequestKind,
     ToolsResponseKind,
-} from '~/app/(app)/prop-calculator/_workers/toolsWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/toolsWorkerMessages';
 import * as propCalculator from '~/lib/prop-calculator';
 import {
     CorrelationMode,
@@ -124,9 +124,7 @@ describe('the tools worker answers a lab request (PT-73e)', () => {
             labRequest(9003, { scenario: { accounts: 2 } }),
         );
 
-        expect(pooled.result.lifetimeCapPoolingGap).toContain(
-            'lifetime cap is per user',
-        );
+        expect(pooled.result.lifetimeCapPoolingGap).toBe(100_000);
     });
 
     it('names the reason for a missing theoretical pass probability instead of a number', () => {

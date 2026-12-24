@@ -2,9 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PlanEditor } from '~/app/(dashboard)/profile/_components/PlanEditor';
+import { PlanEditor } from '~/app/[locale]/(dashboard)/profile/_components/PlanEditor';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
-import { DEFAULT_PLAN, KNOCKOUT_RULES } from '~/lib/trading/defaults';
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
+import { DEFAULT_PLAN, knockoutRules } from '~/lib/trading/defaults';
 import { type TradingPlanRow } from '~/lib/trading/types';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -86,7 +88,11 @@ describe('PlanEditor knockout rules', () => {
         (_order, compare) => {
             expect(
                 renderedLabels(keyOrdered(DEFAULT_PLAN.knockouts, compare)),
-            ).toEqual(KNOCKOUT_RULES.map((rule) => rule.label));
+            ).toEqual(
+                knockoutRules(textIn(Locale.English, 'tradeChecklist')).map(
+                    (rule) => rule.label,
+                ),
+            );
         },
     );
 });

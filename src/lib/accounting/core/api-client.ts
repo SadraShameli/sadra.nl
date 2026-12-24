@@ -1,5 +1,8 @@
 import 'server-only';
 
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
+import { errorText } from '~/lib/i18n/ErrorText';
+
 export interface ApiClientOptions {
     timeoutMs?: number;
     userAgent?: string;
@@ -42,7 +45,10 @@ export abstract class AccountingApiClientBase {
 
         const controller = new AbortController();
         const timeout = setTimeout(
-            () => controller.abort(new Error('Request timed out')),
+            () =>
+                controller.abort(
+                    new ExplainedError(errorText('accounting.requestTimedOut')),
+                ),
             this.timeoutMs,
         );
         try {

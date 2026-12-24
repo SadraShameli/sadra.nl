@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { type ReactNode } from 'react';
 
 import InfoPopover from '~/components/ui/info-popover';
@@ -17,6 +18,7 @@ export function PanelSubheading({
     readonly id?: string;
     readonly info?: ReactNode;
 }) {
+    const t = useTranslations('common.info');
     const heading = (
         <Tag
             className={cn(
@@ -33,9 +35,7 @@ export function PanelSubheading({
         <div className={cn('flex items-center gap-2', className)}>
             {heading}
             <InfoPopover
-                title={
-                    typeof children === 'string' ? children : 'About this part'
-                }
+                title={typeof children === 'string' ? children : t('aboutPart')}
             >
                 {info}
             </InfoPopover>

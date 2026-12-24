@@ -5,9 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     CalculatorProvider,
     useCalculatorActions,
-} from '~/app/(app)/prop-calculator/_components/CalculatorProvider';
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { CalculatorObjectiveChip } from '~/app/(app)/prop-calculator/_components/ObjectiveChip';
+} from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { CalculatorObjectiveChip } from '~/app/[locale]/(app)/prop-calculator/_components/ObjectiveChip';
 import {
     DEFAULT_RULEBOOK,
     type RulebookParameters,

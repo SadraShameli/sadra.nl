@@ -14,7 +14,7 @@ import {
     type WeeklyReviewSnapshotRow,
     type WeeklyReviewViolationRow,
     weeklyReviewWindowOf,
-} from '~/app/(app)/prop-calculator/accounts/review/weeklyReviewModel';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/review/weeklyReviewModel';
 import {
     AccountReadIssueKind,
     AccountStage,
@@ -39,6 +39,10 @@ import {
 } from '~/lib/prop-calculator';
 import { DEFAULT_RULEBOOK } from '~/lib/prop-calculator/advisor';
 import { weeklyReviewSnapshotEntrySchema } from '~/lib/schemas/propAccounts';
+
+import { REVIEW_TEXT } from '../../../../stubs/accountPagesText';
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
+import { ENGINE_TEXT, englishErrorText } from '../../../../stubs/engineText';
 
 const ACCOUNT_SIZE = 50_000;
 const MONDAY = '2026-09-21';
@@ -132,7 +136,7 @@ function decisionRow(
 
 function readyHeadlineLabel(rulebook: typeof DEFAULT_RULEBOOK) {
     const account = accountFor(evalEodTrailingPlan());
-    const result = buildWeeklyReview({
+    const result = buildWeeklyReview(REVIEW_TEXT, ACCOUNTS_TEXT, ENGINE_TEXT, {
         accounts: [account],
         confirmedUnchanged: EMPTY_SET,
         drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
@@ -159,7 +163,7 @@ function reviewWith(
         violations?: readonly WeeklyReviewViolationRow[];
     },
 ) {
-    return buildWeeklyReview({
+    return buildWeeklyReview(REVIEW_TEXT, ACCOUNTS_TEXT, ENGINE_TEXT, {
         accounts,
         confirmedUnchanged: EMPTY_SET,
         drafts: EMPTY_MAP,
@@ -226,18 +230,23 @@ describe('buildWeeklyReview', () => {
             closed,
             ledgerOnly,
         ];
-        const result = buildWeeklyReview({
-            accounts: everyAccount,
-            confirmedUnchanged: EMPTY_SET,
-            drafts: EMPTY_MAP,
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf(everyAccount),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: everyAccount,
+                confirmedUnchanged: EMPTY_SET,
+                drafts: EMPTY_MAP,
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf(everyAccount),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         expect(result.rows.map((row) => row.accountId)).toEqual(['active']);
         expect(result.corruptRows).toEqual([]);
     });
@@ -253,18 +262,23 @@ describe('buildWeeklyReview', () => {
                 },
             ],
         });
-        const result = buildWeeklyReview({
-            accounts: [corrupt],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: EMPTY_MAP,
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([corrupt]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [corrupt],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: EMPTY_MAP,
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([corrupt]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         expect(result.rows).toEqual([]);
         expect(result.corruptRows).toHaveLength(1);
         expect(result.corruptRows[0]?.accountId).toBe('corrupt');
@@ -273,18 +287,23 @@ describe('buildWeeklyReview', () => {
 
     it('defaults asOf to the latest review weekday on or before today', () => {
         const plan = evalEodTrailingPlan();
-        const result = buildWeeklyReview({
-            accounts: [accountFor(plan)],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: EMPTY_MAP,
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([accountFor(plan)]),
-            today: LATE_SAME_WEEK,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [accountFor(plan)],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: EMPTY_MAP,
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([accountFor(plan)]),
+                today: LATE_SAME_WEEK,
+                violations: [],
+            },
+        );
         expect(result.asOf).toBe(MONDAY);
     });
 
@@ -292,18 +311,23 @@ describe('buildWeeklyReview', () => {
         const plan = evalEodTrailingPlan();
         const account = accountFor(plan);
         const snapshot = plausibleSnapshotRow(MONDAY, { tradingDays: 5 });
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: EMPTY_MAP,
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: new Map([[account.id, snapshot]]),
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: EMPTY_MAP,
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: new Map([[account.id, snapshot]]),
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         expect(result.rows[0]?.draft.tradingDays).toBe(5);
         expect(result.rows[0]?.draft.balanceCents).toBe(5_040_000);
     });
@@ -311,18 +335,23 @@ describe('buildWeeklyReview', () => {
     it('blocks a row missing a field its plan requires and lists the missing labels', () => {
         const plan = evalEodTrailingPlan();
         const account = accountFor(plan);
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, { balanceCents: 5_040_000 }]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, { balanceCents: 5_040_000 }]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.isBlocked).toBe(true);
         expect(row?.missingFieldLabels.length).toBeGreaterThan(0);
@@ -334,35 +363,44 @@ describe('buildWeeklyReview', () => {
     it('blocks a nominal 2,400 entry on a 50K account with the convention message', () => {
         const plan = evalEodTrailingPlan();
         const account = accountFor(plan);
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([
-                [
-                    account.id,
-                    {
-                        balanceCents: 240_000,
-                        highestEodBalanceCents: 240_000,
-                        tradingDays: 3,
-                    },
-                ],
-            ]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([
+                    [
+                        account.id,
+                        {
+                            balanceCents: 240_000,
+                            highestEodBalanceCents: 240_000,
+                            tradingDays: 3,
+                        },
+                    ],
+                ]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.isBlocked).toBe(true);
         expect(
-            row?.blockedMessages.some((message) => message.includes('$2,400')),
+            row?.blockedMessages.some((message) =>
+                englishErrorText(message).includes('$2,400'),
+            ),
         ).toBe(true);
         expect(
             row?.blockedMessages.some((message) =>
-                message.includes('set the dashboard convention to $0-based'),
+                englishErrorText(message).includes(
+                    'set the dashboard convention to $0-based',
+                ),
             ),
         ).toBe(true);
     });
@@ -372,35 +410,44 @@ describe('buildWeeklyReview', () => {
         const account = accountFor(plan, {
             dashboardConvention: DashboardBalanceConvention.ZeroBased,
         });
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([
-                [
-                    account.id,
-                    {
-                        balanceCents: 5_240_000,
-                        highestEodBalanceCents: 5_240_000,
-                        tradingDays: 3,
-                    },
-                ],
-            ]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([
+                    [
+                        account.id,
+                        {
+                            balanceCents: 5_240_000,
+                            highestEodBalanceCents: 5_240_000,
+                            tradingDays: 3,
+                        },
+                    ],
+                ]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.isBlocked).toBe(true);
         expect(
-            row?.blockedMessages.some((message) => message.includes('$52,400')),
+            row?.blockedMessages.some((message) =>
+                englishErrorText(message).includes('$52,400'),
+            ),
         ).toBe(true);
         expect(
             row?.blockedMessages.some((message) =>
-                message.includes('set the dashboard convention to nominal'),
+                englishErrorText(message).includes(
+                    'set the dashboard convention to nominal',
+                ),
             ),
         ).toBe(true);
     });
@@ -413,34 +460,39 @@ describe('buildWeeklyReview', () => {
             plan.profitTarget +
             plan.drawdownFor(TradingPhase.Eval).amount;
         const aboveCeilingCents = Math.round((ceiling + 200) * 100);
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([
-                [
-                    account.id,
-                    {
-                        balanceCents: aboveCeilingCents,
-                        highestEodBalanceCents: aboveCeilingCents,
-                        tradingDays: 3,
-                    },
-                ],
-            ]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([
+                    [
+                        account.id,
+                        {
+                            balanceCents: aboveCeilingCents,
+                            highestEodBalanceCents: aboveCeilingCents,
+                            tradingDays: 3,
+                        },
+                    ],
+                ]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.isBlocked).toBe(false);
         expect(row?.blockedMessages).toEqual([]);
         expect(row?.fieldWarnings.length).toBeGreaterThan(0);
         expect(
             row?.fieldWarnings.some((warning) =>
-                warning.message.includes('account size'),
+                englishErrorText(warning.message).includes('account size'),
             ),
         ).toBe(true);
     });
@@ -449,18 +501,23 @@ describe('buildWeeklyReview', () => {
         const plan = evalEodTrailingPlan();
         const account = accountFor(plan);
         const draft = plausibleSnapshotRow(MONDAY);
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, draft]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, draft]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.isBlocked).toBe(false);
         expect(row?.sizing.kind).toBe(WeeklyReviewSizingKind.Ready);
@@ -479,18 +536,23 @@ describe('buildWeeklyReview', () => {
             tradingDays: 12,
         });
         const sizingOf = (account: WeeklyReviewAccountInput) => {
-            const result = buildWeeklyReview({
-                accounts: [account],
-                confirmedUnchanged: EMPTY_SET,
-                drafts: new Map([[account.id, draft]]),
-                invalidEntries: EMPTY_MAP,
-                latestDecisions: EMPTY_MAP,
-                latestSnapshots: EMPTY_MAP,
-                rulebook: DEFAULT_RULEBOOK,
-                stagesOnAsOf: stagesOf([account]),
-                today: MONDAY,
-                violations: [],
-            });
+            const result = buildWeeklyReview(
+                REVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accounts: [account],
+                    confirmedUnchanged: EMPTY_SET,
+                    drafts: new Map([[account.id, draft]]),
+                    invalidEntries: EMPTY_MAP,
+                    latestDecisions: EMPTY_MAP,
+                    latestSnapshots: EMPTY_MAP,
+                    rulebook: DEFAULT_RULEBOOK,
+                    stagesOnAsOf: stagesOf([account]),
+                    today: MONDAY,
+                    violations: [],
+                },
+            );
             const row = result.rows[0];
             if (row?.sizing.kind !== WeeklyReviewSizingKind.Ready) {
                 throw new Error(
@@ -518,18 +580,23 @@ describe('buildWeeklyReview', () => {
         const plan = evalEodTrailingPlan();
         const draft = plausibleSnapshotRow(MONDAY);
         const sizingOf = (account: WeeklyReviewAccountInput) => {
-            const result = buildWeeklyReview({
-                accounts: [account],
-                confirmedUnchanged: EMPTY_SET,
-                drafts: new Map([[account.id, draft]]),
-                invalidEntries: EMPTY_MAP,
-                latestDecisions: EMPTY_MAP,
-                latestSnapshots: EMPTY_MAP,
-                rulebook: DEFAULT_RULEBOOK,
-                stagesOnAsOf: stagesOf([account]),
-                today: MONDAY,
-                violations: [],
-            });
+            const result = buildWeeklyReview(
+                REVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accounts: [account],
+                    confirmedUnchanged: EMPTY_SET,
+                    drafts: new Map([[account.id, draft]]),
+                    invalidEntries: EMPTY_MAP,
+                    latestDecisions: EMPTY_MAP,
+                    latestSnapshots: EMPTY_MAP,
+                    rulebook: DEFAULT_RULEBOOK,
+                    stagesOnAsOf: stagesOf([account]),
+                    today: MONDAY,
+                    violations: [],
+                },
+            );
             const sizing = result.rows[0]?.sizing;
             if (sizing?.kind !== WeeklyReviewSizingKind.Ready) {
                 throw new Error('expected a ready sizing');
@@ -555,18 +622,23 @@ describe('buildWeeklyReview', () => {
         const plan = evalEodTrailingPlan();
         const draft = plausibleSnapshotRow(MONDAY);
         const sizingOf = (account: WeeklyReviewAccountInput) => {
-            const result = buildWeeklyReview({
-                accounts: [account],
-                confirmedUnchanged: EMPTY_SET,
-                drafts: new Map([[account.id, draft]]),
-                invalidEntries: EMPTY_MAP,
-                latestDecisions: EMPTY_MAP,
-                latestSnapshots: EMPTY_MAP,
-                rulebook: DEFAULT_RULEBOOK,
-                stagesOnAsOf: stagesOf([account]),
-                today: MONDAY,
-                violations: [],
-            });
+            const result = buildWeeklyReview(
+                REVIEW_TEXT,
+                ACCOUNTS_TEXT,
+                ENGINE_TEXT,
+                {
+                    accounts: [account],
+                    confirmedUnchanged: EMPTY_SET,
+                    drafts: new Map([[account.id, draft]]),
+                    invalidEntries: EMPTY_MAP,
+                    latestDecisions: EMPTY_MAP,
+                    latestSnapshots: EMPTY_MAP,
+                    rulebook: DEFAULT_RULEBOOK,
+                    stagesOnAsOf: stagesOf([account]),
+                    today: MONDAY,
+                    violations: [],
+                },
+            );
             const sizing = result.rows[0]?.sizing;
             if (sizing?.kind !== WeeklyReviewSizingKind.Ready) {
                 throw new Error('expected a ready sizing');
@@ -590,18 +662,23 @@ describe('buildWeeklyReview', () => {
             balanceCents: plan.accountSize * 100,
             highestEodBalanceCents: plan.accountSize * 100,
         });
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, draft]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, draft]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.sizing).toEqual({
             kind: WeeklyReviewSizingKind.NoEvalAdvice,
@@ -612,18 +689,23 @@ describe('buildWeeklyReview', () => {
         const plan = evalEodTrailingPlan();
         const account = accountFor(plan);
         const draft = plausibleSnapshotRow(LATE_SAME_WEEK);
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, draft]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: LATE_SAME_WEEK,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, draft]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: LATE_SAME_WEEK,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.sizing).toEqual({ kind: WeeklyReviewSizingKind.Stale });
         const payload = reviewSubmitPayload(result, new Set([account.id]));
@@ -634,20 +716,25 @@ describe('buildWeeklyReview', () => {
         const plan = evalEodTrailingPlan();
         const account = accountFor(plan);
         const draft = plausibleSnapshotRow(MONDAY);
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, draft]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: new Map([
-                [account.id, decisionRow({ acceptedRiskCents: 1 })],
-            ]),
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, draft]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: new Map([
+                    [account.id, decisionRow({ acceptedRiskCents: 1 })],
+                ]),
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.previousAcceptedRiskCents).toBe(1);
         expect(row?.diffCents).not.toBeNull();
@@ -661,18 +748,23 @@ describe('buildWeeklyReview', () => {
         const account = accountFor(plan);
         const previous = plausibleSnapshotRow(MONDAY);
         const draft = plausibleSnapshotRow(MONDAY, { tradingDays: 4 });
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, draft]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: new Map([[account.id, previous]]),
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, draft]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: new Map([[account.id, previous]]),
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.previousAcceptedRiskCents).not.toBeNull();
         expect(row?.previousAcceptedRiskCents).toBeGreaterThan(0);
@@ -683,18 +775,23 @@ describe('buildWeeklyReview', () => {
         const account = accountFor(plan);
         const staleForPrevious = plausibleSnapshotRow('2026-08-01');
         const draft = plausibleSnapshotRow(MONDAY);
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, draft]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: new Map([[account.id, staleForPrevious]]),
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, draft]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: new Map([[account.id, staleForPrevious]]),
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.previousAcceptedRiskCents).toBeNull();
         expect(row?.diffCents).toBeNull();
@@ -706,21 +803,26 @@ describe('reviewSubmitPayload', () => {
         const plan = evalEodTrailingPlan();
         const ready = accountFor(plan, { id: 'ready' });
         const blocked = accountFor(plan, { id: 'blocked' });
-        const result = buildWeeklyReview({
-            accounts: [ready, blocked],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map<string, WeeklyReviewDraft>([
-                [blocked.id, { balanceCents: 5_040_000 }],
-                [ready.id, plausibleSnapshotRow(MONDAY)],
-            ]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([ready, blocked]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [ready, blocked],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map<string, WeeklyReviewDraft>([
+                    [blocked.id, { balanceCents: 5_040_000 }],
+                    [ready.id, plausibleSnapshotRow(MONDAY)],
+                ]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([ready, blocked]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const payload = reviewSubmitPayload(result, new Set([ready.id]));
         expect(payload.asOf).toBe(MONDAY);
         expect(payload.snapshots.map((entry) => entry.accountId)).toEqual([
@@ -736,18 +838,23 @@ describe('reviewSubmitPayload', () => {
     it('omits the decision for a ready row the reviewer did not accept', () => {
         const plan = evalEodTrailingPlan();
         const account = accountFor(plan);
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const payload = reviewSubmitPayload(result, new Set());
         expect(payload.snapshots).toHaveLength(1);
         expect(payload.decisions).toEqual([]);
@@ -1282,20 +1389,25 @@ describe('buildWeeklyReview invalid entries (F-63)', () => {
         issues: readonly { field: SnapshotField; message: string }[],
     ) {
         const account = accountFor(evalEodTrailingPlan());
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: new Set([account.id]),
-            drafts: EMPTY_MAP,
-            invalidEntries: new Map([[account.id, issues]]),
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: new Map([
-                [account.id, plausibleSnapshotRow(PREVIOUS_ON)],
-            ]),
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: new Set([account.id]),
+                drafts: EMPTY_MAP,
+                invalidEntries: new Map([[account.id, issues]]),
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: new Map([
+                    [account.id, plausibleSnapshotRow(PREVIOUS_ON)],
+                ]),
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         return { account, result };
     }
 
@@ -1352,20 +1464,25 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
             source: 'manual',
             userId: 'user-a',
         };
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: new Set(
-                options.confirmed === true ? [account.id] : [],
-            ),
-            drafts: EMPTY_MAP,
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: new Map([[account.id, previous]]),
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: new Set(
+                    options.confirmed === true ? [account.id] : [],
+                ),
+                drafts: EMPTY_MAP,
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: new Map([[account.id, previous]]),
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         return { account, result };
     }
 
@@ -1451,20 +1568,25 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
 
     it('records an edited row without any tick', () => {
         const account = accountFor(evalEodTrailingPlan());
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: new Map([
-                [account.id, plausibleSnapshotRow(PREVIOUS_ON)],
-            ]),
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: new Map([
+                    [account.id, plausibleSnapshotRow(PREVIOUS_ON)],
+                ]),
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         expect(result.rows[0]?.entryKind).toBe(WeeklyReviewEntryKind.Edited);
         expect(result.rows[0]?.isRecorded).toBe(true);
         expect(result.notUpdatedCount).toBe(0);
@@ -1477,18 +1599,23 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
 
     it('says an account with no previous snapshot and no entry has nothing to record, and counts it as not updated', () => {
         const account = accountFor(evalEodTrailingPlan());
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: new Set([account.id]),
-            drafts: EMPTY_MAP,
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: new Set([account.id]),
+                drafts: EMPTY_MAP,
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         const row = result.rows[0];
         expect(row?.entryKind).toBe(WeeklyReviewEntryKind.NoPrevious);
         expect(row?.unchangedSince).toBeNull();
@@ -1518,20 +1645,25 @@ describe('buildWeeklyReview untouched rows (F-63, QF-5)', () => {
 
     it('still records an edit on a row that is already recorded for the review date, leaving the server to reject the duplicate loudly', () => {
         const account = accountFor(evalEodTrailingPlan());
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: new Map([
-                [account.id, plausibleSnapshotRow(MONDAY)],
-            ]),
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf: stagesOf([account]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, plausibleSnapshotRow(MONDAY)]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: new Map([
+                    [account.id, plausibleSnapshotRow(MONDAY)],
+                ]),
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf: stagesOf([account]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         expect(result.rows[0]?.entryKind).toBe(WeeklyReviewEntryKind.Edited);
         expect(result.rows[0]?.isRecorded).toBe(true);
     });
@@ -1549,21 +1681,26 @@ describe('buildWeeklyReview stage on the review date', () => {
         const account = accountFor(evalEodTrailingPlan(), {
             stage: AccountStage.Live,
         });
-        const result = buildWeeklyReview({
-            accounts: [account],
-            confirmedUnchanged: EMPTY_SET,
-            drafts: new Map([[account.id, WITHOUT_PEAK]]),
-            invalidEntries: EMPTY_MAP,
-            latestDecisions: EMPTY_MAP,
-            latestSnapshots: EMPTY_MAP,
-            rulebook: DEFAULT_RULEBOOK,
-            stagesOnAsOf:
-                stageOnAsOf === null
-                    ? EMPTY_MAP
-                    : new Map([[account.id, stageOnAsOf]]),
-            today: MONDAY,
-            violations: [],
-        });
+        const result = buildWeeklyReview(
+            REVIEW_TEXT,
+            ACCOUNTS_TEXT,
+            ENGINE_TEXT,
+            {
+                accounts: [account],
+                confirmedUnchanged: EMPTY_SET,
+                drafts: new Map([[account.id, WITHOUT_PEAK]]),
+                invalidEntries: EMPTY_MAP,
+                latestDecisions: EMPTY_MAP,
+                latestSnapshots: EMPTY_MAP,
+                rulebook: DEFAULT_RULEBOOK,
+                stagesOnAsOf:
+                    stageOnAsOf === null
+                        ? EMPTY_MAP
+                        : new Map([[account.id, stageOnAsOf]]),
+                today: MONDAY,
+                violations: [],
+            },
+        );
         return result;
     }
 

@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 
 import {
     FirmId,
-    PLAN_AVAILABILITY_LABEL,
     PlanAvailability,
     rankablePlans,
     TopStepVariant,
 } from '~/lib/prop-calculator/core';
 import { TopStep } from '~/lib/prop-calculator/firms/topstep/TopStep';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 const topstep = new TopStep();
 
@@ -68,11 +69,15 @@ describe('PlanAvailability (D3)', () => {
     });
 
     it('labels every availability', () => {
-        expect(PLAN_AVAILABILITY_LABEL[PlanAvailability.CallUpOnly]).toBe(
-            'call-up only',
-        );
-        expect(PLAN_AVAILABILITY_LABEL[PlanAvailability.Purchasable]).toBe(
-            'purchasable',
-        );
+        expect(
+            ENGINE_TEXT.t(
+                `core.planAvailability.${PlanAvailability.CallUpOnly}`,
+            ),
+        ).toBe('call-up only');
+        expect(
+            ENGINE_TEXT.t(
+                `core.planAvailability.${PlanAvailability.Purchasable}`,
+            ),
+        ).toBe('purchasable');
     });
 });

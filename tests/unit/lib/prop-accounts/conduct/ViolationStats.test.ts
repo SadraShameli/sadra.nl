@@ -7,6 +7,8 @@ import {
     ViolationSource,
 } from '~/lib/prop-accounts/core';
 
+import { englishPart } from '../../../../stubs/accountsText';
+
 const ALPHA = 'account-alpha';
 const BRAVO = 'account-bravo';
 
@@ -85,7 +87,7 @@ describe('violationStatsOf', () => {
         );
         expect(stats.netCostCents).toBe(0);
         expect(stats.uncostedCount).toBe(1);
-        expect(stats.disclosures).toContain(
+        expect(stats.disclosures.map(englishPart)).toContain(
             'A violation with no recorded cost counts toward its count only, never its cost total.',
         );
     });

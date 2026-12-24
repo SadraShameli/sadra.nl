@@ -2,8 +2,10 @@ import type { RawTransaction } from '~/lib/accounting/core/types';
 
 import { currencyCodeSchema } from '~/lib/accounting/core/currency';
 import { isoDateSchema } from '~/lib/accounting/core/date';
+import { ExplainedError } from '~/lib/accounting/core/ExplainedError';
 import { CsvTable } from '~/lib/accounting/providers/csv-table';
 import { RiseHistoryCsvParser } from '~/lib/accounting/providers/rise/history-csv-parser';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const COLUMNS = {
     amount: 'Amount',
@@ -37,15 +39,21 @@ export class RiseCsvParser {
             const amountRaw = row[COLUMNS.amount]?.trim() ?? '';
             const amount = Number(amountRaw);
             if (amountRaw === '' || !Number.isFinite(amount) || amount <= 0) {
-                throw new Error(
-                    `Rise CSV payout from ${payer} has an unreadable amount "${amountRaw}"`,
+                throw new ExplainedError(
+                    errorText('accounting.riseAmountUnreadable', {
+                        amount: amountRaw,
+                        payer,
+                    }),
                 );
             }
             const dateRaw = row[COLUMNS.date]?.trim() ?? '';
             const dateParts = DATE_PATTERN.exec(dateRaw)?.groups;
             if (dateParts === undefined) {
-                throw new Error(
-                    `Rise CSV payout from ${payer} has an unreadable date "${dateRaw}"`,
+                throw new ExplainedError(
+                    errorText('accounting.riseDateUnreadable', {
+                        date: dateRaw,
+                        payer,
+                    }),
                 );
             }
 

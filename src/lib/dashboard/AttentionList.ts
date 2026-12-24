@@ -1,5 +1,6 @@
 import type { Grade } from '~/lib/trading/types';
 
+import { type TextContext } from '~/lib/i18n/Translator';
 import { workoutName } from '~/lib/lifting/workout-name';
 
 import { type AttentionEntry, AttentionKind } from './overview';
@@ -28,11 +29,10 @@ interface OpenWorkout {
     readonly startedAt: Date;
 }
 
-export function listAttention({
-    missingOutcome,
-    openWorkout,
-    propAccounts,
-}: AttentionSource): AttentionEntry[] {
+export function listAttention(
+    text: TextContext<'lifting'>,
+    { missingOutcome, openWorkout, propAccounts }: AttentionSource,
+): AttentionEntry[] {
     const entries: AttentionEntry[] = [];
     if (missingOutcome !== undefined) {
         entries.push({ ...missingOutcome, kind: AttentionKind.MissingOutcome });
@@ -41,7 +41,7 @@ export function listAttention({
         entries.push({
             at: openWorkout.startedAt,
             kind: AttentionKind.UnfinishedWorkout,
-            name: workoutName(openWorkout),
+            name: workoutName(text, openWorkout),
             workoutId: openWorkout.id,
         });
     }

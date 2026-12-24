@@ -1,3 +1,4 @@
+import { errorMessage } from '~/lib/errorMessage';
 import {
     DpSampleStage,
     DpSamplesUnavailableReason,
@@ -167,7 +168,7 @@ function chainOf(input: DpStateValuesInput): DpValueChainEntry[] {
                 ) ?? 'the DP has no decision at this state'
             );
         } catch (error) {
-            return error instanceof Error ? error.message : String(error);
+            return errorMessage(error);
         }
     };
     return VALUE_CHAIN_STEP_ORDER.map((kind): DpValueChainEntry => {

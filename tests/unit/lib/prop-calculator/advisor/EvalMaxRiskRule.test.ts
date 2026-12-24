@@ -26,6 +26,8 @@ import {
     SizingStage,
 } from '~/lib/prop-calculator/advisor';
 
+import { inEnglish } from '../../../../stubs/engineText';
+
 const FAR_TARGET = dollars(1_000_000);
 
 function maxRiskRulebook(rr = 2, dailyCapMultiple = 2): RulebookParameters {
@@ -291,7 +293,9 @@ describe('EvalMaxRiskRule (Hard Rules 3 and 4, opt-in)', () => {
     });
 
     it('refuses an rr above the daily cap multiple (one win would overshoot the cap)', () => {
-        expect(() => new EvalMaxRiskRule(maxRiskRulebook(3, 2))).toThrow(
+        expect(
+            inEnglish(() => new EvalMaxRiskRule(maxRiskRulebook(3, 2))),
+        ).toThrow(
             /The daily cap multiple \(2\) must be at least the reward to risk \(3\)/,
         );
     });

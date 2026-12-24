@@ -13,9 +13,9 @@ import {
 import {
     AccountCreator,
     AccountEditor,
-} from '~/app/(app)/prop-calculator/accounts/_components/AccountForm';
-import { accountStatusLabel } from '~/app/(app)/prop-calculator/accounts/_components/accountListFilters';
-import { AccountDetailView } from '~/app/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/AccountForm';
+import { accountStatusLabel } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/accountListFilters';
+import { AccountDetailView } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/AccountDetailView';
 import {
     AccountReadIssueKind,
     AccountStage,
@@ -38,6 +38,8 @@ import {
     type TradingFirm,
 } from '~/lib/prop-calculator';
 
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
+import { ACCOUNTS_TEXT } from '../../../../stubs/accountsText';
 import { typeInto } from '../../../components/formDialog';
 import {
     closeRowActions,
@@ -585,8 +587,11 @@ describe('a stored ledger-only account', () => {
             ['Label', 'Big one'],
             ['Firm', FIFTY_K.firm.displayName],
             ['Plan', 'Rapid 150K'],
-            ['Stage', accountStageLabel(AccountStage.Funded)],
-            ['Status', accountStatusLabel(AccountStatus.Active)],
+            ['Stage', accountStageLabel(ACCOUNTS_TEXT, AccountStage.Funded)],
+            [
+                'Status',
+                accountStatusLabel(ACCOUNT_DETAIL_TEXT, AccountStatus.Active),
+            ],
             ['Purchased on', '3 Aug 2026'],
             ['Live start balance', '$152,500'],
         ]);
@@ -741,6 +746,7 @@ describe('a stored ledger-only account', () => {
         chooseSelectValue(container, other.id);
         expect(container.textContent).toContain(
             `This changes ${upgradeChangeText(
+                ACCOUNTS_TEXT,
                 {
                     from: {
                         firmId: FIFTY_K.firm.id,

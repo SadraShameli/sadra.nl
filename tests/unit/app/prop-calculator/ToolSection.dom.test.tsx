@@ -2,11 +2,11 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { HEADER_SCROLL_MARGIN } from '~/app/(app)/_components/headerHeight';
+import { HEADER_SCROLL_MARGIN } from '~/app/[locale]/(app)/_components/headerHeight';
 import {
     ToolSection,
     useSectionComputing,
-} from '~/app/(app)/prop-calculator/_components/ToolSection';
+} from '~/app/[locale]/(app)/prop-calculator/_components/ToolSection';
 import { FirmId } from '~/lib/prop-calculator';
 import { ToolSectionId } from '~/lib/site/toolSectionIds';
 

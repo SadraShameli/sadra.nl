@@ -2,12 +2,12 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { CalculatorToolbar } from '~/app/(app)/prop-calculator/_components/CalculatorToolbar';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { CalculatorToolbar } from '~/app/[locale]/(app)/prop-calculator/_components/CalculatorToolbar';
 import {
     type EncodeStateOptions,
     ObjectiveUrlMode,
-} from '~/app/(app)/prop-calculator/_components/urlState';
+} from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
 import { SizingObjective } from '~/lib/prop-calculator/advisor';
 import { ALL_FIRMS } from '~/lib/prop-calculator/firms';
 import { OBJECTIVE_URL_PARAMETER } from '~/lib/schemas/url';
@@ -26,33 +26,42 @@ const provided = vi.hoisted(() => ({
     encodeOptions: {},
 }));
 
-vi.mock('~/app/(app)/prop-calculator/_components/CalculatorProvider', () => ({
-    useCalculatorActions: () => ({ applyState: vi.fn() }),
-    useCalculatorInputs: () => ({
-        encodeOptions: provided.encodeOptions,
-        firms: ALL_FIRMS,
-        state: {
-            ...defaultCalculatorState(),
-            objective: 'monthly-net',
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/CalculatorProvider',
+    () => ({
+        useCalculatorActions: () => ({ applyState: vi.fn() }),
+        useCalculatorInputs: () => ({
+            encodeOptions: provided.encodeOptions,
+            firms: ALL_FIRMS,
+            state: {
+                ...defaultCalculatorState(),
+                objective: 'monthly-net',
+            },
+        }),
+    }),
+);
+
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/ShareLinkButton',
+    () => ({
+        default: (properties: {
+            buildLink: (origin: string, pathname: string) => string;
+        }) => {
+            captured.buildLink = properties.buildLink;
+            return null;
         },
     }),
-}));
+);
 
-vi.mock('~/app/(app)/prop-calculator/_components/ShareLinkButton', () => ({
-    default: (properties: {
-        buildLink: (origin: string, pathname: string) => string;
-    }) => {
-        captured.buildLink = properties.buildLink;
-        return null;
-    },
-}));
-
-vi.mock('~/app/(app)/prop-calculator/_components/SavedScenarios', () => ({
-    default: (properties: { encodeOptions: EncodeStateOptions }) => {
-        captured.encodeOptions = properties.encodeOptions;
-        return null;
-    },
-}));
+vi.mock(
+    '~/app/[locale]/(app)/prop-calculator/_components/SavedScenarios',
+    () => ({
+        default: (properties: { encodeOptions: EncodeStateOptions }) => {
+            captured.encodeOptions = properties.encodeOptions;
+            return null;
+        },
+    }),
+);
 
 describe('CalculatorToolbar hands the provider encode options to every link it builds (PT-63d, F-V15)', () => {
     let container: HTMLDivElement;

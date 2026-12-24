@@ -2,11 +2,13 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { DesktopMenuPanel } from '~/app/(app)/_components/navigation/NavMenuPanels';
+import { DesktopMenuPanel } from '~/app/[locale]/(app)/_components/navigation/NavMenuPanels';
 import {
     NAV_ITEMS,
     NavItemKind,
-} from '~/app/(app)/_components/navigation/siteNavigation';
+} from '~/app/[locale]/(app)/_components/navigation/siteNavigation';
+
+import { navigationLabel } from '../navigationLabel';
 
 describe('the desktop navbar menu panels', () => {
     let container: HTMLDivElement;
@@ -27,7 +29,11 @@ describe('the desktop navbar menu panels', () => {
         vi.unstubAllGlobals();
     });
 
-    it.each(NAV_ITEMS.map((menu) => [menu.label, menu] as const))(
+    it.each(
+        NAV_ITEMS.map(
+            (menu) => [navigationLabel(menu.labelKey), menu] as const,
+        ),
+    )(
         'keeps the %s panel within the viewport and scrolls it when it is taller',
         (_, menu) => {
             act(() => {

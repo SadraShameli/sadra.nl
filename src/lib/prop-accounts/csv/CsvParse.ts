@@ -1,7 +1,9 @@
 import Papa from 'papaparse';
 import { type z } from 'zod';
 
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
+    type AccountsText,
     EntryTextKind,
     INT4_MAX,
     INT4_MIN,
@@ -111,23 +113,25 @@ const GUESSED_DELIMITERS = [',', '\t'];
 const LIST_SEPARATOR = ',';
 const TRUE_WORDS: ReadonlySet<string> = new Set(['1', 'true', 'y', 'yes']);
 const FALSE_WORDS: ReadonlySet<string> = new Set(['0', 'false', 'n', 'no']);
-const EMPTY_HEADER_NAME = '(empty)';
 
-const QUOTE_MESSAGE: Readonly<
-    Record<'InvalidQuotes' | 'MissingQuotes', string>
-> = {
-    InvalidQuotes: 'has a quoted field with text after its closing quote',
-    MissingQuotes: 'has a quote that is never closed',
-};
+const QUOTE_MESSAGE = {
+    InvalidQuotes: errorText('propAccounts.csv.invalidQuotes'),
+    MissingQuotes: errorText('propAccounts.csv.missingQuotes'),
+} as const;
 
-const COUNT_MESSAGE = 'must be a whole number of 0 or more';
-const DATE_MESSAGE = `must be a real date written as YYYY-MM-DD, in the years ${MIN_ACCOUNT_DATE_YEAR} to ${MAX_ACCOUNT_DATE_YEAR}`;
-const FLAG_MESSAGE = 'must be yes or no';
-const MONEY_MESSAGE = `must be a dollar amount like 1234.56 with at most 2 decimals, from ${usdCentsToText(usdCents(INT4_MIN))} to ${usdCentsToText(usdCents(INT4_MAX))}`;
-const REQUIRED_MESSAGE = 'is required';
+const COUNT_MESSAGE = errorText('propAccounts.csv.count');
+const DATE_MESSAGE = errorText('propAccounts.csv.date', {
+    firstYear: String(MIN_ACCOUNT_DATE_YEAR),
+    lastYear: String(MAX_ACCOUNT_DATE_YEAR),
+});
+const FLAG_MESSAGE = errorText('propAccounts.csv.flag');
+const MONEY_MESSAGE = errorText('propAccounts.csv.money', {
+    max: usdCentsToText(usdCents(INT4_MAX)),
+    min: usdCentsToText(usdCents(INT4_MIN)),
+});
+const REQUIRED_MESSAGE = errorText('propAccounts.csv.required');
 
 const UTF8 = new TextEncoder();
-const WHOLE_NUMBER = new Intl.NumberFormat('en-US');
 
 export class CsvRowReader<Column extends string> {
     private readonly found: CsvIssue[] = [];
@@ -170,7 +174,10 @@ export class CsvRowReader<Column extends string> {
                 column,
                 CsvIssueKind.Schema,
                 column === null && issue.path.length > 0
-                    ? `${issue.path.map(String).join('.')}: ${issue.message}`
+                    ? errorText('propAccounts.csv.atPath', {
+                          path: issue.path.map(String).join('.'),
+                          problem: errorTextList([issue.message]),
+                      })
                     : issue.message,
             );
         }
@@ -190,7 +197,9 @@ export class CsvRowReader<Column extends string> {
             this.addIssue(
                 column,
                 CsvIssueKind.Cell,
-                `must be one of: ${options.join(', ')}`,
+                errorText('propAccounts.csv.choice', {
+                    options: options.join(', '),
+                }),
             );
         }
         return match;
@@ -326,25 +335,33 @@ export function csvIssues<Column extends string, Value>(
         : preview.rows.flatMap((row) => row.issues);
 }
 
-export function describeCsvFailure(failure: CsvFailure): string {
+export function describeCsvFailure(
+    text: AccountsText,
+    failure: CsvFailure,
+): string {
     switch (failure.kind) {
-        case CsvFailureKind.DuplicateColumns: {
-            return `The header repeats the columns: ${columnList(failure.columns)}`;
+        case CsvFailureKind.DuplicateColumns:
+        case CsvFailureKind.MissingColumns:
+        case CsvFailureKind.UnknownColumns: {
+            return text.t(`csvFailure.${failure.kind}`, {
+                columns: columnList(text, failure.columns),
+            });
         }
         case CsvFailureKind.Empty: {
-            return 'The CSV has no data rows';
-        }
-        case CsvFailureKind.MissingColumns: {
-            return `The header is missing the columns: ${columnList(failure.columns)}`;
+            return text.t(`csvFailure.${failure.kind}`);
         }
         case CsvFailureKind.TooLarge: {
-            return `The CSV is ${WHOLE_NUMBER.format(failure.actual)} bytes; the limit is ${WHOLE_NUMBER.format(failure.limit)} bytes (${WHOLE_NUMBER.format(failure.limit / BYTES_PER_KILOBYTE)} KB)`;
+            return text.t(`csvFailure.${failure.kind}`, {
+                actual: failure.actual,
+                kilobytes: failure.limit / BYTES_PER_KILOBYTE,
+                limit: failure.limit,
+            });
         }
         case CsvFailureKind.TooManyRows: {
-            return `The CSV has ${WHOLE_NUMBER.format(failure.actual)} data rows; at most ${WHOLE_NUMBER.format(failure.limit)} can be imported at once`;
-        }
-        case CsvFailureKind.UnknownColumns: {
-            return `The header has unknown columns: ${columnList(failure.columns)}`;
+            return text.t(`csvFailure.${failure.kind}`, {
+                actual: failure.actual,
+                limit: failure.limit,
+            });
         }
     }
 }
@@ -393,9 +410,11 @@ export function parseCsvTable<Column extends string>(
     };
 }
 
-function columnList(columns: readonly string[]): string {
+function columnList(text: AccountsText, columns: readonly string[]): string {
     return columns
-        .map((column) => (column === '' ? EMPTY_HEADER_NAME : column))
+        .map((column) =>
+            column === '' ? text.t('csvFailure.unnamedColumn') : column,
+        )
         .join(', ');
 }
 
@@ -424,7 +443,10 @@ function failed(failure: CsvFailure): {
 }
 
 function fieldCountMessage(actual: number, expected: number): string {
-    return `has ${actual} field${actual === 1 ? '' : 's'}, the header has ${expected}`;
+    return errorText('propAccounts.csv.fieldCount', {
+        actual,
+        expected: String(expected),
+    });
 }
 
 function isBlankRow(row: readonly string[]): boolean {

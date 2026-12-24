@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl';
 import { type ComponentProps, type ReactNode, type Ref } from 'react';
 
 import { ComputingIndicator } from '~/components/ComputingIndicator';
@@ -34,6 +35,7 @@ export function ToolPanel({
     titleReference,
     ...properties
 }: ToolPanelProperties) {
+    const t = useTranslations('common.info');
     return (
         <Card
             aria-busy={isComputing || undefined}
@@ -55,7 +57,7 @@ export function ToolPanel({
                                 title={
                                     typeof title === 'string'
                                         ? title
-                                        : 'About this panel'
+                                        : t('aboutPanel')
                                 }
                             >
                                 {info}

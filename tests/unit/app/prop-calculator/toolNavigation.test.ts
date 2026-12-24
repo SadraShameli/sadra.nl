@@ -4,14 +4,14 @@ import {
     CalculatorActionType,
     calculatorReducer,
     defaultCalculatorState,
-} from '~/app/(app)/prop-calculator/_components/calculatorReducer';
+} from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
 import {
     classifyToolLink,
     openInSimulatorActions,
     ToolLinkKind,
-} from '~/app/(app)/prop-calculator/_components/toolNavigation';
-import { encodeState } from '~/app/(app)/prop-calculator/_components/urlState';
-import { initialStateFromSearch } from '~/app/(app)/prop-calculator/_components/useCalculator';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolNavigation';
+import { encodeState } from '~/app/[locale]/(app)/prop-calculator/_components/urlState';
+import { initialStateFromSearch } from '~/app/[locale]/(app)/prop-calculator/_components/useCalculator';
 import { ALL_FIRMS, FirmId } from '~/lib/prop-calculator';
 import { routes } from '~/lib/site/routes';
 

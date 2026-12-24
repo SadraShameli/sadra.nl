@@ -9,10 +9,10 @@ import {
     type OverviewRequest,
     overviewRequestKey,
     OverviewRequestKind,
-} from '~/app/(app)/prop-calculator/_workers/overviewWorkerMessages';
-import { uniformSlotEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/engineSlot';
-import { type OverviewEngine } from '~/app/(app)/prop-calculator/accounts/_components/overview/overviewModel';
-import { NextSlotView } from '~/app/(app)/prop-calculator/accounts/next-slot/NextSlotView';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/overviewWorkerMessages';
+import { uniformSlotEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/engineSlot';
+import { type OverviewEngine } from '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/overviewModel';
+import { NextSlotView } from '~/app/[locale]/(app)/prop-calculator/accounts/next-slot/NextSlotView';
 import {
     ALL_FIRMS,
     CumulativeAmountTrigger,
@@ -29,6 +29,8 @@ import {
     type LiveTransferHazardAssumption,
 } from '~/lib/prop-calculator/advisor';
 import { LiveTransferContinuationKind } from '~/lib/prop-calculator/simulator';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 interface FakeQuery {
     data: unknown;
@@ -86,7 +88,7 @@ vi.mock('~/trpc/react', async () => {
 });
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/useOverviewWorker',
     () => {
         const engines = new WeakMap<
             readonly OverviewRequest[],
@@ -292,10 +294,10 @@ describe('NextSlotView live-transfer hazard lines (PT-73f step 4)', () => {
         expect(lists.length).toBeGreaterThan(0);
         for (const list of lists) {
             expect(list.textContent).toContain(
-                `Documented policy. ${assumptionText(HAZARD)}`,
+                `Documented policy. ${assumptionText(ENGINE_TEXT, HAZARD)}`,
             );
             expect(list.textContent).toContain(
-                `Payout-size optimum. ${assumptionText(HAZARD)}`,
+                `Payout-size optimum. ${assumptionText(ENGINE_TEXT, HAZARD)}`,
             );
             expect(list.textContent).toContain(HAZARD_LINE);
         }

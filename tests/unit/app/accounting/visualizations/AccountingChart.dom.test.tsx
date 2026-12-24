@@ -10,14 +10,14 @@ import {
     MetricKey,
     MetricStyle,
     MetricUnit,
-} from '~/app/(app)/accounting/visualizations/_components/AccountingChart';
+} from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingChart';
 import {
     AccountingChartTypeSelect,
     AccountingChartView,
     AccountingChartViewContext,
     accountingValueDomain,
-} from '~/app/(app)/accounting/visualizations/_components/AccountingChartTypeSelect';
-import { AccountingRanking } from '~/app/(app)/accounting/visualizations/_components/AccountingRanking';
+} from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingChartTypeSelect';
+import { AccountingRanking } from '~/app/[locale]/(app)/accounting/visualizations/_components/AccountingRanking';
 
 import { pickOption } from '../../prop-calculator/accounts/pickOption';
 

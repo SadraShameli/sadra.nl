@@ -19,12 +19,32 @@ export {
     LifecycleOutcomeKind,
     LifecycleRejection,
     type LifecycleRejectionContext,
+    lifecycleRejectionError,
     type PlanLifecycleFacts,
     validateStageForPlan,
 } from './AccountLifecycle';
 export {
+    type AccountsMessage,
+    accountsMessage,
+    type AccountsPart,
+    AccountsPartKind,
+    accountsPartText,
+    type AccountsText,
+    bothParts,
+    centsPart,
+    conjunctionPart,
+    datePart,
+    dollarsPart,
+    joinedParts,
+    percentPart,
+    weekdayDatePart,
+    wholeDollarsPart,
+} from './AccountsMessage';
+export {
     AccountStage,
     accountStageBreakdown,
+    accountStageBreakdownPart,
+    type AccountStageCount,
     accountStageLabel,
 } from './AccountStage';
 export {
@@ -97,9 +117,10 @@ export {
     firmKeyId,
     FirmKeyKind,
     firmKeyLabel,
+    firmKeyName,
     firmKeyOf,
     groupByFirmKey,
-    UNLISTED_FIRM_LABEL,
+    modeledFirmName,
 } from './FirmKey';
 export {
     addCalendarYears,
@@ -138,10 +159,12 @@ export {
     describeLedgerOnlyLifecycleRejection,
     isLedgerOnlySnapshotField,
     LEDGER_ONLY_LIFECYCLE_FACTS,
-    LEDGER_ONLY_SNAPSHOT_FIELD_LIST,
-    LEDGER_ONLY_SNAPSHOT_FIELD_NAMES,
     LEDGER_ONLY_SNAPSHOT_FIELDS,
+    ledgerOnlyLifecycleRejectionError,
     type LedgerOnlySnapshotField,
+    ledgerOnlySnapshotFieldErrors,
+    ledgerOnlySnapshotFieldName,
+    ledgerOnlySnapshotFieldNames,
 } from './LedgerOnlyRules';
 export { joinWithAnd } from './ListJoin';
 export {
@@ -198,6 +221,8 @@ export {
     refinePlanKey,
     resolvePlanKey,
     type StoredFirmId,
+    unresolvedPlanError,
+    unresolvedPlanMessage,
     UnresolvedPlanReason,
 } from './PlanKey';
 export {
@@ -226,6 +251,7 @@ export {
 export { SnapshotSource } from './SnapshotSource';
 export {
     type UpgradeChange,
+    upgradeChangeError,
     UpgradeChangeKind,
     upgradeChanges,
     upgradeChangeText,
@@ -245,6 +271,7 @@ export {
     type UsdCents,
     usdCentsFromDollars,
     usdCentsSchema,
+    usdCentsText,
     usdCentsToDollars,
     usdCentsToText,
 } from './UsdCents';

@@ -43,6 +43,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS, isKeyboardEvent } from '@dnd-kit/utilities';
 import { Slot } from '@radix-ui/react-slot';
+import { useTranslations } from 'next-intl';
 import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 
@@ -64,12 +65,6 @@ const orientationConfig = {
         modifiers: [restrictToVerticalAxis, restrictToParentElement],
         strategy: verticalListSortingStrategy,
     },
-};
-
-const orientationKeys = {
-    horizontal: 'left and right arrow keys',
-    mixed: 'arrow keys',
-    vertical: 'up and down arrow keys',
 };
 
 const ROOT_NAME = 'Sortable';
@@ -137,6 +132,7 @@ function Sortable<T>(props: SortableProps<T>) {
     const [activeId, setActiveId] = React.useState<null | UniqueIdentifier>(
         null,
     );
+    const t = useTranslations('common.sortable');
     const isKeyboardDragRef = React.useRef(false);
     const overIndexRef = React.useRef<number | undefined>(undefined);
 
@@ -233,38 +229,58 @@ function Sortable<T>(props: SortableProps<T>) {
 
         return {
             onDragCancel({ active }) {
-                return `Cancelled. ${getLabel(active.id)} is back at position ${(getIndex(active) ?? 0) + 1} of ${total}.`;
+                return t('cancelled', {
+                    label: getLabel(active.id),
+                    position: (getIndex(active) ?? 0) + 1,
+                    total,
+                });
             },
             onDragEnd({ active, over }) {
                 const overIndex = getIndex(over);
                 return overIndex === undefined
-                    ? `Dropped ${getLabel(active.id)}. It stays at position ${(getIndex(active) ?? 0) + 1} of ${total}.`
-                    : `Dropped ${getLabel(active.id)} at position ${overIndex + 1} of ${total}.`;
+                    ? t('droppedInPlace', {
+                          label: getLabel(active.id),
+                          position: (getIndex(active) ?? 0) + 1,
+                          total,
+                      })
+                    : t('dropped', {
+                          label: getLabel(active.id),
+                          position: overIndex + 1,
+                          total,
+                      });
             },
             onDragOver({ active, over }) {
                 const overIndex = getIndex(over);
                 if (overIndex === overIndexRef.current) return;
                 overIndexRef.current = overIndex;
                 return overIndex === undefined
-                    ? `${getLabel(active.id)} is outside the list.`
-                    : `${getLabel(active.id)}, position ${overIndex + 1} of ${total}.`;
+                    ? t('outside', { label: getLabel(active.id) })
+                    : t('over', {
+                          label: getLabel(active.id),
+                          position: overIndex + 1,
+                          total,
+                      });
             },
             onDragStart({ active }) {
                 const index = getIndex(active) ?? 0;
                 overIndexRef.current = index;
-                const message = `Grabbed ${getLabel(active.id)}, position ${index + 1} of ${total}.`;
+                const grabbed = {
+                    label: getLabel(active.id),
+                    position: index + 1,
+                    total,
+                };
                 return isKeyboardDragRef.current
-                    ? `${message} Use the ${orientationKeys[orientation]} to move it, Space or Enter to drop it, or Escape to cancel.`
-                    : message;
+                    ? t('grabbedByKeyboard', { ...grabbed, orientation })
+                    : t('grabbed', grabbed);
             },
         };
-    }, [value, getItemValue, getItemLabelProp, orientation]);
+    }, [value, getItemValue, getItemLabelProp, orientation, t]);
 
     const screenReaderInstructions: ScreenReaderInstructions = React.useMemo(
         () => ({
-            draggable: `To pick up an item, press Space or Enter. Use the ${orientationKeys[orientation]} to move it, Space or Enter to drop it, or Escape to cancel.`,
+            draggable: t('instructions', { orientation }),
         }),
-        [orientation],
+        [orientation, t],
     );
 
     const contextValue = React.useMemo<SortableRootContextValue>(
@@ -417,6 +433,7 @@ function SortableItem(props: SortableItemProps) {
     }
 
     const context = useSortableContext(ITEM_NAME);
+    const t = useTranslations('common.sortable');
     const instanceId = React.useId();
     const id = idProp ?? instanceId;
     const {
@@ -427,7 +444,11 @@ function SortableItem(props: SortableItemProps) {
         setNodeRef,
         transform,
         transition,
-    } = useSortable({ disabled, id: value });
+    } = useSortable({
+        attributes: { roleDescription: t('roleDescription') },
+        disabled,
+        id: value,
+    });
 
     const onNodeRefChange = React.useCallback(
         (node: HTMLElement | null) => {

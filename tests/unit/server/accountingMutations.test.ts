@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { IsoDate } from '~/lib/accounting/core/date';
 import { CredentialKind } from '~/lib/accounting/credentials/index';
 import { AccountingGrouping } from '~/lib/accounting/visualization';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { accountingRouter } from '~/server/api/routers/accounting';
 import { createCallerFactory, createTRPCRouter } from '~/server/api/trpc';
 
@@ -168,8 +169,7 @@ describe('accounting mutations router', () => {
             }),
         ).rejects.toMatchObject({
             code: 'BAD_GATEWAY',
-            message:
-                'Could not load mutation history from the accounting provider.',
+            message: errorText('accounting.historyUnavailable'),
         });
     });
 

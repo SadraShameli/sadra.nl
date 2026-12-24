@@ -1,6 +1,6 @@
-import { type Route } from 'next';
 import { catch as withFallback } from 'zod';
 
+import { type AppRoute } from '~/lib/i18n/AppRoute';
 import {
     type PathWithQuery,
     PRIVATE_PREFIXES,
@@ -16,7 +16,7 @@ export const callbackUrlSchema = sameOriginRouteSchema.refine(
     'Callback URL is too long',
 );
 
-export function currentCallbackUrl(): Route {
+export function currentCallbackUrl(): AppRoute {
     return readCallbackUrl(new URLSearchParams(window.location.search));
 }
 
@@ -41,7 +41,7 @@ export function loginRedirectFor(
 
 export function readCallbackUrl(
     searchParameters: Pick<URLSearchParams, 'get'>,
-): Route {
+): AppRoute {
     return withFallback(callbackUrlSchema, routes.home).parse(
         searchParameters.get('callbackUrl'),
     );

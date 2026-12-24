@@ -1,13 +1,14 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import { defaultCalculatorState } from '~/app/(app)/prop-calculator/_components/calculatorReducer';
-import { buildSimInputs } from '~/app/(app)/prop-calculator/_components/calculatorSimInputs';
-import { runSimulation } from '~/app/(app)/prop-calculator/_components/runSimulation';
-import { packInputs } from '~/app/(app)/prop-calculator/_workers/simulationInputs';
+import { defaultCalculatorState } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorReducer';
+import { buildSimInputs } from '~/app/[locale]/(app)/prop-calculator/_components/calculatorSimInputs';
+import { runSimulation } from '~/app/[locale]/(app)/prop-calculator/_components/runSimulation';
+import { packInputs } from '~/app/[locale]/(app)/prop-calculator/_workers/simulationInputs';
 import {
     type JobRequest,
     simulationJobs,
-} from '~/app/(app)/prop-calculator/_workers/simulationJobs';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/simulationJobs';
+import { errorText } from '~/lib/i18n/ErrorText';
 
 const instances: TestWorker[] = [];
 
@@ -77,7 +78,9 @@ it('terminates an obsolete simulation even when it never replies', async () => {
 it('reports failed transfers rather than retrying expensive work on the page', async () => {
     const { result, worker } = start();
     worker.dispatchEvent(new Event('messageerror'));
-    await expect(result).rejects.toThrow('Invalid simulation response');
+    await expect(result).rejects.toThrow(
+        errorText('propTools.simulation.invalidResponse'),
+    );
     expect(worker.terminate).toHaveBeenCalledOnce();
 });
 

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { type ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
 import { loginRedirectFor } from '~/lib/site/privateRoutes';
 import { routes } from '~/lib/site/routes';
 import { proxyRedirect } from '~/proxy';
@@ -43,19 +44,19 @@ vi.mock('~/trpc/server', () => {
     };
 });
 
-vi.mock('~/app/(app)/_components/RouteSubnav', () => ({
+vi.mock('~/app/[locale]/(app)/_components/RouteSubnav', () => ({
     RouteSubnavLayout: ({ children }: { children: ReactNode }) => children,
 }));
 
 vi.mock(
-    '~/app/(app)/prop-calculator/accounts/_components/overview/OverviewView',
+    '~/app/[locale]/(app)/prop-calculator/accounts/_components/overview/OverviewView',
     () => ({ OverviewView: () => null }),
 );
 
-const { default: PropAccountsLayout, metadata } =
-    await import('~/app/(app)/prop-calculator/accounts/layout');
+const { default: PropAccountsLayout, generateMetadata } =
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/layout');
 const { default: PropAccountsPage } =
-    await import('~/app/(app)/prop-calculator/accounts/page');
+    await import('~/app/[locale]/(app)/prop-calculator/accounts/page');
 
 const LOGIN_REDIRECT = '/login?callbackUrl=%2Fprop-calculator%2Faccounts';
 const TEMPORARY_REDIRECT = 307;
@@ -124,14 +125,15 @@ describe('the accounts area guard (F-56)', () => {
         const tree = await resolveServerTree(
             PropAccountsLayout({
                 children: null,
-                params: Promise.resolve({}),
+                params: Promise.resolve({ locale: Locale.English }),
             }),
         );
         expect(tree).toBeTruthy();
         expect(harness.session).not.toHaveBeenCalled();
     });
 
-    it('keeps every accounts page out of search engines', () => {
+    it('keeps every accounts page out of search engines', async () => {
+        const metadata = await generateMetadata();
         expect(metadata.robots).toEqual({ follow: false, index: false });
     });
 });

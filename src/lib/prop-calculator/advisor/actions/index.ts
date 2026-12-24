@@ -22,5 +22,4 @@ export {
     type ObjectiveApplicabilityResult,
     ObjectiveApplicabilityVerdict,
     RankingSurface,
-    RUIN_FIRST_NOT_APPLICABLE_REASON,
 } from './ObjectiveApplicability';

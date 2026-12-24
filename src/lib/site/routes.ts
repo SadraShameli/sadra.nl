@@ -1,11 +1,12 @@
-import { type Route } from 'next';
 import { z } from 'zod';
+
+import { type AppRoute } from '~/lib/i18n/AppRoute';
 
 const SAME_ORIGIN_PATH = /^\/(?![/\\])[^\\\p{Cc}]*$/u;
 
 const EMPTY_QUERY_VALUES: ReadonlySet<unknown> = new Set(['', null, undefined]);
 
-export const sameOriginRouteSchema = z.custom<Route>(
+export const sameOriginRouteSchema = z.custom<AppRoute>(
     (value) => typeof value === 'string' && SAME_ORIGIN_PATH.test(value),
     'Must be a same-origin path',
 );
@@ -158,11 +159,11 @@ export const disallowedCrawlPaths: readonly string[] = [
 
 export type PathWithQuery<P extends string> = `${P}?${string}` | P;
 
-export function parseSameOriginRoute(path: string): Route {
+export function parseSameOriginRoute(path: string): AppRoute {
     return sameOriginRouteSchema.parse(path);
 }
 
-export function sameOriginRoute(pathname: string, query: string): Route {
+export function sameOriginRoute(pathname: string, query: string): AppRoute {
     return parseSameOriginRoute(
         query === '' ? pathname : `${pathname}?${query}`,
     );

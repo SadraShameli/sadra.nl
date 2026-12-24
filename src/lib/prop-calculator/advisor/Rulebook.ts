@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { formatCurrency } from '~/lib/format';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     CENTS_PER_DOLLAR,
     type DayStopRule,
@@ -11,6 +11,14 @@ import {
     MAX_LADDER_SLOTS,
 } from '~/lib/prop-calculator/core';
 import { type PlausibilityThresholds } from '~/lib/prop-calculator/economics';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
+import { formCentsSchema } from '~/lib/schemas/formDollars';
+import {
+    formBoundedNumberSchema,
+    formNumberSchema,
+    formPositiveNumberSchema,
+    formUnitIntervalSchema,
+} from '~/lib/schemas/formNumber';
 
 import { RiskDisplayUnit } from './RiskDisplayUnit';
 
@@ -39,7 +47,6 @@ export const HARD_RULE_2_MIN_RETAINED_CUSHION_CENTS = 200_000;
 export const HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS =
     HARD_RULE_2_MIN_RETAINED_CUSHION_CENTS / CENTS_PER_DOLLAR;
 
-export const MIN_RETAINED_CUSHION_TEXT = `the standard minimum cushion of ${formatCurrency(HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS)} kept after a payout`;
 export const LADDER_FRACTION_SUM_TOLERANCE = 1e-9;
 
 export interface AlertThresholds {
@@ -261,7 +268,10 @@ export function hardRule4Violation(
     const { maxRiskDailyCapMultiple, mode } = rulebook.eval;
     const { rr } = rulebook.strategy;
     return mode === EvalSizingMode.MaxRisk && rr > maxRiskDailyCapMultiple
-        ? `The daily cap multiple (${maxRiskDailyCapMultiple}) must be at least the reward to risk (${rr}), or one win overshoots the daily cap`
+        ? errorText('propEngine.rulebook.dailyCapMultiple', {
+              multiple: maxRiskDailyCapMultiple,
+              rr,
+          })
         : null;
 }
 
@@ -269,42 +279,78 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export function minRetainedCushionText({ format, t }: EngineText): string {
+    return t('advisor.rulebook.minRetainedCushion', {
+        amount: format.currency(HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS),
+    });
+}
+
 export function withRulebookDefaults(stored: unknown): unknown {
     return mergeDefaults(DEFAULT_RULEBOOK, stored);
 }
 
-const positiveCentsSchema = z.number().int().positive().max(MAX_AMOUNT_CENTS);
+const positiveCentsSchema = formCentsSchema({ max: MAX_AMOUNT_CENTS, min: 1 });
 
-const tradeCountSchema = z.number().int().min(1).max(MAX_LADDER_SLOTS);
+const tradeCountSchema = formBoundedNumberSchema({
+    isInteger: true,
+    max: MAX_LADDER_SLOTS,
+    min: 1,
+});
 
-const openUnitIntervalSchema = z.number().gt(0).lt(1);
+const openUnitIntervalSchema = formUnitIntervalSchema();
 
-export const liveFractionSchema = z.number().gt(0).max(1).transform(fraction);
+export const liveFractionSchema =
+    formPositiveNumberSchema(1).transform(fraction);
+
+const LADDER_FRACTION_COUNT_MESSAGE = errorText(
+    'propEngine.rulebook.ladderFractionCount',
+    { max: MAX_LADDER_SLOTS },
+);
 
 const ladderFractionsSchema = z
-    .array(z.number().gt(0))
-    .min(1)
-    .max(MAX_LADDER_SLOTS)
+    .array(
+        formNumberSchema().gt(0, {
+            error: errorText('validation.enterPositiveNumber'),
+        }),
+    )
+    .min(1, { error: LADDER_FRACTION_COUNT_MESSAGE })
+    .max(MAX_LADDER_SLOTS, { error: LADDER_FRACTION_COUNT_MESSAGE })
     .superRefine((fractions, context) => {
         const total = fractions.reduce((sum, value) => sum + value, 0);
         if (Math.abs(total - 1) > LADDER_FRACTION_SUM_TOLERANCE) {
             context.addIssue({
                 code: 'custom',
-                message: `ladder fractions must sum to 1, got ${total}`,
+                message: errorText('propEngine.rulebook.ladderFractions', {
+                    total,
+                }),
             });
         }
     })
     .readonly();
 
-const riskMultipleSchema = z.number().positive().max(MAX_RISK_MULTIPLE);
+const positiveDayCountSchema = formBoundedNumberSchema({
+    isInteger: true,
+    max: MAX_DAY_COUNT,
+    min: 1,
+});
 
-const unitFractionSchema = z.number().gt(0).max(1);
+const riskMultipleSchema = formPositiveNumberSchema(MAX_RISK_MULTIPLE);
 
-const accountCountSchema = z.number().int().min(1).max(MAX_ACCOUNT_COUNT);
+const unitFractionSchema = formPositiveNumberSchema(1);
 
-const sampleMinimumSchema = z.number().int().min(1).max(MAX_SAMPLE_MINIMUM);
+const accountCountSchema = formBoundedNumberSchema({
+    isInteger: true,
+    max: MAX_ACCOUNT_COUNT,
+    min: 1,
+});
 
-const expectancyRSchema = z.number().positive().max(MAX_RR);
+const sampleMinimumSchema = formBoundedNumberSchema({
+    isInteger: true,
+    max: MAX_SAMPLE_MINIMUM,
+    min: 1,
+});
+
+const expectancyRSchema = formPositiveNumberSchema(MAX_RR);
 
 const fundedStopRuleSchema = z.discriminatedUnion('kind', [
     z.object({ kind: z.literal(DayStopRuleKind.None) }),
@@ -322,7 +368,11 @@ const fundedStopRuleSchema = z.discriminatedUnion('kind', [
 
 const alertThresholdsSchema = z.object({
     dayLossBankrollFraction: unitFractionSchema.nullable(),
-    evalDaysRemainingWarning: z.number().int().min(0).max(MAX_DAY_COUNT),
+    evalDaysRemainingWarning: formBoundedNumberSchema({
+        isInteger: true,
+        max: MAX_DAY_COUNT,
+        min: 0,
+    }),
     evalNearFloorDrawdownFraction: unitFractionSchema,
     firmProfitConcentrationCount: accountCountSchema.nullable(),
     firmProfitConcentrationShare: unitFractionSchema.nullable(),
@@ -335,27 +385,32 @@ const bankrollSchema = z.object({
     accountsPerSession: accountCountSchema.nullable(),
     dailyAccountCapacity: accountCountSchema.nullable(),
     defaultRoundBudgetCents: positiveCentsSchema.nullable(),
-    lossRiskThreshold: z.number().gt(0).max(MAX_LOSS_RISK_THRESHOLD).nullable(),
+    lossRiskThreshold: formPositiveNumberSchema(
+        MAX_LOSS_RISK_THRESHOLD,
+    ).nullable(),
     objectiveSwitchCents: positiveCentsSchema.nullable(),
-    roundGapDays: z.number().int().min(1).max(MAX_DAY_COUNT),
-    sessionHoursPerDay: z.number().gt(0).max(MAX_SESSION_HOURS).nullable(),
+    roundGapDays: positiveDayCountSchema,
+    sessionHoursPerDay: formPositiveNumberSchema(MAX_SESSION_HOURS).nullable(),
 });
 
 const displaySchema = z.object({
-    nextPayoutHighlightDays: z.number().int().min(1).max(MAX_DAY_COUNT),
+    nextPayoutHighlightDays: positiveDayCountSchema,
     riskUnit: z.enum(RiskDisplayUnit),
 });
 
 const evalSizingSchema = z.object({
     generalDerivation: z.object({
-        escalation: z.number().positive().max(MAX_ESCALATION),
+        escalation: formPositiveNumberSchema(MAX_ESCALATION),
         firstRungFraction: openUnitIntervalSchema,
     }),
     ladderFractionSource: z.enum(LadderFractionSource),
     maxRiskDailyCapMultiple: riskMultipleSchema,
     mffSearchFractions: ladderFractionsSchema,
     mode: z.enum(EvalSizingMode),
-    roundingStepCents: positiveCentsSchema.max(MAX_ROUNDING_STEP_CENTS),
+    roundingStepCents: formCentsSchema({
+        max: MAX_ROUNDING_STEP_CENTS,
+        min: 1,
+    }),
 });
 
 const fundedSizingSchema = z.object({
@@ -375,7 +430,10 @@ const liveSizingSchema = z.object({
 const payoutSchema = z.object({
     allowBelowHardRule2: z.boolean(),
     requestCents: positiveCentsSchema,
-    retainedCushionCents: z.number().int().min(0).max(MAX_AMOUNT_CENTS),
+    retainedCushionCents: formCentsSchema({
+        max: MAX_AMOUNT_CENTS,
+        min: 0,
+    }),
 });
 
 const liveTransferSchema = z.object({
@@ -390,13 +448,10 @@ const plausibilitySchema = z.object({
 });
 
 const reviewSchema = z.object({
-    fundedStaleDays: z.number().int().min(1).max(MAX_DAY_COUNT),
+    fundedStaleDays: positiveDayCountSchema,
     monthlyPayoutTargetCents: positiveCentsSchema.nullable(),
-    targetMonthlyMultiple: z
-        .number()
-        .positive()
-        .max(MAX_TARGET_MULTIPLE)
-        .nullable(),
+    targetMonthlyMultiple:
+        formPositiveNumberSchema(MAX_TARGET_MULTIPLE).nullable(),
     weekday: z.enum(ReviewWeekday),
 });
 
@@ -409,7 +464,7 @@ const samplesSchema = z.object({
 });
 
 const strategySchema = z.object({
-    rr: z.number().positive().max(MAX_RR),
+    rr: formPositiveNumberSchema(MAX_RR),
     tradesPerDayMax: tradeCountSchema,
     winrate: openUnitIntervalSchema,
 });
@@ -439,7 +494,9 @@ export const rulebookSchema = z
         ) {
             context.addIssue({
                 code: 'custom',
-                message: `retained cushion below ${MIN_RETAINED_CUSHION_TEXT}; set allowBelowHardRule2 to keep it`,
+                message: errorText('propEngine.rulebook.retainedCushion', {
+                    minimum: HARD_RULE_2_MIN_RETAINED_CUSHION_DOLLARS,
+                }),
                 path: ['payout', 'retainedCushionCents'],
             });
         }
@@ -448,7 +505,10 @@ export const rulebookSchema = z
         if (typicalMaxExpectancyR > strongMaxExpectancyR) {
             context.addIssue({
                 code: 'custom',
-                message: `the typical expectancy ceiling (${typicalMaxExpectancyR}R) must not exceed the strong one (${strongMaxExpectancyR}R)`,
+                message: errorText('propEngine.rulebook.expectancyCeiling', {
+                    strong: strongMaxExpectancyR,
+                    typical: typicalMaxExpectancyR,
+                }),
                 path: ['plausibility', 'typicalMaxExpectancyR'],
             });
         }

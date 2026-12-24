@@ -1,6 +1,7 @@
 import { catch as withFallback, z } from 'zod';
 
 import { EmailLink } from '~/lib/auth/EmailLink';
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     CorrelationMode,
     InstrumentSymbol,
@@ -157,8 +158,9 @@ function schemaFromBound({ fallback, isInteger, max, min }: ScalarBound) {
     );
 }
 
-export const INSTRUMENT_STOP_PAIR_RULE =
-    'instrument and stop points must both be set or both be empty';
+export const INSTRUMENT_STOP_PAIR_RULE = errorText(
+    'propTools.link.instrumentStopPair',
+);
 
 interface InstrumentStop {
     instrument: InstrumentSymbol | null;
@@ -192,7 +194,7 @@ export const labScenarioSchema = z
         winrate: formBoundedNumberSchema(CALCULATOR_SCALAR_BOUNDS.wr),
     })
     .refine((scenario) => scenario.groups <= scenario.accounts, {
-        error: 'Use no more groups than accounts',
+        error: errorText('validation.groupsWithinAccounts'),
         path: ['groups'],
     })
     .refine(hasPairedStop, { error: INSTRUMENT_STOP_PAIR_RULE });

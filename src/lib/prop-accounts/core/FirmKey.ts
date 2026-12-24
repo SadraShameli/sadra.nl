@@ -1,3 +1,4 @@
+import { type AccountsText } from './AccountsMessage';
 import { compareText } from './IsoDate';
 import { findStoredFirm, type StoredFirmId } from './PlanKey';
 
@@ -35,8 +36,6 @@ export interface FirmKeyGroup<Item> {
     readonly items: readonly Item[];
 }
 
-export const UNLISTED_FIRM_LABEL = 'Unlisted firm';
-
 export function compareFirmKeys(a: FirmKey, b: FirmKey): number {
     return compareText(firmKeyId(a), firmKeyId(b));
 }
@@ -53,18 +52,26 @@ export function firmKeyId(key: FirmKey): string {
 }
 
 export function firmKeyLabel(
+    text: AccountsText,
     key: FirmKey,
     externalFirms: readonly ExternalFirmName[],
 ): string {
+    return firmKeyName(key, externalFirms) ?? text.t('firm.unlisted');
+}
+
+export function firmKeyName(
+    key: FirmKey,
+    externalFirms: readonly ExternalFirmName[],
+): null | string {
     switch (key.kind) {
         case FirmKeyKind.External: {
             return (
                 externalFirms.find((firm) => firm.id === key.externalFirmId)
-                    ?.name ?? UNLISTED_FIRM_LABEL
+                    ?.name ?? null
             );
         }
         case FirmKeyKind.Modeled: {
-            return findStoredFirm(key.firmId)?.displayName ?? key.firmId;
+            return modeledFirmName(key.firmId);
         }
     }
 }
@@ -94,4 +101,8 @@ export function groupByFirmKey<Item>(
         .values()
         .toArray()
         .toSorted((a, b) => compareFirmKeys(a.firmKey, b.firmKey));
+}
+
+export function modeledFirmName(firmId: StoredFirmId): string {
+    return findStoredFirm(firmId)?.displayName ?? firmId;
 }

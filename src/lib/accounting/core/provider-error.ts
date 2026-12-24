@@ -1,5 +1,3 @@
-export abstract class AccountingProviderError extends Error {
-    protected constructor(message: string) {
-        super(message);
-    }
-}
+import { ExplainedError } from './ExplainedError';
+
+export abstract class AccountingProviderError extends ExplainedError {}

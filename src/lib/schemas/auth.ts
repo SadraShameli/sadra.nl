@@ -1,7 +1,10 @@
 import { z } from 'zod';
 
 import { ROLE_VALUES } from '~/lib/auth/roles';
+import { errorText } from '~/lib/i18n/ErrorText';
 import { callbackUrlSchema } from '~/lib/site/privateRoutes';
+
+const PASSWORD_MIN_LENGTH = 12;
 
 export const roleSchema = z.enum(ROLE_VALUES);
 
@@ -9,27 +12,30 @@ export const emailSchema = z.email().max(256).toLowerCase();
 
 export const passwordSchema = z
     .string()
-    .min(12, 'Password must be at least 12 characters')
+    .min(
+        PASSWORD_MIN_LENGTH,
+        errorText('auth.passwordTooShort', { min: PASSWORD_MIN_LENGTH }),
+    )
     .max(256)
     .refine((p) => /[a-z]/.test(p), {
-        error: 'Must contain a lowercase letter',
+        error: errorText('auth.passwordLowercase'),
     })
     .refine((p) => /[A-Z]/.test(p), {
-        error: 'Must contain an uppercase letter',
+        error: errorText('auth.passwordUppercase'),
     })
-    .refine((p) => /\d/.test(p), { error: 'Must contain a digit' })
+    .refine((p) => /\d/.test(p), { error: errorText('auth.passwordDigit') })
     .refine(
         async (p) => {
             const { default: zxcvbn } = await import('zxcvbn');
             return zxcvbn(p).score >= 2;
         },
-        { error: 'Password is too weak or too common' },
+        { error: errorText('auth.passwordWeak') },
     );
 
 export const displayNameSchema = z
     .string()
     .trim()
-    .min(1, 'Name cannot be empty')
+    .min(1, errorText('auth.nameEmpty'))
     .max(256);
 
 export { callbackUrlSchema } from '~/lib/site/privateRoutes';
@@ -38,7 +44,7 @@ export const optionalCallbackUrlSchema = callbackUrlSchema.optional();
 export const loginInputSchema = z.object({
     callbackUrl: optionalCallbackUrlSchema,
     email: emailSchema,
-    password: z.string().min(1, 'Password is required').max(256),
+    password: z.string().min(1, errorText('auth.passwordRequired')).max(256),
 });
 
 export type LoginInput = z.infer<typeof loginInputSchema>;
@@ -52,7 +58,7 @@ export const signupInputSchema = z
         password: passwordSchema,
     })
     .refine((data) => data.password === data.confirm, {
-        error: 'Passwords do not match',
+        error: errorText('auth.passwordsDiffer'),
         path: ['confirm'],
     });
 
@@ -75,10 +81,10 @@ export const resetPasswordInputSchema = z
     .object({
         confirm: z.string(),
         password: passwordSchema,
-        token: z.string().min(1, 'Reset token is required'),
+        token: z.string().min(1, errorText('auth.resetTokenRequired')),
     })
     .refine((data) => data.password === data.confirm, {
-        error: 'Passwords do not match',
+        error: errorText('auth.passwordsDiffer'),
         path: ['confirm'],
     });
 
@@ -97,14 +103,14 @@ export const updateAccountInputSchema = z
         if (data.current === '') {
             context.addIssue({
                 code: 'custom',
-                message: 'Current password is required',
+                message: errorText('auth.currentPasswordRequired'),
                 path: ['current'],
             });
         }
         if (data.password !== data.confirm) {
             context.addIssue({
                 code: 'custom',
-                message: 'Passwords do not match',
+                message: errorText('auth.passwordsDiffer'),
                 path: ['confirm'],
             });
         }

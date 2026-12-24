@@ -7,6 +7,7 @@ import { type DocumentedSizing } from './DocumentedSizing';
 import { type EngineOptimumRequest } from './EngineOptimumRequest';
 import { type EngineOptimumRunnerResult } from './EngineOptimumRunner';
 import { type PayoutAdvice } from './PayoutAdvice';
+import { type RuleSource } from './RuleSource';
 import { type SizingStage } from './SizingStage';
 
 export interface Advice {
@@ -14,7 +15,7 @@ export interface Advice {
     readonly dailyPlanCard: DailyPlanCard | null;
     readonly differenceReasons: readonly DifferenceReasonDetail[];
     readonly documented: DocumentedSizing | null;
-    readonly headline: string;
+    readonly headline: readonly RuleSource[];
     readonly optima: readonly EngineOptimumRunnerResult[];
     readonly payoutAdvice: null | PayoutAdvice;
     readonly provenance: AdviceProvenance;

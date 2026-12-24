@@ -3,7 +3,11 @@
 import { type Column, type RowData } from '@tanstack/react-table';
 
 import { type dataTableFeatures } from '~/components/ui/data-table.features';
-import { FilterSelect } from '~/components/ui/filter-select';
+import {
+    FilterSelect,
+    type FilterSelectOption,
+} from '~/components/ui/filter-select';
+import { useLocaleFormat } from '~/lib/i18n/useText';
 
 export type DataTableFacetSelectProperties<TData extends RowData> = {
     column: Column<typeof dataTableFeatures, TData> | undefined;
@@ -18,18 +22,19 @@ export function DataTableFacetSelect<TData extends RowData>({
     label,
     placeholder,
 }: DataTableFacetSelectProperties<TData>) {
+    const { collator } = useLocaleFormat();
     if (!column) return null;
 
     const options = [...column.getFacetedUniqueValues()]
         .filter(
             (entry): entry is [string, number] => typeof entry[0] === 'string',
         )
-        .toSorted(([a], [b]) => a.localeCompare(b))
         .map(([value, count]) => ({
             count,
             label: format ? format(value) : value,
             value,
-        }));
+        }))
+        .toSorted((a, b) => collator.compare(sortText(a), sortText(b)));
 
     return (
         <FilterSelect
@@ -40,4 +45,8 @@ export function DataTableFacetSelect<TData extends RowData>({
             value={column.getFilterValue() as string | undefined}
         />
     );
+}
+
+function sortText({ label, value }: FilterSelectOption): string {
+    return typeof label === 'string' ? label : value;
 }

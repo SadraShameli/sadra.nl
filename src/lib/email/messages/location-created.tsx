@@ -7,6 +7,7 @@ import {
     notificationSettingsUrl,
 } from '~/lib/email/NotificationEmail';
 import { BaseEmail } from '~/lib/email/templates/base';
+import { type TextContext } from '~/lib/i18n/Translator';
 
 interface LocationCreatedTemplateProperties {
     locationId: number;
@@ -14,42 +15,49 @@ interface LocationCreatedTemplateProperties {
 }
 
 export class LocationCreatedEmail extends NotificationEmail {
-    readonly subject = 'New location';
+    readonly subject: string;
     readonly to: string;
 
     constructor(
+        private readonly text: TextContext<'email'>,
         to: string,
         private readonly parameters: LocationCreatedTemplateProperties,
     ) {
         super();
+        this.subject = text.t('location.subject');
         this.to = to;
     }
 
     protected content(): ReactElement {
-        return <LocationCreatedTemplate {...this.parameters} />;
+        return (
+            <LocationCreatedTemplate text={this.text} {...this.parameters} />
+        );
     }
 }
 
 function LocationCreatedTemplate({
     locationId,
     locationName,
-}: LocationCreatedTemplateProperties) {
+    text,
+}: LocationCreatedTemplateProperties & { text: TextContext<'email'> }) {
+    const { t } = text;
     return (
         <BaseEmail
             notificationSettingsUrl={notificationSettingsUrl()}
-            preview={`New location created: ${locationName}`}
+            preview={t('location.preview', { location: locationName })}
+            text={text}
         >
             <Heading className="m-0 mb-4 font-serif text-3xl font-medium text-ink">
-                New location created
+                {t('location.title')}
             </Heading>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                Name
+                {t('location.name')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">
                 {locationName}
             </Text>
             <Text className="mt-4 mb-0.5 text-[11px] font-semibold tracking-wide text-ink-muted uppercase">
-                ID
+                {t('location.id')}
             </Text>
             <Text className="m-0 text-sm/snug text-ink-soft">{locationId}</Text>
         </BaseEmail>

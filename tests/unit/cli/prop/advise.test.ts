@@ -38,9 +38,9 @@ import {
     AdviceSource,
     ConsistencyCeilingNote,
     createSizingAdvisor,
-    DAY_STOP_REASON_TEXT,
     DEFAULT_RULEBOOK,
     DifferenceReason,
+    documentedRuleLabel,
     type EngineOptimumRunnerResult,
     FundedSweepOptimumResultKind,
     type FundedWinnerPolicy,
@@ -57,8 +57,6 @@ import {
     RetainedCushionBasis,
     RuleSource,
     runEngineOptimum,
-    SIZING_ASSUMPTION_TEXT,
-    SIZING_CONSTRAINT_TEXT,
     SizingAssumption,
     SizingConstraint,
     SizingStage,
@@ -66,12 +64,14 @@ import {
 } from '~/lib/prop-calculator/advisor';
 import { dayProgressFromCounts } from '~/lib/prop-calculator/advisor/actions';
 import {
-    TRADE_VALUE_SWING_ASSUMPTION,
     type TradeValueSwingResult,
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 import { planRulesFingerprint } from '~/lib/prop-calculator/describe';
+import { type FundedCandidateLabel } from '~/lib/prop-calculator/optimize';
 
+import { ENGINE_TEXT } from '../../../stubs/engineText';
+import { flatLabel, percentLabel } from '../../../stubs/fundedCandidateLabels';
 import { restoreExitCode } from './exitCode';
 
 function instantFundedPlan(): Plan {
@@ -506,7 +506,9 @@ describe('the full advise pipeline produces real Advice (F-133 step 1c/2/3)', ()
         const advice = advisor.assemble(results);
 
         const lines = adviceReportLines(advice);
-        expect(lines[0]).toBe(advice.headline);
+        expect(lines[0]).toBe(
+            documentedRuleLabel(ENGINE_TEXT, advice.headline),
+        );
         expect(lines.length).toBeGreaterThan(1);
     }, 10_000);
 
@@ -525,7 +527,12 @@ describe('the full advise pipeline produces real Advice (F-133 step 1c/2/3)', ()
         const advice = advisor.assemble([]);
 
         const json = adviceJson(advice);
-        expect(JSON.stringify(JSON.parse(json))).toBe(JSON.stringify(advice));
+        expect(JSON.stringify(JSON.parse(json))).toBe(
+            JSON.stringify({
+                ...advice,
+                headline: documentedRuleLabel(ENGINE_TEXT, advice.headline),
+            }),
+        );
     });
 
     it('stale advice reports "enter today\'s balance" and withholds rung amounts', () => {
@@ -587,7 +594,6 @@ const SWING_FIXTURE: TradeValueSwingResult = {
         seed: 1,
         trials: 1,
     },
-    assumption: TRADE_VALUE_SWING_ASSUMPTION,
     deltaLoss: { standardError: null, value: -100 },
     deltaWin: { standardError: null, value: 100 },
     kind: ValueResultKind.Swing as const,
@@ -603,8 +609,6 @@ const SWING_FIXTURE: TradeValueSwingResult = {
 
 describe('swingLines (F-V17 addendum: EV swing at --risk)', () => {
     it('renders now/after-win/after-loss values and flags a --rr that differs from the documented rule as a what-if', () => {
-        const assumption: typeof TRADE_VALUE_SWING_ASSUMPTION =
-            TRADE_VALUE_SWING_ASSUMPTION;
         const outcome = {
             afterLoss: {
                 creditFree: { standardError: null, value: 900 },
@@ -622,7 +626,6 @@ describe('swingLines (F-V17 addendum: EV swing at --risk)', () => {
                 seed: 1,
                 trials: 1,
             },
-            assumption,
             deltaLoss: { standardError: null, value: -100 },
             deltaWin: { standardError: null, value: 100 },
             kind: ValueResultKind.Swing as const,
@@ -647,7 +650,7 @@ describe('swingLines (F-V17 addendum: EV swing at --risk)', () => {
     it('states the session boundary and the credit basis, and prints the credit-free figures', () => {
         const lines = swingLines(SWING_FIXTURE, 2, 2, 0);
 
-        expect(lines[0]).toContain(TRADE_VALUE_SWING_ASSUMPTION);
+        expect(lines[0]).toContain(ENGINE_TEXT.t('advisor.value.tradeSwing'));
         expect(lines[0]).toContain('credit-free');
         expect(lines[0]).toContain('now $800');
         expect(lines[0]).toContain('after a win $1,000');
@@ -831,10 +834,14 @@ describe('--wins-today, --losses-today, --proposed-risk (F-V18, F-V19, PT-24b st
         expect(lines).toContain(
             'the documented plan is to stop for today, so no risk is within the plan',
         );
-        expect(lines).toContain(DAY_STOP_REASON_TEXT[result.stopReason]);
+        expect(lines).toContain(
+            ENGINE_TEXT.t(`advisor.sizing.dayStopReason.${result.stopReason}`),
+        );
         expect(lines).toContain('excess above the cap: $600');
         expect(lines).toContain(
-            SIZING_ASSUMPTION_TEXT[SizingAssumption.RungsAssumeEarlierLosses],
+            ENGINE_TEXT.t(
+                `advisor.assumption.sizing.${SizingAssumption.RungsAssumeEarlierLosses}`,
+            ),
         );
         expect(lines.join(' ')).not.toContain('documented rung');
     });
@@ -865,13 +872,19 @@ describe('--wins-today, --losses-today, --proposed-risk (F-V18, F-V19, PT-24b st
         const zeroLines = nextTradeRiskCheckLines(zeroResult, zeroDay);
 
         expect(activeLines).toContain(
-            SIZING_ASSUMPTION_TEXT[SizingAssumption.RungsAssumeEarlierLosses],
+            ENGINE_TEXT.t(
+                `advisor.assumption.sizing.${SizingAssumption.RungsAssumeEarlierLosses}`,
+            ),
         );
         expect(activeLines).toContain(
-            SIZING_ASSUMPTION_TEXT[SizingAssumption.WinsAddNoLossRoom],
+            ENGINE_TEXT.t(
+                `advisor.assumption.sizing.${SizingAssumption.WinsAddNoLossRoom}`,
+            ),
         );
         expect(zeroLines).not.toContain(
-            SIZING_ASSUMPTION_TEXT[SizingAssumption.RungsAssumeEarlierLosses],
+            ENGINE_TEXT.t(
+                `advisor.assumption.sizing.${SizingAssumption.RungsAssumeEarlierLosses}`,
+            ),
         );
     });
 });
@@ -1063,7 +1076,9 @@ describe('adviceReportLines: engine optima disclose their basis and standard err
         expect(warningLine).toContain(
             `retaining ${formatCurrency(warning.retainedCushion, 0)} (`,
         );
-        expect(warningLine).toBe(personalPayoutOverrideWarningText(warning));
+        expect(warningLine).toBe(
+            personalPayoutOverrideWarningText(ENGINE_TEXT, warning),
+        );
     });
 
     it('omits the override warning line when the personal override does not underperform (HIGH-1)', () => {
@@ -1378,7 +1393,7 @@ function baseFundedAdvice() {
 
 function fundedSweepResultWith(
     policy: FundedWinnerPolicy,
-    label: string,
+    label: FundedCandidateLabel,
 ): EngineOptimumRunnerResult {
     return {
         source: AdviceSource.FundedSweepFresh,
@@ -1434,7 +1449,7 @@ describe('prop advise prints the funded winner in dollars at the current cushion
                         kind: FundedWinnerPolicyKind.PercentOfCushion,
                         percent: 10,
                     },
-                    '10% cushion',
+                    percentLabel(10),
                 ),
             ],
         });
@@ -1455,7 +1470,7 @@ describe('prop advise prints the funded winner in dollars at the current cushion
             optima: [
                 fundedSweepResultWith(
                     { dollars: 250, kind: FundedWinnerPolicyKind.Flat },
-                    'flat $250',
+                    flatLabel(250),
                 ),
             ],
         });
@@ -1478,7 +1493,7 @@ describe('prop advise prints the funded winner in dollars at the current cushion
                         kind: FundedWinnerPolicyKind.PercentOfCushion,
                         percent: 10,
                     },
-                    '10% cushion',
+                    percentLabel(10),
                 ),
             ],
         });
@@ -1685,9 +1700,11 @@ describe('prop advise prints the firm open items beside the verified date (PT-10
         expect(firmOpenItemLines([])).toStrictEqual([
             'firm data: no open items',
         ]);
-        expect(firmOpenItemLines(['U1: one', 'U2: two'])).toStrictEqual([
-            'firm data open item: U1: one',
-            'firm data open item: U2: two',
+        expect(
+            firmOpenItemLines(['alphaAdvancedMaxLoss', 'fundedNextResetFee']),
+        ).toStrictEqual([
+            expect.stringMatching(/^firm data open item: U31: /u),
+            expect.stringMatching(/^firm data open item: U15: /u),
         ]);
     });
 });
@@ -1705,7 +1722,7 @@ describe('prop advise prints the daily card and payout figures the web prints (P
 
         expect(lines).toContain('window rule: one trade per window');
         expect(lines).toContain(
-            `daily loss cap: ${formatCurrency(card.dailyLossCap.amount, 2)} (${SIZING_CONSTRAINT_TEXT[card.dailyLossCap.constraint]})`,
+            `daily loss cap: ${formatCurrency(card.dailyLossCap.amount, 2)} (${ENGINE_TEXT.t(`advisor.sizing.constraint.${card.dailyLossCap.constraint}`)})`,
         );
     });
 
@@ -1748,7 +1765,7 @@ describe('prop advise prints the daily card and payout figures the web prints (P
         });
 
         expect(lines).toContain(
-            `profit ceiling today: $400.00 (${SIZING_CONSTRAINT_TEXT[SizingConstraint.ConsistencyCap]})`,
+            `profit ceiling today: $400.00 (${ENGINE_TEXT.t(`advisor.sizing.constraint.${SizingConstraint.ConsistencyCap}`)})`,
         );
     });
 

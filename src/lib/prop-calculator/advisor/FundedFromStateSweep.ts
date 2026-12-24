@@ -8,6 +8,8 @@ import {
 import {
     buildFundedCandidates,
     FundedCandidateBuildKind,
+    type FundedCandidateLabel,
+    FundedCandidateLabelKind,
     type FundedCandidateOptions,
     type FundedCandidateRefusalDetail,
     survivorCount,
@@ -51,7 +53,7 @@ export interface FundedFromStateOptimum {
     readonly fromStateExpectedCashStandardError: null | number;
     readonly fromStateExpectedRealizedCash: number;
     readonly fromStateExpectedRealizedCashStandardError: null | number;
-    readonly label: string;
+    readonly label: FundedCandidateLabel;
     readonly liveTransfer?: LiveTransferHazardAssumption;
     readonly policy: FundedWinnerPolicy;
     readonly rows: readonly FundedFromStateRow[];
@@ -65,7 +67,7 @@ export interface FundedFromStateOptimumFoundResult {
 
 export interface FundedFromStatePlacedRow {
     readonly kind: EngineOptimumRowKind.Placed;
-    readonly label: string;
+    readonly label: FundedCandidateLabel;
     readonly out: FromStateSimOutputs;
 }
 
@@ -136,7 +138,11 @@ export function runFundedFromStateSweep(
     const refusedRows: EngineOptimumRefusedRow[] =
         build.flatsBelowOneContract.map((dollar): EngineOptimumRefusedRow => ({
             kind: EngineOptimumRowKind.Refused,
-            label: `flat $${dollar}`,
+            label: {
+                dollars: dollar,
+                kind: FundedCandidateLabelKind.Flat,
+                placement: null,
+            },
             reason: flatBelowOneContractRefusal(dollar),
         }));
 

@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { type WorkerTaskRequest } from '~/app/(app)/prop-calculator/_components/workerTaskState';
+import { type WorkerTaskRequest } from '~/app/[locale]/(app)/prop-calculator/_components/workerTaskState';
 import {
     copyGroupRequestCacheKey,
     type CopyGroupWorkerMember,
     CopyGroupWorkerOutcomeKind,
     type CopyGroupWorkerRequest,
     simulateGroupOutcomeOf,
-} from '~/app/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
+} from '~/app/[locale]/(app)/prop-calculator/_workers/copyGroupWorkerMessages';
 import {
     type AccountState,
     CENTS_PER_DOLLAR,
@@ -33,6 +33,8 @@ import {
     type RulebookParameters,
 } from '~/lib/prop-calculator/advisor';
 import { CopyGroupSimulationRejectionKind } from '~/lib/prop-calculator/simulator';
+
+import { englishOf } from '../../../../stubs/engineText';
 
 const PLAN_ID: PlanId = {
     accountSize: 50_000,
@@ -340,8 +342,12 @@ describe('copyGroupWorkerMessages (PT-42b)', () => {
                 return;
             }
             expect(rejection.memberId).toBe('too-small');
-            expect(rejection.message).toMatch(/below one ES contract/);
-            expect(rejection.message).not.toMatch(/^Invalid SimInputs/);
+            expect(englishOf(rejection.message)).toMatch(
+                /below one ES contract/,
+            );
+            expect(englishOf(rejection.message)).not.toMatch(
+                /^Invalid SimInputs/,
+            );
         });
 
         it('places the group risk in whole contracts under the member own instrument and stop', () => {
@@ -426,7 +432,7 @@ describe('copyGroupWorkerMessages (PT-42b)', () => {
             );
             expect(outcome.kind).toBe(CopyGroupWorkerOutcomeKind.Failed);
             if (outcome.kind !== CopyGroupWorkerOutcomeKind.Failed) return;
-            expect(outcome.reason).toMatch(/win rate/i);
+            expect(englishOf(outcome.reason)).toMatch(/win rate/i);
         });
 
         it('fails loud when members disagree on the funded horizon', () => {

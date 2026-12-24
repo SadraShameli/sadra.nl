@@ -37,13 +37,13 @@ vi.mock('next/navigation', () => ({
     }),
     useSearchParams: () => new URLSearchParams(harness.query),
 }));
-vi.mock('~/app/(dashboard)/profile/_components/PlanEditor', () => ({
+vi.mock('~/app/[locale]/(dashboard)/profile/_components/PlanEditor', () => ({
     PlanEditor: ({ plan }: { plan: { name: string } }) => (
         <p>Editor of {plan.name}</p>
     ),
 }));
 vi.mock(
-    '~/app/(app)/trade-checklist/_components/DefaultTradingPlanSetup',
+    '~/app/[locale]/(app)/trade-checklist/_components/DefaultTradingPlanSetup',
     () => ({ DefaultTradingPlanSetup: () => null }),
 );
 vi.mock('~/lib/trading/actions', () => ({
@@ -65,7 +65,7 @@ vi.mock('~/lib/trading/actions', () => ({
 
 const { DashboardPage } = await import('~/components/dashboard');
 const { TradingPlanTab } =
-    await import('~/app/(dashboard)/profile/_components/TradingPlanTab');
+    await import('~/app/[locale]/(dashboard)/profile/_components/TradingPlanTab');
 const { NavigationBlockerProvider } =
     await import('~/components/NavigationBlocker');
 

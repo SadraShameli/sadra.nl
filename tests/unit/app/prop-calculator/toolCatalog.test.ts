@@ -1,6 +1,6 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 
-import type { ToolPageHeadingProperties } from '~/app/(app)/prop-calculator/_components/ToolPageHeading';
+import type { ToolPageHeadingProperties } from '~/app/[locale]/(app)/prop-calculator/_components/ToolPageHeading';
 
 import {
     isCalculatorInputsPath,
@@ -12,8 +12,11 @@ import {
     ToolId,
     toolsByGroup,
     ToolUrlCodec,
-} from '~/app/(app)/prop-calculator/_components/toolCatalog';
+} from '~/app/[locale]/(app)/prop-calculator/_components/toolCatalog';
+import { toolBlurbMessages } from '~/lib/i18n/messages/en/propToolPages/tools';
 import { routes } from '~/lib/site/routes';
+
+import { navigationLabel } from '../navigationLabel';
 
 const MAX_HUB_BLURB_LENGTH = 130;
 
@@ -71,29 +74,36 @@ describe('TOOL_CATALOG', () => {
     it('gives every entry a label, a non-empty blurb, an icon and a group', () => {
         const groups = Object.values(ToolGroup);
         for (const entry of TOOL_CATALOG) {
-            expect(entry.label.trim().length).toBeGreaterThan(0);
-            expect(entry.blurb.trim().length).toBeGreaterThan(0);
+            expect(
+                navigationLabel(entry.labelKey).trim().length,
+            ).toBeGreaterThan(0);
+            expect(toolBlurbMessages[entry.id].trim().length).toBeGreaterThan(
+                0,
+            );
             expect(entry.icon).toBeTruthy();
             expect(groups).toContain(entry.group);
         }
     });
 
     it('has unique labels', () => {
-        const labels = TOOL_CATALOG.map((entry) => entry.label);
+        const labels = TOOL_CATALOG.map((entry) =>
+            navigationLabel(entry.labelKey),
+        );
         expect(new Set(labels).size).toBe(labels.length);
     });
 
     it('labels the planner Multi-firm planner', () => {
-        expect(toolCatalogEntry(ToolId.Planner).label).toBe(
+        expect(navigationLabel(toolCatalogEntry(ToolId.Planner).labelKey)).toBe(
             'Multi-firm planner',
         );
     });
 
     it('keeps every hub blurb to a similar short length, so no card runs to twice the height of its neighbours', () => {
         for (const entry of TOOL_CATALOG) {
-            expect(entry.blurb.length, entry.label).toBeLessThanOrEqual(
-                MAX_HUB_BLURB_LENGTH,
-            );
+            expect(
+                toolBlurbMessages[entry.id].length,
+                navigationLabel(entry.labelKey),
+            ).toBeLessThanOrEqual(MAX_HUB_BLURB_LENGTH);
         }
     });
 
@@ -229,7 +239,7 @@ describe('toolsByGroup', () => {
             ToolGroup.Plan,
             ToolGroup.Labs,
         ]);
-        expect(groups.map((entry) => entry.label)).toEqual([
+        expect(groups.map((entry) => navigationLabel(entry.labelKey))).toEqual([
             'Simulate',
             'Analyse',
             'Size',

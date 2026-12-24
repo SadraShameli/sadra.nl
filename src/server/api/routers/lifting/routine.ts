@@ -2,6 +2,7 @@ import 'server-only';
 import { TRPCError } from '@trpc/server';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 
+import { errorText } from '~/lib/i18n/ErrorText';
 import {
     idActionSchema,
     reorderRoutinesInputSchema,
@@ -26,7 +27,7 @@ export const liftingRoutineRouter = createTRPCRouter({
             if (!row) {
                 throw new TRPCError({
                     code: 'INTERNAL_SERVER_ERROR',
-                    message: 'Could not create routine',
+                    message: errorText('lifting.routineNotCreated'),
                 });
             }
             return row;

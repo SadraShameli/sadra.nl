@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     liveExclusivityPreviewOf,
     type LivePreviewAccount,
-} from '~/app/(app)/prop-calculator/accounts/_components/detail/liveExclusivityPreview';
+} from '~/app/[locale]/(app)/prop-calculator/accounts/_components/detail/liveExclusivityPreview';
 import {
     AccountStage,
     AccountStatus,
@@ -23,6 +23,8 @@ import {
     SimAccountEffect,
     UnknownCooldown,
 } from '~/lib/prop-calculator';
+
+import { ACCOUNT_DETAIL_TEXT } from '../../../../stubs/accountDetailText';
 
 const FIRM = required(ALL_FIRMS[0], 'a registered firm');
 const OTHER_FIRM = required(
@@ -107,6 +109,7 @@ describe('liveExclusivityPreviewOf', () => {
     it('lists each affected sibling and confirms exactly the ones the policy suspends', () => {
         const preview = withPolicy(SUSPEND_POLICY, () =>
             liveExclusivityPreviewOf(
+                ACCOUNT_DETAIL_TEXT,
                 [
                     listed('live', {
                         label: 'Alpha',
@@ -157,6 +160,7 @@ describe('liveExclusivityPreviewOf', () => {
             ),
             () =>
                 liveExclusivityPreviewOf(
+                    ACCOUNT_DETAIL_TEXT,
                     [
                         listed('live', { stage: AccountStage.Funded }),
                         listed('eval'),
@@ -179,6 +183,7 @@ describe('liveExclusivityPreviewOf', () => {
     it('says nothing for an unverified firm policy, which is every real firm today', () => {
         expect(
             liveExclusivityPreviewOf(
+                ACCOUNT_DETAIL_TEXT,
                 [
                     listed('live', { stage: AccountStage.Funded }),
                     listed('eval'),
@@ -203,6 +208,7 @@ describe('liveExclusivityPreviewOf', () => {
                     new ExclusivityStub(SimAccountEffect.Dormant, source),
                     () =>
                         liveExclusivityPreviewOf(
+                            ACCOUNT_DETAIL_TEXT,
                             [
                                 listed('live', { stage: AccountStage.Funded }),
                                 listed('eval'),
@@ -218,6 +224,7 @@ describe('liveExclusivityPreviewOf', () => {
         expect(
             withPolicy(SUSPEND_POLICY, () =>
                 liveExclusivityPreviewOf(
+                    ACCOUNT_DETAIL_TEXT,
                     [listed('live', { stage: AccountStage.Funded })],
                     'live',
                 ),
@@ -234,6 +241,7 @@ describe('liveExclusivityPreviewOf', () => {
             ),
             () =>
                 liveExclusivityPreviewOf(
+                    ACCOUNT_DETAIL_TEXT,
                     [listed('live', { stage: AccountStage.Funded })],
                     'live',
                 ),
@@ -248,6 +256,7 @@ describe('liveExclusivityPreviewOf', () => {
     it('offers a ledger-only sibling at the same listed firm', () => {
         const preview = withPolicy(SUSPEND_POLICY, () =>
             liveExclusivityPreviewOf(
+                ACCOUNT_DETAIL_TEXT,
                 [
                     listed('live', { stage: AccountStage.Funded }),
                     listed('ledger', {
@@ -265,6 +274,7 @@ describe('liveExclusivityPreviewOf', () => {
     it('does not offer a ledger-only sibling at an external firm, and names a same-firm sibling whose plan cannot be read', () => {
         const preview = withPolicy(SUSPEND_POLICY, () =>
             liveExclusivityPreviewOf(
+                ACCOUNT_DETAIL_TEXT,
                 [
                     listed('live', { stage: AccountStage.Funded }),
                     listed('external', {
@@ -300,6 +310,7 @@ describe('liveExclusivityPreviewOf', () => {
             expect(
                 withPolicy(SUSPEND_POLICY, () =>
                     liveExclusivityPreviewOf(
+                        ACCOUNT_DETAIL_TEXT,
                         moved === null ? siblings : [moved, ...siblings],
                         'live',
                     ),

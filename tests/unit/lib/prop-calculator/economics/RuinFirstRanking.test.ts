@@ -10,14 +10,11 @@ import {
     hasPositiveEvPerAttempt,
     priceBatchLoss,
     rankRuinFirst,
-    RUIN_FIRST_FALLBACK_NOTE,
-    RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-    RUIN_FIRST_NO_ATTEMPT_NOTE,
-    RUIN_FIRST_NO_POSITIVE_EV_NOTE,
-    RUIN_FIRST_UNPRICED_NOTE,
     RuinFirstFallback,
     type RuinFirstRankable,
 } from '~/lib/prop-calculator/economics';
+
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
 
 interface FixtureRow extends RuinFirstRankable {
     readonly id: string;
@@ -60,6 +57,15 @@ function row(
     };
 }
 
+const MESSAGES_FILE = path.join(
+    'src',
+    'lib',
+    'i18n',
+    'messages',
+    'en',
+    'propEngine',
+    'economics.ts',
+);
 const DEFINITION_FILE = path.join(
     'src',
     'lib',
@@ -91,7 +97,6 @@ describe('rankRuinFirst orders positive EV plans by lower batch loss, then month
             'negative-small',
         ]);
         expect(ranked.fallback).toBeNull();
-        expect(ranked.note).toBeNull();
     });
 
     it('breaks a loss tie by higher monthly net', () => {
@@ -155,7 +160,7 @@ describe('rankRuinFirst falls back to monthly net with a typed reason', () => {
             const batchLoss = vi.fn((): BatchLossPricing => priced(0.1));
             const ranked = rankRuinFirst(rows, { bankroll, batchLoss });
             expect(ranked.fallback).toBe(RuinFirstFallback.NeedsBankroll);
-            expect(ranked.note).toBe(RUIN_FIRST_NEEDS_BANKROLL_NOTE);
+            expect(ranked.fallback).toBe(RuinFirstFallback.NeedsBankroll);
             expect(ids(ranked.rows)).toStrictEqual(['b', 'c', 'a']);
             expect(batchLoss).not.toHaveBeenCalled();
         },
@@ -167,7 +172,7 @@ describe('rankRuinFirst falls back to monthly net with a typed reason', () => {
             row('b', 300, 0, priced(0.5)),
         ]);
         expect(ranked.fallback).toBe(RuinFirstFallback.NoPositiveEv);
-        expect(ranked.note).toBe(RUIN_FIRST_NO_POSITIVE_EV_NOTE);
+        expect(ranked.fallback).toBe(RuinFirstFallback.NoPositiveEv);
         expect(ids(ranked.rows)).toStrictEqual(['b', 'a']);
     });
 
@@ -177,7 +182,7 @@ describe('rankRuinFirst falls back to monthly net with a typed reason', () => {
             row('b', 300, 1, NO_ATTEMPT),
         ]);
         expect(ranked.fallback).toBe(RuinFirstFallback.NoAttempt);
-        expect(ranked.note).toBe(RUIN_FIRST_NO_ATTEMPT_NOTE);
+        expect(ranked.fallback).toBe(RuinFirstFallback.NoAttempt);
         expect(ids(ranked.rows)).toStrictEqual(['b', 'a']);
     });
 
@@ -187,14 +192,14 @@ describe('rankRuinFirst falls back to monthly net with a typed reason', () => {
             row('b', 300, 1, NO_ATTEMPT),
         ]);
         expect(ranked.fallback).toBe(RuinFirstFallback.Unpriced);
-        expect(ranked.note).toBe(RUIN_FIRST_UNPRICED_NOTE);
-        expect(ranked.note).not.toBe(RUIN_FIRST_NO_ATTEMPT_NOTE);
+        expect(ranked.fallback).toBe(RuinFirstFallback.Unpriced);
+        expect(ranked.fallback).not.toBe(RuinFirstFallback.NoAttempt);
         expect(ids(ranked.rows)).toStrictEqual(['b', 'a']);
     });
 
     it('has a distinct note per fallback, with no em dash and no hyphenated ruin-first', () => {
-        const notes = Object.values(RuinFirstFallback).map(
-            (fallback) => RUIN_FIRST_FALLBACK_NOTE[fallback],
+        const notes = Object.values(RuinFirstFallback).map((fallback) =>
+            ENGINE_TEXT.t(`economics.ruinFirstFallback.${fallback}`),
         );
         expect(new Set(notes).size).toBe(
             Object.values(RuinFirstFallback).length,
@@ -250,16 +255,19 @@ describe('priceBatchLoss separates no affordable attempt from a batch too large 
 });
 
 describe('the ruin-first ordering has one definition in src', () => {
-    const NEEDLES = [
-        RUIN_FIRST_NEEDS_BANKROLL_NOTE,
-        RUIN_FIRST_NO_ATTEMPT_NOTE,
-        RUIN_FIRST_NO_POSITIVE_EV_NOTE,
-        RUIN_FIRST_UNPRICED_NOTE,
+    const NOTES = [
+        ENGINE_TEXT.t('economics.ruinFirstFallback.needs-bankroll'),
+        ENGINE_TEXT.t('economics.ruinFirstFallback.no-attempt'),
+        ENGINE_TEXT.t('economics.ruinFirstFallback.no-positive-ev'),
+        ENGINE_TEXT.t('economics.ruinFirstFallback.unpriced'),
+    ];
+    const DEFINITIONS = [
         'function rankRuinFirst',
         'function priceBatchLoss',
         'enum BatchLossStatus',
         'expectedNetPerAttempt > 0',
     ];
+    const NEEDLES = [...NOTES, ...DEFINITIONS];
     const filesByNeedle = new Map<string, string[]>();
 
     beforeAll(async () => {
@@ -281,7 +289,11 @@ describe('the ruin-first ordering has one definition in src', () => {
         }
     }, 10_000);
 
-    it.each(NEEDLES)('writes %j in one file', (needle) => {
+    it.each(NOTES)('writes %j in the English messages only', (note) => {
+        expect(filesByNeedle.get(note)).toStrictEqual([MESSAGES_FILE]);
+    });
+
+    it.each(DEFINITIONS)('writes %j in one file', (needle) => {
         expect(filesByNeedle.get(needle)).toStrictEqual([DEFINITION_FILE]);
     });
 });

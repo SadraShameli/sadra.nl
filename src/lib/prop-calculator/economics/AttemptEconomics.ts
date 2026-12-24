@@ -4,6 +4,7 @@ import {
     fraction,
     type Fraction0to1,
 } from '~/lib/prop-calculator/core';
+import { type EngineText } from '~/lib/prop-calculator/EngineText';
 import {
     type SimEstimates,
     type SimOutputs,
@@ -50,11 +51,8 @@ export interface FundedValueInputs {
 }
 
 export interface FundedValueToAttemptCost {
-    label: string;
-    netText: string;
     netToOne: number;
     ratio: number;
-    ratioText: string;
 }
 
 export interface RunAttemptEconomics extends Omit<
@@ -208,8 +206,17 @@ export function fundedValueFrom(inputs: FundedValueInputs): Quantity<Dollars> {
         : missingQuantity(EconomicsReason.InvalidInput);
 }
 
-export function fundedValueToAttemptCostLabel(netToOne: number): string {
-    return `funded value / attempt cost; net ${ratioToOneText(netToOne)}`;
+export function fundedValueToAttemptCostLabel(
+    text: EngineText,
+    netToOne: number,
+): string {
+    return text.t('economics.attemptEv.fundedValueToCost', {
+        ratio: ratioToOneText(text, netToOne),
+    });
+}
+
+export function ratioToOneText({ format }: EngineText, ratio: number): string {
+    return `${format.number(ratio)}:1`;
 }
 
 function breakevenPassRateOf(
@@ -233,14 +240,7 @@ function fundedValueToAttemptCostOf(
         return missingQuantity(EconomicsReason.ZeroAttemptCost);
     }
     const ratio = fundedValue / attemptCost;
-    const netToOne = ratio - 1;
-    return quantityOf({
-        label: fundedValueToAttemptCostLabel(netToOne),
-        netText: ratioToOneText(netToOne),
-        netToOne,
-        ratio,
-        ratioText: ratioToOneText(ratio),
-    });
+    return quantityOf({ netToOne: ratio - 1, ratio });
 }
 
 function fundedValueWithLiveTransferOf(
@@ -265,8 +265,4 @@ function liveTransferCashPerAttemptOf(
     return Number.isFinite(expectedAttempts) && expectedAttempts > 0
         ? dollars(expectedLiveTransferCash / expectedAttempts)
         : null;
-}
-
-function ratioToOneText(ratio: number): string {
-    return `${ratio.toLocaleString('en-US', { maximumFractionDigits: 2 })}:1`;
 }

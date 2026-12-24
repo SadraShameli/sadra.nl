@@ -2,11 +2,11 @@ import { and, eq, ne } from 'drizzle-orm';
 import 'server-only';
 import { z } from 'zod';
 
+import { errorText, errorTextList } from '~/lib/i18n/ErrorText';
 import {
     compareText,
     latestIsoDateAnywhere,
     type RuleViolationKind,
-    ruleViolationKindLabel,
     ViolationSource,
 } from '~/lib/prop-accounts';
 import {
@@ -61,7 +61,7 @@ export const propViolationRouter = createTRPCRouter({
                 const account = await ownedReferenceOrThrow(
                     () =>
                         repo.loadOwnedAccountRefOrThrow(input.accountId, true),
-                    'The account for this violation is not one of your accounts',
+                    errorText('propAccounts.notOwned.violationAccount'),
                 );
                 await assertViolationLinks(repo, account, input);
                 const existing = await existingDecisionViolation(
@@ -130,9 +130,14 @@ export const propViolationRouter = createTRPCRouter({
                     violation.id,
                 );
                 if (duplicate !== null) {
+                    const kind = errorText(
+                        `propAccounts.ruleViolationKind.${input.kind}`,
+                    );
                     throw new PropMutationRejectionError(
                         PropMutationRejection.RecordInUse,
-                        `Another ${ruleViolationKindLabel(input.kind)} violation is already recorded for this sizing decision; edit that one, or pick another kind or decision`,
+                        errorText('propAccounts.violation.duplicate', {
+                            kind: errorTextList([kind]),
+                        }),
                     );
                 }
                 const [row] = await tx
@@ -160,31 +165,39 @@ async function assertViolationLinks(
     if (compareText(links.occurredOn, account.purchasedOn) < 0) {
         throw new PropMutationRejectionError(
             PropMutationRejection.OutOfOrderEvent,
-            `The violation date ${links.occurredOn} is before the account was bought on ${account.purchasedOn}; pick a date on or after it`,
+            errorText('propAccounts.violation.beforePurchase', {
+                purchasedOn: account.purchasedOn,
+                violationOn: links.occurredOn,
+            }),
         );
     }
     if (compareText(links.occurredOn, latestIsoDateAnywhere(new Date())) > 0) {
         throw new PropMutationRejectionError(
             PropMutationRejection.FutureDate,
-            `The violation date ${links.occurredOn} is in the future; record a violation once it has happened`,
+            errorText('propAccounts.violation.inFuture', {
+                violationOn: links.occurredOn,
+            }),
         );
     }
     const { decisionId } = links;
     if (decisionId === null) return;
     const decision = await ownedReferenceOrThrow(
         () => repo.loadOwnedDecisionOrThrow(decisionId),
-        'The sizing decision linked to this violation is not one of your decisions',
+        errorText('propAccounts.notOwned.decision'),
     );
     if (decision.accountId !== account.id) {
         throw new PropMutationRejectionError(
             PropMutationRejection.DecisionOfOtherAccount,
-            'The linked sizing decision belongs to another account; link a decision of this account, or none',
+            errorText('propAccounts.violation.otherAccount'),
         );
     }
     if (compareText(links.occurredOn, decision.decidedOn) < 0) {
         throw new PropMutationRejectionError(
             PropMutationRejection.OutOfOrderEvent,
-            `The violation date ${links.occurredOn} is before the linked sizing decision of ${decision.decidedOn}; pick a date on or after it, or link no decision`,
+            errorText('propAccounts.violation.beforeDecision', {
+                decidedOn: decision.decidedOn,
+                violationOn: links.occurredOn,
+            }),
         );
     }
 }

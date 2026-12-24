@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { Locale } from '~/lib/i18n/Locale';
+import { textIn } from '~/lib/i18n/textIn';
 import {
     PR_FILTER_DEFAULTS,
     PR_KIND_ALL,
@@ -151,10 +153,10 @@ describe('PrFilters parsing', () => {
     });
 
     it('labels every preset', () => {
-        expect(PrFilters.preset(PrRangePreset.All)).toEqual({
-            days: null,
-            label: 'All time',
-        });
+        const { t } = textIn(Locale.English, 'lifting');
+        const { days, label } = PrFilters.preset(PrRangePreset.All);
+        expect(days).toBeNull();
+        expect(t(`labels.ranges.${label}`)).toBe('All time');
         expect(PrFilters.preset(PrRangePreset.Days365).days).toBe(365);
     });
 });

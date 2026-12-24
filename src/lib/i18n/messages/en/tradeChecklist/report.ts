@@ -1,0 +1,36 @@
+export const tradeChecklistReportMessages = {
+    doNotTrade: 'Do not trade this setup.',
+    headlines: {
+        hardSkip: 'Hard skip: do not trade.',
+        marginal:
+            'Marginal setup: consider reduced size ({sized} vs {base} standard).',
+        marginalSitOut: 'Sit this one out.',
+        skip: 'Skip this setup.',
+        strongTake: 'Take this trade at full risk ({sized}).',
+        take: 'Take this trade ({sized}).',
+    },
+    hindsight: 'Hindsight at grade {grade}',
+    hindsightMissing:
+        'Not enough history at this grade yet ({outcomes} recorded).',
+    hindsightMissingDetail: 'Build the sample by saving and tagging outcomes.',
+    improvements: 'How to upgrade this setup',
+    notScored: 'Not scored',
+    notScoredDescription:
+        'A knockout ended the assessment before any component was scored.',
+    notWeighted: 'Not weighted',
+    planRisk: 'Plan: {plan} · Risk on this account: {risk}',
+    recommendedRisk: 'Recommended risk',
+    recordOutcome: 'Record outcome',
+    restart: 'Restart',
+    sample: 'Sample',
+    save: 'Save assessment',
+    saveAndRecord: 'Save & record outcome',
+    saved: 'Saved',
+    scorecard: 'Scorecard',
+    shareOfRisk: '{share} of standard plan risk.',
+    strengthsEmpty: 'No clear strengths identified.',
+    weaknessesEmpty: 'No significant weaknesses detected.',
+    whySkip: 'Why to skip it',
+    whyTake: 'Why to take it',
+    withR: '{count, number} with R',
+} as const;

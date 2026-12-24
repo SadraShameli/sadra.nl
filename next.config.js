@@ -1,4 +1,5 @@
 import { withSentryConfig } from '@sentry/nextjs/config';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 import { developmentHosts } from './src/developmentHosts.js';
 import './src/environment.js';
@@ -70,7 +71,9 @@ const config = {
     typedRoutes: true,
 };
 
-const sentryConfig = withSentryConfig(config, {
+const withNextIntl = createNextIntlPlugin('./src/lib/i18n/request.ts');
+
+const sentryConfig = withSentryConfig(withNextIntl(config), {
     authToken: process.env.SENTRY_AUTH_TOKEN,
     org: process.env.SENTRY_ORG,
     project: process.env.SENTRY_PROJECT,

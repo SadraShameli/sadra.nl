@@ -45,6 +45,8 @@ import {
     violationListSchema,
 } from '~/lib/schemas/propAccounts';
 
+import { englishErrorText } from '../../../stubs/engineText';
+
 function copyGroupMessages(input: unknown): readonly string[] {
     return issueMessages(copyGroupCreateSchema, input);
 }
@@ -54,8 +56,9 @@ function issueMessages(
     input: unknown,
 ): readonly string[] {
     return (
-        schema.safeParse(input).error?.issues.map((issue) => issue.message) ??
-        []
+        schema
+            .safeParse(input)
+            .error?.issues.map((issue) => englishErrorText(issue.message)) ?? []
     );
 }
 

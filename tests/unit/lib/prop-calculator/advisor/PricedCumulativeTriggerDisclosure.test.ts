@@ -34,6 +34,8 @@ import {
     ValueResultKind,
 } from '~/lib/prop-calculator/advisor/value';
 
+import { ENGINE_TEXT } from '../../../../stubs/engineText';
+
 const VERIFIED_LIMIT = 100_000;
 
 const CONFIRMED_SOURCE = {
@@ -177,9 +179,9 @@ describe('every figure that prices a confirmed cumulative trigger carries the ty
             if (cumulativePayoutTrigger === undefined) {
                 throw new Error('expected the priced trigger');
             }
-            expect(assumptionText(cumulativePayoutTrigger)).toContain(
-                'The simulation sends an account live',
-            );
+            expect(
+                assumptionText(ENGINE_TEXT, cumulativePayoutTrigger),
+            ).toContain('The simulation sends an account live');
         });
 
         it('says nothing when no trigger is confirmed', () => {
