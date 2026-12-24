@@ -57,6 +57,17 @@ describe('legal pages', () => {
         expect(hrefOf('Privacy policy')).toBe(routes.legal.privacy);
     });
 
+    it.each(PAGES)(
+        'ends the card of the %s with the link to the other document',
+        async (_, page) => {
+            await render(page);
+            const card = document.querySelector('.object-card');
+            expect(card?.lastElementChild?.getAttribute('aria-label')).toBe(
+                'Legal',
+            );
+        },
+    );
+
     it('dates the policy and names where the database is', async () => {
         await render(<PrivacyPage />);
         const text = document.body.textContent;

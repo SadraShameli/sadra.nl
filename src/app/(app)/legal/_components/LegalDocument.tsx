@@ -29,11 +29,14 @@ export function LegalDocument({
                     size={ObjectCardSize.Wide}
                 >
                     {children}
+                    <nav
+                        aria-label="Legal"
+                        className="legal-footer object-card__rise"
+                    >
+                        <Link href={related.href}>{related.label}</Link>
+                    </nav>
                 </ObjectCard>
             </article>
-            <nav aria-label="Legal" className="legal-footer">
-                <Link href={related.href}>{related.label}</Link>
-            </nav>
         </PageTransition>
     );
 }
