@@ -16,8 +16,8 @@ const STILL_SECONDS = 0;
 const LOOK: Readonly<
     Record<ColorMode, { readonly ink: number; readonly strength: number }>
 > = {
-    [ColorMode.Dark]: { ink: 1, strength: 0.8 },
-    [ColorMode.Light]: { ink: 0, strength: 0.55 },
+    [ColorMode.Dark]: { ink: 1, strength: 1 },
+    [ColorMode.Light]: { ink: 0, strength: 0.8 },
 };
 
 export function Horizon() {
@@ -60,6 +60,7 @@ export function Horizon() {
             <div className="horizon__glow" />
             <div className="horizon__disc" />
             <canvas className="horizon__dots" ref={reference} />
+            <div className="horizon__hush" />
             <div className="horizon__rim" />
         </div>
     );

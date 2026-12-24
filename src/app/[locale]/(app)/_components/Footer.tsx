@@ -41,7 +41,7 @@ export default async function Footer() {
         >
             <div className="horizon-stage relative isolate overflow-hidden">
                 <Horizon />
-                <div className="relative mx-auto max-w-site px-6 pt-[calc(var(--horizon-top)+5rem)] lg:pt-[calc(var(--horizon-top)+6rem)]">
+                <div className="relative mx-auto max-w-site px-6 pt-[calc(var(--horizon-top)+var(--horizon-depth))]">
                     <div className="flex flex-col items-center gap-7 text-center">
                         <ChapterHeading
                             className="text-[clamp(44px,5vw,64px)]"

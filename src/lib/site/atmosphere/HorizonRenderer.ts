@@ -1,20 +1,20 @@
-import { SeededRandom } from '~/lib/site/DecorativeSeries';
-
-import { HORIZON_VERTEX_SHADER } from './AtmosphereShaders';
+import { CITY_LIGHT_VERTEX_SHADER } from './AtmosphereShaders';
+import { cityGlow, cityLights } from './cityLights';
 import { clearCanvas, pixelRatio, PointCloud } from './PointCloud';
 
-const SEED = 77;
-const DOT_COUNT = 9000;
+const GLOW_CORE = 0;
+const LIGHT_CORE = 0.22;
 const UNIFORMS = [
     'uTime',
     'uView',
     'uRadius',
     'uPixels',
+    'uCore',
     'uInk',
     'uStrength',
 ] as const;
 
-export const HORIZON_RADIUS_SHARE = 0.9;
+export const HORIZON_RADIUS_SHARE = 0.75;
 
 export interface HorizonFrame {
     readonly ink: number;
@@ -23,47 +23,45 @@ export interface HorizonFrame {
 }
 
 export class HorizonRenderer {
-    private readonly dots: PointCloud<(typeof UNIFORMS)[number]>;
+    private readonly glow: PointCloud<(typeof UNIFORMS)[number]>;
+    private readonly lights: PointCloud<(typeof UNIFORMS)[number]>;
 
     constructor(
         private readonly canvas: HTMLCanvasElement,
         private readonly gl: WebGL2RenderingContext,
     ) {
-        this.dots = new PointCloud(gl, {
-            attribute: 'aSeed',
-            points: dotSeeds(),
-            size: 3,
+        this.glow = this.cloud(cityGlow());
+        this.lights = this.cloud(cityLights());
+    }
+
+    private cloud(points: Float32Array): PointCloud<(typeof UNIFORMS)[number]> {
+        return new PointCloud(this.gl, {
+            attribute: 'aLight',
+            points,
+            size: 4,
             uniforms: UNIFORMS,
-            vertexShader: HORIZON_VERTEX_SHADER,
+            vertexShader: CITY_LIGHT_VERTEX_SHADER,
         });
     }
 
     dispose(): void {
-        this.dots.dispose();
+        this.glow.dispose();
+        this.lights.dispose();
     }
 
     draw({ ink, seconds, strength }: HorizonFrame): void {
         const { canvas, gl } = this;
         clearCanvas(canvas, gl);
         const { clientHeight, clientWidth } = canvas;
-        this.dots.draw({
+        const uniforms = {
             uInk: ink,
             uPixels: pixelRatio(),
             uRadius: clientWidth * HORIZON_RADIUS_SHARE,
             uStrength: strength,
             uTime: seconds,
             uView: [clientWidth, clientHeight],
-        });
+        } as const;
+        this.glow.draw({ ...uniforms, uCore: GLOW_CORE });
+        this.lights.draw({ ...uniforms, uCore: LIGHT_CORE });
     }
-}
-
-function dotSeeds(): Float32Array {
-    const random = new SeededRandom(SEED);
-    return new Float32Array(
-        Array.from({ length: DOT_COUNT }, () => [
-            random.next(),
-            random.next() ** 2.6,
-            random.next(),
-        ]).flat(),
-    );
 }
