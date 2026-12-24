@@ -83,6 +83,12 @@ export interface SiteTool {
     readonly titleKey: MessageKey<'navigation'>;
 }
 
+export type SocialProfile = {
+    platform: string;
+    title: string;
+    url: ExternalUrl;
+};
+
 type HomepageData = {
     readonly about: {
         readonly gallery: readonly GalleryPhoto[];
@@ -102,22 +108,12 @@ type SiteData = {
     manifest: SiteManifest;
     metaTitle: string;
     profiles: SocialProfile[];
-    socialLinks: {
-        platform: string;
-        title: string;
-        url: ExternalUrl;
-    }[];
+    socialLinks: SocialProfile[];
 };
 
 type SiteManifest = {
     name: string;
     shortName: string;
-};
-
-type SocialProfile = {
-    platform: string;
-    title: string;
-    url: ExternalUrl;
 };
 
 export const GITHUB_PROFILE_URL = 'https://github.com/SadraShameli';
@@ -165,6 +161,11 @@ export const siteContent: SiteData = {
         },
     ],
 };
+
+export const accountMenuProfiles: readonly SocialProfile[] = [
+    { platform: 'github', title: 'GitHub', url: GITHUB_PROFILE_URL },
+    ...siteContent.socialLinks,
+];
 
 class UnknownSiteToolError extends Error {
     constructor(ticker: ToolTicker) {

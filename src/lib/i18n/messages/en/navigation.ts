@@ -1,6 +1,5 @@
 export const navigationMessages = {
     account: {
-        account: 'Account',
         day: 'Day',
         language: 'Language',
         logIn: 'Log in',
@@ -10,6 +9,7 @@ export const navigationMessages = {
         signingOut: 'Logging out…',
         signOut: 'Log out',
         signOutFailed: 'Could not log out. Please try again.',
+        socials: 'Socials',
         theme: 'Theme',
     },
     accounting: {

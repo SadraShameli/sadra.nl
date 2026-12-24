@@ -1,33 +1,36 @@
 'use client';
 
-import { UserRound } from 'lucide-react';
+import { AtSign, Globe, LogOut, Moon, Sun, UserRound } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
-import { useState } from 'react';
 
 import { BlockableLink } from '~/components/NavigationBlocker';
 import { Button } from '~/components/ui/button';
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
-} from '~/components/ui/popover';
-import { Separator } from '~/components/ui/separator';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuGroup,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '~/components/ui/dropdown-menu';
+import { SocialIcon } from '~/components/ui/social-icon';
 import { useSignOut } from '~/lib/auth/useSignOut';
 import { LOCALES } from '~/lib/i18n/Locale';
 import { localeName } from '~/lib/i18n/localeName';
 import { useSwitchLanguage } from '~/lib/i18n/useSwitchLanguage';
-import { siteContent } from '~/lib/site/content';
+import { accountMenuProfiles } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 import { ColorMode, parseColorMode } from '~/lib/theme';
 
 import { AccountMenuChoice } from './AccountMenuChoice';
-import { AccountMenuRow } from './AccountMenuRow';
+import {
+    ACCOUNT_MENU_ICON_CLASS,
+    ACCOUNT_MENU_ROW_CLASS,
+} from './accountMenuStyle';
 import { useIntentPrefetch } from './useIntentPrefetch';
 
-const LINK_CLASS = 'h-11 w-full justify-start px-3.5';
-
-const SESSION_BUTTON_CLASS = 'h-9.5';
+const SEPARATOR_CLASS = 'mx-2.5 my-1.5 bg-line';
 
 export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
     const t = useTranslations('navigation.account');
@@ -36,11 +39,14 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
     const { resolvedTheme, setTheme } = useTheme();
     const { isPending, label: signOutLabel, signOut } = useSignOut();
     const prefetch = useIntentPrefetch();
-    const [isOpen, setIsOpen] = useState(false);
-    const close = () => setIsOpen(false);
+    const colorMode = parseColorMode(resolvedTheme);
+    const themeLabel: Readonly<Record<ColorMode, string>> = {
+        [ColorMode.Dark]: t('night'),
+        [ColorMode.Light]: t('day'),
+    };
     return (
-        <Popover modal onOpenChange={setIsOpen} open={isOpen}>
-            <PopoverTrigger asChild>
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
                 <Button
                     aria-label={t('menu')}
                     className="app-shell__account-menu data-[state=open]:bg-surface-high data-[state=open]:text-ink"
@@ -50,95 +56,101 @@ export function AccountMenu({ signedIn }: { readonly signedIn: boolean }) {
                 >
                     <UserRound aria-hidden strokeWidth={1.6} />
                 </Button>
-            </PopoverTrigger>
-            <PopoverContent
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
                 align="end"
                 alignOffset={-9}
                 aria-label={t('menu')}
-                className="max-h-(--radix-popover-content-available-height) w-[calc(100vw-2rem)] overflow-y-auto rounded-3xl glass p-2 md:w-76"
+                className="w-58 rounded-2xl glass p-1.5"
                 sideOffset={18}
             >
-                <AccountMenuRow label={t('account')}>
-                    {signedIn ? (
-                        <Button
-                            className={SESSION_BUTTON_CLASS}
-                            disabled={isPending}
-                            onClick={signOut}
-                            type="button"
-                            variant="outline"
-                        >
-                            {signOutLabel}
-                        </Button>
-                    ) : (
-                        <Button
-                            asChild
-                            className={SESSION_BUTTON_CLASS}
-                            variant="outline"
-                        >
-                            <BlockableLink
-                                href={routes.auth.login}
-                                onClick={close}
-                                {...prefetch}
-                            >
-                                {t('logIn')}
-                            </BlockableLink>
-                        </Button>
-                    )}
-                </AccountMenuRow>
+                <DropdownMenuItem asChild className={ACCOUNT_MENU_ROW_CLASS}>
+                    <BlockableLink
+                        href={
+                            signedIn ? routes.profile.index : routes.auth.login
+                        }
+                        {...prefetch}
+                    >
+                        <UserRound
+                            aria-hidden
+                            className={ACCOUNT_MENU_ICON_CLASS}
+                            strokeWidth={1.6}
+                        />
+                        {t(signedIn ? 'profile' : 'logIn')}
+                    </BlockableLink>
+                </DropdownMenuItem>
                 {signedIn ? (
-                    <Button asChild className={LINK_CLASS} variant="capsule">
-                        <BlockableLink
-                            href={routes.profile.index}
-                            onClick={close}
-                            {...prefetch}
-                        >
-                            {t('profile')}
-                        </BlockableLink>
-                    </Button>
+                    <DropdownMenuItem
+                        className={ACCOUNT_MENU_ROW_CLASS}
+                        disabled={isPending}
+                        onSelect={signOut}
+                    >
+                        <LogOut
+                            aria-hidden
+                            className={ACCOUNT_MENU_ICON_CLASS}
+                            strokeWidth={1.6}
+                        />
+                        {signOutLabel}
+                    </DropdownMenuItem>
                 ) : null}
+                <DropdownMenuSeparator className={SEPARATOR_CLASS} />
                 <AccountMenuChoice
+                    icon={Globe}
                     label={t('language')}
-                    onChoose={(next) => {
-                        close();
-                        switchLanguage(next);
-                    }}
+                    onChoose={switchLanguage}
                     options={LOCALES.map((option) => ({
                         label: localeName(option),
                         lang: option,
                         value: option,
                     }))}
+                    shownValue={locale.toUpperCase()}
                     value={locale}
                 />
                 <AccountMenuChoice
+                    icon={colorMode === ColorMode.Dark ? Moon : Sun}
                     label={t('theme')}
                     onChoose={setTheme}
-                    options={[
-                        { label: t('night'), value: ColorMode.Dark },
-                        { label: t('day'), value: ColorMode.Light },
-                    ]}
-                    value={parseColorMode(resolvedTheme)}
+                    options={[ColorMode.Dark, ColorMode.Light].map((mode) => ({
+                        label: themeLabel[mode],
+                        value: mode,
+                    }))}
+                    shownValue={themeLabel[colorMode]}
+                    staysOpen
+                    value={colorMode}
                 />
-                <div className="px-3.5 py-1.5">
-                    <Separator className="bg-line" />
-                </div>
-                {siteContent.socialLinks.map((profile) => (
-                    <Button
-                        asChild
-                        className={LINK_CLASS}
-                        key={profile.url}
-                        variant="capsule"
-                    >
-                        <a
-                            href={profile.url}
-                            onClick={close}
-                            rel="noreferrer"
-                            target="_blank"
+                <DropdownMenuSeparator className={SEPARATOR_CLASS} />
+                <DropdownMenuGroup
+                    aria-label={t('socials')}
+                    className="flex min-h-11 items-center pr-1 pl-2.5 md:min-h-9.5"
+                >
+                    <span className="mr-auto flex items-center gap-2.5 text-sm font-medium text-ink-nav">
+                        <AtSign
+                            aria-hidden
+                            className="size-4.5"
+                            strokeWidth={1.6}
+                        />
+                        {t('socials')}
+                    </span>
+                    {accountMenuProfiles.map((profile) => (
+                        <DropdownMenuItem
+                            asChild
+                            className="size-7.5 justify-center rounded-full p-0 text-ink-nav"
+                            key={profile.url}
                         >
-                            {profile.title}
-                        </a>
-                    </Button>
-                ))}
-            </PopoverContent>
-        </Popover>
+                            <a
+                                aria-label={profile.title}
+                                href={profile.url}
+                                rel="noreferrer"
+                                target="_blank"
+                            >
+                                <span className="[&_svg]:size-4.5 [&_svg]:text-current!">
+                                    <SocialIcon platform={profile.platform} />
+                                </span>
+                            </a>
+                        </DropdownMenuItem>
+                    ))}
+                </DropdownMenuGroup>
+            </DropdownMenuContent>
+        </DropdownMenu>
     );
 }

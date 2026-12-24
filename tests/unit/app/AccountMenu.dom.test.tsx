@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AccountMenu } from '~/app/[locale]/(app)/_components/AccountMenu';
 import { NavigationBlockerProvider } from '~/components/NavigationBlocker';
 import { Locale } from '~/lib/i18n/Locale';
-import { siteContent } from '~/lib/site/content';
+import { accountMenuProfiles } from '~/lib/site/content';
 import { routes } from '~/lib/site/routes';
 
 import { withMessages } from '../../stubs/withMessages';
@@ -25,14 +25,6 @@ vi.mock('next/navigation', () => ({
     useRouter: () => ({ push: vi.fn() }),
 }));
 
-function choice(name: string): HTMLElement {
-    const option = [
-        ...document.querySelectorAll<HTMLElement>('[role="radio"]'),
-    ].find((candidate) => candidate.textContent === name);
-    if (option === undefined) throw new Error(`no choice ${name}`);
-    return option;
-}
-
 async function choose(item: HTMLElement | undefined) {
     if (item === undefined) throw new Error('no such menu item');
     await act(async () => {
@@ -42,15 +34,48 @@ async function choose(item: HTMLElement | undefined) {
 }
 
 function isOpen(): boolean {
-    return document.querySelector('[role="dialog"]') !== null;
+    return document.querySelector('[role="menu"]') !== null;
 }
 
 function menuItems(): HTMLElement[] {
     return [
         ...document.querySelectorAll<HTMLElement>(
-            '[role="dialog"] :is(a, button:not([role="radio"]))',
+            '[role="menuitem"]:not([aria-haspopup])',
         ),
     ];
+}
+
+function nameOf(item: HTMLElement): null | string {
+    return item.getAttribute('aria-label') ?? item.textContent;
+}
+
+async function pickFrom(label: string, option: string) {
+    await pressEnter(row(label));
+    await choose(
+        [
+            ...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]'),
+        ].find(({ textContent }) => textContent === option),
+    );
+}
+
+async function pressEnter(target: HTMLElement) {
+    await act(async () => {
+        target.focus();
+        target.dispatchEvent(
+            new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+        );
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+}
+
+function row(label: string): HTMLElement {
+    const found = [
+        ...document.querySelectorAll<HTMLElement>(
+            '[role="menuitem"][aria-haspopup]',
+        ),
+    ].find(({ textContent }) => textContent.startsWith(label));
+    if (found === undefined) throw new Error(`no row ${label}`);
+    return found;
 }
 
 describe('AccountMenu', () => {
@@ -72,17 +97,18 @@ describe('AccountMenu', () => {
                 ),
             );
         });
-        await act(async () => {
-            container.querySelector('button')?.click();
-            await Promise.resolve();
-        });
+        const trigger = container.querySelector('button');
+        if (trigger === null) throw new Error('no menu button');
+        await pressEnter(trigger);
     }
 
     beforeEach(() => {
         vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
         vi.stubGlobal('matchMedia', () => ({
+            addEventListener: vi.fn(),
             addListener: vi.fn(),
             matches: true,
+            removeEventListener: vi.fn(),
             removeListener: vi.fn(),
         }));
         window.history.replaceState(null, '', routes.contact);
@@ -109,13 +135,29 @@ describe('AccountMenu', () => {
 
         expect(
             menuItems().map((item) => [
-                item.textContent,
+                nameOf(item),
                 item.getAttribute('href'),
             ]),
         ).toEqual([
             ['Log in', routes.auth.login],
-            ...siteContent.socialLinks.map(({ title, url }) => [title, url]),
+            ...accountMenuProfiles.map(({ title, url }) => [title, url]),
         ]);
+    });
+
+    it('shows every social profile as an icon with a name', async () => {
+        await open(false);
+
+        expect(
+            menuItems()
+                .filter((item) => item.hasAttribute('aria-label'))
+                .map((item) => [
+                    item.getAttribute('aria-label'),
+                    item.textContent,
+                    item.querySelectorAll('svg').length,
+                ]),
+        ).toEqual(
+            ['GitHub', 'Instagram', 'YouTube'].map((title) => [title, '', 1]),
+        );
     });
 
     it('links a signed-in user to the profile and logs out', async () => {
@@ -123,14 +165,14 @@ describe('AccountMenu', () => {
         await open(true);
         const items = menuItems();
 
-        expect(items.map((item) => item.textContent)).toEqual([
-            'Log out',
+        expect(items.map(nameOf)).toEqual([
             'Profile',
-            ...siteContent.socialLinks.map(({ title }) => title),
+            'Log out',
+            ...accountMenuProfiles.map(({ title }) => title),
         ]);
-        expect(items[1]?.getAttribute('href')).toBe(routes.profile.index);
+        expect(items[0]?.getAttribute('href')).toBe(routes.profile.index);
 
-        await choose(items[0]);
+        await choose(items[1]);
         expect(auth.signOut).toHaveBeenCalledOnce();
         await vi.waitFor(() =>
             expect(assign).toHaveBeenCalledExactlyOnceWith(routes.home),
@@ -141,8 +183,8 @@ describe('AccountMenu', () => {
         const assign = stubLocationAssign();
         await open(false);
 
-        expect(choice('English').getAttribute('aria-checked')).toBe('true');
-        await choose(choice('Nederlands'));
+        expect(row('Language').textContent).toBe('LanguageEN');
+        await pickFrom('Language', 'Nederlands');
         expect(assign).toHaveBeenCalledExactlyOnceWith(`/nl${routes.contact}`);
         expect(isOpen()).toBe(false);
     });
@@ -150,10 +192,10 @@ describe('AccountMenu', () => {
     it('switches the theme and stays open', async () => {
         await open(false);
 
-        expect(choice('Night').getAttribute('aria-checked')).toBe('true');
-        await choose(choice('Day'));
+        expect(row('Theme').textContent).toBe('ThemeNight');
+        await pickFrom('Theme', 'Day');
         expect(document.documentElement.classList.contains('light')).toBe(true);
-        expect(choice('Day').getAttribute('aria-checked')).toBe('true');
+        expect(row('Theme').textContent).toBe('ThemeDay');
         expect(isOpen()).toBe(true);
     });
 
@@ -161,10 +203,9 @@ describe('AccountMenu', () => {
         const assign = stubLocationAssign();
         await open(false);
 
-        await choose(choice('Night'));
-        await choose(choice('English'));
-        expect(choice('Night').getAttribute('aria-checked')).toBe('true');
-        expect(choice('English').getAttribute('aria-checked')).toBe('true');
+        await pickFrom('Theme', 'Night');
+        expect(row('Theme').textContent).toBe('ThemeNight');
+        await pickFrom('Language', 'English');
         expect(assign).not.toHaveBeenCalled();
     });
 
@@ -173,6 +214,6 @@ describe('AccountMenu', () => {
 
         expect(document.body.textContent).toContain('Taal');
         expect(document.body.textContent).toContain('Thema');
-        expect(menuItems()[0]?.textContent).toBe('Uitloggen');
+        expect(menuItems()[1]?.textContent).toBe('Uitloggen');
     });
 });

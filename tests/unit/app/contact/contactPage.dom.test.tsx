@@ -137,6 +137,10 @@ describe('contact page', () => {
             (link) => link.href,
         );
         expect(links).toEqual(siteContent.socialLinks.map(({ url }) => url));
+        expect(siteContent.socialLinks.map(({ title }) => title)).toEqual([
+            'Instagram',
+            'YouTube',
+        ]);
         expect(document.body.getHTML()).not.toContain('wa.me');
     });
 
