@@ -20,7 +20,7 @@ export function RecordingSkeleton() {
         >
             <div className={HEADPHONE_TRACK} />
             <div className={PINNED_PLAYER}>
-                <Skeleton className="h-132 w-full rounded-xl" />
+                <Skeleton className="h-140 w-full rounded-xl lg:max-w-lg" />
             </div>
         </div>
     );

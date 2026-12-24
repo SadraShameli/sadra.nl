@@ -45,7 +45,7 @@ export function HeadphoneStage({
             className={cn(
                 'app-recording',
                 RECORDING_GRID,
-                !hasStage && 'gap-4',
+                !hasStage && 'gap-4 lg:grid-cols-[32rem_1fr]',
             )}
         >
             <div

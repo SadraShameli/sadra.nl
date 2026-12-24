@@ -69,18 +69,18 @@ export default function RecordingSection({
     return (
         <HeadphoneStage video={decorVideo}>
             <div
-                className="flex w-full min-w-0 flex-col gap-5 rounded-xl border border-line bg-surface p-6 sm:p-7"
+                className="flex w-full min-w-0 flex-col gap-4 rounded-xl border border-line bg-surface p-5 sm:p-6 lg:max-w-lg lg:**:data-[slot=slider-thumb]:size-4"
                 ref={controls}
             >
                 <div className="flex items-start justify-between gap-4">
-                    <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
                         <p className="m-0 type-micro text-camel">
                             {t('nowPlaying')}
                         </p>
                         {recordings.isPending ? (
-                            <Skeleton className="h-9 w-64 max-w-full" />
+                            <Skeleton className="h-7.5 w-56 max-w-full" />
                         ) : (
-                            <p className="m-0 animate-in truncate font-serif text-4xl leading-none font-medium tracking-[-0.02em] text-ink duration-300 fade-in">
+                            <p className="m-0 animate-in truncate font-serif text-3xl leading-none font-medium tracking-[-0.02em] text-ink duration-300 fade-in">
                                 {currentRecording?.file_name ??
                                     t(
                                         recordings.data === undefined
@@ -94,7 +94,7 @@ export default function RecordingSection({
                         aria-label={t('download')}
                         className={cn(
                             'app-recording__download',
-                            'size-11 shrink-0 border border-line-strong text-ink hover:border-line-hover hover:bg-surface-raised',
+                            'size-11 shrink-0 lg:size-9 border border-line-strong text-ink hover:border-line-hover hover:bg-surface-raised',
                         )}
                         disabled={!hasRecordings}
                         onClick={() => {
@@ -109,7 +109,7 @@ export default function RecordingSection({
                     >
                         <Download
                             aria-hidden
-                            className="size-4.5"
+                            className="size-4"
                             strokeWidth={1.6}
                         />
                     </Button>
@@ -149,7 +149,7 @@ export default function RecordingSection({
                     volume={volume}
                 />
 
-                <div className="border-t border-line pt-5">
+                <div className="border-t border-line pt-4">
                     <LoadedContent
                         noun={hub('recordings.noun')}
                         query={recordings}

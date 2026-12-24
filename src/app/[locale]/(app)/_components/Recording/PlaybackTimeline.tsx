@@ -48,7 +48,7 @@ export function PlaybackTimeline({
         <>
             <div
                 aria-hidden
-                className="waveform flex h-16 items-center gap-0.5"
+                className="waveform flex h-12 items-center gap-0.5"
                 style={
                     {
                         '--playhead': mix(
